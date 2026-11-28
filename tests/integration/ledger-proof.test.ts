@@ -53,8 +53,15 @@ vi.mock(
     return stateModule(await original(), settle.taxBucketsOf);
   },
 );
-vi.mock("@/lib/pure/engine/projection-year-handlers/settle", async (original) =>
-  (await import("./ledger-proof/counters")).settleModule(await original()),
+vi.mock(
+  "@/lib/pure/engine/projection-year-handlers/settle",
+  async (original) => {
+    const { settleModule } = await import("./ledger-proof/counters");
+    const settle = await vi.importActual<
+      typeof import("@/lib/pure/engine/projection-year-handlers/settle")
+    >("@/lib/pure/engine/projection-year-handlers/settle");
+    return settleModule(await original(), settle.taxBucketsOf);
+  },
 );
 vi.mock(
   "@/lib/pure/engine/projection-year-handlers/portfolio-contributions",

@@ -272,12 +272,15 @@ export function stateModule(
 }
 
 /** `settle`: sampled before its write. */
-export function settleModule(m: any) {
+export function settleModule(
+  m: any,
+  taxBucketsOf: (b: any) => Record<string, number>,
+) {
   return {
     ...m,
     settle: (ctx: any, state: any, point: string) => {
       const run = own(state);
-      if (run) sample(run, point, m.taxBucketsOf);
+      if (run) sample(run, point, taxBucketsOf);
       m.settle(ctx, state, point);
     },
   };

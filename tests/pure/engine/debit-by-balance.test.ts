@@ -5,6 +5,7 @@
  * Its callers: a Roth conversion's Traditional parts and an owner's QCD.
  */
 import { describe, expect, it, vi } from "vitest";
+import { taxBucketsOf } from "@/lib/pure/engine/projection-year-handlers/settle";
 
 type Point = { point: string; gap: number };
 const points = vi.hoisted(() => [] as Point[]);
@@ -20,7 +21,7 @@ vi.mock(
       settle: (...args: Parameters<typeof actual.settle>) => {
         const [, state, point] = args;
         actual.settle(...args);
-        const b = actual.taxBucketsOf(state.accountBalance);
+        const b = taxBucketsOf(state.accountBalance);
         let gap = b.preTax + b.taxFree + b.hsa + b.afterTax;
         for (const held of state.indBalance.values()) gap -= held;
         points.push({ point, gap: Math.round(gap * 100) });
