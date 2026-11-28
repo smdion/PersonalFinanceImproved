@@ -23,6 +23,7 @@ import {
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import { withUnreadFields } from "@/lib/db/stored-active-fields";
 import { parseKeepingNewKeys } from "@/lib/db/stored-shape";
 import { loadLiveContribData } from "@/server/services/contributions/live-data";
 import { resolveProfile } from "@/server/services/contributions/profile";
@@ -50,7 +51,7 @@ import {
   duplicateProfile,
   setActiveProfile,
 } from "@/server/services/profiles/profile-lifecycle";
-import { loadContributionProfileDetail } from "@/server/services/contributions/profile-detail";
+import { loadContributionProfileDetailNoted } from "@/server/services/contributions/profile-detail-notes";
 
 // ── Active-field shape validation (write-only — reads tolerate unexpected fields) ──
 // Shapes from @/lib/db/shapes (json-schemas; match-write for the match's writes).
@@ -319,7 +320,7 @@ export const contributionProfileRouter = createTRPCRouter({
    */
   getById: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(({ ctx, input }) => loadContributionProfileDetail(ctx, input)),
+    .query(({ ctx, input }) => loadContributionProfileDetailNoted(ctx, input)),
 
   /**
    * Create a new contribution profile.
@@ -425,7 +426,9 @@ export const contributionProfileRouter = createTRPCRouter({
       if (input.name !== undefined) updates.name = input.name;
       if (input.description !== undefined)
         updates.description = input.description ?? null;
-      if (incoming !== undefined) updates.contributionActiveFields = incoming;
+      const stored = existing[0].contributionActiveFields;
+      if (incoming !== undefined)
+        updates.contributionActiveFields = withUnreadFields(stored, incoming);
 
       const rows = await ctx.db
         .update(schema.contributionProfiles)

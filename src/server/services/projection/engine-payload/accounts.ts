@@ -18,6 +18,7 @@ import {
   unknownTypeRows,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
+import { contributionProfileReadNotes } from "@/server/services/contributions/active-field-notes";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
 import { buildIndividualAccounts } from "./individual-accounts";
 import type { RetirementData } from "./load";
@@ -151,6 +152,7 @@ export function startingAccounts(
         account.accountType,
       ),
     );
+  inputWarnings.push(...contributionProfileReadNotes(data));
 
   const birthYearByPersonId = new Map(
     perPersonSettings.map((p) => [p.personId, p.birthYear]),

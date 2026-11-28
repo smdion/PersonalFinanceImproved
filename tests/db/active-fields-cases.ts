@@ -227,7 +227,10 @@ const figure = (v: unknown) =>
     ? Number(v)
     : v;
 
-type Buckets = ReturnType<typeof readContributionActiveFields>;
+type Buckets = Omit<
+  ReturnType<typeof readContributionActiveFields>,
+  "unreadable"
+>;
 const isObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 

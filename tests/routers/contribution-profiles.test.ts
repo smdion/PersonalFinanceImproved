@@ -13,6 +13,8 @@ import {
   seedPerson,
   seedJob,
   seedPerformanceAccount,
+  seedContributionAccount,
+  seedContributionProfile,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
@@ -1687,5 +1689,68 @@ describe("contributionProfiles coverage", () => {
         cleanup();
       }
     });
+  });
+});
+
+describe("contributionProfiles: an entry this version can't read", () => {
+  it("is named on getById and kept through a whole save", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      const personId = await seedPerson(db, "Odd Fields");
+      const jobId = seedJob(db, personId);
+      const kept = seedContributionAccount(db, { personId, jobId });
+      const odd = seedContributionAccount(db, { personId, jobId });
+      const oddEntry = { contributionValue: "5", contributionMethod: "x" };
+      const profileId = seedContributionProfile(db, {
+        name: "Odd fields",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [kept]: {
+              contributionValue: "3",
+              contributionMethod: "fixed_annual",
+            },
+            [odd]: oddEntry,
+          },
+        },
+      });
+
+      const detail = await caller.contributionProfile.getById({
+        id: profileId,
+      });
+      expect(detail!.notes).toEqual([
+        expect.stringMatching(
+          /^The saved contribution for .+ in Contribution Profile "Odd fields" can't be read/,
+        ),
+      ]);
+      expect(detail).not.toHaveProperty("unreadable");
+
+      await caller.contributionProfile.update({
+        id: profileId,
+        contributionActiveFields: {
+          contributionAccounts: {
+            [kept]: {
+              contributionValue: "4",
+              contributionMethod: "fixed_annual",
+            },
+          },
+          deductions: {},
+        },
+      });
+      const stored = db
+        .select()
+        .from(sqliteSchema.contributionProfiles)
+        .where(eq(sqliteSchema.contributionProfiles.id, profileId))
+        .get()!.contributionActiveFields as {
+        contributionAccounts: Record<string, unknown>;
+      };
+      expect(stored.contributionAccounts[String(odd)]).toEqual(oddEntry);
+      expect(stored.contributionAccounts[String(kept)]).toMatchObject({
+        contributionValue: "4",
+      });
+    } finally {
+      vi.restoreAllMocks();
+      cleanup();
+    }
   });
 });

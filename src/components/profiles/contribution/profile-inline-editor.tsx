@@ -1,4 +1,5 @@
 import { FormError } from "@/components/ui/form-error";
+import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
 import { FormField, FormInput } from "@/components/forms";
 import { InlineDeductions, renderInlineAccountRows } from "./inline-sections";
 import { inlineEditorCommits, useInlineEditorState } from "./use-inline-editor";
@@ -68,6 +69,7 @@ export function ProfileInlineEditor({
         </p>
       )}
 
+      <UnknownTypeNotes notes={profile.notes} />
       <div className="mb-5 max-w-sm">
         <FormField label="Description">
           <FormInput
