@@ -15,6 +15,7 @@ import {
   ASSUMED_TERMINAL_RATE,
 } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import type {
+  DecumulationOverride,
   EngineDecumulationYear,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
@@ -233,6 +234,27 @@ function makeMainHousehold(
       ],
     }),
   );
+}
+
+/** The household run with exactly these Changes by year rows: its
+ *  decumulation years and the netCost the optimizer scores for them. */
+function scoredRun(input: ProjectionInput, rows: DecumulationOverride[]) {
+  const run = calculateProjection({ ...input, decumulationOverrides: rows });
+  const years = run.projectionByYear.filter(
+    (y): y is EngineDecumulationYear => y.phase === "decumulation",
+  );
+  const tax = years.reduce(
+    (s, y) =>
+      s +
+      (y.taxCost ?? 0) +
+      (y.rothConversionTaxCost ?? 0) +
+      (y.penaltyCost ?? 0) +
+      (y.irmaaCost ?? 0),
+    0,
+  );
+  const last = run.projectionByYear[run.projectionByYear.length - 1];
+  const preTaxEnd = last?.balanceByTaxType.preTax ?? 0;
+  return { years, netCost: tax + ASSUMED_TERMINAL_RATE * preTaxEnd };
 }
 
 /**
@@ -524,6 +546,122 @@ describe("optimizeRothBracketTarget", () => {
     expect(at12.netCost).toBeCloseTo(821512.0652, -1);
     expect(result.recommendedTarget).toBe(0.12);
   });
+
+  it("a Changes by year row with a conversion rate of 0 stays in force from its year in every candidate (Q-conversion-zero-2)", () => {
+    // "Stop conversions from 2035": each candidate converts at its own
+    // rate until 2034 and not from 2035, as the plan does after Apply.
+    const input = makeMainHousehold(0.22, true);
+    input.decumulationOverrides = [{ year: 2035, rothConversionTarget: 0 }];
+    const netCostOf = (target: number) => {
+      const { years, netCost } = scoredRun(input, [
+        {
+          year: 2025,
+          rothBracketTarget: target,
+          rothConversionTarget: target,
+        },
+        { year: 2035, rothConversionTarget: 0 },
+      ]);
+      expect(
+        years.filter((y) => y.year >= 2035 && y.rothConversionAmount > 0),
+      ).toEqual([]);
+      return netCost;
+    };
+    for (const c of optimizeRothBracketTarget(input).candidates)
+      expect(c.netCost).toBeCloseTo(netCostOf(c.target), 0);
+  });
+
+  it("after a saved reset, each candidate converts at its own rate again (Q-conversion-zero-2)", () => {
+    // Saved "rate 0 from 2030" and "reset in 2035": each candidate converts
+    // at its rate until 2029, $0 from 2030 to 2034, and at its rate again
+    // from 2035, where the plan itself goes back to the plan rate.
+    const input = makeMainHousehold(0.22, true);
+    const saved: DecumulationOverride[] = [
+      { year: 2030, rothConversionTarget: 0 },
+      { year: 2035, reset: true },
+    ];
+    input.decumulationOverrides = saved;
+    const candidates = optimizeRothBracketTarget(input).candidates.filter(
+      (c) => c.target > 0,
+    );
+    expect(candidates.length).toBeGreaterThan(1);
+    const planRateAfterReset: boolean[] = [];
+    const convertsBothSides: boolean[] = [];
+    for (const c of candidates) {
+      const own = {
+        year: 2025,
+        rothBracketTarget: c.target,
+        rothConversionTarget: c.target,
+      };
+      const alone = scoredRun(input, [own]).years;
+      const ref = scoredRun(input, [
+        own,
+        ...saved,
+        { year: 2035, rothConversionTarget: c.target },
+      ]);
+      const amount = (y: EngineDecumulationYear) => y.rothConversionAmount;
+      const span = (from: number, to: number, ys: EngineDecumulationYear[]) =>
+        ys.filter((y) => y.year >= from && y.year <= to).map(amount);
+      expect(span(2025, 2029, ref.years)).toEqual(span(2025, 2029, alone));
+      expect(span(2030, 2034, ref.years)).toEqual([0, 0, 0, 0, 0]);
+      const early = span(2025, 2029, ref.years);
+      if (early.length > 0 && early.every((a) => a > 0))
+        convertsBothSides.push((span(2035, 2035, ref.years)[0] ?? 0) > 0);
+      expect(c.netCost).toBeCloseTo(ref.netCost, 0);
+      const planRate = scoredRun(input, [own, ...saved]).netCost;
+      planRateAfterReset.push(Math.abs(c.netCost - planRate) < 0.5);
+    }
+    // The candidate's own rate, not the plan rate, scores the years after
+    // the reset: for some candidates the two differ.
+    expect(planRateAfterReset).toContain(false);
+    expect(convertsBothSides).toContain(true);
+  });
+
+  it.each([
+    [
+      "a 0 row before a reset row, both before retirement",
+      [
+        { year: 2020, rothConversionTarget: 0 },
+        { year: 2022, reset: true },
+      ],
+      [],
+    ],
+    [
+      "a 0 row before a reset row in the retirement year",
+      [
+        { year: 2020, rothConversionTarget: 0 },
+        { year: 2025, reset: true },
+      ],
+      [{ year: 2025, reset: true }],
+    ],
+    [
+      "a 0 row before a reset row in the same later year",
+      [
+        { year: 2030, rothConversionTarget: 0 },
+        { year: 2030, reset: true },
+      ],
+      [{ year: 2030, reset: true }],
+    ],
+    [
+      "a reset row that also carries a rate of 0",
+      [{ year: 2030, reset: true, rothConversionTarget: 0 }],
+      [{ year: 2030, reset: true }],
+    ],
+  ])(
+    "a reset row clears the saved conversion rate for the candidates: %s (Q-conversion-zero-2)",
+    (_case, saved, same) => {
+      // The engine ignores a reset row's other fields and drops the rows
+      // before it, so the candidates score as with the rows it leaves.
+      const scores = (rows: DecumulationOverride[]) => {
+        const input = makeMainHousehold(0.22, true);
+        input.decumulationOverrides = rows;
+        return optimizeRothBracketTarget(input).candidates.map((c) => [
+          c.target,
+          Math.round(c.netCost * 100) / 100,
+        ]);
+      };
+      expect(scores(saved)).toEqual(scores(same));
+    },
+  );
 
   it("a saved conversion rate of 0 keeps conversions off in every candidate (Q-conversion-zero-2)", () => {
     // Conversions on with a rate of 0 is off: each candidate must score
