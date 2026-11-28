@@ -13,13 +13,8 @@ import {
 import { getAllPeople } from "@/server/data/people";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { z } from "zod/v4";
-import { TRPCError } from "@trpc/server";
-import { inArray } from "drizzle-orm";
 import { createTRPCRouter } from "../trpc";
-import {
-  JOINT_PERCENT_REFUSED,
-  taxTreatmentToShortLabel,
-} from "@/lib/config/display-labels";
+import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
@@ -30,7 +25,6 @@ import {
 import { loadLiveContribData } from "@/server/services/contributions/live-data";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
-import { isJointPercentRow } from "@/lib/pure/contributions/row-pay";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
 import {
@@ -41,7 +35,6 @@ import {
   contributionActiveFieldsWriteSchema,
   contributionAccountFieldsPatchWriteSchema,
 } from "@/lib/db/shapes/match-write";
-import type { Db } from "@/lib/db";
 import {
   activeFieldsWithMatchRates,
   matchTermsPatch,
@@ -53,53 +46,12 @@ import {
   setActiveProfile,
 } from "@/server/services/profiles/profile-lifecycle";
 import { loadContributionProfileDetailNoted } from "@/server/services/contributions/profile-detail-notes";
+import { assertNoJointPercent } from "@/server/services/contributions/profile-entry-checks";
 
 // ── Active-field shape validation (write-only — reads tolerate unexpected fields) ──
 // Shapes from @/lib/db/shapes (json-schemas; match-write for the match's writes).
 
 const ContributionActiveFieldsSchema = contributionActiveFieldsWriteSchema;
-
-/**
- * Refuse profile fields that would give a joint account with no job a percent (isJointPercentRow),
- * each read over its account's stored fields. Every write that sets a method or a match type runs it.
- */
-async function assertNoJointPercent(
-  db: Db,
-  entries:
-    | Record<
-        string,
-        { contributionMethod?: string; employerMatchType?: string | null }
-      >
-    | undefined,
-): Promise<void> {
-  const ids = Object.keys(entries ?? {}).map(Number);
-  if (!entries || ids.length === 0) return;
-  const accounts = await db
-    .select({
-      id: schema.contributionAccounts.id,
-      ownership: schema.contributionAccounts.ownership,
-      jobId: schema.contributionAccounts.jobId,
-      employerMatchType: schema.contributionAccounts.employerMatchType,
-    })
-    .from(schema.contributionAccounts)
-    .where(inArray(schema.contributionAccounts.id, ids));
-  for (const account of accounts) {
-    const entry = entries[String(account.id)];
-    const row = {
-      ...account,
-      contributionMethod: entry?.contributionMethod,
-      employerMatchType: entry?.employerMatchType ?? account.employerMatchType,
-    };
-    if (isJointPercentRow(row))
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message:
-          row.contributionMethod === "percent_of_salary"
-            ? JOINT_PERCENT_REFUSED.salary
-            : JOINT_PERCENT_REFUSED.match,
-      });
-  }
-}
 
 export const contributionProfileRouter = createTRPCRouter({
   /**
