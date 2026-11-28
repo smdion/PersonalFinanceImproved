@@ -129,12 +129,14 @@ export function readContributionActiveFields(
 }
 
 /** `next` with what a read of `stored` left out put back as stored: a whole
- *  entry unless `next` sets that entry, a field unless `next` sets it. */
+ *  entry unless `next` sets that entry, a field unless `next` sets it, a
+ *  bucket unless `next` sets entries in it. */
 export function withUnreadFields(
   stored: unknown,
   next: ContributionActiveFieldsRoot,
+  profileId?: number,
 ): ContributionActiveFieldsRoot {
-  const { unreadable } = readContributionActiveFields(stored);
+  const { unreadable } = readContributionActiveFields(stored, profileId);
   const root = storedObject.safeParse(stored).data ?? {};
   const out = {
     ...root,
@@ -155,15 +157,13 @@ export function withUnreadFields(
       continue;
     }
     const held = storedObject.safeParse(asStored).data ?? {};
-    if (set !== undefined)
-      out[bucket][id] = {
-        ...Object.fromEntries(
-          fields
-            .filter((f) => f in held && !(f in set))
-            .map((f) => [f, held[f]]),
-        ),
-        ...set,
-      };
+    const kept = Object.fromEntries(
+      fields
+        .filter((f) => f in held && !(set !== undefined && f in set))
+        .map((f) => [f, held[f]]),
+    );
+    if (set !== undefined || Object.keys(kept).length > 0)
+      out[bucket][id] = { ...kept, ...set };
   }
   return out;
 }

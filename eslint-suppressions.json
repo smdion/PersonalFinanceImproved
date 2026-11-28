@@ -5130,7 +5130,7 @@
   },
   "src/server/services/contributions/account-edits.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 2
     }
   },
   "src/server/services/contributions/caps.ts": {

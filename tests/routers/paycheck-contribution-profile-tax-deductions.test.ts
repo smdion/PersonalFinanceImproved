@@ -490,7 +490,10 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
         name: "Profile A",
         contributionActiveFields: {
           contributionAccounts: {
-            [String(accountId)]: { contributionMethod: "fixed_per_period" },
+            [String(accountId)]: {
+              contributionValue: "0",
+              contributionMethod: "fixed_per_period",
+            },
           },
         },
       });
@@ -498,7 +501,10 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
         name: "Profile B",
         contributionActiveFields: {
           contributionAccounts: {
-            [String(accountId)]: { contributionMethod: "fixed_per_period" },
+            [String(accountId)]: {
+              contributionValue: "0",
+              contributionMethod: "fixed_per_period",
+            },
           },
         },
       });

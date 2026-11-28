@@ -1,7 +1,10 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import type { EntityFieldMap } from "@/lib/db/schema";
 import { roundToCents } from "@/lib/utils/math";
+import {
+  cannotChangeEntry,
+  mergeActiveFieldsIfPresent,
+} from "@/server/services/contributions/active-field-writes";
 import type { ContribSaveChecker } from "@/server/services/contributions/caps";
 import { mergeSalaryProfileJobFields } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
@@ -62,22 +65,23 @@ async function resolvePeriodsPerYearByAccount(
   );
 }
 
+type Entries = Record<string, Record<string, unknown>>;
+const BUCKET = "contributionAccounts";
+
 /**
- * Pure merge of one edit into a profile's `contributionActiveFields`: the next blob, or
+ * Pure merge of one edit into a profile's read account entries: the next entries, or
  * `null` when nothing changes (same rounded value, or no active job supplies the pay
  * schedule the method needs). No DB access, so a batch folds through one snapshot.
  */
 function mergeContributionAccountEdit(
-  activeFields: EntityFieldMap,
+  accounts: Entries,
   contributionAccountId: number,
   monthlyAmount: number,
   /** Undefined: the account is gone, nothing to update. */
   periodsPerYear: number | undefined,
-): EntityFieldMap | null {
+): Entries | null {
   if (periodsPerYear === undefined) return null;
-  const accountFields = (activeFields.contributionAccounts?.[
-    String(contributionAccountId)
-  ] ?? {}) as Record<string, unknown>;
+  const accountFields = accounts[String(contributionAccountId)] ?? {};
 
   // No account-level method to fall back to — a not-yet-valued account
   // defaults to fixed_monthly, the exact unit this edit is already in.
@@ -101,14 +105,11 @@ function mergeContributionAccountEdit(
   }
 
   return {
-    ...activeFields,
-    contributionAccounts: {
-      ...activeFields.contributionAccounts,
-      [String(contributionAccountId)]: {
-        ...accountFields,
-        contributionValue: String(newValue),
-        contributionMethod: method,
-      },
+    ...accounts,
+    [String(contributionAccountId)]: {
+      ...accountFields,
+      contributionValue: String(newValue),
+      contributionMethod: method,
     },
   };
 }
@@ -163,39 +164,28 @@ export async function applyContributionAccountEditsBatch(
     byProfile.set(edit.contributionProfileId, list);
   }
 
-  for (const [contributionProfileId, profileEdits] of byProfile) {
-    const [profile] = await db
-      .select()
-      .from(schema.contributionProfiles)
-      .where(eq(schema.contributionProfiles.id, contributionProfileId));
-    if (!profile) continue; // stale FK — nothing to update
-
-    const original = profile.contributionActiveFields as EntityFieldMap;
-    let activeFields = original;
-    let changed = false;
-    for (const edit of profileEdits) {
-      const next = mergeContributionAccountEdit(
-        activeFields,
-        edit.contributionAccountId,
-        edit.monthlyAmount,
-        periodsByAccount.get(edit.contributionAccountId),
+  for (const [profileId, profileEdits] of byProfile) {
+    // A profile gone meanwhile (stale FK) has nothing to update.
+    await mergeActiveFieldsIfPresent(db, profileId, async (read, tx) => {
+      const before = read.contributionAccounts;
+      // Left as stored: an edit can't keep what this version can't read there.
+      const edits = profileEdits.filter(
+        (e) =>
+          !cannotChangeEntry(read, BUCKET, String(e.contributionAccountId)),
       );
-      if (next !== null) {
-        activeFields = next;
-        changed = true;
-      }
-    }
-    if (!changed) continue;
-    await check(db as Db, {
-      profileId: contributionProfileId,
-      before: original.contributionAccounts ?? {},
-      after: activeFields.contributionAccounts ?? {},
-      touched: profileEdits.map((e) => e.contributionAccountId),
+      let after = before;
+      for (const e of edits)
+        after =
+          mergeContributionAccountEdit(
+            after,
+            e.contributionAccountId,
+            e.monthlyAmount,
+            periodsByAccount.get(e.contributionAccountId),
+          ) ?? after;
+      if (after === before) return null;
+      const touched = edits.map((e) => e.contributionAccountId);
+      await check(tx as Db, { profileId, before, after, touched });
+      return { contributionAccounts: after, deductions: read.deductions };
     });
-
-    await db
-      .update(schema.contributionProfiles)
-      .set({ contributionActiveFields: activeFields })
-      .where(eq(schema.contributionProfiles.id, contributionProfileId));
   }
 }

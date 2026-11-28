@@ -1,10 +1,13 @@
 /** The one writer of employer match terms: every account and profile-entry
  *  write stores its rate through these (lib/pure/contributions/match-writes). */
 import { TRPCError } from "@trpc/server";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
-import { lockedRow } from "@/server/data/lock-row";
+import {
+  cannotChangeEntry,
+  mergeActiveFieldsIfPresent,
+} from "@/server/services/contributions/active-field-writes";
 import {
   MAX_MATCH_RATE,
   accountMatchColumns,
@@ -18,8 +21,6 @@ import {
 } from "@/lib/utils/match-rate";
 
 type Entry = Record<string, unknown>;
-const isObject = (v: unknown): v is Entry =>
-  typeof v === "object" && v !== null && !Array.isArray(v);
 type Stored = string | number | null | undefined;
 
 function assertMatchFits(...args: Parameters<typeof matchRefused>): void {
@@ -151,35 +152,23 @@ export async function refreshEntryRates(
     .from(schema.contributionProfiles)
     .orderBy(asc(schema.contributionProfiles.id)); // locks taken in id order
   for (const { id } of profiles) {
-    // Read-merge-write of the stored JSON under its row lock: a concurrent
-    // writer's entry isn't lost (a profile deleted meanwhile has none).
-    const locked = await lockedRow(db, schema.contributionProfiles, id);
-    if (!locked) continue;
-    const p = { id, fields: locked.contributionActiveFields };
-    // A hand-edited column can hold JSON null: no entries to refresh.
-    const fields: unknown = p.fields;
-    if (!isObject(fields) || !isObject(fields["contributionAccounts"]))
-      continue;
-    const entry = p.fields.contributionAccounts?.[key];
-    if (!isObject(entry) || Object.hasOwn(entry, "employerMatchType")) continue;
-    const next = followAccountType(entry, account);
-    if (
-      next["employerMatchRate"] === entry["employerMatchRate"] &&
-      next["employerMatchValue"] === entry["employerMatchValue"]
-    )
-      continue;
-    await db
-      .update(schema.contributionProfiles)
-      .set({
-        contributionActiveFields: {
-          ...p.fields,
-          contributionAccounts: {
-            ...p.fields.contributionAccounts,
-            [key]: next,
-          },
-        },
-      })
-      .where(eq(schema.contributionProfiles.id, p.id));
+    // A profile deleted meanwhile has nothing to refresh.
+    await mergeActiveFieldsIfPresent(db, id, (read) => {
+      // Left as stored: a rate isn't derived from terms this version can't read.
+      if (cannotChangeEntry(read, "contributionAccounts", key)) return null;
+      const entry = read.contributionAccounts[key];
+      if (!entry || Object.hasOwn(entry, "employerMatchType")) return null;
+      const next = followAccountType(entry, account);
+      if (
+        next["employerMatchRate"] === entry["employerMatchRate"] &&
+        next["employerMatchValue"] === entry["employerMatchValue"]
+      )
+        return null;
+      return {
+        contributionAccounts: { ...read.contributionAccounts, [key]: next },
+        deductions: read.deductions,
+      };
+    });
   }
 }
 
