@@ -21,6 +21,7 @@
    "subType": "roth"
   }
  ],
+ "holdsRealAccount": true,
  "projectionByYear": [
   {
    "balanceByAccount": {
@@ -76,6 +77,23 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -150,6 +168,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -232,6 +272,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -314,6 +376,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -396,6 +480,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -478,6 +584,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -560,6 +688,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -642,6 +792,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -724,6 +896,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -806,6 +1000,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -888,6 +1104,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -962,6 +1200,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1036,6 +1296,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1110,6 +1392,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1184,6 +1488,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1258,6 +1584,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1332,6 +1680,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1459,6 +1829,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1611,6 +2003,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1763,6 +2177,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1915,6 +2351,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2067,6 +2525,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2219,6 +2699,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2372,6 +2874,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2524,6 +3048,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2676,6 +3222,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2828,6 +3396,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2980,6 +3570,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3132,6 +3744,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3284,6 +3918,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3441,6 +4097,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3598,6 +4276,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3755,6 +4455,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3912,6 +4634,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -4069,6 +4813,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -4226,6 +4992,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -4383,6 +5171,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -4540,6 +5350,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -4697,6 +5529,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -4854,6 +5708,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -5011,6 +5887,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -5168,6 +6066,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -5325,6 +6245,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -5482,6 +6424,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -5639,6 +6603,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -5796,6 +6782,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -5953,6 +6961,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -6110,6 +7140,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -6267,6 +7319,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -6424,6 +7498,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -6581,6 +7677,28 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,

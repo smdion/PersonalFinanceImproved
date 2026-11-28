@@ -193,7 +193,7 @@
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 230,
     "src/components/retirement-projection/table/projection-table.tsx": 431,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
-    "src/components/retirement-projection/use-projection-derived.ts": 614,
+    "src/components/retirement-projection/use-projection-derived.ts": 612,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 457,
@@ -314,7 +314,7 @@
     "src/lib/pure/engine/types/accumulation.ts": 121,
     "src/lib/pure/engine/types/contribution-spec.ts": 88,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 573,
+    "src/lib/pure/engine/types/projection-result.ts": 569,
     "src/lib/pure/engine/types/routing.ts": 81,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 348,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 450,
@@ -767,7 +767,7 @@
       "renderTooltip": 327
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 574
+      "useProjectionDerived": 572
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 275

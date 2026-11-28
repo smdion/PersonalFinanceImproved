@@ -81,7 +81,7 @@
   },
   "src/components/retirement-projection/use-projection-derived.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 8
+      "count": 6
     }
   },
   "src/components/retirement-projection/table/projection-columns.ts": {

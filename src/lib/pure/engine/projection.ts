@@ -135,5 +135,6 @@ export function calculateProjection(
     accountDepletions: state.accountDepletions,
     ...(undrawn.length > 0 ? { undrawnBrokerageWithdrawals: undrawn } : {}),
     warnings,
+    holdsRealAccount: ctx.holdsRealAccount,
   };
 }

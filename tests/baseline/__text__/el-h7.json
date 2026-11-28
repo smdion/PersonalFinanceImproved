@@ -31,6 +31,7 @@
    "subType": "traditional"
   }
  ],
+ "holdsRealAccount": true,
  "projectionByYear": [
   {
    "balanceByAccount": {
@@ -72,7 +73,14 @@
      "taxType": "preTax"
     }
    ],
-   "phase": "accumulation"
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ]
   },
   {
    "acaStatus": "not_checked",
@@ -147,6 +155,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -250,6 +265,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -353,6 +375,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -456,6 +485,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -559,6 +595,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -662,6 +705,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -765,6 +815,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -868,6 +925,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -971,6 +1035,13 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,

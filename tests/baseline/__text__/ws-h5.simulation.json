@@ -41,6 +41,7 @@
        "category": "brokerage"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
        "balanceByAccount": {
@@ -82,7 +83,14 @@
          "taxType": "afterTax"
         }
        ],
-       "phase": "accumulation"
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ]
       },
       {
        "acaStatus": "not_checked",
@@ -156,6 +164,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -258,6 +273,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -360,6 +382,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -462,6 +491,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -564,6 +600,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -666,6 +709,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -768,6 +818,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -870,6 +927,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -972,6 +1036,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1074,6 +1145,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1176,6 +1254,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1278,6 +1363,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1380,6 +1472,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1482,6 +1581,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1584,6 +1690,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1686,6 +1799,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1788,6 +1908,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1890,6 +2017,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1992,6 +2126,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2094,6 +2235,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2196,6 +2344,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2298,6 +2453,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2400,6 +2562,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2502,6 +2671,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2604,6 +2780,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2706,6 +2889,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2808,6 +2998,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2910,6 +3107,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3012,6 +3216,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3114,6 +3325,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3216,6 +3434,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3318,6 +3543,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3420,6 +3652,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3522,6 +3761,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3624,6 +3870,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3726,6 +3979,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3828,6 +4088,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3930,6 +4197,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4032,6 +4306,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4134,6 +4415,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4236,6 +4524,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4338,6 +4633,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4409,6 +4711,7 @@
       "category": "hsa"
      }
     ],
+    "holdsRealAccount": true,
     "projectionByYear": [
      {
       "balanceByAccount": {
@@ -4450,7 +4753,14 @@
         "taxType": "afterTax"
        }
       ],
-      "phase": "accumulation"
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ]
      },
      {
       "acaStatus": "not_checked",
@@ -4524,6 +4834,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4626,6 +4943,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4728,6 +5052,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4830,6 +5161,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4932,6 +5270,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5034,6 +5379,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5136,6 +5488,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5238,6 +5597,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5340,6 +5706,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5442,6 +5815,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5544,6 +5924,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5646,6 +6033,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5748,6 +6142,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5850,6 +6251,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5952,6 +6360,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6054,6 +6469,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6156,6 +6578,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6258,6 +6687,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6360,6 +6796,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6462,6 +6905,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6564,6 +7014,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6666,6 +7123,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6768,6 +7232,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6870,6 +7341,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6972,6 +7450,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7074,6 +7559,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7176,6 +7668,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7278,6 +7777,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7380,6 +7886,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7482,6 +7995,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7584,6 +8104,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7686,6 +8213,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7788,6 +8322,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7890,6 +8431,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7992,6 +8540,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8094,6 +8649,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8196,6 +8758,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8298,6 +8867,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8400,6 +8976,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8502,6 +9085,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8604,6 +9194,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8706,6 +9303,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,

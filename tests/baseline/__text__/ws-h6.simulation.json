@@ -30,6 +30,7 @@
        "category": "hsa"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
        "acaStatus": "not_checked",
@@ -155,6 +156,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -320,6 +338,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -485,6 +520,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -650,6 +702,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -815,6 +884,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -980,6 +1066,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1145,6 +1248,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1310,6 +1430,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1475,6 +1612,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1640,6 +1794,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1805,6 +1976,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1970,6 +2158,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2135,6 +2340,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2300,6 +2522,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2465,6 +2704,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2630,6 +2886,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2795,6 +3068,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2960,6 +3250,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3125,6 +3432,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3290,6 +3614,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3455,6 +3796,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3620,6 +3978,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3785,6 +4160,23 @@
         }
        ],
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3856,6 +4248,7 @@
       "category": "hsa"
      }
     ],
+    "holdsRealAccount": true,
     "projectionByYear": [
      {
       "acaStatus": "not_checked",
@@ -3981,6 +4374,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4146,6 +4556,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4311,6 +4738,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4476,6 +4920,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4641,6 +5102,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4806,6 +5284,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4971,6 +5466,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5136,6 +5648,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5301,6 +5830,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5466,6 +6012,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5631,6 +6194,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5796,6 +6376,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5961,6 +6558,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6126,6 +6740,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6291,6 +6922,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6456,6 +7104,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6621,6 +7286,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6786,6 +7468,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6951,6 +7650,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7116,6 +7832,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7281,6 +8014,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7446,6 +8196,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7611,6 +8378,23 @@
        }
       ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,

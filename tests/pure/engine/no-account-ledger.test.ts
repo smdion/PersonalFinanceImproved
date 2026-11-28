@@ -160,6 +160,30 @@ describe("a run with no real account", () => {
     }
   });
 
+  it("states that it holds no entered account, and each year's money by slice", () => {
+    const result = calculateProjection(potInput());
+    expect(result.holdsRealAccount).toBe(false);
+    for (const y of result.projectionByYear) {
+      const sliced = y.sliceTotals.reduce((t, s) => t + s.balance, 0);
+      const buckets =
+        y.balanceByTaxType.preTax +
+        y.balanceByTaxType.taxFree +
+        y.balanceByTaxType.hsa +
+        y.balanceByTaxType.afterTax;
+      expect(Math.round(sliced * 100), String(y.year)).toBe(
+        Math.round(buckets * 100),
+      );
+    }
+    // every synthetic part is Retirement's, one slice per account and tax type
+    const first = result.projectionByYear[0]!.sliceTotals;
+    expect(new Set(first.map((s) => s.parentCategory))).toEqual(
+      new Set(["Retirement"]),
+    );
+    const keys = first.map((s) => `${s.category}/${s.taxType}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toContain("brokerage/afterTax");
+  });
+
   it("funds a goal from Portfolio brokerage money as before when nothing overflows", () => {
     const year = AS_OF.getFullYear() + 2;
     const withGoal = (targetAmount: number) =>

@@ -20,6 +20,7 @@
    "category": "hsa"
   }
  ],
+ "holdsRealAccount": true,
  "projectionByYear": [
   {
    "balanceByAccount": {
@@ -86,6 +87,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -164,6 +187,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -242,6 +287,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -320,6 +387,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -398,6 +487,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -476,6 +587,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -554,6 +687,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -632,6 +787,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -710,6 +887,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -788,6 +987,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -866,6 +1087,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -944,6 +1187,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1022,6 +1287,28 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1152,6 +1439,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1299,6 +1608,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1446,6 +1777,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1593,6 +1946,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1740,6 +2115,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1887,6 +2284,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2034,6 +2453,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2181,6 +2622,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2328,6 +2791,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2475,6 +2960,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2622,6 +3129,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2769,6 +3298,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -2916,6 +3467,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3063,6 +3636,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3210,6 +3805,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3357,6 +3974,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -3504,6 +4143,28 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,

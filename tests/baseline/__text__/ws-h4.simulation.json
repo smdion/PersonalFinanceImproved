@@ -37,6 +37,7 @@
        "category": "brokerage"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
        "balanceByAccount": {
@@ -86,6 +87,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -142,6 +150,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -198,6 +213,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -254,6 +276,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -310,6 +339,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -366,6 +402,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -422,6 +465,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -478,6 +528,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -534,6 +591,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -590,6 +654,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -646,6 +717,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -702,6 +780,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -758,6 +843,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -814,6 +906,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -870,6 +969,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -926,6 +1032,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -982,6 +1095,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1038,6 +1158,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1094,6 +1221,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1150,6 +1284,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1206,6 +1347,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1262,6 +1410,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1376,6 +1531,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1492,6 +1654,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1608,6 +1777,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1724,6 +1900,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1840,6 +2023,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1956,6 +2146,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2072,6 +2269,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2188,6 +2392,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2304,6 +2515,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2420,6 +2638,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2536,6 +2761,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2652,6 +2884,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2768,6 +3007,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2884,6 +3130,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3000,6 +3253,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3116,6 +3376,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3232,6 +3499,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3348,6 +3622,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3464,6 +3745,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3580,6 +3868,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3696,6 +3991,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3812,6 +4114,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3928,6 +4237,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4044,6 +4360,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4160,6 +4483,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4276,6 +4606,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4406,6 +4743,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4536,6 +4885,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4666,6 +5027,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4796,6 +5169,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4926,6 +5311,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5056,6 +5453,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5186,6 +5595,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5316,6 +5737,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5446,6 +5879,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5576,6 +6021,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5706,6 +6163,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5836,6 +6305,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5966,6 +6447,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6096,6 +6589,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6160,6 +6665,7 @@
        "category": "brokerage"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
        "balanceByAccount": {
@@ -6208,7 +6714,14 @@
          "taxType": "preTax"
         }
        ],
-       "phase": "accumulation"
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ]
       },
       {
        "balanceByAccount": {
@@ -6258,6 +6771,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6334,6 +6854,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6410,6 +6937,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6486,6 +7020,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6562,6 +7103,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6638,6 +7186,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6714,6 +7269,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6790,6 +7352,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6866,6 +7435,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6942,6 +7518,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7018,6 +7601,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7094,6 +7684,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7170,6 +7767,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7246,6 +7850,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7322,6 +7933,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7398,6 +8016,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7474,6 +8099,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7550,6 +8182,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7626,6 +8265,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7702,6 +8348,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7778,6 +8431,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -7892,6 +8552,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8008,6 +8675,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8124,6 +8798,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8240,6 +8921,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8356,6 +9044,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8472,6 +9167,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8588,6 +9290,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8704,6 +9413,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8820,6 +9536,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -8936,6 +9659,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9052,6 +9782,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9168,6 +9905,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9284,6 +10028,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9400,6 +10151,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9516,6 +10274,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9632,6 +10397,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9748,6 +10520,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9864,6 +10643,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -9980,6 +10766,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10096,6 +10889,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10212,6 +11012,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10328,6 +11135,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10444,6 +11258,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10560,6 +11381,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10676,6 +11504,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10792,6 +11627,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -10922,6 +11764,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11052,6 +11906,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11182,6 +12048,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11312,6 +12190,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11442,6 +12332,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11572,6 +12474,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11702,6 +12616,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11832,6 +12758,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -11962,6 +12900,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12092,6 +13042,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12222,6 +13184,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12352,6 +13326,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12482,6 +13468,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12612,6 +13610,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12679,6 +13689,7 @@
        "category": "brokerage"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
        "balanceByAccount": {
@@ -12728,6 +13739,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12784,6 +13802,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12840,6 +13865,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12896,6 +13928,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -12952,6 +13991,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13008,82 +14054,13 @@
         }
        ],
        "phase": "accumulation",
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ]
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "routingMode": "waterfall"
-       },
-       "hasBonusAdjustment": false,
-       "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
+       "sliceTotals": [
         {
          "category": "401k",
-         "name": "Kai 401k (Alpine 401(k) plan)",
-         "ownerName": "Kai",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "name": "Kai 401k (Beacon 401(k) plan)",
-         "ownerName": "Kai",
          "parentCategory": "Retirement",
          "taxType": "preTax"
         }
        ],
-       "phase": "accumulation",
        "slots": [
         {
          "cappedByAccount": false,
@@ -13160,6 +14137,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13236,6 +14220,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13312,6 +14303,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13388,6 +14386,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13464,6 +14469,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13540,6 +14552,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13616,6 +14635,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13692,6 +14718,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13768,6 +14801,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13844,6 +14884,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13920,6 +14967,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -13996,6 +15050,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14072,6 +15133,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14148,6 +15216,13 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14224,6 +15299,96 @@
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ]
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "routingMode": "waterfall"
+       },
+       "hasBonusAdjustment": false,
+       "hasBudgetOverride": false,
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Kai 401k (Alpine 401(k) plan)",
+         "ownerName": "Kai",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "name": "Kai 401k (Beacon 401(k) plan)",
+         "ownerName": "Kai",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14338,6 +15503,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14454,6 +15626,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14570,6 +15749,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14686,6 +15872,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14802,6 +15995,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -14918,6 +16118,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15034,6 +16241,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15150,6 +16364,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15266,6 +16487,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15382,6 +16610,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15498,6 +16733,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15614,6 +16856,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15730,6 +16979,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15846,6 +17102,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -15962,6 +17225,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16078,6 +17348,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16194,6 +17471,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16310,6 +17594,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16426,6 +17717,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16542,6 +17840,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16658,6 +17963,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16774,6 +18086,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -16890,6 +18209,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17006,6 +18332,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17122,6 +18455,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17238,6 +18578,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17368,6 +18715,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17498,6 +18857,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17628,6 +18999,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17758,6 +19141,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -17888,6 +19283,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18018,6 +19425,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18148,6 +19567,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18278,6 +19709,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18408,6 +19851,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18538,6 +19993,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18668,6 +20135,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18798,6 +20277,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -18928,6 +20419,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -19058,6 +20561,18 @@
         }
        },
        "rmdOverrodeRouting": true,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -19125,6 +20640,7 @@
       "category": "brokerage"
      }
     ],
+    "holdsRealAccount": true,
     "projectionByYear": [
      {
       "balanceByAccount": {
@@ -19174,6 +20690,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19230,6 +20753,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19286,6 +20816,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19342,6 +20879,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19398,6 +20942,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19454,6 +21005,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19510,6 +21068,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19566,6 +21131,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19622,6 +21194,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19678,6 +21257,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19734,6 +21320,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19790,6 +21383,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19846,6 +21446,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19902,6 +21509,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -19958,6 +21572,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20014,6 +21635,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20070,6 +21698,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20126,6 +21761,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20182,6 +21824,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20238,6 +21887,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20294,6 +21950,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20350,6 +22013,13 @@
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20444,6 +22114,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20560,6 +22237,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20676,6 +22360,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20792,6 +22483,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -20908,6 +22606,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21024,6 +22729,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21140,6 +22852,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21256,6 +22975,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21372,6 +23098,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21488,6 +23221,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21604,6 +23344,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21720,6 +23467,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21836,6 +23590,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -21952,6 +23713,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22068,6 +23836,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22184,6 +23959,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22300,6 +24082,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22416,6 +24205,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22532,6 +24328,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22648,6 +24451,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22764,6 +24574,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22880,6 +24697,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -22996,6 +24820,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23112,6 +24943,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23228,6 +25066,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23344,6 +25189,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23474,6 +25326,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23604,6 +25468,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23734,6 +25610,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23864,6 +25752,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -23994,6 +25894,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -24124,6 +26036,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -24254,6 +26178,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -24384,6 +26320,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -24514,6 +26462,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -24644,6 +26604,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -24774,6 +26746,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -24904,6 +26888,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -25034,6 +27030,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -25164,6 +27172,18 @@
        }
       },
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,

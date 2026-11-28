@@ -98,12 +98,10 @@ export function useProjectionDerived(
     };
   }, [rawResult, parentCategoryFilter]);
 
-  // MC "Simple" tax mode collapses per-account balances into one fictional
-  // bucket, so such a scenario has no real per-account data. Computed once
-  // for every consumer (person-filter pills, balance-by-account columns).
-  const hasIndividualAccountData = !!result?.projectionByYear.some(
-    (y) => (y.individualAccountBalances?.length ?? 0) > 0,
-  );
+  // A run with no entered account (Simple tax mode, or none entered yet)
+  // lists no account rows. Read once for every consumer (person-filter
+  // pills, balance-by-account columns).
+  const hasIndividualAccountData = !!result?.holdsRealAccount;
 
   const combinedSalary =
     engineData && engineData.result ? engineData.combinedSalary : 0;

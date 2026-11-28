@@ -68,7 +68,8 @@ spending-strategies/         the eight spending strategies, each (params, input)
 | `individual-accounts/contributions.ts`  | Contributions, match, overflow and ramp spread to each account.                                                                                                     |
 | `individual-accounts/other-tax-part.ts` | Slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                            |
 | `individual-accounts/withdrawals.ts`    | Withdrawals and brokerage goal draws spread to each account.                                                                                                        |
-| `individual-accounts/reconcile.ts`      | Year end per account: each account's row and the clamps.                                                                                                            |
+| `individual-accounts/reconcile.ts`      | Year end per account: each account's record and the clamps.                                                                                                         |
+| `individual-accounts/year-view.ts`      | The year's account view from those records: the rows a page lists, and the money by slice (parent, account type, tax type) for every run.                           |
 
 **Withdrawals and tax**
 
@@ -174,4 +175,4 @@ Four behaviours the engine spec leaves undecided have one named home each, with 
 
 ## Types
 
-Projection types live in `./types/` (the public ones through `./types/index.ts`): `ProjectionInput` / `ProjectionResult`, the resolved configs, `TaxBuckets` (aggregate by tax treatment), `AccountBalances` (per category; structure varies by account type), `IndividualAccountInput`, and `EngineYearProjection` (accumulation | decumulation). Module-specific input/result types stay in their module.
+Projection types live in `./types/` (the public ones through `./types/index.ts`): `ProjectionInput` / `ProjectionResult`, the resolved configs, `TaxBuckets` (aggregate by tax treatment), `AccountBalances` (per category; structure varies by account type), `IndividualAccountInput`, `EngineYearProjection` (accumulation | decumulation), and the account view each year and run states (`types/year-account-view.ts`: `sliceTotals`, `holdsRealAccount`). Module-specific input/result types stay in their module.

@@ -5,7 +5,6 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   TaxBuckets,
   AccountBalances,
-  IndividualAccountYearBalance,
   IndividualAccountInput,
 } from "../../accounts/account-balances.types";
 import type {
@@ -27,6 +26,7 @@ import type {
   ResolvedDecumulationConfig,
 } from "./decumulation";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type { RunAccountFacts, YearAccountView } from "./year-account-view";
 
 // --- Engine Input ---
 
@@ -269,7 +269,7 @@ export type ExpenseEnding = {
 /**
  * Year projection for the accumulation phase (pre-retirement).
  */
-export type EngineAccumulationYear = {
+export type EngineAccumulationYear = YearAccountView & {
   year: number;
   age: number;
   phase: "accumulation";
@@ -327,8 +327,6 @@ export type EngineAccumulationYear = {
   balanceByTaxType: TaxBuckets;
   /** Balance breakdown by account category (401k/IRA split tracked separately). */
   balanceByAccount: AccountBalances;
-  /** Per-individual-account balances (exact, tracked through engine). Empty if individualAccounts not provided. */
-  individualAccountBalances: IndividualAccountYearBalance[];
   /** The return rate applied this year (effective, after pro-rating for year 0). */
   returnRate: number;
   /** The annualized return rate (compound-derived from partial-year return for year 0, otherwise same as returnRate). */
@@ -340,7 +338,7 @@ export type EngineAccumulationYear = {
 /**
  * Year projection for the decumulation phase (post-retirement).
  */
-export type EngineDecumulationYear = {
+export type EngineDecumulationYear = YearAccountView & {
   year: number;
   age: number;
   phase: "decumulation";
@@ -452,8 +450,6 @@ export type EngineDecumulationYear = {
   balanceByTaxType: TaxBuckets;
   /** Balance breakdown by account category (401k/IRA split tracked separately). */
   balanceByAccount: AccountBalances;
-  /** Per-individual-account balances (exact, tracked through engine). Empty if individualAccounts not provided. */
-  individualAccountBalances: IndividualAccountYearBalance[];
   /** The return rate applied this year. */
   returnRate: number;
   /** The annualized return rate (same as returnRate in decumulation — no pro-rating). */
@@ -543,7 +539,7 @@ export type EngineYearProjection =
 /**
  * Full result from the contribution/distribution engine.
  */
-export type ProjectionResult = {
+export type ProjectionResult = RunAccountFacts & {
   /** Year-by-year projection covering accumulation + decumulation. */
   projectionByYear: EngineYearProjection[];
   /** The first year where overflow to brokerage occurs during accumulation. */
