@@ -15,6 +15,8 @@ export type ContributionActiveFieldsRoot = {
   deductions: Record<string, Record<string, unknown>>;
 };
 type Bucket = keyof ContributionActiveFieldsRoot;
+/** Fields a write removes from an entry, so a read's left-out copy isn't put back. */
+export type UnsetFields = { bucket: Bucket; id: string; fields: string[] }[];
 
 /** What a read left out, as stored: the root, a bucket, or an entry's
  *  fields (`fields` null: the whole entry). */
@@ -130,10 +132,10 @@ export function readContributionActiveFields(
 
 /** `next` with what a read of `stored` left out put back as stored: a whole
  *  entry unless `next` sets that entry, a field unless `next` sets it, a
- *  bucket unless `next` sets entries in it. */
+ *  bucket unless `next` sets entries in it. A field in `next.unset` stays out. */
 export function withUnreadFields(
   stored: unknown,
-  next: ContributionActiveFieldsRoot,
+  next: ContributionActiveFieldsRoot & { unset?: UnsetFields },
   profileId?: number,
 ): ContributionActiveFieldsRoot {
   const { unreadable } = readContributionActiveFields(stored, profileId);
@@ -157,9 +159,11 @@ export function withUnreadFields(
       continue;
     }
     const held = storedObject.safeParse(asStored).data ?? {};
+    const unset = next.unset?.find((u) => u.bucket === bucket && u.id === id);
     const kept = Object.fromEntries(
       fields
         .filter((f) => f in held && !(set !== undefined && f in set))
+        .filter((f) => !unset?.fields.includes(f))
         .map((f) => [f, held[f]]),
     );
     if (set !== undefined || Object.keys(kept).length > 0)

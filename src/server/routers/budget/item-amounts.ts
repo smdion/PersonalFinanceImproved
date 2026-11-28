@@ -90,8 +90,8 @@ export const itemAmountProcedures = {
       // Profile in effect (no account-level fallback), not to budget_items.amounts.
       if (item.contributionAccountId) {
         const accountId = item.contributionAccountId;
-        // Read-resolve-write in one transaction, like patchProfileSubEntry's
-        // other read-merge-write-a-JSON-blob operations.
+        // Read-resolve-write in one transaction (the profile's fields are
+        // written through mergeActiveFields).
         await ctx.db.transaction(async (tx) => {
           const contributionProfileId =
             await resolveEffectiveContributionProfileIdForItem(

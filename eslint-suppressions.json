@@ -4857,7 +4857,7 @@
   },
   "src/server/routers/contribution-profiles.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 5
+      "count": 2
     },
     "ratchet/no-abbreviation": {
       "count": 4
