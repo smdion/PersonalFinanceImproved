@@ -1041,7 +1041,7 @@
       "buildYearEndHistory": 474
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 210
+      "computeJobNetPayPerCheck": 209
     },
     "src/server/services/paycheck/summary.ts": {
       "computePaycheckSummary": 553,

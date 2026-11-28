@@ -12,7 +12,10 @@ import {
   seedContributionProfile,
   seedJob,
   seedPerson,
+  seedSavingsGoal,
 } from "./setup";
+import * as schema from "@/lib/db/schema-sqlite";
+import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import { refreshEntryRates } from "@/server/services/contributions/match-writes";
 
@@ -199,6 +202,111 @@ describe("contribution active-field writers on data this version can't read", ()
         });
       },
     ));
+
+  it("a job's net pay isn't stored while an entry for its accounts or deductions can't be read", async () => {
+    const ctx = await createTestCaller(adminSession);
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      const personId = await seedPerson(ctx.db, "Net Pay Case");
+      const jobId = seedJob(ctx.db, personId, { anchorPayDate: "2026-01-02" });
+      const accountId = seedContributionAccount(ctx.db, { personId, jobId });
+      const otherPersonId = await seedPerson(ctx.db, "Other Person");
+      const otherAccountId = seedContributionAccount(ctx.db, {
+        personId: otherPersonId,
+        jobId: seedJob(ctx.db, otherPersonId),
+      });
+      const [deduction] = ctx.db
+        .insert(schema.paycheckDeductions)
+        .values({ jobId, deductionName: "Dental", isPretax: true })
+        .returning()
+        .all();
+      const profileId = seedContributionProfile(ctx.db, { name: "Active" });
+      await ctx.caller.contributionProfile.setActive({ id: profileId });
+      const setStored = (fields: unknown) =>
+        ctx.sqlite
+          .prepare(
+            "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",
+          )
+          .run(JSON.stringify(fields), profileId);
+      const entry = {
+        contributionValue: "500",
+        contributionMethod: "fixed_monthly",
+      };
+      const unreadable = { ...entry, contributionMethod: "from_a_newer_ledgr" };
+      setStored({
+        contributionAccounts: { [accountId]: entry },
+        deductions: {},
+      });
+      const rules = [
+        {
+          from: "2026-01",
+          to: null,
+          splits: [{ goalId: seedSavingsGoal(ctx.db), pct: 100 }],
+        },
+      ];
+      await ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules });
+      const storedPay = () => {
+        const [row] = ctx.db.select().from(schema.salaryProfiles).all();
+        const salaries = row!.salaries as Record<
+          string,
+          { extraPaycheckRouting: { baseNetPayPerCheck: number } }
+        >;
+        return {
+          row: row!,
+          pay: salaries[jobId]!.extraPaycheckRouting.baseNetPayPerCheck,
+        };
+      };
+      const before = storedPay().pay;
+
+      setStored({
+        contributionAccounts: {
+          [accountId]: entry,
+          [otherAccountId]: unreadable,
+        },
+        deductions: {},
+      });
+      const elsewhere = await computeJobNetPayPerCheck(
+        ctx.rawDb,
+        jobId,
+        new Date(),
+      );
+      expect(elsewhere.unstorableNotes).toEqual([]);
+
+      setStored({
+        contributionAccounts: { [accountId]: unreadable },
+        deductions: { [deduction!.id]: { amountPerPeriod: { cents: 1 } } },
+      });
+      const pay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date());
+      expect(pay.netPayPerCheck).not.toBe(before);
+      expect(pay.unstorableNotes).toEqual([
+        expect.stringMatching(
+          /^The saved contribution for .+ in Contribution Profile "Active" can't be read/,
+        ),
+        expect.stringMatching(
+          /^The saved deduction for Dental in Contribution Profile "Active" can't be read/,
+        ),
+      ]);
+      const refusal = pay.unstorableNotes.join(" ");
+      await expect(
+        ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules }),
+      ).rejects.toThrow(refusal);
+      await expect(
+        ctx.caller.savings.extraPaycheckRouting.saveGrowth({
+          jobId,
+          yearlyGrowth: {},
+        }),
+      ).rejects.toThrow(refusal);
+      const { row } = storedPay();
+      await ctx.caller.salaryProfile.update({
+        id: row.id,
+        salaries: row.salaries as never,
+      });
+      expect(storedPay().pay).toBe(before);
+    } finally {
+      vi.restoreAllMocks();
+      ctx.cleanup();
+    }
+  });
 
   it("a whole save that sets an entry replaces a root it can't read", () =>
     withRoot("null", async ({ caller, accountId, profileId, stored }) => {

@@ -3,6 +3,7 @@
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
+import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import {
   readContributionActiveFields,
   unreadableActiveFieldNotes,
@@ -18,38 +19,46 @@ import {
 
 type ContributionProfileRow = typeof schema.contributionProfiles.$inferSelect;
 
-/** The notes for `profile`, each account named as `accountNames` has it (by id);
- *  deductions aren't named, as the callers read none. */
+/** The notes for `profile`, each account named as `accountNames` has it (by id); an
+ *  entry with no name there isn't named. With `deductionNames`, only what touches the
+ *  named accounts and deductions: a root or bucket counts where one is named in it. */
 export function profileReadNotes(
   profile: ContributionProfileRow | null | undefined,
   accountNames: ReadonlyMap<string, string>,
+  deductionNames?: ReadonlyMap<string, string>,
 ): string[] {
   if (!profile) return [];
   const { unreadable } = readContributionActiveFields(
     profile.contributionActiveFields,
     profile.id,
   );
+  const names = {
+    contributionAccounts: accountNames,
+    deductions: deductionNames ?? new Map<string, string>(),
+  };
+  const named = (bucket: keyof typeof names) => names[bucket].size > 0;
+  const scoped = deductionNames && {
+    root:
+      unreadable.root && (named("contributionAccounts") || named("deductions")),
+    buckets: unreadable.buckets.filter(named),
+    entries: unreadable.entries,
+  };
   return unreadableActiveFieldNotes(
-    { name: profile.name, unreadable },
-    { contributionAccounts: accountNames, deductions: new Map() },
+    { name: profile.name, unreadable: scoped ?? unreadable },
+    names,
   );
 }
 
 /** profileReadNotes for a page that loads no account names: they're read only when
- *  `profile` holds something this version can't read. */
+ *  `profile` holds something this version can't read. `deductions` scopes as there. */
 export async function loadProfileReadNotes(
   db: DbOrTx,
   profile: ContributionProfileRow | null | undefined,
   accounts: Naming["accounts"],
   jobs: Naming["jobs"],
+  deductions?: readonly { id: number; deductionName: string }[],
 ): Promise<string[]> {
-  if (!profile) return [];
-  const { unreadable } = readContributionActiveFields(
-    profile.contributionActiveFields,
-    profile.id,
-  );
-  const { root, buckets, entries } = unreadable;
-  if (!root && buckets.length === 0 && entries.length === 0) return [];
+  if (!holdsUnreadable(profile)) return [];
   const [performanceAccounts, people] = await Promise.all([
     db.select().from(schema.performanceAccounts),
     getAllPeople(db),
@@ -57,7 +66,41 @@ export async function loadProfileReadNotes(
   return profileReadNotes(
     profile,
     accountNamesOf({ accounts, jobs, performanceAccounts, people }),
+    deductions &&
+      new Map(deductions.map((d) => [String(d.id), d.deductionName])),
   );
+}
+
+/** Whether a read of `profile` leaves anything out. */
+function holdsUnreadable(
+  profile: ContributionProfileRow | null | undefined,
+): profile is ContributionProfileRow {
+  if (!profile) return false;
+  const { unreadable } = readContributionActiveFields(
+    profile.contributionActiveFields,
+    profile.id,
+  );
+  const { root, buckets, entries } = unreadable;
+  return root || buckets.length > 0 || entries.length > 0;
+}
+
+/** The notes on what `profile`'s read left out for `job`'s net pay: its person's
+ *  accounts (the IRS cap spans them) and its `deductions`; no reads without one. */
+export async function jobReadNotes(
+  db: DbOrTx,
+  profile: ContributionProfileRow | null | undefined,
+  job: { id: number; personId: number },
+  deductions: readonly { id: number; deductionName: string }[],
+): Promise<string[]> {
+  if (!holdsUnreadable(profile)) return [];
+  const [accounts, jobs] = await Promise.all([
+    getActiveContributionAccountsByType(db),
+    db.select().from(schema.jobs),
+  ]);
+  const ofJob = accounts.known.filter(
+    (a) => a.jobId === job.id || a.personId === job.personId,
+  );
+  return loadProfileReadNotes(db, profile, ofJob, jobs, deductions);
 }
 
 /** loadAndApplyContribProfile, with `notes` naming what the profile's read left out. */

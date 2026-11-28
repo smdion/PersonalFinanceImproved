@@ -17,13 +17,13 @@ import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/bud
 import type { DbOrTx } from "@/lib/db";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 
-/** A job's net pay, refused (naming each account) when it leaves out the
- *  deduction of an account of an unknown type: too high to store. */
-function storableNetPay<T extends { unknownTypeNotes: string[] }>(pay: T): T {
-  if (pay.unknownTypeNotes.length > 0)
+/** A job's net pay, refused (naming each account or deduction) when it leaves out an
+ *  unknown-type account's deduction or an entry this version can't read: wrong to store. */
+function storableNetPay<T extends { unstorableNotes: string[] }>(pay: T): T {
+  if (pay.unstorableNotes.length > 0)
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: pay.unknownTypeNotes.join(" "),
+      message: pay.unstorableNotes.join(" "),
     });
   return pay;
 }

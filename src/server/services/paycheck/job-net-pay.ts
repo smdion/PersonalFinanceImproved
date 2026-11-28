@@ -3,6 +3,7 @@ import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { getAllPeople } from "@/server/data/people";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { jobContributionsByType } from "@/server/services/contributions/unknown-type-notes";
+import { jobReadNotes } from "@/server/services/contributions/active-field-notes";
 import { eq, and, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -52,7 +53,7 @@ export async function computeJobNetPayPerCheck(
   netPayPerCheck: number;
   payPeriod: PayPeriod;
   anchorPayDate: string | null;
-  unknownTypeNotes: string[];
+  unstorableNotes: string[];
 }> {
   const [job] = await db
     .select()
@@ -72,6 +73,8 @@ export async function computeJobNetPayPerCheck(
     allLimitRows,
     allTaxParams,
     [jobPerson],
+    allJobs,
+    householdAccounts,
   ] = await Promise.all([
     db.select().from(schema.taxBrackets),
     db
@@ -103,6 +106,8 @@ export async function computeJobNetPayPerCheck(
       .select({ dateOfBirth: schema.people.dateOfBirth })
       .from(schema.people)
       .where(eq(schema.people.id, job.personId)),
+    db.select().from(schema.jobs),
+    getActiveContributionAccountsByType(db),
   ]);
 
   // Same resolver as the retirement engine and paycheck. Always the current
@@ -145,6 +150,7 @@ export async function computeJobNetPayPerCheck(
     rawJobDeductions,
     contribActiveFieldsRoot.deductions,
   );
+  const read = await jobReadNotes(db, contribProfile, job, rawJobDeductions);
 
   // Job tax-inputs (filing status, withholding, schedule) come from the job's entry in the
   // globally-ACTIVE Salary Profile: the same "recorded fact" resolution as salary itself.
@@ -196,10 +202,7 @@ export async function computeJobNetPayPerCheck(
   // rows, then take this job's and this person's.
   const capped = new Map(
     capForRequest(
-      applyContribActiveFields(
-        (await getActiveContributionAccountsByType(db)).known,
-        accountActiveFields,
-      ),
+      applyContribActiveFields(householdAccounts.known, accountActiveFields),
       await loadCapHousehold(
         db,
         await getAllPeople(db),
@@ -207,10 +210,7 @@ export async function computeJobNetPayPerCheck(
         asOfDate,
         resolvedTax.resolvedYear,
       ),
-      mergeSalaryProfileJobFields(
-        await db.select().from(schema.jobs),
-        salaryProfileActiveMap,
-      ),
+      mergeSalaryProfileJobFields(allJobs, salaryProfileActiveMap),
       salaryProfileActiveMap,
       new Map(),
     ).map((c) => [c.id, c]),
@@ -250,7 +250,7 @@ export async function computeJobNetPayPerCheck(
     netPayPerCheck: Math.round(paycheck.netPay * 100) / 100,
     payPeriod: salaryEntry.payPeriod,
     anchorPayDate: salaryEntry.anchorPayDate,
-    // Set when an unknown-type account's deduction is left out: never store the figure.
-    unknownTypeNotes: byType.notes,
+    // Set when an unknown-type deduction or an unreadable entry is left out: never store.
+    unstorableNotes: [...byType.notes, ...read],
   };
 }

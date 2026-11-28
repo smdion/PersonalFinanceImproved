@@ -390,7 +390,7 @@ describe("a job's net pay with an account of a type this version doesn't know", 
         performanceAccountId: seedUnknownAccount(ctx.db, personId),
       });
       const pay = await computeJobNetPayPerCheck(ctx.rawDb, jobId, new Date());
-      expect(pay.unknownTypeNotes).toEqual([REFUSAL]);
+      expect(pay.unstorableNotes).toEqual([REFUSAL]);
       await expect(
         ctx.caller.savings.extraPaycheckRouting.save({ jobId, rules }),
       ).rejects.toThrow(REFUSAL);

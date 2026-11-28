@@ -54,10 +54,18 @@ async function underRoot(root: "null" | "{}") {
         "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",
       )
       .run(root, profileId);
+    let netPayNotes: string[] = [];
     return {
-      netPay: await outcome(() =>
-        computeJobNetPayPerCheck(rawDb, jobId, AS_OF),
-      ),
+      netPay: await outcome(async () => {
+        const { unstorableNotes, ...figures } = await computeJobNetPayPerCheck(
+          rawDb,
+          jobId,
+          AS_OF,
+        );
+        netPayNotes = unstorableNotes;
+        return figures;
+      }),
+      netPayNotes,
       capCheck: await outcome(() =>
         assertWithinIrsLimits(
           rawDb,
@@ -77,6 +85,13 @@ describe("a JSON-null contribution_active_fields root", () => {
     const empty = await underRoot("{}");
     const nullRoot = await underRoot("null");
     expect(nullRoot.netPay).toEqual(empty.netPay);
+    // A root this version can't read is named, so the net pay isn't stored.
+    expect(empty.netPayNotes).toEqual([]);
+    expect(nullRoot.netPayNotes).toEqual([
+      expect.stringMatching(
+        /^The saved contributions and deductions in Contribution Profile "Hand edited" can't be read/,
+      ),
+    ]);
     expect(nullRoot.capCheck).toEqual(empty.capCheck);
     expect(nullRoot.netPay).toHaveProperty("value");
   });

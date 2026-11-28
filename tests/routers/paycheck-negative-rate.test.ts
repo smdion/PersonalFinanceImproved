@@ -70,8 +70,8 @@ describe("a negative stored withholding rate", () => {
 
     expect(negative.netPay.netPayPerCheck).toBe(zero.netPay.netPayPerCheck);
     // job net pay has no page to name it on; its stored-figure gate
-    // (unknownTypeNotes) stays for unknown account types only.
-    expect(negative.netPay.unknownTypeNotes).toEqual([]);
+    // (unstorableNotes) stays for unknown types and unreadable entries only.
+    expect(negative.netPay.unstorableNotes).toEqual([]);
 
     expect(negative.storedRates.every((r) => r === -0.1)).toBe(true);
   });
