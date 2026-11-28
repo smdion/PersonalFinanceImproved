@@ -1,7 +1,7 @@
 /**
  * The withdrawal strategy pickers: the Retirement budget and strategy
  * section's and the assumptions band's chip. A stored key naming no
- * current strategy shows nothing selected and a note naming it.
+ * current strategy shows as "Unknown (key)" with a note naming it.
  */
 "use client";
 
@@ -22,6 +22,17 @@ function UnknownStrategyNote({ storedKey }: { storedKey: string }) {
       Your saved strategy (<code>{storedKey}</code>) isn&apos;t one Ledgr has
       now; pick one.
     </span>
+  );
+}
+
+/** A saved key no current strategy has, shown as itself (as the routing
+ *  select does), so the picker never shows another strategy as saved. */
+function UnknownStrategyOption({ stored }: { stored: string }) {
+  if (storedStrategyConfig(stored)) return null;
+  return (
+    <option value={stored} disabled>
+      Unknown ({stored})
+    </option>
   );
 }
 
@@ -69,14 +80,14 @@ export function StrategyPickerSection({
         <div className="font-medium">
           <select
             aria-label="Strategy"
-            value={strategyMeta ? settings.withdrawalStrategy : ""}
+            value={settings.withdrawalStrategy}
             onChange={(e) => {
               saveStrategy(upsertSettings, settings, e.target.value);
             }}
             disabled={!isEditable}
             className="w-full rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {!strategyMeta && <option value="" disabled />}
+            <UnknownStrategyOption stored={settings.withdrawalStrategy} />
             {getAllStrategyKeys().map((key) => {
               const isRecommended = key === rec.strategy;
               return (
@@ -125,13 +136,13 @@ export function StrategyChip({
       {editable ? (
         <select
           aria-label="Strategy"
-          value={strategyMeta ? settings.withdrawalStrategy : ""}
+          value={settings.withdrawalStrategy}
           onChange={(e) =>
             saveStrategy(upsertSettings, settings, e.target.value)
           }
           className="text-caption bg-transparent"
         >
-          {!strategyMeta && <option value="" disabled />}
+          <UnknownStrategyOption stored={settings.withdrawalStrategy} />
           {getAllStrategyKeys().map((key) => (
             <option key={key} value={key}>
               {getStrategyMeta(key).label}

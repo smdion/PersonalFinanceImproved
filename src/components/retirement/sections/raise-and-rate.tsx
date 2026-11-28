@@ -7,7 +7,7 @@
 
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatPercent } from "@/lib/utils/format";
 import type { Settings, IsEditable } from "./types";
 import { decimalToWhole } from "./helpers";
@@ -23,8 +23,7 @@ export function RaiseAndRateSection({
   handleSettingPercentUpdate,
   isEditable,
 }: Props) {
-  const meta = storedStrategyConfig(settings.withdrawalStrategy);
-  if (!meta) return null;
+  const meta = runningStrategyConfig(settings.withdrawalStrategy);
   return (
     <div className="mt-2 grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2">
       <div className={!meta.usesPostRetirementRaise ? "opacity-40" : ""}>

@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   parseReturnFilingStatus,
   PROJECTION_FILING_STATUSES,
@@ -522,8 +522,8 @@ export function TaxesSection({
  *  up then. */
 function withdrawalSized(settings: Settings | undefined): boolean {
   if (!settings) return false;
-  const meta = storedStrategyConfig(settings.withdrawalStrategy);
-  const field = meta?.paramFields.find((f) => f.key === "ssInAmount");
+  const meta = runningStrategyConfig(settings.withdrawalStrategy);
+  const field = meta.paramFields.find((f) => f.key === "ssInAmount");
   if (!field) return false;
   const stored = (settings as Record<string, unknown>)[field.column];
   return stored == null ? field.default !== true : stored !== true;

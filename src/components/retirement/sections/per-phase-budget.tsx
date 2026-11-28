@@ -8,7 +8,7 @@
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Badge } from "@/components/ui/badge";
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatCurrency } from "@/lib/utils/format";
 import type { Settings, BudgetProfileSummaries, IsEditable } from "./types";
 
@@ -35,8 +35,7 @@ export function PerPhaseBudgetSection({
   setDecumulationBudgetCol,
   isEditable,
 }: Props) {
-  const meta = storedStrategyConfig(settings.withdrawalStrategy);
-  if (!meta) return null;
+  const meta = runningStrategyConfig(settings.withdrawalStrategy);
   const { incomeSource } = meta;
   const { usesWithdrawalRate, usesPostRetirementRaise } = meta;
   // Branch on usesWithdrawalRate, not incomeSource: incomeSource labels Guyton-Klinger "rate",
