@@ -73,9 +73,9 @@ export function mergeActiveFieldsIfPresent(
 type Entry = Record<string, unknown>;
 type Sub = Record<string, Entry>;
 
-/** One entry of `bucket` patched through mergeActiveFields: `fields` set, `unset` removed,
- *  `prepare` completes it, then it is validated; an entry left empty is removed. `check`
- *  sees the bucket before and after, and throws to refuse. */
+/** One entry of `bucket` patched through mergeActiveFields: `fields` set, `unset` removed (and
+ *  `keepOut` not put back), `prepare` completes it, then it is validated; an entry left empty
+ *  is removed. `check` sees the bucket before and after, and throws to refuse. */
 export function patchActiveFieldEntry<T extends Entry>(
   db: DbOrTx,
   profileId: number,
@@ -84,6 +84,7 @@ export function patchActiveFieldEntry<T extends Entry>(
     entryId: number;
     fields: Entry;
     unset: string[] | undefined;
+    keepOut?: readonly string[];
     entrySchema: z.ZodType<T>;
     errorLabel: string;
   },
@@ -92,6 +93,7 @@ export function patchActiveFieldEntry<T extends Entry>(
     entry: Entry,
     before: Entry | undefined,
     tx: DbOrTx,
+    read: ActiveFieldsRead,
   ) => Promise<Entry>,
 ): Promise<ProfileRow> {
   const { bucket, entryId, fields, unset } = patch;
@@ -102,7 +104,7 @@ export function patchActiveFieldEntry<T extends Entry>(
     const patched: Entry = { ...old };
     for (const key of unset ?? []) delete patched[key];
     Object.assign(patched, fields);
-    const merged = prepare ? await prepare(patched, old, tx) : patched;
+    const merged = prepare ? await prepare(patched, old, tx, read) : patched;
     const parsed = parseKeepingNewKeys(patch.entrySchema, merged);
     if (!parsed.success)
       throw new TRPCError({
@@ -116,7 +118,9 @@ export function patchActiveFieldEntry<T extends Entry>(
     const next: Next = {
       contributionAccounts: read.contributionAccounts,
       deductions: read.deductions,
-      unset: [{ bucket, id, fields: unset ?? [] }],
+      unset: [
+        { bucket, id, fields: [...(unset ?? []), ...(patch.keepOut ?? [])] },
+      ],
     };
     next[bucket] = nextSub;
     return next;

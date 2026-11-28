@@ -44,8 +44,7 @@ import {
 import type { Db } from "@/lib/db";
 import {
   activeFieldsWithMatchRates,
-  entriesWithMatchRates,
-  withMatchRateUnset,
+  matchTermsPatch,
 } from "@/server/services/contributions/match-writes";
 import {
   createProfile,
@@ -270,7 +269,6 @@ export const contributionProfileRouter = createTRPCRouter({
       const contributionActiveFields = await activeFieldsWithMatchRates(
         ctx.db,
         input.contributionActiveFields,
-        {},
       );
       return createProfile(ctx.db, "contribution", {
         ...input,
@@ -327,7 +325,7 @@ export const contributionProfileRouter = createTRPCRouter({
         async (read, tx) => {
           if (!fields) return null;
           const before = read.contributionAccounts;
-          const incoming = await activeFieldsWithMatchRates(tx, fields, before);
+          const incoming = await activeFieldsWithMatchRates(tx, fields, read);
           const after = incoming.contributionAccounts;
           const touched = touchedContribAccounts(before, after);
           const check = { profileId: input.id, before, after, touched };
@@ -360,6 +358,7 @@ export const contributionProfileRouter = createTRPCRouter({
 
       const { asOf } = ctx.scope;
       let limitWarning: string | null = null;
+      const match = matchTermsPatch(input.accountId, input.fields, input.unset);
       const row = await patchActiveFieldEntry(
         ctx.db,
         input.profileId,
@@ -367,7 +366,8 @@ export const contributionProfileRouter = createTRPCRouter({
           bucket: "contributionAccounts",
           entryId: input.accountId,
           fields: input.fields,
-          unset: withMatchRateUnset(input.unset),
+          unset: match.unset,
+          keepOut: match.keepOut,
           entrySchema: contribAccountActiveFieldsSchema,
           errorLabel: "contribution account fields",
         },
@@ -382,13 +382,7 @@ export const contributionProfileRouter = createTRPCRouter({
           await assertWithinIrsLimits(tx, check, asOf);
           limitWarning = await switchProfileLimitWarning(tx, check, asOf);
         },
-        (entry, before, tx) =>
-          entriesWithMatchRates(
-            tx,
-            { [input.accountId]: entry },
-            { [input.accountId]: before },
-            () => "employerMatchRate" in input.fields,
-          ).then((e) => e[input.accountId]!),
+        match.prepare,
       );
       // Set inside the check callback, which TypeScript doesn't follow.
       return { ...row, limitWarning: limitWarning as string | null };

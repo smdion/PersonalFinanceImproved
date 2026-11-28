@@ -7,7 +7,9 @@ import type { DbOrTx } from "@/lib/db";
 import {
   cannotChangeEntry,
   mergeActiveFieldsIfPresent,
+  type ActiveFieldsRead,
 } from "@/server/services/contributions/active-field-writes";
+import type { UnsetFields } from "@/lib/db/stored-active-fields";
 import {
   MAX_MATCH_RATE,
   accountMatchColumns,
@@ -57,7 +59,7 @@ export function accountMatchWrite(
 
 /** A profile's entries after a write, each with its rate set by its
  *  account's type. `rateSent(id)`: the write sends that entry's rate. */
-export async function entriesWithMatchRates(
+async function entriesWithMatchRates(
   db: DbOrTx,
   entries: Readonly<Record<string, Entry>>,
   before: Readonly<Record<string, Entry | undefined>>,
@@ -99,35 +101,109 @@ export async function entriesWithMatchRates(
   return out;
 }
 
-/** A patch's unset keys: the value and its rate are one match, so
- *  unsetting either clears both (the entry then reads its account's). */
-export function withMatchRateUnset(
-  unset: string[] | undefined,
-): string[] | undefined {
-  const match = ["employerMatchValue", "employerMatchRate"];
-  return unset?.some((k) => match.includes(k))
-    ? [...new Set([...unset, ...match])]
-    : unset;
+/** An entry's match terms: one unit, normalized together under one type. */
+const MATCH_FIELDS = [
+  "employerMatchType",
+  "employerMatchValue",
+  "employerMatchRate",
+];
+
+/** Whether the read left a match field out of entry `id`: its other terms
+ *  would be normalized under a guessed type. */
+function holdsUnreadMatch(read: ActiveFieldsRead, id: string): boolean {
+  return read.unreadable.entries.some(
+    (e) =>
+      e.bucket === "contributionAccounts" &&
+      e.id === id &&
+      (e.fields ?? []).some((f) => MATCH_FIELDS.includes(f)),
+  );
 }
 
-/** A whole contributionActiveFields write (create, update): each entry's
- *  terms set by the one writer; a rate it carries with no value is kept,
- *  bounded when it differs from the stored one. */
-export async function activeFieldsWithMatchRates<
-  T extends { contributionAccounts?: Record<string, Entry> },
->(
+/** A patch of account `accountId`'s entry. Unsetting the value or its rate clears
+ *  both (the entry then reads its account's). Match terms sent or unset leave out
+ *  the match fields the read couldn't; none sent leave a held entry's terms as stored. */
+export function matchTermsPatch(
+  accountId: number,
+  fields: Entry,
+  unset: string[] | undefined,
+) {
+  const id = String(accountId);
+  const sends = [...Object.keys(fields), ...(unset ?? [])].some((k) =>
+    MATCH_FIELDS.includes(k),
+  );
+  const pair = ["employerMatchValue", "employerMatchRate"];
+  return {
+    unset: unset?.some((k) => pair.includes(k))
+      ? [...new Set([...unset, ...pair])]
+      : unset,
+    keepOut: sends ? MATCH_FIELDS : [],
+    prepare: async (
+      entry: Entry,
+      before: Entry | undefined,
+      tx: DbOrTx,
+      read: ActiveFieldsRead,
+    ): Promise<Entry> => {
+      if (!sends && holdsUnreadMatch(read, id)) return entry;
+      const rateSent = () => "employerMatchRate" in fields;
+      const next = await entriesWithMatchRates(
+        tx,
+        { [id]: entry },
+        { [id]: before },
+        rateSent,
+      );
+      return next[id]!;
+    },
+  };
+}
+
+const sameTerms = (a: Entry, b: Entry | undefined) =>
+  MATCH_FIELDS.every((f) => String(a[f] ?? null) === String(b?.[f] ?? null));
+
+type WholeWrite = { contributionAccounts?: Record<string, Entry> };
+
+/** A whole write (create; update with `read`, the profile before): each entry's terms set by
+ *  the one writer, a lone rate kept and bounded when changed. An entry holding a match field
+ *  the read left out keeps its terms when resent as read, else that field goes (`unset`). */
+export function activeFieldsWithMatchRates<T extends WholeWrite>(
   db: DbOrTx,
   fields: T,
-  before: Readonly<Record<string, Entry | undefined>>,
-): Promise<T> {
+): Promise<T>;
+export function activeFieldsWithMatchRates<T extends WholeWrite>(
+  db: DbOrTx,
+  fields: T,
+  read: ActiveFieldsRead,
+): Promise<T & { unset?: UnsetFields }>;
+export async function activeFieldsWithMatchRates<T extends WholeWrite>(
+  db: DbOrTx,
+  fields: T,
+  read?: ActiveFieldsRead,
+): Promise<T & { unset?: UnsetFields }> {
   if (!fields.contributionAccounts) return fields;
-  const contributionAccounts = await entriesWithMatchRates(
+  const sent = fields.contributionAccounts;
+  const before = read?.contributionAccounts ?? {};
+  const held = Object.keys(sent).filter(
+    (id) => read && holdsUnreadMatch(read, id),
+  );
+  const asRead = held.filter((id) => sameTerms(sent[id]!, before[id]));
+  const normalized = await entriesWithMatchRates(
     db,
-    fields.contributionAccounts,
+    Object.fromEntries(
+      Object.entries(sent).filter(([id]) => !asRead.includes(id)),
+    ),
     before,
     () => false,
   );
-  return { ...fields, contributionAccounts };
+  const contributionAccounts = Object.fromEntries(
+    Object.keys(sent).map((id) => [id, normalized[id] ?? sent[id]!]),
+  );
+  const unset: UnsetFields = held
+    .filter((id) => !asRead.includes(id))
+    .map((id) => ({
+      bucket: "contributionAccounts",
+      id,
+      fields: MATCH_FIELDS,
+    }));
+  return { ...fields, contributionAccounts, ...(read && { unset }) };
 }
 
 /** After an account's type changes, entries taking their type from it

@@ -37,7 +37,19 @@ const ROOTS = {
     contributionAccounts: { "{a}": PARTIAL },
     deductions: {},
   }),
+  // A lone rate beside a type this version can't read, on a non-percent account.
+  heldMatchType: JSON.stringify({
+    contributionAccounts: {
+      "{a}": { ...PARTIAL, employerMatchRate: "0.5" },
+    },
+    deductions: {},
+  }),
 } as const;
+const MATCH_FIELDS = [
+  "employerMatchType",
+  "employerMatchValue",
+  "employerMatchRate",
+] as const;
 type RootCase = keyof typeof ROOTS;
 
 async function withRoot(
@@ -306,6 +318,89 @@ describe("contribution active-field writers on data this version can't read", ()
       vi.restoreAllMocks();
       ctx.cleanup();
     }
+  });
+
+  describe("an entry's match terms beside a match field it can't read", () => {
+    /** The entry's match fields as stored, as JSON text each. */
+    const matchOf = (root: unknown, accountId: number) => {
+      const entry = (
+        root as {
+          contributionAccounts: Record<string, Record<string, unknown>>;
+        }
+      ).contributionAccounts[accountId]!;
+      return MATCH_FIELDS.map((f) => JSON.stringify(entry[f]));
+    };
+
+    it("a patch sending no match terms leaves them byte-identical", () =>
+      withRoot(
+        "heldMatchType",
+        async ({ caller, accountId, profileId, raw, stored }) => {
+          await caller.contributionProfile.setAccountActiveFields({
+            profileId,
+            accountId,
+            fields: { contributionValue: "200" },
+          });
+          expect(matchOf(stored(), accountId)).toEqual(
+            matchOf(JSON.parse(raw), accountId),
+          );
+        },
+      ));
+
+    it("a whole save resending them as read leaves them byte-identical", () =>
+      withRoot(
+        "heldMatchType",
+        async ({ caller, accountId, profileId, raw, stored }) => {
+          await caller.contributionProfile.update({
+            id: profileId,
+            contributionActiveFields: {
+              contributionAccounts: {
+                [accountId]: {
+                  contributionValue: "200",
+                  contributionMethod: "fixed_monthly",
+                  employerMatchRate: "0.5",
+                },
+              },
+              deductions: {},
+            },
+          });
+          expect(matchOf(stored(), accountId)).toEqual(
+            matchOf(JSON.parse(raw), accountId),
+          );
+        },
+      ));
+
+    it.each(["patch", "update"] as const)(
+      "a %s sending match terms leaves out the field it can't read",
+      (write) =>
+        withRoot(
+          "heldMatchType",
+          async ({ caller, accountId, profileId, stored }) => {
+            const entry = {
+              contributionValue: "100",
+              contributionMethod: "fixed_monthly" as const,
+              employerMatchValue: "25",
+            };
+            if (write === "patch")
+              await caller.contributionProfile.setAccountActiveFields({
+                profileId,
+                accountId,
+                fields: { employerMatchValue: "25" },
+              });
+            else
+              await caller.contributionProfile.update({
+                id: profileId,
+                contributionActiveFields: {
+                  contributionAccounts: { [accountId]: entry },
+                  deductions: {},
+                },
+              });
+            expect(stored()).toEqual({
+              contributionAccounts: { [accountId]: entry },
+              deductions: {},
+            });
+          },
+        ),
+    );
   });
 
   it("a whole save that sets an entry replaces a root it can't read", () =>
