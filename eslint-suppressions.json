@@ -2062,13 +2062,13 @@
   },
   "src/components/retirement-projection/parent-category-filter.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 5
     }
   },
   "src/components/retirement-projection/pill-btn.tsx": {

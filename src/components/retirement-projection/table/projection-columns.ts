@@ -14,6 +14,7 @@ import {
   getTotalBalance,
 } from "@/lib/pure/accounts/account-balance";
 import { safeDivide } from "@/lib/utils/math";
+import { ownSaving } from "../own-saving";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type {
   AccountSplitsResult,
@@ -185,7 +186,7 @@ export function computeAccountSplits(
   for (const ia of accounts) {
     if (seen.has(ia.accountKey)) continue;
     seen.add(ia.accountKey);
-    const contribution = Math.max(0, ia.contribution + ia.employerMatch);
+    const contribution = Math.max(0, ownSaving(ia) + ia.employerMatch);
     if (ia.balance > 0 || contribution > 1 || Math.abs(ia.growth) > 1) {
       splits.push({
         name: ia.name,

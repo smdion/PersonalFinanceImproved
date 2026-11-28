@@ -139,7 +139,7 @@
     "src/components/retirement-projection/overrides/override-wizard-steps.tsx": 209,
     "src/components/retirement-projection/overrides/overrides-list.tsx": 126,
     "src/components/retirement-projection/overrides/overrides-panel.tsx": 382,
-    "src/components/retirement-projection/parent-category-filter.ts": 255,
+    "src/components/retirement-projection/parent-category-filter.ts": 230,
     "src/components/retirement-projection/projection-card/chart-area.tsx": 54,
     "src/components/retirement-projection/projection-card/coast-fire-custom-age.tsx": 84,
     "src/components/retirement-projection/projection-card/compute-controls.tsx": 61,
@@ -184,7 +184,7 @@
     "src/components/retirement-projection/table/account-notes.ts": 223,
     "src/components/retirement-projection/table/bucket-slots.ts": 165,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
-    "src/components/retirement-projection/table/projection-columns.ts": 203,
+    "src/components/retirement-projection/table/projection-columns.ts": 204,
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 235,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 253,
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": 869,
@@ -193,7 +193,7 @@
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 230,
     "src/components/retirement-projection/table/projection-table.tsx": 431,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
-    "src/components/retirement-projection/use-projection-derived.ts": 612,
+    "src/components/retirement-projection/use-projection-derived.ts": 613,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 457,
@@ -738,7 +738,7 @@
       "OverridesPanel.renderFields": 168
     },
     "src/components/retirement-projection/parent-category-filter.ts": {
-      "filterYearByParentCategory": 205
+      "filterYearByParentCategory": 179
     },
     "src/components/retirement-projection/projection-chart.tsx": {
       "ProjectionChart": 1011,

@@ -35,6 +35,7 @@ import type {
 import { renderTooltip as _renderTooltip } from "./tooltip-renderer";
 import { ROTH_CONVERSION_BRACKET_PRESETS } from "./projection-display";
 import { filterYearByParentCategory } from "./parent-category-filter";
+import { ownSaving } from "./own-saving";
 import { accountOption } from "./lump-sum-target";
 import { _singleBucketCategories } from "./table/bucket-slots";
 
@@ -204,7 +205,7 @@ export function useProjectionDerived(
       const mine = iabs.filter((ia) => ia.ownerPersonId === personFilter);
       const balance = mine.reduce((s, ia) => s + ia.balance, 0);
       const contribution = mine.reduce(
-        (s, ia) => s + ia.contribution + ia.employerMatch,
+        (s, ia) => s + ownSaving(ia) + ia.employerMatch,
         0,
       );
       const growth = mine.reduce((s, ia) => s + ia.growth, 0);
@@ -248,7 +249,7 @@ export function useProjectionDerived(
         const cat = ia.category;
         if (!byCategoryContribution[cat])
           byCategoryContribution[cat] = { employee: 0, match: 0 };
-        byCategoryContribution[cat].employee += ia.contribution;
+        byCategoryContribution[cat].employee += ownSaving(ia);
         byCategoryContribution[cat].match += ia.employerMatch;
       }
       return {

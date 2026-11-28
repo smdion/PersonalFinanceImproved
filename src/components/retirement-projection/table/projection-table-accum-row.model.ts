@@ -22,6 +22,7 @@ import {
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildEligibilityNote, ownerAccountLabel } from "./account-notes";
+import { ownSaving } from "../own-saving";
 
 type AccountBalances = NonNullable<
   EngineAccumulationYear["individualAccountBalances"]
@@ -81,12 +82,12 @@ export function contributionTaxTypeTotals(
     for (const ia of mine) {
       const cfg = ACCOUNT_TYPE_CONFIG[ia.category];
       if (cfg?.supportsRothSplit) {
-        if (isPreTaxType(ia.taxType)) ptTrad += ia.contribution;
-        else ptRoth += ia.contribution;
+        if (isPreTaxType(ia.taxType)) ptTrad += ownSaving(ia);
+        else ptRoth += ownSaving(ia);
       } else {
         ptSingleBucket.set(
           ia.category,
-          (ptSingleBucket.get(ia.category) ?? 0) + ia.contribution,
+          (ptSingleBucket.get(ia.category) ?? 0) + ownSaving(ia),
         );
       }
     }
@@ -118,19 +119,16 @@ export function contributionTaxTypeTotals(
   }
 }
 
-/** A gap year's draw from the accounts the row shows. A year with no account
- *  rows shows the household's whole draw, or none under a person filter,
- *  whose share it can't tell. */
+/** A gap year's draw from the money the row shows: the person's accounts
+ *  under a person filter, else every slice of the year (or of its parent). */
 export function gapDrawnShown(
   yearRow: EngineAccumulationYear,
   pt: ReturnType<ProjectionState["getPersonYearTotals"]>,
   drawnTotal: (rows: AccountBalances) => number,
 ): number {
-  const gap = yearRow.gapDraw;
-  if (!gap) return 0;
-  const rows = yearRow.individualAccountBalances;
-  if (rows.length > 0) return drawnTotal(rows);
-  return pt ? 0 : gap.withdrawal;
+  if (!yearRow.gapDraw) return 0;
+  if (pt) return drawnTotal(yearRow.individualAccountBalances);
+  return yearRow.sliceTotals.reduce((t, slice) => t + slice.withdrawal, 0);
 }
 
 /** Each account drawn from in a gap year, as a retirement year lists them:

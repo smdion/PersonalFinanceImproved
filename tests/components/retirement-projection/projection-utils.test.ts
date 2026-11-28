@@ -50,6 +50,8 @@ import { accountBalancesFromTaxBuckets } from "../../pure/fixtures/tax-bucket-sp
 import { getAllCategories } from "@/lib/config/account-types";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { LumpSum } from "@/lib/pure/engine/types";
+import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
+import { sliceTotalsOfRows, withSliceTotals } from "../../fixtures/year-slices";
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -554,6 +556,25 @@ describe("computeAccountSplits", () => {
     const result = computeAccountSplits(accounts);
     expect(result.splits).toHaveLength(0);
   });
+
+  it("counts an account's own saving, leaving the brokerage ramp out as the slots do", () => {
+    const accounts = [
+      {
+        accountKey: "acct:9:brokerage::afterTax::1",
+        name: "Retirement Brokerage",
+        category: "brokerage",
+        taxType: "afterTax",
+        balance: 6000,
+        contribution: 6000,
+        employerMatch: 0,
+        growth: 0,
+        rampContribution: 1000,
+      },
+    ] as unknown as Parameters<typeof computeAccountSplits>[0];
+    const result = computeAccountSplits(accounts);
+    expect(result.splits[0]!.contribution).toBe(5000);
+    expect(result.splitContribution).toBe(5000);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -562,7 +583,7 @@ describe("computeAccountSplits", () => {
 
 describe("filterYearByParentCategory", () => {
   function makeYear(): EngineYearProjection {
-    return {
+    return withSliceTotals({
       year: 2026,
       age: 40,
       phase: "accumulation",
@@ -607,7 +628,8 @@ describe("filterYearByParentCategory", () => {
         afterTaxBasis: 3000,
       }),
       allAccountsBalance: 15000,
-    } as unknown as EngineYearProjection;
+      slots: [],
+    } as unknown as EngineYearProjection);
   }
 
   it("filters individualAccountBalances to only the matching parentCategory", () => {
@@ -643,6 +665,9 @@ describe("filterYearByParentCategory", () => {
     yr.individualAccountBalances[0]!.employerMatch = 2000;
     yr.individualAccountBalances[1]!.contribution = 6000;
     Object.assign(yr, {
+      sliceTotals: sliceTotalsOfRows(
+        yr.individualAccountBalances as unknown as IndividualAccountYearBalance[],
+      ),
       totalEmployee: 14000,
       totalEmployer: 2000,
       totalRoth: 0,
@@ -693,22 +718,60 @@ describe("filterYearByParentCategory", () => {
     expect(original.individualAccountBalances).toHaveLength(originalLen);
   });
 
-  it("is a no-op when there's no individual-account data to filter by (MC Simple tax mode, live-user finding 2026-08-28)", () => {
-    // The Retirement page hardcodes parentCategoryFilter="Retirement" on
-    // every load (retirement-content.tsx), so this function runs on every
-    // household's every view. When a Simple-tax-mode MC scenario (e.g.
-    // Rate-Seeded) supplies a year with individualAccountBalances=[] (no
-    // per-account structure left after the collapse), filtering "down to
-    // the accounts matching this parent category" must not zero out
-    // allAccountsBalance/balanceByTaxType for accounts it can't see at all --
-    // that's what caused every balance in the table to silently render
-    // $0.00 while Sim. Median (a different, unaffected field) stayed
-    // healthy.
+  it("narrows a year with no account rows by its slices (no accounts entered, or Simple tax mode)", () => {
+    // The rows are empty, but the engine still states the money by slice:
+    // the Retirement view keeps the Retirement 401k, not the Portfolio
+    // brokerage, and its row total is that view's.
     const yr = { ...makeYear(), individualAccountBalances: [] };
     const result = filterYearByParentCategory(yr, "Retirement");
-    expect(result).toBe(yr);
+    expect(result.individualAccountBalances).toEqual([]);
+    expect(result.balanceByTaxType.preTax).toBe(10000);
+    expect(result.balanceByTaxType.afterTax).toBe(0);
+    expect(rowTotal(result)).toBe(10000);
     expect(result.allAccountsBalance).toBe(15000);
-    expect(result.balanceByTaxType.afterTax).toBe(5000);
+    expect(result.sliceTotals.map((s) => s.parentCategory)).toEqual([
+      "Retirement",
+    ]);
+  });
+
+  it("counts a slot's own money: the brokerage ramp is credited beside the slot, not in it", () => {
+    // A Retirement brokerage receives $5,000 from its slot and a $1,000
+    // ramp; the part's contribution carries both, rampContribution the ramp.
+    const brokerage: IndividualAccountYearBalance = {
+      accountKey: "acct:9" as IndividualAccountYearBalance["accountKey"],
+      name: "Retirement Brokerage",
+      category: "brokerage",
+      taxType: "afterTax",
+      parentCategory: "Retirement",
+      balance: 6000,
+      costBasis: 6000,
+      contribution: 6000,
+      employerMatch: 0,
+      growth: 0,
+      intentionalContribution: 5000,
+      overflowContribution: 0,
+      rampContribution: 1000,
+    };
+    const yr = withSliceTotals({
+      ...makeYear(),
+      individualAccountBalances: [brokerage],
+      slots: [
+        {
+          category: "brokerage",
+          employeeContrib: 5000,
+          employerMatch: 0,
+          rothContrib: 0,
+          traditionalContrib: 5000,
+        },
+      ],
+      totalEmployee: 5000,
+    } as unknown as EngineYearProjection);
+    const result = filterYearByParentCategory(yr, "Retirement");
+    if (result.phase !== "accumulation")
+      throw new Error("expected accumulation");
+    expect(result.slots[0]!.employeeContrib).toBe(5000);
+    expect(result.totalEmployee).toBe(5000);
+    expect(result.slots[0]!.traditionalContrib).toBe(0);
   });
 
   // Regression coverage for the "balance says $32k, withdrawal says $30k+"
@@ -717,7 +780,7 @@ describe("filterYearByParentCategory", () => {
   // filtered slots/totals, or the filtered balance and filtered withdrawal
   // describe two different pools of money.
   function makeDecumYear(): EngineYearProjection {
-    return {
+    return withSliceTotals({
       year: 2077,
       age: 88,
       phase: "decumulation",
@@ -783,7 +846,7 @@ describe("filterYearByParentCategory", () => {
       ssTaxCost: 0,
       projectedExpenses: 150000,
       rmdAmount: 50000,
-    } as unknown as EngineYearProjection;
+    } as unknown as EngineYearProjection);
   }
 
   it("rescopes decumulation withdrawal slots to the filtered accounts", () => {

@@ -4,7 +4,6 @@ import type {
   EngineAccumulationYear,
 } from "@/lib/pure/engine/types";
 import {
-  type AccountCategory,
   getAllCategories,
   getAccountTypeConfig,
   ACCOUNT_TYPE_CONFIG,
@@ -12,13 +11,15 @@ import {
   isPreTaxType,
   tracksCostBasis,
 } from "@/lib/config/account-types";
-import { getTotalBalance } from "@/lib/pure/accounts/account-balance";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
-import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
+import { roundToCents, safeDivide } from "@/lib/utils/math";
+import { ownSaving } from "./own-saving";
 
 // ---------------------------------------------------------------------------
 // Year-level parentCategory filter (reused by both standalone and MC det memos)
 // ---------------------------------------------------------------------------
+
+type SliceTotal = EngineYearProjection["sliceTotals"][number];
 
 /** What a projection-card row shows as its balance: the row's tax buckets,
  *  which a parent-filtered row (filterYearByParentCategory) scopes to that
@@ -35,164 +36,140 @@ export function rowTotal(yearRow: {
   return roundToCents(b.preTax + b.taxFree + b.hsa + b.afterTax);
 }
 
-/** A year narrowed to one parent category's accounts. The engine's
- *  retirementBalance / allAccountsBalance stay as reported (they describe the
- *  plan, not the view). */
+/** A year narrowed to one parent category: its rows, and totals rebuilt from
+ *  its slices. retirementBalance / allAccountsBalance stay as reported (they
+ *  describe the plan, not the view). */
 export function filterYearByParentCategory(
   yearRow: EngineYearProjection,
   parentCategory: string,
 ): EngineYearProjection {
-  // No individual-account data (MC "Simple" tax mode collapses to one
-  // fictional bucket): filtering is meaningless, so return the year unchanged
-  // rather than zeroing every balance.
-  if (yearRow.individualAccountBalances.length === 0) return yearRow;
   const filtered = yearRow.individualAccountBalances.filter(
     (ia) => ia.parentCategory === parentCategory,
   );
+  const slices = yearRow.sliceTotals.filter(
+    (slice) => slice.parentCategory === parentCategory,
+  );
+  const sum = (of: SliceTotal[], pick: (slice: SliceTotal) => number): number =>
+    roundToCents(of.reduce((t, slice) => t + pick(slice), 0));
   const byTax = { ...emptyTaxBucketMap(), afterTaxBasis: 0 };
-  for (const ia of filtered) {
-    if (isTaxFreeBucket(ia.taxType)) {
-      byTax.taxFree += ia.balance;
+  for (const slice of slices) {
+    if (isTaxFreeBucket(slice.taxType)) {
+      byTax.taxFree += slice.balance;
     } else {
       const cfg =
-        ia.category in ACCOUNT_TYPE_CONFIG
-          ? ACCOUNT_TYPE_CONFIG[ia.category as AccountCategory]
+        slice.category in ACCOUNT_TYPE_CONFIG
+          ? ACCOUNT_TYPE_CONFIG[slice.category]
           : null;
       const bucket = cfg ? cfg.taxBucketKey : "preTax";
       if (bucket in byTax) {
-        byTax[bucket as keyof typeof byTax] += ia.balance;
+        byTax[bucket as keyof typeof byTax] += slice.balance;
       } else {
-        byTax.preTax += ia.balance;
+        byTax.preTax += slice.balance;
       }
     }
   }
-  // The engine tracks brokerage basis per account; an older result without
-  // it falls back to a proportional estimate.
-  const basisAccounts = filtered.filter((ia) => tracksCostBasis(ia.category));
-  byTax.afterTaxBasis = basisAccounts.every((ia) => ia.costBasis != null)
-    ? roundToCents(sumBy(basisAccounts, (ia) => ia.costBasis!))
-    : roundToCents(
-        yearRow.balanceByTaxType.afterTaxBasis *
-          safeDivide(byTax.afterTax, yearRow.balanceByTaxType.afterTax),
-      );
+  const basisSlices = slices.filter((slice) => tracksCostBasis(slice.category));
+  byTax.afterTaxBasis = sum(basisSlices, (slice) => slice.costBasis!);
   const byAccount = { ...yearRow.balanceByAccount };
   for (const cat of getAllCategories()) {
-    const catIabs = filtered.filter((ia) => ia.category === cat);
+    const catSlices = slices.filter((slice) => slice.category === cat);
+    const balanceOf = (of: SliceTotal[]) =>
+      of.reduce((s, slice) => s + slice.balance, 0);
     const cfg = getAccountTypeConfig(cat);
     if (cfg.balanceStructure === "roth_traditional") {
-      const trad = catIabs
-        .filter((ia) => !isTaxFreeBucket(ia.taxType))
-        .reduce((s, ia) => s + ia.balance, 0);
-      const roth = catIabs
-        .filter((ia) => isTaxFreeBucket(ia.taxType))
-        .reduce((s, ia) => s + ia.balance, 0);
       byAccount[cat] = {
         structure: "roth_traditional" as const,
-        traditional: trad,
-        roth,
+        traditional: balanceOf(
+          catSlices.filter((slice) => !isTaxFreeBucket(slice.taxType)),
+        ),
+        roth: balanceOf(
+          catSlices.filter((slice) => isTaxFreeBucket(slice.taxType)),
+        ),
       };
     } else if (cfg.balanceStructure === "basis_tracking") {
-      const balance = catIabs.reduce((s, ia) => s + ia.balance, 0);
-      const origCatBalance = getTotalBalance(yearRow.balanceByAccount[cat]);
-      const ratio = safeDivide(balance, origCatBalance);
-      const origCatBasis =
-        yearRow.balanceByAccount[cat].structure === "basis_tracking"
-          ? yearRow.balanceByAccount[cat].basis
-          : 0;
       byAccount[cat] = {
         structure: "basis_tracking" as const,
-        balance: balance,
-        basis: roundToCents(origCatBasis * ratio),
+        balance: balanceOf(catSlices),
+        basis: sum(catSlices, (slice) => slice.costBasis!),
       };
     } else {
       byAccount[cat] = {
         structure: "single_bucket" as const,
-        balance: catIabs.reduce((s, ia) => s + ia.balance, 0),
+        balance: balanceOf(catSlices),
       };
     }
   }
+  const view = {
+    individualAccountBalances: filtered,
+    sliceTotals: slices,
+    balanceByTaxType: byTax,
+    balanceByAccount: byAccount,
+  };
   if (yearRow.phase !== "decumulation") {
     // Contributions rebuilt from what the kept accounts received (the engine
     // routes per category). Routing flags (caps, remaining space, overflow)
     // stay household-wide, as for withdrawals below.
-    const sum = (
-      rows: typeof filtered,
-      pick: (ia: (typeof filtered)[number]) => number,
-    ) => roundToCents(rows.reduce((t, ia) => t + pick(ia), 0));
-    const accumSlots =
-      "slots" in yearRow
-        ? yearRow.slots.map((slot) => {
-            const catIabs = filtered.filter(
-              (ia) => ia.category === slot.category,
-            );
-            return {
-              ...slot,
-              employeeContrib: sum(catIabs, (ia) => ia.contribution),
-              employerMatch: sum(catIabs, (ia) => ia.employerMatch),
-              rothContrib: sum(
-                catIabs.filter((ia) => isTaxFreeBucket(ia.taxType)),
-                (ia) => ia.contribution,
-              ),
-              traditionalContrib: sum(
-                catIabs.filter((ia) => isPreTaxType(ia.taxType)),
-                (ia) => ia.contribution,
-              ),
-            };
-          })
-        : undefined;
     return {
       ...yearRow,
-      individualAccountBalances: filtered,
-      balanceByTaxType: byTax,
-      balanceByAccount: byAccount,
-      ...(accumSlots
-        ? {
-            slots: accumSlots,
-            totalEmployee: sum(filtered, (ia) => ia.contribution),
-            totalEmployer: sum(filtered, (ia) => ia.employerMatch),
-            totalRoth: sum(
-              filtered.filter((ia) => isTaxFreeBucket(ia.taxType)),
-              (ia) => ia.contribution,
-            ),
-            totalTraditional: sum(
-              filtered.filter((ia) => isPreTaxType(ia.taxType)),
-              (ia) => ia.contribution,
-            ),
-          }
-        : {}),
+      ...view,
+      slots: yearRow.slots.map((slot) => {
+        const catSlices = slices.filter(
+          (slice) => slice.category === slot.category,
+        );
+        return {
+          ...slot,
+          employeeContrib: sum(catSlices, ownSaving),
+          employerMatch: sum(catSlices, (slice) => slice.employerMatch),
+          rothContrib: sum(
+            catSlices.filter((slice) => isTaxFreeBucket(slice.taxType)),
+            (slice) => slice.contribution,
+          ),
+          traditionalContrib: sum(
+            catSlices.filter((slice) => isPreTaxType(slice.taxType)),
+            (slice) => slice.contribution,
+          ),
+        };
+      }),
+      totalEmployee: sum(slices, ownSaving),
+      totalEmployer: sum(slices, (slice) => slice.employerMatch),
+      totalRoth: sum(
+        slices.filter((slice) => isTaxFreeBucket(slice.taxType)),
+        (slice) => slice.contribution,
+      ),
+      totalTraditional: sum(
+        slices.filter((slice) => isPreTaxType(slice.taxType)),
+        (slice) => slice.contribution,
+      ),
     };
   }
 
-  // Withdrawals rescoped to the balances' account subset by summing what each
-  // kept account recorded. Routing flags (cappedByAccount/cappedByTaxType/
+  // Withdrawals rescoped to the balances' account subset by summing the kept
+  // slices' draws. Routing flags (cappedByAccount/cappedByTaxType/
   // remainingNeed) stay household-wide: they reflect a real global constraint.
   const filteredSlots = yearRow.slots.map((slot) => {
-    const catIabs = filtered.filter((ia) => ia.category === slot.category);
+    const catSlices = slices.filter(
+      (slice) => slice.category === slot.category,
+    );
+    const drawn = (of: SliceTotal[]) => sum(of, (slice) => slice.withdrawal);
     const cfg = getAccountTypeConfig(slot.category);
     let withdrawal: number;
     let rothWithdrawal: number;
     let traditionalWithdrawal: number;
     if (cfg.balanceStructure === "roth_traditional") {
-      traditionalWithdrawal = roundToCents(
-        catIabs
-          .filter((ia) => !isTaxFreeBucket(ia.taxType))
-          .reduce((s, ia) => s + (ia.draw?.withdrawal ?? 0), 0),
+      traditionalWithdrawal = drawn(
+        catSlices.filter((slice) => !isTaxFreeBucket(slice.taxType)),
       );
-      rothWithdrawal = roundToCents(
-        catIabs
-          .filter((ia) => isTaxFreeBucket(ia.taxType))
-          .reduce((s, ia) => s + (ia.draw?.withdrawal ?? 0), 0),
+      rothWithdrawal = drawn(
+        catSlices.filter((slice) => isTaxFreeBucket(slice.taxType)),
       );
       withdrawal = roundToCents(traditionalWithdrawal + rothWithdrawal);
     } else {
-      withdrawal = roundToCents(
-        catIabs.reduce((s, ia) => s + (ia.draw?.withdrawal ?? 0), 0),
-      );
+      withdrawal = drawn(catSlices);
       rothWithdrawal = 0;
       traditionalWithdrawal = 0;
     }
-    // Basis/gains aren't tracked per individual account — prorate by the
-    // same withdrawal ratio, mirroring the basis proration above.
+    // A draw's basis and gains aren't stated per slice: prorate the slot's
+    // by the withdrawal ratio.
     const ratio = safeDivide(withdrawal, slot.withdrawal);
     return {
       ...slot,
@@ -232,9 +209,7 @@ export function filterYearByParentCategory(
 
   return {
     ...yearRow,
-    individualAccountBalances: filtered,
-    balanceByTaxType: byTax,
-    balanceByAccount: byAccount,
+    ...view,
     slots: filteredSlots,
     totalWithdrawal,
     totalTraditionalWithdrawal,
