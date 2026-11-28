@@ -9,6 +9,10 @@ import {
   deductionActiveFieldsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { readStoredShape, type StoredShapeLog } from "@/lib/db/stored-shape";
+import {
+  ACTIVE_FIELD_LABELS,
+  CONTRIBUTION_AMOUNT_FIELDS,
+} from "@/lib/config/active-field-labels";
 
 export type ContributionActiveFieldsRoot = {
   contributionAccounts: Record<string, Record<string, unknown>>;
@@ -198,9 +202,16 @@ export function unreadableActiveFieldNotes(
     ...entries.flatMap(({ bucket, id, fields }) => {
       const name = names[bucket].get(id);
       if (name === undefined) return [];
-      return fields === null
-        ? `The saved ${NOUN[bucket][0]} for ${name} in ${where} ${cant}, so it's left out. Update Ledgr, or enter it again.`
-        : `Some saved settings for ${name} in ${where} ${cant}, so they're left out. Update Ledgr, or set them again.`;
+      if (fields === null)
+        return `The saved ${NOUN[bucket][0]} for ${name} in ${where} ${cant}, so it's left out. Update Ledgr, or enter it again.`;
+      const labels = [
+        ...new Set(fields.map((f) => ACTIVE_FIELD_LABELS[f] ?? f)),
+      ];
+      const what = labels.length === 1 ? "it" : "them";
+      const instead = fields.some((f) => CONTRIBUTION_AMOUNT_FIELDS.includes(f))
+        ? `${name} has no contribution there`
+        : `${name}'s own setting applies instead`;
+      return `The saved ${labels.join(", ")} for ${name} in ${where} ${cant}, so ${instead}. Update Ledgr, or set ${what} again.`;
     }),
   ];
 }

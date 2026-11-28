@@ -1724,6 +1724,20 @@ describe("contributionProfiles: an entry this version can't read", () => {
         ),
       ]);
       expect(detail).not.toHaveProperty("unreadable");
+      expect(detail!.missing).toEqual([
+        { bucket: "contributionAccounts", id: String(odd), fields: null },
+      ]);
+      expect(detail!.contributionActiveFields.contributionAccounts).toEqual({
+        [kept]: { contributionValue: "3", contributionMethod: "fixed_annual" },
+      });
+      const summary = await caller.contribution.computeSummary({
+        contributionProfileId: profileId,
+      });
+      expect(summary.unknownTypeNotes).toEqual([
+        expect.stringMatching(
+          /^The saved contribution for .+ in Contribution Profile "Odd fields" can't be read/,
+        ),
+      ]);
 
       await caller.contributionProfile.update({
         id: profileId,

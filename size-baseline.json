@@ -91,15 +91,15 @@
     "src/components/portfolio/new-snapshot-form.tsx": 710,
     "src/components/portfolio/portfolio-chart.tsx": 460,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 154,
-    "src/components/profiles/contribution/inline-account-cells.tsx": 227,
-    "src/components/profiles/contribution/inline-deduction-cells.tsx": 171,
+    "src/components/profiles/contribution/inline-account-cells.tsx": 228,
+    "src/components/profiles/contribution/inline-deduction-cells.tsx": 173,
     "src/components/profiles/contribution/inline-match-cells.tsx": 150,
-    "src/components/profiles/contribution/inline-sections.tsx": 294,
+    "src/components/profiles/contribution/inline-sections.tsx": 297,
     "src/components/profiles/contribution/match-groups.ts": 45,
     "src/components/profiles/contribution/new-profile-cells.tsx": 301,
     "src/components/profiles/contribution/new-profile-sections.tsx": 240,
     "src/components/profiles/contribution/profile-detail-panel.tsx": 125,
-    "src/components/profiles/contribution/profile-detail-rows.tsx": 59,
+    "src/components/profiles/contribution/profile-detail-rows.tsx": 61,
     "src/components/profiles/contribution/profile-editor.tsx": 102,
     "src/components/profiles/contribution/profile-inline-editor.tsx": 137,
     "src/components/profiles/contribution/profile-manager-parts.tsx": 318,
@@ -400,9 +400,9 @@
     "src/server/services/contributions/account-edits.ts": 191,
     "src/server/services/contributions/caps.ts": 319,
     "src/server/services/contributions/live-data.ts": 85,
-    "src/server/services/contributions/profile-detail.ts": 131,
+    "src/server/services/contributions/profile-detail.ts": 129,
     "src/server/services/contributions/profile.ts": 289,
-    "src/server/services/contributions/summary.ts": 718,
+    "src/server/services/contributions/summary.ts": 719,
     "src/server/services/debts/other-liabilities.ts": 54,
     "src/server/services/demo/demo-seed.ts": 427,
     "src/server/services/investments/current-balances.ts": 465,
@@ -424,7 +424,7 @@
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 446,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 451,
+    "src/server/services/projection/relocation-analysis.ts": 454,
     "src/server/services/projection/relocation-earliest-move.ts": 66,
     "src/server/services/projection/relocation-projection.ts": 465,
     "src/server/services/projection/strategy-analysis.ts": 643,
@@ -905,7 +905,7 @@
       "RothExplorer": 233
     },
     "src/components/tools/relocation/budget-selectors.tsx": {
-      "RelocationBudgetSelectors": 296
+      "RelocationBudgetSelectors": 298
     },
     "src/components/tools/relocation/large-purchases.tsx": {
       "RelocationLargePurchases": 198
@@ -1019,7 +1019,7 @@
       "loadContributionMix": 156
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 631,
+      "computeContributionSummary": 632,
       "computeContributionSummary.results.map()": 412
     },
     "src/server/services/demo/demo-seed.ts": {
@@ -1061,7 +1061,7 @@
       "buildProfileSwitches": 275
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 353
+      "computeRelocationAnalysis": 355
     },
     "src/server/services/projection/relocation-projection.ts": {
       "computeRelocationFiProjection": 416

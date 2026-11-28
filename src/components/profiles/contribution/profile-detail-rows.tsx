@@ -7,6 +7,7 @@ import { groupSharedMatchAccounts } from "./match-groups";
 import type { ProfileDetail } from "./account-row-types";
 import { ACCOUNT_FIELDS } from "./account-fields";
 import { DETAIL_CELLS } from "./detail-cells";
+import { isMissingEntry } from "./missing-entries";
 
 export function renderDetailAccountRows(profile: ProfileDetail) {
   // A Roth/Traditional split shares one match, entered on one row and applied
@@ -41,6 +42,7 @@ export function renderDetailAccountRows(profile: ProfileDetail) {
       activeValue,
       matchSource,
       isCombined,
+      isMissing: isMissingEntry(profile, "contributionAccounts", ad.id),
     };
     return (
       <tr

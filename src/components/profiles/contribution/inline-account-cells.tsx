@@ -173,6 +173,7 @@ export function InlineValueCell({
   patchAccount,
   effectiveMethod,
   clearDraft,
+  isMissing,
 }: InlineRowProps) {
   return (
     <td className="px-3 py-1.5 text-right">
@@ -215,7 +216,7 @@ export function InlineValueCell({
               (num) => String(num),
             )
           }
-          placeholder="Not set"
+          placeholder={isMissing ? "Missing" : "Not set"}
           className="bg-surface-primary text-primary w-16 rounded border px-1.5 py-0.5 text-right text-xs"
         />
         <span className="text-caption text-faint w-3 shrink-0 text-left">

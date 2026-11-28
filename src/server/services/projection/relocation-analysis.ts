@@ -41,6 +41,7 @@ import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import type { Db } from "@/lib/db";
+import { loadProfileReadNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
 export const zRelocationAnalysisInput = z.object({
   /** Profile ID + column index for current budget scenario. */
@@ -333,7 +334,6 @@ export async function computeRelocationAnalysis(
   );
   const resolveContributionProfile = async (profileId: number | null) => {
     const profile = await fetchContributionProfile(ctx.db, profileId);
-
     // jobSalaries already reflects the active Salary Profile: this is the
     // relocation analysis's comparison arm, so no Plan-specific salary applies.
     const resolved = resolveProfile(
@@ -358,6 +358,7 @@ export async function computeRelocationAnalysis(
       annualContributions: totals.totalContributions,
       employerMatch: totals.totalEmployerMatch,
       incompleteAccountIds: totals.incompleteIds,
+      notes: await readNotes(ctx.db, profile, activeContributions, activeJobs),
     };
   };
 
@@ -438,6 +439,7 @@ export async function computeRelocationAnalysis(
       employerMatch: roundToCents(currentContributionData.employerMatch),
       combinedSalary: roundToCents(currentContributionData.combinedSalary),
       incompleteAccountIds: currentContributionData.incompleteAccountIds,
+      notes: currentContributionData.notes,
     },
     relocationContribProfile: {
       annualContributions: roundToCents(
@@ -446,6 +448,7 @@ export async function computeRelocationAnalysis(
       employerMatch: roundToCents(relocContributionData.employerMatch),
       combinedSalary: roundToCents(relocContributionData.combinedSalary),
       incompleteAccountIds: relocContributionData.incompleteAccountIds,
+      notes: relocContributionData.notes,
     },
   };
 }

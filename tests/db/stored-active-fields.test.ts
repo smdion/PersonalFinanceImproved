@@ -220,7 +220,7 @@ describe("unreadableActiveFieldNotes", () => {
         names,
       ),
     ).toEqual([
-      `Some saved settings for Invented 401(k) in ${where} ${cant}, so they're left out. Update Ledgr, or set them again.`,
+      `The saved on/off setting for Invented 401(k) in ${where} ${cant}, so Invented 401(k)'s own setting applies instead. Update Ledgr, or set it again.`,
       `The saved deduction for Invented dental in ${where} ${cant}, so it's left out. Update Ledgr, or enter it again.`,
     ]);
   });

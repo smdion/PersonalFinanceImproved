@@ -28,7 +28,7 @@ import {
 import { accountDisplayName, stripInstitutionSuffix } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
-import { loadAndApplyContribProfile } from "@/server/services/contributions/profile";
+import { loadAndApplyProfileNoted } from "@/server/services/contributions/active-field-notes";
 import { applyContribActiveFields } from "@/server/services/contributions/profile";
 import { buildSandboxContribRow } from "@/server/services/contributions/profile";
 import { toNumber } from "@/lib/utils/numbers";
@@ -212,13 +212,14 @@ export async function computeContributionSummary(
       input?.salaryProfileId,
       allJobs,
     );
-  const profileResult = await loadAndApplyContribProfile(
+  const profileResult = await loadAndApplyProfileNoted(
     ctx.db,
     input?.contributionProfileId,
     allContributions,
     allJobs,
     salaryProfileActiveMap,
   );
+  const pageNotes = [...profileResult.notes, ...salaryNotes];
   // Sandbox edits are the highest-precedence tier, applied AFTER the
   // picked profile's own overrides via the SAME merge function.
   const sandboxed = applyContribActiveFields(
@@ -710,7 +711,7 @@ export async function computeContributionSummary(
     filingStatus: capHousehold.filingStatus,
     jointAccountTypes,
     jointTotals,
-    unknownTypeNotes: [...contributionAccounts.notes, ...salaryNotes],
+    unknownTypeNotes: [...contributionAccounts.notes, ...pageNotes],
     priorYearWindow: inPriorYearWindow
       ? { priorYear, deadline: `April 15, ${currentYear}` }
       : null,

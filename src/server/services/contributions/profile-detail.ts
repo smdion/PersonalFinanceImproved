@@ -45,7 +45,6 @@ export async function loadContributionProfileDetail(
   const {
     contributionAccounts: accountActiveFields,
     deductions: deductionActiveFields,
-    unreadable,
   } = readContributionActiveFields(
     profile.contributionActiveFields,
     profile.id,
@@ -120,7 +119,6 @@ export async function loadContributionProfileDetail(
 
   return {
     ...profile,
-    unreadable,
     createdAt: profile.createdAt.toISOString(),
     accountDetails,
     deductionDetails,

@@ -24,11 +24,6 @@
       "count": 2
     }
   },
-  "src/components/profiles/contribution/profile-detail-panel.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/components/profiles/contribution/use-inline-editor.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
