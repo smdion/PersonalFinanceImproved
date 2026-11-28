@@ -14,6 +14,7 @@ import {
   ltcgBracketsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { irmaaFileBracketsSchema } from "./irmaa-brackets";
+import { withholdingContinuityBreaks } from "@/lib/pure/tax/withholding-continuity";
 
 /** Indexed dollar figures may move −2%…+15% a year. */
 const INDEXED_BOUNDS = [0.98, 1.15] as const;
@@ -329,15 +330,10 @@ export function validateTaxDataFile(
             if (typeof r[f] !== "number" || !Number.isFinite(r[f]))
               add(`${y} withholding ${st} ${kind} row ${i}: ${f} is blank`);
         });
-        rows.slice(1).forEach((r, i) => {
-          const p = rows[i]!;
-          const expected =
-            p.baseWithholding + p.rate * (r.threshold - p.threshold);
-          if (Math.abs(r.baseWithholding - expected) > 1)
-            add(
-              `${y} withholding ${st} ${kind} @${r.threshold}: base ${r.baseWithholding}, expected ${expected.toFixed(2)}`,
-            );
-        });
+        for (const r of withholdingContinuityBreaks(rows))
+          add(
+            `${y} withholding ${st} ${kind} @${r.threshold}: base ${r.baseWithholding}, expected ${r.expected.toFixed(2)}`,
+          );
       }
   }
 

@@ -248,6 +248,61 @@ describe("settings.taxBrackets", () => {
     }
   });
 
+  it.each([
+    ["rate", { threshold: 0, baseWithholding: 0, rate: -0.1 }],
+    ["threshold", { threshold: -1, baseWithholding: 0, rate: 0.1 }],
+    ["base withholding", { threshold: 0, baseWithholding: -5, rate: 0.1 }],
+  ])(
+    "refuses a row whose %s is below 0, and saves nothing",
+    async (field, row) => {
+      const { caller, cleanup } = await createTestCaller(adminSession);
+      try {
+        const before = await caller.settings.taxBrackets.list();
+        await expect(
+          caller.settings.taxBrackets.create({
+            taxYear: 2096,
+            filingStatus: "Single",
+            w4Checkbox: false,
+            brackets: [row],
+          }),
+        ).rejects.toThrow(`A withholding table's ${field} can't be below 0.`);
+        expect(await caller.settings.taxBrackets.list()).toEqual(before);
+      } finally {
+        cleanup();
+      }
+    },
+  );
+
+  it("saves a table whose rows don't continue, with a warning naming the row", async () => {
+    const { caller, cleanup } = await createTestCaller(adminSession);
+    try {
+      const brackets = [
+        { threshold: 0, baseWithholding: 0, rate: 0.1 },
+        { threshold: 50000, baseWithholding: 4000, rate: 0.22 },
+      ];
+      const created = await caller.settings.taxBrackets.create({
+        taxYear: 2095,
+        filingStatus: "MFJ",
+        w4Checkbox: false,
+        brackets,
+      });
+      expect(created?.brackets).toEqual(brackets);
+      expect(created?.warning).toMatch(
+        /^The Married filing jointly table doesn't continue at \$50,000\.00/,
+      );
+      const fixed = await caller.settings.taxBrackets.update({
+        id: created!.id,
+        taxYear: 2095,
+        filingStatus: "MFJ",
+        w4Checkbox: false,
+        brackets: [brackets[0]!, { ...brackets[1]!, baseWithholding: 5000 }],
+      });
+      expect(fixed?.warning).toBeNull();
+    } finally {
+      cleanup();
+    }
+  });
+
   it("delete removes the row", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {

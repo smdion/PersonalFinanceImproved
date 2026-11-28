@@ -8,8 +8,9 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { zDecimal } from "@/lib/utils/zod-fields";
+import { taxBracketsWriteSchema } from "@/lib/db/shapes/tax-bracket-write";
+import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
 import {
-  taxBracketsSchema,
   ltcgBracketsSchema,
   irmaaBracketsSchema,
   fplByHouseholdAmountsSchema,
@@ -205,7 +206,7 @@ const taxBracketInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
   filingStatus: filing.w4FilingStatusSchema,
   w4Checkbox: z.boolean(),
-  brackets: taxBracketsSchema,
+  brackets: taxBracketsWriteSchema,
 });
 
 const ltcgBracketInput = z.object({
@@ -492,7 +493,7 @@ export const taxLimitsProcedures = {
           .insert(schema.taxBrackets)
           .values({ ...input, ...createProvenance(carried) })
           .returning()
-          .then(firstRow),
+          .then(withContinuityWarning(input)),
       ),
     /** Saving confirms the figure; a changed value becomes the household's, which shipped updates leave alone. */
     update: adminProcedure
@@ -510,7 +511,7 @@ export const taxLimitsProcedures = {
           })
           .where(eq(schema.taxBrackets.id, id))
           .returning()
-          .then(firstRow);
+          .then(withContinuityWarning(data));
       }),
     /** Refused for a figure Ledgr ships (Reset to shipped instead). */
     delete: adminProcedure

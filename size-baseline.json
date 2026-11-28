@@ -352,7 +352,7 @@
     "src/lib/pure/simulation/trial-summary.ts": 290,
     "src/lib/pure/sync/budget-preview.ts": 354,
     "src/lib/simplefin/client.ts": 458,
-    "src/lib/tax-data/validate.ts": 395,
+    "src/lib/tax-data/validate.ts": 391,
     "src/lib/utils/colors.ts": 375,
     "src/server/data/budget-profiles.ts": 37,
     "src/server/data/investments.ts": 632,
@@ -387,7 +387,7 @@
     "src/server/routers/savings/index.ts": 28,
     "src/server/routers/savings/profile-allocations.ts": 347,
     "src/server/routers/settings/admin.ts": 408,
-    "src/server/routers/settings/tax-limits.ts": 799,
+    "src/server/routers/settings/tax-limits.ts": 800,
     "src/server/routers/simplefin/accounts.ts": 79,
     "src/server/routers/simplefin/index.ts": 16,
     "src/server/routers/sync/core.ts": 12,
@@ -893,7 +893,7 @@
       "ReturnRatesSettings": 257
     },
     "src/components/settings/tax-brackets.tsx": {
-      "TaxBracketsSettings": 296
+      "TaxBracketsSettings": 297
     },
     "src/components/settings/tax-data.tsx": {
       "TaxDataSettings": 196
@@ -992,7 +992,7 @@
       "runTrials": 293
     },
     "src/lib/tax-data/validate.ts": {
-      "validateTaxDataFile": 163
+      "validateTaxDataFile": 158
     },
     "src/server/routers/net-worth/comparison.ts": {
       "comparisonProcedures.computeComparison.query()": 208
