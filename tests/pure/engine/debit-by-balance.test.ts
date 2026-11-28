@@ -5,7 +5,7 @@
  * Its callers: a Roth conversion's Traditional parts and an owner's QCD.
  */
 import { describe, expect, it, vi } from "vitest";
-import { taxBucketsOf } from "@/lib/pure/engine/projection-year-handlers/settle";
+import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
 
 type Point = { point: string; gap: number };
 const points = vi.hoisted(() => [] as Point[]);

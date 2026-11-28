@@ -1,18 +1,11 @@
 /** The year's settled points: where a flow's writes have all landed. */
-import type {
-  AccountBalances,
-  TaxBuckets,
-} from "../../accounts/account-balances.types";
 import type { AccountBalance } from "../../../config/account-types.types";
 import {
   getAllCategories,
   type AccountCategory,
 } from "../../../config/account-types";
-import {
-  emptyTaxBucketMap,
-  taxTypeOnSide,
-} from "../../../config/tax-treatment-buckets";
 import { roundToCents } from "../../../utils/math";
+import { taxBucketsOf } from "../../accounts/tax-buckets-of";
 import {
   setBalance,
   setBasis,
@@ -37,26 +30,6 @@ export type SettledPoint =
   | "decumulation.portfolioContributions"
   | "decumulation.growth"
   | "decumulation.beforeReconcile";
-
-/** The tax buckets the categories hold: each category's money in the bucket
- *  its side books to, and the brokerage categories' basis. */
-export function taxBucketsOf(accountBalance: AccountBalances): TaxBuckets {
-  const buckets: TaxBuckets = { ...emptyTaxBucketMap(), afterTaxBasis: 0 };
-  for (const category of getAllCategories()) {
-    const balance = accountBalance[category];
-    if (balance.structure === "roth_traditional") {
-      buckets[taxTypeOnSide(category, "traditional")] += balance.traditional;
-      buckets[taxTypeOnSide(category, "roth")] += balance.roth;
-      continue;
-    }
-    buckets[taxTypeOnSide(category, undefined)] += balance.balance;
-    if (balance.structure === "basis_tracking")
-      buckets.afterTaxBasis += balance.basis;
-  }
-  for (const [bucket, value] of Object.entries(buckets))
-    Reflect.set(buckets, bucket, roundToCents(value));
-  return buckets;
-}
 
 /** Called once at each settled point of every year: the views refreshed from
  *  the account parts (`refreshViews`). */
