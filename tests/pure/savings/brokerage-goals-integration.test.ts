@@ -233,7 +233,7 @@ describe("brokerage goals integration", () => {
           funded: false,
           id: 1,
           name: "Down payment",
-          projectedBalance: 40530.76,
+          projectedBalance: 15894.57,
           shortfall: 34105.43,
           targetAmount: 50000,
           targetYear: 2030,
@@ -244,7 +244,7 @@ describe("brokerage goals integration", () => {
           funded: true,
           id: 2,
           name: "Car fund",
-          projectedBalance: 51142.87,
+          projectedBalance: 38882.93,
           shortfall: 0,
           targetAmount: 25000,
           targetYear: 2028,
@@ -256,11 +256,11 @@ describe("brokerage goals integration", () => {
       goalYears: [
         {
           year: 2028,
-          contribution: 4047.22,
-          overflow: 4047.22,
-          growth: 3345.79,
-          endBalance: 26142.87,
-          endBasis: 17894.94,
+          contribution: 0,
+          overflow: 0,
+          growth: 2543.74,
+          endBalance: 13882.93,
+          endBasis: 7140.89,
           goalWithdrawals: [
             {
               amount: 25000,
@@ -275,11 +275,11 @@ describe("brokerage goals integration", () => {
         },
         {
           year: 2030,
-          contribution: 5050.76,
-          overflow: 5050.76,
-          growth: 2651.54,
-          endBalance: 24636.19,
-          endBasis: 20342.74,
+          contribution: 0,
+          overflow: 0,
+          growth: 1039.83,
+          endBalance: 0,
+          endBasis: 0,
           goalWithdrawals: [
             {
               amount: 15894.57,
@@ -297,7 +297,7 @@ describe("brokerage goals integration", () => {
         year: 2025,
         contribution: 0,
         overflow: 0,
-        growth: 31740.06,
+        growth: 1740.06,
         endBalance: 31740.06,
         endBasis: 20000,
       },
@@ -305,9 +305,9 @@ describe("brokerage goals integration", () => {
         year: 2079,
         contribution: 0,
         overflow: 0,
-        growth: 163017.39,
-        endBalance: 2491837.2,
-        endBasis: 130460.71,
+        growth: 0,
+        endBalance: 0,
+        endBasis: 0,
       },
     });
   });
@@ -352,11 +352,15 @@ describe("brokerage goals integration", () => {
       engineYears: engineResult.projectionByYear,
     });
 
-    // With 50% contribution rate at $300k, overflow should appear
-    const hasOverflow = bgResult.projectionByYear.some((y) => y.overflow > 0);
-    expect(hasOverflow).toBe(true);
-    // The overflow is Retirement saving: the goal draws only what the
-    // Portfolio brokerage holds.
+    // With 50% contribution rate at $300k, the engine overflows; that
+    // overflow is Retirement saving, so the Brokerage view (Portfolio money,
+    // what goals draw) shows none of it.
+    expect(
+      engineResult.projectionByYear.some(
+        (y) => y.phase === "accumulation" && y.overflowToBrokerage > 0,
+      ),
+    ).toBe(true);
+    expect(bgResult.projectionByYear.every((y) => y.overflow === 0)).toBe(true);
     expect(headline(bgResult)).toEqual({
       goals: [
         {
@@ -364,7 +368,7 @@ describe("brokerage goals integration", () => {
           funded: false,
           id: 1,
           name: "Down payment",
-          projectedBalance: 957078.38,
+          projectedBalance: 44517.07,
           shortfall: 5482.93,
           targetAmount: 50000,
           targetYear: 2030,
@@ -376,11 +380,11 @@ describe("brokerage goals integration", () => {
       goalYears: [
         {
           year: 2030,
-          contribution: 135469.09,
-          overflow: 135469.09,
-          growth: 62612.6,
-          endBalance: 912561.31,
-          endBasis: 725738.85,
+          contribution: 0,
+          overflow: 0,
+          growth: 2912.33,
+          endBalance: 0,
+          endBasis: 0,
           goalWithdrawals: [
             {
               amount: 44517.07,
@@ -396,19 +400,19 @@ describe("brokerage goals integration", () => {
       ],
       first: {
         year: 2025,
-        contribution: 90200,
-        overflow: 90200,
-        growth: 36971.84,
-        endBalance: 127171.84,
-        endBasis: 110200,
+        contribution: 0,
+        overflow: 0,
+        growth: 1740.06,
+        endBalance: 31740.06,
+        endBasis: 20000,
       },
       last: {
         year: 2079,
         contribution: 0,
         overflow: 0,
-        growth: 5640151.86,
-        endBalance: 86213749.93,
-        endBasis: 5460080.54,
+        growth: 0,
+        endBalance: 0,
+        endBasis: 0,
       },
     });
   });
@@ -455,7 +459,7 @@ describe("brokerage goals integration", () => {
           funded: true,
           id: 1,
           name: "Vacation home",
-          projectedBalance: 284306.14,
+          projectedBalance: 208678.95,
           shortfall: 0,
           targetAmount: 100000,
           targetYear: 2035,
@@ -467,11 +471,11 @@ describe("brokerage goals integration", () => {
       goalYears: [
         {
           year: 2035,
-          contribution: 27975.85,
-          overflow: 7975.85,
-          growth: 18599.46,
-          endBalance: 184306.14,
-          endBasis: 121824.33,
+          contribution: 0,
+          overflow: 0,
+          growth: 13651.89,
+          endBalance: 108678.95,
+          endBasis: 67703.35,
           goalWithdrawals: [
             {
               amount: 100000,
@@ -489,7 +493,7 @@ describe("brokerage goals integration", () => {
         year: 2025,
         contribution: 0,
         overflow: 0,
-        growth: 31740.06,
+        growth: 1740.06,
         endBalance: 31740.06,
         endBasis: 20000,
       },
@@ -497,9 +501,9 @@ describe("brokerage goals integration", () => {
         year: 2079,
         contribution: 80000,
         overflow: 0,
-        growth: 734496.34,
-        endBalance: 12450158.27,
-        endBasis: 958164.06,
+        growth: 651478.95,
+        endBalance: 9958321.07,
+        endBasis: 827703.35,
       },
     });
   });
@@ -719,8 +723,30 @@ describe("brokerage goals integration", () => {
     expect(year.unrealizedGain).toBeCloseTo(-10000, 2);
   });
 
+  it("a plan with no accounts entered counts only its Portfolio money, and says when it has none", () => {
+    // The synthetic brokerage is Retirement's (no syntheticParents): its
+    // money and its overflow saving are retirement money, which no goal draws.
+    const engineYears = calculateProjection(makeInput()).projectionByYear;
+    const result = calculateBrokerageGoals({
+      asOfDate: AS_OF,
+      goals: [],
+      engineYears,
+    });
+    expect(engineYears[0]!.balanceByTaxType.afterTax).toBeGreaterThan(0);
+    for (const year of result.projectionByYear) {
+      expect(year.endBalance, String(year.year)).toBe(0);
+      expect(year.contribution, String(year.year)).toBe(0);
+      expect(year.overflow, String(year.year)).toBe(0);
+      expect(year.growth, String(year.year)).toBe(0);
+    }
+    expect(result.warnings).toContain(
+      "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
+    );
+  });
+
   it("a brokerage below cost shows its real basis and a negative gain (no held accounts)", () => {
     const input = makeInput({
+      syntheticParents: { brokerage: "Portfolio" },
       returnRates: [{ label: "0%", rate: 0 }],
       startingBalances: {
         preTax: 110000,

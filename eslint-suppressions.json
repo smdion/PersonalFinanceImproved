@@ -4552,9 +4552,6 @@
   },
   "src/lib/pure/savings/brokerage-goals.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-string-closed-set-field": {
