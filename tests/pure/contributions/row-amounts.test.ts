@@ -26,7 +26,7 @@ const row = (
   personId: null,
   jobId: extra.jobId ?? null,
   ownership: "joint" as const,
-  employerMatchType: "none",
+  employerMatchType: "none" as const,
   contributionMethod,
   contributionValue,
   fromBonus: undefined,

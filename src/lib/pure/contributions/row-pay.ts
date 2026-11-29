@@ -2,6 +2,7 @@
 import type {
   AccountOwnership,
   ContributionMethod,
+  EmployerMatchType,
 } from "@/lib/config/enum-values";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { JobRef } from "./contribution-rows";
@@ -39,7 +40,7 @@ export function rowPaySchedule<J extends JobRef>(
     jobId: number | null;
     personId: number | null;
     ownership: AccountOwnership;
-    employerMatchType: string | null;
+    employerMatchType: EmployerMatchType | null;
   },
   activeJobs: readonly J[],
 ): { periodsPerYear: number; incomplete: boolean; job: J | undefined } {

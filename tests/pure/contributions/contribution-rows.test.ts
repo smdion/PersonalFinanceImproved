@@ -264,7 +264,7 @@ describe("isJointPercentRow: a joint account with no job takes no percent", () =
     const row = {
       ...joint,
       personId: null,
-      employerMatchType: "percent_of_contribution",
+      employerMatchType: "percent_of_contribution" as const,
     };
     expect(
       rowPaySchedule(row, [{ id: 1, personId: 1, payPeriod: "biweekly" }])
