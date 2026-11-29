@@ -15,12 +15,13 @@ import { projectSpecAmount, yearZeroCut } from "../contribution-projection";
 import { taxTypeOnSide } from "../../../config/tax-treatment-buckets";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { rampBrokerages } from "@/lib/pure/accounts/brokerage-ramp";
-import { retirementFirst, specKeyOf } from "./ledger";
+import { specKeyOf } from "./ledger";
 import { otherParts } from "./other-tax-part";
 import { creditWhole, equalShares, inflowShares } from "./part-weights";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
-import { creditSpecParts, onSpecParts, type SpecParts } from "./spec-accounts";
+import { creditSpecParts, type SpecParts } from "./spec-accounts";
 import { unclaimedRest, unclaimedSlot } from "./own-part-credits";
+import { creditOverflow } from "./overflow-credits";
 
 interface DistributeContributionsInput {
   slots: AccumulationSlot[];
@@ -250,86 +251,7 @@ export function distributeContributions(
   }
 
   // --- Step 4: Distribute overflow to brokerage accounts by allocationPriority ---
-  if (overflowToBrokerage > 0) {
-    // Overflow is retirement money: Retirement-parented brokerage accounts first (specs only
-    // order and cap within them), including the projection-only retirement brokerage, so
-    // overflow never becomes Portfolio money.
-    const brokAccounts = retirementFirst(
-      indAccounts.filter((ia) => isOverflowTarget(ia.category)),
-      (ia) => indParentCat.get(indKey(ia)) ?? ia.parentCategory,
-    );
-    const brokKeys = new Set(brokAccounts.map((ia) => indKey(ia)));
-    const overflowSpecs = contributionSpecs
-      .filter(
-        (s) =>
-          isOverflowTarget(s.category) &&
-          specToAccount.get(specKeyOf(s))?.some((k) => brokKeys.has(k)),
-      )
-      .sort((a, b) => a.allocationPriority - b.allocationPriority);
-
-    let remaining = overflowToBrokerage;
-    for (const spec of overflowSpecs) {
-      if (remaining <= 0) break;
-      if (spec.targetAnnual == null || spec.targetAnnual <= 0) continue;
-      const sk = specKeyOf(spec);
-      const accountName = specToAccount.get(sk);
-      if (!accountName) continue;
-      const currentContribution = onSpecParts(indContributions, accountName);
-      const room = Math.max(0, spec.targetAnnual - currentContribution);
-      const portion = roundToCents(Math.min(remaining, room));
-      if (portion > 0) {
-        creditSpecParts(input, accountName, portion, [
-          indContributions,
-          indBalance,
-          indOverflow,
-        ]);
-        remaining -= portion;
-      }
-    }
-    if (remaining > 0) {
-      const noTargetSpecs = overflowSpecs.filter((s) => s.targetAnnual == null);
-      if (noTargetSpecs.length > 0) {
-        const to = noTargetSpecs.map((s) => specToAccount.get(specKeyOf(s))!);
-        const each = to.map(() => remaining / to.length);
-        placeWhole(roundToCents(remaining), each).forEach((portion, i) =>
-          creditSpecParts(input, to[i]!, portion, [
-            indContributions,
-            indBalance,
-            indOverflow,
-          ]),
-        );
-        // Routed in full — the fallback below must not hand it out again.
-        remaining = 0;
-      } else {
-        const lastSpec = overflowSpecs[overflowSpecs.length - 1];
-        if (lastSpec) {
-          const accountName = specToAccount.get(specKeyOf(lastSpec));
-          if (accountName) {
-            creditSpecParts(input, accountName, remaining, [
-              indContributions,
-              indBalance,
-              indOverflow,
-            ]);
-            remaining = 0;
-          }
-        }
-      }
-    }
-
-    // Fallback: if remaining overflow wasn't routed (no matching specs),
-    // distribute to joint/unowned brokerage accounts directly.
-    if (remaining > 0) {
-      const jointBrok = brokAccounts.filter((ia) => ia.ownerPersonId == null);
-      const fallback = jointBrok.length > 0 ? jointBrok : brokAccounts;
-      const keys = fallback.map(indKey);
-      const each = keys.map(() => remaining / keys.length);
-      creditWhole(keys, roundToCents(remaining), each, [
-        indContributions,
-        indBalance,
-        indOverflow,
-      ]);
-    }
-  }
+  creditOverflow(ledger, indContributions, indOverflow);
 
   // --- Step 5: Track intentional contributions for source breakdown ---
   for (const spec of contributionSpecs) {
