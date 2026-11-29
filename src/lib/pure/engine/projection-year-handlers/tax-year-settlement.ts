@@ -160,7 +160,7 @@ export function settleYearDraws(
   thisYear: DecumulationYear,
   flow: Omit<DecumulationFlow, "conversion">,
 ) {
-  const { indAccounts, indKey, ledgerRuns } = ctx;
+  const { indAccounts, indKey } = ctx;
   const { accountBalance, indBalance, brokBasis } = state;
   const { depletionTracked, accountDepletions } = state;
   const { config, year, age } = thisYear;
@@ -192,7 +192,7 @@ export function settleYearDraws(
     brokBasis,
   );
 
-  if (ledgerRuns) floorParts(ctx, state);
+  floorParts(ctx, state);
   // The categories from the parts before the depletions read them.
   refreshViews(ctx, state);
 
@@ -216,14 +216,16 @@ export function yearRothConversion(
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
 ) {
-  const { rmdStartAgeByPerson, indAccounts, indKey, ledgerRuns } = ctx;
+  const { rmdStartAgeByPerson, indAccounts, indKey } = ctx;
   const { input } = ctx;
   const { enableIrmaaAwareness, filingStatus } = input;
   const { indBalance, balances, brokBasis, accountBalance } = state;
   const { config, year, taxRates } = thisYear;
-  const nonRetirement = ledgerRuns
-    ? computeNonRetirementExclusion(indAccounts, indBalance, indKey)
-    : undefined;
+  const nonRetirement = computeNonRetirementExclusion(
+    indAccounts,
+    indBalance,
+    indKey,
+  );
   const { grownTaxBrackets, grownIrmaaBracketsForCap } = thisYear.tables;
   const { totalTraditionalWithdrawal } = flow.rmd;
   const { targetWithdrawal } = flow.need;

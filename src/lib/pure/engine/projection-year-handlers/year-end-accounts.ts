@@ -7,7 +7,7 @@ import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The year's per-account rows and its year-end balances. */
 export function closeYearAccounts(
-  ctx: Pick<ProjectionContext, "ledgerRuns" | "holdsRealAccount">,
+  ctx: Pick<ProjectionContext, "holdsRealAccount">,
   indAccounts: ProjectionContext["indAccounts"],
   indKey: ProjectionContext["indKey"],
   indBalance: ProjectionLoopState["indBalance"],
@@ -23,7 +23,7 @@ export function closeYearAccounts(
   gapRun: ReturnType<typeof yearGapDraw>["gapRun"],
   balances: ProjectionLoopState["balances"],
 ) {
-  const { ledgerRuns, holdsRealAccount } = ctx;
+  const { holdsRealAccount } = ctx;
   const records = buildIndividualYearBalances(
     indAccounts,
     indKey,
@@ -51,9 +51,7 @@ export function closeYearAccounts(
 
   const { allAccountsBalance, retirementBalance } = scopedBalances(
     balances,
-    ledgerRuns
-      ? computeNonRetirementExclusion(indAccounts, indBalance, indKey)
-      : undefined,
+    computeNonRetirementExclusion(indAccounts, indBalance, indKey),
   );
 
   const accountView = yearAccountView(indAccounts, records, holdsRealAccount);

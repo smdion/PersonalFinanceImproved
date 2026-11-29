@@ -155,7 +155,6 @@ export function buildProjectionContext(
 
   const declared = openingParts(input);
   const holdsRealAccount = declared.some(hasRealAccount);
-  const ledgerRuns = true;
   const indAccounts = declared;
   const indKey = makeIndKey();
   const indParentCat = new Map<string, string>();
@@ -186,7 +185,6 @@ export function buildProjectionContext(
     sortedAccOverrides,
     sortedDecumulationOverrides,
     sortedProfileSwitches,
-    ledgerRuns,
     holdsRealAccount,
     indAccounts,
     indKey,

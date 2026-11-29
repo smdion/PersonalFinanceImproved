@@ -300,12 +300,12 @@
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": 446,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 59,
     "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 216,
-    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 325,
+    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 327,
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 47,
     "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 56,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 170,
-    "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 61,
-    "src/lib/pure/engine/projection-year-handlers/year-end.ts": 50,
+    "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 59,
+    "src/lib/pure/engine/projection-year-handlers/year-end.ts": 46,
     "src/lib/pure/engine/projection-year-handlers/year-need.ts": 77,
     "src/lib/pure/engine/projection-year-handlers/year-tax-tables.ts": 80,
     "src/lib/pure/engine/rmd-enforcement.ts": 426,
@@ -968,7 +968,7 @@
       "distributeContributions": 307
     },
     "src/lib/pure/engine/projection-year-handlers/context.ts": {
-      "buildProjectionContext": 182
+      "buildProjectionContext": 180
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
       "runPreYearSetup": 357

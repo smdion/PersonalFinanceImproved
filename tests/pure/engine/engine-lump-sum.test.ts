@@ -26,7 +26,6 @@ import type { AccountCategory } from "@/lib/config/account-types";
 
 function makeCtx(
   overrides: Partial<{
-    ledgerRuns: boolean;
     holdsRealAccount: boolean;
     indAccounts: {
       name?: string;
@@ -40,7 +39,6 @@ function makeCtx(
   }> = {},
 ): ProjectionContext {
   return {
-    ledgerRuns: false,
     holdsRealAccount: false,
     indAccounts: [],
     // Keyed by category alone — this test\'s indBalance is keyed the same way.
@@ -104,7 +102,6 @@ function apply(
   state: ProjectionLoopState,
 ) {
   const ctx = makeCtx({
-    ledgerRuns: indAccounts.length > 0,
     indAccounts,
     indKey,
     lumpSumTargets: targetsOf(ls, indAccounts),

@@ -28,7 +28,6 @@ export function growYearToRows(
   },
 ) {
   const {
-    ledgerRuns,
     holdsRealAccount,
     indAccounts: individualAccounts,
     indKey: individualKey,
@@ -68,14 +67,12 @@ export function growYearToRows(
 
   // Tracked Roth basis clamped to the balance before the row is built
   // (clampBasisToBalance): losses can leave basis above what's held.
-  if (ledgerRuns) {
-    clampIndividualBasis(
-      individualAccounts,
-      individualKey,
-      individualBasis,
-      individualBalance,
-    );
-  }
+  clampIndividualBasis(
+    individualAccounts,
+    individualKey,
+    individualBasis,
+    individualBalance,
+  );
 
   // Each part's year record (decumulation), and the view the year states
   const records = buildIndividualYearBalances(

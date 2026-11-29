@@ -22,21 +22,17 @@ export function closeDecumulationYear(
     contributions: ReturnType<typeof decumulationPortfolioContributions>;
   },
 ) {
-  const { ledgerRuns, indAccounts, indKey } = ctx;
+  const { indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis } = state;
   const { year, age } = thisYear;
   const { accountView } = growYearToRows(ctx, state, thisYear, flow);
 
   // Basis re-clamped after dust cleanup: an account cleaned to $0 carries $0
   // basis into next year (the row already shows the pre-cleanup figure).
-  if (ledgerRuns) {
-    clampIndividualBasis(indAccounts, indKey, indBasis, indBalance);
-  }
+  clampIndividualBasis(indAccounts, indKey, indBasis, indBalance);
   const yearEnd = scopedBalances(
     balances,
-    ledgerRuns
-      ? computeNonRetirementExclusion(indAccounts, indBalance, indKey)
-      : undefined,
+    computeNonRetirementExclusion(indAccounts, indBalance, indKey),
   );
 
   // Track depletion: retirement money running out (Portfolio money is

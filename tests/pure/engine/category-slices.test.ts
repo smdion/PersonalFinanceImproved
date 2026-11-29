@@ -61,7 +61,7 @@ vi.mock(
           : point === "decumulation.draws"
             ? floored
             : undefined;
-        if (ctx.ledgerRuns && at)
+        if (at)
           at.push({
             year: state.projectionByYear.length,
             after: gaps(ctx.indAccounts, ctx.indKey, state.indBalance, {
@@ -240,7 +240,6 @@ function heldRun(parts: IndividualAccountInput[], partBalance: number[]) {
     parts.map((part, i) => [accountIdKeyOf(part), partBalance[i]]),
   );
   const runFields = {
-    ledgerRuns: true,
     indAccounts: parts,
     indKey: accountIdKeyOf,
   };

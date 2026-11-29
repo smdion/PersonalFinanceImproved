@@ -102,7 +102,6 @@ describe("answer key: a year's return on each balance", () => {
     const keyed = (value: (p: IndividualAccountInput) => number | undefined) =>
       new Map(parts.map((p) => [accountIdKeyOf(p), value(p) ?? 0]));
     const run = {
-      ledgerRuns: true,
       indAccounts: parts,
       indKey: accountIdKeyOf,
     };
