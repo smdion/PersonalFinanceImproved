@@ -8,7 +8,9 @@
  * The matrix: Social Security or none, one adult or several. The baseline
  * already has single and married households with Social Security
  * (ws-h1, ws-h3 and others); these add a single person with none, a couple
- * with none, and three adults (a parent living with the couple). Not pins:
+ * with none, and three adults (a parent living with the couple). Then one
+ * person at each age where a rule starts or ends, and the couple filing as
+ * each other return status in config. Not pins:
  * the figures are the baseline's job, this only says every page's query
  * answers.
  */
@@ -21,6 +23,10 @@ import { REVIEWED_HOUSEHOLDS } from "./households-reviewed";
 import { PROCEDURES, callProcedure, procedureName } from "./procedures";
 import { BASELINE_NOW } from "./router-suite";
 import { seedHousehold, type Caller, type Household } from "./seed";
+import {
+  RETURN_FILING_STATUS_VALUES,
+  type ReturnFilingStatus,
+} from "@/lib/config/filing-status";
 
 function base(key: string): Household {
   const h = REVIEWED_HOUSEHOLDS.find((x) => x.key === key);
@@ -63,10 +69,47 @@ function threeAdults(): Household {
   };
 }
 
+/** The ages where a rule starts or ends: catch-up at 50, 59½, the 60–63
+ *  catch-up, Medicare at 65 in between, and the RMD start ages (72, 73,
+ *  75, SECURE 2.0). */
+const AGES = [49, 50, 59, 60, 63, 64, 72, 73, 75];
+
+/** ws-h1's one person at `age` by Dec 31 of the baseline year; retired at
+ *  65 from 65 on, so the oldest are already drawing. */
+function atAge(age: number): Household {
+  const h = base("ws-h1");
+  const born = BASELINE_NOW.getUTCFullYear() - age;
+  return {
+    ...h,
+    key: `matrix-age-${age}`,
+    people: h.people.map((p) => ({ ...p, dateOfBirth: `${born}-04-12` })),
+    retirement: Object.fromEntries(
+      Object.entries(h.retirement).map(([p, r]) => [
+        p,
+        { ...r, retirementAge: age < 65 ? 67 : 65 },
+      ]),
+    ),
+  };
+}
+
+/** ws-h3's couple filing as `status`, for each status but its own. */
+function filingAs(status: ReturnFilingStatus): Household {
+  const h = base("ws-h3");
+  return {
+    ...h,
+    key: `matrix-filing-${status}`,
+    settings: { ...h.settings, filingStatus: status },
+  };
+}
+
 const MATRIX: Household[] = [
   withoutSocialSecurity(base("ws-h1"), "matrix-single-no-ss"),
   withoutSocialSecurity(base("ws-h3"), "matrix-couple-no-ss"),
   threeAdults(),
+  ...AGES.map(atAge),
+  ...RETURN_FILING_STATUS_VALUES.filter(
+    (s) => s !== base("ws-h3").settings.filingStatus,
+  ).map(filingAs),
 ];
 
 beforeAll(() => {
