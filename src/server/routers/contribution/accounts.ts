@@ -12,6 +12,7 @@ import * as schema from "@/lib/db/schema";
 import {
   accountCategoryEnum,
   getAccountTypeConfig,
+  getParentCategory,
   parentCategoryEnum,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -42,7 +43,8 @@ export const contributionAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
-  parentCategory: z.enum(parentCategoryEnum()).default("Retirement"),
+  /** Omitted: the account type's parent category. */
+  parentCategory: z.enum(parentCategoryEnum()).optional(),
   taxTreatment: z.enum(TAX_TREATMENT_VALUES),
   employerMatchType: z.enum(EMPLOYER_MATCH_TYPE_VALUES),
   employerMatchValue: zMatchFigure.nullable().optional(),
@@ -135,7 +137,8 @@ export const contributionAccountsProcedures = {
       )
       .mutation(async ({ ctx, input }) => {
         // When linked to a master account, sync parentCategory from its parentCategory
-        let resolvedParentCategory = input.parentCategory;
+        let resolvedParentCategory =
+          input.parentCategory ?? getParentCategory(input.accountType);
         if (input.performanceAccountId) {
           const [master] = await ctx.db
             .select({
@@ -251,6 +254,8 @@ export const contributionAccountsProcedures = {
         // When linked to a master account, sync parentCategory from its parentCategory
         const resolvedData = {
           ...data,
+          parentCategory:
+            data.parentCategory ?? getParentCategory(data.accountType),
           ...accountMatchWrite(data.employerMatchType, data, stored ?? null),
         };
         if (perfAccountId) {

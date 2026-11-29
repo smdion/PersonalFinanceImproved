@@ -3,6 +3,11 @@
  * No DB or I/O dependency.
  */
 import { toNumber } from "@/lib/utils/numbers";
+import {
+  getParentCategory,
+  type AccountCategory,
+  type ParentCategory,
+} from "@/lib/config/account-types";
 
 /** A snapshot row's sub-account identity (see {@link snapshotAccountKey}). */
 type SubAccountIdentity = {
@@ -82,16 +87,19 @@ export function resolveSnapshotAccountAmounts<
   );
 }
 
-/**
- * Resolve parentCategory for a snapshot account — prefer master record's category.
- */
+/** A snapshot account's parent category: its linked master record's, else the one
+ *  sent, else its account type's own (never a fixed default). */
 export function resolveSnapshotParentCategory(
-  inputCategory: string,
-  performanceAccountId: number | null,
+  account: {
+    parentCategory?: ParentCategory;
+    accountType: AccountCategory;
+    performanceAccountId?: number | null;
+  },
   perfCatMap: Map<number, string>,
 ): string {
-  if (performanceAccountId) {
-    return perfCatMap.get(performanceAccountId) ?? inputCategory;
+  const sent = account.parentCategory ?? getParentCategory(account.accountType);
+  if (account.performanceAccountId) {
+    return perfCatMap.get(account.performanceAccountId) ?? sent;
   }
-  return inputCategory;
+  return sent;
 }

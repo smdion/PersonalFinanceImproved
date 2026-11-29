@@ -31,7 +31,7 @@ export async function createPortfolioSnapshot(
       accountType: AccountCategory;
       subType?: string | null;
       label?: string | null;
-      parentCategory: ParentCategory;
+      parentCategory?: ParentCategory;
       amount: string;
       ownerPersonId: number | null;
       performanceAccountId?: number | null;
@@ -128,11 +128,7 @@ export async function createPortfolioSnapshot(
             accountType: a.accountType,
             subType: a.subType ?? null,
             label: a.label ?? null,
-            parentCategory: resolveSnapshotParentCategory(
-              a.parentCategory,
-              a.performanceAccountId ?? null,
-              perfCatMap,
-            ),
+            parentCategory: resolveSnapshotParentCategory(a, perfCatMap),
             amount: a.amount,
             ownerPersonId: a.ownerPersonId,
             performanceAccountId: a.performanceAccountId ?? null,

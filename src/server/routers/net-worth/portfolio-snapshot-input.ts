@@ -16,7 +16,7 @@ export const portfolioSnapshotInput = z.object({
       accountType: z.enum(accountCategoryEnum()),
       subType: z.string().nullable().optional(),
       label: z.string().trim().nullable().optional(),
-      parentCategory: z.enum(parentCategoryEnum()).default("Retirement"),
+      parentCategory: z.enum(parentCategoryEnum()).optional(),
       amount: zDecimal,
       ownerPersonId: z.number().int().nullable(),
       performanceAccountId: z.number().int().nullable().optional(),

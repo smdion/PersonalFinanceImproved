@@ -35,6 +35,27 @@ describe("portfolioSnapshots.createAccount", () => {
     }
   });
 
+  it("an unlinked row sent with no parent category takes its type's", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const snap = seedSnapshot(db, "2025-06-01", []);
+      const brokerage = await caller.netWorth.portfolioSnapshots.createAccount({
+        ...row,
+        taxType: "afterTax",
+        accountType: "brokerage",
+        snapshotId: snap,
+      });
+      expect(brokerage.parentCategory).toBe("Portfolio");
+      const ira = await caller.netWorth.portfolioSnapshots.createAccount({
+        ...row,
+        snapshotId: snap,
+      });
+      expect(ira.parentCategory).toBe("Retirement");
+    } finally {
+      cleanup();
+    }
+  });
+
   it("a linked row takes the master's category and Performance follows", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

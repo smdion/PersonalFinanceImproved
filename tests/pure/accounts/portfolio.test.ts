@@ -4,6 +4,7 @@
  * computeSnapshotEndingBalances, resolveSnapshotParentCategory.
  */
 import { describe, it, expect } from "vitest";
+import type { ParentCategory } from "@/lib/config/account-types";
 import {
   buildPrevInactiveKeys,
   snapshotAccountKey,
@@ -196,21 +197,39 @@ describe("resolveSnapshotParentCategory", () => {
     [2, "Portfolio"],
   ]);
 
+  const account = (
+    performanceAccountId: number | null,
+    parentCategory?: ParentCategory,
+  ) => ({ accountType: "401k" as const, parentCategory, performanceAccountId });
+
   it("uses master category when performanceAccountId is linked", () => {
-    expect(resolveSnapshotParentCategory("Portfolio", 1, perfCatMap)).toBe(
+    const linked = account(1, "Portfolio");
+    expect(resolveSnapshotParentCategory(linked, perfCatMap)).toBe(
       "Retirement",
     );
   });
 
   it("falls back to input when no performanceAccountId", () => {
-    expect(resolveSnapshotParentCategory("Portfolio", null, perfCatMap)).toBe(
+    const unlinked = account(null, "Portfolio");
+    expect(resolveSnapshotParentCategory(unlinked, perfCatMap)).toBe(
       "Portfolio",
     );
   });
 
   it("falls back to input when perfId not in map", () => {
-    expect(resolveSnapshotParentCategory("Portfolio", 99, perfCatMap)).toBe(
+    const unknown = account(99, "Portfolio");
+    expect(resolveSnapshotParentCategory(unknown, perfCatMap)).toBe(
       "Portfolio",
+    );
+  });
+
+  it("with none sent, takes the account type's own parent category, never a fixed one", () => {
+    const brokerage = { accountType: "brokerage" as const };
+    expect(resolveSnapshotParentCategory(brokerage, perfCatMap)).toBe(
+      "Portfolio",
+    );
+    expect(resolveSnapshotParentCategory(account(null), perfCatMap)).toBe(
+      "Retirement",
     );
   });
 });

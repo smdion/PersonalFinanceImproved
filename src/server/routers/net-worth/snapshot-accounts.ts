@@ -14,6 +14,7 @@ import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-his
 import { zDecimal } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
+  getParentCategory,
   parentCategoryEnum,
 } from "@/lib/config/account-types";
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
@@ -26,7 +27,8 @@ const snapshotAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().trim().nullable().optional(),
-  parentCategory: z.enum(parentCategoryEnum()).default("Retirement"),
+  /** Omitted: the account type's parent category. */
+  parentCategory: z.enum(parentCategoryEnum()).optional(),
   ownerPersonId: z.number().int().nullable().optional(),
   performanceAccountId: z.number().int().nullable().optional(),
 });
@@ -157,7 +159,8 @@ export const snapshotAccountProcedures = {
       // A row linked to a master takes the master's parent category, as
       // every other write does, so Net Worth and Performance group it
       // the same way.
-      let parentCategory: string = input.parentCategory;
+      let parentCategory: string =
+        input.parentCategory ?? getParentCategory(input.accountType);
       if (input.performanceAccountId != null) {
         const [master] = await ctx.db
           .select({

@@ -723,6 +723,33 @@ describe("portfolioSnapshots.create", () => {
     }
   });
 
+  it("an unlinked account sent with no parent category takes its type's", async () => {
+    const ctx = await createTestCaller(adminSession);
+    try {
+      const result = await ctx.caller.netWorth.portfolioSnapshots.create({
+        snapshotDate: "2025-06-15",
+        accounts: [
+          {
+            institution: "Vanguard",
+            taxType: "afterTax",
+            accountType: "brokerage",
+            amount: "500",
+            ownerPersonId: null,
+          },
+        ],
+      });
+      const schema = await import("@/lib/db/schema");
+      const { eq } = await import("drizzle-orm");
+      const [created] = await ctx.db
+        .select()
+        .from(schema.portfolioAccounts)
+        .where(eq(schema.portfolioAccounts.snapshotId, result.id));
+      expect(created?.parentCategory).toBe("Portfolio");
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
   it("zeroes the amount for a closed account's row instead of carrying forward its stale balance", async () => {
     const ctx = await createTestCaller(adminSession);
     try {
