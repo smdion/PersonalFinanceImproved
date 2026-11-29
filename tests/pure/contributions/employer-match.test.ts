@@ -360,6 +360,31 @@ describe("computeGroupedEmployerMatch", () => {
     expect(result.get(2)!.matchAnnual).toBeCloseTo(6000);
   });
 
+  it("keeps two joint accounts with no job apart, by the tracked account each pays into", () => {
+    const joint = (id: number, performanceAccountId: number | null) =>
+      makeRow({
+        id,
+        jobId: null,
+        personId: null,
+        performanceAccountId,
+        annual: 6000,
+        employerMatchType: "dollar_match",
+        employerMatchValue: 1000 * id,
+      });
+    const apart = computeGroupedEmployerMatch([joint(1, 101), joint(2, 102)]);
+    expect(apart.get(1)!.matchAnnual).toBe(1000);
+    expect(apart.get(2)!.matchAnnual).toBe(2000);
+    expect(matchedSiblings([joint(1, 101), joint(2, 102)])).toEqual([]);
+    // Splits of one tracked account stay one group.
+    expect(matchedSiblings([joint(1, 101), joint(2, 101)])).toEqual([
+      { used: 1, ignored: [2] },
+    ]);
+    // Unlinked, the account each pays into is unknown: they keep one key.
+    expect(matchedSiblings([joint(1, null), joint(2, null)])).toEqual([
+      { used: 1, ignored: [2] },
+    ]);
+  });
+
   it("computes a flat dollar_match once per group, not once per row", () => {
     const rows = [
       makeRow({

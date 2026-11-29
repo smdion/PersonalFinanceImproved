@@ -126,8 +126,8 @@ type GroupedMatchResult = {
   employerMatchTaxTreatment: MatchTaxTreatment;
 };
 
-/** One physical account's match group: job (or person, when jobless) + account type +
- *  parent category. The match is capped per group and figured on the group's pay. */
+/** One physical account's match group: job (or person, when jobless; or the tracked account,
+ *  when joint) + account type + parent category. Capped per group, on the group's pay. */
 export function matchGroupKey(r: {
   jobId: number | null;
   personId: number | null;
@@ -135,7 +135,13 @@ export function matchGroupKey(r: {
   accountType: string;
   parentCategory: string | null;
 }): string {
-  const jobKey = r.jobId != null ? `job:${r.jobId}` : `person:${r.personId}`;
+  // An unlinked joint row keeps person:null: the account it pays into is unknown.
+  const jobKey =
+    r.jobId != null
+      ? `job:${r.jobId}`
+      : r.personId == null && r.performanceAccountId != null
+        ? `joint:${r.performanceAccountId}`
+        : `person:${r.personId}`;
   return `${jobKey}:${r.accountType}:${r.parentCategory}`;
 }
 
