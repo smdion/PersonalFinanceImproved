@@ -355,6 +355,43 @@ describe("computeTaxBucketBreakdown", () => {
       ).toEqual([2000]);
     });
 
+    it.each(["ira", "401k", "hsa"] as const)(
+      "a %s row linked to a brokerage account counts none of its basis",
+      (accountType) => {
+        // The account's type changed after the snapshot booked its row: the
+        // row's own category keeps no basis. The brokerage row keeps its share
+        // by amount ($2,000 × 3,000 / 4,000); the other $500 is no one's.
+        const result = computeTaxBucketBreakdown(
+          {
+            accounts: [
+              brokerage(7, 3000, "Retirement"),
+              account({
+                accountType,
+                taxType: accountType === "hsa" ? "hsa" : "preTax",
+                performanceAccountId: 7,
+                amount: 1000,
+                accountLabel: "Booked elsewhere",
+              }),
+            ],
+          },
+          people,
+          [perf(7, "2000")],
+        );
+        expect(result.portfolioByTaxType.afterTaxBasis).toBe(1500);
+        expect(
+          result.portfolioByTaxTypeByParentCat.Retirement!.afterTaxBasis,
+        ).toBe(1500);
+        expect(
+          result.accountBreakdownByCategory.brokerage!.map((e) => e.costBasis),
+        ).toEqual([1500]);
+        expect(
+          result.accountBreakdownByCategory[accountType]!.map(
+            (e) => e.costBasis,
+          ),
+        ).toEqual([undefined]);
+      },
+    );
+
     it("an account with no row in the snapshot contributes no basis", () => {
       const result = computeTaxBucketBreakdown(
         { accounts: [brokerage(7, 1000, "Retirement")] },

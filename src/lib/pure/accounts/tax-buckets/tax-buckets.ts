@@ -12,7 +12,6 @@ import {
   getAllCategories,
   zeroBalance,
   isTaxFreeBucket,
-  tracksCostBasis,
   isRetirementParent,
   isKnownCategory,
   PARENT_CATEGORY_VALUES,
@@ -29,8 +28,8 @@ import {
   bookedTaxType,
   emptyTaxBucketMap,
 } from "@/lib/config/tax-treatment-buckets";
-import { toNumber } from "@/lib/utils/numbers";
 import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
+import { rowBasisOf } from "@/lib/pure/accounts/tax-buckets/row-basis";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
 import { withRowCategories } from "@/lib/pure/accounts/tax-buckets/snapshot-row-category";
 
@@ -152,36 +151,13 @@ export function computeTaxBucketBreakdown(
   const rollupByKey = new Map<string, AccountRollupEntry>();
 
   if (snapshotData) {
-    // Cost basis is kept per performance account (cost_basis); each of its
-    // snapshot rows (sub-type rows share the account) gets its share by
-    // amount. An account with no row in the snapshot contributes nothing.
-    const perfById = new Map(perfAccounts.map((p) => [p.id, p]));
     const { known } = projectedRowsByType(snapshotData.accounts);
-    const rowsTotalByPerf = new Map<number, number>();
-    for (const { row: a } of known) {
-      if (a.performanceAccountId == null) continue;
-      rowsTotalByPerf.set(
-        a.performanceAccountId,
-        (rowsTotalByPerf.get(a.performanceAccountId) ?? 0) + a.amount,
-      );
-    }
-    // null = this row has no known basis (not a basis-tracking account, or
-    // its basis isn't entered); 0 is a real zero basis.
-    const rowBasis = (a: TaxBucketSnapshotAccount): number | null => {
-      if (a.performanceAccountId == null) return null;
-      const perf = perfById.get(a.performanceAccountId);
-      if (!perf?.isActive || !tracksCostBasis(perf.accountType)) return null;
-      if (perf.costBasis == null) return null;
-      const total = rowsTotalByPerf.get(a.performanceAccountId) ?? 0;
-      return total > 0
-        ? roundToCents(toNumber(String(perf.costBasis)) * (a.amount / total))
-        : 0;
-    };
+    const rowBasis = rowBasisOf(known, perfAccounts);
 
     for (const { row, category: cat } of known) {
       const key = bookedTaxType(cat, row.taxType);
       const a = { ...row, taxType: key };
-      const knownBasis = rowBasis(a);
+      const knownBasis = rowBasis({ row: a, category: cat });
       const basis = knownBasis ?? 0;
       const ownerName = a.ownerPersonId
         ? personNameById.get(a.ownerPersonId)
