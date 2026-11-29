@@ -599,7 +599,7 @@ export function AccumulationRow({
               bucket,
             );
             // Build per-account items from individual account balances (for balance/growth detail)
-            const bucketAccounts = (yr.individualAccountBalances ?? []).filter(
+            const bucketAccounts = yr.individualAccountBalances.filter(
               (ia) =>
                 iaBelongsToBucket(ia, bucket) &&
                 (!isPersonFiltered || ia.ownerPersonId === personFilter),
@@ -729,7 +729,7 @@ export function AccumulationRow({
               const colTaxType = colEngineTaxType(col.key);
               // Use engine's individualAccountBalances — includes all accounts
               // (not just snapshot), so contributions to new tax types appear.
-              const colIabs = (yr.individualAccountBalances ?? []).filter(
+              const colIabs = yr.individualAccountBalances.filter(
                 (ia) =>
                   ia.category === catKey &&
                   (colTaxType == null || ia.taxType === colTaxType) &&

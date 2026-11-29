@@ -168,9 +168,7 @@ export function totalWithdrawalTooltip(
 
 /** One tax type's balance tooltip: draws, lump sums, RMD excess, QCD. */
 export function taxTypeBalanceTooltip(
-  bucketAccounts: NonNullable<
-    EngineDecumulationYear["individualAccountBalances"]
-  >,
+  bucketAccounts: EngineDecumulationYear["individualAccountBalances"],
   bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   deflate: ProjectionState["deflate"],
   yearRow: EngineDecumulationYear,

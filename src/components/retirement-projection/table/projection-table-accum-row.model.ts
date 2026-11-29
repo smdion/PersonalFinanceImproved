@@ -25,9 +25,7 @@ import { buildEligibilityNote, ownerAccountLabel } from "./account-notes";
 import { ownSaving } from "../own-saving";
 import { shownTotal } from "./parts-shown.model";
 
-type AccountBalances = NonNullable<
-  EngineAccumulationYear["individualAccountBalances"]
->;
+type AccountBalances = EngineAccumulationYear["individualAccountBalances"];
 
 /** The contribution total's tax-type lines: the household's buckets, or
  *  the filtered person's own accounts by tax type. */

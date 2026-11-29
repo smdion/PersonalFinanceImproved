@@ -35,9 +35,7 @@ export function categoryWithdrawalTooltip(
   dSlotMap: Map<AccountCategory, DecumulationSlot>,
   cat: AccountCategory,
   withdrawal: number,
-  categoryAccounts: NonNullable<
-    EngineDecumulationYear["individualAccountBalances"]
-  >,
+  categoryAccounts: EngineDecumulationYear["individualAccountBalances"],
   yearRow: EngineDecumulationYear,
   deflate: ProjectionState["deflate"],
   noteFor: (ia: IndividualAccountYearBalance) => {
@@ -146,9 +144,7 @@ export function categoryWithdrawalTooltip(
 export function taxTypeWithdrawalTooltip(
   bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  withdrawingAccounts: NonNullable<
-    EngineDecumulationYear["individualAccountBalances"]
-  >,
+  withdrawingAccounts: EngineDecumulationYear["individualAccountBalances"],
   deflate: ProjectionState["deflate"],
   yearRow: EngineDecumulationYear,
   noteFor: (ia: IndividualAccountYearBalance) => {

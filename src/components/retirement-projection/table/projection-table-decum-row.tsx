@@ -250,7 +250,7 @@ export function DecumulationRow({
               const dSlot = dSlotMap.get(cat);
               const withdrawal = dSlot?.withdrawal ?? 0;
               // Its accounts listed; its growth and balance from partsShown.
-              const iabs = yearRow.individualAccountBalances ?? [];
+              const iabs = yearRow.individualAccountBalances;
               const categoryAccounts = dpt
                 ? iabs.filter(
                     (ia) =>
@@ -318,7 +318,7 @@ export function DecumulationRow({
               // Per-account "why was this account used" breakdown (see
               // buildNote), falling back to the `parts` aggregate below when
               // no individual-account data exists.
-              const bucketIabsAll = yearRow.individualAccountBalances ?? [];
+              const bucketIabsAll = yearRow.individualAccountBalances;
               const bucketIabs = (
                 dpt
                   ? bucketIabsAll.filter(
@@ -493,9 +493,7 @@ export function DecumulationRow({
               const decumulationAccountItems: TooltipLineItem[] = [];
               const decumulationColTaxType = colEngineTaxType(col.key);
               // Use engine's individualAccountBalances
-              const decumulationIabs = (
-                yearRow.individualAccountBalances ?? []
-              ).filter(
+              const decumulationIabs = yearRow.individualAccountBalances.filter(
                 (ia) =>
                   ia.category === catKey &&
                   (decumulationColTaxType == null ||

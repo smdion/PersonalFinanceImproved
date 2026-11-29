@@ -26,8 +26,8 @@ export function totalContributionTooltip(
   budgetOverrideNotes: string | null | undefined,
   accumulationBudgetColumn: number | undefined,
   scopedIabs: (
-    rows: NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
-  ) => NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
+    rows: EngineAccumulationYear["individualAccountBalances"],
+  ) => EngineAccumulationYear["individualAccountBalances"],
   renderTooltip: ProjectionState["renderTooltip"],
   isPersonFiltered: ProjectionState["isPersonFiltered"],
   personFilterName: ProjectionState["personFilterName"],
@@ -35,7 +35,7 @@ export function totalContributionTooltip(
   accumOverrides: ProjectionState["accumOverrides"],
   contributionSpecs: ProjectionState["contribSpecs"],
 ) {
-  const iabs = yearRow.individualAccountBalances ?? [];
+  const iabs = yearRow.individualAccountBalances;
   const shownPerson = pt ? personFilter : undefined;
   const totalGrowth = shownTotal(yearRow, shownPerson, "growth");
   const accBudgetProfile =

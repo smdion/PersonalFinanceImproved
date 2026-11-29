@@ -27,9 +27,7 @@ import { itemTaxType } from "./projection-columns";
 import { formatCurrency } from "@/lib/utils/format";
 import { ownerAccountLabel } from "./account-notes";
 
-type AccountBalances = NonNullable<
-  EngineDecumulationYear["individualAccountBalances"]
->;
+type AccountBalances = EngineDecumulationYear["individualAccountBalances"];
 type AccountNote = (ia: IndividualAccountYearBalance) => {
   note?: string;
   noteLocked?: boolean;

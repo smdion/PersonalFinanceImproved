@@ -200,7 +200,7 @@ export function useProjectionDerived(
   const getPersonYearTotals = useCallback(
     (yearRow: EngineYearProjection) => {
       if (!isPersonFiltered) return null;
-      const iabs = yearRow.individualAccountBalances ?? [];
+      const iabs = yearRow.individualAccountBalances;
       const mine = iabs.filter((ia) => ia.ownerPersonId === personFilter);
       const balance = mine.reduce((s, ia) => s + ia.balance, 0);
       const contribution = mine.reduce(
@@ -267,7 +267,7 @@ export function useProjectionDerived(
     if (!isPersonFiltered || !result) return null;
     for (const yearRow of result.projectionByYear) {
       if (yearRow.phase !== "decumulation") continue;
-      const iabs = yearRow.individualAccountBalances ?? [];
+      const iabs = yearRow.individualAccountBalances;
       const mine = iabs.filter((ia) => ia.ownerPersonId === personFilter);
       const balance = mine.reduce((s, ia) => s + ia.balance, 0);
       if (balance <= 0) return { year: yearRow.year, age: yearRow.age };
@@ -527,7 +527,7 @@ export function useProjectionDerived(
 
   // Individual account names for lump sum targeting
   const individualAccountNames = useMemo(() => {
-    const first = result?.projectionByYear?.[0];
+    const first = result?.projectionByYear[0];
     if (!first) return [];
     return first.individualAccountBalances
       .filter((ia) => isRetirementParent(ia.parentCategory))
