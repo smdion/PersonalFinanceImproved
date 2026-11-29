@@ -7,7 +7,8 @@ import {
   PROTECTION_CHECKLIST_AGE,
   type MilestoneChecklistItem,
 } from "@/lib/config/milestones";
-import { formatCurrency, formatList, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatList } from "@/lib/utils/format-list";
 import { calculateLoanMonthlyPayment } from "@/lib/utils/math";
 import { result } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {

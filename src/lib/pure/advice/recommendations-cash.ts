@@ -4,7 +4,8 @@
  */
 import type { CashFinding } from "@/lib/pure/accounts/cash-positions";
 import type { Recommendation } from "@/lib/pure/advice/recommendations";
-import { formatCurrency, formatList, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatList } from "@/lib/utils/format-list";
 import { goldilocksPlan } from "@/lib/pure/advice/goldilocks";
 
 export function recommendationsFromCash(args: {

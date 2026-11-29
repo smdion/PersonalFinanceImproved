@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { formatList } from "@/lib/utils/format";
+import { formatList } from "@/lib/utils/format-list";
 import {
   stripInstitutionSuffix,
   personDisplayName,

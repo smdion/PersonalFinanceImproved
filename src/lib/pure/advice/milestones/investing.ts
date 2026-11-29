@@ -10,10 +10,10 @@ import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
 import {
   compactCurrency,
   formatCurrency,
-  formatList,
   formatNumber,
   formatPercent,
 } from "@/lib/utils/format";
+import { formatList } from "@/lib/utils/format-list";
 import { sumBy } from "@/lib/utils/math";
 import { result } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
