@@ -1121,8 +1121,8 @@ describe("budget router — syncBudgetToApi", () => {
 
       const result = await caller.budget.syncBudgetToApi();
       expect(result.pushed).toBe(0);
-      expect(result.skippedUnreadable).toEqual(["Rent"]);
-      expect(result.skippedMissing).toEqual(["Groceries", "Dining"]);
+      expect(result.skipped.unreadable).toEqual(["Rent"]);
+      expect(result.skipped.missing).toEqual(["Groceries", "Dining"]);
       expect(mockUpdateGoal).not.toHaveBeenCalled();
     } finally {
       cleanup();
@@ -1437,6 +1437,119 @@ describe("budget router — syncBudgetToApi", () => {
       expect(mockUpdateGoal).toHaveBeenCalledWith("api-brokerage-cat", 75);
     } finally {
       cleanup();
+    }
+  });
+
+  // A linked item whose Contribution Profile amount this version can't read
+  // is $0 in totals and never pushed: the push names it, the preview shows
+  // no amount for it, and a readable linked item beside it still pushes.
+  it("never pushes a linked item whose amount is unknown (a profile amount it can't read, no pay period), naming each", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { getActiveBudgetApi, getClientForService, cacheGet } =
+      await import("@/lib/budget-api");
+    const mockUpdateGoal = vi.fn().mockResolvedValue(undefined);
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValue("ynab");
+    (getClientForService as ReturnType<typeof vi.fn>).mockResolvedValue(
+      goalClient(mockUpdateGoal),
+    );
+    (cacheGet as ReturnType<typeof vi.fn>).mockImplementation(
+      async (_db: unknown, _service: unknown, key: string) => {
+        if (key === "accounts") return { data: [], fetchedAt: new Date() };
+        if (key === "categories")
+          return {
+            data: [
+              {
+                id: "g1",
+                name: "Investing",
+                hidden: false,
+                categories: [
+                  { id: "api-unread-cat", name: "Unread", hidden: false },
+                  { id: "api-read-cat", name: "Read", hidden: false },
+                  { id: "api-nopay-cat", name: "No Pay", hidden: false },
+                ],
+              },
+            ],
+            fetchedAt: new Date(),
+          };
+        return null;
+      },
+    );
+
+    const { caller, db, sqlite, cleanup } =
+      await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      const unread = await seedContribAccount(db, seed.personId);
+      const readable = await seedContribAccount(db, seed.personId);
+      // A per-check account of a person with no job: no pay period.
+      const jobless = await seedPerson(db, "Push Test Jobless");
+      const noPay = await seedContribAccount(db, jobless);
+      const links = [
+        [seed.itemIds[0]!, unread.id, "api-unread-cat", "Unread"],
+        [seed.itemIds[1]!, readable.id, "api-read-cat", "Read"],
+        [seed.itemIds[2]!, noPay.id, "api-nopay-cat", "No Pay"],
+      ] as const;
+      for (const [
+        budgetItemId,
+        contributionAccountId,
+        catId,
+        catName,
+      ] of links) {
+        await caller.budget.linkContributionAccount({
+          budgetItemId,
+          contributionAccountId,
+        });
+        await caller.budget.linkToApi({
+          budgetItemId,
+          service: "ynab",
+          apiCategoryId: catId,
+          apiCategoryName: catName,
+          syncDirection: "push",
+        });
+      }
+      const profileId = seedContributionProfile(db, {
+        name: "Newer Ledgr Profile For Push Test",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [String(unread.id)]: {
+              contributionValue: "900",
+              contributionMethod: "from_a_newer_ledgr",
+            },
+            [String(readable.id)]: {
+              contributionValue: "1200",
+              contributionMethod: "fixed_annual",
+            },
+            [String(noPay.id)]: {
+              contributionValue: "50",
+              contributionMethod: "fixed_per_period",
+            },
+          },
+        },
+      });
+      sqlite.exec(
+        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
+      );
+      sqlite.exec(
+        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 0)`,
+      );
+
+      const preview = await caller.sync.getPreview({ service: "ynab" });
+      if (!preview.synced) throw new Error("expected synced:true");
+      const ledgrAmount = (id: number) =>
+        preview.budget.matches.find((m) => m.budgetItemId === id)!.ledgrAmount;
+      expect(ledgrAmount(seed.itemIds[0]!)).toBeNull();
+      expect(ledgrAmount(seed.itemIds[1]!)).toBe(100);
+      expect(ledgrAmount(seed.itemIds[2]!)).toBeNull();
+
+      const pushResult = await caller.budget.syncBudgetToApi();
+      expect(pushResult.pushed).toBe(1);
+      expect(pushResult.skipped.unreadable_in_profile).toEqual(["Rent"]);
+      expect(pushResult.skipped.no_pay_period).toEqual(["Dining"]);
+      expect(mockUpdateGoal).toHaveBeenCalledTimes(1);
+      expect(mockUpdateGoal).toHaveBeenCalledWith("api-read-cat", 100);
+    } finally {
+      cleanup();
+      logSpy.mockRestore();
     }
   });
 });

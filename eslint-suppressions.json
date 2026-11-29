@@ -5551,9 +5551,6 @@
     "ratchet/no-abbreviation": {
       "count": 8
     },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 2
     }

@@ -362,6 +362,26 @@ describe("withUnreadableItems", () => {
       "Pushed 1 item to YNAB — not pushed, saved amount isn't a number: Snacks — not pushed, no saved amount for this column: Rent",
     );
   });
+
+  it("names the linked items a push left out for a Contribution Profile amount it can't read", () => {
+    expect(
+      withUnreadableItems("Pushed 1 item to YNAB", {
+        unreadable_in_profile: ["401k"],
+      }),
+    ).toBe(
+      "Pushed 1 item to YNAB — not pushed, the Contribution Profile in use saves an amount this version can't read: 401k",
+    );
+  });
+
+  it("names the linked items a push left out for an account with no pay period", () => {
+    expect(
+      withUnreadableItems("Pushed 1 item to YNAB", {
+        no_pay_period: ["HSA"],
+      }),
+    ).toBe(
+      "Pushed 1 item to YNAB — not pushed, its contribution account has no pay period (a missing or ended job): HSA",
+    );
+  });
 });
 
 describe("withUnwritableItems", () => {

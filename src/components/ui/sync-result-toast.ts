@@ -1,4 +1,9 @@
 /** The success/failure toast text for a push to or pull from an external budget API. */
+import {
+  PUSH_SKIP_REASONS,
+  PUSH_SKIP_WHY,
+  type PushSkipReason,
+} from "@/lib/config/push-skip-labels";
 
 /** Success-toast wording for a push/pull to an external budget API, shared so
  *  every sync toast reads the same. */
@@ -44,24 +49,19 @@ export function formatSyncResultToast(
     : withNotes;
 }
 
-/** A push toast with the items it left out because their saved amount isn't
- *  a number, or because they have none for the column, named after it (they
- *  are never sent as $0). */
+/** A push toast naming the items it left out, per PushSkipReason (never sent
+ *  as $0), each reason in its PUSH_SKIP_WHY wording. */
 export function withUnreadableItems(
   message: string,
-  {
-    unreadable = [],
-    missing = [],
-  }: { unreadable?: readonly string[]; missing?: readonly string[] },
+  skipped: Partial<Record<PushSkipReason, readonly string[]>>,
 ): string {
-  const notes = [
-    ["saved amount isn't a number", unreadable],
-    ["no saved amount for this column", missing],
-  ] as const;
-  return notes
-    .filter(([, named]) => named.length > 0)
+  return PUSH_SKIP_REASONS.map((reason) => ({
+    why: PUSH_SKIP_WHY[reason],
+    named: skipped[reason] ?? [],
+  }))
+    .filter(({ named }) => named.length > 0)
     .reduce(
-      (text, [why, named]) =>
+      (text, { why, named }) =>
         `${text} — not pushed, ${why}: ${named.join(", ")}`,
       message,
     );

@@ -53,10 +53,7 @@ export function useBudgetSyncMutations() {
             // formatSyncResultToast's requiresManualApply docblock.
             data.service === "actual",
           ),
-          {
-            unreadable: data.skippedUnreadable,
-            missing: data.skippedMissing,
-          },
+          data.skipped,
         ),
       );
     },

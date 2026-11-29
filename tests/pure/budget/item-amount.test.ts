@@ -7,6 +7,7 @@ import {
   amountListWithColumn,
   budgetColumnSum,
   budgetItemAmount,
+  budgetPushAmount,
   readableBudgetItemAmount,
   storedAmountList,
   storedBudgetAmount,
@@ -118,5 +119,50 @@ describe("storedColumnAmount", () => {
     expect(storedColumnAmount(stored, 1)).toBeUndefined();
     expect(storedColumnAmount(stored, 3)).toBeUndefined();
     expect(storedColumnAmount(JSON.parse('{"0":5}'), 0)).toBeUndefined();
+  });
+});
+
+describe("budgetPushAmount", () => {
+  it("pushes a readable amount, a linked one included", () => {
+    expect(budgetPushAmount({ amounts: [40, 50] }, 1, 2)).toEqual({
+      amount: 50,
+      skip: null,
+    });
+    const linked = { amounts: [75], contribStatus: ["ok" as const] };
+    expect(budgetPushAmount(linked, 0, 1)).toEqual({ amount: 75, skip: null });
+  });
+
+  it("names why it pushes nothing: unreadable, missing, or a profile amount it can't read", () => {
+    const text: number[] = JSON.parse('["abc"]');
+    expect(budgetPushAmount({ amounts: text }, 0, 1).skip).toBe("unreadable");
+    expect(budgetPushAmount({ amounts: [] }, 0, 1).skip).toBe("missing");
+    const linked = {
+      amounts: [0],
+      contribStatus: ["unreadable_in_profile" as const],
+    };
+    expect(budgetPushAmount(linked, 0, 1)).toEqual({
+      amount: null,
+      skip: "unreadable_in_profile",
+    });
+  });
+
+  it("an unknown linked amount (no pay period) is skipped; a linked one the data says is none still pushes $0", () => {
+    const noPayPeriod = {
+      amounts: [0],
+      contribStatus: ["no_pay_period" as const],
+    };
+    expect(budgetPushAmount(noPayPeriod, 0, 1)).toEqual({
+      amount: null,
+      skip: "no_pay_period",
+    });
+    for (const status of [
+      "not_in_profile",
+      "inactive_in_profile",
+      "inactive_in_sandbox",
+      "account_unavailable",
+    ] as const) {
+      const none = { amounts: [0], contribStatus: [status] };
+      expect(budgetPushAmount(none, 0, 1)).toEqual({ amount: 0, skip: null });
+    }
   });
 });

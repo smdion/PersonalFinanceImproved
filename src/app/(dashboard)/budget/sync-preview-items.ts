@@ -2,6 +2,7 @@
  *  amount against the budget app's goal target. */
 import {
   amountListWithColumn,
+  budgetPushAmount,
   readableBudgetItemAmount,
   storedColumnAmount,
 } from "@/lib/pure/budget/item-amount";
@@ -28,16 +29,18 @@ export function pushPreviewItems(
     // resolveLinkedBudgetItemAmounts); the pushed figure is `contribAmounts`.
     const amounts = item.contribAmounts ?? item.amounts;
     const colIndex = Math.min(activeColumn, numCols - 1);
-    const newValue = readableBudgetItemAmount(amounts, colIndex, numCols);
-    const missing = storedColumnAmount(amounts, colIndex) === undefined;
-    const skipReason = missing ? "missing" : "unreadable";
+    const read = budgetPushAmount(
+      { amounts, contribStatus: item.contribStatus },
+      colIndex,
+      numCols,
+    );
     const actual = apiActualsMap.get(item.id);
     items.push({
       name: item.subcategory,
       field: "Goal Target",
       currentYnab: actual?.goalTarget ?? 0,
-      newValue: newValue ?? 0,
-      ...(newValue === null && { skipReason }),
+      newValue: read.amount ?? 0,
+      ...(read.skip !== null && { skipReason: read.skip }),
     });
   }
   return items;

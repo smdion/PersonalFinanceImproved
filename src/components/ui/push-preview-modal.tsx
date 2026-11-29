@@ -5,6 +5,11 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { CHANGE_DETECTION_THRESHOLD } from "@/lib/constants";
 import { Button } from "./button";
 import { Modal, ModalCancel } from "./modal";
+import {
+  PUSH_SKIP_REASONS,
+  PUSH_SKIP_WHY,
+  type PushSkipReason,
+} from "@/lib/config/push-skip-labels";
 
 export type PushPreviewItem = {
   name: string;
@@ -14,10 +19,9 @@ export type PushPreviewItem = {
   /** A percentage-based goal whose stored amount differs from a live recalc (e.g. income
    *  changed), so the user can recalculate before pushing. */
   stale?: boolean;
-  /** Why it's skipped, so named, never shown as $0: a push's saved amount isn't a number
-   *  ("unreadable") or it has none for this column ("missing"); a pull's saved amounts
-   *  have no column to write into ("missing"). */
-  skipReason?: "unreadable" | "missing";
+  /** Why it's skipped, so named, never shown as $0: a push's (PushSkipReason, from
+   *  budgetPushAmount); a pull's saved amounts have no column to write into ("missing"). */
+  skipReason?: PushSkipReason;
   /** Pull only: why its saved amount can't be read, shown as such; the pull fills it in. */
   currentReason?: "unreadable" | "missing";
 };
@@ -31,14 +35,12 @@ function UnreadableItemsNote({
   isPull: boolean;
 }) {
   const skipped = items.filter((i) => i.skipReason);
-  const skippedAs = (reason: "unreadable" | "missing") =>
-    skipped.filter((i) => i.skipReason === reason);
   const notes: [string, PushPreviewItem[]][] = isPull
     ? [["not pulled — saved amounts have no column to write into", skipped]]
-    : [
-        ["not pushed — saved amount isn't a number", skippedAs("unreadable")],
-        ["not pushed — no saved amount for this column", skippedAs("missing")],
-      ];
+    : PUSH_SKIP_REASONS.map((reason) => [
+        `not pushed — ${PUSH_SKIP_WHY[reason]}`,
+        skipped.filter((i) => i.skipReason === reason),
+      ]);
   return notes.map(([why, named]) =>
     named.length === 0 ? null : (
       <p key={why} className="text-caption mt-2 text-amber-600">

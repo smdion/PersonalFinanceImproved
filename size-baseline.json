@@ -434,7 +434,7 @@
     "src/server/services/simulation/simulation-engine-input.ts": 33,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
-    "src/server/services/sync/preview.ts": 426,
+    "src/server/services/sync/preview.ts": 418,
     "src/server/services/sync/savings-goal-push.ts": 213,
     "src/server/services/sync/simplefin.ts": 295,
     "src/server/services/sync/simplefin/ingest.ts": 522,
@@ -1071,7 +1071,7 @@
       "pushSnapshotToBudgetApi": 234
     },
     "src/server/services/sync/preview.ts": {
-      "computeSyncPreview": 398
+      "computeSyncPreview": 390
     },
     "src/server/services/sync/savings-goal-push.ts": {
       "pushContributionsToApi": 185

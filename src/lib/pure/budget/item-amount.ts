@@ -4,6 +4,11 @@
  * every install and every writer keeps it).
  */
 import { sumBy } from "@/lib/utils/math";
+import {
+  contributionAmountUnknown,
+  type ContributionResolutionStatus,
+} from "@/lib/config/contribution-resolution-labels";
+import type { PushSkipReason } from "@/lib/config/push-skip-labels";
 
 /** The parts of a budget profile its annual total reads. */
 export type BudgetColumns = {
@@ -46,6 +51,28 @@ export function storedColumnAmount(
 ): unknown {
   const stored: unknown = storedAmountList(amounts)?.[col];
   return stored === null ? undefined : stored;
+}
+
+/** An item as a push reads it: its amounts (a linked item's resolved ones)
+ *  and, for a linked item, how its contribution resolved per column. */
+export type PushAmountSource = {
+  amounts: readonly number[];
+  contribStatus?: readonly ContributionResolutionStatus[] | null;
+};
+
+/** The amount a push sends for `item` in column `col` of `columns`, or why it
+ *  sends none. The one rule for syncBudgetToApi and both push previews. */
+export function budgetPushAmount(
+  item: PushAmountSource,
+  col: number,
+  columns: number,
+): { amount: number; skip: null } | { amount: null; skip: PushSkipReason } {
+  const status = item.contribStatus?.[col];
+  if (contributionAmountUnknown(status)) return { amount: null, skip: status };
+  const amount = readableBudgetItemAmount(item.amounts, col, columns);
+  if (amount !== null) return { amount, skip: null };
+  const missing = storedColumnAmount(item.amounts, col) === undefined;
+  return { amount: null, skip: missing ? "missing" : "unreadable" };
 }
 
 /** `readableBudgetItemAmount`, a value that isn't a number counted as $0

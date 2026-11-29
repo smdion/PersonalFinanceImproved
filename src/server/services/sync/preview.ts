@@ -134,16 +134,8 @@ export async function computeSyncPreview(
     ? allProfiles.find((p) => p.id === conn.linkedProfileId)
     : allProfiles.find((p) => p.isActive);
   const activeProfile = linkedProfile ?? allProfiles.find((p) => p.isActive);
-  let budgetItemRows: Array<{
-    id: number;
-    category: string;
-    subcategory: string;
-    amounts: number[];
-    apiCategoryId: string | null;
-    apiCategoryName: string | null;
-    apiSyncDirection: "pull" | "push" | "both" | null;
-    contributionAccountId: number | null;
-  }> = [];
+  // With each linked item's contribStatus, so the preview skips what the push does.
+  let budgetItemRows: Parameters<typeof matchBudgetItems>[0] = [];
   const columns = activeProfile ? activeProfile.columnLabels.length : 0;
   if (activeProfile) {
     const rawBudgetItemRows = await ctx.db

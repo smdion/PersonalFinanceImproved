@@ -16,7 +16,8 @@ import {
   requireActiveBudgetApi,
   requireBudgetClient,
 } from "@/server/services/budget/budget-client";
-import type { PreparedGoalWrite } from "@/lib/budget-api";
+import type { BudgetAPIClient, PreparedGoalWrite } from "@/lib/budget-api";
+import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { writeStamp } from "@/lib/utils/clock";
 import { log } from "@/lib/logger";
@@ -25,9 +26,10 @@ import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import {
   amountListWithColumn,
-  readableBudgetItemAmount,
-  storedColumnAmount,
+  budgetPushAmount,
+  type PushAmountSource,
 } from "@/lib/pure/budget/item-amount";
+import type { PushSkipReason } from "@/lib/config/push-skip-labels";
 
 export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
   const active = await requireActiveBudgetApi(ctx.db);
@@ -131,6 +133,67 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
   return { updated, skippedUnwritable };
 }
 
+/** The push's reads, every one before the first write (a read that fails
+ *  stops the push with nothing written), for each item it pushes. */
+async function prepareGoalWrites<
+  T extends PushAmountSource & {
+    subcategory: string;
+    apiCategoryId: string | null;
+    apiSyncDirection: ApiSyncDirection;
+  },
+>(
+  client: Pick<BudgetAPIClient, "prepareGoalWrite">,
+  items: readonly T[],
+  column: number,
+  numColumns: number,
+) {
+  // Items the provider can't write ("unsupported") or whose target has
+  // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
+  // counted per item, so "nothing to push" stays distinguishable.
+  let skippedUnsupported = 0;
+  // Items with no amount to push, named per reason (budgetPushAmount).
+  const skippedAs: Record<PushSkipReason, string[]> = {
+    unreadable: [],
+    missing: [],
+    unreadable_in_profile: [],
+    no_pay_period: [],
+  };
+  const prepared: { item: T; write: PreparedGoalWrite }[] = [];
+  for (const item of items) {
+    if (!item.apiCategoryId) continue;
+    if (item.apiSyncDirection !== "push" && item.apiSyncDirection !== "both")
+      continue;
+
+    const read = budgetPushAmount(item, column, numColumns);
+    if (read.amount === null) {
+      skippedAs[read.skip].push(item.subcategory);
+      continue;
+    }
+
+    // Push as a goal target (plan-level, not month-specific)
+    try {
+      prepared.push({
+        item,
+        write: await client.prepareGoalWrite(
+          item.apiCategoryId,
+          "monthly",
+          read.amount,
+        ),
+      });
+    } catch (err) {
+      if (
+        err instanceof BudgetApiError &&
+        (err.code === "unsupported" || err.code === "conflict")
+      ) {
+        skippedUnsupported++;
+        continue;
+      }
+      throw nothingChanged(err);
+    }
+  }
+  return { prepared, skippedUnsupported, skippedAs };
+}
+
 export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
   const { service: active, client } = await requireBudgetClient(ctx.db);
 
@@ -186,51 +249,12 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
     activeProfiles,
   );
 
-  // Items the provider can't write ("unsupported") or whose target has
-  // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
-  // counted per item, so "nothing to push" stays distinguishable.
-  let skippedUnsupported = 0;
-  const skippedUnreadable: string[] = []; // stored amount not a number: named
-  const skippedMissing: string[] = []; // no stored amount in the column: named
-  // Every read before the first write: a read that fails stops the push
-  // with nothing written.
-  const prepared: {
-    item: (typeof resolvedItems)[number];
-    write: PreparedGoalWrite;
-  }[] = [];
-  for (const item of resolvedItems) {
-    if (!item.apiCategoryId) continue;
-    if (item.apiSyncDirection !== "push" && item.apiSyncDirection !== "both")
-      continue;
-
-    const amount = readableBudgetItemAmount(item.amounts, column, numColumns);
-    if (amount === null) {
-      const missing = storedColumnAmount(item.amounts, column) === undefined;
-      (missing ? skippedMissing : skippedUnreadable).push(item.subcategory);
-      continue;
-    }
-
-    // Push as a goal target (plan-level, not month-specific)
-    try {
-      prepared.push({
-        item,
-        write: await client.prepareGoalWrite(
-          item.apiCategoryId,
-          "monthly",
-          amount,
-        ),
-      });
-    } catch (err) {
-      if (
-        err instanceof BudgetApiError &&
-        (err.code === "unsupported" || err.code === "conflict")
-      ) {
-        skippedUnsupported++;
-        continue;
-      }
-      throw nothingChanged(err);
-    }
-  }
+  const { prepared, skippedUnsupported, skippedAs } = await prepareGoalWrites(
+    client,
+    resolvedItems,
+    column,
+    numColumns,
+  );
 
   let pushed = 0;
   let writeError: unknown;
@@ -277,6 +301,6 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
       ),
     });
 
-  const skipped = { skippedUnsupported, skippedUnreadable, skippedMissing };
-  return { pushed, ...skipped, service: active };
+  // `skipped`: the items with no amount to push, named per PushSkipReason.
+  return { pushed, skippedUnsupported, skipped: skippedAs, service: active };
 }

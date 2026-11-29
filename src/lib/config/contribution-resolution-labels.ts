@@ -15,6 +15,21 @@ export type ContributionResolutionStatus =
   | "no_pay_period"
   | "account_unavailable";
 
+/** The statuses whose amount is unknown, not $0 by the data: the profile's amount
+ *  can't be read, or the account has no pay period. $0 in totals, never pushed. */
+export const AMOUNT_UNKNOWN_STATUSES = [
+  "unreadable_in_profile",
+  "no_pay_period",
+] as const satisfies readonly ContributionResolutionStatus[];
+export type AmountUnknownStatus = (typeof AMOUNT_UNKNOWN_STATUSES)[number];
+
+/** Whether a linked item's amount is unknown (AMOUNT_UNKNOWN_STATUSES). */
+export function contributionAmountUnknown(
+  status: ContributionResolutionStatus | undefined,
+): status is AmountUnknownStatus {
+  return AMOUNT_UNKNOWN_STATUSES.some((s) => s === status);
+}
+
 /** Budget "PC" badge text for a linked item, per how it resolved for the column viewed.
  *  "ok" keeps the plain "PC"; the others name the cause on the badge itself. */
 export const CONTRIBUTION_RESOLUTION_LABELS: Record<
