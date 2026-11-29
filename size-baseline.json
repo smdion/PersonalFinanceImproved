@@ -185,11 +185,11 @@
     "src/components/retirement-projection/table/bucket-slots.ts": 165,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
     "src/components/retirement-projection/table/projection-columns.ts": 204,
-    "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 235,
+    "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 232,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 253,
-    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 869,
-    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 276,
-    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 824,
+    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 866,
+    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 277,
+    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 823,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 230,
     "src/components/retirement-projection/table/projection-table.tsx": 431,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
@@ -754,10 +754,10 @@
       "SpendingStabilityChart": 489
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-      "AccumulationRow": 718
+      "AccumulationRow": 715
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-      "DecumulationRow": 697,
+      "DecumulationRow": 694,
       "DecumulationRow.map()": 206
     },
     "src/components/retirement-projection/table/projection-table.tsx": {

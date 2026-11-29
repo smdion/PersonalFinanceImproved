@@ -200,9 +200,7 @@ export function AccumulationRow({
   const scopedIabs = (
     rows: NonNullable<typeof yr.individualAccountBalances>,
   ) => (pt ? rows.filter((ia) => ia.ownerPersonId === personFilter) : rows);
-  const drawnTotal = (rows: NonNullable<typeof yr.individualAccountBalances>) =>
-    scopedIabs(rows).reduce((t, ia) => t + (ia.draw?.withdrawal ?? 0), 0);
-  const gapOut = gapDrawnShown(yr, pt, drawnTotal);
+  const gapOut = gapDrawnShown(yr, pt ? personFilter : undefined);
   return (
     <tr
       ref={rowRef}
@@ -545,7 +543,6 @@ export function AccumulationRow({
           accumulationExpenseOverride,
           budgetOverrideNotes,
           accumulationBudgetColumn,
-          drawnTotal,
           scopedIabs,
           renderTooltip,
           isPersonFiltered,

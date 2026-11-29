@@ -61,12 +61,12 @@
   },
   "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 6
+      "count": 5
     }
   },
   "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 16
+      "count": 14
     }
   },
   "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": {

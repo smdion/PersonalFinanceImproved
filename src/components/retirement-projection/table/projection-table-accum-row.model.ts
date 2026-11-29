@@ -23,6 +23,7 @@ import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildEligibilityNote, ownerAccountLabel } from "./account-notes";
 import { ownSaving } from "../own-saving";
+import { shownTotal } from "./parts-shown.model";
 
 type AccountBalances = NonNullable<
   EngineAccumulationYear["individualAccountBalances"]
@@ -119,16 +120,12 @@ export function contributionTaxTypeTotals(
   }
 }
 
-/** A gap year's draw from the money the row shows: the person's accounts
- *  under a person filter, else every slice of the year (or of its parent). */
+/** A gap year's draw from the money the row shows (partsShown). */
 export function gapDrawnShown(
   yearRow: EngineAccumulationYear,
-  pt: ReturnType<ProjectionState["getPersonYearTotals"]>,
-  drawnTotal: (rows: AccountBalances) => number,
+  person: ProjectionState["personFilter"] | undefined,
 ): number {
-  if (!yearRow.gapDraw) return 0;
-  if (pt) return drawnTotal(yearRow.individualAccountBalances);
-  return yearRow.sliceTotals.reduce((t, slice) => t + slice.withdrawal, 0);
+  return yearRow.gapDraw ? shownTotal(yearRow, person, "withdrawal") : 0;
 }
 
 /** Each account drawn from in a gap year, as a retirement year lists them:

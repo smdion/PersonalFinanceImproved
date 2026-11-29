@@ -12,6 +12,7 @@ import {
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { itemTaxType, percentOf, proRateMonths } from "./projection-columns";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
+import { shownTotal } from "./parts-shown.model";
 
 /** The contribution total's tooltip: what went in, what came out, growth and budget. */
 export function totalContributionTooltip(
@@ -24,9 +25,6 @@ export function totalContributionTooltip(
   accumulationExpenseOverride: number | undefined,
   budgetOverrideNotes: string | null | undefined,
   accumulationBudgetColumn: number | undefined,
-  drawnTotal: (
-    rows: NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
-  ) => number,
   scopedIabs: (
     rows: NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
   ) => NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
@@ -38,9 +36,8 @@ export function totalContributionTooltip(
   contributionSpecs: ProjectionState["contribSpecs"],
 ) {
   const iabs = yearRow.individualAccountBalances ?? [];
-  const totalGrowth = (
-    pt ? iabs.filter((ia) => ia.ownerPersonId === personFilter) : iabs
-  ).reduce((s, ia) => s + ia.growth, 0);
+  const shownPerson = pt ? personFilter : undefined;
+  const totalGrowth = shownTotal(yearRow, shownPerson, "growth");
   const accBudgetProfile =
     accumulationBudgetProfileId != null
       ? budgetProfileSummaries?.find(
@@ -79,7 +76,7 @@ export function totalContributionTooltip(
   // accounts don't hold the whole draw, the household's figures are left out.
   const gap = yearRow.gapDraw;
   const gapScoped =
-    !!gap && gapDrawnShown(yearRow, pt, drawnTotal) < gap.withdrawal - 0.5;
+    !!gap && gapDrawnShown(yearRow, shownPerson) < gap.withdrawal - 0.5;
   if (gap)
     inOutItems.push(...gapDrawnItems(yearRow, scopedIabs(iabs), deflate));
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));

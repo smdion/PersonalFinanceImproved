@@ -120,9 +120,6 @@ describe("accumulation row view model", () => {
 
   it("totalContributionTooltip shows a gap year's withdrawal, deflated", () => {
     const yr = accum(2030);
-    const drawnTotal = (
-      r: NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
-    ) => r.reduce((t, ia) => t + (ia.draw?.withdrawal ?? 0), 0);
     const data = dataOf(
       totalContributionTooltip(
         yr,
@@ -134,7 +131,6 @@ describe("accumulation row view model", () => {
         undefined,
         undefined,
         undefined,
-        drawnTotal,
         (r) => r,
         renderTooltip,
         false,
@@ -162,7 +158,6 @@ describe("accumulation row view model", () => {
           undefined,
           undefined,
           undefined,
-          (r) => r.reduce((t, ia) => t + (ia.draw?.withdrawal ?? 0), 0),
           (r) => r,
           renderTooltip,
           pt != null,

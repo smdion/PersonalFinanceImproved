@@ -59,6 +59,7 @@ import {
   totalWithdrawalTooltip,
   taxTypeBalanceTooltip,
 } from "./projection-table-decum-balances.model";
+import { shownTotal } from "./parts-shown.model";
 
 type DecumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -87,10 +88,11 @@ function decumPortfolioBalanceTooltip(
   deflate: ProjectionState["deflate"],
 ) {
   const tb = dpt ? dpt.balance : rowTotal(yearRow);
-  const iabs = yearRow.individualAccountBalances ?? [];
-  const totalGrowth = (
-    dpt ? iabs.filter((ia) => ia.ownerPersonId === personFilter) : iabs
-  ).reduce((s, ia) => s + ia.growth, 0);
+  const totalGrowth = shownTotal(
+    yearRow,
+    dpt ? personFilter : undefined,
+    "growth",
+  );
   if (tb < 1 && Math.abs(totalGrowth) < 1)
     return renderTooltip({
       kind: "info",
@@ -247,7 +249,7 @@ export function DecumulationRow({
             .map((cat) => {
               const dSlot = dSlotMap.get(cat);
               const withdrawal = dSlot?.withdrawal ?? 0;
-              // Get growth from individualAccountBalances for this category
+              // Its accounts listed; its growth and balance from partsShown.
               const iabs = yearRow.individualAccountBalances ?? [];
               const categoryAccounts = dpt
                 ? iabs.filter(
@@ -255,14 +257,11 @@ export function DecumulationRow({
                       ia.ownerPersonId === personFilter && ia.category === cat,
                   )
                 : iabs.filter((ia) => ia.category === cat);
-              const catGrowth = categoryAccounts.reduce(
-                (s, ia) => s + ia.growth,
-                0,
-              );
-              const catBalance = categoryAccounts.reduce(
-                (s, ia) => s + ia.balance,
-                0,
-              );
+              const shown = dpt ? personFilter : undefined;
+              const total = (field: "growth" | "balance") =>
+                shownTotal(yearRow, shown, field, (p) => p.category === cat);
+              const catGrowth = total("growth");
+              const catBalance = total("balance");
               return (
                 <Tooltip
                   key={cat}
@@ -428,16 +427,16 @@ export function DecumulationRow({
               : yearRow.balanceByTaxType[bucket];
             const dptTotal = dpt ? dpt.balance : rowTotal(yearRow);
             const pct = percentOf(balance, dptTotal);
-            // Compute growth for this tax bucket from individualAccountBalances
-            const bucketIabs = yearRow.individualAccountBalances ?? [];
-            const bucketAccounts = (
-              dpt
-                ? bucketIabs.filter((ia) => ia.ownerPersonId === personFilter)
-                : bucketIabs
-            ).filter((ia) => iaBelongsToBucket(ia, bucket));
-            const bucketGrowth = bucketAccounts.reduce(
-              (s, ia) => s + ia.growth,
-              0,
+            const bucketAccounts = yearRow.individualAccountBalances.filter(
+              (ia) =>
+                iaBelongsToBucket(ia, bucket) &&
+                (!dpt || ia.ownerPersonId === personFilter),
+            );
+            const bucketGrowth = shownTotal(
+              yearRow,
+              dpt ? personFilter : undefined,
+              "growth",
+              (part) => iaBelongsToBucket(part, bucket),
             );
             return (
               <BalanceCell
