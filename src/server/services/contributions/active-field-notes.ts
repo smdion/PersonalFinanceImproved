@@ -80,12 +80,11 @@ export async function loadProfileNotes(
   });
 }
 
-/** What `profile`'s read left out that `job`'s net pay reads: its person's accounts (the
- *  IRS cap spans them), its `deductions`, or a root or bucket either is in. */
+/** What `profile`'s read left out that a job's net pay reads: any account's entry (the IRS
+ *  cap spans the household), its `deductions`, or a root or bucket either is in. */
 export async function jobReadNotes(
   db: DbOrTx,
   profile: ContributionProfileRow | null | undefined,
-  job: { id: number; personId: number },
   deductions: readonly { id: number; deductionName: string }[],
 ): Promise<string[]> {
   if (!hasNotes(profile)) return [];
@@ -95,12 +94,9 @@ export async function jobReadNotes(
     db.select().from(schema.performanceAccounts),
     getAllPeople(db),
   ]);
-  const ofJob = accounts.known.filter(
-    (a) => a.jobId === job.id || a.personId === job.personId,
-  );
   const names: Names = {
     contributionAccounts: accountNamesOf({
-      accounts: ofJob,
+      accounts: accounts.known,
       jobs,
       performanceAccounts,
       people,

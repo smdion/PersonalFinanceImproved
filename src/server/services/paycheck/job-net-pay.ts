@@ -150,7 +150,7 @@ export async function computeJobNetPayPerCheck(
     rawJobDeductions,
     contribActiveFieldsRoot.deductions,
   );
-  const read = await jobReadNotes(db, contribProfile, job, rawJobDeductions);
+  const read = await jobReadNotes(db, contribProfile, rawJobDeductions);
 
   // Job tax-inputs (filing status, withholding, schedule) come from the job's entry in the
   // globally-ACTIVE Salary Profile: the same "recorded fact" resolution as salary itself.

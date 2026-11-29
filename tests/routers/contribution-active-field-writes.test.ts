@@ -277,12 +277,17 @@ describe("contribution active-field writers on data this version can't read", ()
         },
         deductions: {},
       });
+      // Another person's entry counts too: the IRS cap spans the household.
       const elsewhere = await computeJobNetPayPerCheck(
         ctx.rawDb,
         jobId,
         new Date(),
       );
-      expect(elsewhere.unstorableNotes).toEqual([]);
+      expect(elsewhere.unstorableNotes).toEqual([
+        expect.stringMatching(
+          /^The saved contribution for .+ in Contribution Profile "Active" can't be read/,
+        ),
+      ]);
 
       setStored({
         contributionAccounts: { [accountId]: unreadable },
