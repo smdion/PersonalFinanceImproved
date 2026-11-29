@@ -23,7 +23,7 @@ function scaledSpec(spec: ContributionSpec, share: number): ContributionSpec {
   };
 }
 
-/** The Portfolio specs' part of the slots, plus the ramp's Portfolio part. */
+/** The Portfolio specs' part of the slots, plus the ramp. */
 function portfolioSaving(slots: readonly AccumulationSlot[], ramp: number) {
   return roundToCents(
     slots.reduce(
@@ -39,21 +39,18 @@ const MAX_PASSES = 10;
 
 /**
  * A gap year draws for spending only, so its Portfolio saving (Portfolio
- * specs, and the ramp when it lands in a Portfolio brokerage) is cut by the
- * need it would add; the year is re-sized until the need is under the floor.
+ * specs and the ramp) is cut by the need it would add; the year is re-sized
+ * until the need is under the floor.
  */
 export function fundGapYearSaving<Sized extends { slots: AccumulationSlot[] }>(
   specs: ContributionSpec[] | undefined,
-  ramp: { amount: number; isPortfolio: boolean },
+  ramp: number,
   sized: Sized,
   resize: (specs: ContributionSpec[] | undefined) => Sized,
   needOf: (slots: AccumulationSlot[], ramp: number) => number,
 ) {
-  const rampAt = (share: number) =>
-    ramp.isPortfolio ? roundToCents(ramp.amount * share) : ramp.amount;
-  const portfolioRamp = (share: number) =>
-    ramp.isPortfolio ? rampAt(share) : 0;
-  const saving = portfolioSaving(sized.slots, portfolioRamp(1));
+  const rampAt = (share: number) => roundToCents(ramp * share);
+  const saving = portfolioSaving(sized.slots, rampAt(1));
   let share = 1;
   let kept = saving;
   let yearSpecs = specs;
@@ -65,7 +62,7 @@ export function fundGapYearSaving<Sized extends { slots: AccumulationSlot[] }>(
       isRetirementMoney(s.parentCategory) ? s : scaledSpec(s, share),
     );
     sized = resize(yearSpecs);
-    kept = portfolioSaving(sized.slots, portfolioRamp(share));
+    kept = portfolioSaving(sized.slots, rampAt(share));
   }
   return {
     specs: yearSpecs,

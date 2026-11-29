@@ -2159,7 +2159,7 @@ describe("engine invariants", () => {
         expect(endBalances(withPortfolio)).toEqual(endBalances(plain));
       });
 
-      it("keeps what is retirement money: retirement lump sums, and the ramp with no Portfolio brokerage", () => {
+      it("keeps what is retirement money (retirement lump sums) and leaves out the ramp, which is Portfolio saving", () => {
         const base = overflowInput();
         const y1 = base.asOfDate.getFullYear() + 1;
         const noPortfolio: ProjectionInput = {
@@ -2175,7 +2175,7 @@ describe("engine invariants", () => {
         const last = (input: ProjectionInput) => endBalances(input)[5]!;
         expect(
           last({ ...noPortfolio, brokerageContributionRamp: 1000 }),
-        ).toBeGreaterThan(last(noPortfolio));
+        ).toEqual(last(noPortfolio));
         expect(
           last({
             ...noPortfolio,

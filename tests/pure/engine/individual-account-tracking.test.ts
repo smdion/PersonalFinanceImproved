@@ -1209,6 +1209,7 @@ describe("distributeContributions", () => {
       category: "brokerage",
       taxType: "afterTax",
       startingBalance: 50000,
+      parentCategory: "Portfolio",
     });
     const accounts = [brokA];
     const indBalance = new Map<string, number>();
@@ -1248,6 +1249,43 @@ describe("distributeContributions", () => {
     });
 
     expect(result.indRamp.get(indKey(brokA))).toBe(3000);
+  });
+
+  it("gives the ramp to the Portfolio brokerage with specs of its own, not one without, nor a Retirement one", () => {
+    const brokerage = (name: string, parentCategory: string) =>
+      makeIndividualAccount({
+        name,
+        category: "brokerage",
+        taxType: "afterTax",
+        startingBalance: 50000,
+        parentCategory,
+      });
+    const withSpecs = brokerage("Brok A", "Portfolio");
+    const withoutSpecs = brokerage("Brok B", "Portfolio");
+    const retirement = brokerage("Brok R", "Retirement");
+    const accounts = [retirement, withoutSpecs, withSpecs];
+    const indBalance = new Map(accounts.map((ia) => [indKey(ia), 50000]));
+
+    const result = distributeContributions({
+      slots: [],
+      contributionSpecs: [],
+      indAccounts: accounts,
+      indKey,
+      indBalance,
+      indParentCat: new Map(),
+      specToAccount: new Map(),
+      accountsWithSpecs: new Set([indKey(withSpecs)]),
+      projectedSalary: 120000,
+      currentSalary: 120000,
+      limitGrowthRate: 0.03,
+      yearIndex: 1,
+      proRate: 1,
+      useRealContributions: false,
+      overflowToBrokerage: 0,
+      rampAmount: 3000,
+    });
+
+    expect([...result.indRamp]).toEqual([[indKey(withSpecs), 3000]]);
   });
 
   it("tracks intentional contributions for brokerage specs", () => {

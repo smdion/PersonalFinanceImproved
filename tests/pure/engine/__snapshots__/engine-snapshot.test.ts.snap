@@ -2345,7 +2345,7 @@ exports[`engine snapshot parity > fixture 44: Brokerage ramp contribution across
   ],
   "finalYear": {
     "age": 89,
-    "allAccountsBalance": 42537700.84,
+    "allAccountsBalance": 42537701.64,
   },
   "firstOverflowAge": 46,
   "firstOverflowAmount": 368.25,
@@ -2354,7 +2354,7 @@ exports[`engine snapshot parity > fixture 44: Brokerage ramp contribution across
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 60,
-    "allAccountsBalance": 8410236.8,
+    "allAccountsBalance": 8410236.91,
     "projectedExpenses": 151024.87,
     "totalWithdrawal": 193621.62,
   },

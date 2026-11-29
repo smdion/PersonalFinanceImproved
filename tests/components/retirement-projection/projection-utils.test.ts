@@ -561,9 +561,10 @@ describe("computeAccountSplits", () => {
     const accounts = [
       {
         accountKey: "acct:9:brokerage::afterTax::1",
-        name: "Retirement Brokerage",
+        name: "Portfolio Brokerage",
         category: "brokerage",
         taxType: "afterTax",
+        parentCategory: "Portfolio",
         balance: 6000,
         contribution: 6000,
         employerMatch: 0,
@@ -735,14 +736,14 @@ describe("filterYearByParentCategory", () => {
   });
 
   it("counts a slot's own money: the brokerage ramp is credited beside the slot, not in it", () => {
-    // A Retirement brokerage receives $5,000 from its slot and a $1,000
+    // A Portfolio brokerage receives $5,000 from its slot and the $1,000
     // ramp; the part's contribution carries both, rampContribution the ramp.
     const brokerage: IndividualAccountYearBalance = {
       accountKey: "acct:9" as IndividualAccountYearBalance["accountKey"],
-      name: "Retirement Brokerage",
+      name: "Portfolio Brokerage",
       category: "brokerage",
       taxType: "afterTax",
-      parentCategory: "Retirement",
+      parentCategory: "Portfolio",
       balance: 6000,
       costBasis: 6000,
       contribution: 6000,
@@ -766,7 +767,7 @@ describe("filterYearByParentCategory", () => {
       ],
       totalEmployee: 5000,
     } as unknown as EngineYearProjection);
-    const result = filterYearByParentCategory(yr, "Retirement");
+    const result = filterYearByParentCategory(yr, "Portfolio");
     if (result.phase !== "accumulation")
       throw new Error("expected accumulation");
     expect(result.slots[0]!.employeeContrib).toBe(5000);

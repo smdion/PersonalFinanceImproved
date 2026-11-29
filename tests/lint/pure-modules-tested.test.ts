@@ -23,7 +23,6 @@ const PURE_IMPORT = /(?:from |import\()["']@\/lib\/pure\/([^"']+)["']/g;
 /** Pure modules with a runtime export that no test file imports. Delete a
  *  line when its module gets a test; never add one. */
 const UNTESTED_KNOWN = [
-  "accounts/brokerage-ramp.ts",
   "accounts/category-side.ts",
   "accounts/no-holdings.ts",
   "accounts/portfolio-labels.ts",

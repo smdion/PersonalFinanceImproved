@@ -464,22 +464,22 @@ describe("a gap year's Portfolio saving", () => {
 });
 
 // The brokerage ramp ($1,000 more each year, so $5,000 in 2031) is Portfolio
-// saving only when it lands in a Portfolio brokerage; with none it goes to a
-// Retirement brokerage, and retirement saving continues as configured.
+// saving, in a Portfolio brokerage or the projected one; retirement saving
+// continues as configured.
 describe("a gap year's brokerage ramp", () => {
   const ramp = { brokerageContributionRamp: 1000 };
+  const skipped =
+    "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.";
 
-  it("with no Portfolio brokerage it is retirement saving: kept and drawn for", () => {
-    // $100,000 − ($60,000 − $5,000 − $16,590) = $61,590.
+  it("with no Portfolio brokerage it is Portfolio saving too: skipped and warned", () => {
+    // $100,000 − ($60,000 − $16,590) = $56,590.
     const row = year(couple(ramp), 2031);
-    expect(row.brokerageRampContribution).toBe(5000);
-    expect(row.gapDraw?.need).toBe(61590);
-    expect(row.warnings.some((w) => w.includes("Portfolio saving"))).toBe(
-      false,
-    );
+    expect(row.brokerageRampContribution).toBe(0);
+    expect(row.gapDraw?.need).toBe(56590);
+    expect(row.warnings).toContain(skipped);
   });
 
-  it("with no Portfolio brokerage Simple mode keeps it too", () => {
+  it("Simple mode saves no ramp", () => {
     const zero = { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 };
     const parts: SimpleTaxModeParts = {
       retirementBuckets: {
@@ -498,7 +498,7 @@ describe("a gap year's brokerage ramp", () => {
       },
     };
     const row = year(toSimpleTaxMode(couple(ramp), parts), 2031);
-    expect(row.brokerageRampContribution).toBe(5000);
+    expect(row.brokerageRampContribution).toBe(0);
     expect(row.warnings.some((w) => w.includes("Portfolio saving"))).toBe(
       false,
     );
@@ -518,8 +518,6 @@ describe("a gap year's brokerage ramp", () => {
     );
     expect(row.brokerageRampContribution).toBe(0);
     expect(row.gapDraw?.need).toBe(56590);
-    expect(row.warnings).toContain(
-      "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.",
-    );
+    expect(row.warnings).toContain(skipped);
   });
 });

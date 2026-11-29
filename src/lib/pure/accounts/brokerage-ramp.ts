@@ -1,5 +1,6 @@
-/** Where the brokerage ramp lands, and so whether it is Portfolio saving. */
+/** Where the brokerage ramp lands: it is Portfolio saving. */
 import {
+  getAllCategories,
   isOverflowTarget,
   isRetirementMoney,
 } from "@/lib/config/account-types";
@@ -10,27 +11,30 @@ type RampAccount = Pick<
   "category" | "origin" | "parentCategory"
 >;
 
+/** A Portfolio brokerage: where the ramp lands. */
+export function isPortfolioBrokerage(
+  category: string,
+  parentCategory: string | undefined,
+): boolean {
+  return (
+    getAllCategories().some((c) => c === category && isOverflowTarget(c)) &&
+    !isRetirementMoney(parentCategory)
+  );
+}
+
 /**
  * The ramp's brokerages: the real Portfolio ones when there are any, else
- * every real one, else the projection-only retirement brokerage.
+ * the projected Portfolio one the opening parts declare for a ramp. Never a
+ * Retirement brokerage: throws when no Portfolio brokerage is there.
  */
 export function rampBrokerages<T extends RampAccount>(
   accounts: readonly T[],
-  parentOf: (account: T) => string | undefined = (a) => a.parentCategory,
 ): T[] {
-  const brokerages = accounts.filter((a) => isOverflowTarget(a.category));
-  const real = brokerages.filter((a) => a.origin !== "projected");
-  if (real.length === 0) return brokerages;
-  const portfolio = real.filter((a) => !isRetirementMoney(parentOf(a)));
-  return portfolio.length > 0 ? portfolio : real;
-}
-
-/** The ramp is Portfolio saving when it lands in a Portfolio brokerage; otherwise retirement money. */
-export function rampIsPortfolioSaving<T extends RampAccount>(
-  accounts: readonly T[],
-  parentOf: (account: T) => string | undefined = (a) => a.parentCategory,
-): boolean {
-  return rampBrokerages(accounts, parentOf).some(
-    (a) => !isRetirementMoney(parentOf(a)),
+  const portfolio = accounts.filter((a) =>
+    isPortfolioBrokerage(a.category, a.parentCategory),
   );
+  if (portfolio.length === 0)
+    throw new Error("A brokerage ramp has no Portfolio brokerage to land in");
+  const real = portfolio.filter((a) => a.origin !== "projected");
+  return real.length > 0 ? real : portfolio;
 }

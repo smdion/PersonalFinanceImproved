@@ -11,14 +11,12 @@ import {
 } from "../../config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "../../config/display-labels";
 import { roundToCents } from "../../utils/math";
-import { rampIsPortfolioSaving } from "../accounts/brokerage-ramp";
 import {
   lumpSumParts,
   resolveLumpSums,
   runLumpSums,
   syntheticOpeningParts,
 } from "../engine";
-import { isHeldPart } from "../accounts/account-part";
 import type {
   AccumulationDefaults,
   ContributionSpec,
@@ -69,16 +67,11 @@ export function toSimpleTaxMode(
   input: ProjectionInput,
   parts: SimpleTaxModeParts,
 ): ProjectionInput {
-  // The real accounts: a household with none passes synthetic parts.
-  const indAccounts = input.individualAccounts.filter(isHeldPart);
   const lumpSums = resolveLumpSums(input);
   const b = parts.retirementBuckets;
   const total = roundToCents(b.preTax + b.taxFree + b.hsa + b.afterTax);
   const isRetirementSpec = (s: { parentCategory?: string }) =>
     isRetirementMoney(s.parentCategory);
-  // The ramp is Portfolio savings when it lands in a Portfolio brokerage
-  // (the engine's rule); otherwise retirement money.
-  const hasPortfolioBrokerage = rampIsPortfolioSaving(indAccounts);
   // The notes describing the household's accounts don't apply to the pot.
   const { accountNoteAt, ...rest } = input;
   const accountNotes = new Set(accountNoteAt);
@@ -136,9 +129,8 @@ export function toSimpleTaxMode(
     irmaaAwareRothConversions: false,
     enableAcaAwareness: false,
     brokerageGoals: [],
-    brokerageContributionRamp: hasPortfolioBrokerage
-      ? 0
-      : input.brokerageContributionRamp,
+    // The ramp is Portfolio saving, which the pot leaves out.
+    brokerageContributionRamp: 0,
     accumulationOverrides: input.accumulationOverrides.map((o) =>
       withRetirementLumpSums(o, lumpSums),
     ),

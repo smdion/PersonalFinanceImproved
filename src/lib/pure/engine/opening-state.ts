@@ -11,6 +11,7 @@ import {
   isRetirementMoney,
 } from "../../config/account-types";
 import {
+  PERF_CATEGORY_PORTFOLIO,
   PERF_CATEGORY_RETIREMENT,
   PROJECTED_RETIREMENT_BROKERAGE_LABEL,
 } from "../../config/display-labels";
@@ -19,6 +20,7 @@ import {
   taxTypeOnSide,
 } from "../../config/tax-treatment-buckets";
 import { accountIdKeyOf, hasRealAccount } from "../accounts/account-part";
+import { isPortfolioBrokerage } from "../accounts/brokerage-ramp";
 import { specParts } from "./individual-accounts/spec-accounts";
 import type { IndividualAccountInput } from "../accounts/account-balances.types";
 import type { ProjectionInput } from "./types/projection-result";
@@ -35,6 +37,7 @@ export type OpeningFlows = Pick<
   | "employerMatchRateByCategory"
   | "baseYearEmployerMatch"
   | "employerMatchByParentCat"
+  | "brokerageContributionRamp"
 >;
 
 /** A slice of money: its category, tax type and parent (whose money it is). */
@@ -59,8 +62,9 @@ export function declareOpeningParts(
   return withProjectedParts(parts, flows);
 }
 
-/** The parts, projected parts for a missing Retirement brokerage and each
- *  untaken slice, then $0 sibling tax parts. */
+/** The parts, projected parts for a missing Retirement brokerage, the ramp's
+ *  missing Portfolio brokerage and each untaken slice, then $0 sibling tax
+ *  parts. */
 function withProjectedParts(
   parts: IndividualAccountInput[],
   flows: OpeningFlows,
@@ -79,6 +83,17 @@ function withProjectedParts(
   for (const slice of lumpSumSlices(flows))
     if (!parts.some((ia) => takesSlice(ia, slice)))
       parts.push(projectedPart(slice));
+  if (
+    portfolioBrokerageReasons(flows).some(Boolean) &&
+    !parts.some((ia) => isPortfolioBrokerage(ia.category, ia.parentCategory))
+  )
+    parts.push(
+      projectedPart({
+        category: overflowCategory,
+        taxType: getAccountTypeConfig(overflowCategory).taxBucketKey,
+        parentCategory: PERF_CATEGORY_PORTFOLIO,
+      }),
+    );
   for (const slice of unclaimedSlices(flows))
     if (
       !parts.some(
@@ -155,6 +170,12 @@ function refuseSharedKeys(
 
 /** A stated amount above $0 (an absent one is none). */
 const positive = (v: number | undefined) => v != null && v > 0;
+
+/** Each reason the run's money can reach a Portfolio brokerage: the ramp,
+ *  which is Portfolio saving (`rampBrokerages`). */
+function portfolioBrokerageReasons(flows: OpeningFlows): boolean[] {
+  return [positive(flows.brokerageContributionRamp)];
+}
 
 /**
  * Where money no spec claims can land, as Retirement money: each category a

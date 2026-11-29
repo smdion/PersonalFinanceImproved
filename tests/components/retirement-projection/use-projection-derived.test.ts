@@ -484,17 +484,17 @@ describe("useProjectionDerived", () => {
   });
 
   it("getPersonYearTotals leaves the brokerage ramp out of a person's saving, as the household view does", async () => {
-    // A held Retirement brokerage (no Portfolio brokerage, so the ramp lands
-    // here) gets $5,000 from its slot and a $1,000 ramp; the part's
-    // contribution carries both.
+    // A held Portfolio brokerage gets $5,000 from its slot and the $1,000
+    // ramp; the part's contribution carries both.
     const useProjectionDerived = await importHook();
     const years = [
       makeAccumYear({
         individualAccountBalances: [
           makeIndividualAccount({
-            name: "Retirement Brokerage",
+            name: "Portfolio Brokerage",
             category: "brokerage",
             taxType: "afterTax",
+            parentCategory: "Portfolio",
             ownerPersonId: 1,
             balance: 6000,
             contribution: 6000,

@@ -6,7 +6,6 @@ import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
 import type { AccumulationSlot } from "../types/routing";
 import { fundGapYearSaving } from "./gap-year-saving";
-import { rampIsPortfolioSaving } from "@/lib/pure/accounts/brokerage-ramp";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
 import { payrollTaxSkipped } from "./working-year-wages";
@@ -69,13 +68,7 @@ export function sizeYearContributions(
   const funded = setup.gapYear
     ? fundGapYearSaving(
         specs,
-        {
-          amount: firstRamp,
-          isPortfolio: rampIsPortfolioSaving(
-            ctx.indAccounts,
-            (ia) => ctx.indParentCat.get(ctx.indKey(ia)) ?? ia.parentCategory,
-          ),
-        },
+        firstRamp,
         first,
         route,
         (slots, ramp) => needOf(slots, ramp).need,

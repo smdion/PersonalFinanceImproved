@@ -342,12 +342,8 @@ export function distributeContributions(
 
   // --- Step 6: Distribute ramp to brokerage accounts ---
   if (rampAmount > 0) {
-    // The ramp is Portfolio savings: Portfolio brokerages when there are any, then those with
-    // specs of their own. The projection-only retirement brokerage takes it only when the
-    // household has no brokerage at all.
-    const parentOf = (ia: IndividualAccountInput) =>
-      indParentCat.get(indKey(ia)) ?? ia.parentCategory;
-    const group = rampBrokerages(indAccounts, parentOf);
+    // The ramp is Portfolio saving: the Portfolio brokerages, then those with specs of their own.
+    const group = rampBrokerages(indAccounts);
     const groupWithSpecs = group.filter((ia) =>
       accountsWithSpecs.has(indKey(ia)),
     );

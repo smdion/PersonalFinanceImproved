@@ -55,8 +55,8 @@ export function decumulationPortfolioContributions(
       : 0;
   if (decumRampAmount > 0) {
     decumBrokerageContribution += decumRampAmount;
-    // The ramp spread over brokerages by balance (Portfolio ones first; the
-    // projection-only one only with no real brokerage), as accumulation does.
+    // The ramp spread over the Portfolio brokerages by balance, as
+    // accumulation does.
     const rampAccounts = rampBrokerages(indAccounts);
     const shares = inflowShares(
       rampAccounts.map((ia) => indBalance.get(indKey(ia)) ?? 0),
