@@ -146,12 +146,12 @@
     "src/components/retirement-projection/projection-card/compute-zone.tsx": 84,
     "src/components/retirement-projection/projection-card/decumulation-panel.tsx": 51,
     "src/components/retirement-projection/projection-card/display-controls.tsx": 59,
-    "src/components/retirement-projection/projection-card/display-secondary-row.tsx": 151,
+    "src/components/retirement-projection/projection-card/display-secondary-row.tsx": 152,
     "src/components/retirement-projection/projection-card/dollars-pills.tsx": 127,
     "src/components/retirement-projection/projection-card/engine-notices.tsx": 61,
     "src/components/retirement-projection/projection-card/hero-panel.tsx": 37,
     "src/components/retirement-projection/projection-card/loader-strip.tsx": 60,
-    "src/components/retirement-projection/projection-card/person-view-pills.tsx": 47,
+    "src/components/retirement-projection/projection-card/person-view-pills.tsx": 48,
     "src/components/retirement-projection/projection-card/projection-results.tsx": 113,
     "src/components/retirement-projection/projection-card/recalculating-banner.tsx": 87,
     "src/components/retirement-projection/projection-card/report-controls.tsx": 105,
@@ -191,7 +191,7 @@
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 277,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 823,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 230,
-    "src/components/retirement-projection/table/projection-table.tsx": 431,
+    "src/components/retirement-projection/table/projection-table.tsx": 429,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
     "src/components/retirement-projection/use-projection-derived.ts": 613,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
@@ -761,7 +761,7 @@
       "DecumulationRow.map()": 206
     },
     "src/components/retirement-projection/table/projection-table.tsx": {
-      "ProjectionTable": 394
+      "ProjectionTable": 391
     },
     "src/components/retirement-projection/tooltip-renderer.tsx": {
       "renderTooltip": 327

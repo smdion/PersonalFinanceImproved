@@ -23,6 +23,7 @@ import {
 } from "@/lib/config/display-labels";
 import { catDisplayLabel } from "../projection-display";
 import { isAccumYear } from "../parent-category-filter";
+import { noRowsNote } from "../no-rows-note";
 import { _singleBucketCategories } from "./bucket-slots";
 import type { ProjectionTableProps } from "../projection-table-types";
 import { type RenderSimulationCellOptions } from "./projection-table-mc-cell";
@@ -101,10 +102,7 @@ export function ProjectionTable({
       )}
       {result && !hasIndividualAccountData && (
         <div className="text-caption text-faint mb-1">
-          This scenario uses Simple tax mode, which doesn&apos;t track
-          individual accounts — the Balance column below is your real total, but
-          a Traditional/Roth/HSA/After-tax breakdown isn&apos;t available.
-          Switch to Advanced tax mode to see your real account split.
+          {noRowsNote(state, "table")}
         </div>
       )}
       {result && (
