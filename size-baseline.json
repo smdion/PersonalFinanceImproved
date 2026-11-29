@@ -160,7 +160,7 @@
     "src/components/retirement-projection/projection-card/table-area.tsx": 42,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 1066,
-    "src/components/retirement-projection/projection-display.ts": 141,
+    "src/components/retirement-projection/projection-display.ts": 144,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 465,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 315,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
@@ -189,11 +189,11 @@
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 253,
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": 866,
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 275,
-    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 821,
+    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 823,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 226,
     "src/components/retirement-projection/table/projection-table.tsx": 429,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
-    "src/components/retirement-projection/use-projection-derived.ts": 562,
+    "src/components/retirement-projection/use-projection-derived.ts": 565,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 457,
@@ -284,7 +284,7 @@
     "src/lib/pure/engine/contribution-routing.ts": 615,
     "src/lib/pure/engine/individual-accounts/contributions.ts": 364,
     "src/lib/pure/engine/individual-accounts/ledger.ts": 139,
-    "src/lib/pure/engine/individual-accounts/reconcile.ts": 186,
+    "src/lib/pure/engine/individual-accounts/reconcile.ts": 183,
     "src/lib/pure/engine/individual-accounts/withdrawals.ts": 319,
     "src/lib/pure/engine/irmaa-check.ts": 83,
     "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 143,
@@ -754,7 +754,7 @@
       "AccumulationRow": 715
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-      "DecumulationRow": 692,
+      "DecumulationRow": 693,
       "DecumulationRow.map()": 204
     },
     "src/components/retirement-projection/table/projection-table.tsx": {

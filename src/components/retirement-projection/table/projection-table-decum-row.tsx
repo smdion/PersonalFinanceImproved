@@ -23,6 +23,7 @@ import {
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import type { TipColor, TooltipLineItem } from "../types";
 import { rowTotal } from "../parent-category-filter";
+import { isDepleted } from "../projection-display";
 import { lumpSumTotal } from "./lump-sums";
 import {
   itemTaxType,
@@ -93,7 +94,7 @@ function decumPortfolioBalanceTooltip(
     dpt ? personFilter : undefined,
     "growth",
   );
-  if (tb < 1 && Math.abs(totalGrowth) < 1)
+  if (isDepleted(tb) && Math.abs(totalGrowth) < 1)
     return renderTooltip({
       kind: "info",
       lines: [
@@ -214,7 +215,7 @@ export function DecumulationRow({
           ? "bg-blue-50 font-medium"
           : hasOverride
             ? "bg-amber-50"
-            : yearRow.retirementBalance < 1
+            : isDepleted(yearRow.retirementBalance)
               ? "bg-red-50"
               : isSsStartRow
                 ? "bg-teal-50"
@@ -410,7 +411,8 @@ export function DecumulationRow({
                 ? "text-amber-500"
                 : dyr.totalWithdrawal > 0
                   ? "text-red-600"
-                  : dyr.retirementBalance < 1 && dyr.projectedExpenses > 0
+                  : isDepleted(dyr.retirementBalance) &&
+                      dyr.projectedExpenses > 0
                     ? "text-red-400 italic"
                     : "text-muted"
           }`}

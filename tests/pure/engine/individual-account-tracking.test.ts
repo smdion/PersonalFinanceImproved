@@ -1739,12 +1739,12 @@ describe("buildIndividualYearBalances", () => {
     expect(noData.draw?.reason).toBeUndefined();
   });
 
-  it("zeroes balance below $1 threshold", () => {
+  it("reports a balance under $1 to the cent", () => {
     const accounts: IndividualAccountInput[] = [
       makeIndividualAccount({ name: "A", category: "401k", taxType: "preTax" }),
     ];
     const k = indKey(accounts[0]!);
-    const indBal = new Map([[k, 0.45]]); // less than $1
+    const indBal = new Map([[k, 0.454]]);
 
     const result = buildIndividualYearBalances(
       accounts,
@@ -1755,7 +1755,7 @@ describe("buildIndividualYearBalances", () => {
       {},
     );
 
-    expect(result[0]!.balance).toBe(0);
+    expect(result[0]!.balance).toBe(0.45);
   });
 
   it("handles multiple accounts", () => {

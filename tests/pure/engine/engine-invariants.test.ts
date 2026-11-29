@@ -8,7 +8,10 @@
  * FAST_CHECK_NUM_RUNS=200 for deeper stress testing (see `pnpm test:stress`).
  * Runs use a fixed seed so CI is repeatable; FAST_CHECK_SEED=random explores.
  */
-import { paysInto } from "../fixtures/engine-fixtures";
+import {
+  makeAccumulationDefaults,
+  paysInto,
+} from "../fixtures/engine-fixtures";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -1185,6 +1188,51 @@ describe("engine invariants", () => {
           { numRuns: NUM_RUNS },
         );
       }
+    });
+
+    // A contribution rate near 0 leaves parts holding cents when retirement
+    // starts; their rows report those cents.
+    it("32 — a part holding under $1 reports its balance to the cent", () => {
+      const input = withAccountsAndSpecs(
+        makeInput({
+          currentAge: 25,
+          retirementYear: 2030,
+          projectionEndYear: 2045,
+          currentSalary: 30000,
+          salaryGrowthRate: 0,
+          annualExpenses: 20000,
+          decumulationAnnualExpenses: 20000,
+          returnRates: [{ label: "Age 25", rate: 0.03 }],
+          accumulationDefaults: makeAccumulationDefaults({
+            contributionRate: 0.000001111111111111062,
+            accountSplits: {
+              "401k": 0.5,
+              "403b": 0,
+              hsa: 0.1,
+              ira: 0.1,
+              brokerage: 0.3,
+            },
+          }),
+          startingBalances: {
+            preTax: 0,
+            taxFree: 0,
+            afterTax: 0,
+            afterTaxBasis: 0,
+            hsa: 0,
+          },
+          startingAccountBalances: {
+            "401k": { structure: "roth_traditional", traditional: 0, roth: 0 },
+            "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+            hsa: { structure: "single_bucket", balance: 0 },
+            ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+            brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
+          },
+          socialSecurityAnnual: 0,
+          ssStartAge: 62,
+          inflationRate: 0.01,
+        }),
+      );
+      expect(conservationMisses(input)).toEqual([]);
     });
 
     it("32 — the reinvested RMD excess is a move the check accounts for", () => {

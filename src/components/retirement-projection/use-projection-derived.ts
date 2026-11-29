@@ -33,7 +33,10 @@ import type {
   AccountBreakdown,
 } from "./use-projection-state.types";
 import { renderTooltip as _renderTooltip } from "./tooltip-renderer";
-import { ROTH_CONVERSION_BRACKET_PRESETS } from "./projection-display";
+import {
+  isDepleted,
+  ROTH_CONVERSION_BRACKET_PRESETS,
+} from "./projection-display";
 import { filterYearByParentCategory } from "./parent-category-filter";
 import { ownSaving } from "./own-saving";
 import { accountOption } from "./lump-sum-target";
@@ -247,7 +250,7 @@ export function useProjectionDerived(
       const iabs = yearRow.individualAccountBalances;
       const mine = iabs.filter((ia) => ia.ownerPersonId === personFilter);
       const balance = mine.reduce((s, ia) => s + ia.balance, 0);
-      if (balance <= 0) return { year: yearRow.year, age: yearRow.age };
+      if (isDepleted(balance)) return { year: yearRow.year, age: yearRow.age };
     }
     return null;
   })();

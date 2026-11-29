@@ -17,7 +17,7 @@ import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
-import { catDisplayLabel } from "../projection-display";
+import { catDisplayLabel, isDepleted } from "../projection-display";
 import {
   lumpSumTotal,
   lumpSumsForBucket,
@@ -306,7 +306,7 @@ export function totalWithdrawalText(
   if (dyr.totalWithdrawal > 0) {
     return `-${formatCurrency(deflate(dyr.totalWithdrawal, yearRow.year))}`;
   }
-  return dyr.retirementBalance < 1 && dyr.projectedExpenses > 0
+  return isDepleted(dyr.retirementBalance) && dyr.projectedExpenses > 0
     ? "depleted"
     : "---";
 }

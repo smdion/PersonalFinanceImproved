@@ -17,8 +17,8 @@ import type {
 import type { DecumulationFlow } from "./tax-year-settlement";
 import type { decumulationPortfolioContributions } from "./portfolio-contributions";
 
-/** Growth applied, next year's RMD base and strategy state set, each
- *  account's row built, then dust cleared. */
+/** Growth applied, next year's RMD base and strategy state set, dust
+ *  cleared, then each account's row built. */
 export function growYearToRows(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -65,6 +65,21 @@ export function growYearToRows(
   const individualContributions =
     contributionByAccount.size > 0 ? contributionByAccount : undefined;
 
+  // Zero out rounding dust before the rows, so they read what the totals do
+  followDraws(
+    individualAccounts,
+    individualKey,
+    individualBalance,
+    brokerageBasis,
+    () =>
+      cleanupDust(
+        balances,
+        individualAccounts,
+        individualKey,
+        individualBalance,
+      ),
+  );
+
   // Tracked Roth basis clamped to the balance before the row is built
   // (clampBasisToBalance): losses can leave basis above what's held.
   clampIndividualBasis(
@@ -95,21 +110,6 @@ export function growYearToRows(
     individualAccounts,
     records,
     holdsRealAccount,
-  );
-
-  // Zero out rounding dust
-  followDraws(
-    individualAccounts,
-    individualKey,
-    individualBalance,
-    brokerageBasis,
-    () =>
-      cleanupDust(
-        balances,
-        individualAccounts,
-        individualKey,
-        individualBalance,
-      ),
   );
   settle(ctx, state, "decumulation.beforeReconcile");
   return { accountView };

@@ -72,10 +72,7 @@ export function buildIndividualYearBalances(
     const isOverflow = isOverflowTarget(ia.category);
     const projectedFields =
       ia.origin === "projected" ? { projectedOnly: true } : {};
-    const balance =
-      Math.abs(indBalance.get(k) ?? 0) < 1
-        ? 0
-        : roundToCents(indBalance.get(k) ?? 0);
+    const balance = roundToCents(indBalance.get(k) ?? 0);
     const basisState = maps.basis?.get(k);
     const basisFields: AccountYearRothBasis = basisState
       ? {

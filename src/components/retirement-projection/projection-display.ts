@@ -1,4 +1,4 @@
-/** Display constants and styling for the projection card: Roth conversion bracket presets, tooltip accent colors, account-category labels, the advisor-shared tooltip text, and strategy event marker styles. */
+/** Display constants and styling for the projection card: the depleted-balance rule, Roth conversion bracket presets, tooltip accent colors, account-category labels, the advisor-shared tooltip text, and strategy event marker styles. */
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -11,6 +11,9 @@ import type { TipColor } from "./types";
 // Constants
 // ---------------------------------------------------------------------------
 
+/** A balance under $1 shows as depleted: the engine reports parts to the
+ *  cent, and a draw can leave cents behind. */
+export const isDepleted = (balance: number) => balance < 1;
 /** Roth conversion target bracket presets for the decumulation form dropdown. */
 export const ROTH_CONVERSION_BRACKET_PRESETS = [
   "0",
