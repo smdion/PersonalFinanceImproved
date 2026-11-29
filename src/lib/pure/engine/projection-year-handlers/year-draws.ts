@@ -72,7 +72,7 @@ export function routeYearDraw(
       ssIncome: { gross: thisYear.ssIncome, otherIncome: 0 },
       filingStatus,
       ltcgBrackets: grownLtcgBrackets,
-      ...rankingInputs,
+      ranking: rankingInputs,
       standardDeduction: grownStandardDeduction,
       discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,
       taxMultiplier: taxRates.taxMultiplier,

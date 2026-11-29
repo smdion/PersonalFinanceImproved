@@ -18,10 +18,7 @@ import {
 } from "@/lib/pure/accounts/early-access";
 import { projectRuleOf55 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import { ageInYear } from "@/lib/utils/date";
-import type {
-  RuleOf55Status,
-  RothBasisMeta,
-} from "@/lib/pure/accounts/account-balances.types";
+import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
 import { PENALTY_FREE_AGE } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
@@ -37,7 +34,6 @@ export type EligibilityAccountInput = {
   taxType: string;
   ownerPersonId?: number;
   ruleOf55?: RuleOf55Status | null;
-  rothBasisMeta?: RothBasisMeta | null;
   /** `ownerPersonId`'s birth year; in a projection, the owner's in `people`. */
   ownerBirthYear?: number;
   /** Passed straight to `projectRuleOf55` (`opts.forceIneligible`); never checked here,
@@ -123,7 +119,7 @@ function allSlicesLocked(slices: EarlyAccessSlice[]): boolean {
 /**
  * Per-account, per-dollar penalty exposure for one year, from current `indBalance` and each
  * account's owner and "now" Rule of 55. Roth basis comes from tracked basis (the same figure
- * the UI shows); an account with none tracked reads its `rothBasisMeta`.
+ * the UI shows); a Roth part with none tracked throws.
  */
 export function computeWithdrawalEligibility(input: {
   year: number;
@@ -154,16 +150,11 @@ export function computeWithdrawalEligibility(input: {
     let basisUncertain: boolean | undefined;
     let penaltyFreeAmount = balance; // default: joint/no-owner accounts are always fully penalty-free
     const trackedBasis = indBasis.get(key);
-    const contributionBasis =
-      trackedBasis?.contributionBasis ??
-      ia.rothBasisMeta?.contributionBasis ??
-      0;
-    const conversionBasis =
-      trackedBasis?.conversionBasis ?? ia.rothBasisMeta?.conversionBasis ?? 0;
-    const latestConversionYear =
-      trackedBasis?.latestConversionYear ??
-      ia.rothBasisMeta?.latestConversionYear ??
-      null;
+    if (isTaxFreeBucket(ia.taxType) && !trackedBasis)
+      throw new Error(`Roth part ${key} has no tracked basis`);
+    const contributionBasis = trackedBasis?.contributionBasis ?? 0;
+    const conversionBasis = trackedBasis?.conversionBasis ?? 0;
+    const latestConversionYear = trackedBasis?.latestConversionYear ?? null;
     // No resolvable owner (joint, or no birth year): no age to gate on, so no
     // early-access exposure; same as computeTaxBucketAnalysis.
     if (birthYear != null) {

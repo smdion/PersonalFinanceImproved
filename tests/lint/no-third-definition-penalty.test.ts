@@ -31,6 +31,7 @@ import {
   computeEmployerPlanPreTaxAccess,
   computeHsaAccess,
 } from "@/lib/pure/accounts/early-access";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 
 const SRC_ROOT = path.resolve(__dirname, "../../src");
 
@@ -91,7 +92,12 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       taxType: "taxFree",
       ownerPersonId: 1,
       ownerBirthYear: 1995,
-      rothBasisMeta: {
+    };
+    const balance = 120000;
+    const year = 2026;
+    const currentAge = 2026 - 1995;
+    const basis = initRothBasisState(
+      {
         year: 2024,
         contributionBasis: 30000,
         conversionBasis: 0,
@@ -99,17 +105,15 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
         isSeeded: false,
         updatedAt: new Date("2024-01-01"),
       },
-    };
-    const balance = 120000;
-    const year = 2026;
-    const currentAge = 2026 - 1995;
+      year,
+    );
 
     const record = computeWithdrawalEligibility({
       year,
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), balance]]),
       indKey,
-      indBasis: new Map(),
+      indBasis: new Map([[indKey(ia), basis]]),
     });
     const entry = record.byKey.get(indKey(ia))!;
 

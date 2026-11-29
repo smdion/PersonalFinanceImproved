@@ -161,7 +161,7 @@ function evaluateCost(
       ssIncome: { gross: input.ssIncome, otherIncome: 0 },
       filingStatus,
       ltcgBrackets: taxRates.ltcgBrackets,
-      ...rankingInputs,
+      ranking: rankingInputs,
       // Passed as the real router passes it (same rule as above).
       standardDeduction: taxRates.standardDeduction,
       discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,

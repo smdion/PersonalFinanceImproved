@@ -130,13 +130,13 @@ export function routeWithdrawalsBracketFilling(
   // Roth growth is ordinary income, so a fixed order can pick the costlier source;
   // this draws the segments walkDiscretionaryDraw returns.
 
-  function drawRothTierCapped(cap: number, rule: RothRule | undefined): void {
+  function drawRothTierCapped(cap: number, rule: RothRule): void {
     let tierRemaining = Math.min(remaining, cap);
     // Same `phase1Order` as Phase 1: Roth draws come from the same accounts, so
     // the configured order must apply to both.
     for (const category of phase1Order) {
       if (remaining <= 0 || tierRemaining <= 0) break;
-      if (rule && rothRuleOf(category) !== rule) continue;
+      if (rothRuleOf(category) !== rule) continue;
 
       const accountCap = config.withdrawalAccountCaps[category];
       const catDrawn = categoryWithdrawn.get(category) ?? 0;
@@ -288,15 +288,12 @@ export function routeWithdrawalsBracketFilling(
   }
 
   const categoryRothDrawn = new Map<string, number>();
-  // An untracked pro_rata Roth (no `rothProRata`) is drawn with the rest, as
-  // `rothBasisAvailable` then counts its basis too.
-  const proRataRule = bracketInfo.rothProRata ? "pro_rata" : undefined;
-  const basisFirstRule = proRataRule && "basis_first";
-  const rothTotal = (rule: RothRule | undefined) =>
+  const { ranking } = bracketInfo;
+  const rothTotal = (rule: RothRule) =>
     categoriesWithTaxPreference()
-      .filter((category) => !rule || rothRuleOf(category) === rule)
+      .filter((category) => rothRuleOf(category) === rule)
       .reduce((s, category) => s + getRothBalance(balances[category]), 0);
-  const basisFirstTotal = rothTotal(basisFirstRule);
+  const basisFirstTotal = rothTotal("basis_first");
   const brokerageAvailableTotal = overflowCats.reduce(
     (s, cat) => s + getTotalBalance(balances[cat]),
     0,
@@ -323,26 +320,23 @@ export function routeWithdrawalsBracketFilling(
     : 0;
   const drawState = {
     ...drawStart(bracketInfo, totalTradWithdrawn, conversionReservedRoom),
-    brokerageBasisRatio: bracketInfo.brokerageBasisRatio ?? 0,
+    brokerageBasisRatio: ranking.brokerageBasisRatio,
   };
   const rothBasis = Math.max(
     0,
-    Math.min(
-      bracketInfo.rothBasisAvailable ?? basisFirstTotal,
-      basisFirstTotal,
-    ),
+    Math.min(ranking.rothBasisAvailable, basisFirstTotal),
   );
   const sources: DrawSources = {
     rothBasis,
     rothGrowth: Math.max(0, basisFirstTotal - rothBasis),
-    rothProRata: proRataRule ? rothTotal(proRataRule) : 0,
+    rothProRata: rothTotal("pro_rata"),
     brokerage: brokerageAvailableTotal,
     hsa: hsaAvailableTotal,
   };
   const drawers: Record<DrawPart, (cap: number) => void> = {
-    rothBasis: (cap) => drawRothTierCapped(cap, basisFirstRule),
-    rothGrowth: (cap) => drawRothTierCapped(cap, basisFirstRule),
-    rothProRata: (cap) => drawRothTierCapped(cap, proRataRule),
+    rothBasis: (cap) => drawRothTierCapped(cap, "basis_first"),
+    rothGrowth: (cap) => drawRothTierCapped(cap, "basis_first"),
+    rothProRata: (cap) => drawRothTierCapped(cap, "pro_rata"),
     brokerage: drawBrokerageTierCapped,
     hsa: drawHsaTierCapped,
   };

@@ -7,6 +7,7 @@ import {
 } from "@/lib/pure/accounts/roth-basis-tracking";
 import { syntheticOpeningParts } from "@/lib/pure/engine/opening-parts";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+import { deriveBasisRankingInputs } from "@/lib/pure/engine/withdrawal-cost-ranking";
 
 /** The parts a run with no account entered draws on, as the engine opens
  *  them: synthetic Retirement parts holding `accountBalance`, with no owner,
@@ -33,4 +34,19 @@ export function noHeldLedger(accountBalance: AccountBalances, year: number) {
     indBasis,
     year,
   };
+}
+
+/** Bracket filling's ranking inputs for `accountBalance` on those parts in
+ *  `year`, as the year's routing derives them. Brokerage is priced at
+ *  `brokerageBasisRatio` (all gain unless stated). */
+export function noHeldRanking(
+  accountBalance: AccountBalances,
+  year: number,
+  brokerageBasisRatio = 0,
+) {
+  return deriveBasisRankingInputs({
+    balances: { afterTax: 0, afterTaxBasis: 0 },
+    brokerageBasisRatio,
+    ...noHeldLedger(accountBalance, year),
+  });
 }

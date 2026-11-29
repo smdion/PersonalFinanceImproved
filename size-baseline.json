@@ -244,7 +244,7 @@
     "src/lib/demo/profiles/early-retirement.ts": 666,
     "src/lib/demo/profiles/recently-retired.ts": 932,
     "src/lib/demo/profiles/single-income.ts": 475,
-    "src/lib/pure/accounts/eligibility.ts": 361,
+    "src/lib/pure/accounts/eligibility.ts": 352,
     "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 364,
     "src/lib/pure/advice/milestones/custom-goals.ts": 129,
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 383,
@@ -317,12 +317,12 @@
     "src/lib/pure/engine/types/projection-result.ts": 569,
     "src/lib/pure/engine/types/routing.ts": 81,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 330,
-    "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 450,
+    "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
     "src/lib/pure/engine/withdrawal-routing/caps.ts": 64,
     "src/lib/pure/engine/withdrawal-routing/index.ts": 270,
     "src/lib/pure/engine/withdrawal-routing/percentage.ts": 200,
     "src/lib/pure/engine/withdrawal-routing/roth-bracket-overlay.ts": 55,
-    "src/lib/pure/engine/withdrawal-routing/types.ts": 76,
+    "src/lib/pure/engine/withdrawal-routing/types.ts": 73,
     "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 151,
     "src/lib/pure/engine/withdrawal-solver.ts": 359,
     "src/lib/pure/household/compensation.ts": 322,
@@ -938,7 +938,7 @@
       "usePaycheckPersonViews": 235
     },
     "src/lib/pure/accounts/eligibility.ts": {
-      "computeWithdrawalEligibility": 180
+      "computeWithdrawalEligibility": 175
     },
     "src/lib/pure/accounts/tax-buckets/tax-bucket-analysis.ts": {
       "computeTaxBucketAnalysis": 197
@@ -977,7 +977,7 @@
       "enforceOwnerRmds": 152
     },
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": {
-      "routeWithdrawalsBracketFilling": 409
+      "routeWithdrawalsBracketFilling": 403
     },
     "src/lib/pure/engine/withdrawal-routing/percentage.ts": {
       "routeWithdrawalsPercentage": 178

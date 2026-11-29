@@ -50,7 +50,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
-import { noHeldLedger } from "../fixtures/no-held-ledger";
+import { noHeldLedger, noHeldRanking } from "../fixtures/no-held-ledger";
 import {
   ledgerInput,
   type LedgerAccount,
@@ -107,11 +107,16 @@ const bracketConfig = (): ResolvedDecumulationConfig =>
     withdrawalOrder: ["ira", "brokerage", "hsa", "401k", "403b"],
   });
 
-const bracketInfo = (o: {
-  target?: number;
-  otherIncome?: number;
-  basisRatio?: number;
-}) => ({
+/** Ranked on the no-accounts parts holding `accountBalance`, brokerage at
+ *  `basisRatio` (all gain unless stated). */
+const bracketInfo = (
+  accountBalance: AccountBalances,
+  o: {
+    target?: number;
+    otherIncome?: number;
+    basisRatio?: number;
+  },
+) => ({
   taxBrackets: MFJ_2026,
   ...(o.target != null ? { rothBracketTarget: o.target } : {}),
   // Other ordinary income reaches routing through `taxableSS` (the
@@ -120,7 +125,7 @@ const bracketInfo = (o: {
   filingStatus: "MFJ" as const,
   ltcgBrackets: LTCG_2026,
   standardDeduction: STD_MFJ_2026,
-  ...(o.basisRatio != null ? { brokerageBasisRatio: o.basisRatio } : {}),
+  ranking: noHeldRanking(accountBalance, 2026, o.basisRatio ?? 0),
 });
 
 const taxRates = (target?: number) => ({
@@ -160,7 +165,7 @@ function grossUp(
     est.targetWithdrawal,
     config,
     accountBalance,
-    bracketInfo({ target: o.target }),
+    bracketInfo(accountBalance, { target: o.target }),
   );
   return { est, ...drawn(routed.slots) };
 }
@@ -199,12 +204,17 @@ describe("answer key: Waterfall and Percentage routing", () => {
     return acctBal;
   };
   const ORDER: AccountCategory[] = ["brokerage", "hsa", "401k", "403b", "ira"];
-  const noBrackets = { taxableSS: 0, ltcgBrackets: LTCG_2026 };
+  const noBrackets = (acctBal: AccountBalances) => ({
+    taxableSS: 0,
+    ltcgBrackets: LTCG_2026,
+    ranking: noHeldRanking(acctBal, 2026),
+  });
 
   it("strategies/C57 [WDR-02] the order with an account cap: 30,000; 25,000; 15,000", () => {
     // A 30,000, B 50,000 capped at 25,000, C 100,000; need 70,000: A
     // empties (30,000), B gives its cap (25,000), C the rest (15,000)
     // (DESIGN: order and per-account caps; spec WF-2).
+    const b = abc({ brokerage: 30_000, hsa: 50_000, k401: 100_000 });
     const r = routeForMode(
       70_000,
       makeDecumulationConfig({
@@ -217,8 +227,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
           brokerage: null,
         },
       }),
-      abc({ brokerage: 30_000, hsa: 50_000, k401: 100_000 }),
-      noBrackets,
+      b,
+      noBrackets(b),
     );
     const d = drawn(r.slots);
     cents(
@@ -230,23 +240,25 @@ describe("answer key: Waterfall and Percentage routing", () => {
   // The Roth bracket overlay (J9 (a)): on, Waterfall draws Traditional
   // first up to the target's ceiling (12%: 100,800 + 32,200 = 133,000 of
   // gross income, MFJ 2026); off, the household's own order holds.
-  const overlay = (on: boolean) =>
-    routeForMode(
+  const overlay = (on: boolean) => {
+    const b = abc({ brokerage: 500_000, hsa: 0, k401: 500_000 });
+    return routeForMode(
       100_000,
       makeDecumulationConfig({
         withdrawalRoutingMode: "waterfall",
         withdrawalOrder: ORDER,
         rothBracketOverlay: on,
       }),
-      abc({ brokerage: 500_000, hsa: 0, k401: 500_000 }),
+      b,
       {
-        ...noBrackets,
+        ...noBrackets(b),
         taxBrackets: MFJ_2026,
         rothBracketTarget: 0.12,
         standardDeduction: STD_MFJ_2026,
         filingStatus: "MFJ" as const,
       },
     );
+  };
 
   it("strategies/OVL-OFF [WDR-02] the overlay off: 100,000 from the brokerage, first in the order", () => {
     const d = drawn(overlay(false).slots);
@@ -261,11 +273,12 @@ describe("answer key: Waterfall and Percentage routing", () => {
   it("strategies/C58 [WDR-02] everything empty: all of it, and 20,000 reported short", () => {
     // Same balances, no cap, need 200,000: 30,000 + 50,000 + 100,000 =
     // 180,000 drawn; 20,000 unmet, none invented (spec WF-4).
+    const b = abc({ brokerage: 30_000, hsa: 50_000, k401: 100_000 });
     const r = routeForMode(
       200_000,
       makeDecumulationConfig({ withdrawalOrder: ORDER }),
-      abc({ brokerage: 30_000, hsa: 50_000, k401: 100_000 }),
-      noBrackets,
+      b,
+      noBrackets(b),
     );
     const d = drawn(r.slots);
     cents(
@@ -280,6 +293,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
     // across A and C (DESIGN 337, "placed on the others"; pro rata is the
     // spec's reading, OPEN-10): A 60,000 + 8,571.43 = 68,571.43; C
     // 10,000 + 1,428.57 = 11,428.57.
+    const b = abc({ brokerage: 100_000, hsa: 20_000, k401: 500_000 });
     const r = routeForMode(
       100_000,
       makeDecumulationConfig({
@@ -293,8 +307,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
           ira: 0,
         },
       }),
-      abc({ brokerage: 100_000, hsa: 20_000, k401: 500_000 }),
-      noBrackets,
+      b,
+      noBrackets(b),
     );
     const d = drawn(r.slots);
     cents(
@@ -330,7 +344,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
       100_000,
       splitsOf({ brokerage: 0.6, "401k": 0.6 }),
       plenty(),
-      noBrackets,
+      noBrackets(plenty()),
     );
     const d = drawn(r.slots);
     cents(
@@ -347,7 +361,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
       100_000,
       splitsOf({ brokerage: 0.6, "401k": 0.2 }),
       plenty(),
-      noBrackets,
+      noBrackets(plenty()),
     );
     const d = drawn(r.slots);
     cents(
@@ -364,7 +378,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
       100_000,
       splitsOf({ brokerage: 1, hsa: -0.2 }),
       plenty(),
-      noBrackets,
+      noBrackets(plenty()),
     );
     const d = drawn(r.slots);
     cents(
@@ -379,12 +393,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
     // to what each can give (DESIGN 373): A 300,000 and C 100,000 of room,
     // so A 75,000 and C 25,000; nothing unmet. Before: nothing drawn and
     // nothing reported unmet.
-    const r = routeForMode(
-      100_000,
-      splitsOf({}),
-      abc({ brokerage: 300_000, hsa: 0, k401: 100_000 }),
-      noBrackets,
-    );
+    const b = abc({ brokerage: 300_000, hsa: 0, k401: 100_000 });
+    const r = routeForMode(100_000, splitsOf({}), b, noBrackets(b));
     const d = drawn(r.slots);
     cents(
       { A: d.brokerage, C: d["401k"], unmet: r.unmetNeed ?? 0 },
@@ -398,7 +408,7 @@ describe("answer key: Waterfall and Percentage routing", () => {
       100_000,
       splitsOf({ brokerage: 0.7, "401k": 0.3 }),
       plenty(),
-      noBrackets,
+      noBrackets(plenty()),
     );
     expect(r.warnings).toEqual([]);
   });
@@ -461,7 +471,7 @@ describe("answer key: Bracket filling", () => {
       120_000,
       bracketConfig(),
       accountBalance,
-      bracketInfo({ target: 0.12, otherIncome: 40_000 }),
+      bracketInfo(accountBalance, { target: 0.12, otherIncome: 40_000 }),
     );
     const d = drawn(r.slots);
     cents(
@@ -485,7 +495,11 @@ describe("answer key: Bracket filling", () => {
       50_000,
       bracketConfig(),
       accountBalance,
-      bracketInfo({ target: 0.12, otherIncome: 140_000, basisRatio: 1 }),
+      bracketInfo(accountBalance, {
+        target: 0.12,
+        otherIncome: 140_000,
+        basisRatio: 1,
+      }),
     );
     const d = drawn(r.slots);
     cents(
@@ -541,13 +555,13 @@ describe("answer key: Bracket filling", () => {
       100_000,
       bracketConfig(),
       accountBalance,
-      bracketInfo({}),
+      bracketInfo(accountBalance, {}),
     );
     const waterfall = routeForMode(
       100_000,
       { ...bracketConfig(), withdrawalRoutingMode: "waterfall" },
       accountBalance,
-      bracketInfo({}),
+      bracketInfo(accountBalance, {}),
     );
     expect(bracket.slots).toEqual(waterfall.slots);
   });
@@ -584,7 +598,11 @@ describe("answer key: Bracket filling", () => {
         300_000,
         bracketConfig(),
         accountBalance,
-        bracketInfo({ target: 0.12, otherIncome: 60_000, basisRatio: 0.75 }),
+        bracketInfo(accountBalance, {
+          target: 0.12,
+          otherIncome: 60_000,
+          basisRatio: 0.75,
+        }),
       );
       const tax = computeTaxFromSlots({
         rothTaxableGrowth: 0,
@@ -618,7 +636,11 @@ describe("answer key: Bracket filling", () => {
           30_000,
           bracketConfig(),
           accountBalance,
-          bracketInfo({ target: 0.12, otherIncome, basisRatio: 0 }),
+          bracketInfo(accountBalance, {
+            target: 0.12,
+            otherIncome,
+            basisRatio: 0,
+          }),
         ).slots,
       );
     };
@@ -657,7 +679,7 @@ describe("answer key: Bracket filling", () => {
         basis: 0,
       });
       return routeForMode(100_000, bracketConfig(), accountBalance, {
-        ...bracketInfo({ target: 0.12, basisRatio: 0 }),
+        ...bracketInfo(accountBalance, { target: 0.12, basisRatio: 0 }),
         conversionsEnabled: conversion.enabled ?? true,
         ...(conversion.source !== undefined && {
           conversionSource: conversion.source,
@@ -875,7 +897,7 @@ describe("answer key: Bracket filling", () => {
     const h = { traditional: 2_000_000, hsa: 50_000, brokerage: 500_000 };
     const { accountBalance } = holdings({ ...h, basis: 0 });
     const r = routeForMode(900_000, bracketConfig(), accountBalance, {
-      ...bracketInfo({ target: 0.35, basisRatio: 0 }),
+      ...bracketInfo(accountBalance, { target: 0.35, basisRatio: 0 }),
       taxMultiplier: 3,
     });
     const tax = computeTaxFromSlots({

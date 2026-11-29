@@ -287,7 +287,9 @@ describe("computeWithdrawalEligibility", () => {
       category: "ira",
       taxType: "taxFree",
       ownerBirthYear: 2000, // age 26 — not 59.5
-      rothBasisMeta: {
+    });
+    const basis = initRothBasisState(
+      {
         year: 2024,
         contributionBasis: 20000,
         conversionBasis: 0,
@@ -295,13 +297,14 @@ describe("computeWithdrawalEligibility", () => {
         isSeeded: false,
         updatedAt: new Date("2024-01-01"),
       },
-    });
+      2026,
+    );
     const record = computeWithdrawalEligibility({
       year: 2026,
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 25000]]),
       indKey,
-      indBasis: new Map(),
+      indBasis: new Map([[indKey(ia), basis]]),
     });
     const entry = record.byKey.get(indKey(ia))!;
     // Contribution-basis slice ($20k) is always penalty-free; the $5k of
@@ -324,14 +327,13 @@ describe("computeWithdrawalEligibility", () => {
       category: "ira",
       taxType: "taxFree",
       ownerBirthYear: 2000, // age 26
-      rothBasisMeta: null,
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 10000]]),
       indKey,
-      indBasis: new Map(),
+      indBasis: new Map([[indKey(ia), initRothBasisState(null, 2026)]]),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyExposedAmount).toBe(10000);
@@ -487,21 +489,12 @@ describe("computeWithdrawalEligibility", () => {
 });
 
 describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
-  it("reads tracked basis instead of the static rothBasisMeta snapshot when indBasis is supplied", () => {
+  it("reads the tracked basis, grown since its stale 2020 source", () => {
     const ia = account({
       name: "Roth IRA",
       category: "ira",
       taxType: "taxFree",
       ownerBirthYear: 2000, // age 26
-      // Stale snapshot says $0 basis — would be locked if read directly.
-      rothBasisMeta: {
-        year: 2020,
-        contributionBasis: 0,
-        conversionBasis: 0,
-        latestConversionYear: null,
-        isSeeded: false,
-        updatedAt: new Date("2020-01-01"),
-      },
     });
     const key = indKey(ia);
     // Tracked state has since grown to real basis via modeled contributions.
@@ -526,8 +519,8 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
       indBasis,
     });
     const entry = record.byKey.get(key)!;
-    // Penalty-free via tracked basis ($15k), NOT the stale $0 snapshot;
-    // the $5k of growth behind it is still penalty-exposed.
+    // Penalty-free via tracked basis ($15k); the $5k of growth behind it
+    // is still penalty-exposed.
     expect(entry.penaltyFreeAmount).toBe(15000);
     expect(entry.penaltyExposedAmount).toBe(5000);
     expect(entry.basisRemaining).toBe(15000);
@@ -537,31 +530,23 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
     );
   });
 
-  it("reads the snapshot basis for an account with no tracked basis", () => {
+  it("throws for a Roth part with no tracked basis", () => {
     const ia = account({
       name: "Roth IRA",
       category: "ira",
       taxType: "taxFree",
       ownerBirthYear: 2000,
-      rothBasisMeta: {
-        year: 2026,
-        contributionBasis: 8000,
-        conversionBasis: 0,
-        latestConversionYear: null,
-        isSeeded: false,
-        updatedAt: new Date("2026-01-01"),
-      },
     });
     const key = indKey(ia);
-    const withoutIndBasis = computeWithdrawalEligibility({
-      year: 2026,
-      indAccounts: [ia],
-      indBalance: new Map([[key, 20000]]),
-      indKey,
-      indBasis: new Map(),
-    }).byKey.get(key)!;
-    expect(withoutIndBasis.basisRemaining).toBe(8000);
-    expect(withoutIndBasis.basisUncertain).toBeUndefined();
+    expect(() =>
+      computeWithdrawalEligibility({
+        year: 2026,
+        indAccounts: [ia],
+        indBalance: new Map([[key, 20000]]),
+        indKey,
+        indBasis: new Map(),
+      }),
+    ).toThrow("has no tracked basis");
   });
 
   it("reflects basis exhaustion: an account initially eligible via basis becomes locked once tracked basis is drawn to zero", () => {
@@ -570,7 +555,6 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
       category: "ira",
       taxType: "taxFree",
       ownerBirthYear: 2000, // age 26 — under 59½
-      rothBasisMeta: null,
     });
     const key = indKey(ia);
     const withBasis = computeWithdrawalEligibility({

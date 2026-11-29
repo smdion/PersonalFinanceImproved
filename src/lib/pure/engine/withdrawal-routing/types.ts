@@ -3,6 +3,9 @@ import type { DecumulationSlot } from "../types/routing";
 import type { WithholdingBracket } from "../tax-estimation";
 import type { WithdrawalSourceKind } from "../draw-position";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
+
+type BasisRankingInputs = ReturnType<typeof deriveBasisRankingInputs>;
 
 export interface RouteBracketInfo {
   taxBrackets?: WithholdingBracket[];
@@ -16,18 +19,12 @@ export interface RouteBracketInfo {
    *  Roth→brokerage→HSA order; no filingStatus skips LTCG/NIIT lookups. */
   filingStatus?: ReturnFilingStatus | null;
   ltcgBrackets: Record<string, { threshold: number | null; rate: number }[]>;
-  /** Roth basis left in the accounts routing draws from (tracked per account).
-   *  Omitted ⇒ the whole Roth balance counts as basis; 0 ⇒ none remains. */
-  rothBasisAvailable?: number;
-  /** The `pro_rata` Roth (a designated Roth 401(k)/403(b)) routing draws from:
-   *  balance, unqualified owners' basis, qualified owners' balance. */
-  rothProRata?: { balance: number; basis: number; qualifiedBalance: number };
+  /** The parts' Roth basis, `pro_rata` Roth holdings and brokerage basis
+   *  ratio that bracket filling's cost ranking prices with. */
+  ranking: BasisRankingInputs;
   /** This year's gross Social Security, and the provisional income beside it
    *  that routing doesn't draw (a gap year's wages; 0 otherwise). */
   ssIncome?: { gross: number; otherIncome: number };
-  /** `afterTaxBasis / afterTax` for brokerage, 0..1. Omitted/0 ⇒ every
-   *  brokerage dollar is treated as a taxable gain (conservative). */
-  brokerageBasisRatio?: number;
   /** MAGI before this year's gains/growth, for the NIIT. Omitted ⇒ the
    *  ordinary-income floor stands in (high when other MAGI add-ins exist). */
   magiBeforeThisDraw?: number;

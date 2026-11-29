@@ -146,7 +146,7 @@ export function runGapYearDraw(
         ssIncome: { gross: figures.ssIncome, otherIncome: wages },
         filingStatus,
         ltcgBrackets,
-        ...rankingInputs,
+        ranking: rankingInputs,
         conversionsEnabled: false, // a gap year doesn't convert
         standardDeduction,
         discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,

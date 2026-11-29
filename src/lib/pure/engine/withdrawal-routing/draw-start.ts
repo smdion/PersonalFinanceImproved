@@ -13,7 +13,8 @@ export function drawStart(
   traditionalDrawn: number,
   reservedRoom: number,
 ): Omit<DrawState, "brokerageBasisRatio"> {
-  const { ssIncome, filingStatus, rothProRata: proRata } = bracketInfo;
+  const { ssIncome, filingStatus } = bracketInfo;
+  const proRata = bracketInfo.ranking.rothProRata;
   const benefits =
     filingStatus && ssIncome && ssIncome.gross > 0
       ? { ...ssIncome, filingStatus }
@@ -35,18 +36,16 @@ export function drawStart(
     ltcgBrackets: bracketInfo.ltcgBrackets,
     standardDeduction: bracketInfo.standardDeduction,
     // The share of a pro_rata Roth dollar that is unqualified growth.
-    rothProRataTaxableShare: proRata
-      ? Math.min(
-          1,
-          Math.max(
-            0,
-            safeDivide(
-              proRata.balance - proRata.qualifiedBalance - proRata.basis,
-              proRata.balance,
-            ),
-          ),
-        )
-      : 0,
+    rothProRataTaxableShare: Math.min(
+      1,
+      Math.max(
+        0,
+        safeDivide(
+          proRata.balance - proRata.qualifiedBalance - proRata.basis,
+          proRata.balance,
+        ),
+      ),
+    ),
     ...(benefits &&
       otherIncome !== undefined && {
         socialSecurity: {
