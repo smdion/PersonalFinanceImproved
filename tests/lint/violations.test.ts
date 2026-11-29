@@ -1856,6 +1856,7 @@ describe("one config entry adds an account type", () => {
         indAccounts: [account],
         indBalance: new Map([["k", 1000]]),
         indKey: () => "k",
+        indBasis: new Map(),
       });
       expect(exposure.byKey.get("k")?.penaltyFreeAmount).toBe(0);
       const { penaltyCost } = computeEarlyWithdrawalPenalty({

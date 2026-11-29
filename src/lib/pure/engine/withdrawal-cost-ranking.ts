@@ -43,11 +43,11 @@ export function deriveBasisRankingInputs(params: {
   /** Retirement brokerages' own basis ratio (brokerage-basis.ts), when basis is
    *  tracked per account; otherwise the aggregate. Capped at 1: ranking prices the gain. */
   brokerageBasisRatio?: number;
-  indBasis?: Map<string, RothBasisState>;
-  /** With `indKey`, drops basis held in Portfolio-parented accounts, which routing
-   *  never draws from. Penalty-exposed accounts are not filtered: that exclusion
-   *  depends on `avoidPenalizedWithdrawals`, which neither call site has. */
-  indAccounts?: {
+  indBasis: Map<string, RothBasisState>;
+  /** Basis held in Portfolio-parented accounts is dropped: routing never draws
+   *  from it. Penalty-exposed accounts are not filtered: that exclusion depends
+   *  on `avoidPenalizedWithdrawals`, which neither call site has. */
+  indAccounts: {
     name: string;
     category: AccountCategory;
     taxType: string;
@@ -55,57 +55,39 @@ export function deriveBasisRankingInputs(params: {
     ownerBirthYear?: number;
     parentCategory?: string;
   }[];
-  indKey?: IndKeyFn;
-  /** With both, a qualified owner's whole Roth balance is free capacity:
-   *  growth past 59½ costs no more than basis does. */
-  indBalance?: ReadonlyMap<string, number>;
-  year?: number;
+  indKey: IndKeyFn;
+  /** A qualified owner's whole Roth balance is free capacity: growth past
+   *  59½ costs no more than basis does. */
+  indBalance: ReadonlyMap<string, number>;
+  year: number;
 }): {
   /** The `basis_first` (Roth IRA) money a draw takes tax-free. */
-  rothBasisAvailable: number | undefined;
-  rothProRata: RothProRataHoldings | undefined;
+  rothBasisAvailable: number;
+  rothProRata: RothProRataHoldings;
   brokerageBasisRatio: number;
 } {
   const { balances, indBasis, indAccounts, indKey, indBalance, year } = params;
-  let rothBasisAvailable: number | undefined;
-  let rothProRata: RothProRataHoldings | undefined;
-  if (indBasis) {
-    if (indAccounts && indKey) {
-      const proRata = { balance: 0, basis: 0, qualifiedBalance: 0 };
-      rothBasisAvailable = indAccounts.reduce((s, account) => {
-        if (!isTaxFreeBucket(account.taxType)) return s;
-        if (!isRetirementMoney(account.parentCategory)) return s;
-        const balance = Math.max(0, indBalance?.get(indKey(account)) ?? 0);
-        const state = indBasis.get(indKey(account));
-        const qualified =
-          indBalance !== undefined &&
-          year !== undefined &&
-          isQualifiedRothOwner(account.ownerBirthYear, year);
-        const { rothOrderingRules } = getAccountTypeConfig(account.category);
-        // Without balances a pro_rata Roth can't be split: its basis counts here.
-        if (rothOrderingRules !== "pro_rata" || !indBalance) {
-          if (qualified) return s + balance;
-          return state
-            ? s + state.contributionBasis + state.conversionBasis
-            : s;
-        }
-        proRata.balance += balance;
-        if (qualified) proRata.qualifiedBalance += balance;
-        else if (state)
-          proRata.basis += Math.min(
-            balance,
-            state.contributionBasis + state.conversionBasis,
-          );
-        return s;
-      }, 0);
-      if (indBalance) rothProRata = proRata;
-    } else {
-      rothBasisAvailable = Array.from(indBasis.values()).reduce(
-        (s, state) => s + state.contributionBasis + state.conversionBasis,
-        0,
-      );
+  const rothProRata = { balance: 0, basis: 0, qualifiedBalance: 0 };
+  const rothBasisAvailable = indAccounts.reduce((s, account) => {
+    if (!isTaxFreeBucket(account.taxType)) return s;
+    if (!isRetirementMoney(account.parentCategory)) return s;
+    const balance = Math.max(0, indBalance.get(indKey(account)) ?? 0);
+    const state = indBasis.get(indKey(account));
+    const qualified = isQualifiedRothOwner(account.ownerBirthYear, year);
+    const { rothOrderingRules } = getAccountTypeConfig(account.category);
+    if (rothOrderingRules !== "pro_rata") {
+      if (qualified) return s + balance;
+      return state ? s + state.contributionBasis + state.conversionBasis : s;
     }
-  }
+    rothProRata.balance += balance;
+    if (qualified) rothProRata.qualifiedBalance += balance;
+    else if (state)
+      rothProRata.basis += Math.min(
+        balance,
+        state.contributionBasis + state.conversionBasis,
+      );
+    return s;
+  }, 0);
   const brokerageBasisRatio = Math.min(
     1,
     params.brokerageBasisRatio ??

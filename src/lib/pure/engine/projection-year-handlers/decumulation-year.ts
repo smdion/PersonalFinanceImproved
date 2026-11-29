@@ -34,13 +34,7 @@ export function runDecumulationYear(
   setup: PreYearSetup,
 ): void {
   const { age, year, retirementBalance } = setup;
-  const {
-    input,
-    sortedDecumulationOverrides,
-    ledgerRuns,
-    indAccounts,
-    indKey,
-  } = ctx;
+  const { input, sortedDecumulationOverrides, indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis, brokBasis } = state;
 
   const { decumulationDefaults, perPersonBirthYears } = input;
@@ -78,9 +72,12 @@ export function runDecumulationYear(
 
   // This year's retirement withdrawals' basis ratio: the Retirement
   // brokerages' own (start of year), for the estimate, ranking and tax.
-  const retirementBasisRatio = ledgerRuns
-    ? retirementBrokerageBasisRatio(indAccounts, indKey, indBalance, brokBasis)
-    : undefined;
+  const retirementBasisRatio = retirementBrokerageBasisRatio(
+    indAccounts,
+    indKey,
+    indBalance,
+    brokBasis,
+  );
 
   const taxRates = decumulationDefaults.distributionTaxRates;
   // Retirement money only (PreYearSetup.retirementBalance): Portfolio-

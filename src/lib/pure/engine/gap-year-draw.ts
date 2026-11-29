@@ -73,7 +73,7 @@ export function runGapYearDraw(
   state: ProjectionLoopState,
   sized: GapYearNeed,
 ): GapYearRun {
-  const { input, ledgerRuns, indAccounts, indKey } = ctx;
+  const { input, indAccounts, indKey } = ctx;
   const { balances, accountBalance, indBalance, indBasis, brokBasis } = state;
   const { year, need, figures, wages, incomeAlone, taxOnIncome } = sized;
   const { taxableSsOn, taxBrackets, standardDeduction, ltcgBrackets } = sized;
@@ -109,19 +109,24 @@ export function runGapYearDraw(
         indBasis,
       })
     : undefined;
-  const nonRetirement = ledgerRuns
-    ? computeNonRetirementExclusion(indAccounts, indBalance, indKey)
-    : undefined;
-  const retirementBasisRatio = ledgerRuns
-    ? retirementBrokerageBasisRatio(indAccounts, indKey, indBalance, brokBasis)
-    : undefined;
+  const nonRetirement = computeNonRetirementExclusion(
+    indAccounts,
+    indBalance,
+    indKey,
+  );
+  const retirementBasisRatio = retirementBrokerageBasisRatio(
+    indAccounts,
+    indKey,
+    indBalance,
+    brokBasis,
+  );
   const rankingInputs = deriveBasisRankingInputs({
     balances,
     brokerageBasisRatio: retirementBasisRatio,
-    indBasis: ledgerRuns ? indBasis : undefined,
-    indAccounts: ledgerRuns ? indAccounts : undefined,
-    indKey: ledgerRuns ? indKey : undefined,
-    indBalance: ledgerRuns ? indBalance : undefined,
+    indBasis,
+    indAccounts,
+    indKey,
+    indBalance,
     year,
   });
   const conversionSource = [balances, accountBalance, nonRetirement] as const;
@@ -156,14 +161,6 @@ export function runGapYearDraw(
     balance: typeof indBalance,
     basis: typeof indBasis,
   ) => {
-    if (!ledgerRuns)
-      return {
-        byKey: new Map<string, number>(),
-        draws: new Map<string, BasisDraw>(),
-        warnings: [] as string[],
-        rothGrowth: 0,
-        penalty: 0,
-      };
     const before = new Map(balance);
     const { decumulationIndWithdrawal, warnings } = distributeWithdrawals(
       slots,
@@ -255,7 +252,7 @@ export function runGapYearDraw(
   const settled = price(slots, taken.rothGrowth, taken.penalty);
   const { cost } = settled;
   land();
-  if (ledgerRuns) floorParts(ctx, state);
+  floorParts(ctx, state);
   const withdrawal = roundToCents(sumBy(slots, (s) => s.withdrawal));
   const accounts: GapYearAccounts = {
     withdrawal: taken.byKey,

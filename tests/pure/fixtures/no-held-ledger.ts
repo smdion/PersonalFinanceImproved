@@ -1,0 +1,36 @@
+import { isTaxFreeBucket } from "@/lib/config/account-types";
+import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
+import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
+import {
+  initRothBasisState,
+  type RothBasisState,
+} from "@/lib/pure/accounts/roth-basis-tracking";
+import { syntheticOpeningParts } from "@/lib/pure/engine/opening-parts";
+import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+
+/** The parts a run with no account entered draws on, as the engine opens
+ *  them: synthetic Retirement parts holding `accountBalance`, with no owner,
+ *  each tax-free part's Roth basis seeded as the run's state seeds it. */
+export function noHeldLedger(accountBalance: AccountBalances, year: number) {
+  const indAccounts = syntheticOpeningParts(
+    accountBalance,
+    () => PERF_CATEGORY_RETIREMENT,
+  );
+  const indKey = makeIndKey();
+  const indBasis = new Map<string, RothBasisState>();
+  for (const ia of indAccounts)
+    if (isTaxFreeBucket(ia.taxType))
+      indBasis.set(
+        indKey(ia),
+        initRothBasisState(ia.rothBasisMeta ?? null, year),
+      );
+  return {
+    indAccounts,
+    indKey,
+    indBalance: new Map(
+      indAccounts.map((ia) => [indKey(ia), ia.startingBalance]),
+    ),
+    indBasis,
+    year,
+  };
+}

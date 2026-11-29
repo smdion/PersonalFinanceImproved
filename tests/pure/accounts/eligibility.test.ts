@@ -50,6 +50,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 100000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyExposedAmount).toBe(100000);
@@ -77,6 +78,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 100000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyExposedAmount).toBe(0);
@@ -103,6 +105,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 50000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyExposedAmount).toBe(0);
@@ -134,6 +137,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 80000]]),
       indKey,
+      indBasis: new Map(),
     }).byKey.get(indKey(ia))!;
     expect(lockedIn2030.penaltyExposedAmount).toBe(80000);
 
@@ -142,6 +146,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 80000]]),
       indKey,
+      indBasis: new Map(),
     }).byKey.get(indKey(ia))!;
     expect(eligibleIn2041.penaltyExposedAmount).toBe(0);
   });
@@ -171,6 +176,7 @@ describe("computeWithdrawalEligibility", () => {
         indAccounts: [ia],
         indBalance: new Map([[indKey(ia), 80000]]),
         indKey,
+        indBasis: new Map(),
       }).byKey.get(indKey(ia))!;
       expect(entry.penaltyExposedAmount).toBe(80000);
       expect(describeEligibility(entry.reason)).toContain(
@@ -200,6 +206,7 @@ describe("computeWithdrawalEligibility", () => {
         indAccounts: [ia],
         indBalance: new Map([[indKey(ia), 60000]]),
         indKey,
+        indBasis: new Map(),
       }).byKey.get(indKey(ia))!;
       expect(entry.penaltyExposedAmount).toBe(0);
       expect(entry.penaltyFreeAmount).toBe(60000);
@@ -228,12 +235,14 @@ describe("computeWithdrawalEligibility", () => {
         indAccounts: [withoutOverride],
         indBalance: new Map([[indKey(withoutOverride), 80000]]),
         indKey,
+        indBasis: new Map(),
       }).byKey.get(indKey(withoutOverride))!;
       const b = computeWithdrawalEligibility({
         year: 2041,
         indAccounts: [withOverrideFalseish],
         indBalance: new Map([[indKey(withOverrideFalseish), 80000]]),
         indKey,
+        indBasis: new Map(),
       }).byKey.get(indKey(withOverrideFalseish))!;
       expect(a).toEqual(b);
       expect(a.penaltyExposedAmount).toBe(0);
@@ -252,6 +261,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [under],
       indBalance: new Map([[indKey(under), 40000]]),
       indKey,
+      indBasis: new Map(),
     }).byKey.get(indKey(under))!;
     expect(lockedResult.penaltyExposedAmount).toBe(40000);
 
@@ -266,6 +276,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [older],
       indBalance: new Map([[indKey(older), 40000]]),
       indKey,
+      indBasis: new Map(),
     }).byKey.get(indKey(older))!;
     expect(eligibleResult.penaltyExposedAmount).toBe(0);
   });
@@ -290,6 +301,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 25000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     // Contribution-basis slice ($20k) is always penalty-free; the $5k of
@@ -319,6 +331,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 10000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyExposedAmount).toBe(10000);
@@ -341,6 +354,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [young],
       indBalance: new Map([[indKey(young), 15000]]),
       indKey,
+      indBasis: new Map(),
     }).byKey.get(indKey(young))!;
     expect(lockedResult.penaltyExposedAmount).toBe(15000);
     expect(describeEligibility(lockedResult.reason)).toBe(
@@ -358,6 +372,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [old],
       indBalance: new Map([[indKey(old), 15000]]),
       indKey,
+      indBasis: new Map(),
     }).byKey.get(indKey(old))!;
     expect(eligibleResult.penaltyExposedAmount).toBe(0);
     expect(describeEligibility(eligibleResult.reason)).toBe(
@@ -377,6 +392,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 30000]]),
       indKey,
+      indBasis: new Map(),
     });
     expect(record.byKey.get(indKey(ia))!.penaltyExposedAmount).toBe(0);
     expect(record.totalPenaltyExposed).toBe(0);
@@ -397,6 +413,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 60000]]),
       indKey,
+      indBasis: new Map(),
     });
     expect(record.byKey.get(indKey(ia))!.penaltyExposedAmount).toBe(0);
     expect(describeEligibility(record.byKey.get(indKey(ia))!.reason)).toBe(
@@ -420,6 +437,7 @@ describe("computeWithdrawalEligibility", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 100000]]),
       indKey,
+      indBasis: new Map(),
     });
     expect(record.totalPenaltyExposed).toBe(0);
     for (const cat of Object.keys(record.penaltyExposedTotal)) {
@@ -460,6 +478,7 @@ describe("computeWithdrawalEligibility", () => {
         [indKey(b), 15000],
       ]),
       indKey,
+      indBasis: new Map(),
     });
     expect(record.totalPenaltyExposed).toBe(85000);
     expect(record.penaltyExposedTrad["401k"]).toBe(70000);
@@ -518,7 +537,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
     );
   });
 
-  it("is byte-identical to the snapshot path when indBasis is omitted (existing behavior preserved)", () => {
+  it("reads the snapshot basis for an account with no tracked basis", () => {
     const ia = account({
       name: "Roth IRA",
       category: "ira",
@@ -539,6 +558,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
       indAccounts: [ia],
       indBalance: new Map([[key, 20000]]),
       indKey,
+      indBasis: new Map(),
     }).byKey.get(key)!;
     expect(withoutIndBasis.basisRemaining).toBe(8000);
     expect(withoutIndBasis.basisUncertain).toBeUndefined();
@@ -612,6 +632,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
         indAccounts: [ia],
         indBalance: new Map([[indKey(ia), 100000]]),
         indKey,
+        indBasis: new Map(),
       });
       const entry = record.byKey.get(indKey(ia))!;
       expect(entry.allowPenalizedWithdrawals).toBe(false);
@@ -652,6 +673,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
           [indKey(disallowedAcct), 60000],
         ]),
         indKey,
+        indBasis: new Map(),
       });
       // Both accounts are fully penalty-exposed (Rule of 55 not met, under
       // 59.5) -- the plain aggregate sums both.
@@ -769,6 +791,7 @@ describe("computeWithdrawalEligibility — Portfolio-parented double-count guard
       indAccounts: [portfolio401k],
       indBalance: new Map([[indKey(portfolio401k), 500000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(portfolio401k))!;
     expect(entry.penaltyExposedAmount).toBe(500000);
@@ -796,6 +819,7 @@ describe("computeWithdrawalEligibility — Portfolio-parented double-count guard
       indAccounts: [portfolio401k],
       indBalance: new Map([[indKey(portfolio401k), 500000]]),
       indKey,
+      indBasis: new Map(),
     });
     // The per-account entry above shows $500,000 exposed -- but NONE of it
     // reaches the category-level aggregates, since it's excluded wholesale

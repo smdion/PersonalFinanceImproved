@@ -3954,14 +3954,11 @@
     }
   },
   "src/lib/pure/engine/gap-year-draw.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 12
+      "count": 8
     }
   },
   "src/lib/pure/engine/individual-accounts/contributions.ts": {
@@ -4113,7 +4110,7 @@
   },
   "src/lib/pure/engine/projection-year-handlers/year-draws.ts": {
     "ratchet/no-abbreviation": {
-      "count": 15
+      "count": 11
     }
   },
   "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": {
@@ -4128,7 +4125,7 @@
   },
   "src/lib/pure/engine/projection-year-handlers/year-need.ts": {
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 4
     }
   },
   "src/lib/pure/engine/projection.ts": {
@@ -4276,7 +4273,7 @@
   },
   "src/lib/pure/engine/withdrawal-solver.ts": {
     "ratchet/no-abbreviation": {
-      "count": 19
+      "count": 14
     },
     "ratchet/no-guarded-division": {
       "count": 1

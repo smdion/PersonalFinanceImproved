@@ -87,7 +87,7 @@ function yearDraw(opts: {
     indAccounts: [opts.account],
     indBalance: new Map([[key, opts.balance ?? BIG_BALANCE]]),
     indKey,
-    indBasis: opts.basis ? new Map([[key, opts.basis]]) : undefined,
+    indBasis: new Map(opts.basis ? [[key, opts.basis]] : []),
   });
   const priced = computeEarlyWithdrawalPenalty({
     exposure,

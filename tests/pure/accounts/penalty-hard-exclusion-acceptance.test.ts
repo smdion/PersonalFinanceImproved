@@ -72,6 +72,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 100000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyFreeAmount).toBe(40000);
@@ -109,6 +110,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       // balance = 20k contribution + 30k conversion + 25k growth
       indBalance: new Map([[indKey(ia), 75000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     // Only the contribution-basis prefix is penalty-free -- the unseasoned
@@ -178,6 +180,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       indAccounts: fixtures.map((f) => f.ia),
       indBalance,
       indKey,
+      indBasis: new Map(),
     });
     for (const f of fixtures) {
       const entry = record.byKey.get(indKey(f.ia))!;
@@ -210,6 +213,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 80000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyFreeAmount).toBe(0);
@@ -232,6 +236,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 60000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyFreeAmount).toBe(60000);

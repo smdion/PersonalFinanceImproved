@@ -122,15 +122,15 @@ function allSlicesLocked(slices: EarlyAccessSlice[]): boolean {
 
 /**
  * Per-account, per-dollar penalty exposure for one year, from current `indBalance` and each
- * account's owner and "now" Rule of 55. With `indBasis`, Roth basis comes from tracked basis
- * (the same figure the UI shows); without it, from `rothBasisMeta`.
+ * account's owner and "now" Rule of 55. Roth basis comes from tracked basis (the same figure
+ * the UI shows); an account with none tracked reads its `rothBasisMeta`.
  */
 export function computeWithdrawalEligibility(input: {
   year: number;
   indAccounts: EligibilityAccountInput[];
   indBalance: Map<string, number>;
   indKey: IndKeyFn;
-  indBasis?: Map<string, RothBasisState>;
+  indBasis: Map<string, RothBasisState>;
 }): EligibilityRecord {
   const { year, indAccounts, indBalance, indKey, indBasis } = input;
   const byKey = new Map<string, AccountEligibility>();
@@ -153,7 +153,7 @@ export function computeWithdrawalEligibility(input: {
     let basisRemaining: number | undefined;
     let basisUncertain: boolean | undefined;
     let penaltyFreeAmount = balance; // default: joint/no-owner accounts are always fully penalty-free
-    const trackedBasis = indBasis?.get(key);
+    const trackedBasis = indBasis.get(key);
     const contributionBasis =
       trackedBasis?.contributionBasis ??
       ia.rothBasisMeta?.contributionBasis ??

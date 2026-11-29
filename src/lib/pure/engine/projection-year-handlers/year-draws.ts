@@ -8,7 +8,6 @@ import { depleteIndividualBasis } from "../individual-accounts/ledger";
 import { distributeWithdrawals } from "../individual-accounts/withdrawals";
 import type { enforceYearRmd } from "./rmd-step";
 import type { yearNeed } from "./year-need";
-import type { BasisDraw } from "@/lib/pure/accounts/roth-basis-tracking";
 import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type {
@@ -25,7 +24,7 @@ export function routeYearDraw(
   thisYear: DecumulationYear,
   need: ReturnType<typeof yearNeed>,
 ) {
-  const { ledgerRuns, indAccounts, indKey } = ctx;
+  const { indAccounts, indKey } = ctx;
   const { filingStatus } = ctx.input;
   const { accountBalance, balances, indBasis, indBalance } = state;
   const { year, taxRates, config, eligibility, retirementBasisRatio } =
@@ -45,10 +44,10 @@ export function routeYearDraw(
   const rankingInputs = deriveBasisRankingInputs({
     balances,
     brokerageBasisRatio: retirementBasisRatio,
-    indBasis: ledgerRuns ? indBasis : undefined,
-    indAccounts: ledgerRuns ? indAccounts : undefined,
-    indKey: ledgerRuns ? indKey : undefined,
-    indBalance: ledgerRuns ? indBalance : undefined,
+    indBasis,
+    indAccounts,
+    indKey,
+    indBalance,
     year,
   });
 
@@ -113,7 +112,7 @@ export function distributeYearDraws(
     rmd: ReturnType<typeof enforceYearRmd>;
   },
 ) {
-  const { ledgerRuns, indAccounts, indKey } = ctx;
+  const { indAccounts, indKey } = ctx;
   const { year, eligibility } = thisYear;
   const { slots, routeWarnings } = flow.route;
   const { ownerRmd } = flow.rmd;
@@ -121,53 +120,45 @@ export function distributeYearDraws(
   const indBalance = new Map(state.indBalance);
   const brokBasis = new Map(state.brokBasis);
   const indBasis = new Map(state.indBasis);
-  const drawn = ledgerRuns
-    ? followDraws(indAccounts, indKey, indBalance, brokBasis, () =>
-        distributeWithdrawals(
-          slots,
-          indAccounts,
-          indKey,
-          indBalance,
-          eligibility,
-          ownerRmd?.pins,
-        ),
-      )
-    : undefined;
-  const decumulationIndWithdrawal =
-    drawn?.decumulationIndWithdrawal ?? new Map<string, number>();
-  routeWarnings.push(...(drawn?.warnings ?? []));
-  const basisDraws = ledgerRuns
-    ? depleteIndividualBasis({
-        indAccounts,
-        indKey,
-        indBasis,
-        preWithdrawalBalance: state.indBalance,
-        withdrawals: decumulationIndWithdrawal,
-      })
-    : new Map<string, BasisDraw>();
+  const drawn = followDraws(indAccounts, indKey, indBalance, brokBasis, () =>
+    distributeWithdrawals(
+      slots,
+      indAccounts,
+      indKey,
+      indBalance,
+      eligibility,
+      ownerRmd?.pins,
+    ),
+  );
+  const { decumulationIndWithdrawal } = drawn;
+  routeWarnings.push(...drawn.warnings);
+  const basisDraws = depleteIndividualBasis({
+    indAccounts,
+    indKey,
+    indBasis,
+    preWithdrawalBalance: state.indBalance,
+    withdrawals: decumulationIndWithdrawal,
+  });
 
   // The Roth growth's taxable share from this year's basis draws (owner
   // under 59 1/2; a joint account counts as qualified).
-  const rothTaxSplit = ledgerRuns
-    ? splitRothWithdrawalForTax({
-        accounts: indAccounts.map((ia) => ({
-          indKey: indKey(ia),
-          ownerBirthYear: ia.ownerBirthYear,
-        })),
-        draws: basisDraws,
-        year,
-      })
-    : { taxableGrowth: 0, taxFreeAmount: 0, byKey: new Map() };
+  const rothTaxSplit = splitRothWithdrawalForTax({
+    accounts: indAccounts.map((ia) => ({
+      indKey: indKey(ia),
+      ownerBirthYear: ia.ownerBirthYear,
+    })),
+    draws: basisDraws,
+    year,
+  });
 
   // The penalty on what was actually drawn: 0 when routing kept penalized
   // money out (the default), priced whatever the reason otherwise.
-  const earlyWithdrawalPenalty =
-    ledgerRuns && eligibility
-      ? computeEarlyWithdrawalPenalty({
-          exposure: eligibility,
-          withdrawnByKey: decumulationIndWithdrawal,
-        })
-      : { penaltyCost: 0, penalizedAmount: 0, byKey: new Map() };
+  const earlyWithdrawalPenalty = eligibility
+    ? computeEarlyWithdrawalPenalty({
+        exposure: eligibility,
+        withdrawnByKey: decumulationIndWithdrawal,
+      })
+    : { penaltyCost: 0, penalizedAmount: 0, byKey: new Map() };
 
   return {
     decumulationIndWithdrawal,

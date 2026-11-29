@@ -9,6 +9,9 @@ import {
 import type { DrawSources, DrawState } from "@/lib/pure/engine/draw-position";
 import { computeTaxableSS } from "@/lib/pure/engine/tax-estimation";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
+import { setRoth } from "@/lib/pure/accounts/account-balance";
+import { buildCategoryRecord, zeroBalance } from "@/lib/config/account-types";
+import { noHeldLedger } from "../fixtures/no-held-ledger";
 
 function rothState(
   contributionBasis: number,
@@ -524,14 +527,11 @@ describe("freeDrawCapacities", () => {
 // a household whose basis happens to sit in an excluded account.
 describe("deriveBasisRankingInputs", () => {
   const balances = { afterTax: 0, afterTaxBasis: 0 };
-
-  it("sums basis across all tracked Roth accounts when no indAccts/indKey given (legacy behavior, no individual-account tracking)", () => {
-    const indBasis = new Map([
-      ["a", rothState(10000)],
-      ["b", rothState(5000, 2000)],
-    ]);
-    const result = deriveBasisRankingInputs({ balances, indBasis });
-    expect(result.rothBasisAvailable).toBe(17000);
+  // Owners under 59½ in 2026, so basis (not the balance) is what counts.
+  const unqualified = { ownerBirthYear: 1980 };
+  const held = (names: string[]) => ({
+    indBalance: new Map(names.map((n) => [n, 100000])),
+    year: 2026,
   });
 
   it("excludes a Portfolio-parented Roth account's basis from the routable total", () => {
@@ -541,12 +541,14 @@ describe("deriveBasisRankingInputs", () => {
         category: "ira" as const,
         taxType: "taxFree",
         parentCategory: "Retirement",
+        ...unqualified,
       },
       {
         name: "Brokerage-parked Roth",
         category: "ira" as const,
         taxType: "taxFree",
         parentCategory: "Portfolio",
+        ...unqualified,
       },
     ];
     const indKey = (ia: { name: string }) => ia.name;
@@ -560,13 +562,14 @@ describe("deriveBasisRankingInputs", () => {
       indBasis,
       indAccounts,
       indKey,
+      ...held(["Retirement Roth", "Brokerage-parked Roth"]),
     });
     // Only the Retirement-parented account's basis counts -- the
     // Portfolio-parented $40,000 is structurally unreachable by routing.
     expect(result.rothBasisAvailable).toBe(10000);
   });
 
-  it("excludes non-Roth accounts from the basis total even when indAccts/indKey are given", () => {
+  it("excludes a Traditional account from the basis total, even with Roth basis on file for it", () => {
     const indAccounts = [
       {
         name: "Traditional 401k",
@@ -585,6 +588,7 @@ describe("deriveBasisRankingInputs", () => {
       indBasis,
       indAccounts,
       indKey,
+      ...held(["Traditional 401k"]),
     });
     expect(result.rothBasisAvailable).toBe(0);
   });
@@ -625,15 +629,19 @@ describe("deriveBasisRankingInputs", () => {
     expect(result.rothBasisAvailable).toBe(7000);
   });
 
-  it("regression guard: without indAccts/indKey, the excluded account's basis wrongly leaks back in", () => {
-    // Same setup as the Portfolio-parented test above, but calling the
-    // legacy (no exclusion awareness) code path -- proves the fix above
-    // actually changes behavior rather than being a no-op.
-    const indBasis = new Map([
-      ["Retirement Roth", rothState(10000)],
-      ["Brokerage-parked Roth", rothState(40000)],
-    ]);
-    const result = deriveBasisRankingInputs({ balances, indBasis });
+  it("frees the whole Roth of a run with no account entered: its parts have no owner, so every one is qualified", () => {
+    const accountBalance = buildCategoryRecord(zeroBalance);
+    setRoth(accountBalance.ira, 50000);
+    setRoth(accountBalance["401k"], 30000);
+    const result = deriveBasisRankingInputs({
+      balances,
+      ...noHeldLedger(accountBalance, 2026),
+    });
     expect(result.rothBasisAvailable).toBe(50000);
+    expect(result.rothProRata).toEqual({
+      balance: 30000,
+      basis: 0,
+      qualifiedBalance: 30000,
+    });
   });
 });

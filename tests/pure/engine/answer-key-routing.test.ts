@@ -50,6 +50,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
+import { noHeldLedger } from "../fixtures/no-held-ledger";
 import {
   ledgerInput,
   type LedgerAccount,
@@ -153,6 +154,7 @@ function grossUp(
     balances: buckets,
     accountBalance,
     totalBalance: total,
+    ...noHeldLedger(accountBalance, 2026),
   });
   const routed = routeForMode(
     est.targetWithdrawal,

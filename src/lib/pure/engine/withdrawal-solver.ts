@@ -97,16 +97,14 @@ interface TaxEstimationInput {
   /** This year's Portfolio-parented exclusion, passed to `routeForMode`. Must be
    *  the record the real year passes, like `eligibility`. */
   nonRetirement?: NonRetirementExclusion;
-  /** Individual-account state for Roth growth-vs-basis taxability, sliced as
-   *  the real year does against cloned maps (never mutated). Omitted ⇒
-   *  rothTaxableGrowth stays 0. */
-  indAccounts?: EnginePart[];
-  indKey?: IndKeyFn;
-  indBalance?: Map<string, number>;
-  indBasis?: Map<string, RothBasisState>;
-  /** Projected calendar year -- required alongside the indAccounts/indBalance/
-   *  indBasis quartet above to compute Roth qualification (age gate). */
-  year?: number;
+  /** The account parts, for Roth growth-vs-basis taxability and the penalty,
+   *  drawn as the real year does against cloned maps (never mutated). */
+  indAccounts: EnginePart[];
+  indKey: IndKeyFn;
+  indBalance: Map<string, number>;
+  indBasis: Map<string, RothBasisState>;
+  /** Projected calendar year: Roth qualification's age gate. */
+  year: number;
 }
 
 /** Cost (tax + penalty) of withdrawing exactly `trialWithdrawal`, through the same
@@ -131,12 +129,6 @@ function evaluateCost(
     year,
     filingStatus,
   } = input;
-  const hasIndTracking =
-    indAccounts != null &&
-    indKey != null &&
-    indBalance != null &&
-    indBasis != null &&
-    year != null;
 
   const clonedAccountBalance = cloneAccountBalances(accountBalance);
   // Same basis-derived ranking inputs as the real year; no magiBeforeThisDraw,
@@ -144,11 +136,11 @@ function evaluateCost(
   const rankingInputs = deriveBasisRankingInputs({
     balances,
     brokerageBasisRatio: input.brokerageBasisRatio,
-    indBasis: hasIndTracking ? indBasis : undefined,
-    indAccounts: hasIndTracking ? indAccounts : undefined,
-    indKey: hasIndTracking ? indKey : undefined,
-    indBalance: hasIndTracking ? indBalance : undefined,
-    year: hasIndTracking ? year : undefined,
+    indBasis,
+    indAccounts,
+    indKey,
+    indBalance,
+    year,
   });
   const routeResult = routeForMode(
     trialWithdrawal,
@@ -178,41 +170,37 @@ function evaluateCost(
     eligibility,
     nonRetirement,
   );
-  let rothTaxableGrowth = 0;
-  let iterPenaltyCost = 0;
-  if (hasIndTracking) {
-    const clonedIndBalance = new Map(indBalance);
-    const clonedIndBasis = new Map(indBasis);
-    const preWithdrawalIndBalance = new Map(clonedIndBalance);
-    const { decumulationIndWithdrawal } = distributeWithdrawals(
-      routeResult.slots,
-      indAccounts,
-      indKey,
-      clonedIndBalance,
-      eligibility,
-    );
-    const basisDraws = depleteIndividualBasis({
-      indAccounts,
-      indKey,
-      indBasis: clonedIndBasis,
-      preWithdrawalBalance: preWithdrawalIndBalance,
-      withdrawals: decumulationIndWithdrawal,
-    });
-    rothTaxableGrowth = splitRothWithdrawalForTax({
-      accounts: indAccounts.map((ia) => ({
-        indKey: indKey(ia),
-        ownerBirthYear: ia.ownerBirthYear,
-      })),
-      draws: basisDraws,
-      year,
-    }).taxableGrowth;
-    if (eligibility) {
-      iterPenaltyCost = computeEarlyWithdrawalPenalty({
+  const clonedIndBalance = new Map(indBalance);
+  const clonedIndBasis = new Map(indBasis);
+  const preWithdrawalIndBalance = new Map(clonedIndBalance);
+  const { decumulationIndWithdrawal } = distributeWithdrawals(
+    routeResult.slots,
+    indAccounts,
+    indKey,
+    clonedIndBalance,
+    eligibility,
+  );
+  const basisDraws = depleteIndividualBasis({
+    indAccounts,
+    indKey,
+    indBasis: clonedIndBasis,
+    preWithdrawalBalance: preWithdrawalIndBalance,
+    withdrawals: decumulationIndWithdrawal,
+  });
+  const rothTaxableGrowth = splitRothWithdrawalForTax({
+    accounts: indAccounts.map((ia) => ({
+      indKey: indKey(ia),
+      ownerBirthYear: ia.ownerBirthYear,
+    })),
+    draws: basisDraws,
+    year,
+  }).taxableGrowth;
+  const iterPenaltyCost = eligibility
+    ? computeEarlyWithdrawalPenalty({
         exposure: eligibility,
         withdrawnByKey: decumulationIndWithdrawal,
-      }).penaltyCost;
-    }
-  }
+      }).penaltyCost
+    : 0;
   const price = (ss: number) =>
     computeTaxFromSlots({
       slots: routeResult.slots,

@@ -109,6 +109,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), balance]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
 
@@ -145,6 +146,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), balance]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
 
@@ -174,6 +176,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), balance]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
 
