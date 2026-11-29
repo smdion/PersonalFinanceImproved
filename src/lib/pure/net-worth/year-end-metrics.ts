@@ -1,6 +1,6 @@
 import { toNumber } from "@/lib/utils/numbers";
 import { safeDivide } from "@/lib/utils/math";
-import { calendarYear } from "@/lib/utils/date";
+import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { DEFAULT_WITHDRAWAL_RATE } from "@/lib/constants";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
@@ -109,7 +109,7 @@ export function yearEndWealthMetrics(
       lifetimeEarnings: cumulativeEarnings,
       annualExpenses: annualExpensesBudget,
       withdrawalRate,
-      asOfDate: new Date(row.yearEndDate),
+      asOfDate: parseLocalDateOnly(row.yearEndDate),
     };
     const result = calculateNetWorth(nwInput);
 

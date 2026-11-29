@@ -1865,3 +1865,46 @@ describe("projection.computeRelocationAnalysis -- per-arm payPeriod resolution",
     }
   });
 });
+
+describe("projection.computeRelocationAnalysis -- the snapshot's calendar day", () => {
+  // Born Jan 1, 1986, with the latest snapshot dated Jan 1, 2026: 40 on the
+  // snapshot's day in any time zone. Read as UTC midnight, Chicago's day is
+  // Dec 31, 2025, and the age 39.
+  it.each(["America/Chicago", "Europe/Berlin"])(
+    "the age on a Jan 1 snapshot is that day's (%s)",
+    async (tz) => {
+      const zone = process.env.TZ;
+      process.env.TZ = tz;
+      const { caller, db, cleanup } = await createTestCaller();
+      try {
+        const personId = await seedPerson(db, "Primary Person", "1986-01-01");
+        await markPrimary(db, personId);
+        await seedRetirementSettings(db, personId);
+        const profileId = await insertBudgetProfile(db, "Main Budget");
+        await insertBudgetItem(db, profileId, "Essentials", "Rent", [2000]);
+        const perfAcctId = seedPerformanceAccount(db, {
+          parentCategory: "Retirement",
+          accountType: "401k",
+          ownerPersonId: personId,
+        });
+        seedSnapshot(db, "2026-01-01", [
+          {
+            performanceAccountId: perfAcctId,
+            amount: "250000",
+            taxType: "preTax",
+          },
+        ]);
+        const result = await caller.projection.computeRelocationAnalysis({
+          currentProfileId: profileId,
+          currentBudgetColumn: 0,
+          relocationProfileId: profileId,
+          relocationBudgetColumn: 0,
+        });
+        expect(result.result!.projectionByYear[0]!.age).toBe(40);
+      } finally {
+        cleanup();
+        process.env.TZ = zone;
+      }
+    },
+  );
+});

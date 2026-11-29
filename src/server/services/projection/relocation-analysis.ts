@@ -36,6 +36,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { ageOnDate } from "@/lib/pure/household/age";
+import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
@@ -243,10 +244,9 @@ export async function computeRelocationAnalysis(
     return adj;
   });
 
-  // Age
-  // When a historical snapshot is selected, use its date as the reference point
+  // Age on a selected historical snapshot's calendar day, else today
   const referenceDate = snapshotData?.snapshot.snapshotDate
-    ? new Date(snapshotData.snapshot.snapshotDate)
+    ? parseLocalDateOnly(snapshotData.snapshot.snapshotDate)
     : ctx.scope.asOf;
   const age = ageOnDate(primaryPerson.dateOfBirth, referenceDate);
 

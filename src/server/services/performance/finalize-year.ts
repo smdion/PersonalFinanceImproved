@@ -28,7 +28,7 @@ import {
   getEffectiveCategory,
 } from "@/lib/pure/investments/annual-rollups";
 import { finalizeRothBasisForYear } from "@/server/services/accounts/roth-basis";
-import { calendarYear } from "@/lib/utils/date";
+import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
@@ -292,7 +292,7 @@ export async function finalizePerformanceYear(
     ] as const;
 
     const yearEndDate = `${year}-12-31`;
-    const asOfDate = new Date(yearEndDate);
+    const asOfDate = parseLocalDateOnly(yearEndDate);
     const { cash } = await getEffectiveCash(tx, allSettings);
     const otherAssets = await getEffectiveOtherAssets(
       tx,
