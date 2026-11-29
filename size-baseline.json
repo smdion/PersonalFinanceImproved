@@ -302,7 +302,7 @@
     "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 216,
     "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 325,
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 47,
-    "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 57,
+    "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 56,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 179,
     "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 61,
     "src/lib/pure/engine/projection-year-handlers/year-end.ts": 50,

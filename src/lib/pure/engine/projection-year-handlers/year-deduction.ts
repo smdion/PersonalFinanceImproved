@@ -1,9 +1,9 @@
 /** The decumulation year's standard deduction, grown to the year. */
 import { ADDITIONAL_STANDARD_DEDUCTION_AGE } from "../../../constants";
 import { returnDeductions } from "@/lib/pure/tax/return-deductions";
-import { yearMagi } from "@/lib/pure/tax/year-income";
+import { yearMagi, type MagiIncome } from "@/lib/pure/tax/year-income";
 import { growAmount } from "../bracket-growth";
-import type { ProjectionContext, ProjectionLoopState } from "./types";
+import type { ProjectionContext } from "./types";
 
 /** The base deduction plus the §63(f) senior add-on, grown from the limits
  *  year, then the OBBBA senior deduction (not indexed) on top. */
@@ -12,7 +12,7 @@ export function yearStandardDeduction(
   year: number,
   age: number,
   taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
-  incomeHistory: ProjectionLoopState["incomeHistory"],
+  phaseoutIncome: MagiIncome<"seniorDeduction"> | undefined,
   taxGrowth: number,
 ) {
   // Household members 65+ this year (one when birth years are missing and
@@ -25,9 +25,8 @@ export function yearStandardDeduction(
       : age >= ADDITIONAL_STANDARD_DEDUCTION_AGE
         ? 1
         : 0;
-  // The senior deduction's phaseout reads last year's MAGI, unknown in the
-  // first decumulation year ($0 that year).
-  const lastYearIncome = incomeHistory.at(-1);
+  // The senior deduction phases out on the MAGI of `phaseoutIncome`, from
+  // any year; with none, the MAGI is unknown and the deduction is $0.
   const { standardDeduction, seniorDeduction } = returnDeductions({
     terms: {
       basic: taxRates.standardDeduction,
@@ -40,8 +39,8 @@ export function yearStandardDeduction(
       },
     },
     over65: seniorCount,
-    magi: lastYearIncome
-      ? { kind: "known", value: yearMagi(lastYearIncome, "seniorDeduction") }
+    magi: phaseoutIncome
+      ? { kind: "known", value: yearMagi(phaseoutIncome, "seniorDeduction") }
       : { kind: "unknown" },
     year,
   });
