@@ -110,6 +110,26 @@ describe("loadExpenseEndings", () => {
     expect(e!.year).toBe(2031);
   });
 
+  it.each(["America/Chicago", "Pacific/Auckland"])(
+    "a loan paid off on Jan 1 ends the next year in any time zone (%s)",
+    async (tz) => {
+      // The stored day "2030-01-01" is in 2030 where the household lives;
+      // parsed as UTC midnight and read in local time, Chicago's is Dec 31,
+      // 2029, and the line would stop in 2030, a year early.
+      const zone = process.env.TZ;
+      process.env.TZ = tz;
+      try {
+        const [e] = await run(
+          [item(1, 1, 1000, 1)],
+          [loan(1, { paidOffDate: "2030-01-01", isActive: false })],
+        );
+        expect(e!.year).toBe(2031);
+      } finally {
+        process.env.TZ = zone;
+      }
+    },
+  );
+
   it("two loans end separately", async () => {
     const endings = await run(
       [item(1, 1, 500, 1), item(2, 1, 500, 2)],
