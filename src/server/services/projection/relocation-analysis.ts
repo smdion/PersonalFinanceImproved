@@ -41,7 +41,7 @@ import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import type { Db } from "@/lib/db";
-import { loadProfileReadNotes as readNotes } from "@/server/services/contributions/active-field-notes";
+import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
 export const zRelocationAnalysisInput = z.object({
   /** Profile ID + column index for current budget scenario. */
