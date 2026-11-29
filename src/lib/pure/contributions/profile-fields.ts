@@ -1,9 +1,7 @@
 /** Accounts a profile leaves without a value, and why one resolves so. */
 
-import {
-  type ContribResolutionStatus,
-  resolveContributionFieldDisplayState,
-} from "@/lib/pure/household/profiles";
+import { resolveContributionFieldDisplayState } from "@/lib/pure/household/profiles";
+import type { ContributionResolutionStatus } from "@/lib/config/contribution-resolution-labels";
 
 /**
  * Accounts with no active value under the profile's active fields, surfaced as an incomplete
@@ -32,7 +30,7 @@ export function classifyContributionResolution(
   profileActiveFields: Record<string, Record<string, unknown>>,
   activeContributionIds: Set<number>,
   incompleteIds: Set<number>,
-): ContribResolutionStatus {
+): ContributionResolutionStatus {
   if (!rawContributionIds.has(accountId)) return "account_unavailable";
   const { hasValue, isDisabled } = resolveContributionFieldDisplayState(
     profileActiveFields[String(accountId)] ?? null,

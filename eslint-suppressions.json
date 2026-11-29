@@ -3218,7 +3218,7 @@
   },
   "src/lib/config/display-labels.ts": {
     "ratchet/no-abbreviation": {
-      "count": 11
+      "count": 9
     }
   },
   "src/lib/config/focus-topics.ts": {
@@ -4261,11 +4261,6 @@
   },
   "src/lib/pure/household/household-income.ts": {
     "ratchet/no-guarded-division": {
-      "count": 1
-    }
-  },
-  "src/lib/pure/household/profiles.ts": {
-    "ratchet/no-abbreviation": {
       "count": 1
     }
   },

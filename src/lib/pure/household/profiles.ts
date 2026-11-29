@@ -308,19 +308,6 @@ export function resolveContributionFieldDisplayState(
   return { hasValue, isDisabled, value, methodSuffix };
 }
 
-/**
- * Why a linked budget item's contribution account resolved to $0 for a column:
- * a real zero or one of five "no value" causes. Computed only by
- * classifyContributionResolution (contributions/profile-fields.ts).
- */
-export type ContribResolutionStatus =
-  | "ok"
-  | "not_in_profile"
-  | "inactive_in_profile"
-  | "inactive_in_sandbox"
-  | "no_pay_period"
-  | "account_unavailable";
-
 // --- Performance account deletion guard ---
 
 /**

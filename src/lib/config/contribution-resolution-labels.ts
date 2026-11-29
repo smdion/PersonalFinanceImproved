@@ -1,0 +1,45 @@
+// The budget's linked-item badge text and tooltip, per how its contribution resolved.
+// Components import from here — never define local label maps.
+
+/**
+ * Why a linked budget item's contribution account resolved to $0 for a column:
+ * a real zero or one of five "no value" causes. Computed only by
+ * classifyContributionResolution (contributions/profile-fields.ts).
+ */
+export type ContributionResolutionStatus =
+  | "ok"
+  | "not_in_profile"
+  | "inactive_in_profile"
+  | "inactive_in_sandbox"
+  | "no_pay_period"
+  | "account_unavailable";
+
+/** Budget "PC" badge text for a linked item, per how it resolved for the column viewed.
+ *  "ok" keeps the plain "PC"; the others name the cause on the badge itself. */
+export const CONTRIBUTION_RESOLUTION_LABELS: Record<
+  ContributionResolutionStatus,
+  string
+> = {
+  ok: "PC",
+  not_in_profile: "Not Set",
+  inactive_in_profile: "Off",
+  inactive_in_sandbox: "Off (What-If)",
+  no_pay_period: "Incomplete",
+  account_unavailable: "Unavailable",
+};
+
+export const CONTRIBUTION_RESOLUTION_TOOLTIPS: Record<
+  ContributionResolutionStatus,
+  string
+> = {
+  ok: "",
+  not_in_profile:
+    "The Contribution Profile in use has no value set for this account — $0 here, not a guessed amount.",
+  inactive_in_profile:
+    "Turned off in the Contribution Profile in use — $0 here, not a guessed amount.",
+  inactive_in_sandbox: "Turned off in What-If — $0 in this sandbox only.",
+  no_pay_period:
+    "Linked contribution account has no resolvable pay period (missing/ended job) — excluded from this total, not defaulted.",
+  account_unavailable:
+    "Linked contribution account is inactive or was deleted.",
+};

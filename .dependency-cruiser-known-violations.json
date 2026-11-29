@@ -11,11 +11,6 @@
   },
   {
     "rule": "foundation-is-the-floor",
-    "from": "src/lib/config/display-labels.ts",
-    "to": "src/lib/pure/household/profiles.ts"
-  },
-  {
-    "rule": "foundation-is-the-floor",
     "from": "src/lib/config/performance-help.ts",
     "to": "src/lib/pure/investments/performance-annotations.ts"
   },

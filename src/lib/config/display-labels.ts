@@ -1,7 +1,6 @@
 // Consolidated display label maps.
 // Components import from here — never define local label maps.
 
-import type { ContribResolutionStatus } from "@/lib/pure/household/profiles";
 import { WEALTH_TIER_PAW_MIN, WEALTH_TIER_UAW_MAX } from "@/lib/constants";
 import {
   filingTable,
@@ -107,36 +106,6 @@ export const EMPLOYER_MATCH_VALUE_UNIT: Record<string, "%" | "$" | null> = {
   percent_of_contribution: "%",
   dollar_match: "$",
   fixed_annual: "$",
-};
-
-/** Budget "PC" badge text for a linked item, per how it resolved for the column viewed.
- *  "ok" keeps the plain "PC"; the others name the cause on the badge itself. */
-export const CONTRIB_RESOLUTION_LABELS: Record<
-  ContribResolutionStatus,
-  string
-> = {
-  ok: "PC",
-  not_in_profile: "Not Set",
-  inactive_in_profile: "Off",
-  inactive_in_sandbox: "Off (What-If)",
-  no_pay_period: "Incomplete",
-  account_unavailable: "Unavailable",
-};
-
-export const CONTRIB_RESOLUTION_TOOLTIPS: Record<
-  ContribResolutionStatus,
-  string
-> = {
-  ok: "",
-  not_in_profile:
-    "The Contribution Profile in use has no value set for this account — $0 here, not a guessed amount.",
-  inactive_in_profile:
-    "Turned off in the Contribution Profile in use — $0 here, not a guessed amount.",
-  inactive_in_sandbox: "Turned off in What-If — $0 in this sandbox only.",
-  no_pay_period:
-    "Linked contribution account has no resolvable pay period (missing/ended job) — excluded from this total, not defaulted.",
-  account_unavailable:
-    "Linked contribution account is inactive or was deleted.",
 };
 
 export const MATCH_TAX_LABELS: Record<string, string> = {
