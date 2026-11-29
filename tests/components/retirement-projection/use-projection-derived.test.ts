@@ -328,6 +328,76 @@ describe("useProjectionDerived", () => {
     expect(filteredYear?.individualAccountBalances[0]?.category).toBe("401k");
   });
 
+  describe("the overflow column on a parent's view", () => {
+    const brokerageSlot = (employeeContrib: number) =>
+      ({
+        category: "brokerage",
+        employeeContrib,
+        employerMatch: 0,
+        rothContrib: 0,
+        traditionalContrib: 0,
+      }) as unknown as EngineAccumulationYear["slots"][number];
+    async function columnsOf(year: EngineAccumulationYear) {
+      const useProjectionDerived = await importHook();
+      const { result } = renderHook(() =>
+        useProjectionDerived(
+          makeForm(),
+          makeQueries({
+            engineQuery: {
+              data: makeEngineData([year]),
+              isLoading: false,
+              isFetching: false,
+            },
+          }),
+          makeProps({ parentCategoryFilter: "Retirement" }),
+        ),
+      );
+      return result.current.visibleColumns.contributionCats;
+    }
+
+    it("shows on a plan with no accounts entered when the Retirement slot holds money", async () => {
+      const year = {
+        ...makeAccumYear({
+          individualAccountBalances: [],
+          slots: [brokerageSlot(5000)],
+        }),
+        sliceTotals: [
+          {
+            category: "brokerage",
+            taxType: "afterTax",
+            parentCategory: "Retirement",
+            balance: 5000,
+            costBasis: 5000,
+            contribution: 5000,
+            employerMatch: 0,
+            growth: 0,
+            withdrawal: 0,
+          },
+        ],
+      } as EngineAccumulationYear;
+      expect(await columnsOf(year)).toContain("brokerage");
+    });
+
+    it("hides when the ramp is all a held Retirement brokerage gets (its cells leave the ramp out)", async () => {
+      const year = makeAccumYear({
+        individualAccountBalances: [
+          makeIndividualAccount({
+            name: "Retirement Brokerage",
+            category: "brokerage",
+            taxType: "afterTax",
+            balance: 1000,
+            contribution: 1000,
+            employerMatch: 0,
+            growth: 0,
+            rampContribution: 1000,
+          }),
+        ],
+        slots: [brokerageSlot(0)],
+      });
+      expect(await columnsOf(year)).not.toContain("brokerage");
+    });
+  });
+
   it("filters dbSalaryOverrides to the active personFilter when isPersonFiltered", async () => {
     const useProjectionDerived = await importHook();
     const years = [makeAccumYear()];

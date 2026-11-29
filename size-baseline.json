@@ -193,7 +193,7 @@
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 230,
     "src/components/retirement-projection/table/projection-table.tsx": 429,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
-    "src/components/retirement-projection/use-projection-derived.ts": 613,
+    "src/components/retirement-projection/use-projection-derived.ts": 585,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 457,
@@ -767,7 +767,7 @@
       "renderTooltip": 327
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 572
+      "useProjectionDerived": 545
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 275

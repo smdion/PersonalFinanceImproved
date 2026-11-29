@@ -19,7 +19,6 @@ import {
   ACCOUNT_TYPE_CONFIG,
   isRetirementParent,
   isTaxFreeBucket,
-  isOverflowTarget,
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
@@ -331,37 +330,10 @@ export function useProjectionDerived(
               (slot.employeeContrib ?? 0) !== 0 ||
               (slot.employerMatch ?? 0) !== 0;
             const hasWithdrawal = (slot.withdrawal ?? 0) !== 0;
-            if (hasContribution || hasWithdrawal) {
-              const slotCat = slot.category as string;
-              if (
-                parentCategoryFilter &&
-                slotCat in ACCOUNT_TYPE_CONFIG &&
-                isOverflowTarget(slotCat as AccountCategory)
-              ) {
-                const iabs = (
-                  yearRow as {
-                    individualAccountBalances?: {
-                      category: string;
-                      parentCategory?: string;
-                      contribution: number;
-                      employerMatch: number;
-                      draw?: { withdrawal: number };
-                    }[];
-                  }
-                ).individualAccountBalances;
-                const hasMatchingContribution = iabs?.some(
-                  (ia) =>
-                    ia.category === slotCat &&
-                    ia.parentCategory === parentCategoryFilter &&
-                    (ia.contribution !== 0 ||
-                      ia.employerMatch !== 0 ||
-                      (ia.draw?.withdrawal ?? 0) !== 0),
-                );
-                if (hasMatchingContribution) contributionCats.add(slotCat);
-              } else {
-                contributionCats.add(slotCat);
-              }
-            }
+            // The year is the shown parent's, so its slots hold that
+            // parent's money: the column shows on the slot alone.
+            if (hasContribution || hasWithdrawal)
+              contributionCats.add(slot.category as string);
             if (
               (slot.traditionalContrib ?? 0) !== 0 ||
               (slot.traditionalWithdrawal ?? 0) !== 0
@@ -408,7 +380,7 @@ export function useProjectionDerived(
       balanceAccounts,
       balanceTaxTypes,
     };
-  }, [result, parentCategoryFilter, hasIndividualAccountData]);
+  }, [result, hasIndividualAccountData]);
 
   // --- Column labels and tooltips ---
   const columnLabel: Record<string, string> = Object.fromEntries(
