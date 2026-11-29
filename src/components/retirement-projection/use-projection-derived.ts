@@ -21,7 +21,8 @@ import {
   isTaxFreeBucket,
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
-import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
+import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
+import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
 import type { ProjectionFormState } from "./use-projection-form-state";
@@ -208,38 +209,14 @@ export function useProjectionDerived(
         0,
       );
       const growth = mine.reduce((s, ia) => s + ia.growth, 0);
-      const byTaxType = emptyTaxBucketMap();
-      for (const ia of mine) {
-        if (isTaxFreeBucket(ia.taxType)) {
-          byTaxType.taxFree += ia.balance;
-        } else {
-          const cfg =
-            ia.category in ACCOUNT_TYPE_CONFIG
-              ? ACCOUNT_TYPE_CONFIG[ia.category as AccountCategory]
-              : null;
-          const bucket = cfg ? cfg.taxBucketKey : "preTax";
-          if (bucket in byTaxType) {
-            byTaxType[bucket as keyof typeof byTaxType] += ia.balance;
-          } else {
-            byTaxType.preTax += ia.balance;
-          }
-        }
-      }
+      const balances = accountBalancesOf(mine);
+      const byTaxType = taxBucketsOf(balances);
       const byAccount: Record<string, number> = Object.fromEntries(
-        getAccountSegments().map((seg) => [seg.key, 0]),
+        getAccountSegments().map((seg) => [
+          seg.key,
+          getSegmentBalance(balances, seg),
+        ]),
       );
-      for (const ia of mine) {
-        const cat = ia.category as AccountCategory;
-        const cfg =
-          cat in ACCOUNT_TYPE_CONFIG ? ACCOUNT_TYPE_CONFIG[cat] : null;
-        if (cfg && cfg.supportsRothSplit) {
-          const subKey = taxTypeToSubKey(ia.taxType);
-          const key = `${cat}_${subKey}`;
-          byAccount[key] = (byAccount[key] ?? 0) + ia.balance;
-        } else {
-          byAccount[cat] = (byAccount[cat] ?? 0) + ia.balance;
-        }
-      }
       const byCategoryContribution: Record<
         string,
         { employee: number; match: number }

@@ -139,7 +139,7 @@
     "src/components/retirement-projection/overrides/override-wizard-steps.tsx": 209,
     "src/components/retirement-projection/overrides/overrides-list.tsx": 126,
     "src/components/retirement-projection/overrides/overrides-panel.tsx": 382,
-    "src/components/retirement-projection/parent-category-filter.ts": 230,
+    "src/components/retirement-projection/parent-category-filter.ts": 182,
     "src/components/retirement-projection/projection-card/chart-area.tsx": 54,
     "src/components/retirement-projection/projection-card/coast-fire-custom-age.tsx": 84,
     "src/components/retirement-projection/projection-card/compute-controls.tsx": 61,
@@ -193,7 +193,7 @@
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 226,
     "src/components/retirement-projection/table/projection-table.tsx": 429,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
-    "src/components/retirement-projection/use-projection-derived.ts": 585,
+    "src/components/retirement-projection/use-projection-derived.ts": 562,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 457,
@@ -737,9 +737,6 @@
       "OverridesPanel": 347,
       "OverridesPanel.renderFields": 168
     },
-    "src/components/retirement-projection/parent-category-filter.ts": {
-      "filterYearByParentCategory": 179
-    },
     "src/components/retirement-projection/projection-chart.tsx": {
       "ProjectionChart": 1011,
       "ProjectionChart.content": 334
@@ -767,7 +764,7 @@
       "renderTooltip": 327
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 545
+      "useProjectionDerived": 521
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 275

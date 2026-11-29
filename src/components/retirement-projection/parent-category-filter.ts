@@ -4,14 +4,12 @@ import type {
   EngineAccumulationYear,
 } from "@/lib/pure/engine/types";
 import {
-  getAllCategories,
   getAccountTypeConfig,
-  ACCOUNT_TYPE_CONFIG,
   isTaxFreeBucket,
   isPreTaxType,
-  tracksCostBasis,
 } from "@/lib/config/account-types";
-import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
+import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
+import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import { ownSaving } from "./own-saving";
 
@@ -51,54 +49,8 @@ export function filterYearByParentCategory(
   );
   const sum = (of: SliceTotal[], pick: (slice: SliceTotal) => number): number =>
     roundToCents(of.reduce((t, slice) => t + pick(slice), 0));
-  const byTax = { ...emptyTaxBucketMap(), afterTaxBasis: 0 };
-  for (const slice of slices) {
-    if (isTaxFreeBucket(slice.taxType)) {
-      byTax.taxFree += slice.balance;
-    } else {
-      const cfg =
-        slice.category in ACCOUNT_TYPE_CONFIG
-          ? ACCOUNT_TYPE_CONFIG[slice.category]
-          : null;
-      const bucket = cfg ? cfg.taxBucketKey : "preTax";
-      if (bucket in byTax) {
-        byTax[bucket as keyof typeof byTax] += slice.balance;
-      } else {
-        byTax.preTax += slice.balance;
-      }
-    }
-  }
-  const basisSlices = slices.filter((slice) => tracksCostBasis(slice.category));
-  byTax.afterTaxBasis = sum(basisSlices, (slice) => slice.costBasis!);
-  const byAccount = { ...yearRow.balanceByAccount };
-  for (const cat of getAllCategories()) {
-    const catSlices = slices.filter((slice) => slice.category === cat);
-    const balanceOf = (of: SliceTotal[]) =>
-      of.reduce((s, slice) => s + slice.balance, 0);
-    const cfg = getAccountTypeConfig(cat);
-    if (cfg.balanceStructure === "roth_traditional") {
-      byAccount[cat] = {
-        structure: "roth_traditional" as const,
-        traditional: balanceOf(
-          catSlices.filter((slice) => !isTaxFreeBucket(slice.taxType)),
-        ),
-        roth: balanceOf(
-          catSlices.filter((slice) => isTaxFreeBucket(slice.taxType)),
-        ),
-      };
-    } else if (cfg.balanceStructure === "basis_tracking") {
-      byAccount[cat] = {
-        structure: "basis_tracking" as const,
-        balance: balanceOf(catSlices),
-        basis: sum(catSlices, (slice) => slice.costBasis!),
-      };
-    } else {
-      byAccount[cat] = {
-        structure: "single_bucket" as const,
-        balance: balanceOf(catSlices),
-      };
-    }
-  }
+  const byAccount = accountBalancesOf(slices);
+  const byTax = taxBucketsOf(byAccount);
   const view = {
     individualAccountBalances: filtered,
     sliceTotals: slices,
