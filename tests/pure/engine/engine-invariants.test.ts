@@ -708,10 +708,9 @@ describe("engine invariants", () => {
       );
     });
 
-    it("9 — RMD amount ≈ priorYearTraditionalBalance / factor for applicable ages", () => {
-      // For each year with a non-zero RMD, we verify the amount is consistent
-      // with the prior year's traditional balance and the age-appropriate factor.
-      // We use the balanceByAccount to infer prior traditional balance.
+    it("9 — RMD amount = priorYearTraditionalBalance / factor, to the cent (Treas. Reg. 1.401(a)(9)-5)", () => {
+      // Each year with an RMD: last year's ending Traditional balance over
+      // the Uniform Lifetime factor for this year's age, rounded to the cent.
       fc.assert(
         fc.property(arbitraryRmdInput(), (input) => {
           const result = calculateProjection(input);
@@ -728,11 +727,10 @@ describe("engine invariants", () => {
             const priorYear = decYears[i - 1]!;
             const priorTradTotal = priorYear.balanceByTaxType.preTax;
             if (priorTradTotal <= 0) continue;
-            const expectedRmd = priorTradTotal / factor;
-            // RMD should be within 5% of expected (engine rounds, may cap at available balance)
-            const tolerance = Math.max(expectedRmd * 0.05, 50);
-            expect(Math.abs(year.rmdAmount - expectedRmd)).toBeLessThan(
-              tolerance,
+            const expectedRmd =
+              Math.round((priorTradTotal / factor) * 100) / 100;
+            expect(Math.abs(year.rmdAmount - expectedRmd)).toBeLessThanOrEqual(
+              EPSILON,
             );
           }
         }),
