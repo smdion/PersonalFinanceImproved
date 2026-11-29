@@ -35,7 +35,7 @@ import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
-import { openingTotals } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { withAccountId, withAccountIds } from "../fixtures/engine-input";
 import {
   AS_OF,

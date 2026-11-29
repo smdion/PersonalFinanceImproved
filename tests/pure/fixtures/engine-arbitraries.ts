@@ -8,7 +8,7 @@ import fc from "fast-check";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { openingTotals } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import {
   consistentStart,
   makeAccumulationDefaults,

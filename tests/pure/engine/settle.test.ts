@@ -52,7 +52,7 @@ import {
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput } from "../fixtures/engine-input";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
-import { openingTotals } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { refreshViews } from "@/lib/pure/engine/projection-year-handlers/settle";
 import type {
   ProjectionContext,

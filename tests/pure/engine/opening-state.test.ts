@@ -13,9 +13,9 @@ import { withAccountId } from "../fixtures/engine-input";
 import { declareOpeningParts } from "@/lib/pure/engine/opening-state";
 import {
   openingParts,
-  openingTotals,
   syntheticOpeningParts,
 } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";

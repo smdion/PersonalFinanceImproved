@@ -8,7 +8,7 @@ import type {
 import type { ConversionParts } from "@/lib/pure/engine/individual-accounts/conversion";
 import type { RothConversionInput } from "@/lib/pure/engine/roth-conversion";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
-import { openingTotals } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { refreshViews } from "@/lib/pure/engine/projection-year-handlers/settle";
 import type {
   ProjectionContext,

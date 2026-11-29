@@ -23,7 +23,7 @@ import {
 } from "@/lib/pure/household/age";
 import { growYear } from "@/lib/pure/engine/projection-year-handlers/year-growth";
 import { refreshViews } from "@/lib/pure/engine/projection-year-handlers/settle";
-import { openingTotals } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import type {
   ProjectionContext,
   ProjectionLoopState,

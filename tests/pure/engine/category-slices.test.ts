@@ -83,7 +83,7 @@ import {
   getTraditionalBalance,
 } from "@/lib/pure/accounts/account-balance";
 import { floorParts } from "@/lib/pure/engine/category-slices";
-import { openingTotals } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { growYear } from "@/lib/pure/engine/projection-year-handlers/year-growth";
 import { refreshViews } from "@/lib/pure/engine/projection-year-handlers/settle";
 import type {

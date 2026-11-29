@@ -37,7 +37,7 @@ import type {
 } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
-import { openingTotals } from "@/lib/pure/engine/opening-parts";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import {
   conversionParts,
