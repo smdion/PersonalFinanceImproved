@@ -5,7 +5,7 @@ import {
   isPortfolioParent,
 } from "../../../config/account-types";
 import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
-import { yearZeroCut } from "../contribution-projection";
+import { yearZeroCut, yearZeroMatchShares } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { contributionStateForYear } from "@/lib/pure/contributions/contribution-state";
 import type {
@@ -91,16 +91,16 @@ export function yearContributionTarget(
   }
 
   // Employer match (grows with salary in future years; pro-rated for year 0)
+  const match = yearZeroMatchShares(contributionSpecs ?? [], proRate);
+  const matchBase = (category: AccountCategory) =>
+    useRealContributions
+      ? (activeBaseYearEmployerMatch![category] ?? 0)
+      : projectedSalary *
+        Math.max(0, activeEmployerMatchRateByCategory[category] ?? 0);
   const yearEmployerMatch: Record<AccountCategory, number> = Object.fromEntries(
     getAllCategories().map((cat) => [
       cat,
-      useRealContributions
-        ? roundToCents((activeBaseYearEmployerMatch![cat] ?? 0) * proRate)
-        : roundToCents(
-            projectedSalary *
-              Math.max(0, activeEmployerMatchRateByCategory[cat] ?? 0) *
-              proRate,
-          ),
+      roundToCents(matchBase(cat) * match.factor[cat]),
     ]),
   ) as Record<AccountCategory, number>;
   // With pay per person, each spec's match is its share of the category's
@@ -136,7 +136,7 @@ export function yearContributionTarget(
           Math.max(0, activeEmployerMatchRateByCategory[spec.category] ?? 0) *
             input.currentSalary) *
         payRatio(spec.personId) *
-        proRate;
+        match.share(spec);
     for (const cat of getAllCategories())
       yearEmployerMatch[cat] = roundToCents(yearEmployerMatch[cat]);
   }
