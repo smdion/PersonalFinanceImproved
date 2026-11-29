@@ -1,11 +1,9 @@
 /**
- * Two paths to one year-0 figure, pinned until EN1.UI joins them: the
- * engine's starting money is the opening parts' totals (`openingTotals`),
- * while the payload still sums the same snapshot rows into
- * `portfolioByTaxType` and `portfolioByAccount` (`computeTaxBucketBreakdown`)
- * for the Tax Buckets view and the metadata. Seeds each baseline household
- * the way the router baseline does (router-suite.ts) and asserts the two
- * agree to the cent.
+ * The engine's starting money and the Tax Buckets view hold the same money:
+ * both are `openingTotals`, one over the opening parts the payload builds,
+ * the other over the snapshot rows (`computeTaxBucketBreakdown`). Seeds each
+ * baseline household the way the router baseline does (router-suite.ts) and
+ * asserts the parts and the rows agree to the cent.
  */
 // First: the SQLite harness's mocks, then the baseline's.
 import "../routers/setup-mocks";

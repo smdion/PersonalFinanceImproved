@@ -8,10 +8,16 @@ import type {
   TaxBuckets,
 } from "./account-balances.types";
 
+/** A part's money as its opening totals read it. */
+export type OpeningMoney = Pick<
+  IndividualAccountInput,
+  "category" | "taxType" | "startingBalance" | "startingBasis"
+>;
+
 /** The tax buckets and per-category balances the parts hold, by the payload's
  *  rules: a part's tax type picks its bucket; a Roth-capable category books
  *  Roth parts as Roth, others Traditional; basis is the parts'. */
-export function openingTotals(parts: readonly IndividualAccountInput[]): {
+export function openingTotals(parts: readonly OpeningMoney[]): {
   balances: TaxBuckets;
   accountBalance: AccountBalances;
 } {

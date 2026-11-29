@@ -9,25 +9,17 @@ import type {
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { StoredAccountType } from "@/lib/config/account-types.types";
 import {
-  getAllCategories,
-  zeroBalance,
-  isTaxFreeBucket,
   isRetirementParent,
   isKnownCategory,
   PARENT_CATEGORY_VALUES,
 } from "@/lib/config/account-types";
 import {
-  addTraditional,
-  addRoth,
-  addBalance,
-  addBasis,
-} from "@/lib/pure/accounts/account-balance";
+  openingTotals,
+  type OpeningMoney,
+} from "@/lib/pure/accounts/opening-totals";
 import { accountDisplayName } from "@/lib/utils/account-name";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
-import {
-  bookedTaxType,
-  emptyTaxBucketMap,
-} from "@/lib/config/tax-treatment-buckets";
+import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
 import { rowBasisOf } from "@/lib/pure/accounts/tax-buckets/row-basis";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
@@ -135,14 +127,9 @@ export function computeTaxBucketBreakdown(
   people: { id: number; name: string }[],
   perfAccounts: TaxBucketPerfAccount[],
 ): TaxBucketBreakdown {
-  const portfolioByTaxType: TaxBuckets = {
-    ...emptyTaxBucketMap(),
-    afterTaxBasis: 0,
-  };
-  const portfolioByTaxTypeByParentCat: Record<string, TaxBuckets> = {};
-  const portfolioByAccount: AccountBalances = Object.fromEntries(
-    getAllCategories().map((cat) => [cat, zeroBalance(cat)]),
-  ) as AccountBalances;
+  // Each row's money, as the engine's opening totals read its parts.
+  const money: OpeningMoney[] = [];
+  const moneyByParent = new Map<string, OpeningMoney[]>();
   const personNameById = new Map(people.map((p) => [p.id, p.name]));
   const accountOwnerSets: Record<string, Set<string>> = {};
   const balanceByPersonByCategory: Record<string, Record<string, number>> = {};
@@ -163,27 +150,17 @@ export function computeTaxBucketBreakdown(
         ? personNameById.get(a.ownerPersonId)
         : undefined;
       const displayName = accountDisplayName(a, ownerName);
-      portfolioByTaxType[key] += a.amount;
-
       const pCat = a.parentCategory ?? "Retirement";
-      if (!portfolioByTaxTypeByParentCat[pCat]) {
-        portfolioByTaxTypeByParentCat[pCat] = {
-          ...emptyTaxBucketMap(),
-          afterTaxBasis: 0,
-        };
-      }
-      portfolioByTaxTypeByParentCat[pCat][key] += a.amount;
-      portfolioByTaxType.afterTaxBasis += basis;
-      portfolioByTaxTypeByParentCat[pCat].afterTaxBasis += basis;
-
-      const balance = portfolioByAccount[cat];
-      if (balance.structure === "roth_traditional") {
-        if (isTaxFreeBucket(a.taxType)) addRoth(balance, a.amount);
-        else addTraditional(balance, a.amount);
-      } else {
-        addBalance(balance, a.amount);
-        if (basis > 0) addBasis(balance, basis);
-      }
+      const rowMoney: OpeningMoney = {
+        category: cat,
+        taxType: key,
+        startingBalance: a.amount,
+        ...(knownBasis != null ? { startingBasis: knownBasis } : {}),
+      };
+      money.push(rowMoney);
+      const parentMoney = moneyByParent.get(pCat);
+      if (parentMoney) parentMoney.push(rowMoney);
+      else moneyByParent.set(pCat, [rowMoney]);
 
       if (ownerName) {
         if (!accountOwnerSets[cat]) accountOwnerSets[cat] = new Set();
@@ -256,11 +233,14 @@ export function computeTaxBucketBreakdown(
     );
   }
 
-  portfolioByTaxType.afterTaxBasis = roundToCents(
-    portfolioByTaxType.afterTaxBasis,
+  const { balances: portfolioByTaxType, accountBalance: portfolioByAccount } =
+    openingTotals(money);
+  const portfolioByTaxTypeByParentCat = Object.fromEntries(
+    [...moneyByParent].map(([parent, own]) => [
+      parent,
+      openingTotals(own).balances,
+    ]),
   );
-  for (const bucket of Object.values(portfolioByTaxTypeByParentCat))
-    bucket.afterTaxBasis = roundToCents(bucket.afterTaxBasis);
 
   return {
     portfolioByTaxType,

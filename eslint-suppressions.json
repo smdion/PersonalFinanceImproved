@@ -3523,11 +3523,8 @@
     }
   },
   "src/lib/pure/accounts/tax-buckets/tax-buckets.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
-      "count": 9
+      "count": 8
     },
     "ratchet/no-string-closed-set-field": {
       "count": 5

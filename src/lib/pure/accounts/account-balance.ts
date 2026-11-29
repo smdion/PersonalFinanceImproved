@@ -34,27 +34,6 @@ export function getTotalBalance(balance: AccountBalance): number {
 // Mutators (in-place updates for engine)
 // ---------------------------------------------------------------------------
 
-/** Add to the traditional sub-balance (roth_traditional only, no-op for others). */
-export function addTraditional(balance: AccountBalance, amount: number): void {
-  if (balance.structure === "roth_traditional") balance.traditional += amount;
-}
-
-/** Add to the roth sub-balance (roth_traditional only, no-op for others). */
-export function addRoth(balance: AccountBalance, amount: number): void {
-  if (balance.structure === "roth_traditional") balance.roth += amount;
-}
-
-/** Add to the single balance (single_bucket and basis_tracking). */
-export function addBalance(balance: AccountBalance, amount: number): void {
-  if (balance.structure === "single_bucket") balance.balance += amount;
-  else if (balance.structure === "basis_tracking") balance.balance += amount;
-}
-
-/** Add to basis tracking (basis_tracking only, no-op for others). */
-export function addBasis(balance: AccountBalance, amount: number): void {
-  if (balance.structure === "basis_tracking") balance.basis += amount;
-}
-
 /** Set the traditional sub-balance. */
 export function setTraditional(balance: AccountBalance, value: number): void {
   if (balance.structure === "roth_traditional") balance.traditional = value;

@@ -4,10 +4,6 @@ import {
   getTraditionalBalance,
   getRothBalance,
   getTotalBalance,
-  addTraditional,
-  addRoth,
-  addBalance,
-  addBasis,
   setTraditional,
   setRoth,
   setBalance,
@@ -71,50 +67,6 @@ describe("accessors", () => {
 // ---------------------------------------------------------------------------
 
 describe("mutators", () => {
-  it("addTraditional modifies roth_traditional only", () => {
-    const rt = makeRothTrad(100, 200);
-    addTraditional(rt, 50);
-    expect(rt.traditional).toBe(150);
-
-    const sb = makeSingleBucket(500);
-    addTraditional(sb, 50);
-    expect(sb.balance).toBe(500); // unchanged
-  });
-
-  it("addRoth modifies roth_traditional only", () => {
-    const rt = makeRothTrad(100, 200);
-    addRoth(rt, 50);
-    expect(rt.roth).toBe(250);
-
-    const bt = makeBasisTracking();
-    addRoth(bt, 50);
-    expect(bt.balance).toBe(1000); // unchanged
-  });
-
-  it("addBalance modifies single_bucket and basis_tracking", () => {
-    const sb = makeSingleBucket(500);
-    addBalance(sb, 100);
-    expect(sb.balance).toBe(600);
-
-    const bt = makeBasisTracking(1000, 400);
-    addBalance(bt, 100);
-    expect(bt.balance).toBe(1100);
-
-    const rt = makeRothTrad(100, 200);
-    addBalance(rt, 100);
-    expect(rt.traditional).toBe(100); // unchanged
-  });
-
-  it("addBasis modifies basis_tracking only", () => {
-    const bt = makeBasisTracking(1000, 400);
-    addBasis(bt, 100);
-    expect(bt.basis).toBe(500);
-
-    const rt = makeRothTrad();
-    addBasis(rt, 100);
-    expect(rt.traditional).toBe(100); // unchanged
-  });
-
   it("setTraditional sets roth_traditional only", () => {
     const rt = makeRothTrad(100, 200);
     setTraditional(rt, 999);
@@ -178,7 +130,7 @@ describe("cloneBalance", () => {
     const rt = makeRothTrad(100, 200);
     const clone = cloneBalance(rt);
     expect(clone).toEqual(rt);
-    addTraditional(rt, 50);
+    setTraditional(rt, 150);
     expect(getTraditionalBalance(clone)).toBe(100); // not affected
 
     const sb = makeSingleBucket(500);
