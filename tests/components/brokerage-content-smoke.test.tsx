@@ -93,6 +93,17 @@ describe("BrokerageContent smoke", () => {
     expect(within(yearly).getAllByText("2030").length).toBeGreaterThan(0);
   });
 
+  it("the annual increase shows its setting, not year 0's ramp (none yet)", () => {
+    setQuery("projection.computeProjection", {
+      ...engineData,
+      settings: { ...engineData.settings, brokerageContributionIncrease: 1500 },
+    });
+    renderPage();
+    expect(
+      screen.getByRole("spinbutton", { name: "Annual increase" }),
+    ).toHaveValue(1500);
+  });
+
   it("saving a cost basis sends that account's new figure", () => {
     renderPage();
     const row = costBasisRow();

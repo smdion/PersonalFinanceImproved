@@ -33,11 +33,6 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/brokerage/brokerage-figures.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    }
-  },
   "src/app/(dashboard)/brokerage/brokerage-funding.tsx": {
     "ratchet/no-lint-violation-ok": {
       "count": 1

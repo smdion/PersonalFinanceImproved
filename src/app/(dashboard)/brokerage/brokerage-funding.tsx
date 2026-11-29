@@ -92,7 +92,7 @@ export function FundingSources({
   canEdit: boolean;
   onRampChange: (value: number) => void;
 }) {
-  const total = directContribution + overflow + ramp;
+  const total = directContribution + overflow; // the increase starts next year
   const rows = [
     {
       label: "Direct contributions",

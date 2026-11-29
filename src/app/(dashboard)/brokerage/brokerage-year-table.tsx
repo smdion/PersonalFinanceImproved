@@ -17,10 +17,11 @@ function contributionTooltip(yearRow: BrokerageGoalYear): TooltipData {
     matchLabel: "employer match",
     color: "blue" as const,
   }));
+  const ramp = { label: "Annual increase", amount: yearRow.ramp };
   return {
     kind: "money",
     header: "Brokerage Contributions",
-    items,
+    items: yearRow.ramp > 0 ? [...items, { ...ramp, color: "blue" }] : items,
     total: {
       label: "Total",
       amount: yearRow.contribution,

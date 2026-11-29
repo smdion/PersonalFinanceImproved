@@ -471,7 +471,8 @@ describe("brokerage goals integration", () => {
       goalYears: [
         {
           year: 2035,
-          contribution: 0,
+          // The annual increase: $2,000 × 10 years.
+          contribution: 20000,
           overflow: 0,
           growth: 13651.89,
           endBalance: 108678.95,
@@ -740,6 +741,27 @@ describe("brokerage goals integration", () => {
       expect(year.growth, String(year.year)).toBe(0);
     }
     expect(result.warnings).toContain(
+      "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
+    );
+  });
+
+  it("the annual increase is Portfolio saving: named in the year's contributions, and no warning once a year holds it", () => {
+    // No accounts entered: the ramp lands in the projected Portfolio
+    // brokerage, which holds nothing in year 0 (no ramp yet).
+    const engineYears = calculateProjection(
+      makeInput({ brokerageContributionRamp: 1000 }),
+    ).projectionByYear;
+    const result = calculateBrokerageGoals({
+      asOfDate: AS_OF,
+      goals: [],
+      engineYears,
+    });
+    const [first, second, third] = result.projectionByYear;
+    expect(first!.ramp).toBe(0);
+    expect(second!.ramp).toBe(1000);
+    expect(third!.ramp).toBe(2000);
+    expect(third!.contribution).toBe(2000);
+    expect(result.warnings).not.toContain(
       "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
     );
   });

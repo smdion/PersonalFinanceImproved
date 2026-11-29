@@ -3,7 +3,11 @@
 // withdrawals; this adds the goal-oriented view.
 
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import { isRetirementMoney, tracksCostBasis } from "@/lib/config/account-types";
+import {
+  isOverflowTarget,
+  isRetirementMoney,
+  tracksCostBasis,
+} from "@/lib/config/account-types";
 import type {
   BrokerageDraw,
   EngineAccumulationYear,
@@ -54,12 +58,15 @@ type BrokerageIndividualAccount = {
 
 export type BrokerageGoalYear = {
   year: number;
-  /** Intentional brokerage contribution from engine (employee + match). */
+  /** The year's saving into the brokerage: the intentional contributions
+   *  (employee + match) and the annual increase. */
   contribution: number;
   /** Employer match total (subset of contribution, shown separately in tooltips). */
   employerMatch: number;
   /** IRS limit overflow routed to brokerage by the engine. */
   overflow: number;
+  /** A working year's annual increase (the ramp), within `contribution`. */
+  ramp: number;
   /** Investment growth: the Portfolio parts' growth this year. */
   growth: number;
   /** Goal withdrawals processed by the engine this year. */
@@ -129,11 +136,25 @@ function yearDraws(y: EngineAccumulationYear) {
   };
 }
 
+/** The Brokerage view counts Portfolio money only, the money goals draw:
+ *  the year's slices outside Retirement, with or without accounts entered. */
+const portfolioOf = (yearRow: EngineYearProjection) =>
+  yearRow.sliceTotals.filter(
+    (slice) => !isRetirementMoney(slice.parentCategory),
+  );
+
 export function calculateBrokerageGoals(
   input: BrokerageGoalsInput,
 ): BrokerageGoalsResult {
   const { goals, engineYears } = input;
   const warnings: string[] = [];
+  if (
+    engineYears.length > 0 &&
+    engineYears.every((yearRow) => portfolioOf(yearRow).length === 0)
+  )
+    warnings.push(
+      "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
+    );
 
   // Build goal status map from engine's accumulation years
   const goalStatusMap = new Map<number, BrokerageGoalStatus>();
@@ -154,18 +175,8 @@ export function calculateBrokerageGoals(
   // Extract brokerage-focused view from engine years
   const projectionByYear: BrokerageGoalYear[] = [];
 
-  for (let i = 0; i < engineYears.length; i++) {
-    const yearRow = engineYears[i]!;
-    // The Brokerage view counts Portfolio money only, the money goals draw:
-    // the year's slices outside Retirement, with or without accounts entered.
-    const portfolio = yearRow.sliceTotals.filter(
-      (slice) => !isRetirementMoney(slice.parentCategory),
-    );
-    if (portfolio.length === 0 && i === 0) {
-      warnings.push(
-        "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
-      );
-    }
+  for (const yearRow of engineYears) {
+    const portfolio = portfolioOf(yearRow);
     const afterTax = roundToCents(sumBy(portfolio, (slice) => slice.balance));
     const afterTaxBasis = roundToCents(
       sumBy(
@@ -185,6 +196,7 @@ export function calculateBrokerageGoals(
     );
     const growth = roundToCents(sumBy(portfolio, (slice) => slice.growth));
     let overflow = 0;
+    let ramp = 0;
     let goalWithdrawals: BrokerageGoalWithdrawal[] = [];
     let plannedWithdrawals: BrokeragePlannedWithdrawal[] = [];
     let totalWithdrawal = 0;
@@ -197,6 +209,13 @@ export function calculateBrokerageGoals(
 
       overflow = roundToCents(
         sumBy(portfolio, (slice) => slice.overflowContribution ?? 0),
+      );
+      // A working year's overflow target slices state their ramp.
+      ramp = roundToCents(
+        sumBy(
+          portfolio.filter((slice) => isOverflowTarget(slice.category)),
+          (slice) => slice.rampContribution!,
+        ),
       );
 
       ({ goalWithdrawals, plannedWithdrawals } = yearDraws(accumulationYear));
@@ -225,9 +244,10 @@ export function calculateBrokerageGoals(
 
     projectionByYear.push({
       year: yearRow.year,
-      contribution,
+      contribution: roundToCents(contribution + ramp),
       employerMatch,
       overflow,
+      ramp,
       growth,
       goalWithdrawals,
       plannedWithdrawals,
