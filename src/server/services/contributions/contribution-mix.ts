@@ -126,6 +126,7 @@ export async function loadContributionMix(
       id: c.id,
       jobId: c.jobId,
       personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       parentCategory: c.parentCategory,
       annual,

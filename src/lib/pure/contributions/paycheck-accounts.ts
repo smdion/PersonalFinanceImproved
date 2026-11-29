@@ -67,6 +67,7 @@ export function buildContribAccounts(
       id: c.id,
       jobId: c.jobId,
       personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       parentCategory: c.parentCategory,
       annual: annualContributionWithBonus(
@@ -91,6 +92,7 @@ export function buildContribAccounts(
             id: c.id,
             jobId: c.jobId,
             personId: c.personId,
+            performanceAccountId: c.performanceAccountId,
             accountType: c.accountType,
             parentCategory: c.parentCategory,
             annual: annualById.get(c.id)!,

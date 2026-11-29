@@ -110,6 +110,7 @@ describe("computeGroupedEmployerMatch", () => {
     id: 1,
     jobId: 1,
     personId: 1,
+    performanceAccountId: null,
     accountType: "401k",
     parentCategory: "Retirement",
     annual: 6000,

@@ -13,7 +13,12 @@ import type { GroupableMatchRow } from "./employer-match";
  *  structurally. The match-group fields are GroupableMatchRow's. */
 export type PaycheckContributionRow = Pick<
   GroupableMatchRow,
-  "id" | "jobId" | "personId" | "accountType" | "parentCategory"
+  | "id"
+  | "jobId"
+  | "personId"
+  | "performanceAccountId"
+  | "accountType"
+  | "parentCategory"
 > & {
   subType: string | null;
   label: string | null;

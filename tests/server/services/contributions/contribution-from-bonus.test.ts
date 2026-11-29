@@ -33,6 +33,7 @@ function k401(
     id: 1,
     personId: 1,
     jobId: 1 as number | null,
+    performanceAccountId: null,
     accountType: "401k" as AccountCategory,
     subType: null,
     label: null,

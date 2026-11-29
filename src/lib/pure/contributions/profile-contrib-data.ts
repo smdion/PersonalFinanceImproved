@@ -67,7 +67,7 @@ type ContributionInputRow = {
   isPayrollDeducted?: boolean | null;
   /** Also taken from bonus checks (Contribution Profile election). */
   fromBonus: boolean | undefined;
-  performanceAccountId?: number | null;
+  performanceAccountId: number | null;
   targetAnnual?: string | number | null;
   allocationPriority: number;
   ownership: AccountOwnership;
@@ -105,6 +105,7 @@ export function buildProfileContribData(
       id: c.id,
       personId: c.personId,
       jobId: c.jobId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       subType: c.subType,
       label: c.label ?? null,

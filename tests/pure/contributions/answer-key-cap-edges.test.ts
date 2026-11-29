@@ -51,6 +51,7 @@ function row(
     id: nextId++,
     personId: 1,
     jobId: 10,
+    performanceAccountId: null,
     accountType: "401k",
     subType: null,
     label: null,

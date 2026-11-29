@@ -22,6 +22,7 @@ export type ContributionRow = {
   id: number;
   personId: number | null;
   jobId: number | null;
+  performanceAccountId: number | null;
   accountType: AccountCategory;
   subType: string | null;
   label: string | null;

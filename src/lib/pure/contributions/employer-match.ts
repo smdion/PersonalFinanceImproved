@@ -92,6 +92,8 @@ export type GroupableMatchRow = {
   id: number;
   jobId: number | null;
   personId: number | null;
+  /** The tracked account the row pays into (null: none linked). */
+  performanceAccountId: number | null;
   accountType: string;
   parentCategory: string;
   /** This row's own annual contribution, already computed by the caller
@@ -129,6 +131,7 @@ type GroupedMatchResult = {
 export function matchGroupKey(r: {
   jobId: number | null;
   personId: number | null;
+  performanceAccountId: number | null;
   accountType: string;
   parentCategory: string | null;
 }): string {
@@ -144,6 +147,7 @@ export function matchPayGroupsWithBonus(
   rows: readonly {
     jobId: number | null;
     personId: number | null;
+    performanceAccountId: number | null;
     accountType: string;
     parentCategory: string | null;
     isPayrollDeducted?: boolean | null;

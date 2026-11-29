@@ -20,6 +20,7 @@ const hsa = (method: ContributionMethod, value: number): ContributionRow => ({
   id: 1,
   personId: 1,
   jobId: 1,
+  performanceAccountId: null,
   accountType: "hsa",
   subType: null,
   label: null,

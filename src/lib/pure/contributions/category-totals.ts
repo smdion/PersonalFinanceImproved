@@ -97,6 +97,7 @@ export function aggregateContributionsByCategory(
       employerMatchRate: storedMatchRate(c.employerMatchRate),
       employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
       employerMatchTaxTreatment: "pre_tax", // not used by this aggregation
+      performanceAccountId: c.performanceAccountId,
     })),
   );
 

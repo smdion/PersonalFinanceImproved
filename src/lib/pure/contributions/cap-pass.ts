@@ -44,6 +44,7 @@ export type CapPassRow = {
   id: number;
   personId: number | null;
   jobId: number | null;
+  performanceAccountId: number | null;
   accountType: string;
   subType?: string | null;
   label?: string | null;
@@ -101,6 +102,7 @@ export function capEffectiveContribs<R extends CapPassRow>(
       id: c.id,
       jobId: c.jobId,
       personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       parentCategory: c.parentCategory ?? "",
       annual: annualById.get(c.id)! * (scaled.has(c.id) ? factor : 1),

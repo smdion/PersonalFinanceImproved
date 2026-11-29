@@ -13,6 +13,7 @@ export function makeContribRow(
     id: number;
     personId: number;
     jobId: number | null;
+    performanceAccountId: number | null;
     accountType: AccountCategory;
     subType: string | null;
     label: string | null;
@@ -29,6 +30,7 @@ export function makeContribRow(
     id: 1,
     personId: 1,
     jobId: 1,
+    performanceAccountId: null as number | null,
     accountType: "401k" as AccountCategory,
     subType: null,
     label: null,
