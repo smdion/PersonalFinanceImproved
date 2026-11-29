@@ -19,3 +19,22 @@ export const CONTRIBUTION_AMOUNT_FIELDS: readonly string[] = [
   "contributionValue",
   "contributionMethod",
 ];
+
+/** Whether the fields a read left out of an entry (null: the whole entry) hold its amount. */
+export function holdsAmount(fields: readonly string[] | null): boolean {
+  return (
+    fields === null ||
+    fields.some((f) => CONTRIBUTION_AMOUNT_FIELDS.includes(f))
+  );
+}
+
+/** Whether a read's left-out `entries` hold `id`'s amount in `bucket` (holdsAmount). */
+export function amountLeftOut<B extends string>(
+  entries: readonly { bucket: B; id: string; fields: string[] | null }[],
+  bucket: B,
+  id: number,
+): boolean {
+  return entries.some(
+    (e) => e.bucket === bucket && e.id === String(id) && holdsAmount(e.fields),
+  );
+}

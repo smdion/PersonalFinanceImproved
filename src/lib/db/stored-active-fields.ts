@@ -11,7 +11,8 @@ import {
 import { readStoredShape, type StoredShapeLog } from "@/lib/db/stored-shape";
 import {
   ACTIVE_FIELD_LABELS,
-  CONTRIBUTION_AMOUNT_FIELDS,
+  amountLeftOut,
+  holdsAmount,
 } from "@/lib/config/active-field-labels";
 
 export type ContributionActiveFieldsRoot = {
@@ -176,6 +177,15 @@ export function withUnreadFields(
   return out;
 }
 
+/** Whether the read left out what sets a contribution account's amount (by id): the
+ *  root, the bucket, the whole entry, or its value or method. */
+export const contributionAmountUnreadable =
+  (unreadable: UnreadableActiveFields) =>
+  (accountId: number): boolean =>
+    unreadable.root ||
+    unreadable.buckets.includes("contributionAccounts") ||
+    amountLeftOut(unreadable.entries, "contributionAccounts", accountId);
+
 const NOUN: Record<Bucket, [one: string, many: string]> = {
   contributionAccounts: ["contribution", "contributions"],
   deductions: ["deduction", "deductions"],
@@ -208,7 +218,7 @@ export function unreadableActiveFieldNotes(
         ...new Set(fields.map((f) => ACTIVE_FIELD_LABELS[f] ?? f)),
       ];
       const what = labels.length === 1 ? "it" : "them";
-      const instead = fields.some((f) => CONTRIBUTION_AMOUNT_FIELDS.includes(f))
+      const instead = holdsAmount(fields)
         ? `${name} has no contribution there`
         : `${name}'s own setting applies instead`;
       return `The saved ${labels.join(", ")} for ${name} in ${where} ${cant}, so ${instead}. Update Ledgr, or set ${what} again.`;

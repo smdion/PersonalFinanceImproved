@@ -5131,7 +5131,7 @@
       "count": 5
     },
     "ratchet/no-abbreviation": {
-      "count": 13
+      "count": 12
     }
   },
   "src/server/services/contributions/summary.ts": {

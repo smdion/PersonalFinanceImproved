@@ -3,12 +3,13 @@
 
 /**
  * Why a linked budget item's contribution account resolved to $0 for a column:
- * a real zero or one of five "no value" causes. Computed only by
+ * a real zero or one of six "no value" causes. Computed only by
  * classifyContributionResolution (contributions/profile-fields.ts).
  */
 export type ContributionResolutionStatus =
   | "ok"
   | "not_in_profile"
+  | "unreadable_in_profile"
   | "inactive_in_profile"
   | "inactive_in_sandbox"
   | "no_pay_period"
@@ -22,6 +23,7 @@ export const CONTRIBUTION_RESOLUTION_LABELS: Record<
 > = {
   ok: "PC",
   not_in_profile: "Not Set",
+  unreadable_in_profile: "Missing",
   inactive_in_profile: "Off",
   inactive_in_sandbox: "Off (What-If)",
   no_pay_period: "Incomplete",
@@ -35,6 +37,8 @@ export const CONTRIBUTION_RESOLUTION_TOOLTIPS: Record<
   ok: "",
   not_in_profile:
     "The Contribution Profile in use has no value set for this account — $0 here, not a guessed amount.",
+  unreadable_in_profile:
+    "The Contribution Profile in use saves an amount for this account that this version of Ledgr can't read — $0 in totals, not a guessed amount. Update Ledgr, or set it again.",
   inactive_in_profile:
     "Turned off in the Contribution Profile in use — $0 here, not a guessed amount.",
   inactive_in_sandbox: "Turned off in What-If — $0 in this sandbox only.",

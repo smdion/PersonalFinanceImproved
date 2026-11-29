@@ -22,7 +22,7 @@ export function getIncompleteContribAccountIds(
 /**
  * Why a linked contribution account resolves as it does for one (profile, column), via
  * resolveContributionFieldDisplayState like the Compare view. Checks run in order: absent
- * from the active fetch, then no value in the profile, then disabled by the sandbox.
+ * from the active fetch, then no value (or one `unreadable` can't read), then disabled.
  */
 export function classifyContributionResolution(
   accountId: number,
@@ -30,12 +30,14 @@ export function classifyContributionResolution(
   profileActiveFields: Record<string, Record<string, unknown>>,
   activeContributionIds: Set<number>,
   incompleteIds: Set<number>,
+  unreadable: (accountId: number) => boolean,
 ): ContributionResolutionStatus {
   if (!rawContributionIds.has(accountId)) return "account_unavailable";
   const { hasValue, isDisabled } = resolveContributionFieldDisplayState(
     profileActiveFields[String(accountId)] ?? null,
   );
-  if (!hasValue) return "not_in_profile";
+  if (!hasValue)
+    return unreadable(accountId) ? "unreadable_in_profile" : "not_in_profile";
   if (isDisabled) return "inactive_in_profile";
   if (!activeContributionIds.has(accountId)) return "inactive_in_sandbox";
   if (incompleteIds.has(accountId)) return "no_pay_period";
