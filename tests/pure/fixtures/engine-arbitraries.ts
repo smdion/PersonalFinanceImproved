@@ -17,6 +17,10 @@ import {
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { onePerson } from "../../fixtures/engine-people";
+import {
+  PROJECTION_FILING_STATUSES,
+  filingRules,
+} from "@/lib/config/filing-status";
 import { engineInput, withAccountIds, type FixtureInput } from "./engine-input";
 
 export const AS_OF = new Date("2025-03-07");
@@ -142,6 +146,11 @@ export function makeFixture(
 
 /** Arbitrary for a valid ProjectionInput with randomized core fields. */
 export function arbitraryInput(): fc.Arbitrary<ProjectionInput> {
+  return arbitraryFixture().map(makeInput);
+}
+
+/** arbitraryInput's fixture, before the engine input is built from it. */
+function arbitraryFixture(): fc.Arbitrary<Partial<FixtureInput>> {
   return fc
     .record({
       currentAge: fc.integer({ min: 25, max: 60 }),
@@ -166,7 +175,7 @@ export function arbitraryInput(): fc.Arbitrary<ProjectionInput> {
       const ssStartAge = Math.min(Math.max(retirementAge, 62), 70);
       const brokerBasis = Math.floor(r.brokerageBalance * 0.6);
 
-      return makeInput({
+      return {
         currentAge: r.currentAge,
         retirementYear: AS_OF.getFullYear() + r.yearsToRetirement,
         projectionEndYear:
@@ -215,6 +224,40 @@ export function arbitraryInput(): fc.Arbitrary<ProjectionInput> {
         socialSecurityAnnual: r.ssAnnual,
         ssStartAge,
         inflationRate: r.inflationRate,
+      };
+    });
+}
+
+/**
+ * arbitraryInput's household filing as any status a projection files as
+ * (PROJECTION_FILING_STATUSES), with the people its return needs: two for
+ * a joint return, else one or two. The second person is up to 10 years
+ * apart in age. A stated status reaches the Social Security taxation and
+ * NIIT that an input with none skips.
+ */
+export function arbitraryHousehold(): fc.Arbitrary<ProjectionInput> {
+  return fc
+    .record({
+      fixture: arbitraryFixture(),
+      filingStatus: fc.constantFrom(...PROJECTION_FILING_STATUSES),
+      secondPerson: fc.boolean(),
+      ageGap: fc.integer({ min: -10, max: 10 }),
+    })
+    .map(({ fixture, filingStatus, secondPerson, ageGap }) => {
+      const birthYear = AS_OF.getFullYear() - (fixture.currentAge ?? 35);
+      const two =
+        filingRules(filingStatus).peopleOnReturn === 2 || secondPerson;
+      const people = [
+        ...onePerson(birthYear),
+        ...(two ? onePerson(birthYear + ageGap, 2) : []),
+      ];
+      return makeInput({
+        ...fixture,
+        filingStatus,
+        people,
+        perPersonBirthYears: people.map((p) => p.birthYear),
+        primaryPersonId: 1,
+        birthYear,
       });
     });
 }

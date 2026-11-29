@@ -1,0 +1,38 @@
+name: Property tests, 1,000 runs
+
+# The engine's property tests (`pnpm test:stress`) at 1,000 runs each, every
+# night on main. CI runs them at 50 on seed 1; this run takes a new seed each
+# night (the run number), so it explores inputs CI never draws. A failure
+# prints its seed and path: set FAST_CHECK_SEED to that seed to replay it. It
+# is outside ci.yml on purpose: scripts/ci-gate.ts reads only ci.yml.
+on:
+  schedule:
+    - cron: "0 8 * * *" # daily 08:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    name: Engine properties at 1,000 runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: pnpm test:stress at 1,000 runs, seed = run number
+        env:
+          FAST_CHECK_NUM_RUNS: "1000"
+          FAST_CHECK_SEED: ${{ github.run_number }}
+        run: pnpm test:stress
