@@ -52,7 +52,9 @@ export function MethodologyContent() {
           tax-free balance with no withdrawal taxes. This is comparable to what
           cFIREsim, FireCalc, and the original Trinity Study model — a single
           portfolio with a fixed withdrawal rate. Use this for apples-to-apples
-          comparisons with those tools.
+          comparisons with those tools. It simulates retirement money only:
+          Portfolio savings, the Brokerage page&apos;s annual increase included,
+          are left out.
         </p>
         <p>
           <strong>Advanced mode</strong> models your actual multi-account

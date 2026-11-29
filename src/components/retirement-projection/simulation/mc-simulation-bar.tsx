@@ -122,7 +122,7 @@ export function SimulationBar({
               Tax-aware
               <HelpTip
                 maxWidth={260}
-                text="Advanced tax mode: every simulated trial tracks each account's own tax treatment (Traditional/Roth/HSA/brokerage) separately when computing withdrawals. Simple mode collapses these into one approximate balance instead, trading some precision for speed."
+                text="Advanced tax mode: every simulated trial tracks each account's own tax treatment (Traditional/Roth/HSA/brokerage) separately when computing withdrawals. Simple mode collapses these into one approximate balance instead, trading some precision for speed. It counts retirement money only, so Portfolio savings and the Brokerage page's annual increase are left out."
               />
             </span>
           )}
