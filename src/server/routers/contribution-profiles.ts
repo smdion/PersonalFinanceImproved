@@ -231,8 +231,8 @@ export const contributionProfileRouter = createTRPCRouter({
       });
     }),
 
-  /** Copy a profile's contributionActiveFields into a new profile, verbatim:
-   *  a value map keyed by account id, with no owned rows to duplicate. */
+  /** Copy a profile's contributionActiveFields into a new profile, verbatim: a value map
+   *  keyed by account id, no owned rows. Refused when its saved root can't be read. */
   duplicate: contributionProfileProcedure
     .input(
       z.object({

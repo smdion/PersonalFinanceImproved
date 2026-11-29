@@ -625,6 +625,33 @@ describe("salaryProfile router", () => {
       }
     });
 
+    it("refuses to copy a profile whose saved salaries can't be read at all, and writes nothing", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const sourceId = seedSalaryProfile(db, {
+          name: "Odd root",
+          // eslint-disable-next-line no-restricted-syntax -- a stored root of another shape, as the column can hold it
+          salaries: [1] as unknown as Record<string, SalaryEntry>,
+        });
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        const before = db.select().from(sqliteSchema.salaryProfiles).all();
+        await expect(
+          caller.salaryProfile.duplicate({
+            sourceProfileId: sourceId,
+            name: "Clone of odd root",
+          }),
+        ).rejects.toThrow(
+          "The saved salaries in Salary Profile \"Odd root\" can't be read by this version of Ledgr, so it can't be copied.",
+        );
+        expect(db.select().from(sqliteSchema.salaryProfiles).all()).toEqual(
+          before,
+        );
+      } finally {
+        cleanup();
+        vi.restoreAllMocks();
+      }
+    });
+
     it("throws when the source profile doesn't exist", async () => {
       const { caller, cleanup } = await createTestCaller(adminSession);
       try {

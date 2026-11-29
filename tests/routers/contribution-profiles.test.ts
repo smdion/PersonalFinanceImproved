@@ -350,6 +350,45 @@ describe("contributionProfiles router", () => {
         }),
       ).rejects.toThrow("Source profile not found");
     });
+
+    // One copy rule with Salary Profiles: a copy of a root this version can't read would
+    // hold none, so it's refused, naming the profile.
+    it.each([
+      ["a JSON null", "null"],
+      ["an array", "[1]"],
+    ])(
+      "refuses to copy a profile whose stored root is %s, and writes nothing",
+      async (_label, root) => {
+        const t = await createTestCaller(adminSession);
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        try {
+          const sourceId = seedContributionProfile(t.db, { name: "Odd root" });
+          t.sqlite
+            .prepare(
+              "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",
+            )
+            .run(root, sourceId);
+          const before = t.db
+            .select()
+            .from(sqliteSchema.contributionProfiles)
+            .all();
+          await expect(
+            t.caller.contributionProfile.duplicate({
+              sourceProfileId: sourceId,
+              name: "Clone of odd root",
+            }),
+          ).rejects.toThrow(
+            "The saved contributions in Contribution Profile \"Odd root\" can't be read by this version of Ledgr, so it can't be copied.",
+          );
+          expect(
+            t.db.select().from(sqliteSchema.contributionProfiles).all(),
+          ).toEqual(before);
+        } finally {
+          t.cleanup();
+          vi.restoreAllMocks();
+        }
+      },
+    );
   });
 });
 

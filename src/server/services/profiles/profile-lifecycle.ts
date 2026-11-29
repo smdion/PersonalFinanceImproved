@@ -28,6 +28,7 @@ import {
 } from "@/server/data/active-profile";
 import { refuseEntriesWithoutJobs } from "@/server/services/profiles/salary-entry-writes";
 import { firstRow } from "@/lib/utils/first-row";
+import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import {
   checkSalaryEntries,
   withUnreadableEntries,
@@ -177,8 +178,13 @@ export async function duplicateProfile(
       .where(eq(schema.contributionProfiles.id, input.sourceProfileId))
       .then(firstRow);
     if (!source) throw sourceNotFound();
+    const read = readContributionActiveFields(
+      source.contributionActiveFields,
+      source.id,
+    );
+    if (read.unreadable.root) throw uncopiable("contributions", source.name);
 
-    const contributionActiveFields = orEmpty(source.contributionActiveFields);
+    const contributionActiveFields = source.contributionActiveFields;
     await checkCopy?.(contributionActiveFields);
 
     const rows = await db
@@ -201,6 +207,7 @@ export async function duplicateProfile(
     if (!source) throw sourceNotFound();
 
     const read = checkSalaryEntries(source);
+    if (read.unreadable.root) throw uncopiable("salaries", source.name);
     const salaries = withUnreadableEntries(
       read.unreadable,
       Object.fromEntries(
@@ -224,9 +231,17 @@ export async function duplicateProfile(
   });
 }
 
-/** A stored JSON `null` reads back as null although the column is NOT NULL. */
-function orEmpty<T extends object>(stored: T | null): T | Record<never, never> {
-  return stored ?? {};
+/** One copy rule for both kinds: a copy of a root this version can't read would hold
+ *  none, so the duplicate is refused, naming the profile. */
+function uncopiable(
+  what: "contributions" | "salaries",
+  name: string,
+): TRPCError {
+  const kind = what === "salaries" ? "Salary" : "Contribution";
+  return new TRPCError({
+    code: "BAD_REQUEST",
+    message: `The saved ${what} in ${kind} Profile "${name}" can't be read by this version of Ledgr, so it can't be copied. Update Ledgr, or enter them again.`,
+  });
 }
 
 function sourceNotFound(): TRPCError {
