@@ -71,6 +71,27 @@ describe("checkSalaryEntries", () => {
   });
 
   it.each([
+    ["a numeric string", "1.5"],
+    ["a word", "double"],
+    ["null", null],
+    ["absent", undefined],
+    ["negative", -1],
+  ])(
+    "leaves out an entry whose bonusMultiplier is %s, so the paycheck never reads NaN",
+    (_, bonusMultiplier) => {
+      const stored = Object.assign(salaryEntry(), { bonusMultiplier });
+      if (bonusMultiplier === undefined)
+        Reflect.deleteProperty(stored, "bonusMultiplier");
+      const salaries = { "3": salaryEntry(), "4": stored };
+      eventsDuring(() => {
+        const row = checkSalaryEntries({ id: 5, salaries });
+        expect(Object.keys(row.salaries)).toEqual(["3"]);
+        expect(row.unreadable.entries).toEqual({ "4": stored });
+      });
+    },
+  );
+
+  it.each([
     ["a JSON null", null],
     ["an array", [salaryEntry()]],
     ["a scalar", 42],
