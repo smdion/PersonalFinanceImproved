@@ -400,7 +400,7 @@
     "src/server/services/contributions/account-edits.ts": 191,
     "src/server/services/contributions/caps.ts": 319,
     "src/server/services/contributions/live-data.ts": 85,
-    "src/server/services/contributions/profile-detail.ts": 129,
+    "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 289,
     "src/server/services/contributions/summary.ts": 719,
     "src/server/services/debts/other-liabilities.ts": 54,

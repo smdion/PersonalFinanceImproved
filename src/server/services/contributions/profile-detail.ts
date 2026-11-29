@@ -121,6 +121,7 @@ export async function loadContributionProfileDetail(
     ...profile,
     createdAt: profile.createdAt.toISOString(),
     accountDetails,
+    accountRows: rawContribRows,
     deductionDetails,
     resolved: {
       combinedSalary: resolved.combinedSalary,

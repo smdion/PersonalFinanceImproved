@@ -1,5 +1,4 @@
 /** A Contribution Profile's editor detail, with the notes naming what its read left out. */
-import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
 import { loadContributionProfileDetail } from "@/server/services/contributions/profile-detail";
 import { profileNotes } from "@/server/services/contributions/active-field-notes";
@@ -10,8 +9,10 @@ import { profileNotes } from "@/server/services/contributions/active-field-notes
 export async function loadContributionProfileDetailNoted(
   ...args: Parameters<typeof loadContributionProfileDetail>
 ) {
-  const detail = await loadContributionProfileDetail(...args);
-  if (!detail) return null;
+  const loaded = await loadContributionProfileDetail(...args);
+  if (!loaded) return null;
+  // The notes group and name the same account rows (one read), so every split has a name.
+  const { accountRows, ...detail } = loaded;
   const { unreadable, ...readFields } = readContributionActiveFields(
     detail.contributionActiveFields,
     detail.id,
@@ -24,11 +25,10 @@ export async function loadContributionProfileDetailNoted(
       detail.deductionDetails.map((d) => [String(d.id), d.deductionName]),
     ),
   };
-  const accounts = await args[0].db.select().from(schema.contributionAccounts);
   return {
     ...detail,
     contributionActiveFields: readFields,
     missing: unreadable.entries,
-    notes: profileNotes(detail, accounts, names),
+    notes: profileNotes(detail, accountRows, names),
   };
 }
