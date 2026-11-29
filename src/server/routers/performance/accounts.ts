@@ -28,6 +28,7 @@ import {
 import { zDecimal } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
+import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
 
 const performanceAccountInput = z.object({
   institution: z.string().trim().min(1),
@@ -190,7 +191,16 @@ export const accountProcedures = {
             })
             .where(eq(schema.accountPerformance.performanceAccountId, id));
 
-          // 3. Cascade parentCategory to linked contributionAccounts
+          // 3. Cascade parentCategory to linked contributionAccounts,
+          // refused if that adds a matched split to a Contribution Profile
+          const linked = await tx
+            .select({ id: schema.contributionAccounts.id })
+            .from(schema.contributionAccounts)
+            .where(eq(schema.contributionAccounts.performanceAccountId, id));
+          const moved = { parentCategory: updated.parentCategory };
+          await refuseNewMatchedSiblings(tx, {
+            rowsAfter: new Map(linked.map((c) => [c.id, moved])),
+          });
           await tx
             .update(schema.contributionAccounts)
             .set({ parentCategory: updated.parentCategory })

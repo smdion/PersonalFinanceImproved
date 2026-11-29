@@ -1,7 +1,5 @@
-import {
-  assertWithinIrsLimits,
-  type ContribRowPatch,
-} from "@/server/services/contributions/caps";
+import type { ContribRowPatch } from "@/server/services/contributions/caps";
+import { assertContributionSave } from "@/server/services/contributions/profile-entry-checks";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { eq, asc, and, sql } from "drizzle-orm";
@@ -269,8 +267,8 @@ export const contributionAccountsProcedures = {
 
         // A change to the account itself (type, owner, coverage, job,
         // bonus or payroll election) can push its contribution over the
-        // IRS limit — refused like a value change.
-        await assertWithinIrsLimits(
+        // IRS limit, or add a matched split to a profile — refused.
+        await assertContributionSave(
           ctx.db,
           {
             profileId: null,
@@ -298,9 +296,9 @@ export const contributionAccountsProcedures = {
       .input(z.object({ id: z.number().int(), isActive: z.boolean() }))
       .mutation(async ({ ctx, input }) => {
         // Turning an account back on brings its contribution back — refused
-        // if that puts it over its IRS limit.
+        // if that puts it over its IRS limit or adds a matched split.
         if (input.isActive)
-          await assertWithinIrsLimits(
+          await assertContributionSave(
             ctx.db,
             {
               profileId: null,

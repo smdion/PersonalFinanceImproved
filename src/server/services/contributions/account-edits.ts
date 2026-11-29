@@ -124,8 +124,8 @@ export async function applyContributionAccountEdit(
   contributionAccountId: number,
   monthlyAmount: number,
   contributionProfileId: number,
-  /** The IRS-limit save check (assertWithinIrsLimits) — required, so no
-   *  budget edit can save a contribution over its limit. */
+  /** The save check (assertContributionSave) — required, so no budget edit
+   *  can save a contribution over its limit or a second matched split. */
   check: ContribSaveChecker,
 ): Promise<void> {
   await applyContributionAccountEditsBatch(
@@ -147,7 +147,7 @@ export async function applyContributionAccountEditsBatch(
     monthlyAmount: number;
     contributionProfileId: number;
   }[],
-  /** The IRS-limit save check (assertWithinIrsLimits) — required. */
+  /** The save check (assertContributionSave) — required. */
   check: ContribSaveChecker,
 ): Promise<void> {
   if (edits.length === 0) return;

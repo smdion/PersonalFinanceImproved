@@ -153,39 +153,64 @@ export function matchPayGroupsWithBonus(
   return new Set(rows.filter(rowTakesFromBonusCheck).map(matchGroupKey));
 }
 
+type MatchGroupRow = Parameters<typeof matchGroupKey>[0] & {
+  id: number;
+  employerMatchType: EmployerMatchType | null;
+};
+
+/** Each match group's rows, and the ones that carry a real match type, lowest id first. */
+function matchGroups<R extends MatchGroupRow>(rows: readonly R[]) {
+  const groups = new Map<string, R[]>();
+  for (const r of rows) {
+    const key = matchGroupKey(r);
+    groups.set(key, [...(groups.get(key) ?? []), r]);
+  }
+  return [...groups.values()].map((members) => ({
+    members,
+    configRows: members
+      .filter((m) => m.employerMatchType && m.employerMatchType !== "none")
+      .sort((a, b) => a.id - b.id),
+  }));
+}
+
+/** Groups where more than one row carries match config: the one matched on
+ *  (`used`, the lowest id) and the rows whose config is left unread. */
+export function matchedSiblings(
+  rows: readonly MatchGroupRow[],
+): { used: number; ignored: number[] }[] {
+  return matchGroups(rows)
+    .filter(({ configRows }) => configRows.length > 1)
+    .map(({ configRows: [used, ...rest] }) => ({
+      used: used!.id,
+      ignored: rest.map((r) => r.id),
+    }));
+}
+
+/** The matchedSiblings groups of `after` that no group of `before` holds whole:
+ *  new, or grown by an account. A group kept or shrunk isn't listed. */
+export function newMatchedSiblings(
+  before: readonly MatchGroupRow[],
+  after: readonly MatchGroupRow[],
+): { used: number; ignored: number[] }[] {
+  const held = matchedSiblings(before).map(
+    ({ used, ignored }) => new Set([used, ...ignored]),
+  );
+  return matchedSiblings(after).filter(
+    ({ used, ignored }) =>
+      !held.some((ids) => [used, ...ignored].every((id) => ids.has(id))),
+  );
+}
+
 /**
  * Employer match per row, capped once per match group (Roth/Traditional splits combined),
- * then shared back by contribution. Throws when a group has more than one row with a real
- * match type, rather than guessing.
+ * then shared back by contribution. A group with more than one configured row matches on
+ * its lowest id's terms (matchedSiblings names the rest; the saves refuse a second one).
  */
 export function computeGroupedEmployerMatch(
   rows: GroupableMatchRow[],
 ): Map<number, GroupedMatchResult> {
-  const groups = new Map<string, GroupableMatchRow[]>();
-  for (const r of rows) {
-    const key = matchGroupKey(r);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key)!.push(r);
-  }
-
   const result = new Map<number, GroupedMatchResult>();
-  groups.forEach((members) => {
-    const configRows = members.filter(
-      (m) => m.employerMatchType && m.employerMatchType !== "none",
-    );
-
-    if (configRows.length > 1) {
-      throw new Error(
-        `Multiple contribution_accounts rows (ids: ${configRows
-          .map((r) => r.id)
-          .join(", ")}) independently carry employer match config for the ` +
-          `same account (job/person + accountType + parentCategory). At ` +
-          `most one Roth/Traditional split of a physical account may hold ` +
-          `match config — fix the account data before contributions can ` +
-          `be computed correctly.`,
-      );
-    }
-
+  matchGroups(rows).forEach(({ members, configRows }) => {
     if (configRows.length === 0) {
       for (const m of members) {
         result.set(m.id, {

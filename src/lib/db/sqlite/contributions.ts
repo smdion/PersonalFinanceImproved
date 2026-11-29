@@ -83,8 +83,8 @@ export const contributionAccounts = sqliteTable(
     index("contribution_accounts_parent_cat_idx").on(table.parentCategory),
     index("contribution_accounts_is_active_idx").on(table.isActive),
     // At most one active row per (job, accountType, parentCategory), or per person when jobless,
-    // may carry employer match config: computeGroupedEmployerMatch throws on two configured
-    // siblings, so these indexes stop that state being written.
+    // may carry employer match config: a group is matched on one row's terms
+    // (computeGroupedEmployerMatch), so these indexes stop a second being written.
     uniqueIndex("contribution_accounts_job_match_unq")
       .on(table.jobId, table.accountType, table.parentCategory)
       .where(

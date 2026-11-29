@@ -99,8 +99,8 @@ export const contributionAccounts = pgTable(
       sql`parent_category IN ('Retirement', 'Portfolio')`,
     ),
     // At most one active row per (job, accountType, parentCategory), or per person when jobless,
-    // may carry employer match config: computeGroupedEmployerMatch throws on two configured
-    // siblings, so these indexes stop that state being written.
+    // may carry employer match config: a group is matched on one row's terms
+    // (computeGroupedEmployerMatch), so these indexes stop a second being written.
     uniqueIndex("contribution_accounts_job_match_unq")
       .on(table.jobId, table.accountType, table.parentCategory)
       .where(

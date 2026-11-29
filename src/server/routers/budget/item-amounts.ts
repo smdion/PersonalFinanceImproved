@@ -1,4 +1,4 @@
-import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
+import { assertContributionSave } from "@/server/services/contributions/profile-entry-checks";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zMoneyNumber } from "@/lib/utils/zod-fields";
@@ -103,7 +103,7 @@ export const itemAmountProcedures = {
             accountId,
             input.amount,
             contributionProfileId,
-            (db, check) => assertWithinIrsLimits(db, check, ctx.scope.asOf),
+            (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
           );
         });
         return item;
@@ -281,7 +281,7 @@ export const itemAmountProcedures = {
         await applyContributionAccountEditsBatch(
           tx,
           contributionEdits,
-          (db, check) => assertWithinIrsLimits(db, check, ctx.scope.asOf),
+          (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
         );
 
         return { skipped, toApply };

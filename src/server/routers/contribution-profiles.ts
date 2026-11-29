@@ -4,7 +4,6 @@
  * contributionActiveFields means nothing set.
  */
 import {
-  assertWithinIrsLimits,
   switchProfileLimitWarning,
   capResolvedProfile,
   loadCapHousehold,
@@ -46,7 +45,11 @@ import {
   setActiveProfile,
 } from "@/server/services/profiles/profile-lifecycle";
 import { loadContributionProfileDetailNoted } from "@/server/services/contributions/profile-detail-notes";
-import { assertNoJointPercent } from "@/server/services/contributions/profile-entry-checks";
+import {
+  assertContributionSave,
+  assertNewProfileEntries,
+  assertNoJointPercent,
+} from "@/server/services/contributions/profile-entry-checks";
 
 // ── Active-field shape validation (write-only — reads tolerate unexpected fields) ──
 // Shapes from @/lib/db/shapes (json-schemas; match-write for the match's writes).
@@ -214,7 +217,7 @@ export const contributionProfileRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await assertNoJointPercent(
+      await assertNewProfileEntries(
         ctx.db,
         input.contributionActiveFields.contributionAccounts,
       );
@@ -281,7 +284,7 @@ export const contributionProfileRouter = createTRPCRouter({
           const after = incoming.contributionAccounts;
           const touched = touchedContribAccounts(before, after);
           const check = { profileId: input.id, before, after, touched };
-          await assertWithinIrsLimits(tx, check, asOf);
+          await assertContributionSave(tx, check, asOf);
           limitWarning = await switchProfileLimitWarning(tx, check, asOf);
           return incoming;
         },
@@ -331,7 +334,7 @@ export const contributionProfileRouter = createTRPCRouter({
             after,
             touched: touchedContribAccounts(before, after),
           };
-          await assertWithinIrsLimits(tx, check, asOf);
+          await assertContributionSave(tx, check, asOf);
           limitWarning = await switchProfileLimitWarning(tx, check, asOf);
         },
         match.prepare,
