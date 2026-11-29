@@ -302,6 +302,7 @@ describe("capForRequest — this tax year's checks", () => {
     rows: ReturnType<typeof perCheck>[],
     jobs: ReturnType<typeof jobAt>[],
     pass = capForRequest<ReturnType<typeof perCheck>>,
+    asOf = new Date(2030, 7, 14),
   ) =>
     pass(
       rows,
@@ -314,7 +315,7 @@ describe("capForRequest — this tax year's checks", () => {
         },
         filingStatus: "Single",
         taxYear: 2030,
-        asOf: new Date(2030, 7, 14),
+        asOf,
       },
       jobs,
       new Map(jobs.map((j) => [j.id, salaryEntry(120000)])),
@@ -336,6 +337,25 @@ describe("capForRequest — this tax year's checks", () => {
       2,
     );
   });
+
+  it.each(["Pacific/Auckland", "America/Chicago"])(
+    "as of Jan 1 the year's checks are that year's: the July job's six checks fit (%s)",
+    (tz) => {
+      // Auckland's local midnight on Jan 1, 2030 is Dec 31, 2029 in UTC. The
+      // pay calendar reads the local day, so the checks are 2030's: six of
+      // 500 = 3,000 fit under 4,000, as in the case above.
+      const zone = process.env.TZ;
+      process.env.TZ = tz;
+      try {
+        const rows = [perCheck(1, 1, "hsa", 500)];
+        const jobs = [monthly(1, "2030-07-01")];
+        const [hsa] = run(rows, jobs, capForRequest, new Date(2030, 0, 1));
+        expect(hsa!.cappedValue).toBeCloseTo(500, 2);
+      } finally {
+        process.env.TZ = zone;
+      }
+    },
+  );
 
   it("an ended job's checks are already in: never cut, and the job held now takes the rest", () => {
     // January to April at job 1: 4 × 2,500 = 10,000 already in. Job 2 from May: 8 × 2,500 =

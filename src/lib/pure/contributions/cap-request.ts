@@ -32,6 +32,7 @@ import {
 import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
 import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
+import { payCalendarDay } from "@/lib/utils/date";
 
 /** A job as the request's cap pass reads it: its dates, pay schedule and bonus date. */
 export type CapJob = JobRef &
@@ -196,9 +197,11 @@ export function capForRequest<R extends CapPassRow>(
     salaryProfiles,
     whatIf,
   );
+  // This tax year's checks count on the pay calendar's day, as withLeftThisYear's do.
+  const day = payCalendarDay(asOf);
   return capEffectiveContribs(rows, {
     ...household,
-    ...thisYearInput(rows, household, jobs, asOf, activeJobs, payOf),
+    ...thisYearInput(rows, household, jobs, day, activeJobs, payOf),
   });
 }
 
@@ -238,7 +241,8 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
       throw new Error(`Job ${job.id} has no pay in the cap pass's input`);
     return pay;
   };
-  const { asOf } = household;
+  // The plan's as-of day on the pay calendar: a check that day is paid.
+  const asOf = payCalendarDay(household.asOf);
   const input = thisYearInput(rows, household, jobs, asOf, jobs, payOf);
   const thisYear = capEffectiveContribs(rows, { ...household, ...input });
   return rows.map((r, k) => {

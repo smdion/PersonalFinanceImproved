@@ -4,7 +4,7 @@
  * accumulation/decumulation overrides and decumulation defaults.
  */
 import { storedInteger } from "@/lib/utils/stored-integer";
-import { calendarYear } from "@/lib/utils/date";
+import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { loadExpenseEndings } from "./expense-endings";
 import {
   householdTimeline,
@@ -204,9 +204,9 @@ export async function buildEnginePayload(
     activeProfileRows,
     opts,
   );
-  // The plan's "as of": a selected historical snapshot's date, else opts.asOf.
+  // The plan's "as of": a selected snapshot's calendar day (local), else opts.asOf.
   const asOfDate = data.snapshotData?.snapshot.snapshotDate
-    ? new Date(data.snapshotData.snapshot.snapshotDate)
+    ? parseLocalDateOnly(data.snapshotData.snapshot.snapshotDate)
     : opts.asOf;
   const currentYear = asOfDate.getFullYear();
   const { budgetProfileSummaries } = await budgetSummaries(

@@ -69,6 +69,14 @@ export function utcDayOf(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
 
+/** `date`'s local calendar day on the pay calendar (UTC days): the later of its local midnight
+ *  and its UTC midnight, so local and UTC getters both read that day from UTC−12 to UTC+14,
+ *  and a payday at 00:00 UTC that day is on or before it. */
+export function payCalendarDay(date: Date): Date {
+  const [y, m, d] = [date.getFullYear(), date.getMonth(), date.getDate()];
+  return new Date(Math.max(new Date(y, m, d).getTime(), Date.UTC(y, m, d)));
+}
+
 /** A YYYY-MM-DD day `n` days later (or earlier, for negative `n`), in UTC. */
 export function addDays(day: string, n: number): string {
   const d = new Date(`${day}T00:00:00Z`);

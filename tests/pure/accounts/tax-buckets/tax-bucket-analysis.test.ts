@@ -85,7 +85,7 @@ describe("computeTaxBucketAnalysis", () => {
           latestConversionYear: null,
           year: 2026,
           isSeeded: false,
-          updatedAt: new Date("2026-01-01"),
+          updatedAt: new Date("2026-01-01T00:00:00"),
         },
         {
           performanceAccountId: 5,
@@ -95,11 +95,11 @@ describe("computeTaxBucketAnalysis", () => {
           latestConversionYear: null,
           year: 2026,
           isSeeded: false,
-          updatedAt: new Date("2026-01-01"),
+          updatedAt: new Date("2026-01-01T00:00:00"),
         },
       ],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     const alex = result.find((r) => r.ownerPersonId === 1)!;
@@ -146,7 +146,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [],
       rothBasisRows: [],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     expect(result).toHaveLength(1);
@@ -195,7 +195,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [],
       rothBasisRows: [],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     const entry = result[0]!;
@@ -245,7 +245,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [
         {
           performanceAccountId: 1,
-          endDate: new Date("2043-01-01"), // Alex turns 56 in 2043
+          endDate: new Date("2043-01-01T00:00:00"), // Alex turns 56 in 2043
           isSpeculative: false,
         },
       ],
@@ -258,11 +258,11 @@ describe("computeTaxBucketAnalysis", () => {
           latestConversionYear: null,
           year: 2026,
           isSeeded: false,
-          updatedAt: new Date("2026-01-01"),
+          updatedAt: new Date("2026-01-01T00:00:00"),
         },
       ],
       people,
-      currentDate: new Date("2050-01-01"), // long after separation — dormant plan
+      currentDate: new Date("2050-01-01T00:00:00"), // long after separation — dormant plan
     });
 
     const preTax = result.find((r) => r.taxType === "preTax")!;
@@ -304,7 +304,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [], // no linked job at all
       rothBasisRows: [],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     expect(result[0]!.ruleOf55).toEqual({

@@ -133,10 +133,10 @@ export function computeTaxBucketAnalysis(input: {
 
     const perfAccount = perfAccountById.get(performanceAccountId);
     const person = peopleById.get(ownerPersonId);
-    // getUTCFullYear() — separationDate is a date-only column; see the same
-    // note in early-access.ts's resolveSeparationYear.
+    // getFullYear(): separationDate is a date-only column parsed as local
+    // midnight; see the same note in early-access.ts's resolveSeparationYear.
     const explicitYear = perfAccount?.separationDate
-      ? perfAccount.separationDate.getUTCFullYear()
+      ? perfAccount.separationDate.getFullYear()
       : null;
     const linkedJobs = (jobLinksByAccount.get(performanceAccountId) ?? []).map(
       (j) => ({ endDate: j.endDate, isSpeculative: j.isSpeculative }),
@@ -159,7 +159,7 @@ export function computeTaxBucketAnalysis(input: {
                 j.endDate != null &&
                 j.endDate > currentDate,
             )
-            .map((j) => j.endDate!.getUTCFullYear())
+            .map((j) => j.endDate!.getFullYear())
             .reduce(
               (min, y) => (min == null || y < min ? y : min),
               null as number | null,

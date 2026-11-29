@@ -18,8 +18,10 @@ describe("resolveSeparationYear", () => {
   it("prefers an explicit separation year over derived data", () => {
     const result = resolveSeparationYear({
       explicitSeparationYear: 2040,
-      linkedJobs: [{ endDate: new Date("2020-01-01"), isSpeculative: false }],
-      currentDate: new Date("2026-01-01"),
+      linkedJobs: [
+        { endDate: new Date("2020-01-01T00:00:00"), isSpeculative: false },
+      ],
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
     expect(result).toEqual({ year: 2040, source: "explicit" });
   });
@@ -29,8 +31,10 @@ describe("resolveSeparationYear", () => {
     // excluded the way filterActiveJobs()/isActive filtering would exclude it.
     const result = resolveSeparationYear({
       explicitSeparationYear: null,
-      linkedJobs: [{ endDate: new Date("2020-06-01"), isSpeculative: false }],
-      currentDate: new Date("2026-01-01"),
+      linkedJobs: [
+        { endDate: new Date("2020-06-01T00:00:00"), isSpeculative: false },
+      ],
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
     expect(result).toEqual({ year: 2020, source: "derived" });
   });
@@ -41,10 +45,10 @@ describe("resolveSeparationYear", () => {
     const result = resolveSeparationYear({
       explicitSeparationYear: null,
       linkedJobs: [
-        { endDate: new Date("2015-01-01"), isSpeculative: false },
-        { endDate: new Date("2020-01-01"), isSpeculative: false },
+        { endDate: new Date("2015-01-01T00:00:00"), isSpeculative: false },
+        { endDate: new Date("2020-01-01T00:00:00"), isSpeculative: false },
       ],
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
     expect(result).toEqual({ year: 2020, source: "derived" });
   });
@@ -53,7 +57,7 @@ describe("resolveSeparationYear", () => {
     const result = resolveSeparationYear({
       explicitSeparationYear: null,
       linkedJobs: [{ endDate: null, isSpeculative: false }],
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
     expect(result).toEqual({ year: null, source: "active" });
   });
@@ -61,8 +65,10 @@ describe("resolveSeparationYear", () => {
   it("filters out speculative what-if jobs", () => {
     const result = resolveSeparationYear({
       explicitSeparationYear: null,
-      linkedJobs: [{ endDate: new Date("2020-01-01"), isSpeculative: true }],
-      currentDate: new Date("2026-01-01"),
+      linkedJobs: [
+        { endDate: new Date("2020-01-01T00:00:00"), isSpeculative: true },
+      ],
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
     expect(result).toEqual({ year: null, source: "no_data" });
   });
@@ -71,7 +77,7 @@ describe("resolveSeparationYear", () => {
     const result = resolveSeparationYear({
       explicitSeparationYear: null,
       linkedJobs: [],
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
     expect(result).toEqual({ year: null, source: "no_data" });
   });

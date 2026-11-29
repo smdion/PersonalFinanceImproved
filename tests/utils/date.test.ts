@@ -1,9 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import {
   isPriorYearContributionWindow,
   ageInYear,
   parseLocalDateOnly,
   localMidnight,
+  payCalendarDay,
 } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { PENALTY_FREE_AGE } from "@/lib/constants";
@@ -93,6 +94,35 @@ describe("parseLocalDateOnly", () => {
     // format it back to, regardless of the host's timezone offset from UTC.
     expect(calendarDateOf(parseLocalDateOnly("2026-12-31"))).toBe("2026-12-31");
     expect(calendarDateOf(parseLocalDateOnly("2026-01-01"))).toBe("2026-01-01");
+  });
+});
+
+describe("payCalendarDay", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  // UTC−12 to UTC+14: local and UTC getters read the same day, and that
+  // day's 00:00 UTC payday is on or before it (a check that day is paid).
+  it.each([
+    "Etc/GMT+12",
+    "America/Chicago",
+    "UTC",
+    "Europe/Berlin",
+    "Pacific/Auckland",
+    "Pacific/Kiritimati",
+  ])("Dec 31 and Jan 1 stay those days on both getters (%s)", (tz) => {
+    process.env.TZ = tz;
+    for (const day of ["2026-12-31", "2027-01-01"]) {
+      const d = payCalendarDay(parseLocalDateOnly(day));
+      expect([calendarDateOf(d), d.toISOString().slice(0, 10)]).toEqual([
+        day,
+        day,
+      ]);
+      expect(d.getTime()).toBeGreaterThanOrEqual(
+        new Date(`${day}T00:00:00Z`).getTime(),
+      );
+    }
   });
 });
 

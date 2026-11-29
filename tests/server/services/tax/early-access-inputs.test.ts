@@ -5,8 +5,13 @@
  * Guards the cross-path rule: both read the same job links (inactive ones
  * kept, as Rule of 55's evidence) and each pair's current Roth basis row.
  */
-import { describe, it, expect } from "vitest";
+import { afterEach, describe, it, expect } from "vitest";
 import { earlyAccessInputs } from "@/server/services/tax/early-access-inputs";
+import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
+import {
+  computeTaxBucketBreakdown,
+  type TaxBucketSnapshotAccount,
+} from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 
 const updatedAt = new Date("2026-03-01T12:00:00Z");
 const basisRow = (id: number, year: number, isFinalized: boolean) => ({
@@ -54,7 +59,7 @@ describe("earlyAccessInputs", () => {
     expect(out.jobLinks).toEqual([
       {
         performanceAccountId: 7,
-        endDate: new Date("2025-06-30"),
+        endDate: new Date("2025-06-30T00:00:00"),
         isSpeculative: false,
       },
       { performanceAccountId: 8, endDate: null, isSpeculative: true },
@@ -83,7 +88,7 @@ describe("earlyAccessInputs", () => {
         accountType: "401k",
         ownerPersonId: 1,
         isActive: false,
-        separationDate: new Date("2025-06-30"),
+        separationDate: new Date("2025-06-30T00:00:00"),
         costBasis: 1234.56,
         accountLabel: "Old plan",
         displayName: null,
@@ -91,4 +96,86 @@ describe("earlyAccessInputs", () => {
       },
     ]);
   });
+});
+
+// A separation dated Jan 1 of the year Alex turns 55 (born 1987, 2042) is in
+// that year where the household lives, east or west of UTC: Rule of 55 holds.
+// Read back with UTC getters, Berlin's local midnight is Dec 31, 2041: age 54.
+describe("earlyAccessInputs → Rule of 55: a Jan 1 separation stays in its year", () => {
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  it.each(["Europe/Berlin", "America/Chicago", "Pacific/Auckland"])(
+    "a 2042-01-01 separation date and job end make Alex eligible, and a planned one is known (%s)",
+    (tz) => {
+      process.env.TZ = tz;
+      const plan = (
+        separationDate: string | null,
+        endDate: string | null,
+        currentDate = new Date(2050, 0, 1),
+      ) => {
+        const inputs = earlyAccessInputs({
+          jobs: [{ id: 1, endDate, isSpeculative: false }],
+          jobLinkRows: [{ performanceAccountId: 7, jobId: 1 }],
+          accountBasisRows: [],
+          perfAccounts: [
+            {
+              id: 7,
+              accountType: "401k",
+              ownerPersonId: 1,
+              isActive: false,
+              separationDate,
+              costBasis: "0",
+              accountLabel: "Old plan",
+              displayName: null,
+              institution: "Fidelity",
+            },
+          ],
+        });
+        const people = [{ id: 1, name: "Alex", birthYear: 1987 }];
+        const account: TaxBucketSnapshotAccount = {
+          portfolioAccountId: 1,
+          institution: "Fidelity",
+          taxType: "preTax",
+          accountType: "401k",
+          subType: null,
+          label: null,
+          parentCategory: "Retirement",
+          amount: 100_000,
+          ownerPersonId: 1,
+          performanceAccountId: 7,
+          displayName: null,
+          accountLabel: "Old plan",
+        };
+        const [row] = computeTaxBucketAnalysis({
+          breakdown: computeTaxBucketBreakdown(
+            { accounts: [account] },
+            people,
+            [],
+          ),
+          ...inputs,
+          people,
+          currentDate,
+        });
+        return row!.ruleOf55;
+      };
+      const explicit = plan("2042-01-01", null);
+      const derived = plan(null, "2042-01-01");
+      expect([explicit?.separationYear, explicit?.eligible]).toEqual([
+        2042,
+        true,
+      ]);
+      expect([derived?.separationYear, derived?.eligible]).toEqual([
+        2042,
+        true,
+      ]);
+      // Still employed in 2030, the job's planned Jan 1 end is in 2042.
+      const future = plan(null, "2042-01-01", new Date(2030, 0, 1));
+      expect([future?.source, future?.knownFutureSeparationYear]).toEqual([
+        "active",
+        2042,
+      ]);
+    },
+  );
 });

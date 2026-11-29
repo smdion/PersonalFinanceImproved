@@ -505,3 +505,62 @@ async function midYearRetirementPay(db: SqliteDb, appDb: Db) {
   }).projectionByYear.find((r) => r.year === 2027)!;
   return "projectedSalary" in y ? y.projectedSalary : 0;
 }
+
+describe("answer key: the plan's as-of date is the snapshot's calendar day", () => {
+  // A snapshot dated 2026-01-01 is that day where the household lives, in
+  // any time zone (RULES § Time Resolution): year 0 is 2026. Read as UTC
+  // midnight, it is the evening of Dec 31 in US zones. A job starting that
+  // day, paid monthly on the 1st, has paid its Jan 1 check (a check dated on
+  // or before the as-of day is paid): 11 of 12 left, 6,000 × 11/12 = 5,500.
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  it.each(["America/Chicago", "Europe/Berlin", "Pacific/Auckland"])(
+    "payload/F3-new-year-snapshot [ENG-05] a snapshot dated Jan 1 makes year 0 2026 (%s)",
+    async (tz) => {
+      process.env.TZ = tz;
+      const { db, appDb, cleanup } = await freshDb();
+      try {
+        const id = person(db, "Alex", "1980-08-15", true);
+        holding(db, {
+          ownerPersonId: id,
+          accountType: "401k",
+          parentCategory: "Retirement",
+          taxType: "preTax",
+          amount: 500_000,
+          label: "Alex 401k",
+        });
+        const jobId = seedJob(db, id, {
+          annualSalary: "60000",
+          startDate: "2026-01-01",
+          payPeriod: "monthly",
+          anchorPayDate: "2026-01-01",
+        });
+        const account = seedContributionAccount(db, { personId: id, jobId });
+        const contributionProfileId = fixedContributions(db, {
+          [account]: 6_000,
+        });
+        const data = await fetchRetirementData(appDb, {
+          contributionProfileId,
+        });
+        const payload = (await buildEnginePayload(appDb, data, {
+          asOf: new Date(),
+          contributionProfileId,
+        }))!;
+        const input = payload.baseEngineInput;
+        cents(
+          {
+            asOfYear: input.asOfDate.getFullYear(),
+            asOfMonth: input.asOfDate.getMonth() + 1,
+            asOfDay: input.asOfDate.getDate(),
+            left: input.contributionSpecs?.[0]?.leftThisYear ?? Number.NaN,
+          },
+          { asOfYear: 2026, asOfMonth: 1, asOfDay: 1, left: 5_500 },
+        );
+      } finally {
+        cleanup();
+      }
+    },
+  );
+});

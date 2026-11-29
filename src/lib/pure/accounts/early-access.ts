@@ -61,12 +61,11 @@ export function resolveSeparationYear(input: {
   if (candidateJobs.length === 0) {
     return { year: null, source: "no_data" };
   }
-  // getUTCFullYear(), not getFullYear() — endDate is a date-only DB column
-  // (no real time-of-day), parsed as UTC midnight; reading it back in local
-  // time can shift Jan-1-adjacent dates into the wrong year.
+  // getFullYear(): endDate is a date-only DB column parsed as local midnight
+  // (parseLocalDateOnly, early-access-inputs.ts), so local time reads its year.
   const endedYears = candidateJobs
     .filter((j) => j.endDate != null && j.endDate <= input.currentDate)
-    .map((j) => j.endDate!.getUTCFullYear());
+    .map((j) => j.endDate!.getFullYear());
   if (endedYears.length === 0) {
     return { year: null, source: "active" };
   }

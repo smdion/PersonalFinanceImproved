@@ -4,6 +4,7 @@ import type * as schema from "@/lib/db/schema";
 import type { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { buildCurrentRothBasisMap } from "@/lib/pure/accounts/roth-basis-rollover";
 import { toNumber } from "@/lib/utils/numbers";
+import { parseLocalDateOnly } from "@/lib/utils/date";
 
 type AnalysisInput = Parameters<typeof computeTaxBucketAnalysis>[0];
 
@@ -58,7 +59,7 @@ export function earlyAccessInputs(rows: {
       const job = jobsById.get(l.jobId);
       return {
         performanceAccountId: l.performanceAccountId,
-        endDate: job?.endDate ? new Date(job.endDate) : null,
+        endDate: job?.endDate ? parseLocalDateOnly(job.endDate) : null,
         isSpeculative: job?.isSpeculative ?? false,
       };
     });
@@ -85,7 +86,9 @@ export function earlyAccessInputs(rows: {
       accountType: p.accountType,
       ownerPersonId: p.ownerPersonId,
       isActive: p.isActive,
-      separationDate: p.separationDate ? new Date(p.separationDate) : null,
+      separationDate: p.separationDate
+        ? parseLocalDateOnly(p.separationDate)
+        : null,
       costBasis: toNumber(p.costBasis),
       accountLabel: p.accountLabel,
       displayName: p.displayName,
