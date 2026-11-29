@@ -25,17 +25,14 @@ interface ProjectSpecAmountParams {
 }
 
 /** Year 0's cut to a spec's pro-rated amount: the months' share less what's left
- *  (`leftThisYear`, or an over-limit row's max(0, capped − configured × elapsed));
+ *  (`yearZero.left`, or an over-limit row's max(0, capped − configured × elapsed));
  *  negative when more is left than the months give. */
 export function yearZeroCut(
-  spec: Pick<
-    ContributionSpec,
-    "baseAnnual" | "leftThisYear" | "configuredAnnual"
-  >,
+  spec: Pick<ContributionSpec, "baseAnnual" | "yearZero" | "configuredAnnual">,
   proRate: number,
 ): number {
   const left =
-    spec.leftThisYear ??
+    spec.yearZero?.left ??
     (spec.configuredAnnual === undefined
       ? spec.baseAnnual * proRate
       : Math.max(0, spec.baseAnnual - spec.configuredAnnual * (1 - proRate)));

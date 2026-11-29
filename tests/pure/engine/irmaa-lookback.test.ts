@@ -81,7 +81,7 @@ describe("fullYearWages", () => {
     );
   });
 
-  it("a job's leftThisYear counts the year's whole contribution", () => {
+  it("a job's money left this year counts the year's whole contribution", () => {
     // 20,000 a year, 2,000 left this year with half the year to go: the
     // cut is 10,000 − 2,000 = 8,000, and the year's pre-tax money 20,000.
     const ending = [slot("401k", 2_000)];

@@ -229,7 +229,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   household: CapRequestHousehold,
   jobs: readonly CapJob[],
   jobSalaries: readonly JobYearPay[],
-): (R & { leftThisYear?: number })[] {
+): (R & { yearZero?: { share: number; left?: number } })[] {
   const year = String(household.taxYear);
   const edge = (j: CapJob) =>
     dayOf(j.startDate).startsWith(year) ||
@@ -266,15 +266,18 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
       ),
     );
     const left = safeDivide(cap.cappedAnnual * (total - paid), total, 0);
-    return { ...r, leftThisYear: Math.max(0, left) };
+    const share = safeDivide(total - paid, total, 0);
+    return { ...r, yearZero: { share, left: Math.max(0, left) } };
   });
 }
 
 /** A spec's year-0 fields: an over-limit row's configured yearly money (the late-year rule), and a
- *  part-year job's money left this year (withLeftThisYear), which year 0 reads first. */
+ *  part-year job's checks left (withLeftThisYear), which year 0 reads first. */
 export const yearZeroFields = (
-  c: Pick<CappedRowFields, "cap"> & { leftThisYear?: number },
+  c: Pick<CappedRowFields, "cap"> & {
+    yearZero?: { share: number; left?: number };
+  },
 ) => ({
   ...(c.cap && c.cap.overBy > 0 ? { configuredAnnual: c.cap.annual } : {}),
-  ...(c.leftThisYear !== undefined ? { leftThisYear: c.leftThisYear } : {}),
+  ...(c.yearZero ? { yearZero: c.yearZero } : {}),
 });

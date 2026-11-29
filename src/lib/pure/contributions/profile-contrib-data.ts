@@ -74,7 +74,7 @@ type ContributionInputRow = {
   hsaCoverageType?: string | null;
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
   cappedValue?: number;
-  leftThisYear?: number;
+  yearZero?: ContributionSpec["yearZero"];
 };
 
 /**

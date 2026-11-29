@@ -554,7 +554,7 @@ describe("answer key: the plan's as-of date is the snapshot's calendar day", () 
             asOfYear: input.asOfDate.getFullYear(),
             asOfMonth: input.asOfDate.getMonth() + 1,
             asOfDay: input.asOfDate.getDate(),
-            left: input.contributionSpecs?.[0]?.leftThisYear ?? Number.NaN,
+            left: input.contributionSpecs?.[0]?.yearZero?.left ?? Number.NaN,
           },
           { asOfYear: 2026, asOfMonth: 1, asOfDay: 1, left: 5_500 },
         );
