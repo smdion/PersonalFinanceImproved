@@ -4051,9 +4051,6 @@
   "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": {
     "ratchet/no-abbreviation": {
       "count": 4
-    },
-    "ratchet/no-guarded-division": {
-      "count": 1
     }
   },
   "src/lib/pure/engine/projection-year-handlers/lump-sum.ts": {

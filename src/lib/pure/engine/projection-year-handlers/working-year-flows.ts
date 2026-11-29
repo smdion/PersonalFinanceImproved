@@ -31,7 +31,6 @@ export function runWorkingYearFlows(
   const { yearIndex, config, sized } = terms;
   const { year, returnRate, effectiveSalary: projectedSalary } = setup;
   const {
-    ledgerRuns,
     indAccounts: individualAccounts,
     indKey: individualKey,
     indParentCat: individualParentCategory,
@@ -58,7 +57,6 @@ export function runWorkingYearFlows(
     indOverflow: individualOverflow,
     indRamp: individualRamp,
   } = distributeYearContributions(
-    ledgerRuns,
     contributionSpecs,
     individualAccounts,
     individualKey,

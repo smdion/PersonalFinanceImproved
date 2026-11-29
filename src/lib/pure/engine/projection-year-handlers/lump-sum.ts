@@ -18,25 +18,23 @@ export function applyLumpSums(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
 ): void {
-  const { ledgerRuns, indAccounts, indKey, lumpSumTargets } = ctx;
+  const { indAccounts, indKey, lumpSumTargets } = ctx;
   const { indBalance } = state;
 
   for (const ls of runLumpSums(lumpSums, lumpSumTargets)) {
     // Its parts take it, by balance when its target is no single part
-    if (ledgerRuns) {
-      const targets = lumpSumParts(ls, indAccounts);
-      const shares = inflowShares(
-        targets.map((ia) => Math.max(0, indBalance.get(indKey(ia)) ?? 0)),
-        equalShares(targets.length),
-      );
-      const placed = placeWhole(
-        ls.amount,
-        shares.map((s) => ls.amount * s),
-      );
-      targets.forEach((ia, i) => {
-        const key = indKey(ia);
-        indBalance.set(key, (indBalance.get(key) ?? 0) + placed[i]!);
-      });
-    }
+    const targets = lumpSumParts(ls, indAccounts);
+    const shares = inflowShares(
+      targets.map((ia) => Math.max(0, indBalance.get(indKey(ia)) ?? 0)),
+      equalShares(targets.length),
+    );
+    const placed = placeWhole(
+      ls.amount,
+      shares.map((s) => ls.amount * s),
+    );
+    targets.forEach((ia, i) => {
+      const key = indKey(ia);
+      indBalance.set(key, (indBalance.get(key) ?? 0) + placed[i]!);
+    });
   }
 }

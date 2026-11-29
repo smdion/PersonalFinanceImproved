@@ -92,7 +92,6 @@ export function creditYearLumpSums(
 
 /** The year's contributions, match, overflow and ramp, spread to each account. */
 export function distributeYearContributions(
-  ledgerRuns: boolean,
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
   indAccounts: ProjectionContext["indAccounts"],
   indKey: ProjectionContext["indKey"],
@@ -114,16 +113,11 @@ export function distributeYearContributions(
   activeEmployerMatchByParentCat: ProjectionLoopState["activeEmployerMatchByParentCat"],
   indBasis: ProjectionLoopState["indBasis"],
 ) {
-  let indContributions = new Map<string, number>();
-  let indMatch = new Map<string, number>();
-  let indIntentional = new Map<string, number>();
-  let indOverflow = new Map<string, number>();
-  let indRamp = new Map<string, number>();
   // Contributions, match, overflow and the ramp are cash in: new basis.
-  const fill = () => {
-    // With no specs, every slot is one no spec claims (unclaimedSlot).
-    if (ledgerRuns)
-      return distributeContributions({
+  // With no specs, every slot is one no spec claims (unclaimedSlot).
+  const { indContributions, indMatch, indIntentional, indOverflow, indRamp } =
+    followInflows(indAccounts, indKey, indBalance, brokBasis, () =>
+      distributeContributions({
         slots,
         contributionSpecs: contributionSpecs ?? [],
         indAccounts,
@@ -142,16 +136,11 @@ export function distributeYearContributions(
         overflowToBrokerage,
         rampAmount,
         employerMatchByParentCat: activeEmployerMatchByParentCat,
-      });
-  };
-  const maps = followInflows(indAccounts, indKey, indBalance, brokBasis, fill);
-  if (maps) {
-    ({ indContributions, indMatch, indIntentional, indOverflow, indRamp } =
-      maps);
-    // Tracked Roth basis grows by this year's contribution, which excludes
-    // employer match (roth-basis-tracking.ts's docblock says why).
-    accrueIndividualBasis(indAccounts, indKey, indBasis, indContributions);
-  }
+      }),
+    );
+  // Tracked Roth basis grows by this year's contribution, which excludes
+  // employer match (roth-basis-tracking.ts's docblock says why).
+  accrueIndividualBasis(indAccounts, indKey, indBasis, indContributions);
 
   return { indContributions, indMatch, indIntentional, indOverflow, indRamp };
 }

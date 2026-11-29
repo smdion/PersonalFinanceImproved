@@ -83,8 +83,10 @@ import {
   DEFAULT_WITHDRAWAL_SPLITS,
   accountCategoryEnum,
   earlyAccessRuleOf,
+  getAccountTypeConfig,
   getAllCategories,
   getDefaultDecumulationOrder,
+  isOverflowTarget,
 } from "@/lib/config/account-types";
 import { calculateProjection } from "@/lib/pure/engine";
 import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
@@ -1775,6 +1777,19 @@ describe("RULES.md violations sweep — positive controls", () => {
         (f) => f !== "findPatternViolations" && !controlled.has(f!),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("config facts the engine relies on", () => {
+  // A goal's draw is capped by the overflow targets' parts and priced at
+  // their basis ratio, which counts basis-tracked parts only.
+  it("every overflow target category is basis-tracked", () => {
+    const targets = getAllCategories().filter(isOverflowTarget);
+    expect(targets.length).toBeGreaterThan(0);
+    for (const category of targets)
+      expect(getAccountTypeConfig(category).balanceStructure).toBe(
+        "basis_tracking",
+      );
   });
 });
 

@@ -37,42 +37,33 @@ function drawPortfolioBrokerage(
   state: ProjectionLoopState,
   wanted: number,
 ): BrokerageDraw {
-  const { ledgerRuns, indAccounts, indKey } = ctx;
+  const { indAccounts, indKey } = ctx;
   const { balances, indBalance, brokBasis } = state;
   const ledger = [indAccounts, indKey, indBalance, brokBasis] as const;
   const drawAmount = roundToCents(
     Math.min(
       wanted,
       balances.afterTax,
-      ledgerRuns
-        ? goalFundingBalance(indAccounts, indKey, indBalance)
-        : balances.afterTax,
+      goalFundingBalance(indAccounts, indKey, indBalance),
     ),
   );
-  if (drawAmount <= 0)
+  const basisRatio = groupBasisRatio(
+    goalFundingAccounts(indAccounts),
+    indKey,
+    indBalance,
+    brokBasis,
+  );
+  if (drawAmount <= 0 || basisRatio === undefined)
     return { amount: 0, basisPortion: 0, gainsPortion: 0, taxCost: 0 };
-  // The aggregate ratio prices the gain when they hold nothing per account.
-  const basisRatio =
-    (ledgerRuns
-      ? groupBasisRatio(
-          goalFundingAccounts(indAccounts),
-          indKey,
-          indBalance,
-          brokBasis,
-        )
-      : undefined) ??
-    (balances.afterTax > 0 ? balances.afterTaxBasis / balances.afterTax : 0);
   const { basisPortion, gainsPortion } = sellAtCost(drawAmount, basisRatio);
   const rates = ctx.input.decumulationDefaults.distributionTaxRates;
   const taxCost = roundToCents(
     gainsPortion * (rates?.brokerage ?? DEFAULT_TAX_RATE_BROKERAGE),
   );
-  const drawn = ledgerRuns
-    ? followDrawsOnCopies(...ledger, (p) =>
-        distributeGoalWithdrawal(drawAmount, indAccounts, indKey, p),
-      )
-    : undefined;
-  drawn?.land();
+  const drawn = followDrawsOnCopies(...ledger, (p) =>
+    distributeGoalWithdrawal(drawAmount, indAccounts, indKey, p),
+  );
+  drawn.land();
   refreshViews(ctx, state);
   return { amount: drawAmount, basisPortion, gainsPortion, taxCost };
 }

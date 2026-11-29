@@ -53,7 +53,6 @@ export function runPreYearSetup(
     budgetOverrideMap,
     returnRateMap,
     sortedProfileSwitches,
-    ledgerRuns,
     indAccounts,
     indKey,
     hasPerPersonSalary,
@@ -90,19 +89,15 @@ export function runPreYearSetup(
       // Update contribution rate ceiling for the new profile
       state.accumulationDefaults.contributionRate = ps.contributionRate;
       // Rebuild spec-to-account mapping for the new specs
-      if (ledgerRuns) {
-        const rebuilt = buildSpecToAccountMapping(
-          state.contributionSpecs,
-          indAccounts,
-          indKey,
-        );
-        state.specToAccount.clear();
-        rebuilt.specToAccount.forEach((v, k) => state.specToAccount.set(k, v));
-        state.accountsWithSpecs.clear();
-        rebuilt.accountsWithSpecs.forEach((v) =>
-          state.accountsWithSpecs.add(v),
-        );
-      }
+      const rebuilt = buildSpecToAccountMapping(
+        state.contributionSpecs,
+        indAccounts,
+        indKey,
+      );
+      state.specToAccount.clear();
+      rebuilt.specToAccount.forEach((v, k) => state.specToAccount.set(k, v));
+      state.accountsWithSpecs.clear();
+      rebuilt.accountsWithSpecs.forEach((v) => state.accountsWithSpecs.add(v));
     }
   }
 
@@ -266,10 +261,9 @@ export function runPreYearSetup(
   // Retirement money only, before the expenses block (the Rate-Seeded seed needs it):
   // Portfolio-parented accounts never size retirement spending. Computed once per
   // decumulation year (PreYearSetup.nonRetirement) so every consumer reads the same figure.
-  const nonRetirement =
-    !isAccumulation && ledgerRuns
-      ? computeNonRetirementExclusion(indAccounts, state.indBalance, indKey)
-      : undefined;
+  const nonRetirement = !isAccumulation
+    ? computeNonRetirementExclusion(indAccounts, state.indBalance, indKey)
+    : undefined;
   const { allAccountsBalance: totalBalance, retirementBalance } =
     scopedBalances(state.balances, nonRetirement);
 

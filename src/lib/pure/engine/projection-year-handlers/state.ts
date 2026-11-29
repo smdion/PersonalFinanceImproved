@@ -7,10 +7,7 @@ import { isPreTaxType, isTaxFreeBucket } from "../../../config/account-types";
 import { openingTotals } from "../opening-parts";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { initialCrossYearState } from "../spending-strategy";
-import {
-  buildSpecToAccountMapping,
-  type SpecParts,
-} from "../individual-accounts/spec-accounts";
+import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
@@ -88,17 +85,11 @@ export function buildProjectionState(
     balances.afterTaxBasis,
   );
 
-  const { specToAccount, accountsWithSpecs } =
-    ctx.ledgerRuns && contributionSpecs
-      ? buildSpecToAccountMapping(
-          contributionSpecs,
-          ctx.indAccounts,
-          ctx.indKey,
-        )
-      : {
-          specToAccount: new Map<string, SpecParts>(),
-          accountsWithSpecs: new Set<string>(),
-        };
+  const { specToAccount, accountsWithSpecs } = buildSpecToAccountMapping(
+    contributionSpecs ?? [],
+    ctx.indAccounts,
+    ctx.indKey,
+  );
 
   // Per-person salary tracking (when salaryByPerson is provided)
   const projectedSalaryByPerson = new Map<number, number>();

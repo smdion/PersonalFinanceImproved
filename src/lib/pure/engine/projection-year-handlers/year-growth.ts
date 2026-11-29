@@ -13,16 +13,14 @@ export function growYear(
 ): Map<string, number> {
   const { indAccounts: parts, indKey: partKey } = ctx;
   const grown = new Map<string, number>();
-  const partGrowth = ctx.ledgerRuns
-    ? applyIndividualGrowth(
-        parts,
-        partKey,
-        state.indBalance,
-        effectiveReturn,
-        clampNegative,
-        grown,
-      )
-    : new Map<string, number>();
+  const partGrowth = applyIndividualGrowth(
+    parts,
+    partKey,
+    state.indBalance,
+    effectiveReturn,
+    clampNegative,
+    grown,
+  );
   // In place: callers hold this same map.
   for (const [k, v] of grown) state.indBalance.set(k, v);
   return partGrowth;
