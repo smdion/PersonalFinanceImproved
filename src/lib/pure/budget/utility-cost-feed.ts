@@ -60,21 +60,47 @@ export function serviceMonth(
   return { year: Math.floor(index / 12), month: (index % 12) + 1 };
 }
 
+/** A utility left unfed: `sharedWith` are fed from its budget category too. */
+type UnfedService = { serviceId: number; sharedWith: number[] };
+
+/** One utility per budget category. A save refuses a second, but stored
+ *  data can hold one (a restore, an older install). The category's money
+ *  can't be split between them, so none of them is fed, and each is named. */
+export function feedingServices(services: readonly FeedService[]): {
+  fed: FeedService[];
+  unfed: UnfedService[];
+} {
+  const byCategory = new Map<string, FeedService[]>();
+  for (const s of services)
+    byCategory.set(s.categoryId, [...(byCategory.get(s.categoryId) ?? []), s]);
+  const fed: FeedService[] = [];
+  const unfed: UnfedService[] = [];
+  for (const group of byCategory.values()) {
+    if (group.length === 1) fed.push(group[0]!);
+    else
+      for (const s of group)
+        unfed.push({
+          serviceId: s.serviceId,
+          sharedWith: group
+            .filter((o) => o !== s)
+            .map((o) => o.serviceId)
+            .sort((a, b) => a - b),
+        });
+  }
+  unfed.sort((a, b) => a.serviceId - b.serviceId);
+  return { fed, unfed };
+}
+
 /** Net cost per service per service month, from the budget's
- *  transactions (a month that nets to a credit has cost ≤ 0). Throws when
- *  two services are mapped to one category. */
+ *  transactions (a month that nets to a credit has cost ≤ 0). A category
+ *  two services share feeds neither (`feedingServices`). */
 export function feedMonths(
   transactions: readonly BudgetTransaction[],
   services: readonly FeedService[],
 ): FeedMonth[] {
-  const byCategory = new Map<string, FeedService>();
-  for (const s of services) {
-    if (byCategory.has(s.categoryId))
-      throw new Error(
-        `Two utilities are fed from one budget category (${s.categoryId})`,
-      );
-    byCategory.set(s.categoryId, s);
-  }
+  const byCategory = new Map(
+    feedingServices(services).fed.map((s) => [s.categoryId, s]),
+  );
   const totals = new Map<string, FeedMonth>();
   const add = (categoryId: string | null, amount: number, date: string) => {
     const service = categoryId ? byCategory.get(categoryId) : undefined;

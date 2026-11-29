@@ -392,7 +392,7 @@
     "src/server/routers/simplefin/index.ts": 16,
     "src/server/routers/sync/core.ts": 12,
     "src/server/routers/sync/preview.ts": 14,
-    "src/server/routers/utility-bills.ts": 568,
+    "src/server/routers/utility-bills.ts": 562,
     "src/server/services/budget/account-balances.ts": 148,
     "src/server/services/budget/active-summary.ts": 293,
     "src/server/services/budget/annual-expenses.ts": 54,
@@ -920,7 +920,7 @@
       "PushPreviewModal": 166
     },
     "src/components/upkeep/utility-feed-card.tsx": {
-      "UtilityFeedCard": 219
+      "UtilityFeedCard": 196
     },
     "src/lib/db/backup/backup-transforms.ts": {
       "transformV07xToCurrent": 185

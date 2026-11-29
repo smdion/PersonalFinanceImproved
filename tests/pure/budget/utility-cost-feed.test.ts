@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import {
   feedMonths,
+  feedingServices,
   reconcileFeed,
   serviceMonth,
 } from "@/lib/pure/budget/utility-cost-feed";
@@ -98,16 +99,38 @@ describe("feedMonths", () => {
     ]);
   });
 
-  it("refuses two utilities fed from one category", () => {
-    expect(() =>
-      feedMonths(
-        [],
-        [
-          { serviceId: 1, categoryId: "gas", billingLagMonths: 1 },
-          { serviceId: 2, categoryId: "gas", billingLagMonths: 1 },
-        ],
-      ),
-    ).toThrow(/one budget category/);
+  it("feeds no utility from a category two share; the others still feed", () => {
+    const months = feedMonths(
+      [
+        tx({ date: "2025-02-05", amount: -80, categoryId: "gas" }),
+        tx({ date: "2025-02-06", amount: -30, categoryId: "water" }),
+      ],
+      [
+        { serviceId: 7, categoryId: "gas", billingLagMonths: 0 },
+        { serviceId: 4, categoryId: "gas", billingLagMonths: 1 },
+        { serviceId: 2, categoryId: "water", billingLagMonths: 0 },
+      ],
+    );
+    expect(months).toEqual([
+      { serviceId: 2, year: 2025, month: 2, cost: 30, payments: 1 },
+    ]);
+  });
+});
+
+describe("feedingServices", () => {
+  it("feeds a category one utility holds; names every utility of a shared one", () => {
+    const { fed, unfed } = feedingServices([
+      { serviceId: 9, categoryId: "gas", billingLagMonths: 1 },
+      { serviceId: 2, categoryId: "water", billingLagMonths: 1 },
+      { serviceId: 5, categoryId: "gas", billingLagMonths: 0 },
+      { serviceId: 6, categoryId: "gas", billingLagMonths: 0 },
+    ]);
+    expect(fed.map((s) => s.serviceId)).toEqual([2]);
+    expect(unfed).toEqual([
+      { serviceId: 5, sharedWith: [6, 9] },
+      { serviceId: 6, sharedWith: [5, 9] },
+      { serviceId: 9, sharedWith: [5, 6] },
+    ]);
   });
 });
 

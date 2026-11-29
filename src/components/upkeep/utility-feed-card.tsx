@@ -6,7 +6,7 @@
  * a different cost was entered. Usage stays typed in.
  */
 import { useState } from "react";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -28,6 +28,56 @@ const MONTHS = [
   "Dec",
 ];
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+type FeedPlan = RouterOutputs["utilities"]["computeBudgetApiFeedPreview"];
+
+/** What a pull leaves out: credits, months gone from the budget, and
+ *  utilities sharing a category another one is fed from. */
+function FeedPlanNotes({
+  plan,
+  name,
+  label,
+}: {
+  plan: FeedPlan;
+  name: (serviceId: number) => string;
+  label: string;
+}) {
+  const when = (m: { serviceId: number; year: number; month: number }) =>
+    `${MONTHS[m.month - 1]} ${m.year} · ${name(m.serviceId)}`;
+  return (
+    <>
+      {plan.unfed.length > 0 && (
+        <p className="mb-2 text-xs text-amber-600">
+          Not pulled — each shares its {label} category with another utility,
+          and the category&apos;s money can&apos;t be split between them:{" "}
+          {plan.unfed
+            .map(
+              (u) =>
+                `${name(u.serviceId)} (with ${u.sharedWith.map(name).join(", ")})`,
+            )
+            .join("; ")}
+          . Months pulled before stay as they are. Give each utility its own
+          category.
+        </p>
+      )}
+      {plan.credits.length > 0 && (
+        <p className="text-faint mb-2 text-xs">
+          Not written — refunds outweigh bills:{" "}
+          {plan.credits.map(when).join(", ")}.
+        </p>
+      )}
+      {plan.gone.length > 0 && (
+        <p className="text-faint mb-2 text-xs">
+          Filled from {label} before but no longer in it (left as they are):{" "}
+          {plan.gone
+            .map((g) => `${when(g)} ${formatCurrency(g.cost)}`)
+            .join(", ")}
+          .
+        </p>
+      )}
+    </>
+  );
+}
 
 export function UtilityFeedCard() {
   const admin = isAdmin(useUser());
@@ -133,7 +183,8 @@ export function UtilityFeedCard() {
             <p className="text-faint text-xs">Checking {label}…</p>
           ) : plan.changes.length === 0 &&
             plan.conflicts.length === 0 &&
-            plan.gone.length === 0 ? (
+            plan.gone.length === 0 &&
+            plan.unfed.length === 0 ? (
             <p className="text-muted text-xs">
               Nothing to pull — every month matches {label}.
             </p>
@@ -199,31 +250,7 @@ export function UtilityFeedCard() {
                   </ul>
                 </div>
               )}
-              {plan.credits.length > 0 && (
-                <p className="text-faint mb-2 text-xs">
-                  Not written — refunds outweigh bills:{" "}
-                  {plan.credits
-                    .map(
-                      (c) =>
-                        `${MONTHS[c.month - 1]} ${c.year} · ${name(c.serviceId)}`,
-                    )
-                    .join(", ")}
-                  .
-                </p>
-              )}
-              {plan.gone.length > 0 && (
-                <p className="text-faint mb-2 text-xs">
-                  Filled from {label} before but no longer in it (left as they
-                  are):{" "}
-                  {plan.gone
-                    .map(
-                      (g) =>
-                        `${MONTHS[g.month - 1]} ${g.year} · ${name(g.serviceId)} ${formatCurrency(g.cost)}`,
-                    )
-                    .join(", ")}
-                  .
-                </p>
-              )}
+              <FeedPlanNotes plan={plan} name={name} label={label} />
               {apply.isError && (
                 <p className="mb-2 text-xs text-red-600">
                   {apply.error.message}

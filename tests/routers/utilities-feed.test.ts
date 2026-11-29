@@ -5,6 +5,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
+import { eq } from "drizzle-orm";
 import { createTestCaller, adminSession, viewerSession } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { BudgetTransaction } from "@/lib/budget-api/types";
@@ -315,6 +316,47 @@ describe("utilities cost feed — who wrote the cost", () => {
       await caller.utilities.updateService({ id: gas.id, active: false });
       const plan = await caller.utilities.computeBudgetApiFeedPreview();
       expect(plan.changes.every((c) => c.serviceId !== gas.id)).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("two utilities stored on one category: neither is written, both are named; another utility still pulls", async () => {
+    const { caller, db, gas, water, cleanup } = await household("ynab");
+    try {
+      // The save refuses this; a restore or an older install can hold it.
+      db.update(schema.utilityService)
+        .set({ budgetApiCategoryId: "cat-gas" })
+        .where(eq(schema.utilityService.id, water.id))
+        .run();
+      await caller.utilities.upsertService({
+        kind: "electric",
+        providerName: "Grid",
+        usageUnit: "kWh",
+      });
+      const electric = (await caller.utilities.listServices()).find(
+        (s) => s.kind === "electric",
+      )!;
+      await caller.utilities.updateService({
+        id: electric.id,
+        budgetApiCategoryId: "cat-water",
+        billingLagMonths: 1,
+      });
+      const plan = await caller.utilities.computeBudgetApiFeedPreview();
+      expect(plan.unfed).toEqual(
+        [
+          { serviceId: gas.id, sharedWith: [water.id] },
+          { serviceId: water.id, sharedWith: [gas.id] },
+        ].sort((a, b) => a.serviceId - b.serviceId),
+      );
+      expect(plan.changes.map((c) => [c.serviceId, c.month, c.cost])).toEqual([
+        [electric.id, 1, 64.5],
+      ]);
+      expect(
+        await caller.utilities.applyBudgetApiFeed({ planHash: plan.planHash }),
+      ).toEqual({ written: 1 });
+      const written = db.select().from(schema.utilityReading).all();
+      expect(written.map((r) => r.serviceId)).toEqual([electric.id]);
     } finally {
       cleanup();
     }
