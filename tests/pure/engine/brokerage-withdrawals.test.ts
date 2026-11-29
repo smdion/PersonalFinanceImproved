@@ -115,6 +115,34 @@ describe("planned brokerage withdrawals", () => {
     expect(y.balanceByTaxType.afterTax).toBeCloseTo(100_000, 2);
   });
 
+  it("draws on the Portfolio brokerages only, however much a Retirement brokerage holds", () => {
+    const draw = (retirementBalance: number) => {
+      const input = household(
+        [
+          acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
+          portfolioBrokerage(100_000, 50_000),
+          {
+            ...acct(
+              "Bo brokerage",
+              "brokerage",
+              retirementBalance,
+              2,
+              "afterTax",
+            ),
+            parentCategory: "Retirement",
+          },
+        ],
+        { ...WORKING, brokerageGoals: [goal(150_000)] },
+      );
+      const y = calculateProjection(input).projectionByYear.find(
+        (r) => r.year === 2027,
+      ) as EngineAccumulationYear;
+      return y.brokerageGoalWithdrawals[0]!;
+    };
+    expect(draw(5_000_000)).toEqual(draw(1));
+    expect(draw(1).amount).toBe(100_000);
+  });
+
   it("lists one dated in a retirement year, which isn't drawn", () => {
     const input = household(
       [

@@ -87,9 +87,8 @@ interface TaxEstimationInput {
    *  never exceeds. The search stops sooner, at what the router can reach;
    *  routing records the rest as `nonRetirementShortfall`. */
   totalBalance: number;
-  /** The year's brokerage basis ratio for retirement withdrawals
-   *  (brokerage-basis.ts) — the same one the real execution prices with.
-   *  Omitted: the aggregate ratio. */
+  /** The year's `retirementBrokerageBasisRatio`, the one the real year prices
+   *  with, read as the real year reads it (omitted: see that function). */
   brokerageBasisRatio?: number;
   /** This year's withdrawal eligibility, passed to `routeForMode`. Must be the
    *  record the real year passes, or the estimate's slot mix differs. */
@@ -134,7 +133,6 @@ function evaluateCost(
   // Same basis-derived ranking inputs as the real year; no magiBeforeThisDraw,
   // so routeForMode uses its own ordinary-income floor.
   const rankingInputs = deriveBasisRankingInputs({
-    balances,
     brokerageBasisRatio: input.brokerageBasisRatio,
     indBasis,
     indAccounts,
@@ -206,7 +204,7 @@ function evaluateCost(
       slots: routeResult.slots,
       taxableSS: ss,
       balances,
-      brokerageBasisRatio: rankingInputs.brokerageBasisRatio,
+      brokerageBasisRatio: input.brokerageBasisRatio,
       taxRates,
       filingStatus,
       rothTaxableGrowth,

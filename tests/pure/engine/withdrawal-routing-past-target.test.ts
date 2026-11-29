@@ -189,16 +189,7 @@ describe("Roth growth past 59½ ranks as free", () => {
   });
   const run = (ownerBirthYear: number, year: number) =>
     deriveBasisRankingInputs({
-      balances:
-        only({ taxFree: 800000 }).constructor === Object
-          ? ({
-              preTax: 0,
-              taxFree: 800000,
-              hsa: 0,
-              afterTax: 0,
-              afterTaxBasis: 0,
-            } as never)
-          : ({} as never),
+      brokerageBasisRatio: undefined,
       indBasis: new Map(),
       indAccounts: [account(ownerBirthYear)],
       indKey: () => "roth",

@@ -59,6 +59,48 @@ const estimate = (
   });
 
 describe("estimateWithdrawalTaxCost", () => {
+  it("prices a brokerage sale with no Retirement brokerage ratio at the aggregate ratio, as the year's tax does", () => {
+    const accountBalance = zeroedBalances();
+    setBalance(accountBalance.brokerage, 300000);
+    setBasis(accountBalance.brokerage, 300000);
+    const run = (brokerageBasisRatio: number | undefined) =>
+      estimateWithdrawalTaxCost({
+        indAccounts: [],
+        indKey: (ia) => ia.name,
+        indBalance: new Map(),
+        indBasis: new Map(),
+        year: 2026,
+        ssSurplus: 0,
+        afterTaxNeed: 200000,
+        ssIncome: 0,
+        filingStatus: "MFJ",
+        config: makeDecumulationConfig({ withdrawalRoutingMode: "waterfall" }),
+        taxRates: {
+          grossUpForTaxes: true,
+          traditionalFallbackRate: 0.15,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          taxBrackets: TEST_BRACKETS,
+          ltcgBrackets: shippedTaxTables().ltcgBrackets,
+          rothBracketTarget: 0.22,
+        },
+        balances: makeTaxBuckets({
+          preTax: 0,
+          taxFree: 0,
+          hsa: 0,
+          afterTax: 300000,
+          afterTaxBasis: 300000,
+        }),
+        accountBalance,
+        totalBalance: 300000,
+        brokerageBasisRatio,
+      }).estimatedTax;
+    // The aggregate ratio is 1: the sale is all basis.
+    expect(run(undefined)).toBe(0);
+    expect(run(0)).toBeGreaterThan(0);
+  });
+
   it("returns zero tax for zero after-tax need", () => {
     const result = estimate({
       ssSurplus: 0,

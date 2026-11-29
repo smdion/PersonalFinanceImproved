@@ -526,7 +526,6 @@ describe("freeDrawCapacities", () => {
 // tracked account regardless -- overstating rothBasisAvailable exactly for
 // a household whose basis happens to sit in an excluded account.
 describe("deriveBasisRankingInputs", () => {
-  const balances = { afterTax: 0, afterTaxBasis: 0 };
   // Owners under 59½ in 2026, so basis (not the balance) is what counts.
   const unqualified = { ownerBirthYear: 1980 };
   const held = (names: string[]) => ({
@@ -558,7 +557,7 @@ describe("deriveBasisRankingInputs", () => {
       ["Brokerage-parked Roth", rothState(40000)],
     ]);
     const result = deriveBasisRankingInputs({
-      balances,
+      brokerageBasisRatio: undefined,
       indBasis,
       indAccounts,
       indKey,
@@ -584,7 +583,7 @@ describe("deriveBasisRankingInputs", () => {
     // into rothBasisAvailable.
     const indBasis = new Map([["Traditional 401k", rothState(9999)]]);
     const result = deriveBasisRankingInputs({
-      balances,
+      brokerageBasisRatio: undefined,
       indBasis,
       indAccounts,
       indKey,
@@ -602,7 +601,7 @@ describe("deriveBasisRankingInputs", () => {
       ownerBirthYear: born,
     });
     const result = deriveBasisRankingInputs({
-      balances,
+      brokerageBasisRatio: undefined,
       indBasis: new Map([
         ["young 401k", rothState(30000, 5000)],
         ["old 401k", rothState(20000)],
@@ -634,7 +633,7 @@ describe("deriveBasisRankingInputs", () => {
     setRoth(accountBalance.ira, 50000);
     setRoth(accountBalance["401k"], 30000);
     const result = deriveBasisRankingInputs({
-      balances,
+      brokerageBasisRatio: undefined,
       ...noHeldLedger(accountBalance, 2026),
     });
     expect(result.rothBasisAvailable).toBe(50000);
@@ -643,5 +642,19 @@ describe("deriveBasisRankingInputs", () => {
       basis: 0,
       qualifiedBalance: 30000,
     });
+  });
+
+  it("prices Retirement brokerages holding nothing as all gain, and caps a ratio at 1", () => {
+    const ratio = (brokerageBasisRatio: number | undefined) =>
+      deriveBasisRankingInputs({
+        brokerageBasisRatio,
+        indBasis: new Map(),
+        indAccounts: [],
+        indKey: (ia) => ia.name,
+        ...held([]),
+      }).brokerageBasisRatio;
+    expect(ratio(undefined)).toBe(0);
+    expect(ratio(1.2)).toBe(1);
+    expect(ratio(0.4)).toBe(0.4);
   });
 });

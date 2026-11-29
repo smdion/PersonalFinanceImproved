@@ -38,14 +38,10 @@ function drawPortfolioBrokerage(
   wanted: number,
 ): BrokerageDraw {
   const { indAccounts, indKey } = ctx;
-  const { balances, indBalance, brokBasis } = state;
+  const { indBalance, brokBasis } = state;
   const ledger = [indAccounts, indKey, indBalance, brokBasis] as const;
   const drawAmount = roundToCents(
-    Math.min(
-      wanted,
-      balances.afterTax,
-      goalFundingBalance(indAccounts, indKey, indBalance),
-    ),
+    Math.min(wanted, goalFundingBalance(indAccounts, indKey, indBalance)),
   );
   const basisRatio = groupBasisRatio(
     goalFundingAccounts(indAccounts),

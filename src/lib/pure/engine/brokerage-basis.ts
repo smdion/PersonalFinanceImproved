@@ -83,8 +83,7 @@ export function seedBrokerageBasis(
 }
 
 /** Basis ÷ balance over the given accounts (average cost, uncapped); undefined when they
- *  hold nothing (callers fall back to the aggregate ratio — a 0 would price
- *  any unattributed money as all gain). */
+ *  hold nothing (see `retirementBrokerageBasisRatio` for how each reader takes it). */
 export function groupBasisRatio(
   accounts: readonly IndividualAccountInput[],
   indKey: IndKeyFn,
@@ -174,7 +173,8 @@ export function followInflows<T>(
 }
 
 /** Basis ratio for a retirement brokerage withdrawal: Retirement-parented brokerages' basis ÷
- *  balance. Undefined with no Retirement brokerage; callers then use the aggregate ratio. */
+ *  balance. Undefined with no Retirement brokerage: the cost ranking then prices brokerage as
+ *  all gain, and the tax estimate reads the aggregate ratio. */
 export function retirementBrokerageBasisRatio(
   indAccounts: readonly IndividualAccountInput[],
   indKey: IndKeyFn,

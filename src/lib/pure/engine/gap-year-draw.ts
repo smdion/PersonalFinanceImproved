@@ -121,7 +121,6 @@ export function runGapYearDraw(
     brokBasis,
   );
   const rankingInputs = deriveBasisRankingInputs({
-    balances,
     brokerageBasisRatio: retirementBasisRatio,
     indBasis,
     indAccounts,

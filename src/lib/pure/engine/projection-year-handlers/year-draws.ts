@@ -42,7 +42,6 @@ export function routeYearDraw(
   // mode's rule can't differ between them; its basis-ranking inputs come from
   // deriveBasisRankingInputs (bracket filling only), as in the estimate.
   const rankingInputs = deriveBasisRankingInputs({
-    balances,
     brokerageBasisRatio: retirementBasisRatio,
     indBasis,
     indAccounts,

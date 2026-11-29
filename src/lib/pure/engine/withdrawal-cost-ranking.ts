@@ -4,7 +4,6 @@
  * the benefits it makes taxable. No IRMAA, no look-ahead to later years.
  */
 import { isQualifiedRothOwner } from "@/lib/pure/tax/roth-distribution-tax";
-import type { TaxBuckets } from "../accounts/account-balances.types";
 import { ltcgBracketAt, ltcgStackBase } from "@/lib/pure/tax/ltcg";
 import {
   getAccountTypeConfig,
@@ -39,10 +38,9 @@ import type {
  * single computation path). `magiBeforeThisDraw` is left to the router's floor.
  */
 export function deriveBasisRankingInputs(params: {
-  balances: Pick<TaxBuckets, "afterTax" | "afterTaxBasis">;
-  /** Retirement brokerages' own basis ratio (brokerage-basis.ts), when basis is
-   *  tracked per account; otherwise the aggregate. Capped at 1: ranking prices the gain. */
-  brokerageBasisRatio?: number;
+  /** The Retirement brokerages' own basis ratio (`retirementBrokerageBasisRatio`),
+   *  capped at 1; undefined when they hold nothing, priced as all gain. */
+  brokerageBasisRatio: number | undefined;
   indBasis: Map<string, RothBasisState>;
   /** Basis held in Portfolio-parented accounts is dropped: routing never draws
    *  from it. Penalty-exposed accounts are not filtered: that exclusion depends
@@ -66,7 +64,7 @@ export function deriveBasisRankingInputs(params: {
   rothProRata: RothProRataHoldings;
   brokerageBasisRatio: number;
 } {
-  const { balances, indBasis, indAccounts, indKey, indBalance, year } = params;
+  const { indBasis, indAccounts, indKey, indBalance, year } = params;
   const rothProRata = { balance: 0, basis: 0, qualifiedBalance: 0 };
   const rothBasisAvailable = indAccounts.reduce((s, account) => {
     if (!isTaxFreeBucket(account.taxType)) return s;
@@ -88,11 +86,10 @@ export function deriveBasisRankingInputs(params: {
       );
     return s;
   }, 0);
-  const brokerageBasisRatio = Math.min(
-    1,
-    params.brokerageBasisRatio ??
-      (balances.afterTax > 0 ? balances.afterTaxBasis / balances.afterTax : 0),
-  );
+  const brokerageBasisRatio =
+    params.brokerageBasisRatio === undefined
+      ? 0
+      : Math.min(1, params.brokerageBasisRatio);
   return { rothBasisAvailable, rothProRata, brokerageBasisRatio };
 }
 

@@ -295,7 +295,7 @@
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 155,
     "src/lib/pure/engine/projection-year-handlers/decumulation-year.ts": 147,
     "src/lib/pure/engine/projection-year-handlers/funding-shortfall.ts": 57,
-    "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": 99,
+    "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": 95,
     "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": 76,
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": 446,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 59,
@@ -303,7 +303,7 @@
     "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 327,
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 47,
     "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 56,
-    "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 170,
+    "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 169,
     "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 59,
     "src/lib/pure/engine/projection-year-handlers/year-end.ts": 46,
     "src/lib/pure/engine/projection-year-handlers/year-need.ts": 77,
@@ -316,7 +316,7 @@
     "src/lib/pure/engine/types/decumulation.ts": 224,
     "src/lib/pure/engine/types/projection-result.ts": 569,
     "src/lib/pure/engine/types/routing.ts": 81,
-    "src/lib/pure/engine/withdrawal-cost-ranking.ts": 330,
+    "src/lib/pure/engine/withdrawal-cost-ranking.ts": 327,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
     "src/lib/pure/engine/withdrawal-routing/caps.ts": 64,
     "src/lib/pure/engine/withdrawal-routing/index.ts": 270,
@@ -324,7 +324,7 @@
     "src/lib/pure/engine/withdrawal-routing/roth-bracket-overlay.ts": 55,
     "src/lib/pure/engine/withdrawal-routing/types.ts": 73,
     "src/lib/pure/engine/withdrawal-routing/waterfall.ts": 151,
-    "src/lib/pure/engine/withdrawal-solver.ts": 359,
+    "src/lib/pure/engine/withdrawal-solver.ts": 357,
     "src/lib/pure/household/compensation.ts": 322,
     "src/lib/pure/household/retirement-profile.ts": 65,
     "src/lib/pure/investments/finalize-year.ts": 169,
@@ -959,7 +959,7 @@
       "routePercentage": 189
     },
     "src/lib/pure/engine/gap-year-draw.ts": {
-      "runGapYearDraw": 213
+      "runGapYearDraw": 212
     },
     "src/lib/pure/engine/individual-accounts/contributions.ts": {
       "distributeContributions": 303

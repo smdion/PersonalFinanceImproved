@@ -4207,9 +4207,6 @@
     "ratchet/no-abbreviation": {
       "count": 8
     },
-    "ratchet/no-guarded-division": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 2
     }

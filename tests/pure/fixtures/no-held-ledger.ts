@@ -45,7 +45,6 @@ export function noHeldRanking(
   brokerageBasisRatio = 0,
 ) {
   return deriveBasisRankingInputs({
-    balances: { afterTax: 0, afterTaxBasis: 0 },
     brokerageBasisRatio,
     ...noHeldLedger(accountBalance, year),
   });
