@@ -8,7 +8,7 @@ import {
   resolvePersonYearIncome,
   type SalaryProfileActiveMap,
 } from "@/lib/pure/household/compensation";
-import type { AnnualRowLike } from "./returns";
+import { rowColumns, type YearRow } from "./year-row-values";
 import {
   getEffectiveCategory,
   type AnnualCategory,
@@ -16,26 +16,12 @@ import {
 } from "./annual-rollups";
 
 /** A category's (or Portfolio's) annual_performance columns once finalized. */
-export function finalizedAnnualFields(
-  values: AnnualRowLike,
-  returnPct: number | null,
-) {
+export function finalizedAnnualFields(row: YearRow) {
   return {
     isFinalized: true,
     isCurrentYear: false,
     isImmutable: true,
-    beginningBalance: values.beginningBalance.toFixed(2),
-    totalContributions: values.totalContributions.toFixed(2),
-    yearlyGainLoss: values.yearlyGainLoss.toFixed(2),
-    endingBalance: values.endingBalance.toFixed(2),
-    annualReturnPct: returnPct?.toFixed(6) ?? null,
-    employerContributions: values.employerContributions.toFixed(2),
-    distributions: values.distributions.toFixed(2),
-    fees: values.fees.toFixed(2),
-    rollovers: values.rollovers.toFixed(2),
-    lifetimeGains: values.lifetimeGains.toFixed(2),
-    lifetimeContributions: values.lifetimeContributions.toFixed(2),
-    lifetimeMatch: values.lifetimeMatch.toFixed(2),
+    ...rowColumns(row),
   };
 }
 

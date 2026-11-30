@@ -1628,9 +1628,6 @@
     }
   },
   "src/components/performance/year-row.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "max-lines-per-function": {
       "count": 2
     },
@@ -4369,10 +4366,7 @@
   },
   "src/lib/pure/investments/returns.ts": {
     "ratchet/no-abbreviation": {
-      "count": 9
-    },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
+      "count": 8
     },
     "ratchet/no-unregistered-fallback": {
       "count": 2

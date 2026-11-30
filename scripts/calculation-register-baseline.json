@@ -557,8 +557,6 @@
     "src/lib/pure/investments/returns.ts:buildAccountKeys",
     "src/lib/pure/investments/returns.ts:filterAccountsForNextYear",
     "src/lib/pure/investments/returns.ts:rebaseLockedReturn",
-    "src/lib/pure/investments/returns.ts:resolveCategoryValues",
-    "src/lib/pure/investments/returns.ts:resolvePortfolioValues",
     "src/lib/pure/investments/returns.ts:rollupByCategory",
     "src/lib/pure/investments/returns.ts:rollupDeltas",
     "src/lib/pure/investments/returns.ts:sumAccounts",

@@ -12,15 +12,17 @@ import {
   yearGrossIncome,
 } from "@/lib/pure/investments/finalize-year";
 
-const values = {
-  beginningBalance: 1000,
-  totalContributions: 100.005,
-  yearlyGainLoss: 50,
-  endingBalance: 1150,
-  employerContributions: 10,
+const sums = {
+  beginBal: 1000,
+  contribs: 100.005,
+  gainLoss: 50,
+  endBal: 1150,
+  employer: 10,
   distributions: 0,
   fees: 0,
   rollovers: 0,
+};
+const lifetime = {
   lifetimeGains: 250,
   lifetimeContributions: 900,
   lifetimeMatch: 40,
@@ -28,17 +30,21 @@ const values = {
 
 describe("finalizedAnnualFields", () => {
   it("locks the row and writes each figure to the cent, the return to six places", () => {
-    const fields = finalizedAnnualFields(values, 0.0476190476);
+    const fields = finalizedAnnualFields({ sums, lifetime });
     expect(fields).toMatchObject({
       isFinalized: true,
       isCurrentYear: false,
       isImmutable: true,
       beginningBalance: "1000.00",
       endingBalance: "1150.00",
+      // 50 / (1000 + 100.005 / 2)
       annualReturnPct: "0.047619",
       lifetimeMatch: "40.00",
     });
-    expect(finalizedAnnualFields(values, null).annualReturnPct).toBeNull();
+    const noCapital = { ...sums, beginBal: 0, contribs: 0 };
+    expect(
+      finalizedAnnualFields({ sums: noCapital, lifetime }).annualReturnPct,
+    ).toBeNull();
   });
 });
 

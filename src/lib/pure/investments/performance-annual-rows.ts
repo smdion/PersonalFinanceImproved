@@ -10,6 +10,7 @@ import { isRetirementParent } from "@/lib/config/account-types";
 import {
   accountTypeToPerformanceCategory,
   FULLY_RETIREMENT_PERF_CATEGORIES,
+  isRollupCategory,
   PARENT_CATEGORY_ROLLUPS,
   PERF_CATEGORY_BROKERAGE,
   PERF_CATEGORY_PORTFOLIO,
@@ -194,10 +195,7 @@ export function performanceAnnualRows(
       // Check: does exactly one non-Portfolio annual row exist for this year?
       // If so, Portfolio = that category (copy stored data, not account sums, for consistency)
       const nonPortfolioCats = annualRows.filter(
-        (r) =>
-          r.year === year &&
-          r.category !== PERF_CATEGORY_PORTFOLIO &&
-          r.category !== PERF_CATEGORY_RETIREMENT,
+        (r) => r.year === year && !isRollupCategory(r.category),
       );
       if (nonPortfolioCats.length === 1 && nonPortfolioCats[0]) {
         const src = nonPortfolioCats[0];
@@ -256,10 +254,7 @@ export function performanceAnnualRows(
       // Existing Portfolio row: only recompute if not finalized
       const row = annualByKey.get(portfolioKey);
       const nonPortfolioForRecompute = annualRows.filter(
-        (r) =>
-          r.year === year &&
-          r.category !== PERF_CATEGORY_PORTFOLIO &&
-          r.category !== PERF_CATEGORY_RETIREMENT,
+        (r) => r.year === year && !isRollupCategory(r.category),
       );
       if (row && !row.isFinalized && nonPortfolioForRecompute.length > 0) {
         const ps = sumAnnualRows(nonPortfolioForRecompute);
@@ -456,14 +451,13 @@ export function performanceCategories(
   annualRows: ReturnType<typeof performanceAnnualRows>["annualRows"],
 ) {
   const allCats = Array.from(new Set(annualRows.map((r) => r.category)));
-  // Account-type categories: 401k/IRA, HSA, Brokerage (sorted)
-  const rollupSet = new Set<string>(PARENT_CATEGORY_ROLLUPS);
-  const accountTypeCategories = allCats.filter((c) => !rollupSet.has(c)).sort();
-  // Parent-category rollups: Retirement (computed), Portfolio (grand total)
+  // Account-type categories (sorted), then the rollups present
+  const accountTypeCategories = allCats
+    .filter((c) => !isRollupCategory(c))
+    .sort();
   const parentCategories = PARENT_CATEGORY_ROLLUPS.filter((c) =>
     allCats.includes(c),
   );
-  // Combined for backwards compat
   const categories = [...accountTypeCategories, ...parentCategories];
   return { categories, accountTypeCategories, parentCategories };
 }

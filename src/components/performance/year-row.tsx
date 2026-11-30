@@ -10,7 +10,7 @@ import {
 import { sumBy } from "@/lib/utils/math";
 import { EditableCell } from "./editable-cell";
 import {
-  PARENT_CATEGORY_ROLLUPS,
+  isRollupCategory,
   CASH_BASIS_HELP,
   combineCashBasisGainLoss,
 } from "@/lib/config/display-labels";
@@ -55,11 +55,8 @@ export function YearRow({
   const discountAccountsForYear = accounts.filter((a) =>
     isDiscountBasisEmployerContribution(a.accountType ?? "", a.subType),
   );
-  const isRollupCategory = (
-    PARENT_CATEGORY_ROLLUPS as readonly string[]
-  ).includes(row.category);
   const yearCashBasisAnnotation =
-    !isRollupCategory && discountAccountsForYear.length > 0 ? (
+    !isRollupCategory(row.category) && discountAccountsForYear.length > 0 ? (
       <HelpTip
         text={`${formatCurrency(
           combineCashBasisGainLoss(

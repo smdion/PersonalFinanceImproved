@@ -205,6 +205,11 @@ export const FULLY_RETIREMENT_PERF_CATEGORIES = [
 /** Parent-category rollup names used in performance data. */
 export const PARENT_CATEGORY_ROLLUPS = ["Retirement", "Portfolio"] as const;
 
+/** A rollup row (Retirement, Portfolio): a sum of the account-type categories. */
+export function isRollupCategory(category: string): boolean {
+  return PARENT_CATEGORY_ROLLUPS.some((r) => r === category);
+}
+
 /** HelpTip for the cash-basis annotation (gainLoss + employer contributions) on a
  *  discount-kind account such as ESPP, where the employer amount is a discount, not cash. */
 export const CASH_BASIS_HELP =

@@ -86,7 +86,7 @@
     "src/components/onboarding/wizard-state.ts": 32,
     "src/components/paycheck/person-paycheck.tsx": 440,
     "src/components/performance/update-performance-form.tsx": 852,
-    "src/components/performance/year-row.tsx": 759,
+    "src/components/performance/year-row.tsx": 756,
     "src/components/portfolio/account-live-data.tsx": 407,
     "src/components/portfolio/new-snapshot-form.tsx": 710,
     "src/components/portfolio/portfolio-chart.tsx": 460,
@@ -327,11 +327,11 @@
     "src/lib/pure/engine/withdrawal-solver.ts": 357,
     "src/lib/pure/household/compensation.ts": 322,
     "src/lib/pure/household/retirement-profile.ts": 65,
-    "src/lib/pure/investments/finalize-year.ts": 169,
+    "src/lib/pure/investments/finalize-year.ts": 155,
     "src/lib/pure/investments/holding-periods.ts": 408,
     "src/lib/pure/investments/performance-account-rows.ts": 207,
-    "src/lib/pure/investments/performance-annual-rows.ts": 483,
-    "src/lib/pure/investments/returns.ts": 562,
+    "src/lib/pure/investments/performance-annual-rows.ts": 477,
+    "src/lib/pure/investments/returns.ts": 434,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 133,
     "src/lib/pure/net-worth/year-end-rows.ts": 521,
@@ -414,7 +414,7 @@
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 256,
     "src/server/services/paycheck/summary.ts": 649,
-    "src/server/services/performance/finalize-year.ts": 432,
+    "src/server/services/performance/finalize-year.ts": 425,
     "src/server/services/performance/summary.ts": 156,
     "src/server/services/profiles/first-retirement-profile.ts": 121,
     "src/server/services/profiles/retirement-year.ts": 51,
@@ -688,7 +688,7 @@
       "YearRangePicker": 158
     },
     "src/components/performance/year-row.tsx": {
-      "YearRow": 729,
+      "YearRow": 726,
       "YearRow.map()": 388
     },
     "src/components/portfolio/account-balance-overview.tsx": {
@@ -976,7 +976,7 @@
       "routeWithdrawalsPercentage": 178
     },
     "src/lib/pure/investments/performance-annual-rows.ts": {
-      "performanceAnnualRows": 317
+      "performanceAnnualRows": 311
     },
     "src/lib/pure/paycheck/paystub-check.ts": {
       "checkPaystub": 162
@@ -1038,8 +1038,8 @@
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 388,
-      "finalizePerformanceYear.transaction()": 364
+      "finalizePerformanceYear": 379,
+      "finalizePerformanceYear.transaction()": 355
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 227

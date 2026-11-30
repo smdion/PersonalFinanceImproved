@@ -16,11 +16,13 @@ import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import {
   resolveCategoryValues,
   resolvePortfolioValues,
+  type YearRow,
+} from "@/lib/pure/investments/year-row-values";
+import {
   filterAccountsForNextYear,
   buildAccountKeys,
   assembleNetWorthValues,
   computePortfolioTotal,
-  type AnnualRowLike,
 } from "@/lib/pure/investments/returns";
 import type { PerfCategory } from "@/lib/config/display-labels";
 import {
@@ -116,7 +118,7 @@ export async function finalizePerformanceYear(
     );
 
     // Track per-category finalized values so Portfolio can sum from them
-    const finalizedCatValues: AnnualRowLike[] = [];
+    const finalizedCatValues: YearRow[] = [];
 
     // First pass: finalize per-category rows
     for (const category of accountCategories) {
@@ -127,20 +129,12 @@ export async function finalizePerformanceYear(
 
       const override = overrideMap.get(category);
       const prev = prevAnnualRows.find((r) => r.category === category);
-      const { values, returnPct } = resolveCategoryValues(
-        catAccounts,
-        override,
-        {
-          lifetimeGains: toNumber(prev?.lifetimeGains),
-          lifetimeContributions: toNumber(prev?.lifetimeContributions),
-          lifetimeMatch: toNumber(prev?.lifetimeMatch),
-        },
-      );
-      finalizedCatValues.push(values);
+      const row = resolveCategoryValues(catAccounts, override, prev);
+      finalizedCatValues.push(row);
 
       // Upsert: a category can have account rows but no annual row
       // yet — an update alone would leave the year unfinalized.
-      const catFields = finalizedAnnualFields(values, returnPct);
+      const catFields = finalizedAnnualFields(row);
       await tx
         .insert(schema.annualPerformance)
         .values({ year, category, ...catFields })
@@ -162,8 +156,7 @@ export async function finalizePerformanceYear(
           : null;
 
       if (portfolioResult) {
-        const { values: pv, returnPct } = portfolioResult;
-        const portfolioFields = finalizedAnnualFields(pv, returnPct);
+        const portfolioFields = finalizedAnnualFields(portfolioResult);
         await tx
           .insert(schema.annualPerformance)
           .values({ year, category: "Portfolio", ...portfolioFields })

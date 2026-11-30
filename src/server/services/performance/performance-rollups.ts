@@ -19,12 +19,15 @@ import {
   type Rollup,
 } from "@/lib/pure/investments/returns";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
+import {
+  lifetimeAfter,
+  rowColumns,
+} from "@/lib/pure/investments/year-row-values";
 import type { DbOrTx } from "@/lib/db";
 import { lockForTransaction } from "@/server/data/lock-row";
 import {
   buildPerfAccountLookups,
   getEffectiveCategory,
-  rollupColumns,
   money,
   rowRollup,
   pct,
@@ -96,15 +99,10 @@ async function rebuildOpenYear(
   const isCurrentYear = yearRows.some((r) => r.isCurrentYear);
 
   const upsert = async (category: string, sums: Rollup) => {
-    const p = prev.get(category);
-    const values = {
-      ...rollupColumns(sums),
-      lifetimeGains: money(toNumber(p?.lifetimeGains) + sums.gainLoss),
-      lifetimeContributions: money(
-        toNumber(p?.lifetimeContributions) + sums.contribs,
-      ),
-      lifetimeMatch: money(toNumber(p?.lifetimeMatch) + sums.employer),
-    };
+    const values = rowColumns({
+      sums,
+      lifetime: lifetimeAfter(prev.get(category), sums),
+    });
     const row = existing.get(category);
     if (row) {
       await tx
@@ -164,16 +162,13 @@ async function carryEditIntoLockedYear(
       // The edit put money in a category the locked year has no row for
       // (an account moved there): the row is just that category's figures.
       const sums = after.byCategory.get(category) ?? d;
-      const p = prev.get(category);
       await tx.insert(schema.annualPerformance).values({
         year,
         category,
-        ...rollupColumns(sums),
-        lifetimeGains: money(toNumber(p?.lifetimeGains) + sums.gainLoss),
-        lifetimeContributions: money(
-          toNumber(p?.lifetimeContributions) + sums.contribs,
-        ),
-        lifetimeMatch: money(toNumber(p?.lifetimeMatch) + sums.employer),
+        ...rowColumns({
+          sums,
+          lifetime: lifetimeAfter(prev.get(category), sums),
+        }),
         isFinalized: true,
         isImmutable: yearRows.some((r) => r.isImmutable),
       });
