@@ -4104,9 +4104,6 @@
     }
   },
   "src/lib/pure/engine/projection.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }

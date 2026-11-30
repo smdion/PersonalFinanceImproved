@@ -317,7 +317,7 @@ export function runPreYearSetup(
     state.projectedExpenses *= factor;
     state.budgetOnlyExpenses *= factor;
   }
-  if (decumulationExpensesJustSet) recordStatedNeed(state, ctx, yearIndex);
+  if (!isAccumulation) recordStatedNeed(state, ctx, yearIndex);
 
   // --- Spending Strategy Dispatch ---
   let strategyAction: string | null = null;

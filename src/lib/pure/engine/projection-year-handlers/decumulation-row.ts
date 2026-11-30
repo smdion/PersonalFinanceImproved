@@ -73,6 +73,7 @@ export function decumulationYearRow(
     year,
     age,
     phase: "decumulation",
+    proRateFraction: spendingShare < 1 ? spendingShare : null,
     projectedExpenses: roundToCents(state.projectedExpenses * spendingShare),
     spending: roundToCents(deliveredAfterTax - paid - reinvested + ssIncome),
     withdrawalSized: state.portfolioWithdrawal !== null,

@@ -18,7 +18,6 @@ import { buildProjectionState } from "./projection-year-handlers/state";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
 import { runDecumulationYear } from "./projection-year-handlers/decumulation-year";
-import { yearSpendingShare } from "./projection-year-handlers/stated-need";
 
 // ---------------------------------------------------------------------------
 // Main engine
@@ -40,6 +39,16 @@ function undrawnWithdrawals(
     years.filter((y) => y.phase === "accumulation").map((y) => y.year),
   );
   return (withdrawals ?? []).filter((w) => !working.has(w.year));
+}
+
+/** The plan's first retirement year that spends (UD-01): a retired year 0 past mid-December has
+ *  no share of its year left, so the next. The sustainable withdrawal, the stated need and Coast
+ *  FIRE's first-year check all read this year. */
+export function firstSpendingYear(years: readonly EngineYearProjection[]) {
+  return years.find(
+    (y): y is EngineDecumulationYear =>
+      y.phase === "decumulation" && (y.proRateFraction ?? 1) > 0,
+  );
 }
 
 export function calculateProjection(
@@ -105,18 +114,12 @@ export function calculateProjection(
     state.projectionByYear,
   );
 
-  // Sustainable withdrawal at retirement, a rate a year: the first decumulation year that draws
-  // (a year 0 past mid-December has no share left), its `targetWithdrawal` (tax-grossed need
-  // before RMDs force more) over its share of the year (UD-01).
-  const shareOf = (p: { year: number }) =>
-    yearSpendingShare(false, p.year - input.asOfDate.getFullYear(), ctx);
-  const firstDecumYear = state.projectionByYear.find(
-    (p): p is EngineDecumulationYear =>
-      p.phase === "decumulation" && shareOf(p) > 0,
-  );
-  const sustainableWithdrawal = firstDecumYear
+  // Sustainable withdrawal at retirement, a rate a year: the first year that spends, its
+  // `targetWithdrawal` (tax-grossed need before RMDs force more) over its share of the year.
+  const spends = firstSpendingYear(state.projectionByYear);
+  const sustainableWithdrawal = spends
     ? roundToCents(
-        safeDivide(firstDecumYear.targetWithdrawal, shareOf(firstDecumYear), 0),
+        safeDivide(spends.targetWithdrawal, spends.proRateFraction ?? 1, 0),
       )
     : // Decumulation never reached in the window: no strategy ran, so use
       // the `balance × withdrawalRate` reference figure ($0 if missing).

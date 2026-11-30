@@ -342,6 +342,9 @@ export type EngineDecumulationYear = YearAccountView & {
   year: number;
   age: number;
   phase: "decumulation";
+  /** The share of its year a retired year 0 spends (UD-01; 0.833 = 10 of 12 months left), 0 past
+   *  mid-December. null for a whole year. */
+  proRateFraction: number | null;
   /** Projected annual expenses. Reactive strategies overwrite it with their target (use
    *  `budgetOnlyExpenses` for the budget); with `withdrawalSized` it is the gross withdrawal
    *  (use `spending`). */

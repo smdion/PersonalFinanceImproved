@@ -1,7 +1,7 @@
 /** The projection engine's public API: code outside `lib/pure/engine` imports
  *  values from here, and types and input schemas from `./types` (module map:
  *  ARCHITECTURE.md). `@public`: documented in DESIGN.md, kept for knip. */
-export { calculateProjection } from "./projection";
+export { calculateProjection, firstSpendingYear } from "./projection";
 export { openingParts, syntheticOpeningParts } from "./opening-parts";
 export { specOwners } from "./opening-state";
 export { projectionPriceLevel } from "./price-level";

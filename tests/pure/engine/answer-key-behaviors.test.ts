@@ -24,7 +24,8 @@
  */
 import { describe, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
-import { calculateProjection } from "@/lib/pure/engine";
+import { calculateProjection, firstSpendingYear } from "@/lib/pure/engine";
+import { meetsFirstYearNeed } from "@/lib/pure/retirement/coast-fire";
 import type {
   EngineYearProjection,
   ProjectionInput,
@@ -118,6 +119,26 @@ describe("answer key: year 0 of a retired household (decision D2)", () => {
         sustainable: result.sustainableWithdrawal,
       },
       { spending: 0, sustainable: 50_000 },
+    );
+  });
+
+  // The same household: Coast FIRE's first-year check reads the first year
+  // that spends, 2027, whose stated need is 40,000 (no inflation), never
+  // year 0's empty 0 against 0. 2027 spends its 40,000: the check passes.
+  it("retirement/D2-coast-fire-december [ENG-05] as of Dec 20 the first-year need is 2027's 40,000, met by 2027's spending", () => {
+    const result = calculateProjection(
+      household(IRA(), {
+        decumulationAnnualExpenses: 40_000,
+        asOfDate: new Date(2026, 11, 20),
+      }),
+    );
+    cents(
+      {
+        firstYear: firstSpendingYear(result.projectionByYear)?.year ?? 0,
+        need: result.firstDecumulationYearStatedNeed ?? Number.NaN,
+        meets: meetsFirstYearNeed(result) ? 1 : 0,
+      },
+      { firstYear: 2027, need: 40_000, meets: 1 },
     );
   });
 

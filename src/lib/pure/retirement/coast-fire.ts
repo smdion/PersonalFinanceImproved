@@ -6,10 +6,13 @@
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { strategySpending } from "./strategy-spending";
 import { assessPlan } from "./plan-outcome";
-import { calculateProjection, projectionPriceLevel } from "../engine";
+import {
+  calculateProjection,
+  firstSpendingYear,
+  projectionPriceLevel,
+} from "../engine";
 import type { AccountCategory } from "../../config/account-types";
 import type {
-  EngineDecumulationYear,
   ProfileSwitch,
   ProjectionInput,
   ProjectionResult,
@@ -60,7 +63,7 @@ function resultFrom(
   projection: ProjectionResult,
   retired: boolean,
 ): CoastFireResult {
-  const retirementYear = firstRetirementYear(projection);
+  const retirementYear = firstSpendingYear(projection.projectionByYear);
   const finalYear =
     projection.projectionByYear[projection.projectionByYear.length - 1];
   // What the household spends — with Social Security on top of a
@@ -98,7 +101,7 @@ function passes(projection: ProjectionResult): boolean {
 /** Coast FIRE's own test on top of survival: the strategy's first
  *  retirement year spends at least the household's stated need. */
 export function meetsFirstYearNeed(projection: ProjectionResult): boolean {
-  const retirementYear = firstRetirementYear(projection);
+  const retirementYear = firstSpendingYear(projection.projectionByYear);
   // Set in the first retirement year from the Retirement budget; null only
   // when the plan never retires.
   const need = projection.firstDecumulationYearStatedNeed;
@@ -119,14 +122,6 @@ export function simulatedCoastFirePasses(
   return (
     run.successRate >= threshold &&
     meetsFirstYearNeed(run.deterministicProjection)
-  );
-}
-
-function firstRetirementYear(
-  projection: ProjectionResult,
-): EngineDecumulationYear | undefined {
-  return projection.projectionByYear.find(
-    (y): y is EngineDecumulationYear => y.phase === "decumulation",
   );
 }
 
