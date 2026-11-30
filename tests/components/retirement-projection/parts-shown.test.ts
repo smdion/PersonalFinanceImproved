@@ -89,12 +89,16 @@ describe("rowsShown", () => {
 });
 
 describe("inColumn", () => {
-  it("holds a row of the column's account type and tax type", () => {
+  it("holds a part on the column's side of its account type, as the engine books its balance", () => {
     const of401kTrad = inColumn("401k_trad");
     expect(of401kTrad({ category: "401k", taxType: "preTax" })).toBe(true);
+    expect(of401kTrad({ category: "401k", taxType: "afterTax" })).toBe(true);
     expect(of401kTrad({ category: "401k", taxType: "taxFree" })).toBe(false);
+    expect(
+      inColumn("401k_roth")({ category: "401k", taxType: "taxFree" }),
+    ).toBe(true);
     expect(of401kTrad({ category: "ira", taxType: "preTax" })).toBe(false);
     expect(inColumn("hsa")({ category: "hsa", taxType: "hsa" })).toBe(true);
-    expect(inColumn("hsa")({ category: "hsa", taxType: "preTax" })).toBe(false);
+    expect(inColumn("hsa")({ category: "hsa", taxType: "preTax" })).toBe(true);
   });
 });

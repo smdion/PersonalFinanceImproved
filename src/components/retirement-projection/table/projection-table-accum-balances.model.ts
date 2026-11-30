@@ -2,8 +2,9 @@
  *  tooltips, from the engine's year with the page's formatters. */
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
-import type { TipColor, TooltipLineItem } from "../types";
+import type { TooltipLineItem } from "../types";
 import type { computeAccountSplits } from "./projection-columns";
+import type { columnChangeParts } from "./column-year.model";
 import {
   contributionTaxTypeTotals,
   gapDrawnItems,
@@ -138,9 +139,8 @@ export function totalContributionTooltip(
 
 /** One balance column's tooltip, per account. */
 export function accountBalanceTooltip(
-  colDisplayContribution: number,
-  colDisplayGrowth: number,
-  splits: ReturnType<typeof computeAccountSplits>["splits"],
+  colChangeParts: ReturnType<typeof columnChangeParts>,
+  splits: ReturnType<typeof computeAccountSplits>,
   colSplitsTotal: number,
   deflate: ProjectionState["deflate"],
   yearRow: EngineAccumulationYear,
@@ -152,23 +152,6 @@ export function accountBalanceTooltip(
   colDeflatedBalance: number,
   colDisplayChange: number,
 ) {
-  const colChangeParts: {
-    label: string;
-    amount: number;
-    color: TipColor;
-  }[] = [];
-  if (colDisplayContribution > 0)
-    colChangeParts.push({
-      label: "contrib",
-      amount: colDisplayContribution,
-      color: "green",
-    });
-  if (Math.abs(colDisplayGrowth) > 1)
-    colChangeParts.push({
-      label: "growth",
-      amount: colDisplayGrowth,
-      color: colDisplayGrowth >= 0 ? "blue" : "red",
-    });
   const splitItems: TooltipLineItem[] = splits.map(
     ({
       name: accountName,

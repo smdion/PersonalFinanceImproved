@@ -19,26 +19,24 @@ import {
   isOverflowTarget,
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
-import type { TipColor, TooltipLineItem } from "../types";
+import type { TooltipLineItem } from "../types";
 import { catDisplayLabel } from "../projection-display";
 import { rowTotal } from "../parent-category-filter";
 import {
   itemTaxType,
   colKeyParts,
   colBalance,
-  slotsColumnBalanceInflow,
   percentOf,
   proRateMonths,
   specFrac,
   matchFracOf,
   computeAccountSplits,
 } from "./projection-columns";
-import { computeColumnChange } from "./column-year.model";
+import { columnChangeParts, columnYear } from "./column-year.model";
 import {
   bucketSlotMap,
   _singleBucketCategories,
   slotBucketContribution,
-  slotsBucketBalanceInflow,
   filterSpecsForBucket,
   iaBelongsToBucket,
 } from "./bucket-slots";
@@ -588,17 +586,10 @@ export function AccumulationRow({
                 ? prevPt.byTaxType[bucket]
                 : previousYear.balanceByTaxType[bucket]
               : 0;
-            // Compute splitContribution from authoritative slot data (mirrors engine balance routing)
-            const splitContribution = slotsBucketBalanceInflow(
-              yr.slots,
-              bucket,
-            );
-            // Build per-account items from individual account balances (for balance/growth detail)
             const bucketAccounts = rowsShown(yr, personFilter).filter((ia) =>
               iaBelongsToBucket(ia, bucket),
             );
-            const { splits: bucketSplits, splitGrowth } =
-              computeAccountSplits(bucketAccounts);
+            const bucketSplits = computeAccountSplits(bucketAccounts);
             const accountItems: TooltipLineItem[] = bucketSplits.map((sp) => {
               const subItems: TooltipLineItem[] = [];
               if (sp.contribution > 1)
@@ -623,42 +614,21 @@ export function AccumulationRow({
               };
             });
             const deflatedBalance = deflate(balance, yr.year);
-            const {
-              displayChange,
-              displayContribution,
-              displayGrowth,
-              boyBalance,
-            } = computeColumnChange({
+            const bucketYear = columnYear({
+              yearRow: yr,
+              personFilter,
+              keep: (part) => iaBelongsToBucket(part, bucket),
               deflate,
               balance,
-              year: yr.year,
               prev: previousYear
                 ? {
                     balance: prevBucketBalance,
                     year: previousYear.year,
                   }
                 : null,
-              splitContribution,
-              splitGrowth,
-              splitWithdrawal: 0,
             });
-            const changeParts: {
-              label: string;
-              amount: number;
-              color: TipColor;
-            }[] = [];
-            if (displayContribution > 0)
-              changeParts.push({
-                label: "contrib",
-                amount: displayContribution,
-                color: "green",
-              });
-            if (Math.abs(displayGrowth) > 1)
-              changeParts.push({
-                label: "growth",
-                amount: displayGrowth,
-                color: displayGrowth >= 0 ? "blue" : "red",
-              });
+            const { displayChange, boyBalance, moneyIn } = bucketYear;
+            const changeParts = columnChangeParts(bucketYear);
             const tooltipContent =
               accountItems.length > 0
                 ? renderTooltip({
@@ -677,10 +647,10 @@ export function AccumulationRow({
                         ? {
                             months: proRateMonths(yr.proRateFraction),
                             annualAmount: deflate(
-                              safeDivide(splitContribution, yr.proRateFraction),
+                              safeDivide(moneyIn, yr.proRateFraction),
                               yr.year,
                             ),
-                            proRatedAmount: deflate(splitContribution, yr.year),
+                            proRatedAmount: deflate(moneyIn, yr.year),
                           }
                         : undefined,
                     legend: [
@@ -719,9 +689,8 @@ export function AccumulationRow({
               const balance = pt ? (pt.byAccount[col.key] ?? 0) : col.val;
               const totalBalance = pt ? pt.balance : rowTotal(yr);
               const pct = percentOf(balance, totalBalance);
-              const colIabs = rowsShown(yr, personFilter).filter(
-                inColumn(col.key),
-              );
+              const inThisColumn = inColumn(col.key);
+              const colIabs = rowsShown(yr, personFilter).filter(inThisColumn);
               // Get previous year's value for this column from the engine
               const columnPreviousYear = result.projectionByYear.find(
                 (y) => y.year === yr.year - 1,
@@ -734,44 +703,33 @@ export function AccumulationRow({
                   ? (colPrevPt.byAccount[col.key] ?? 0)
                   : colBalance(columnPreviousYear.balanceByAccount, col.key)
                 : 0;
-              // splitContribution from authoritative slot data (mirrors engine balance routing)
-              const colSplitContribution = slotsColumnBalanceInflow(
-                yr.slots,
-                col.key,
-              );
-              // Per-account splits for balance/growth detail
-              const { splits, splitGrowth: colSplitGrowth } =
-                computeAccountSplits(colIabs);
+              const splits = computeAccountSplits(colIabs);
               const colSplitsTotal = splits.reduce(
                 (s, sp) => s + sp.balance,
                 0,
               );
-              // Total change = difference of deflated balances (matches table rows)
-              const {
-                displayChange: colDisplayChange,
-                displayContribution: colDisplayContribution,
-                displayGrowth: colDisplayGrowth,
-                boyBalance: colBoyBalance,
-              } = computeColumnChange({
+              const colYear = columnYear({
+                yearRow: yr,
+                personFilter,
+                keep: inThisColumn,
                 deflate,
                 balance,
-                year: yr.year,
                 prev: columnPreviousYear
                   ? {
                       balance: colPrevVal,
                       year: columnPreviousYear.year,
                     }
                   : null,
-                splitContribution: colSplitContribution,
-                splitGrowth: colSplitGrowth,
-                splitWithdrawal: 0,
               });
+              const {
+                displayChange: colDisplayChange,
+                boyBalance: colBoyBalance,
+              } = colYear;
               const colDeflatedBalance = deflate(balance, yr.year);
               const tooltipContent =
                 splits.length > 0
                   ? accountBalanceTooltip(
-                      colDisplayContribution,
-                      colDisplayGrowth,
+                      columnChangeParts(colYear),
                       splits,
                       colSplitsTotal,
                       deflate,

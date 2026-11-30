@@ -21,7 +21,7 @@ import {
   isQcdEligible,
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
-import type { TipColor, TooltipLineItem } from "../types";
+import type { TooltipLineItem } from "../types";
 import { rowTotal } from "../parent-category-filter";
 import { isDepleted } from "../projection-display";
 import { lumpSumTotal } from "./lump-sums";
@@ -29,10 +29,9 @@ import {
   itemTaxType,
   colKeyParts,
   colBalance,
-  colWithdrawal,
   percentOf,
 } from "./projection-columns";
-import { computeColumnChange } from "./column-year.model";
+import { columnChangeParts, columnYear } from "./column-year.model";
 import { slotBucketWithdrawal, iaBelongsToBucket } from "./bucket-slots";
 import type { ProjectionState } from "../projection-table-types";
 import {
@@ -480,8 +479,9 @@ export function DecumulationRow({
                 : 0;
               // Build account items as data
               const decumulationAccountItems: TooltipLineItem[] = [];
+              const inThisColumn = inColumn(col.key);
               const decumulationIabs = rowsShown(yearRow, personFilter).filter(
-                inColumn(col.key),
+                inThisColumn,
               );
               {
                 const seenDecumulationAccounts = new Set<string>();
@@ -563,53 +563,27 @@ export function DecumulationRow({
                   color: "violet",
                 });
               }
-              // Calculate total withdrawal from slot data (data-driven via colWithdrawal)
-              const decumulationTotalWithdrawal = colWithdrawal(
-                dyr.slots,
-                col.key,
-              );
-              // Sum growth from engine's individual account balances for this column
-              const decumulationSplitGrowth = decumulationIabs.reduce(
-                (s, ia) => s + ia.growth,
-                0,
-              );
               const decumulationDeflatedBalance = deflate(bal, yearRow.year);
-              const {
-                displayChange: decumulationDisplayChange,
-                displayGrowth: decumulationDisplayGrowth,
-                displayWithdrawal: decumulationDisplayWithdrawal,
-                boyBalance: decumulationBoyBalance,
-              } = computeColumnChange({
+              const decumulationYear = columnYear({
+                yearRow,
+                personFilter,
+                keep: inThisColumn,
                 deflate,
                 balance: bal,
-                year: yearRow.year,
                 prev: decumulationPreviousYear
                   ? {
                       balance: decumulationPrevVal,
                       year: decumulationPreviousYear.year,
                     }
                   : null,
-                splitContribution: 0,
-                splitGrowth: decumulationSplitGrowth,
-                splitWithdrawal: decumulationTotalWithdrawal,
               });
-              const decumulationChangeParts: {
-                label: string;
-                amount: number;
-                color: TipColor;
-              }[] = [];
-              if (Math.abs(decumulationDisplayGrowth) > 1)
-                decumulationChangeParts.push({
-                  label: "growth",
-                  amount: decumulationDisplayGrowth,
-                  color: decumulationDisplayGrowth >= 0 ? "blue" : "red",
-                });
-              if (decumulationDisplayWithdrawal > 0)
-                decumulationChangeParts.push({
-                  label: "withdrawn",
-                  amount: -decumulationDisplayWithdrawal,
-                  color: "red",
-                });
+              const {
+                displayChange: decumulationDisplayChange,
+                displayWithdrawal: decumulationDisplayWithdrawal,
+                boyBalance: decumulationBoyBalance,
+              } = decumulationYear;
+              const decumulationChangeParts =
+                columnChangeParts(decumulationYear);
               return (
                 <BalanceCell
                   key={col.key}

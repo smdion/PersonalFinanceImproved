@@ -1,12 +1,19 @@
 /** The money a projection row's tooltips show, part by part. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
-import { colEngineTaxType, colKeyParts } from "./projection-columns";
+import { colKeyParts } from "./projection-columns";
+import { categorySide } from "@/lib/pure/accounts/category-side";
 
 /** One part of the money a row shows, in slice shape. */
 export type ShownPart = Pick<
   EngineYearProjection["sliceTotals"][number],
-  "category" | "taxType" | "balance" | "growth" | "withdrawal"
+  | "category"
+  | "taxType"
+  | "balance"
+  | "contribution"
+  | "employerMatch"
+  | "growth"
+  | "withdrawal"
 >;
 
 /** The account rows a row lists: the filtered person's, or every row. */
@@ -31,27 +38,30 @@ export function partsShown(
     category: ia.category,
     taxType: ia.taxType,
     balance: ia.balance,
+    contribution: ia.contribution,
+    employerMatch: ia.employerMatch,
     growth: ia.growth,
     withdrawal: ia.draw ? ia.draw.withdrawal : 0,
   }));
 }
 
-/** Whether an account row sits in a balance column: the column's account
- *  type, and its tax type when the column names one. */
+/** Whether a part sits in a balance column: the column's account type, and
+ *  the side of it (categorySide) the engine books the part's balance to. */
 export function inColumn(
   colKey: string,
 ): (part: Pick<ShownPart, "category" | "taxType">) => boolean {
-  const { category } = colKeyParts(colKey);
-  const taxType = colEngineTaxType(colKey);
+  const { category, treatment } = colKeyParts(colKey);
+  const side = treatment ?? "balance";
   return (part) =>
-    part.category === category && (taxType == null || part.taxType === taxType);
+    part.category === category &&
+    categorySide(part.category, part.taxType) === side;
 }
 
 /** One figure summed over the parts a row shows; `keep` narrows them. */
 export function shownTotal(
   yearRow: EngineYearProjection,
   personFilter: ProjectionState["personFilter"],
-  field: "balance" | "growth" | "withdrawal",
+  field: Exclude<keyof ShownPart, "category" | "taxType">,
   keep: (part: ShownPart) => boolean = () => true,
 ): number {
   return partsShown(yearRow, personFilter)

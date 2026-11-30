@@ -201,19 +201,13 @@ export type DecumOverride = {
 // Account split types
 // ---------------------------------------------------------------------------
 
-type AccountSplit = {
+export type AccountSplit = {
   name: string;
   category: string;
   taxType: string;
   balance: number;
   contribution: number;
   growth: number;
-};
-
-export type AccountSplitsResult = {
-  splits: AccountSplit[];
-  splitContribution: number;
-  splitGrowth: number;
 };
 
 // ---------------------------------------------------------------------------

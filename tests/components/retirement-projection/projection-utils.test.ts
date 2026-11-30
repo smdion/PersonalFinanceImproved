@@ -27,9 +27,6 @@ import {
   itemTaxType,
   colKeyParts,
   colBalance,
-  colWithdrawal,
-  colEngineTaxType,
-  slotsColumnBalanceInflow,
   percentOf,
   proRateMonths,
   specFrac,
@@ -40,7 +37,6 @@ import { computeColumnChange } from "@/components/retirement-projection/table/co
 import {
   slotBucketWithdrawal,
   slotBucketContribution,
-  slotsBucketBalanceInflow,
   filterSpecsForBucket,
   iaBelongsToBucket,
   bucketSlotMap,
@@ -182,61 +178,6 @@ describe("safeDivide", () => {
 });
 
 // ---------------------------------------------------------------------------
-// colWithdrawal
-// ---------------------------------------------------------------------------
-
-describe("colWithdrawal", () => {
-  const slots = [
-    {
-      category: "401k",
-      withdrawal: 0,
-      rothWithdrawal: 500,
-      traditionalWithdrawal: 1000,
-    },
-    {
-      category: "brokerage",
-      withdrawal: 200,
-      rothWithdrawal: 0,
-      traditionalWithdrawal: 0,
-    },
-  ];
-
-  it("sums the traditional withdrawal for a _trad column", () => {
-    expect(colWithdrawal(slots, "401k_trad")).toBe(1000);
-  });
-
-  it("sums the roth withdrawal for a _roth column", () => {
-    expect(colWithdrawal(slots, "401k_roth")).toBe(500);
-  });
-
-  it("sums the plain withdrawal for a single-bucket category", () => {
-    expect(colWithdrawal(slots, "brokerage")).toBe(200);
-  });
-
-  it("returns 0 when no slot matches the category", () => {
-    expect(colWithdrawal(slots, "ira_trad")).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// colEngineTaxType
-// ---------------------------------------------------------------------------
-
-describe("colEngineTaxType", () => {
-  it("maps a _roth column to taxFree", () => {
-    expect(colEngineTaxType("401k_roth")).toBe("taxFree");
-  });
-
-  it("maps a _trad column to preTax", () => {
-    expect(colEngineTaxType("401k_trad")).toBe("preTax");
-  });
-
-  it("maps a single-bucket category to its configured tax bucket key", () => {
-    expect(colEngineTaxType("hsa")).toBe("hsa");
-  });
-});
-
-// ---------------------------------------------------------------------------
 // slotBucketWithdrawal / slotBucketContribution
 // ---------------------------------------------------------------------------
 
@@ -302,63 +243,6 @@ describe("slotBucketContrib", () => {
       employeeContrib: 300,
     };
     expect(slotBucketContribution(slot, "hsa")).toBe(300);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// slotsColumnBalanceInflow / slotsBucketBalanceInflow
-// ---------------------------------------------------------------------------
-
-describe("slotsColumnBalanceInflow", () => {
-  const slots = [
-    {
-      category: "401k",
-      traditionalContrib: 500,
-      rothContrib: 200,
-      employeeContrib: 700,
-      employerMatch: 100,
-    },
-  ] as unknown as Parameters<typeof slotsColumnBalanceInflow>[0];
-
-  it("includes employer match for the traditional column", () => {
-    expect(slotsColumnBalanceInflow(slots, "401k_trad")).toBe(600);
-  });
-
-  it("excludes employer match for the roth column (match flows to preTax)", () => {
-    expect(slotsColumnBalanceInflow(slots, "401k_roth")).toBe(200);
-  });
-
-  it("returns 0 when no slot matches the category", () => {
-    expect(slotsColumnBalanceInflow(slots, "ira_trad")).toBe(0);
-  });
-});
-
-describe("slotsBucketBalanceInflow", () => {
-  it("routes all employer match to the preTax bucket for roth_traditional categories", () => {
-    const slots = [
-      {
-        category: "401k",
-        traditionalContrib: 500,
-        rothContrib: 200,
-        employeeContrib: 700,
-        employerMatch: 100,
-      },
-    ] as unknown as Parameters<typeof slotsBucketBalanceInflow>[0];
-    expect(slotsBucketBalanceInflow(slots, "preTax")).toBe(600);
-    expect(slotsBucketBalanceInflow(slots, "taxFree")).toBe(200);
-  });
-
-  it("routes employee + match to a single-bucket category's own bucket", () => {
-    const slots = [
-      {
-        category: "hsa",
-        traditionalContrib: 0,
-        rothContrib: 0,
-        employeeContrib: 300,
-        employerMatch: 50,
-      },
-    ] as unknown as Parameters<typeof slotsBucketBalanceInflow>[0];
-    expect(slotsBucketBalanceInflow(slots, "hsa")).toBe(350);
   });
 });
 
@@ -532,7 +416,7 @@ describe("computeColumnChange", () => {
 // ---------------------------------------------------------------------------
 
 describe("computeAccountSplits", () => {
-  it("aggregates contribution/growth totals and dedupes by the part's key", () => {
+  it("lists each part once, by its key, with its money in and growth", () => {
     const accounts = [
       {
         accountKey: "acct:1:401k::preTax::1",
@@ -556,10 +440,9 @@ describe("computeAccountSplits", () => {
       },
     ] as unknown as Parameters<typeof computeAccountSplits>[0];
     const result = computeAccountSplits(accounts);
-    expect(result.splits).toHaveLength(1);
-    expect(result.splits[0]!.contribution).toBe(600);
-    expect(result.splitContribution).toBe(600);
-    expect(result.splitGrowth).toBe(50);
+    expect(result).toHaveLength(1);
+    expect(result[0]!.contribution).toBe(600);
+    expect(result[0]!.growth).toBe(50);
   });
 
   it("lists two same-named accounts of one owner apart", () => {
@@ -577,9 +460,9 @@ describe("computeAccountSplits", () => {
       brokerage("acct:1:brokerage::afterTax::1", 40000),
       brokerage("acct:2:brokerage::afterTax::1", 60000),
     ] as unknown as Parameters<typeof computeAccountSplits>[0];
-    expect(computeAccountSplits(accounts).splits.map((s) => s.balance)).toEqual(
-      [40000, 60000],
-    );
+    expect(computeAccountSplits(accounts).map((s) => s.balance)).toEqual([
+      40000, 60000,
+    ]);
   });
 
   it("excludes zero-balance, zero-contribution, zero-growth accounts", () => {
@@ -594,11 +477,10 @@ describe("computeAccountSplits", () => {
         growth: 0,
       },
     ] as unknown as Parameters<typeof computeAccountSplits>[0];
-    const result = computeAccountSplits(accounts);
-    expect(result.splits).toHaveLength(0);
+    expect(computeAccountSplits(accounts)).toHaveLength(0);
   });
 
-  it("counts an account's own saving, leaving the brokerage ramp out as the slots do", () => {
+  it("counts the brokerage ramp in the account's money in, as its column does", () => {
     const accounts = [
       {
         accountKey: "acct:9:brokerage::afterTax::1",
@@ -613,9 +495,7 @@ describe("computeAccountSplits", () => {
         rampContribution: 1000,
       },
     ] as unknown as Parameters<typeof computeAccountSplits>[0];
-    const result = computeAccountSplits(accounts);
-    expect(result.splits[0]!.contribution).toBe(5000);
-    expect(result.splitContribution).toBe(5000);
+    expect(computeAccountSplits(accounts)[0]!.contribution).toBe(6000);
   });
 });
 

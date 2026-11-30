@@ -1,5 +1,4 @@
 /** Tax bucket → accumulation/decumulation slot mapping for the projection table: which slot field holds a bucket's contribution or withdrawal, and which specs and accounts belong to a bucket. */
-import type { AccumulationSlot } from "@/lib/pure/engine/types";
 import {
   getAllCategories,
   ACCOUNT_TYPE_CONFIG,
@@ -107,33 +106,6 @@ export function slotBucketContribution(
   if (!map.categoryFilter && _singleBucketCategories.has(slot.category))
     return 0;
   return slot[map.contributionField as keyof typeof slot] as number;
-}
-
-/** Total balance inflow (employee + match) routed to a tax bucket — mirrors engine balance routing. */
-export function slotsBucketBalanceInflow(
-  slots: AccumulationSlot[],
-  bucket: string,
-): number {
-  let total = 0;
-  for (const slot of slots) {
-    const emp = slotBucketContribution(slot, bucket);
-    if (emp <= 0 && slot.employerMatch <= 0) continue;
-    const map = bucketSlotMap[bucket];
-    if (!map) continue;
-    if (map.categoryFilter) {
-      // Single-bucket (hsa, brokerage): employee + match both go to this bucket
-      if (slot.category === map.categoryFilter)
-        total += slot.employeeContrib + slot.employerMatch;
-    } else if (!_singleBucketCategories.has(slot.category)) {
-      // roth_traditional: preTax gets traditionalContrib + ALL match; taxFree gets rothContrib only
-      if (map.contributionField === "traditionalContrib") {
-        total += slot.traditionalContrib + slot.employerMatch;
-      } else {
-        total += slot.rothContrib;
-      }
-    }
-  }
-  return total;
 }
 
 /** Filter specs for a tax bucket — data-driven via bucketSlotMap + TAX_TREATMENT_TO_TAX_TYPE. */

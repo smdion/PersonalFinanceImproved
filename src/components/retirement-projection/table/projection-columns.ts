@@ -1,5 +1,4 @@
-/** The projection table's account columns: a column key's category and Roth/Traditional side, its balance, withdrawal and inflow, and the per-column split and contribution-fraction arithmetic. */
-import type { AccumulationSlot } from "@/lib/pure/engine/types";
+/** The projection table's account columns: a column key's category and Roth/Traditional side, its balance, the accounts it lists, and the contribution-fraction arithmetic. */
 import {
   type AccountCategory,
   parseColumnKey,
@@ -14,13 +13,9 @@ import {
   getTotalBalance,
 } from "@/lib/pure/accounts/account-balance";
 import { safeDivide } from "@/lib/utils/math";
-import { ownSaving } from "../own-saving";
+import { partMoneyIn } from "../own-saving";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
-import type {
-  AccountSplitsResult,
-  SpecFracInput,
-  MatchFracInput,
-} from "../types";
+import type { AccountSplit, SpecFracInput, MatchFracInput } from "../types";
 
 export function itemTaxType(
   category: string,
@@ -70,55 +65,6 @@ export function colBalance(
   return getTotalBalance(balance);
 }
 
-/** Sum withdrawals for a column key across all slots — data-driven, no if-chains. */
-export function colWithdrawal(
-  slots: {
-    category: string;
-    withdrawal: number;
-    rothWithdrawal: number;
-    traditionalWithdrawal: number;
-  }[],
-  key: string,
-): number {
-  const { category, treatment } = colKeyParts(key);
-  let total = 0;
-  for (const slot of slots) {
-    if (slot.category !== category) continue;
-    if (isRothColumn(treatment)) total += slot.rothWithdrawal;
-    else if (isTraditionalColumn(treatment))
-      total += slot.traditionalWithdrawal;
-    else total += slot.withdrawal;
-  }
-  return total;
-}
-
-/** Map a column key (e.g. '401k_roth', 'hsa') to the engine's taxType string for IA filtering. */
-export function colEngineTaxType(key: string): string | null {
-  const { treatment } = colKeyParts(key);
-  if (isRothColumn(treatment)) return "taxFree";
-  if (isTraditionalColumn(treatment)) return "preTax";
-  const parsed = parseColumnKey(key);
-  if (parsed) {
-    const cfg = ACCOUNT_TYPE_CONFIG[parsed.category];
-    return cfg.taxBucketKey;
-  }
-  return null;
-}
-
-/** Total balance inflow (employee + match) for a specific account column — mirrors engine balance routing. */
-export function slotsColumnBalanceInflow(
-  slots: AccumulationSlot[],
-  colKey: string,
-): number {
-  const { category, treatment } = colKeyParts(colKey);
-  const slot = slots.find((s) => s.category === category);
-  if (!slot) return 0;
-  if (isTraditionalColumn(treatment))
-    return slot.traditionalContrib + slot.employerMatch;
-  if (isRothColumn(treatment)) return slot.rothContrib; // roth match flows to preTax, not here
-  return slot.employeeContrib + slot.employerMatch;
-}
-
 export function percentOf(value: number, total: number): number {
   return Math.round(safeDivide(value, total) * 100);
 }
@@ -142,25 +88,16 @@ export function matchFracOf({
   return safeDivide(matchAnnual, allMatchAnnual);
 }
 
-/** Compute per-account contribution/growth splits from engine's tracked fields (not balance-change derivation). */
+/** The accounts a balance tooltip lists, once each: holding money, or moving over $1 this year. */
 export function computeAccountSplits(
   accounts: IndividualAccountYearBalance[],
-): AccountSplitsResult {
+): AccountSplit[] {
   const seen = new Set<string>();
-  const splits: {
-    name: string;
-    category: string;
-    taxType: string;
-    balance: number;
-    contribution: number;
-    growth: number;
-  }[] = [];
-  let splitContribution = 0;
-  let splitGrowth = 0;
+  const splits: AccountSplit[] = [];
   for (const ia of accounts) {
     if (seen.has(ia.accountKey)) continue;
     seen.add(ia.accountKey);
-    const contribution = Math.max(0, ownSaving(ia) + ia.employerMatch);
+    const contribution = Math.max(0, partMoneyIn(ia));
     if (ia.balance > 0 || contribution > 1 || Math.abs(ia.growth) > 1) {
       splits.push({
         name: ia.name,
@@ -170,9 +107,7 @@ export function computeAccountSplits(
         contribution: contribution,
         growth: ia.growth,
       });
-      splitContribution += contribution;
-      splitGrowth += ia.growth;
     }
   }
-  return { splits, splitContribution, splitGrowth };
+  return splits;
 }
