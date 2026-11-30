@@ -17,14 +17,58 @@ export type ShownPart = Pick<
   | "withdrawal"
 >;
 
+/** Whether money in a part owned by `ownerPersonId` shows: all of it with
+ *  no person filter, else only the person's. A part with no single owner
+ *  (a joint part) shows only with no filter. */
+function ownerShown(
+  personFilter: ProjectionState["personFilter"],
+  ownerPersonId: number | undefined,
+): boolean {
+  return personFilter === "all" || ownerPersonId === personFilter;
+}
+
 /** The account rows a row lists: the filtered person's, or every row. */
 export function rowsShown(
   yearRow: EngineYearProjection,
   personFilter: ProjectionState["personFilter"],
 ): EngineYearProjection["individualAccountBalances"] {
-  const rows = yearRow.individualAccountBalances;
-  if (personFilter === "all") return rows;
-  return rows.filter((ia) => ia.ownerPersonId === personFilter);
+  return yearRow.individualAccountBalances.filter((ia) =>
+    ownerShown(personFilter, ia.ownerPersonId),
+  );
+}
+
+/** A spec's owners as the engine gives them (specOwners): null when its
+ *  stretches pay different owners; absent when the engine has no spec. */
+type SpecOwners = { accountOwnerPersonIds?: number[] | null };
+
+/** The contribution specs a row lists, by the owners of the parts each pays
+ *  (not who set it up), under rowsShown's rule: under a person only when
+ *  that person is its one owner; any other spec only with no filter. */
+export function specsShown<S extends SpecOwners>(
+  specs: readonly S[],
+  personFilter: ProjectionState["personFilter"],
+): S[] {
+  return specs.filter((sp) => {
+    const owners = sp.accountOwnerPersonIds;
+    return ownerShown(
+      personFilter,
+      owners?.length === 1 ? owners[0] : undefined,
+    );
+  });
+}
+
+/** Whether a spec that may pay the person's parts lists under no single
+ *  person: one split over several owners' parts that include theirs, or an
+ *  unsettled one. Its saving can show in the person's rows. */
+export function paysSharedPart(
+  specs: readonly SpecOwners[],
+  personId: number,
+): boolean {
+  return specs.some((sp) => {
+    const owners = sp.accountOwnerPersonIds;
+    if (owners === null) return true;
+    return owners != null && owners.length > 1 && owners.includes(personId);
+  });
 }
 
 /** The parts a row shows: under a person filter, that person's account

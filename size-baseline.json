@@ -186,8 +186,8 @@
     "src/components/retirement-projection/table/lump-sums.ts": 32,
     "src/components/retirement-projection/table/projection-columns.ts": 112,
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 185,
-    "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 253,
-    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 789,
+    "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 249,
+    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 792,
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 248,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 748,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 226,
@@ -751,7 +751,7 @@
       "SpendingStabilityChart": 489
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-      "AccumulationRow": 651
+      "AccumulationRow": 649
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
       "DecumulationRow": 611

@@ -68,7 +68,12 @@ import {
   totalContributionTooltip,
   accountBalanceTooltip,
 } from "./projection-table-accum-balances.model";
-import { inColumn, inTaxBucket, rowsShown } from "./parts-shown.model";
+import {
+  inColumn,
+  inTaxBucket,
+  rowsShown,
+  specsShown,
+} from "./parts-shown.model";
 
 type AccumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -293,7 +298,6 @@ export function AccumulationRow({
                 emp > 0 || match > 0
                   ? categoryContributionTooltip(
                       catSpecs,
-                      isPersonFiltered,
                       personFilter,
                       specTotal,
                       rawEmp,
@@ -354,6 +358,7 @@ export function AccumulationRow({
                 bSlot && (ofEmp > 0 || ofMatch > 0)
                   ? overflowContributionTooltip(
                       ofSpecs,
+                      personFilter,
                       ofEmp,
                       ofMatch,
                       deflate,
@@ -386,7 +391,6 @@ export function AccumulationRow({
         (["preTax", "taxFree", "hsa", "afterTax"] as const)
           .filter((t) => visibleColumns.contributionTaxTypes.has(t))
           .map((bucket) => {
-            // Build per-spec items for this tax bucket
             let bucketTotal = 0;
             let bucketMatch = 0;
             let bucketAssocMatch = 0;
@@ -406,14 +410,13 @@ export function AccumulationRow({
               const isAssoc = bucketSlotMap[bucket]?.matchIsAssociated ?? false;
               if (slotEmp === 0 && slotMatch === 0) continue;
               if (bucketSpecs.length === 0) continue;
-              // Distribute slot amounts proportionally across specs
+              // Share slot amounts across the bucket's specs; list the shown ones
               const specBaseTotal = bucketSpecs.reduce(
                 (s, sp) => s + (sp.baseAnnual || 0),
                 0,
               );
               const catLabel = catDisplayLabel[cat] ?? cat;
-              for (const sp of bucketSpecs) {
-                if (isPersonFiltered && sp.personId !== personFilter) continue;
+              for (const sp of specsShown(bucketSpecs, personFilter)) {
                 const frac = specFrac({
                   baseAnnual: sp.baseAnnual || 0,
                   specTotal: specBaseTotal,
@@ -468,7 +471,7 @@ export function AccumulationRow({
               const catSpAll =
                 contribSpecs?.filter((s) => s.category === slot.category) ?? [];
               const filtered = filterSpecsForBucket(catSpAll, bucket);
-              bucketAnnual += filtered.reduce(
+              bucketAnnual += specsShown(filtered, personFilter).reduce(
                 (s, sp) => s + (sp.baseAnnual || 0),
                 0,
               );

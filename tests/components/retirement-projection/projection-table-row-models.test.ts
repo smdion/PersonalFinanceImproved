@@ -29,6 +29,11 @@ import {
   yearAgesTooltip,
 } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import {
+  categoryContributionTooltip,
+  overflowContributionTooltip,
+} from "@/components/retirement-projection/table/projection-table-accum-contributions.model";
+import {
+  annualShown,
   contributionShown,
   proRateShown,
   savingsRateShown,
@@ -511,9 +516,12 @@ describe("the contribution total a row shows", () => {
         { ownerPersonId: 2, contribution: 6000, employerMatch: 1000 },
       ],
     }) as unknown as EngineAccumulationYear;
+  // Person 1 also pays a joint account and person 2's account.
   const specs = [
-    { personId: 1, baseAnnual: 20000 },
-    { personId: 2, baseAnnual: 12000 },
+    { personId: 1, accountOwnerPersonIds: [1], baseAnnual: 20000 },
+    { personId: 2, accountOwnerPersonIds: [2], baseAnnual: 12000 },
+    { personId: 1, accountOwnerPersonIds: [], baseAnnual: 4000 },
+    { personId: 1, accountOwnerPersonIds: [2], baseAnnual: 8000 },
   ] as unknown as ProjectionState["contribSpecs"];
 
   it("is a person's own saving (the ramp apart) and match, or the household's totals", () => {
@@ -527,17 +535,114 @@ describe("the contribution total a row shows", () => {
     });
   });
 
-  it("pro-rates a part year against the shown person's specs, deflated", () => {
+  it("pro-rates a part year against the specs paying the shown person's accounts, deflated", () => {
     expect(proRateShown(year(0.5), 1, specs, deflate)).toEqual({
       months: 6,
       annualAmount: 10000,
       proRatedAmount: 4500,
     });
+    expect(proRateShown(year(0.5), 2, specs, deflate)).toEqual({
+      months: 6,
+      annualAmount: 10000,
+      proRatedAmount: 3000,
+    });
     expect(proRateShown(year(0.5), "all", specs, deflate)).toEqual({
       months: 6,
-      annualAmount: 16000,
+      annualAmount: 22000,
       proRatedAmount: 7500,
     });
     expect(proRateShown(year(null), 1, specs, deflate)).toBeUndefined();
+  });
+
+  it("a category's pro-rate line takes the full year of the specs paying the shown person's accounts", () => {
+    const catSpecs = specs!.map((sp) => ({
+      ...sp,
+      category: "401k" as const,
+      name: "401k",
+      taxTreatment: "pre_tax",
+    }));
+    const tooltip = (filter: ProjectionState["personFilter"]) =>
+      moneyOf(
+        categoryContributionTooltip(
+          catSpecs,
+          filter,
+          44000,
+          8000,
+          deflate,
+          year(0.5),
+          "401k",
+          0,
+          "Bo",
+          3000,
+          0,
+          renderTooltip,
+          "401(k)",
+          undefined,
+        ),
+      ).proRate;
+    expect(tooltip(2)?.annualAmount).toBe(10000);
+    expect(tooltip("all")?.annualAmount).toBe(22000);
+    expect(annualShown(specs!, 1)).toBe(20000);
+    expect(
+      annualShown(
+        [...specs!, { accountOwnerPersonIds: [1, 2], baseAnnual: 6000 }],
+        1,
+      ),
+    ).toBeUndefined();
+  });
+
+  it("the overflow tooltip shares the shown person's overflow among the specs paying their accounts", () => {
+    const ofSpecs = [
+      { name: "Brokerage", accountOwnerPersonIds: [1], baseAnnual: 3000 },
+      { name: "Brokerage", accountOwnerPersonIds: [2], baseAnnual: 1000 },
+    ] as unknown as NonNullable<ProjectionState["contribSpecs"]>;
+    const tooltip = (
+      specsOf: NonNullable<ProjectionState["contribSpecs"]>,
+      filter: ProjectionState["personFilter"],
+      ofEmp: number,
+    ) =>
+      moneyOf(
+        overflowContributionTooltip(
+          specsOf,
+          filter,
+          ofEmp,
+          0,
+          deflate,
+          year(0.5),
+          "brokerage",
+          renderTooltip,
+          "Brokerage",
+        ),
+      );
+    const mine = tooltip(ofSpecs, 1, 1500);
+    expect(mine.items?.map((i) => i.amount)).toEqual([750]);
+    expect(mine.proRate?.annualAmount).toBe(1500);
+    const all = tooltip(ofSpecs, "all", 2000);
+    expect(all.items?.map((i) => i.amount)).toEqual([750, 250]);
+    expect(all.proRate?.annualAmount).toBe(2000);
+    const split = tooltip(
+      [
+        ...ofSpecs,
+        { name: "Brokerage", accountOwnerPersonIds: [1, 2], baseAnnual: 500 },
+      ] as unknown as NonNullable<ProjectionState["contribSpecs"]>,
+      1,
+      1500,
+    );
+    expect(split.items?.map((i) => [i.label, i.amount])).toEqual([
+      ["Employee", 750],
+    ]);
+    expect(split.proRate).toBeUndefined();
+  });
+
+  it("shows no pro-rate line for a person whose rows hold part of a spec split between owners", () => {
+    const split = [
+      ...specs!,
+      { personId: 1, accountOwnerPersonIds: [1, 2], baseAnnual: 6000 },
+    ] as unknown as ProjectionState["contribSpecs"];
+    expect(proRateShown(year(0.5), 1, split, deflate)).toBeUndefined();
+    expect(proRateShown(year(0.5), 2, split, deflate)).toBeUndefined();
+    expect(proRateShown(year(0.5), "all", split, deflate)?.annualAmount).toBe(
+      25000,
+    );
   });
 });

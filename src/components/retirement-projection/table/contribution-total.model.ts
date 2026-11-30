@@ -4,7 +4,7 @@ import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
 import { ownSaving } from "../own-saving";
 import { proRateMonths } from "./projection-columns";
-import { rowsShown } from "./parts-shown.model";
+import { paysSharedPart, rowsShown, specsShown } from "./parts-shown.model";
 import {
   salaryShown,
   type SavingsRateShown,
@@ -51,8 +51,26 @@ export function savingsRateShown(
   };
 }
 
+/** A full year of the specs paying the shown parts (specsShown); none for
+ *  a person whose rows hold part of a shared spec (paysSharedPart), which
+ *  lists under no single person. */
+export function annualShown(
+  specs: readonly {
+    accountOwnerPersonIds?: number[] | null;
+    baseAnnual: number;
+  }[],
+  personFilter: ProjectionState["personFilter"],
+): number | undefined {
+  if (personFilter !== "all" && paysSharedPart(specs, personFilter))
+    return undefined;
+  return specsShown(specs, personFilter).reduce(
+    (sum, sp) => sum + sp.baseAnnual,
+    0,
+  );
+}
+
 /** A part year's pro-rate line: the shown own saving against a full year
- *  of the shown person's specs (every spec with no filter), deflated. */
+ *  of the specs paying the shown parts (annualShown), deflated. */
 export function proRateShown(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],
@@ -61,10 +79,8 @@ export function proRateShown(
 ):
   { months: number; annualAmount: number; proRatedAmount: number } | undefined {
   if (yearRow.proRateFraction == null) return undefined;
-  const annual = (contributionSpecs ?? [])
-    .filter((sp) => personFilter === "all" || sp.personId === personFilter)
-    .reduce((sum, sp) => sum + sp.baseAnnual, 0);
-  if (annual <= 0) return undefined;
+  const annual = annualShown(contributionSpecs ?? [], personFilter);
+  if (annual === undefined || annual <= 0) return undefined;
   return {
     months: proRateMonths(yearRow.proRateFraction),
     annualAmount: deflate(annual, yearRow.year),

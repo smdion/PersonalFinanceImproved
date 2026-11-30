@@ -3,8 +3,10 @@ import {
   inColumn,
   inTaxBucket,
   partsShown,
+  paysSharedPart,
   rowsShown,
   shownTotal,
+  specsShown,
 } from "@/components/retirement-projection/table/parts-shown.model";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
@@ -86,6 +88,42 @@ describe("rowsShown", () => {
     expect(rowsShown(year, "all")).toEqual(rows);
     expect(rowsShown(year, 1).map((r) => r.balance)).toEqual([7000, 500]);
     expect(rowsShown(year, 3)).toEqual([]);
+  });
+
+  it("lists a joint row only with no person filter", () => {
+    const year = yearOf([row({ balance: 900 })], []);
+    expect(rowsShown(year, "all")).toHaveLength(1);
+    expect(rowsShown(year, 1)).toEqual([]);
+  });
+});
+
+describe("specsShown", () => {
+  // Person 1 set up all but the second; the third pays person 2's account,
+  // the fourth a joint one, the fifth both owners' parts.
+  const specs = [
+    { personId: 1, accountOwnerPersonIds: [1], name: "own" },
+    { personId: 2, accountOwnerPersonIds: [2], name: "theirs" },
+    { personId: 1, accountOwnerPersonIds: [2], name: "into theirs" },
+    { personId: 1, accountOwnerPersonIds: [], name: "joint" },
+    { personId: 1, accountOwnerPersonIds: [1, 2], name: "split" },
+    { personId: 2, accountOwnerPersonIds: null, name: "unsettled" },
+  ];
+  const names = (shown: { name: string }[]) => shown.map((s) => s.name);
+
+  it("is every spec with no person filter", () => {
+    expect(specsShown(specs, "all")).toEqual(specs);
+  });
+
+  it("is the specs paying only the person's own parts, whoever set them up; a joint or split one shows under no person", () => {
+    expect(names(specsShown(specs, 1))).toEqual(["own"]);
+    expect(names(specsShown(specs, 2))).toEqual(["theirs", "into theirs"]);
+  });
+
+  it("knows when a split spec pays the person's part, or an unsettled one may", () => {
+    expect(paysSharedPart(specs.slice(0, 5), 1)).toBe(true);
+    expect(paysSharedPart(specs.slice(0, 4), 1)).toBe(false);
+    expect(paysSharedPart(specs.slice(0, 5), 3)).toBe(false);
+    expect(paysSharedPart([...specs.slice(0, 4), specs[5]!], 1)).toBe(true);
   });
 });
 
