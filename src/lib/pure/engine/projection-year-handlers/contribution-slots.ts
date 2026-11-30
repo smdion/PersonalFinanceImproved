@@ -11,11 +11,9 @@ import type { resolveAccumulationConfig } from "../override-resolution";
 import {
   routeWaterfall,
   routePercentage,
-  routeFromSpecs,
-  capSpecs,
-  slotLimits,
   remainingRoom,
 } from "../contribution-routing";
+import { routeFromSpecs, capSpecs, slotLimits } from "../spec-routing";
 import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import { applyRateCeiling } from "./rate-ceiling";

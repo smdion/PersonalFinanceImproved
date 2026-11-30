@@ -2,10 +2,12 @@ import { describe, it, expect } from "vitest";
 import {
   routeWaterfall,
   routePercentage,
+} from "@/lib/pure/engine/contribution-routing";
+import {
   routeFromSpecs,
   capSpecs,
   slotLimits,
-} from "@/lib/pure/engine/contribution-routing";
+} from "@/lib/pure/engine/spec-routing";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   makeAccumulationConfig,

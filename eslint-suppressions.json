@@ -3912,9 +3912,17 @@
   },
   "src/lib/pure/engine/contribution-routing.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
+      "count": 1
+    },
+    "ratchet/no-unregistered-fallback": {
+      "count": 2
+    }
+  },
+  "src/lib/pure/engine/spec-routing.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
@@ -3924,7 +3932,7 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 4
+      "count": 2
     }
   },
   "src/lib/pure/engine/expense-endings.ts": {

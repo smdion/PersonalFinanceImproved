@@ -176,7 +176,12 @@
   },
   "src/lib/pure/engine/contribution-routing.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
+    }
+  },
+  "src/lib/pure/engine/spec-routing.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
     }
   },
   "src/lib/pure/engine/spending-strategies/endowment.ts": {
