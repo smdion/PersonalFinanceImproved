@@ -6,12 +6,17 @@ import {
   makeAccumulationDefaults,
   makeAccumulationSlot,
   makeContributionSpec,
+  ON_THE_POT,
   paysInto,
   retirementOverflow,
 } from "../fixtures/engine-fixtures";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
 import { withAccountId } from "../fixtures/engine-input";
-import { declareOpeningParts } from "@/lib/pure/engine/opening-state";
+import {
+  declareOpeningParts,
+  specOwners,
+} from "@/lib/pure/engine/opening-state";
+import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   openingParts,
   syntheticOpeningParts,
@@ -591,6 +596,89 @@ describe("declareOpeningParts", () => {
   it("an account with no parent is retirement money, so no projected brokerage is added", () => {
     const { parentCategory: _parent, ...noParent } = retirementBrokerage;
     expect(declareOpeningParts([noParent], NO_FLOWS)).toEqual([noParent]);
+  });
+});
+
+describe("specOwners", () => {
+  const ira = (ownerPersonId?: number): IndividualAccountInput => ({
+    name: "IRA",
+    performanceAccountId: 5,
+    category: "ira",
+    taxType: "preTax",
+    startingBalance: 10000,
+    ...(ownerPersonId != null ? { ownerPersonId } : {}),
+    parentCategory: "Retirement",
+  });
+  const spec = (
+    contributionAccountId: number,
+    overrides: Partial<ContributionSpec> = {},
+  ) =>
+    makeContributionSpec({
+      category: "ira",
+      taxTreatment: "pre_tax",
+      contributionAccountId,
+      account: { kind: "performance", performanceAccountId: 5 },
+      ...overrides,
+    });
+  const ownersOf = (
+    held: IndividualAccountInput[],
+    specs: ContributionSpec[],
+    switched: ContributionSpec[] = [],
+  ) =>
+    Object.fromEntries(
+      specOwners(held, {
+        contributionSpecs: specs,
+        profileSwitches: [
+          {
+            year: 2030,
+            contributionSpecs: switched,
+            contributionRate: 0,
+            employerMatchRateByCategory: zeroes,
+            baseYearContributions: zeroes,
+            baseYearEmployerMatch: zeroes,
+          },
+        ],
+      }),
+    );
+
+  it("a person's spec on that person's part is theirs", () => {
+    expect(ownersOf([ira(1)], [spec(4, { personId: 1 })])).toEqual({
+      4: [1],
+    });
+  });
+
+  it("a spec set up jointly on one person's account is that person's", () => {
+    expect(
+      ownersOf(
+        [ira(2)],
+        [spec(4, { personId: 1, ownership: "joint" }), spec(6)],
+      ),
+    ).toEqual({ 4: [2], 6: [2] });
+  });
+
+  it("a spec paying an account held whole has none; one split over two owners' parts has both", () => {
+    expect(ownersOf([ira()], [spec(4, { personId: 1 })])).toEqual({ 4: [] });
+    expect(ownersOf([ira(2), ira(1)], [spec(4)])).toEqual({ 4: [1, 2] });
+  });
+
+  it("a spec paying the synthetic pot has none", () => {
+    expect(
+      ownersOf([], [spec(4, { personId: 1, account: ON_THE_POT })]),
+    ).toEqual({ 4: [] });
+  });
+
+  it("an account a later stretch pays to other owners is unsettled (null); one paying the same owners stays", () => {
+    const held = [ira(1), { ...ira(2), performanceAccountId: 8 }];
+    const toTwo = spec(4, {
+      personId: 2,
+      account: { kind: "performance", performanceAccountId: 8 },
+    });
+    expect(ownersOf(held, [spec(4, { personId: 1 })], [toTwo])).toEqual({
+      4: null,
+    });
+    expect(
+      ownersOf(held, [spec(4, { personId: 1 })], [spec(4, { personId: 1 })]),
+    ).toEqual({ 4: [1] });
   });
 });
 

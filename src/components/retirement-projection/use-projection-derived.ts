@@ -173,6 +173,7 @@ export function useProjectionDerived(
             taxTreatment: string;
             ownerName: string | null;
             personId?: number;
+            accountOwnerPersonIds?: number[] | null;
             matchAnnual?: number;
             parentCategory?: string;
             accountDisplayName?: string;

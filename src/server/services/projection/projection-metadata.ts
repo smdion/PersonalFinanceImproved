@@ -18,6 +18,7 @@ import {
 } from "@/lib/config/withdrawal-strategies";
 import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-specs";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
+import { specOwners } from "@/lib/pure/engine";
 import {
   knownSavedRouting,
   type prepareProjectionRun,
@@ -38,7 +39,8 @@ function pickStrategyParamColumns<
 }
 
 /** Per-account contribution specs used for projection, each with its
- *  parent category and account display name. */
+ *  parent category, account display name and the owners of the parts it
+ *  pays (`specOwners`: none for a joint part, null when unsettled). */
 export function projectionContributionSpecs(
   payload: Payload,
   nameMap: Map<number, string>,
@@ -51,7 +53,12 @@ export function projectionContributionSpecs(
     perfCategoryMap,
     perfAccountMap,
     accountBreakdownByCategory,
+    baseEngineInput,
   } = payload;
+  const owners = specOwners(
+    baseEngineInput.individualAccounts,
+    baseEngineInput,
+  );
   return buildContributionDisplaySpecs(
     activeContribs,
     people,
@@ -104,6 +111,7 @@ export function projectionContributionSpecs(
     return {
       ...rest,
       personId,
+      accountOwnerPersonIds: owners.get(id),
       parentCategory,
       // Prefer perf account name, fall back to portfolio match name
       accountDisplayName: perfFallback ?? matchedAccount?.name,

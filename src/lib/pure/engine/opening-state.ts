@@ -27,6 +27,7 @@ import {
 import { specParts } from "./individual-accounts/spec-accounts";
 import type { IndividualAccountInput } from "../accounts/account-balances.types";
 import type { ProjectionInput } from "./types/projection-result";
+import type { ContributionSpec } from "./types/contribution-spec";
 
 /** The engine input's flows that can reach a slice no part covers. */
 export type OpeningFlows = Pick<
@@ -103,18 +104,57 @@ function withProjectedParts(
   return refuseSharedKeys(withOtherTaxParts(parts));
 }
 
+/** The flows that name contribution specs. */
+type SpecFlows = Pick<OpeningFlows, "contributionSpecs" | "profileSwitches">;
+
 /** Every stretch's contribution specs: the opening profile's, each switch's. */
-const stretchSpecs = (flows: OpeningFlows) => [
+const stretchSpecs = (flows: SpecFlows) => [
   ...(flows.contributionSpecs ?? []),
   ...(flows.profileSwitches ?? []).flatMap((s) => s.contributionSpecs),
 ];
+
+/** Each spec's owners by contribution account: the people whose parts it
+ *  pays (`specParts`), sorted; none for a joint part or the synthetic pot;
+ *  null for an account whose stretches pay different owners. */
+export function specOwners(
+  held: readonly IndividualAccountInput[],
+  flows: SpecFlows,
+): Map<number, number[] | null> {
+  const parts = withOtherTaxParts(
+    withSpecParts(
+      held.filter((ia) => ia.origin !== "synthetic"),
+      flows,
+    ),
+  );
+  const ownersOf = (spec: ContributionSpec) =>
+    spec.account.kind === "synthetic"
+      ? []
+      : [
+          ...new Set(
+            specParts(spec, parts).flatMap((p) =>
+              p.ownerPersonId != null ? [p.ownerPersonId] : [],
+            ),
+          ),
+        ].sort((a, b) => a - b);
+  const owners = new Map<number, number[] | null>();
+  for (const spec of stretchSpecs(flows)) {
+    const id = spec.contributionAccountId;
+    const these = ownersOf(spec);
+    const seen = owners.get(id);
+    owners.set(
+      id,
+      seen === undefined || seen?.join() === these.join() ? these : null,
+    );
+  }
+  return owners;
+}
 
 /** The parts, then each spec's own part where its account has none of its
  *  key (`specParts`; the siblings the last step declares count). Simple's
  *  specs pay the synthetic pot, which has no real account. */
 function withSpecParts(
   parts: IndividualAccountInput[],
-  flows: OpeningFlows,
+  flows: SpecFlows,
 ): IndividualAccountInput[] {
   for (const spec of stretchSpecs(flows)) {
     if (spec.account.kind === "synthetic") continue;
