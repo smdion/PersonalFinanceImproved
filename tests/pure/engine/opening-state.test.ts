@@ -479,29 +479,65 @@ describe("declareOpeningParts", () => {
     );
   });
 
-  it("a match a part of its category takes, of any parent when the match names none, declares none", () => {
+  it("a match naming no parent is Retirement money: beside a Portfolio-only 401(k) it declares the projected Retirement 401(k), as one naming Retirement does", () => {
     const portfolio401k = { ...roth401k, parentCategory: "Portfolio" };
-    const held = [retirementBrokerage, portfolio401k];
-    // The spec pays the 401(k) held; the match adds nothing to what the
-    // same flows with no match declare.
-    const spec = makeContributionSpec({
-      contributionAccountId: 1,
-      personId: 1,
-      account: paysInto(portfolio401k),
-    });
-    expect(
-      declareOpeningParts(held, matching({ "401k": 0.04 }, undefined, spec)),
-    ).toEqual(declareOpeningParts(held, matching({}, undefined, spec)));
-    const named = declareOpeningParts(
-      held,
-      matching({ "401k": 0.04 }, [["Retirement", 4000]], spec),
+    const held = [ira, retirementBrokerage, portfolio401k];
+    const projected401k = (parts: IndividualAccountInput[]) =>
+      parts
+        .filter((p) => p.origin === "projected" && p.category === "401k")
+        .map((p) => p.name);
+    const unnamed = declareOpeningParts(held, matching({ "401k": 0.04 }));
+    expect(projected401k(unnamed)).toEqual([
+      "Retirement 401k (projected)",
+      "Retirement 401k (projected)",
+    ]);
+    expect(unnamed).toEqual(
+      declareOpeningParts(
+        held,
+        matching({ "401k": 0.04 }, [["Retirement", 4000]]),
+      ),
     );
-    expect(
-      named.filter((p) => p.origin === "projected").map((p) => p.name),
-    ).toEqual(["Retirement 401k (projected)", "Retirement 401k (projected)"]);
+    expect(projected401k(declareOpeningParts(held, matching({})))).toEqual([]);
   });
 
-  it("a match's category with a held $0 Portfolio part and the declared $0 Retirement part: the match splits equally between them", () => {
+  it("a match naming Portfolio a Portfolio 401(k) takes declares no Retirement part", () => {
+    const portfolio401k = { ...roth401k, parentCategory: "Portfolio" };
+    const held = [ira, retirementBrokerage, portfolio401k];
+    expect(
+      declareOpeningParts(
+        held,
+        matching({ "401k": 0.04 }, [["Portfolio", 4000]]),
+      ),
+    ).toEqual(declareOpeningParts(held, matching({})));
+  });
+
+  it("a later stretch's match naming no parent declares the projected Retirement 401(k) too", () => {
+    const portfolio401k = { ...roth401k, parentCategory: "Portfolio" };
+    const held = [retirementBrokerage, portfolio401k];
+    const flows = saving(
+      {
+        contributionSpecs: [iraSpec()],
+        profileSwitches: [
+          {
+            year: 2030,
+            contributionSpecs: [iraSpec()],
+            contributionRate: 0,
+            employerMatchRateByCategory: { ...zeroes, "401k": 0.04 },
+            baseYearContributions: zeroes,
+            baseYearEmployerMatch: zeroes,
+          },
+        ],
+      },
+      0,
+    );
+    expect(
+      declareOpeningParts(held, flows)
+        .filter((p) => p.origin === "projected" && p.category === "401k")
+        .map((p) => p.parentCategory),
+    ).toEqual(["Retirement", "Retirement"]);
+  });
+
+  it("a match naming no parent, in a category with a held $0 Portfolio part and the declared $0 Retirement part, goes to the Retirement part only", () => {
     const portfolio401k = withAccountId({
       name: "Ann 401k",
       category: "401k" as const,
@@ -547,8 +583,8 @@ describe("declareOpeningParts", () => {
       overflowToBrokerage: 0,
       rampAmount: 0,
     });
-    expect(indMatch.get(accountIdKeyOf(portfolio401k))).toBe(50);
-    expect(indMatch.get(accountIdKeyOf(declared))).toBe(50);
+    expect(indMatch.get(accountIdKeyOf(portfolio401k))).toBeUndefined();
+    expect(indMatch.get(accountIdKeyOf(declared))).toBe(100);
   });
 
   it("an account with no parent is retirement money, so no projected brokerage is added", () => {

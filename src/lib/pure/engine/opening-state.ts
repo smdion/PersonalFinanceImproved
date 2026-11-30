@@ -9,6 +9,7 @@ import {
   getAllCategories,
   isOverflowTarget,
   isRetirementMoney,
+  moneyParent,
 } from "../../config/account-types";
 import {
   PERF_CATEGORY_PORTFOLIO,
@@ -104,12 +105,12 @@ function withProjectedParts(
       )
     )
       parts.push(projectedPart(slice));
-  for (const { slice, anyParent } of matchSlices(flows))
+  for (const slice of matchSlices(flows))
     if (
       !parts.some(
         (ia) =>
           takesSlice(ia, slice) &&
-          (anyParent || ia.parentCategory === slice.parentCategory),
+          moneyParent(ia.parentCategory) === moneyParent(slice.parentCategory),
       )
     )
       parts.push(projectedPart(slice));
@@ -223,14 +224,11 @@ function unclaimedSlices(flows: OpeningFlows): Slice[] {
   }));
 }
 
-/** A match's slice; with no parent named, a part of any parent takes it. */
-type MatchSlice = { slice: Slice; anyParent: boolean };
-
 /**
  * Where an employer match lands, in any stretch, specs or not: its category's
- * Traditional side per parent it names; naming none, any part of its category.
+ * Traditional side per parent it names; naming none, Retirement's.
  */
-function matchSlices(flows: OpeningFlows): MatchSlice[] {
+function matchSlices(flows: OpeningFlows): Slice[] {
   const stretches = [flows, ...(flows.profileSwitches ?? [])];
   return stretches.flatMap((s) =>
     getAllCategories()
@@ -239,7 +237,7 @@ function matchSlices(flows: OpeningFlows): MatchSlice[] {
           s.employerMatchRateByCategory[c] > 0 ||
           positive(s.baseYearEmployerMatch?.[c]),
       )
-      .flatMap((category): MatchSlice[] => {
+      .flatMap((category): Slice[] => {
         const parents = [
           ...(s.employerMatchByParentCat?.get(category) ?? []),
         ].filter(([, amount]) => amount > 0);
@@ -249,11 +247,8 @@ function matchSlices(flows: OpeningFlows): MatchSlice[] {
           parentCategory,
         });
         return parents.length > 0
-          ? parents.map(([parent]) => ({
-              slice: slice(parent),
-              anyParent: false,
-            }))
-          : [{ slice: slice(PERF_CATEGORY_RETIREMENT), anyParent: true }];
+          ? parents.map(([parent]) => slice(parent))
+          : [slice(PERF_CATEGORY_RETIREMENT)];
       }),
   );
 }

@@ -10,6 +10,7 @@ import {
   isOverflowTarget,
   getAllCategories,
   isRetirementMoney,
+  moneyParent,
 } from "../../../config/account-types";
 import { projectSpecAmount, yearZeroCut } from "../contribution-projection";
 import { taxTypeOnSide } from "../../../config/tax-treatment-buckets";
@@ -22,6 +23,7 @@ import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { creditSpecParts, type SpecParts } from "./spec-accounts";
 import { unclaimedRest, unclaimedSlot } from "./own-part-credits";
 import { creditOverflow } from "./overflow-credits";
+import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 
 interface DistributeContributionsInput {
   slots: AccumulationSlot[];
@@ -69,7 +71,6 @@ export function distributeContributions(
     indAccounts,
     indKey,
     indBalance,
-    indParentCat,
     specToAccount,
     accountsWithSpecs,
     projectedSalary,
@@ -230,24 +231,21 @@ export function distributeContributions(
   for (const cat of getAllCategories()) {
     const catMatch = slots.find((s) => s.category === cat)?.employerMatch ?? 0;
     if (catMatch <= 0) continue;
-    const parentCatMatchData = employerMatchByParentCat?.get(cat);
+    // By each parent the match names; naming none, it is Retirement money.
+    const named = [...(employerMatchByParentCat?.get(cat) ?? [])];
+    const byParent: [string, number][] =
+      named.length > 0 ? named : [[PERF_CATEGORY_RETIREMENT, catMatch]];
     const catAccounts = indAccounts.filter((ia) => ia.category === cat);
-    if (parentCatMatchData && parentCatMatchData.size > 0) {
-      const byParent = [...parentCatMatchData];
-      const totalMatch = byParent.reduce((s, [, v]) => s + v, 0);
-      const placed = placeWhole(
-        catMatch,
-        byParent.map(([, baseMatch]) => catMatch * (baseMatch / totalMatch)),
-      );
-      byParent.forEach(([pCat], i) =>
-        spreadMatch(
-          catAccounts.filter((ia) => indParentCat.get(indKey(ia)) === pCat),
-          placed[i]!,
-        ),
-      );
-    } else {
-      spreadMatch(catAccounts, catMatch);
-    }
+    const totalMatch = byParent.reduce((s, [, v]) => s + v, 0);
+    const placed = placeWhole(
+      catMatch,
+      byParent.map(([, baseMatch]) => catMatch * (baseMatch / totalMatch)),
+    );
+    byParent.forEach(([pCat], i) => {
+      const own = (ia: IndividualAccountInput) =>
+        moneyParent(ia.parentCategory) === moneyParent(pCat);
+      spreadMatch(catAccounts.filter(own), placed[i]!);
+    });
   }
 
   // --- Step 4: Distribute overflow to brokerage accounts by allocationPriority ---
