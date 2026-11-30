@@ -1,7 +1,7 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { TRPCError } from "@trpc/server";
-import { asc, desc, eq, gte, lte } from "drizzle-orm";
+import { asc, desc, eq, gte, lt, lte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import {
   computeMortgageBalance,
@@ -14,8 +14,8 @@ import { loadReadableSalaryProfile } from "@/server/services/profiles/salary-pro
 import { toNumber } from "@/lib/utils/numbers";
 import { computeHomeImpCumulative } from "@/lib/pure/net-worth/historical";
 import {
+  latestByCategory,
   resolveCategoryValues,
-  resolvePortfolioValues,
   type YearRow,
 } from "@/lib/pure/investments/year-row-values";
 import {
@@ -24,7 +24,8 @@ import {
   assembleNetWorthValues,
   computePortfolioTotal,
 } from "@/lib/pure/investments/returns";
-import type { PerfCategory } from "@/lib/config/display-labels";
+import type { z } from "zod/v4";
+import type { finalizeYearInput } from "@/lib/db/shapes/finalize-year-input";
 import {
   buildPerfAccountLookups,
   getEffectiveCategory,
@@ -34,6 +35,7 @@ import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { lockPerformanceYear } from "@/server/services/performance/performance-rollups";
+import { finalizePortfolio } from "@/server/services/performance/finalize-portfolio";
 import {
   finalizedAnnualFields,
   nearestToYearEnd,
@@ -46,23 +48,7 @@ import { getSnapshotRows } from "@/server/data/snapshot-rows";
 
 export async function finalizePerformanceYear(
   ctx: { db: Db; scope: RequestScope },
-  input: {
-    year: number;
-    overrides?: {
-      category: PerfCategory;
-      beginningBalance: string;
-      totalContributions: string;
-      yearlyGainLoss: string;
-      endingBalance: string;
-      employerContributions: string;
-      distributions: string;
-      fees: string;
-      rollovers: string;
-      lifetimeGains: string;
-      lifetimeContributions: string;
-      lifetimeMatch: string;
-    }[];
-  },
+  input: z.infer<typeof finalizeYearInput>,
 ) {
   const { year, overrides } = input;
   const nextYear = year + 1;
@@ -96,13 +82,12 @@ export async function finalizePerformanceYear(
       });
     }
 
-    // 2. Get previous year's annual rows for lifetime baseline
+    // 2. Every earlier year's annual rows: each category's latest lifetime
     const prevAnnualRows = await tx
       .select()
       .from(schema.annualPerformance)
-      .where(eq(schema.annualPerformance.year, year - 1));
-
-    // Build override lookup by category
+      .where(lt(schema.annualPerformance.year, year));
+    const latestPrev = latestByCategory(prevAnnualRows);
     const overrideMap = new Map(overrides?.map((o) => [o.category, o]));
 
     // Load performance_accounts for accountType-based grouping
@@ -117,10 +102,8 @@ export async function finalizePerformanceYear(
       ),
     );
 
-    // Track per-category finalized values so Portfolio can sum from them
-    const finalizedCatValues: YearRow[] = [];
-
-    // First pass: finalize per-category rows
+    // First pass: each category's finalized values, which Portfolio adds
+    const finalizedCatValues = new Map<string, YearRow>();
     for (const category of accountCategories) {
       const catAccounts = finalizedAccounts.filter(
         (a) => getEffectiveCategory(a, finalizeLookups) === category,
@@ -128,9 +111,9 @@ export async function finalizePerformanceYear(
       if (catAccounts.length === 0) continue;
 
       const override = overrideMap.get(category);
-      const prev = prevAnnualRows.find((r) => r.category === category);
+      const prev = latestPrev.get(category);
       const row = resolveCategoryValues(catAccounts, override, prev);
-      finalizedCatValues.push(row);
+      finalizedCatValues.set(category, row);
 
       // Upsert: a category can have account rows but no annual row
       // yet — an update alone would leave the year unfinalized.
@@ -147,28 +130,15 @@ export async function finalizePerformanceYear(
         });
     }
 
-    // Second pass: finalize Portfolio row by summing per-category values
-    {
-      const portfolioOverride = overrideMap.get("Portfolio");
-      const portfolioResult =
-        portfolioOverride || finalizedCatValues.length > 0
-          ? resolvePortfolioValues(finalizedCatValues, portfolioOverride)
-          : null;
-
-      if (portfolioResult) {
-        const portfolioFields = finalizedAnnualFields(portfolioResult);
-        await tx
-          .insert(schema.annualPerformance)
-          .values({ year, category: "Portfolio", ...portfolioFields })
-          .onConflictDoUpdate({
-            target: [
-              schema.annualPerformance.year,
-              schema.annualPerformance.category,
-            ],
-            set: portfolioFields,
-          });
-      }
-    }
+    // Second pass: the Portfolio row, and category rows with no account rows
+    await finalizePortfolio(
+      tx,
+      year,
+      finalizedCatValues,
+      existingAnnualRows,
+      prevAnnualRows,
+      overrideMap,
+    );
 
     // 4a. Mark account_performance rows as finalized for this year
     await tx

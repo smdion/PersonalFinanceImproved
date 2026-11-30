@@ -349,7 +349,7 @@
   },
   "src/app/(dashboard)/performance/performance-content.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 10
+      "count": 9
     },
     "max-lines-per-function": {
       "count": 1

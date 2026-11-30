@@ -17,7 +17,7 @@
     "src/app/(dashboard)/house/house-content.tsx": 739,
     "src/app/(dashboard)/networth/networth-content.tsx": 418,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 654,
-    "src/app/(dashboard)/performance/performance-content.tsx": 842,
+    "src/app/(dashboard)/performance/performance-content.tsx": 802,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
     "src/app/(dashboard)/portfolio/portfolio-sections.tsx": 125,
@@ -371,7 +371,7 @@
     "src/server/routers/net-worth/portfolio-snapshots.ts": 36,
     "src/server/routers/net-worth/snapshots.ts": 303,
     "src/server/routers/net-worth/summary.ts": 255,
-    "src/server/routers/performance/finalize-year.ts": 35,
+    "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
     "src/server/routers/projection/_shared.ts": 17,
@@ -414,7 +414,7 @@
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 256,
     "src/server/services/paycheck/summary.ts": 649,
-    "src/server/services/performance/finalize-year.ts": 425,
+    "src/server/services/performance/finalize-year.ts": 395,
     "src/server/services/performance/summary.ts": 156,
     "src/server/services/profiles/first-retirement-profile.ts": 121,
     "src/server/services/profiles/retirement-year.ts": 51,
@@ -495,7 +495,7 @@
       "PaycheckContent.map()": 308
     },
     "src/app/(dashboard)/performance/performance-content.tsx": {
-      "PerformanceContent": 780
+      "PerformanceContent": 740
     },
     "src/app/(dashboard)/recommendations/recommendations-content.tsx": {
       "RecommendationsContent": 185
@@ -1038,8 +1038,8 @@
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {
-      "finalizePerformanceYear": 379,
-      "finalizePerformanceYear.transaction()": 355
+      "finalizePerformanceYear": 347,
+      "finalizePerformanceYear.transaction()": 339
     },
     "src/server/services/projection/coast-fire.ts": {
       "computeCoastFireSimulation": 227

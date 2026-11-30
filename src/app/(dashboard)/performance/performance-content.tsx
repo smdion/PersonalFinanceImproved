@@ -21,9 +21,9 @@ import {
 } from "@/lib/pure/accounts/basis-consistency";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
 import {
+  isRollupCategory,
   PERF_CATEGORY_PORTFOLIO,
   accountTypeToPerformanceCategory,
-  type PerfCategory,
 } from "@/lib/config/display-labels";
 import { isInRetirementPerformanceRollup } from "@/lib/config/account-types";
 import { PageHeader } from "@/components/ui/page-header";
@@ -783,56 +783,16 @@ export function PerformanceContent() {
         <FinalizeYearModal
           year={currentYear}
           rows={annualRows.filter(
-            (r) =>
-              r.year === currentYear && r.category !== PERF_CATEGORY_PORTFOLIO,
+            (r) => r.year === currentYear && !isRollupCategory(r.category),
           )}
           accounts={accountRows.filter((a) => a.year === currentYear)}
-          onConfirm={(overrides) => {
-            // Compute Portfolio override as sum of category overrides
-            const portfolioOverride = {
-              category: PERF_CATEGORY_PORTFOLIO as PerfCategory,
-              beginningBalance: overrides
-                .reduce((s, o) => s + parseFloat(o.beginningBalance), 0)
-                .toFixed(2),
-              totalContributions: overrides
-                .reduce((s, o) => s + parseFloat(o.totalContributions), 0)
-                .toFixed(2),
-              yearlyGainLoss: overrides
-                .reduce((s, o) => s + parseFloat(o.yearlyGainLoss), 0)
-                .toFixed(2),
-              endingBalance: overrides
-                .reduce((s, o) => s + parseFloat(o.endingBalance), 0)
-                .toFixed(2),
-              employerContributions: overrides
-                .reduce((s, o) => s + parseFloat(o.employerContributions), 0)
-                .toFixed(2),
-              distributions: overrides
-                .reduce((s, o) => s + parseFloat(o.distributions), 0)
-                .toFixed(2),
-              fees: overrides
-                .reduce((s, o) => s + parseFloat(o.fees), 0)
-                .toFixed(2),
-              rollovers: overrides
-                .reduce((s, o) => s + parseFloat(o.rollovers), 0)
-                .toFixed(2),
-              lifetimeGains: overrides
-                .reduce((s, o) => s + parseFloat(o.lifetimeGains), 0)
-                .toFixed(2),
-              lifetimeContributions: overrides
-                .reduce((s, o) => s + parseFloat(o.lifetimeContributions), 0)
-                .toFixed(2),
-              lifetimeMatch: overrides
-                .reduce((s, o) => s + parseFloat(o.lifetimeMatch), 0)
-                .toFixed(2),
-            };
+          onConfirm={(overrides) =>
+            // The server derives Portfolio from the categories it finalizes.
             finalizeYear.mutate(
-              {
-                year: currentYear,
-                overrides: [...overrides, portfolioOverride],
-              },
+              { year: currentYear, overrides },
               { onSuccess: () => setShowFinalizeModal(false) },
-            );
-          }}
+            )
+          }
           onCancel={() => setShowFinalizeModal(false)}
           isPending={finalizeYear.isPending}
         />

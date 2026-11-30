@@ -22,7 +22,6 @@ import {
 import type { AccountRowLike } from "@/lib/pure/investments/returns";
 import {
   resolveCategoryValues,
-  resolvePortfolioValues,
   rowColumns,
   type CategoryOverride,
 } from "@/lib/pure/investments/year-row-values";
@@ -105,74 +104,6 @@ describe("resolveCategoryValues", () => {
     expect(row.sums.endBal).toBe(115000);
     expect(row.lifetime.lifetimeGains).toBe(50000);
     expect(rowColumns(row).annualReturnPct).not.toBeNull();
-  });
-});
-
-describe("resolvePortfolioValues", () => {
-  const categories = [
-    {
-      sums: {
-        beginBal: 30000,
-        contribs: 8000,
-        gainLoss: 3500,
-        endBal: 41500,
-        employer: 1500,
-        distributions: 200,
-        fees: 80,
-        rollovers: 100,
-      },
-      lifetime: {
-        lifetimeGains: 3500,
-        lifetimeContributions: 8000,
-        lifetimeMatch: 1500,
-      },
-    },
-    {
-      sums: {
-        beginBal: 5000,
-        contribs: 2000,
-        gainLoss: 500,
-        endBal: 7500,
-        employer: 0,
-        distributions: 0,
-        fees: 10,
-        rollovers: 0,
-      },
-      lifetime: {
-        lifetimeGains: 500,
-        lifetimeContributions: 2000,
-        lifetimeMatch: 0,
-      },
-    },
-  ];
-
-  it("sums category values when no override", () => {
-    const { sums, lifetime } = resolvePortfolioValues(categories, undefined);
-    expect(sums.beginBal).toBe(35000);
-    expect(sums.contribs).toBe(10000);
-    expect(sums.gainLoss).toBe(4000);
-    expect(sums.endBal).toBe(49000);
-    expect(lifetime.lifetimeGains).toBe(4000);
-  });
-
-  it("uses override when provided", () => {
-    const override: CategoryOverride = {
-      category: "Portfolio",
-      beginningBalance: "100000",
-      totalContributions: "20000",
-      yearlyGainLoss: "10000",
-      endingBalance: "130000",
-      employerContributions: "5000",
-      distributions: "0",
-      fees: "200",
-      rollovers: "0",
-      lifetimeGains: "50000",
-      lifetimeContributions: "100000",
-      lifetimeMatch: "20000",
-    };
-    const { sums } = resolvePortfolioValues(categories, override);
-    expect(sums.beginBal).toBe(100000);
-    expect(sums.endBal).toBe(130000);
   });
 });
 
