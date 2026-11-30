@@ -57,6 +57,7 @@ export function runWorkingYearFlows(
     indRamp: individualRamp,
   } = distributeYearContributions(
     contributionSpecs,
+    sized.keptShares,
     individualAccounts,
     individualKey,
     individualBalance,

@@ -9,6 +9,7 @@ import { fundGapYearSaving } from "./gap-year-saving";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
 import { payrollTaxSkipped } from "./working-year-wages";
+import { keptShare } from "@/lib/pure/contributions/kept-share";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
   PreYearSetup,
@@ -87,6 +88,7 @@ export function sizeYearContributions(
     routeWarnings,
     specOverflow,
     rateCeilingScale,
+    keptShares,
   } = funded.sized;
   if (funded.skipped > 0)
     routeWarnings.push(
@@ -134,6 +136,7 @@ export function sizeYearContributions(
     rampAmount,
     gapNeed,
     contributionSpecs,
+    keptShares,
   };
 }
 
@@ -220,6 +223,8 @@ function routeYearContributions(
     routeWarnings,
     specOverflow,
     rateCeilingScale,
+    /** Each spec's share its IRS cap keeps, in spec order. */
+    keptShares: capped?.capped.map(keptShare) ?? [],
   };
 }
 

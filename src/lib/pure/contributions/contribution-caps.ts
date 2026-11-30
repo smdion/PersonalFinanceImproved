@@ -26,6 +26,7 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { CapContext, CapRow } from "./contribution-caps.types";
 import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
+import { keptShare } from "./kept-share";
 
 type CapReason =
   /** Cut to the IRS limit. */
@@ -436,7 +437,7 @@ export function capContributionsByLimitGroup(
   rows.forEach((r, i) => {
     const annual = roundToCents(configuredEmployee(r));
     const cappedAnnual = roundToCents(kept[i]!);
-    const factor = annual > 0 ? cappedAnnual / annual : 1;
+    const factor = keptShare({ annual, cappedAnnual });
     const bonusAnnual = roundToCents(Math.max(0, r.bonusAnnual) * factor);
     const overBy = roundToCents(annual - cappedAnnual);
     out.set(r.id, {

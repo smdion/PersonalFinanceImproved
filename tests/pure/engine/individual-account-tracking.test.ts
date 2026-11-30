@@ -1020,6 +1020,7 @@ describe("distributeContributions", () => {
     return {
       slots,
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -1129,6 +1130,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots,
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -1184,6 +1186,7 @@ describe("distributeContributions", () => {
       // The brokerage slot carries the year's overflow.
       slots: [makeAccumulationSlot("brokerage", { employeeContrib: 5000 })],
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -1233,6 +1236,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -1270,6 +1274,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: [],
+      keptShares: [],
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -1320,6 +1325,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: accounts,
       indKey,
       indBalance,
@@ -1377,6 +1383,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: [brokA],
       indKey,
       indBalance,
@@ -1428,6 +1435,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: [brokA],
       indKey,
       indBalance,
@@ -1477,6 +1485,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      keptShares: specs.map(() => 1),
       indAccounts: [brokA],
       indKey,
       indBalance,
@@ -1501,6 +1510,7 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: [],
+      keptShares: [],
       indAccounts: [],
       indKey,
       indBalance: new Map(),

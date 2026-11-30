@@ -90,6 +90,8 @@ function input(
     overflow: retirementOverflow(0),
     rampAmount: 0,
     ...overrides,
+    // Every spec here is under its IRS limit.
+    keptShares: (overrides.contributionSpecs ?? []).map(() => 1),
   };
 }
 

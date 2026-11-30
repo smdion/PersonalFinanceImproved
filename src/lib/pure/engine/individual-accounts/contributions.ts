@@ -29,6 +29,7 @@ import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 interface DistributeContributionsInput {
   slots: AccumulationSlot[];
   contributionSpecs: ContributionSpec[];
+  keptShares: readonly number[];
   indAccounts: IndividualAccountInput[];
   indKey: IndKeyFn;
   indBalance: Map<string, number>;
@@ -96,11 +97,11 @@ export function distributeContributions(
   const indOverflow = new Map<string, number>();
   const indRamp = new Map<string, number>();
 
-  // --- Step 1: Compute raw projected amount per spec (for weighting only) ---
+  // --- Step 1: Each spec's amount, times the share its IRS cap keeps (keptShare) ---
   const lgf = Math.pow(1 + limitGrowthRate, y);
   const specRaw = new Map<string, number>();
   const specAccount = new Map<string, SpecParts>();
-  for (const spec of contributionSpecs) {
+  for (const [i, spec] of contributionSpecs.entries()) {
     const sk = specKeyOf(spec);
     const accountName = specToAccount.get(sk);
     if (!accountName) continue;
@@ -116,7 +117,9 @@ export function distributeContributions(
               limitGrowthFactor: lgf,
               personPay,
               proRate,
-            }) - (y === 0 ? yearZeroCut(spec, proRate) : 0),
+            }) *
+              input.keptShares[i]! -
+              (y === 0 ? yearZeroCut(spec, proRate) : 0),
       ),
     );
     specRaw.set(sk, projected);

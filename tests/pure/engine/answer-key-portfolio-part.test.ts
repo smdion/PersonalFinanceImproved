@@ -15,12 +15,18 @@ import {
 } from "@/lib/pure/engine/spec-routing";
 import { applyRateCeiling } from "@/lib/pure/engine/projection-year-handlers/rate-ceiling";
 import { noOverflow } from "@/lib/pure/engine/overflow-by-parent";
+import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
+import { specKeyOf } from "@/lib/pure/engine/individual-accounts/ledger";
+import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
+import { keptShare } from "@/lib/pure/contributions/kept-share";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   makeAccumulationConfig,
   makeContributionSpec,
   makeEmployerMatch,
+  makeIndividualAccount,
   ON_THE_POT,
+  paysInto,
 } from "../fixtures/engine-fixtures";
 
 /** Limits far above any amount here: only the household's own cap binds. */
@@ -62,13 +68,14 @@ const MIXED = [
 function route(
   specs: ContributionSpec[],
   config: ReturnType<typeof makeAccumulationConfig>,
+  limits: typeof ROOMY_LIMITS = ROOMY_LIMITS,
 ) {
   const employerMatch = makeEmployerMatch();
   const capped = capSpecs(
     specs,
     { projectedSalary: 100_000, salaryBase: 100_000, limitGrowthFactor: 1.03 },
     {
-      ctx: { taxYear: 2030, filingStatus: "Single", limits: ROOMY_LIMITS },
+      ctx: { taxYear: 2030, filingStatus: "Single", limits },
       people: [
         { id: 1, birthYear: 1990 },
         { id: 2, birthYear: 1990 },
@@ -83,7 +90,10 @@ function route(
       specs.map((sp, i) => [sp.category, capped.capped[i]!.cappedAnnual]),
     ),
   );
-  return routeFromSpecs(specs, capped, yearLimits, employerMatch, config);
+  return {
+    ...routeFromSpecs(specs, capped, yearLimits, employerMatch, config),
+    capped: capped.capped,
+  };
 }
 
 describe("answer key: a slot's Portfolio part, per tax part", () => {
@@ -127,6 +137,86 @@ describe("answer key: a slot's Portfolio part, per tax part", () => {
         traditional: slot.traditionalContrib,
       },
       { employee: 15_000, roth: 10_000, traditional: 5_000 },
+    );
+  });
+
+  it("eng/PT-3 [ENG-10] the IRS limit of 23,500 on one person's Portfolio Roth 20,000 and Retirement Roth 10,000: each account keeps its capped amount", () => {
+    // The limit keeps 23,500 of the person's 30,000, each spec by the same
+    // share (47/60): Portfolio 15,666.67, Retirement 7,833.33. The slot's
+    // Roth part holds 23,500 and its Portfolio part 15,666.67; the accounts
+    // take the same, Portfolio's spec no more than its capped amount.
+    const portfolioPart = makeIndividualAccount({
+      name: "Portfolio 401k",
+      taxType: "taxFree",
+      parentCategory: "Portfolio",
+      ownerPersonId: 1,
+      startingBalance: 0,
+    });
+    const retirementPart = makeIndividualAccount({
+      name: "Retirement 401k",
+      taxType: "taxFree",
+      parentCategory: "Retirement",
+      ownerPersonId: 1,
+      startingBalance: 0,
+    });
+    const ownedBy = (
+      contributionAccountId: number,
+      amount: number,
+      parentCategory: ContributionSpec["parentCategory"],
+      part: typeof portfolioPart,
+    ) => ({
+      ...spec401k(contributionAccountId, amount, "tax_free", parentCategory),
+      personId: 1,
+      account: paysInto(part),
+    });
+    const specs = [
+      ownedBy(1, 20_000, "Portfolio", portfolioPart),
+      ownedBy(2, 10_000, "Retirement", retirementPart),
+    ];
+    const { slots, capped } = route(specs, makeAccumulationConfig(), {
+      ...ROOMY_LIMITS,
+      "401k_employee_limit": 23_500,
+    });
+    const slot = slots.find((s) => s.category === "401k")!;
+    const parts = [portfolioPart, retirementPart];
+    const indBalance = new Map(parts.map((p) => [accountIdKeyOf(p), 0]));
+    const { indContributions } = distributeContributions({
+      // Employee money only: the fixture's match has no Traditional part to land in.
+      slots: [{ ...slot, employerMatch: 0 }],
+      keptShares: capped.map(keptShare),
+      contributionSpecs: specs,
+      indAccounts: parts,
+      indKey: accountIdKeyOf,
+      indBalance,
+      indParentCat: new Map(
+        parts.map((p) => [accountIdKeyOf(p), p.parentCategory!]),
+      ),
+      specToAccount: new Map(
+        specs.map((sp, i) => [specKeyOf(sp), [accountIdKeyOf(parts[i]!)]]),
+      ),
+      accountsWithSpecs: new Set(parts.map(accountIdKeyOf)),
+      projectedSalary: 100_000,
+      currentSalary: 100_000,
+      limitGrowthRate: 0.03,
+      yearIndex: 1,
+      proRate: 1,
+      useRealContributions: false,
+      overflow: noOverflow(),
+      rampAmount: 0,
+    });
+    cents(
+      {
+        slotRoth: slot.rothContrib,
+        slotPortfolioRoth: slot.portfolioRothContribution!,
+        portfolio: indContributions.get(accountIdKeyOf(portfolioPart)) ?? 0,
+        retirement: indContributions.get(accountIdKeyOf(retirementPart)) ?? 0,
+      },
+      {
+        slotRoth: 23_500,
+        slotPortfolioRoth: 15_666.67,
+        portfolio: 15_666.67,
+        retirement: 7_833.33,
+      },
     );
   });
 });

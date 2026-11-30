@@ -30,6 +30,7 @@ function matchOf(
   const { indMatch } = distributeContributions({
     slots: [makeAccumulationSlot("401k", { employerMatch: 100 })],
     contributionSpecs: [],
+    keptShares: [],
     indAccounts: parts,
     indKey: accountIdKeyOf,
     indBalance: new Map(parts.map((p) => [accountIdKeyOf(p), 1000])),

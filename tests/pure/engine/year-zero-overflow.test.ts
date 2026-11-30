@@ -43,6 +43,7 @@ describe("a year-0 brokerage slot below the year's overflow", () => {
     const { indOverflow } = distributeContributions({
       slots,
       contributionSpecs: [spec],
+      keptShares: [1],
       indAccounts: parts,
       indKey: accountIdKeyOf,
       indBalance,

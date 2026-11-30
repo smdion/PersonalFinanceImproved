@@ -96,6 +96,7 @@ export function creditYearLumpSums(
 /** The year's contributions, match, overflow and ramp, spread to each account. */
 export function distributeYearContributions(
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
+  keptShares: readonly number[],
   indAccounts: ProjectionContext["indAccounts"],
   indKey: ProjectionContext["indKey"],
   indBalance: ProjectionLoopState["indBalance"],
@@ -123,6 +124,7 @@ export function distributeYearContributions(
       distributeContributions({
         slots,
         contributionSpecs: contributionSpecs ?? [],
+        keptShares,
         indAccounts,
         indKey,
         indBalance,
