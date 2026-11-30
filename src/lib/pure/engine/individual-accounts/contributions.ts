@@ -12,7 +12,7 @@ import {
   isRetirementMoney,
   moneyParent,
 } from "../../../config/account-types";
-import { projectSpecAmount, yearZeroCut } from "../contribution-projection";
+import { yearZeroCut } from "../contribution-projection";
 import { taxTypeOnSide } from "../../../config/tax-treatment-buckets";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { rampBrokerages } from "@/lib/pure/accounts/brokerage-ramp";
@@ -29,20 +29,14 @@ import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 interface DistributeContributionsInput {
   slots: AccumulationSlot[];
   contributionSpecs: ContributionSpec[];
-  keptShares: readonly number[];
+  /** Each spec's full-year money as its IRS caps keep it, in spec order (capSpecs). */
+  cappedAmounts: readonly number[];
   indAccounts: IndividualAccountInput[];
   indKey: IndKeyFn;
   indBalance: Map<string, number>;
   indParentCat: Map<string, string>;
   specToAccount: Map<string, SpecParts>;
   accountsWithSpecs: Set<string>;
-  projectedSalary: number;
-  currentSalary: number;
-  personPay?: {
-    projected: ReadonlyMap<number, number>;
-    base: Readonly<Record<number, number>>;
-  };
-  limitGrowthRate: number;
   yearIndex: number;
   proRate: number;
   useRealContributions: boolean;
@@ -75,15 +69,13 @@ export function distributeContributions(
     indBalance,
     specToAccount,
     accountsWithSpecs,
-    projectedSalary,
-    currentSalary,
-    personPay,
-    limitGrowthRate,
     yearIndex: y,
     proRate,
     rampAmount,
     employerMatchByParentCat,
   } = input;
+  if (input.cappedAmounts.length !== contributionSpecs.length)
+    throw new Error("cappedAmounts must be one per spec");
   // The year's overflow rides in its slot: the parts take no more than it holds.
   const overflowToBrokerage = Math.min(
     overflowTotal(input.overflow),
@@ -97,8 +89,7 @@ export function distributeContributions(
   const indOverflow = new Map<string, number>();
   const indRamp = new Map<string, number>();
 
-  // --- Step 1: Each spec's amount, times the share its IRS cap keeps (keptShare) ---
-  const lgf = Math.pow(1 + limitGrowthRate, y);
+  // --- Step 1: Each spec's capped money for the year (capSpecs), less year 0's cut ---
   const specRaw = new Map<string, number>();
   const specAccount = new Map<string, SpecParts>();
   for (const [i, spec] of contributionSpecs.entries()) {
@@ -111,14 +102,7 @@ export function distributeContributions(
         0,
         y === 0 && input.useRealContributions
           ? spec.baseAnnual * proRate - yearZeroCut(spec, proRate)
-          : projectSpecAmount(spec, {
-              projectedSalary,
-              salaryBase: currentSalary,
-              limitGrowthFactor: lgf,
-              personPay,
-              proRate,
-            }) *
-              input.keptShares[i]! -
+          : input.cappedAmounts[i]! * proRate -
               (y === 0 ? yearZeroCut(spec, proRate) : 0),
       ),
     );

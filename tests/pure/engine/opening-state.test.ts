@@ -570,7 +570,7 @@ describe("declareOpeningParts", () => {
     const { indMatch } = distributeContributions({
       slots: [makeAccumulationSlot("401k", { employerMatch: 100 })],
       contributionSpecs: [],
-      keptShares: [],
+      cappedAmounts: [],
       indAccounts: parts,
       indKey: accountIdKeyOf,
       indBalance: new Map(
@@ -581,9 +581,6 @@ describe("declareOpeningParts", () => {
       ),
       specToAccount: new Map(),
       accountsWithSpecs: new Set(),
-      projectedSalary: 100000,
-      currentSalary: 100000,
-      limitGrowthRate: 0,
       yearIndex: 1,
       proRate: 1,
       useRealContributions: false,

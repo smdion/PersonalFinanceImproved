@@ -1,6 +1,6 @@
 /**
- * The per-spec contribution formula, shared by individual-accounts/contributions.ts (prorated)
- * and spec-routing.ts's capSpecs (full-year).
+ * The per-spec contribution formula, read by spec-routing.ts's capSpecs (full-year), and
+ * year 0's cut.
  */
 import type { ContributionSpec } from "./types/contribution-spec";
 import { safeDivide } from "../../utils/math";
@@ -11,8 +11,7 @@ import {
 
 interface ProjectSpecAmountParams {
   projectedSalary: number;
-  /** Salary the growth factor is measured against — `currentSalary` in
-   *  individual-accounts/contributions.ts, `salaryBase` in spec-routing.ts's capSpecs. */
+  /** Salary the growth factor is measured against (the base year's). */
   salaryBase: number;
   limitGrowthFactor: number;
   /** Each person's pay this year and in the base year, when the household
@@ -21,10 +20,6 @@ interface ProjectSpecAmountParams {
     projected: ReadonlyMap<number, number>;
     base: Readonly<Record<number, number>>;
   };
-  /** Year-fraction proration. Defaults to 1 (full year) — spec-routing.ts's
-   *  capSpecs doesn't prorate; individual-accounts/contributions.ts always passes
-   *  its own proRate explicitly. */
-  proRate?: number;
 }
 
 /** Year 0's cut to a spec's pro-rated amount: the months' share less what's left (`yearZero`'s
@@ -80,8 +75,8 @@ export function yearZeroMatchShares(
 }
 
 /**
- * A contribution spec's raw dollar amount for the year, unrounded: callers round where needed
- * (spec-routing.ts's capSpecs rounds each spec's amount to the cent).
+ * A contribution spec's full-year dollar amount, unrounded (spec-routing.ts's capSpecs rounds
+ * each spec's amount to the cent).
  */
 export function projectSpecAmount(
   spec: Pick<
@@ -96,13 +91,12 @@ export function projectSpecAmount(
   >,
   params: ProjectSpecAmountParams,
 ): number {
-  const proRate = params.proRate ?? 1;
   if (spec.method === "percent_of_salary") {
-    return params.projectedSalary * spec.salaryFraction * spec.value * proRate;
+    return params.projectedSalary * spec.salaryFraction * spec.value;
   }
   if (spec.contributionScaling === "fixed_amount") {
     // Fixed-amount specs use limit growth only — independent of salary changes
-    return spec.baseAnnual * params.limitGrowthFactor * proRate;
+    return spec.baseAnnual * params.limitGrowthFactor;
   }
   if (getAccountTypeConfig(spec.category).fixedContribScalesWithSalary) {
     const ownBase =
@@ -114,7 +108,7 @@ export function projectSpecAmount(
           1,
         )
       : safeDivide(params.projectedSalary, params.salaryBase, 1);
-    return spec.baseAnnual * salaryGrowthFactor * proRate;
+    return spec.baseAnnual * salaryGrowthFactor;
   }
-  return spec.baseAnnual * params.limitGrowthFactor * proRate;
+  return spec.baseAnnual * params.limitGrowthFactor;
 }

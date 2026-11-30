@@ -18,7 +18,6 @@ import { noOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
 import { specKeyOf } from "@/lib/pure/engine/individual-accounts/ledger";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
-import { keptShare } from "@/lib/pure/contributions/kept-share";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   makeAccumulationConfig,
@@ -183,7 +182,7 @@ describe("answer key: a slot's Portfolio part, per tax part", () => {
     const { indContributions } = distributeContributions({
       // Employee money only: the fixture's match has no Traditional part to land in.
       slots: [{ ...slot, employerMatch: 0 }],
-      keptShares: capped.map(keptShare),
+      cappedAmounts: capped.map((c) => c.cappedAnnual),
       contributionSpecs: specs,
       indAccounts: parts,
       indKey: accountIdKeyOf,
@@ -195,9 +194,6 @@ describe("answer key: a slot's Portfolio part, per tax part", () => {
         specs.map((sp, i) => [specKeyOf(sp), [accountIdKeyOf(parts[i]!)]]),
       ),
       accountsWithSpecs: new Set(parts.map(accountIdKeyOf)),
-      projectedSalary: 100_000,
-      currentSalary: 100_000,
-      limitGrowthRate: 0.03,
       yearIndex: 1,
       proRate: 1,
       useRealContributions: false,

@@ -22,6 +22,7 @@ import { accountBalancesFromTaxBuckets } from "./tax-bucket-split";
 import { buildCategoryRecord } from "@/lib/config/account-types";
 export { retirementOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { roundToCents } from "@/lib/utils/math";
+import { projectSpecAmount } from "@/lib/pure/engine/contribution-projection";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { engineInput, withAccountId, type FixtureInput } from "./engine-input";
 import { RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK } from "@/lib/constants";
@@ -283,6 +284,19 @@ export function paysInto(
 
 /** A fixture spec in a run with no account parts: it pays the synthetic pot. */
 export const ON_THE_POT: ContributionSpecAccount = { kind: "synthetic" };
+
+/** Each spec's full-year money as capSpecs rounds it, for specs under their
+ *  IRS limits (`cappedAmounts` of distributeContributions). */
+export function uncappedAmounts(
+  specs: readonly ContributionSpec[],
+  pay: {
+    projectedSalary: number;
+    salaryBase: number;
+    limitGrowthFactor: number;
+  },
+): number[] {
+  return specs.map((spec) => roundToCents(projectSpecAmount(spec, pay)));
+}
 
 /** A fixture spec; it states its identity and the account it pays into. */
 export function makeContributionSpec(

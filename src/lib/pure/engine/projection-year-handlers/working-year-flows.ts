@@ -37,7 +37,6 @@ export function runWorkingYearFlows(
     indParentCat: individualParentCategory,
     firstYearFraction,
   } = ctx;
-  const { currentSalary, limitGrowthRate } = ctx.input;
   const {
     activeEmployerMatchByParentCat: activeEmployerMatchByParentCategory,
     indBalance: individualBalance,
@@ -46,7 +45,7 @@ export function runWorkingYearFlows(
     specToAccount,
     accountsWithSpecs,
   } = state;
-  const { slots, rampAmount, personPay, proRate, lateYearCut } = sized;
+  const { slots, rampAmount, proRate, lateYearCut } = sized;
   const { overflow, contributionSpecs, gapNeed, routeWarnings } = sized;
 
   creditYearLumpSums(config, ctx, state);
@@ -58,7 +57,7 @@ export function runWorkingYearFlows(
     indRamp: individualRamp,
   } = distributeYearContributions(
     contributionSpecs,
-    sized.keptShares,
+    sized.cappedAmounts,
     individualAccounts,
     individualKey,
     individualBalance,
@@ -67,10 +66,6 @@ export function runWorkingYearFlows(
     individualParentCategory,
     specToAccount,
     accountsWithSpecs,
-    projectedSalary,
-    currentSalary,
-    personPay,
-    limitGrowthRate,
     yearIndex,
     proRate,
     sized.useRealContributions,

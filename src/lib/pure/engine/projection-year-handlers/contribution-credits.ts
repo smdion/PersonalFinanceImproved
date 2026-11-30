@@ -9,10 +9,7 @@ import type { OverflowByParent } from "../overflow-by-parent";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
 import { applyLumpSums } from "./lump-sum";
-import type {
-  yearContributionTarget,
-  yearZeroBasis,
-} from "./contribution-target";
+import type { yearZeroBasis } from "./contribution-target";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The year's contribution totals and the overflow to brokerage. */
@@ -96,7 +93,7 @@ export function creditYearLumpSums(
 /** The year's contributions, match, overflow and ramp, spread to each account. */
 export function distributeYearContributions(
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  keptShares: readonly number[],
+  cappedAmounts: readonly number[],
   indAccounts: ProjectionContext["indAccounts"],
   indKey: ProjectionContext["indKey"],
   indBalance: ProjectionLoopState["indBalance"],
@@ -105,10 +102,6 @@ export function distributeYearContributions(
   indParentCat: ProjectionContext["indParentCat"],
   specToAccount: ProjectionLoopState["specToAccount"],
   accountsWithSpecs: ProjectionLoopState["accountsWithSpecs"],
-  projectedSalary: number,
-  currentSalary: number,
-  personPay: ReturnType<typeof yearContributionTarget>["personPay"],
-  limitGrowthRate: number,
   yearIndex: number,
   proRate: number,
   useRealContributions: boolean,
@@ -124,17 +117,13 @@ export function distributeYearContributions(
       distributeContributions({
         slots,
         contributionSpecs: contributionSpecs ?? [],
-        keptShares,
+        cappedAmounts,
         indAccounts,
         indKey,
         indBalance,
         indParentCat,
         specToAccount,
         accountsWithSpecs,
-        projectedSalary,
-        currentSalary,
-        personPay,
-        limitGrowthRate,
         yearIndex,
         proRate,
         useRealContributions,

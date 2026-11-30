@@ -24,6 +24,7 @@ import {
   makeIndividualAccount,
   paysInto,
   retirementOverflow,
+  uncappedAmounts,
 } from "../fixtures/engine-fixtures";
 
 const indKey = makeIndKey();
@@ -68,6 +69,19 @@ function threeParts(
   );
 }
 
+/** 120,000 of pay this year and in the base year; limits not yet grown. */
+const PAY_120K = {
+  projectedSalary: 120000,
+  salaryBase: 120000,
+  limitGrowthFactor: 1,
+};
+/** Pay cut to 60,000 from the base year's 150,000. */
+const PAY_CUT = {
+  projectedSalary: 60_000,
+  salaryBase: 150_000,
+  limitGrowthFactor: 1,
+};
+
 function input(
   accounts: IndividualAccountInput[],
   overrides: Partial<Parameters<typeof distributeContributions>[0]> = {},
@@ -75,23 +89,20 @@ function input(
   return {
     slots: [],
     contributionSpecs: [],
+    // Every spec here is under its IRS limit.
+    cappedAmounts: uncappedAmounts(overrides.contributionSpecs ?? [], PAY_120K),
     indAccounts: accounts,
     indKey,
     indBalance: new Map(accounts.map((a) => [indKey(a), a.startingBalance])),
     indParentCat: new Map(),
     specToAccount: new Map(),
     accountsWithSpecs: new Set(),
-    projectedSalary: 120000,
-    currentSalary: 120000,
-    limitGrowthRate: 0,
     yearIndex: 0,
     proRate: 1,
     useRealContributions: false,
     overflow: retirementOverflow(0),
     rampAmount: 0,
     ...overrides,
-    // Every spec here is under its IRS limit.
-    keptShares: (overrides.contributionSpecs ?? []).map(() => 1),
   };
 }
 
@@ -378,8 +389,7 @@ describe("a spread places its whole amount", () => {
             [specKeyOf(specs[1]!), [indKey(bo)]],
           ]),
           accountsWithSpecs: new Set([indKey(ann), indKey(bo)]),
-          projectedSalary: 60_000,
-          currentSalary: 150_000,
+          cappedAmounts: uncappedAmounts(specs, PAY_CUT),
           proRate: 0.5,
         }),
       );
@@ -443,8 +453,7 @@ describe("a spread places its whole amount", () => {
             [specKeyOf(specs[1]!), [indKey(bo)]],
           ]),
           accountsWithSpecs: new Set([indKey(ann), indKey(bo)]),
-          projectedSalary: 60_000,
-          currentSalary: 150_000,
+          cappedAmounts: uncappedAmounts(specs, PAY_CUT),
           proRate: 0.5,
           useRealContributions: true,
         }),
