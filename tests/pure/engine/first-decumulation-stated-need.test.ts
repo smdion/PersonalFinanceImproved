@@ -230,22 +230,24 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
     expect(result.firstDecumulationYearStatedNeed).toBe(48000);
   });
 
-  it("already retired: this year is the first decumulation year, not inflated", () => {
+  it("already retired: this year is the first decumulation year, not inflated, its months' share", () => {
+    // As of March 7, 10 of 12 months are left: 72,000 × 10/12 (UD-01).
     const { result, row } = firstRow(
       makeInput({ retirementYear: AS_OF.getFullYear() - 3 }),
     );
     expect(row.year).toBe(AS_OF.getFullYear());
-    expect(result.firstDecumulationYearStatedNeed).toBe(72000);
+    expect(result.firstDecumulationYearStatedNeed).toBe(60000);
   });
 
-  it("already retired, with an override this year: the override", () => {
+  it("already retired, with an override this year: the override's months' share", () => {
+    // 4,000 a month, 48,000 a year × 10/12 (UD-01).
     const { result } = firstRow(
       makeInput({
         retirementYear: AS_OF.getFullYear() - 3,
         budgetOverrides: [{ year: AS_OF.getFullYear(), value: 4000 }],
       }),
     );
-    expect(result.firstDecumulationYearStatedNeed).toBe(48000);
+    expect(result.firstDecumulationYearStatedNeed).toBe(40000);
   });
 
   // An override in the retirement year (still a working year when retiring

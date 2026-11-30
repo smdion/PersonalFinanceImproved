@@ -61,12 +61,14 @@ export function runDecumulationYear(
   // a year, read by every step that decides what's available.
   const { nonRetirement } = setup;
 
-  // Social Security reduces the need (each person's from their start age).
+  // Social Security reduces the need (each person's from their start age); a
+  // retired year 0 is paid its share of the year, as it spends its share.
   const { ssIncome, ssIncomeByPerson } = socialSecurityForYear(
     input,
     year,
     age,
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
+    setup.spendingShare,
   );
   const { owed, qcd } = yearRmdAndQcd(ctx, state, year, config);
 

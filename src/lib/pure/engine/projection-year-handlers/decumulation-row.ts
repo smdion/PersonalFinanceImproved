@@ -45,7 +45,7 @@ export function decumulationYearRow(
   const { year, age, config, eligibility, ssIncome, ssIncomeByPerson } =
     thisYear;
   const { estTraditionalPortion, priorYearEndTradBalance } = thisYear;
-  const { returnRate, strategyAction } = thisYear.setup;
+  const { returnRate, strategyAction, spendingShare } = thisYear.setup;
   const { grownStandardDeduction } = thisYear.tables;
   const { afterTaxNeed, targetWithdrawal } = flow.need;
   const { preWithdrawalAcctBal, routeResult, slots, routeWarnings } =
@@ -73,10 +73,10 @@ export function decumulationYearRow(
     year,
     age,
     phase: "decumulation",
-    projectedExpenses: roundToCents(state.projectedExpenses),
+    projectedExpenses: roundToCents(state.projectedExpenses * spendingShare),
     spending: roundToCents(deliveredAfterTax - paid - reinvested + ssIncome),
     withdrawalSized: state.portfolioWithdrawal !== null,
-    budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses),
+    budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
     hasBudgetOverride: budgetOverrideMap.has(year),
     brokerageContribution: flow.contributions.decumBrokerageContribution,
     brokerageRampContribution: flow.contributions.decumRampAmount,

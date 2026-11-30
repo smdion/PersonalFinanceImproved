@@ -28,23 +28,23 @@ export function yearNeed(
   // IRMAA on top of the budget joins a need-sized year's need (never
   // projectedExpenses or taxCost) when the year starts knowing it.
   const inNeed = irmaaInNeed(irmaa, state);
+  // The year's share of spending, or of a strategy-sized withdrawal (UD-01).
+  const { spendingShare: share } = thisYear.setup;
+  const expenses = state.projectedExpenses * share;
+  const sized = state.portfolioWithdrawal;
   // The after-tax need: spending (and that IRMAA) less Social Security — or,
   // for a withdrawal the strategy sized (Social Security on top), what that
   // withdrawal delivers after tax (set from the estimate below).
-  let afterTaxNeed = roundToCents(
-    Math.max(0, state.projectedExpenses + inNeed - ssIncome),
-  );
+  let afterTaxNeed = roundToCents(Math.max(0, expenses + inNeed - ssIncome));
   // Social Security beyond spending pays the year's tax first — only the
   // rest needs a withdrawal (withdrawal-solver.ts solves with the same credit).
   // A withdrawal-sized year has Social Security on top by definition.
   const ssSurplus =
-    state.portfolioWithdrawal === null
-      ? Math.max(0, ssIncome - state.projectedExpenses - inNeed)
-      : 0;
+    sized === null ? Math.max(0, ssIncome - expenses - inNeed) : 0;
 
   const taxEstimate = estimateWithdrawalTaxCost({
     afterTaxNeed,
-    fixedGrossWithdrawal: state.portfolioWithdrawal ?? undefined,
+    fixedGrossWithdrawal: sized === null ? undefined : sized * share,
     ssIncome,
     ssSurplus,
     filingStatus,

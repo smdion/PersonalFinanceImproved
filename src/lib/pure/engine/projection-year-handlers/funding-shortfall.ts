@@ -27,9 +27,10 @@ export function fundingShortfallForYear(
   });
   // A withdrawal-sized year's gap: what couldn't leave the portfolio; else
   // the need less what was delivered and Social Security's surplus credit.
+  const { spendingShare } = thisYear.setup;
   const needGap = roundToCents(
     state.portfolioWithdrawal !== null
-      ? Math.max(0, state.portfolioWithdrawal - totalWithdrawal)
+      ? Math.max(0, state.portfolioWithdrawal * spendingShare - totalWithdrawal)
       : Math.max(0, afterTaxNeed - deliveredAfterTax - surplusCredit(taxCost)),
   );
   const fundingShortfall = roundToCents(needGap + irmaaPayment.unpaid);

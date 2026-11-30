@@ -21,8 +21,18 @@ const charge = (atYearStart: boolean): IrmaaCharge => ({
   atYearStart,
   warnings: [],
 });
-const spend = { config: { rmdExcessHandling: "spend" }, ssIncome: 2000 };
-const reinvest = { config: { rmdExcessHandling: "reinvest" }, ssIncome: 0 };
+// A whole year (a retired year 0 spends its share: UD-01).
+const year = { setup: { spendingShare: 1 } };
+const spend = {
+  ...year,
+  config: { rmdExcessHandling: "spend" },
+  ssIncome: 2000,
+};
+const reinvest = {
+  ...year,
+  config: { rmdExcessHandling: "reinvest" },
+  ssIncome: 0,
+};
 const needSized = { portfolioWithdrawal: null };
 const withdrawalSized = { portfolioWithdrawal: 40_000 };
 

@@ -31,7 +31,6 @@ import type {
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
 
-const D2 = `v0.11.1 EN2 D2 "Prorate year-0 spending and contributions alike" (decision D2, UD-01)`;
 const EN3 = `v0.11.1 EN3 "Retirement year = this year with no earner runs year 0 as accumulation"`;
 const D6 = `v0.11.1 EN2 D6 "Income above spending is reinvested in a taxable brokerage" (decision D6, UD-03)`;
 const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
@@ -87,19 +86,73 @@ const WORKING = { retirementYear: 2035, currentSalary: 100_000 };
 describe("answer key: year 0 of a retired household (decision D2)", () => {
   // Retired since 2013, need 40,000. D2: year 0 spends the year's
   // remaining share, 40,000 × 10/12 = 33,333.33; at the flat 20% the draw
-  // is 33,333.33 ÷ 0.8 = 41,666.67, which covers the year's RMD
-  // (1,000,000 ÷ 24.1 = 41,493.78, Pub 590-B Table II, owner 78 and
-  // spouse 65), so no RMD top-up. Today year 0 spends the whole year.
-  xfail({
-    id: "engine/D2-retired [ENG-05]",
-    todo: D2,
-    run: () => {
-      const y0 = years({ decumulationAnnualExpenses: 40_000 })[0]!;
-      if (y0.phase !== "decumulation") throw new Error("year 0 isn't retired");
-      return { spending: y0.projectedExpenses, draw: y0.totalWithdrawal };
-    },
-    expected: { spending: 33_333.33, draw: 41_666.67 },
-    today: { spending: 40_000, draw: 50_000 },
+  // is 33,333.33 ÷ 0.8 = 41,666.6625. The solver accepts a draw whose
+  // after-tax proceeds are within a cent of the need (RESIDUAL_TOLERANCE,
+  // gross-up-search.ts), so it stops at 41,666.66 (proceeds 33,333.328).
+  // That covers the year's RMD (1,000,000 ÷ 24.1 = 41,493.78, Pub 590-B
+  // Table II, owner 78 and spouse 65), so no RMD top-up. The RMD itself
+  // stays whole (the law sizes it from last Dec 31's balance and never
+  // prorates it).
+  it("engine/D2-retired [ENG-05] year 0 spends 10/12 of 40,000: 33,333.33, a 41,666.66 draw, the RMD whole at 41,493.78", () => {
+    const y0 = years({ decumulationAnnualExpenses: 40_000 })[0]!;
+    if (y0.phase !== "decumulation") throw new Error("year 0 isn't retired");
+    cents(y0.projectedExpenses, 33_333.33);
+    cents(y0.totalWithdrawal, 41_666.66);
+    cents(y0.rmdAmount, 41_493.78);
+  });
+
+  // As of Dec 20 (past mid-December) year 0 has no months left: it spends
+  // nothing, and the sustainable withdrawal, a rate a year, is the first
+  // year that draws, 2027's: 40,000 ÷ 0.8 = 50,000 (not 0 ÷ 0).
+  it("engine/D2-retired-december [ENG-05] as of Dec 20 year 0 spends nothing; the sustainable withdrawal is 2027's 50,000", () => {
+    const result = calculateProjection(
+      household(IRA(), {
+        decumulationAnnualExpenses: 40_000,
+        asOfDate: new Date(2026, 11, 20),
+      }),
+    );
+    const y0 = retiredRow(result.projectionByYear, 2026);
+    cents(
+      {
+        spending: y0.projectedExpenses,
+        sustainable: result.sustainableWithdrawal,
+      },
+      { spending: 0, sustainable: 50_000 },
+    );
+  });
+
+  // The same household, Ann claimed at 70 on 12,000 a year (no inflation).
+  // D2 with owner Q-D2-SS: year 0 is paid the year's share of it, as it
+  // spends its share: 12,000 × 10/12 = 10,000; year 1 the whole 12,000.
+  it("engine/D2-retired-ss [ENG-05] year 0 is paid 10/12 of its Social Security: 10,000 of 12,000; year 1 all of it", () => {
+    const ys = years({
+      decumulationAnnualExpenses: 40_000,
+      socialSecurityEntries: [
+        {
+          personId: 1,
+          personName: "Ann",
+          birthYear: 1948,
+          startAge: 70,
+          annualAmount: 12_000,
+        },
+        {
+          personId: 2,
+          personName: "Bo",
+          birthYear: 1961,
+          startAge: 70,
+          annualAmount: 0,
+        },
+      ],
+    });
+    const [y0, y1] = [retiredRow(ys, 2026), retiredRow(ys, 2027)];
+    cents(
+      {
+        y0: y0.ssIncome,
+        y0Ann: y0.ssIncomeByPerson?.[0]?.amount ?? Number.NaN,
+        y1: y1.ssIncome,
+      },
+      { y0: 10_000, y0Ann: 10_000, y1: 12_000 },
+    );
   });
 });
 

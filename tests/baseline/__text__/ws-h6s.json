@@ -22,9 +22,6 @@
   },
   {
    "category": "hsa"
-  },
-  {
-   "category": "brokerage"
   }
  ],
  "holdsRealAccount": true,
@@ -81,6 +78,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -101,12 +112,17 @@
      "structure": "roth_traditional"
     }
    },
-   "rmdOverrodeRouting": false,
+   "rmdOverrodeRouting": true,
    "sliceTotals": [
     {
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -192,6 +208,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -218,6 +248,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -303,6 +338,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -329,6 +378,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -414,6 +468,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -440,6 +508,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -525,6 +598,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -551,6 +638,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -636,6 +728,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -662,6 +768,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -747,6 +858,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -773,6 +898,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -858,6 +988,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -884,6 +1028,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -969,6 +1118,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -995,6 +1158,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1080,6 +1248,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1106,6 +1288,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1191,6 +1378,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1217,6 +1418,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1302,6 +1508,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1328,6 +1548,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1413,6 +1638,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1439,6 +1678,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1524,6 +1768,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1550,6 +1808,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1635,6 +1898,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1661,6 +1938,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1746,6 +2028,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1772,6 +2068,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1857,6 +2158,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1883,6 +2198,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -1968,6 +2288,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -1994,6 +2328,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -2079,6 +2418,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -2105,6 +2458,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -2190,6 +2548,20 @@
      "ownerName": "Frankie",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -2216,6 +2588,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "preTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
