@@ -185,15 +185,15 @@
     "src/components/retirement-projection/table/bucket-slots.ts": 129,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
     "src/components/retirement-projection/table/projection-columns.ts": 112,
-    "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 209,
+    "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 185,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 253,
-    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 811,
+    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 794,
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 251,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 759,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 226,
     "src/components/retirement-projection/table/projection-table.tsx": 429,
     "src/components/retirement-projection/tooltip-renderer.tsx": 407,
-    "src/components/retirement-projection/use-projection-derived.ts": 565,
+    "src/components/retirement-projection/use-projection-derived.ts": 558,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 457,
@@ -751,7 +751,7 @@
       "SpendingStabilityChart": 489
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-      "AccumulationRow": 663
+      "AccumulationRow": 660
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
       "DecumulationRow": 628
@@ -763,7 +763,7 @@
       "renderTooltip": 327
     },
     "src/components/retirement-projection/use-projection-derived.ts": {
-      "useProjectionDerived": 521
+      "useProjectionDerived": 514
     },
     "src/components/retirement-projection/use-projection-form-state.ts": {
       "useProjectionFormState": 275

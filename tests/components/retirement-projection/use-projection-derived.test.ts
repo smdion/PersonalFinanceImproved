@@ -440,7 +440,7 @@ describe("useProjectionDerived", () => {
     expect(result.current.getPersonYearTotals(years[0]!)).toBeNull();
   });
 
-  it("getPersonYearTotals aggregates balance/contribution/growth for the filtered person", async () => {
+  it("getPersonYearTotals sums the filtered person's balance", async () => {
     const useProjectionDerived = await importHook();
     const years = [
       makeAccumYear({
@@ -479,8 +479,6 @@ describe("useProjectionDerived", () => {
     const totals = result.current.getPersonYearTotals(years[0]!);
     expect(totals).not.toBeNull();
     expect(totals!.balance).toBe(10000);
-    expect(totals!.contribution).toBe(1100); // contribution + employerMatch
-    expect(totals!.growth).toBe(500);
   });
 
   it("getPersonYearTotals leaves the brokerage ramp out of a person's saving, as the household view does", async () => {
@@ -519,7 +517,6 @@ describe("useProjectionDerived", () => {
       ),
     );
     const totals = result.current.getPersonYearTotals(years[0]!);
-    expect(totals!.contribution).toBe(5000);
     expect(totals!.byCategoryContribution.brokerage!.employee).toBe(5000);
     // The tooltip's per-type lines agree with that total.
     const lines = contributionTaxTypeTotals(

@@ -54,6 +54,7 @@ import {
   savingsRateTooltip,
   gapDrawnShown,
 } from "./projection-table-accum-row.model";
+import { contributionShown, proRateShown } from "./contribution-total.model";
 import {
   categoryContributionTooltip,
   overflowContributionTooltip,
@@ -106,6 +107,7 @@ function GapYearPhase({ yearRow }: { yearRow: EngineAccumulationYear }) {
 /** The portfolio total's tooltip, by tax type. */
 function portfolioBalanceTooltip(
   pt: ReturnType<ProjectionState["getPersonYearTotals"]>,
+  personFilter: ProjectionState["personFilter"],
   yearRow: EngineAccumulationYear,
   deflate: ProjectionState["deflate"],
   renderTooltip: ProjectionState["renderTooltip"],
@@ -126,23 +128,7 @@ function portfolioBalanceTooltip(
     kind: "money",
     header: "Portfolio Balance",
     items,
-    proRate:
-      yearRow.proRateFraction != null
-        ? (() => {
-            const totalAnnual =
-              contributionSpecs?.reduce(
-                (s, sp) => s + (sp.baseAnnual || 0),
-                0,
-              ) ?? 0;
-            return totalAnnual > 0
-              ? {
-                  months: proRateMonths(yearRow.proRateFraction),
-                  annualAmount: deflate(totalAnnual, yearRow.year),
-                  proRatedAmount: deflate(yearRow.totalEmployee, yearRow.year),
-                }
-              : undefined;
-          })()
-        : undefined,
+    proRate: proRateShown(yearRow, personFilter, contributionSpecs, deflate),
   });
 }
 
@@ -194,6 +180,7 @@ export function AccumulationRow({
   );
   const pt = getPersonYearTotals(yr);
   const gapOut = gapDrawnShown(yr, personFilter);
+  const saved = contributionShown(yr, personFilter);
   return (
     <tr
       ref={rowRef}
@@ -546,13 +533,8 @@ export function AccumulationRow({
         side="top"
       >
         <td className="px-2 py-1.5 text-right font-medium">
-          {formatCurrency(
-            deflate(
-              pt ? pt.contribution : yr.totalEmployee + yr.totalEmployer,
-              yr.year,
-            ),
-          )}
-          {yr.totalEmployer > 0 && (
+          {formatCurrency(deflate(saved.ownSaving + saved.match, yr.year))}
+          {saved.match > 0 && (
             <span className="text-micro ml-px align-super text-green-600">
               +m
             </span>
@@ -758,6 +740,7 @@ export function AccumulationRow({
           rowTotal(yr) > 0
             ? portfolioBalanceTooltip(
                 pt,
+                personFilter,
                 yr,
                 deflate,
                 renderTooltip,

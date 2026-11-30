@@ -23,6 +23,10 @@ import {
   gapDrawnItems,
   yearAgesTooltip,
 } from "@/components/retirement-projection/table/projection-table-accum-row.model";
+import {
+  contributionShown,
+  proRateShown,
+} from "@/components/retirement-projection/table/contribution-total.model";
 import { totalContributionTooltip } from "@/components/retirement-projection/table/projection-table-accum-balances.model";
 import {
   categoryCellColor,
@@ -252,5 +256,53 @@ describe("decumulation row view model", () => {
       yr.penaltyAvoidedShortfall! / 2,
       6,
     );
+  });
+});
+
+describe("the contribution total a row shows", () => {
+  const year = (proRateFraction: number | null) =>
+    ({
+      year: 2026,
+      proRateFraction,
+      totalEmployee: 15000,
+      totalEmployer: 3000,
+      individualAccountBalances: [
+        {
+          ownerPersonId: 1,
+          contribution: 10000,
+          rampContribution: 1000,
+          employerMatch: 2000,
+        },
+        { ownerPersonId: 2, contribution: 6000, employerMatch: 1000 },
+      ],
+    }) as unknown as EngineAccumulationYear;
+  const specs = [
+    { personId: 1, baseAnnual: 20000 },
+    { personId: 2, baseAnnual: 12000 },
+  ] as unknown as ProjectionState["contribSpecs"];
+
+  it("is a person's own saving (the ramp apart) and match, or the household's totals", () => {
+    expect(contributionShown(year(null), 1)).toEqual({
+      ownSaving: 9000,
+      match: 2000,
+    });
+    expect(contributionShown(year(null), "all")).toEqual({
+      ownSaving: 15000,
+      match: 3000,
+    });
+  });
+
+  it("pro-rates a part year against the shown person's specs, deflated", () => {
+    expect(proRateShown(year(0.5), 1, specs, deflate)).toEqual({
+      months: 6,
+      annualAmount: 10000,
+      proRatedAmount: 4500,
+    });
+    expect(proRateShown(year(0.5), "all", specs, deflate)).toEqual({
+      months: 6,
+      annualAmount: 16000,
+      proRatedAmount: 7500,
+    });
+    expect(proRateShown(year(null), 1, specs, deflate)).toBeUndefined();
   });
 });

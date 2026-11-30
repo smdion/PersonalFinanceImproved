@@ -207,11 +207,6 @@ export function useProjectionDerived(
       const iabs = yearRow.individualAccountBalances;
       const mine = iabs.filter((ia) => ia.ownerPersonId === personFilter);
       const balance = mine.reduce((s, ia) => s + ia.balance, 0);
-      const contribution = mine.reduce(
-        (s, ia) => s + ownSaving(ia) + ia.employerMatch,
-        0,
-      );
-      const growth = mine.reduce((s, ia) => s + ia.growth, 0);
       const balances = accountBalancesOf(mine);
       const byTaxType = taxBucketsOf(balances);
       const byAccount: Record<string, number> = Object.fromEntries(
@@ -233,8 +228,6 @@ export function useProjectionDerived(
       }
       return {
         balance,
-        contribution,
-        growth,
         byTaxType,
         byAccount,
         byCategoryContribution,

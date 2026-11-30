@@ -10,8 +10,9 @@ import {
   gapDrawnItems,
   gapDrawnShown,
 } from "./projection-table-accum-row.model";
+import { contributionShown, proRateShown } from "./contribution-total.model";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { itemTaxType, percentOf, proRateMonths } from "./projection-columns";
+import { itemTaxType, percentOf } from "./projection-columns";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
 import { rowsShown, shownTotal } from "./parts-shown.model";
 
@@ -41,18 +42,9 @@ export function totalContributionTooltip(
         )
       : undefined;
   const mine = rowsShown(yearRow, personFilter);
-  const empAmount = deflate(
-    pt ? pt.contribution : yearRow.totalEmployee,
-    yearRow.year,
-  );
-  const matchAmount = pt
-    ? deflate(
-        mine.reduce((s, ia) => s + ia.employerMatch, 0),
-        yearRow.year,
-      )
-    : yearRow.totalEmployer > 0
-      ? deflate(yearRow.totalEmployer, yearRow.year)
-      : 0;
+  const shown = contributionShown(yearRow, personFilter);
+  const empAmount = deflate(shown.ownSaving, yearRow.year);
+  const matchAmount = deflate(shown.match, yearRow.year);
   const budgetProfileName =
     accumulationExpenseOverride != null
       ? `Set for this year${yearRow.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
@@ -117,23 +109,7 @@ export function totalContributionTooltip(
       )
         ? `Changed this year: ${accumOverrideNotes}`
         : undefined,
-    proRate:
-      yearRow.proRateFraction != null
-        ? (() => {
-            const totalAnnual =
-              contributionSpecs?.reduce(
-                (s, sp) => s + (sp.baseAnnual || 0),
-                0,
-              ) ?? 0;
-            return totalAnnual > 0
-              ? {
-                  months: proRateMonths(yearRow.proRateFraction),
-                  annualAmount: deflate(totalAnnual, yearRow.year),
-                  proRatedAmount: empAmount,
-                }
-              : undefined;
-          })()
-        : undefined,
+    proRate: proRateShown(yearRow, personFilter, contributionSpecs, deflate),
   });
 }
 
