@@ -4,6 +4,7 @@ import type { ContributionSpec } from "./types/contribution-spec";
 import type { ResolvedAccumulationConfig } from "./types/accumulation";
 import type { AccumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
+import { overflowByParent, type OverflowByParent } from "./overflow-by-parent";
 import { roundToCents, sumBy } from "../../utils/math";
 import {
   getRothFraction,
@@ -14,6 +15,7 @@ import {
   categoriesWithIrsLimit,
   buildCategoryRecord,
   isRetirementMoney,
+  isRetirementParent,
   isTaxFree,
   isPreTaxTreatment,
   isHsaTreatment,
@@ -129,7 +131,7 @@ export function slotLimits(
 
 /**
  * Routes a year's contributions from per-person IRS-capped specs (capSpecs); over-limit money
- * and money over the household's account caps overflow to brokerage. Splits use capped amounts.
+ * and money over the household's account caps overflow to brokerage, by parent. Splits use capped amounts.
  */
 export function routeFromSpecs(
   specs: readonly ContributionSpec[],
@@ -137,12 +139,17 @@ export function routeFromSpecs(
   yearLimits: Record<AccountCategory, number>,
   employerMatch: Record<AccountCategory, number>,
   config: ResolvedAccumulationConfig,
-): { slots: AccumulationSlot[]; warnings: string[]; totalOverflow: number } {
+): {
+  slots: AccumulationSlot[];
+  warnings: string[];
+  overflow: OverflowByParent;
+} {
   const warnings: string[] = [];
   const employee = buildCategoryRecord(() => 0);
   const roth = buildCategoryRecord(() => 0);
   const portfolio = buildCategoryRecord(() => 0);
   const overflow = buildCategoryRecord(() => 0);
+  const portfolioOver = buildCategoryRecord(() => 0);
   const overNames = buildCategoryRecord(() => new Set<string>());
 
   specs.forEach((spec, i) => {
@@ -153,6 +160,8 @@ export function routeFromSpecs(
       portfolio[spec.category] += c.cappedAnnual;
     if (c.overBy > 0) {
       overflow[spec.category] += c.overBy;
+      if (!isRetirementMoney(spec.parentCategory))
+        portfolioOver[spec.category] += c.overBy;
       overNames[spec.category].add(spec.ownerName ?? "joint");
     }
   });
@@ -166,17 +175,19 @@ export function routeFromSpecs(
     ]),
   ) as Record<AccountCategory, number>;
 
-  let totalOverflow = 0;
-  const spill = (cat: AccountCategory, amount: number) => {
+  let retirementOverflow = 0;
+  let portfolioOverflow = 0;
+  const spill = (amount: number, portfolioPart: number) => {
     employee.brokerage += amount;
-    totalOverflow += amount;
+    retirementOverflow += amount - portfolioPart;
+    portfolioOverflow += portfolioPart;
     return roundToCents(amount);
   };
   // IRS limits, per person (already capped): every cut cent goes to
   // brokerage; only a cut of a dollar or more is worth a warning.
   for (const cat of categoriesWithIrsLimit()) {
     if (overflow[cat] <= 0) continue;
-    const amount = spill(cat, overflow[cat]);
+    const amount = spill(overflow[cat], portfolioOver[cat]);
     if (amount < OVERFLOW_TOLERANCE) continue;
     warnings.push(
       `${getAccountTypeConfig(cat).displayLabel.toUpperCase()} contributions over the IRS limit ` +
@@ -189,9 +200,14 @@ export function routeFromSpecs(
     if (accountCap === null || accountCap === undefined) continue;
     const excess = roundToCents(employee[cat] - accountCap);
     if (excess < OVERFLOW_TOLERANCE) continue;
+    // Portfolio money is kept first, as the slot's Portfolio part keeps it: its excess is what it holds over the cap.
+    const portfolioPart = Math.min(
+      excess,
+      roundToCents(Math.max(0, portfolio[cat] - accountCap)),
+    );
     employee[cat] = accountCap;
     overflow[cat] += excess;
-    const amount = spill(cat, excess);
+    const amount = spill(excess, portfolioPart);
     warnings.push(
       `${getAccountTypeConfig(cat).displayLabel.toUpperCase()} contributions exceed account limit ` +
         `$${accountCap.toLocaleString()} — $${amount.toLocaleString()} overflow → brokerage`,
@@ -228,5 +244,11 @@ export function routeFromSpecs(
     });
   }
 
-  return { slots, warnings, totalOverflow: roundToCents(totalOverflow) };
+  return {
+    slots,
+    warnings,
+    overflow: overflowByParent((parent) =>
+      isRetirementParent(parent) ? retirementOverflow : portfolioOverflow,
+    ),
+  };
 }

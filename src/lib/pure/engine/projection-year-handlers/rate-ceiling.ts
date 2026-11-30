@@ -1,6 +1,7 @@
 /** The retirement-rate ceiling on a working year's contribution slots. */
 import { roundToCents, sumBy } from "../../../utils/math";
 import { remainingRoom } from "../contribution-routing";
+import { scaleOverflow, type OverflowByParent } from "../overflow-by-parent";
 import type { AccumulationSlot } from "../types/routing";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import {
@@ -10,8 +11,8 @@ import {
 
 /**
  * Scales the spec slots' retirement money down to the year's contribution
- * rate, in place. Returns the scale (null under the ceiling) and the IRS
- * overflow, scaled with the slots.
+ * rate, in place. Returns the scale (null under the ceiling) and the
+ * overflow by parent, each part scaled with the slots.
  */
 export function applyRateCeiling(
   slots: AccumulationSlot[],
@@ -19,8 +20,8 @@ export function applyRateCeiling(
   projectedSalary: number,
   config: ReturnType<typeof resolveAccumulationConfig>,
   proRate: number,
-  specOverflow: number,
-): { scale: number | null; specOverflow: number } {
+  specOverflow: OverflowByParent,
+): { scale: number | null; specOverflow: OverflowByParent } {
   // The rate ceiling is authoritative: overrides always take effect. It
   // caps retirement money only; Portfolio-parented specs keep their
   // amounts, so adding Portfolio savings never shrinks a 401(k).
@@ -53,7 +54,7 @@ export function applyRateCeiling(
     }
     // The IRS overflow inside the overflow target's slot scaled with the
     // rest; it is still overflow, routed to retirement money later.
-    return { scale, specOverflow: roundToCents(specOverflow * scale) };
+    return { scale, specOverflow: scaleOverflow(specOverflow, scale) };
   }
   return { scale: null, specOverflow };
 }

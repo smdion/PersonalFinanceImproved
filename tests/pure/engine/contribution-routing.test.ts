@@ -377,7 +377,7 @@ describe("routeFromSpecs — IRS caps per person", () => {
   const limits = { ...ROOMY_LIMITS, "401k_employee_limit": 20000 };
 
   it("caps each person at their own limit and overflows the excess to brokerage", () => {
-    const { slots, warnings, totalOverflow } = route(
+    const { slots, warnings, overflow } = route(
       [
         makeContributionSpec({
           ...unaccounted(1),
@@ -407,15 +407,42 @@ describe("routeFromSpecs — IRS caps per person", () => {
     expect(k.rothContrib).toBe(20000);
     expect(k.traditionalContrib).toBe(10000);
     expect(k.irsLimit).toBe(40000); // each person's limit, once
-    expect(totalOverflow).toBe(5000);
+    expect(overflow).toEqual({ Retirement: 5000, Portfolio: 0 });
     expect(slotFor(slots, "brokerage")!.employeeContrib).toBe(5000);
     expect(warnings.join(" ")).toContain("Avery");
+  });
+
+  it("carries each spec's overflow under its own parent", () => {
+    const { overflow } = route(
+      [
+        makeContributionSpec({
+          ...unaccounted(1),
+          category: "401k",
+          method: "fixed_monthly",
+          baseAnnual: 25000 / 1.03,
+          taxTreatment: "pre_tax",
+          personId: 1,
+          parentCategory: "Portfolio",
+        }),
+        makeContributionSpec({
+          ...unaccounted(2),
+          category: "401k",
+          method: "fixed_monthly",
+          baseAnnual: 22000 / 1.03,
+          taxTreatment: "pre_tax",
+          personId: 2,
+        }),
+      ],
+      makeAccumulationConfig(),
+      limits,
+    );
+    expect(overflow).toEqual({ Retirement: 2000, Portfolio: 5000 });
   });
 
   it("applies the household's account cap after the IRS caps", () => {
     const config = makeAccumulationConfig();
     config.accountCaps["401k"] = 12000;
-    const { slots, totalOverflow, warnings } = route(
+    const { slots, overflow, warnings } = route(
       [
         makeContributionSpec({
           ...unaccounted(1),
@@ -430,8 +457,41 @@ describe("routeFromSpecs — IRS caps per person", () => {
       limits,
     );
     expect(slotFor(slots, "401k")!.employeeContrib).toBe(12000);
-    expect(totalOverflow).toBe(3000);
+    expect(overflow).toEqual({ Retirement: 3000, Portfolio: 0 });
     expect(warnings.join(" ")).toContain("account limit");
+  });
+
+  it("keeps Portfolio money first under the account cap: only what it holds over the cap overflows as Portfolio", () => {
+    const config = makeAccumulationConfig();
+    config.accountCaps["401k"] = 12000;
+    const capOf = (portfolioAmount: number, retirementAmount: number) =>
+      route(
+        [
+          makeContributionSpec({
+            ...unaccounted(1),
+            category: "401k",
+            method: "fixed_monthly",
+            baseAnnual: portfolioAmount / 1.03,
+            taxTreatment: "pre_tax",
+            personId: 1,
+            parentCategory: "Portfolio",
+          }),
+          makeContributionSpec({
+            ...unaccounted(2),
+            category: "401k",
+            method: "fixed_monthly",
+            baseAnnual: retirementAmount / 1.03,
+            taxTreatment: "pre_tax",
+            personId: 2,
+          }),
+        ],
+        config,
+        limits,
+      ).overflow;
+    // 15,000 over a 12,000 cap: Portfolio's 8,000 is kept, so Retirement overflows 3,000.
+    expect(capOf(8000, 7000)).toEqual({ Retirement: 3000, Portfolio: 0 });
+    // Portfolio holds 2,000 over the cap; Retirement's 1,000 is the rest of the 3,000.
+    expect(capOf(14000, 1000)).toEqual({ Retirement: 1000, Portfolio: 2000 });
   });
 });
 
@@ -457,7 +517,7 @@ describe("routeFromSpecs — HSA with no coverage type", () => {
       hsa_individual_limit: 4000,
       hsa_family_limit: 8000,
     };
-    const { slots, totalOverflow } = route(
+    const { slots, overflow } = route(
       [
         makeContributionSpec({
           ...unaccounted(1),
@@ -475,6 +535,6 @@ describe("routeFromSpecs — HSA with no coverage type", () => {
     const hsa = slotFor(slots, "hsa")!;
     expect(hsa.employeeContrib).toBe(4000);
     expect(hsa.irsLimit).toBe(4000);
-    expect(totalOverflow).toBe(2000);
+    expect(overflow).toEqual({ Retirement: 2000, Portfolio: 0 });
   });
 });

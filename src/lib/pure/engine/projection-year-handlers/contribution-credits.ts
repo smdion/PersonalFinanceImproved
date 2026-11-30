@@ -4,6 +4,7 @@ import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
 import { isOverflowTarget } from "../../../config/account-types";
 import { OVERFLOW_TOLERANCE } from "../../../constants";
 import type { resolveAccumulationConfig } from "../override-resolution";
+import { overflowTotal, type OverflowByParent } from "../overflow-by-parent";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
 import { applyLumpSums } from "./lump-sum";
@@ -20,7 +21,7 @@ export function yearContributionTotals(
     typeof yearZeroBasis
   >["useRealContributions"],
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  specOverflow: number,
+  specOverflow: OverflowByParent,
   state: ProjectionLoopState,
   projectedSalary: number,
   currentSalary: number,
@@ -41,7 +42,8 @@ export function yearContributionTotals(
   if (useRealContributions) {
     overflowToBrokerage = 0;
   } else if (contributionSpecs && contributionSpecs.length > 0) {
-    overflowToBrokerage = specOverflow < OVERFLOW_TOLERANCE ? 0 : specOverflow;
+    const total = overflowTotal(specOverflow);
+    overflowToBrokerage = total < OVERFLOW_TOLERANCE ? 0 : total;
   } else {
     const brokerageContribution =
       slots.find((s) => isOverflowTarget(s.category))?.employeeContrib ?? 0;

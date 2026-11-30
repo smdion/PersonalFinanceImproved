@@ -14,6 +14,7 @@ import {
   remainingRoom,
 } from "../contribution-routing";
 import { routeFromSpecs, capSpecs, slotLimits } from "../spec-routing";
+import { noOverflow, scaleOverflow } from "../overflow-by-parent";
 import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import { applyRateCeiling } from "./rate-ceiling";
@@ -116,7 +117,7 @@ export function routeYearSlots(
 ) {
   let slots: AccumulationSlot[];
   let routeWarnings: string[];
-  let specOverflow = 0; // overflow from per-account routing (only IRS cap spillover)
+  let specOverflow = noOverflow(); // per-account routing's overflow (IRS and account caps), by parent
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 
   if (useRealContributions) {
@@ -172,7 +173,7 @@ export function routeYearSlots(
     );
     slots = routed.slots;
     routeWarnings = routed.warnings;
-    specOverflow = routed.totalOverflow;
+    specOverflow = routed.overflow;
 
     // Pro-rate year 0 spec-based employee contributions (routeFromSpecs computes full-year amounts)
     if (proRate < 1) {
@@ -199,7 +200,7 @@ export function routeYearSlots(
         );
         slot.remainingSpace = remainingRoom(slot, slot.employeeContrib);
       }
-      specOverflow = roundToCents(specOverflow * proRate);
+      specOverflow = scaleOverflow(specOverflow, proRate);
     }
 
     // The retirement-rate ceiling on the spec slots.
