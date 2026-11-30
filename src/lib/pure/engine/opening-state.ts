@@ -20,7 +20,10 @@ import {
   taxTypeOnSide,
 } from "../../config/tax-treatment-buckets";
 import { accountIdKeyOf, hasRealAccount } from "../accounts/account-part";
-import { isPortfolioBrokerage } from "../accounts/brokerage-ramp";
+import {
+  isPortfolioBrokerage,
+  isRetirementBrokerage,
+} from "../accounts/brokerage-ramp";
 import { specParts } from "./individual-accounts/spec-accounts";
 import type { IndividualAccountInput } from "../accounts/account-balances.types";
 import type { ProjectionInput } from "./types/projection-result";
@@ -330,15 +333,4 @@ function withOtherTaxParts(
     }
   }
   return parts;
-}
-
-/** A Retirement brokerage: where overflow and reinvested RMD money land. */
-export function isRetirementBrokerage(
-  category: string,
-  parentCategory: string | undefined,
-): boolean {
-  return (
-    getAllCategories().some((c) => c === category && isOverflowTarget(c)) &&
-    isRetirementMoney(parentCategory)
-  );
 }

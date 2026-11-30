@@ -7,7 +7,7 @@ import {
   isRetirementParent,
   tracksCostBasis,
 } from "@/lib/config/account-types";
-import { isRetirementBrokerage } from "@/lib/pure/engine";
+import { isRetirementBrokerage } from "@/lib/pure/accounts/brokerage-ramp";
 
 type RmdTargetPerfAccount = {
   id: number;

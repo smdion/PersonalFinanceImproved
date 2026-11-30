@@ -22,6 +22,17 @@ export function isPortfolioBrokerage(
   );
 }
 
+/** A Retirement brokerage: where overflow and reinvested RMD money land. */
+export function isRetirementBrokerage(
+  category: string,
+  parentCategory: string | undefined,
+): boolean {
+  return (
+    getAllCategories().some((c) => c === category && isOverflowTarget(c)) &&
+    isRetirementMoney(parentCategory)
+  );
+}
+
 /**
  * The ramp's brokerages: the real Portfolio ones when there are any, else
  * the projected Portfolio one the opening parts declare for a ramp. Never a
