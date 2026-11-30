@@ -169,7 +169,7 @@ function ContributionsCardImpl() {
                       : undefined;
 
                   return (
-                    <div key={at.accountType}>
+                    <div key={at.groupKey}>
                       {/* Account type + employee amount + employer match */}
                       <div className="flex items-baseline justify-between text-xs">
                         <span className="text-muted font-medium">
@@ -417,7 +417,7 @@ function ContributionsCardImpl() {
             </p>
             <div className="space-y-2.5">
               {jointAts.map((at) => (
-                <div key={at.accountType}>
+                <div key={at.groupKey}>
                   <div className="flex items-baseline justify-between text-xs">
                     <span className="text-muted font-medium">
                       {at.accountType}

@@ -385,7 +385,7 @@ export function ContributionsContent() {
                   .filter((a) => a.employerMatch > 0)
                   .map((a) => (
                     <tr
-                      key={`${person.person.id}-${a.accountType}`}
+                      key={`${person.person.id}-${a.groupKey}`}
                       className="border-subtle border-b"
                     >
                       <td className="py-1.5">
@@ -441,7 +441,7 @@ export function ContributionsContent() {
                 .filter((a) => a.employerMatch > 0)
                 .map((a) => (
                   <tr
-                    key={`joint-${a.accountType}`}
+                    key={`joint-${a.groupKey}`}
                     className="border-subtle border-b"
                   >
                     <td className="py-1.5">
@@ -527,7 +527,7 @@ export function ContributionsContent() {
                       : "bg-blue-500";
 
                 return (
-                  <React.Fragment key={a.accountType}>
+                  <React.Fragment key={a.groupKey}>
                     <tr className="border-subtle border-b">
                       <td className="py-2">
                         <span className="flex items-center gap-2">
@@ -740,7 +740,7 @@ export function ContributionsContent() {
             </thead>
             <tbody>
               {jointAccountTypes.map((a) => (
-                <tr key={a.accountType} className="border-subtle border-b">
+                <tr key={a.groupKey} className="border-subtle border-b">
                   <td className="py-2">
                     <span className="flex items-center gap-2">
                       <span

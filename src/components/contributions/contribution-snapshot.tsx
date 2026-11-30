@@ -68,15 +68,13 @@ export function ContributionSnapshot() {
   const activePeople = people.filter((p) => p.accountTypes.length > 0);
   if (activePeople.length === 0 && jointAccountTypes.length === 0) return null;
 
-  // Collect all unique account types across all people and joint accounts, in order
-  const allTypes: string[] = [];
-  for (const p of activePeople) {
-    for (const at of p.accountTypes) {
-      if (!allTypes.includes(at.accountType)) allTypes.push(at.accountType);
-    }
-  }
-  for (const jat of jointAccountTypes) {
-    if (!allTypes.includes(jat.accountType)) allTypes.push(jat.accountType);
+  // Each group once (its first row) across all people and joint accounts, in order
+  const allTypes: typeof jointAccountTypes = [];
+  for (const at of [
+    ...activePeople.flatMap((p) => p.accountTypes),
+    ...jointAccountTypes,
+  ]) {
+    if (!allTypes.some((a) => a.groupKey === at.groupKey)) allTypes.push(at);
   }
 
   const avgPeriodsPerYear = householdPeriodsPerYear(
@@ -174,25 +172,18 @@ export function ContributionSnapshot() {
 
       {/* Account type cards */}
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {allTypes.map((type) => {
-          // Look up config-driven display properties from the first matching account
-          const firstAt =
-            activePeople
-              .flatMap((p) => p.accountTypes)
-              .find((a) => a.accountType === type) ??
-            jointAccountTypes.find((a) => a.accountType === type);
-          const hasDiscountBar = firstAt?.hasDiscountBar ?? false;
-          const employerMatchLabel = firstAt?.employerMatchLabel ?? "match";
-          const categoryKey = firstAt?.categoryKey ?? type;
+        {allTypes.map((firstAt) => {
+          // Config-driven display properties come from the group's first row
+          const type = firstAt.groupKey;
+          const { hasDiscountBar, employerMatchLabel, categoryKey } = firstAt;
           // Use categoryKey (raw DB category) for config lookups, accountType is display label
           const hasLimit = categoriesWithIrsLimit().includes(
             categoryKey as AccountCategory,
           );
           const isJoint =
             activePeople.some(
-              (p) =>
-                p.accountTypes.find((a) => a.accountType === type)?.isJoint,
-            ) || jointAccountTypes.some((a) => a.accountType === type);
+              (p) => p.accountTypes.find((a) => a.groupKey === type)?.isJoint,
+            ) || jointAccountTypes.some((a) => a.groupKey === type);
           // Whether employer match counts toward IRS limit (config-driven, e.g. HSA = true)
           const matchCountsTowardLimit = hasLimit
             ? getAccountTypeConfig(categoryKey as AccountCategory)
@@ -210,7 +201,7 @@ export function ContributionSnapshot() {
             >
               <div className="mb-3 flex items-center justify-between">
                 <h3 className="text-primary font-semibold">
-                  {type}
+                  {firstAt.accountType}
                   {isJoint && (
                     <span className="text-faint ml-1 text-xs font-normal">
                       (Joint)
@@ -219,8 +210,8 @@ export function ContributionSnapshot() {
                   {famKey &&
                   activePeople.some(
                     (p) =>
-                      p.accountTypes.find((a) => a.accountType === type)
-                        ?.limit === data.limits[famKey],
+                      p.accountTypes.find((a) => a.groupKey === type)?.limit ===
+                      data.limits[famKey],
                   ) ? (
                     <span className="text-faint ml-1 text-xs font-normal">
                       (Family)
@@ -243,7 +234,7 @@ export function ContributionSnapshot() {
 
               {!isJoint &&
                 activePeople.map((p) => {
-                  const at = p.accountTypes.find((a) => a.accountType === type);
+                  const at = p.accountTypes.find((a) => a.groupKey === type);
                   const mult = getContributionMultiplier(
                     contributionPeriod,
                     p.periodsPerYear!,
@@ -259,7 +250,7 @@ export function ContributionSnapshot() {
                       const hsaContributor = activePeople.find((op) =>
                         op.accountTypes.some(
                           (a) =>
-                            a.accountType === type &&
+                            a.groupKey === type &&
                             a.hsaCoverageType === HSA_FAMILY_COVERAGE,
                         ),
                       );

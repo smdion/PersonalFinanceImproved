@@ -1,13 +1,11 @@
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
   getDisplayConfig,
   isAfterTaxTreatment,
   isHsaTreatment,
-  isOverflowTarget,
   isPreTaxTreatment,
-  isRetirementCategory,
   isTaxFree,
 } from "@/lib/config/account-types";
+import { contributionGroup } from "./contribution-group";
 import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
@@ -54,29 +52,7 @@ export function jointAccountRows(
 
     const jDisplay = getDisplayConfig(c.accountType, c.subType);
 
-    let displayCat: string = jDisplay.displayLabel;
-    if (isOverflowTarget(c.accountType as AccountCategory)) {
-      if (
-        jDisplay.hasDiscountBar ||
-        jDisplay.displayLabel.toLowerCase() !== c.accountType.toLowerCase()
-      ) {
-        displayCat = jDisplay.displayLabel;
-      } else if (linkedPerfLabel) {
-        displayCat = linkedPerfLabel;
-      } else if (c.label) {
-        displayCat = `${c.label} Brokerage`;
-      } else {
-        displayCat = isRetirementCategory(c.accountType as AccountCategory)
-          ? "Retirement Brokerage"
-          : "Long Term Brokerage";
-      }
-    }
-
-    const jColorKey =
-      c.subType &&
-      jDisplay.displayLabel.toLowerCase() !== c.accountType.toLowerCase()
-        ? c.subType.toLowerCase()
-        : c.accountType;
+    const group = contributionGroup(c, linkedPerfLabel);
 
     const viewOf = (emp: number, match: number): AccountViewMetrics => ({
       employeeContrib: roundToCents(emp),
@@ -108,9 +84,10 @@ export function jointAccountRows(
     });
     const jointCapMessage = capMessage(c);
     jointAccountTypes.push({
-      accountType: displayCat,
-      categoryKey: jColorKey,
-      parentCategory: c.parentCategory,
+      accountType: group.label,
+      groupKey: group.groupKey,
+      categoryKey: group.categoryKey,
+      parentCategory: group.parentCategory,
       overBy: roundToCents(c.cap?.overBy ?? 0),
       capMessages: jointCapMessage ? [jointCapMessage] : [],
       hsaCoverageType: c.hsaCoverageType ?? null,

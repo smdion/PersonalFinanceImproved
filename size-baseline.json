@@ -48,7 +48,7 @@
     "src/components/contributions/contribution-accounts-card.tsx": 669,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 655,
     "src/components/contributions/contribution-accounts.tsx": 414,
-    "src/components/contributions/contribution-snapshot.tsx": 599,
+    "src/components/contributions/contribution-snapshot.tsx": 590,
     "src/components/contributions/contributions-section.tsx": 413,
     "src/components/dashboard/contributions-card.tsx": 573,
     "src/components/dashboard/linked-balance-card.tsx": 428,
@@ -229,7 +229,7 @@
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 371,
     "src/lib/budget-api/ynab-mappers.ts": 132,
-    "src/lib/config/account-types.ts": 812,
+    "src/lib/config/account-types.ts": 807,
     "src/lib/config/milestones.ts": 664,
     "src/lib/config/withdrawal-strategies.ts": 754,
     "src/lib/constants.ts": 349,
@@ -257,7 +257,7 @@
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 9,
     "src/lib/pure/budget/annual-total.ts": 49,
-    "src/lib/pure/contributions/account-type-snapshots.ts": 251,
+    "src/lib/pure/contributions/account-type-snapshots.ts": 239,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
     "src/lib/pure/contributions/cap-pass.ts": 183,
     "src/lib/pure/contributions/category-totals.ts": 147,
@@ -268,7 +268,7 @@
     "src/lib/pure/contributions/contribution-rows.ts": 111,
     "src/lib/pure/contributions/display-specs.ts": 137,
     "src/lib/pure/contributions/irs-limits.ts": 209,
-    "src/lib/pure/contributions/joint-accounts.ts": 165,
+    "src/lib/pure/contributions/joint-accounts.ts": 142,
     "src/lib/pure/contributions/paycheck-accounts.ts": 158,
     "src/lib/pure/contributions/person-snapshot.ts": 210,
     "src/lib/pure/contributions/profile-contrib-data.ts": 301,
@@ -402,7 +402,7 @@
     "src/server/services/contributions/live-data.ts": 85,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 719,
+    "src/server/services/contributions/summary.ts": 691,
     "src/server/services/debts/other-liabilities.ts": 54,
     "src/server/services/demo/demo-seed.ts": 427,
     "src/server/services/investments/current-balances.ts": 465,
@@ -553,8 +553,8 @@
       "ContributionAccountsSettings": 383
     },
     "src/components/contributions/contribution-snapshot.tsx": {
-      "ContributionSnapshot": 558,
-      "ContributionSnapshot.map()": 385,
+      "ContributionSnapshot": 549,
+      "ContributionSnapshot.map()": 378,
       "ContributionSnapshot.map().map()": 314
     },
     "src/components/contributions/contributions-section.tsx": {
@@ -1010,8 +1010,8 @@
       "loadContributionMix": 157
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 632,
-      "computeContributionSummary.results.map()": 412
+      "computeContributionSummary": 604,
+      "computeContributionSummary.results.map()": 384
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 410

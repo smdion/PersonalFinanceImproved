@@ -93,6 +93,42 @@ describe("recommendationsFromCaps", () => {
     expect(rankRecommendations(recs)[0]!.urgency).toBe("now");
   });
 
+  it("a person's type split by parent category is one item, its messages once", () => {
+    const [r, ...rest] = recommendationsFromCaps(
+      [
+        {
+          personId: 7,
+          personName: "Avery",
+          accountTypes: [
+            t("401(k)", "401k", 500, [over]),
+            t("401(k)", "401k", 500, [over]),
+          ],
+        },
+      ],
+      2030,
+    );
+    expect(rest).toHaveLength(0);
+    expect(r!.title).toBe("Avery: 401(k) contributions over the IRS limit");
+    expect(r!.action).toBe(`Avery's 401(k): ${over}`);
+  });
+
+  it("two joint rows of one type each keep their own messages", () => {
+    const [r] = recommendationsFromCaps(
+      [
+        {
+          personId: null,
+          personName: null,
+          accountTypes: [
+            t("IRA", "ira", 0, [owner]),
+            t("IRA", "ira", 0, [owner]),
+          ],
+        },
+      ],
+      2030,
+    );
+    expect(r!.action).toBe(`IRA: ${owner} IRA: ${owner}`);
+  });
+
   it("a for-good dismissal never hides an over-limit item; a snooze does, until it ends", () => {
     const [r] = recommendationsFromCaps(
       [

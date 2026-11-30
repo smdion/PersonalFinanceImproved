@@ -49,7 +49,6 @@ import {
   accountTypeSnapshots,
   contributionTotals,
 } from "@/lib/pure/contributions/account-type-snapshots";
-import { newCategoryMap } from "@/lib/pure/contributions/contribution-group";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import { isPriorYearContributionWindow } from "@/lib/utils/date";
 import { limitAge } from "@/lib/pure/household/age";
@@ -59,11 +58,12 @@ import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { loadPageContributionAccounts } from "@/server/services/contributions/unknown-type-notes";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
-  isOverflowTarget,
+  contributionGroup,
+  newCategoryMap,
+} from "@/lib/pure/contributions/contribution-group";
+import {
   getDisplayConfig,
-  isRetirementCategory,
   isTaxFree,
   isAfterTaxTreatment,
   isHsaTreatment,
@@ -385,39 +385,11 @@ export async function computeContributionSummary(
           rawContribution.subType,
         );
 
-        // Display category: use config displayLabel for proper casing (e.g. 'IRA' not 'ira'),
-        // then resolve brokerage/overflow to a specific display name
-        let cat: string = display.displayLabel;
-        if (isOverflowTarget(rawContribution.accountType as AccountCategory)) {
-          if (
-            display.hasDiscountBar ||
-            display.displayLabel.toLowerCase() !==
-              rawContribution.accountType.toLowerCase()
-          ) {
-            // Sub-type with distinct display (e.g. ESPP) — use config label (not perf account name which includes person)
-            cat = display.displayLabel;
-          } else if (linkedPerfLabel) {
-            cat = linkedPerfLabel;
-          } else if (rawContribution.label) {
-            cat = `${rawContribution.label} Brokerage`;
-          } else {
-            cat = isRetirementCategory(
-              rawContribution.accountType as AccountCategory,
-            )
-              ? "Retirement Brokerage"
-              : "Long Term Brokerage";
-          }
-        }
+        const { groupKey, label, parentCategory, categoryKey } =
+          contributionGroup(rawContribution, linkedPerfLabel);
 
-        // Color key: sub-type key (e.g. 'espp') if sub-type display matched, otherwise base accountType
-        const categoryKey =
-          rawContribution.subType &&
-          display.displayLabel.toLowerCase() !==
-            rawContribution.accountType.toLowerCase()
-            ? rawContribution.subType.toLowerCase()
-            : rawContribution.accountType;
-
-        const entry = categoryMap.get(cat) ?? {
+        const entry = categoryMap.get(groupKey) ?? {
+          label,
           employee: 0,
           match: 0,
           matchAvailable: 0,
@@ -428,7 +400,7 @@ export async function computeContributionSummary(
           nonPayroll: 0,
           payrollDeducted: 0,
           isJoint: false,
-          parentCategory: rawContribution.parentCategory,
+          parentCategory,
           hasDiscountBar: display.hasDiscountBar,
           employerMatchLabel: display.employerMatchLabel,
           categoryKey,
@@ -574,7 +546,7 @@ export async function computeContributionSummary(
           entry.nonPayroll += account.annualContribution;
         }
         if (rawContribution.ownership === "joint") entry.isJoint = true;
-        categoryMap.set(cat, entry);
+        categoryMap.set(groupKey, entry);
       }
 
       // Limits per raw DB category key (not the display label). HSA coverage is

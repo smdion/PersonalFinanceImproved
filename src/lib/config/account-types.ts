@@ -581,11 +581,6 @@ export function getDisplayGroup(category: AccountCategory): DisplayGroup {
 // Classification predicates — config-driven, no string knowledge
 // ---------------------------------------------------------------------------
 
-/** Check if an account category belongs to the Retirement parent category (by account type config). */
-export function isRetirementCategory(category: string): boolean {
-  return CONFIG_BY_TEXT[category]?.parentCategory === "Retirement";
-}
-
 /** Check if a parentCategory DB column value is Retirement. Use this when checking the stored/user-editable field, not account type config. */
 export function isRetirementParent(
   parentCategory: string | undefined,

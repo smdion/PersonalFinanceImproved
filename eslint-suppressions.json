@@ -3658,7 +3658,7 @@
       "count": 3
     },
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 7
     },
     "ratchet/no-unregistered-fallback": {
       "count": 5
@@ -3770,11 +3770,8 @@
     }
   },
   "src/lib/pure/contributions/joint-accounts.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -5137,14 +5134,11 @@
     }
   },
   "src/server/services/contributions/summary.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "max-lines-per-function": {
       "count": 2
     },
     "ratchet/no-abbreviation": {
-      "count": 11
+      "count": 10
     },
     "ratchet/no-unregistered-fallback": {
       "count": 2

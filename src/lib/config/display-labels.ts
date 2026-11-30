@@ -302,6 +302,12 @@ export const COMPOSITION_BUCKET_LABELS: Record<CompositionBucket, string> = {
 export const PROJECTED_RETIREMENT_BROKERAGE_LABEL =
   "Retirement brokerage (projected)";
 
+/** A brokerage contribution with no name of its own, by its stored parent. */
+export const UNNAMED_BROKERAGE_LABEL = {
+  retirement: "Retirement Brokerage",
+  portfolio: "Long Term Brokerage",
+} as const;
+
 /** Each unmet-need part's noun and tooltip line: they overlap, never added. */
 export const UNMET_PART_LABEL = {
   penaltyAvoided: "penalty-locked money",
