@@ -20,6 +20,7 @@ import type {
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountBalancesFromTaxBuckets } from "./tax-bucket-split";
 import { buildCategoryRecord } from "@/lib/config/account-types";
+export { retirementOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { roundToCents } from "@/lib/utils/math";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { engineInput, withAccountId, type FixtureInput } from "./engine-input";

@@ -23,6 +23,7 @@ import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { creditSpecParts, type SpecParts } from "./spec-accounts";
 import { unclaimedRest, unclaimedSlot } from "./own-part-credits";
 import { creditOverflow } from "./overflow-credits";
+import { overflowTotal, type OverflowByParent } from "../overflow-by-parent";
 import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 
 interface DistributeContributionsInput {
@@ -44,7 +45,7 @@ interface DistributeContributionsInput {
   yearIndex: number;
   proRate: number;
   useRealContributions: boolean;
-  overflowToBrokerage: number;
+  overflow: OverflowByParent;
   rampAmount: number;
   employerMatchByParentCat?: Map<AccountCategory, Map<string, number>>;
 }
@@ -84,7 +85,7 @@ export function distributeContributions(
   } = input;
   // The year's overflow rides in its slot: the parts take no more than it holds.
   const overflowToBrokerage = Math.min(
-    input.overflowToBrokerage,
+    overflowTotal(input.overflow),
     sumBy(slots, (s) => (isOverflowTarget(s.category) ? s.employeeContrib : 0)),
   );
   const ledger = { ...input, overflowToBrokerage };

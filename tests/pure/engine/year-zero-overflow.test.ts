@@ -11,6 +11,7 @@ import {
   makeContributionSpec,
   makeIndividualAccount,
   paysInto,
+  retirementOverflow,
 } from "../fixtures/engine-fixtures";
 
 describe("a year-0 brokerage slot below the year's overflow", () => {
@@ -54,7 +55,7 @@ describe("a year-0 brokerage slot below the year's overflow", () => {
       yearIndex: 0,
       proRate: 0.5,
       useRealContributions: false,
-      overflowToBrokerage: 300,
+      overflow: retirementOverflow(300),
       rampAmount: 0,
     });
 

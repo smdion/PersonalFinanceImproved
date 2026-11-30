@@ -4,7 +4,8 @@ import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
 import { isOverflowTarget } from "../../../config/account-types";
 import { OVERFLOW_TOLERANCE } from "../../../constants";
 import type { resolveAccumulationConfig } from "../override-resolution";
-import { overflowTotal, type OverflowByParent } from "../overflow-by-parent";
+import { overflowTotal, retirementOverflow } from "../overflow-by-parent";
+import type { OverflowByParent } from "../overflow-by-parent";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
 import { applyLumpSums } from "./lump-sum";
@@ -38,12 +39,12 @@ export function yearContributionTotals(
   // Overflow is only what spilled past the IRS caps to brokerage: none in
   // year 0 (its brokerage is intentional), the specs' cap spillover, or the
   // blended rate's brokerage less the base year's intentional amount.
-  let overflowToBrokerage: number;
+  let overflow = retirementOverflow(0);
   if (useRealContributions) {
-    overflowToBrokerage = 0;
+    // Year 0's brokerage is intentional: no overflow.
   } else if (contributionSpecs && contributionSpecs.length > 0) {
-    const total = overflowTotal(specOverflow);
-    overflowToBrokerage = total < OVERFLOW_TOLERANCE ? 0 : total;
+    if (overflowTotal(specOverflow) >= OVERFLOW_TOLERANCE)
+      overflow = specOverflow;
   } else {
     const brokerageContribution =
       slots.find((s) => isOverflowTarget(s.category))?.employeeContrib ?? 0;
@@ -53,7 +54,7 @@ export function yearContributionTotals(
     const salaryScale = safeDivide(projectedSalary, currentSalary, 1);
     const intentional = roundToCents(baseIntentional * salaryScale);
     const raw = Math.max(0, roundToCents(brokerageContribution - intentional));
-    overflowToBrokerage = raw < OVERFLOW_TOLERANCE ? 0 : raw;
+    overflow = retirementOverflow(raw < OVERFLOW_TOLERANCE ? 0 : raw);
   }
   const totalTaxAdvSpace = roundToCents(
     slots
@@ -62,10 +63,10 @@ export function yearContributionTotals(
   );
 
   // Track first overflow
-  if (overflowToBrokerage > 0 && state.firstOverflowYear === null) {
+  if (overflowTotal(overflow) > 0 && state.firstOverflowYear === null) {
     state.firstOverflowYear = year;
     state.firstOverflowAge = age;
-    state.firstOverflowAmount = overflowToBrokerage;
+    state.firstOverflowAmount = overflowTotal(overflow);
   }
 
   return {
@@ -73,7 +74,7 @@ export function yearContributionTotals(
     totalEmployer,
     totalRoth,
     totalTraditional,
-    overflowToBrokerage,
+    overflow,
     totalTaxAdvSpace,
   };
 }
@@ -110,7 +111,7 @@ export function distributeYearContributions(
   yearIndex: number,
   proRate: number,
   useRealContributions: boolean,
-  overflowToBrokerage: number,
+  overflow: OverflowByParent,
   rampAmount: number,
   activeEmployerMatchByParentCat: ProjectionLoopState["activeEmployerMatchByParentCat"],
   indBasis: ProjectionLoopState["indBasis"],
@@ -135,7 +136,7 @@ export function distributeYearContributions(
         yearIndex,
         proRate,
         useRealContributions,
-        overflowToBrokerage,
+        overflow,
         rampAmount,
         employerMatchByParentCat: activeEmployerMatchByParentCat,
       }),

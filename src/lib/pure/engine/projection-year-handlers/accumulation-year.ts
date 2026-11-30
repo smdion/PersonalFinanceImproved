@@ -10,6 +10,7 @@ import type {
 } from "./types";
 import { updatePerPersonTradBalance } from "./helpers";
 import { sizeYearContributions } from "./year-contributions";
+import { overflowTotal } from "../overflow-by-parent";
 import { runWorkingYearFlows } from "./working-year-flows";
 import { closeYearAccounts } from "./year-end-accounts";
 
@@ -62,7 +63,7 @@ export function runAccumulationYear(
   });
   const { targetContribution, slots, routeWarnings, rateCeilingScale } = sized;
   const { totalEmployee, totalEmployer, totalRoth, totalTraditional } = sized;
-  const { overflowToBrokerage, totalTaxAdvSpace, rampAmount } = sized;
+  const { overflow, totalTaxAdvSpace, rampAmount } = sized;
   const flows = runWorkingYearFlows(ctx, state, setup, {
     yearIndex,
     config,
@@ -117,7 +118,7 @@ export function runAccumulationYear(
     totalRoth,
     totalTraditional,
     rateCeilingScale,
-    overflowToBrokerage,
+    overflowToBrokerage: overflowTotal(overflow),
     brokerageRampContribution: rampAmount,
     totalTaxAdvSpace,
     brokerageGoalWithdrawals: goalWithdrawals,

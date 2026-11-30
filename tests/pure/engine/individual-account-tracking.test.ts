@@ -30,6 +30,7 @@ import {
   makeAccumulationSlot,
   makeContributionSpec,
   paysInto,
+  retirementOverflow,
 } from "../fixtures/engine-fixtures";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
@@ -1031,7 +1032,7 @@ describe("distributeContributions", () => {
       yearIndex: 0,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
       ...overrides,
     };
@@ -1140,7 +1141,7 @@ describe("distributeContributions", () => {
       yearIndex: 0,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1195,7 +1196,7 @@ describe("distributeContributions", () => {
       yearIndex: 0,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 5000,
+      overflow: retirementOverflow(5000),
       rampAmount: 0,
     });
 
@@ -1244,7 +1245,7 @@ describe("distributeContributions", () => {
       yearIndex: 1,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 3000,
     });
 
@@ -1281,7 +1282,7 @@ describe("distributeContributions", () => {
       yearIndex: 1,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 3000,
     });
 
@@ -1331,7 +1332,7 @@ describe("distributeContributions", () => {
       yearIndex: 0,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1388,7 +1389,7 @@ describe("distributeContributions", () => {
       yearIndex: 0,
       proRate: 0.5,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1441,7 +1442,7 @@ describe("distributeContributions", () => {
       yearIndex: 1,
       proRate: 0.5,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1488,7 +1489,7 @@ describe("distributeContributions", () => {
       yearIndex: 0,
       proRate: 0.5,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1512,7 +1513,7 @@ describe("distributeContributions", () => {
       yearIndex: 0,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 

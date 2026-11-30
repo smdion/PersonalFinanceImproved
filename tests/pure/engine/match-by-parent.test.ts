@@ -11,6 +11,7 @@ import { distributeContributions } from "@/lib/pure/engine/individual-accounts/c
 import {
   makeAccumulationSlot,
   makeIndividualAccount,
+  retirementOverflow,
 } from "../fixtures/engine-fixtures";
 
 const part = (name: string, parentCategory?: string) =>
@@ -45,7 +46,7 @@ function matchOf(
     yearIndex: 1,
     proRate: 1,
     useRealContributions: false,
-    overflowToBrokerage: 0,
+    overflow: retirementOverflow(0),
     rampAmount: 0,
     ...(byParent
       ? { employerMatchByParentCat: new Map([["401k", new Map(byParent)]]) }

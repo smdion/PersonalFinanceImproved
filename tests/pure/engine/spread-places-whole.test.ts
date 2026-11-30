@@ -23,6 +23,7 @@ import {
   makeContributionSpec,
   makeIndividualAccount,
   paysInto,
+  retirementOverflow,
 } from "../fixtures/engine-fixtures";
 
 const indKey = makeIndKey();
@@ -86,7 +87,7 @@ function input(
     yearIndex: 0,
     proRate: 1,
     useRealContributions: false,
-    overflowToBrokerage: 0,
+    overflow: retirementOverflow(0),
     rampAmount: 0,
     ...overrides,
   };
@@ -162,7 +163,7 @@ describe("a spread places its whole amount", () => {
     const { indOverflow } = distributeContributions(
       input(parts, {
         slots: [makeAccumulationSlot("brokerage", { employeeContrib: 100 })],
-        overflowToBrokerage: 100,
+        overflow: retirementOverflow(100),
       }),
     );
     const placed = parts.map((p) => indOverflow.get(indKey(p)));
@@ -184,7 +185,7 @@ describe("a spread places its whole amount", () => {
       ),
       accountsWithSpecs: new Set(parts.map((p) => indKey(p))),
       slots: [makeAccumulationSlot("brokerage", { employeeContrib: 100 })],
-      overflowToBrokerage: 100,
+      overflow: retirementOverflow(100),
     });
     const { indOverflow } = distributeContributions(run);
     const placed = parts.map((p) => indOverflow.get(indKey(p)));

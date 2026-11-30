@@ -7,6 +7,7 @@ import {
   makeAccumulationSlot,
   makeContributionSpec,
   paysInto,
+  retirementOverflow,
 } from "../fixtures/engine-fixtures";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
 import { withAccountId } from "../fixtures/engine-input";
@@ -580,7 +581,7 @@ describe("declareOpeningParts", () => {
       yearIndex: 1,
       proRate: 1,
       useRealContributions: false,
-      overflowToBrokerage: 0,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
     expect(indMatch.get(accountIdKeyOf(portfolio401k))).toBeUndefined();

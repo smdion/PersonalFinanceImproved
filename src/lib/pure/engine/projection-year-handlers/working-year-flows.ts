@@ -46,8 +46,7 @@ export function runWorkingYearFlows(
     accountsWithSpecs,
   } = state;
   const { slots, rampAmount, personPay, proRate, lateYearCut } = sized;
-  const { overflowToBrokerage, contributionSpecs, gapNeed, routeWarnings } =
-    sized;
+  const { overflow, contributionSpecs, gapNeed, routeWarnings } = sized;
 
   creditYearLumpSums(config, ctx, state);
   const {
@@ -73,7 +72,7 @@ export function runWorkingYearFlows(
     yearIndex,
     proRate,
     sized.useRealContributions,
-    overflowToBrokerage,
+    overflow,
     rampAmount,
     activeEmployerMatchByParentCategory,
     individualBasis,

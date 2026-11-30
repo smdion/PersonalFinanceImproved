@@ -98,7 +98,7 @@ export function sizeYearContributions(
     totalEmployer,
     totalRoth,
     totalTraditional,
-    overflowToBrokerage,
+    overflow,
     totalTaxAdvSpace,
   } = yearContributionTotals(
     slots,
@@ -129,7 +129,7 @@ export function sizeYearContributions(
     totalEmployer,
     totalRoth,
     totalTraditional,
-    overflowToBrokerage,
+    overflow,
     totalTaxAdvSpace,
     rampAmount,
     gapNeed,

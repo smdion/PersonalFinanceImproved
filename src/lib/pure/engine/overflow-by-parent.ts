@@ -2,6 +2,7 @@
 import { roundToCents, sumBy } from "../../utils/math";
 import {
   PARENT_CATEGORY_VALUES,
+  isRetirementParent,
   type ParentCategory,
 } from "../../config/account-types";
 
@@ -22,6 +23,10 @@ export function overflowByParent(
 
 /** No overflow, for either parent. */
 export const noOverflow = () => overflowByParent(() => 0);
+
+/** A working year's overflow that is all Retirement money. */
+export const retirementOverflow = (amount: number) =>
+  overflowByParent((parent) => (isRetirementParent(parent) ? amount : 0));
 
 /** Each parent's overflow times `factor`, each part rounded to cents. */
 export function scaleOverflow(
