@@ -213,7 +213,7 @@ describe("the brokerage ramp lands in Portfolio money", () => {
     expect(rampInto(row, false)).toBe(0);
   });
 
-  it("a Portfolio lump sum with no Portfolio brokerage keeps its target", () => {
+  it("a Portfolio lump sum with no Portfolio brokerage lands in the projected Portfolio brokerage, with or without the ramp", () => {
     const lumpSum = (ramp: Partial<ProjectionInput>) =>
       couple({
         ...ramp,
@@ -230,16 +230,19 @@ describe("the brokerage ramp lands in Portfolio money", () => {
           },
         ],
       });
-    // Where it lands today (a Retirement part; the category audit's item),
-    // unchanged by the ramp's projected Portfolio brokerage.
-    const boBrokerage = (input: ProjectionInput) =>
+    // Never the Retirement brokerage: the one projected Portfolio
+    // brokerage takes it, the ramp's too.
+    const balanceOf = (input: ProjectionInput, name: string) =>
       at(years(input), 2028).individualAccountBalances.find(
-        (ia) => ia.name === "Bo Brokerage",
-      )!.balance;
-    expect(boBrokerage(lumpSum({})) - boBrokerage(couple())).toBeGreaterThan(
-      10000,
+        (ia) => ia.name === name,
+      )?.balance ?? 0;
+    expect(balanceOf(lumpSum({}), "Bo Brokerage")).toBe(
+      balanceOf(couple(), "Bo Brokerage"),
     );
-    expect(boBrokerage(lumpSum(RAMP))).toBe(boBrokerage(lumpSum({})));
+    expect(balanceOf(lumpSum({}), PROJECTED_PORTFOLIO)).toBeGreaterThan(10000);
+    expect(balanceOf(lumpSum(RAMP), "Bo Brokerage")).toBe(
+      balanceOf(couple(RAMP), "Bo Brokerage"),
+    );
   });
 
   it("a year with saving stopped saves no ramp", () => {

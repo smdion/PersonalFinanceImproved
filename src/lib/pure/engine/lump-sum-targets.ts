@@ -7,10 +7,9 @@ import type {
   IndividualAccountInput,
 } from "../accounts/account-balances.types";
 import { accountIdKeyOf, hasRealAccount } from "../accounts/account-part";
-import { isRetirementMoney } from "../../config/account-types";
+import { moneyParent } from "../../config/account-types";
 import { taxTypeOnSide } from "../../config/tax-treatment-buckets";
 import { declareOpeningParts } from "./opening-state";
-import { portfolioFirst, retirementFirst } from "./individual-accounts/ledger";
 import type {
   LumpSum,
   UnresolvedLumpSum,
@@ -40,14 +39,19 @@ export type RunLumpSum = Omit<
  *  hold it): run-scoped, never stored or echoed in the result. */
 export type LumpSumTargets = ReadonlyMap<LumpSum, LumpSumTarget>;
 
-/** The parts of a lump sum's category and tax type (its side, F3). */
+/** The parts of a lump sum's category, tax type (its side) and parent: a lump
+ *  sum is its parent's money (unset: Retirement's, `moneyParent`). */
 function partsOf(
-  ls: Pick<LumpSum, "targetAccount" | "taxType">,
+  ls: Pick<LumpSum, "targetAccount" | "taxType" | "targetParentCategory">,
   parts: readonly IndividualAccountInput[],
 ): IndividualAccountInput[] {
   const taxType = taxTypeOnSide(ls.targetAccount, ls.taxType);
+  const parent = moneyParent(ls.targetParentCategory);
   return parts.filter(
-    (ia) => ia.category === ls.targetAccount && ia.taxType === taxType,
+    (ia) =>
+      ia.category === ls.targetAccount &&
+      ia.taxType === taxType &&
+      moneyParent(ia.parentCategory) === parent,
   );
 }
 
@@ -160,39 +164,20 @@ export function runLumpSums(
   });
 }
 
-/** A lump sum's parts of its category and tax type: its target's part;
- *  unresolved, the first parent's (`orderedByParent`), shared by balance;
- *  unnamed, the first. */
+/** A lump sum's parts of its category, tax type and parent (`partsOf`): its
+ *  target's part; unresolved, all of them, shared by balance; unnamed, the
+ *  first. Throws when its parent holds none (the opening parts declare one). */
 export function lumpSumParts(
   ls: RunLumpSum,
   parts: readonly IndividualAccountInput[],
 ): IndividualAccountInput[] {
   const own = partsOf(ls, parts);
-  const ordered = orderedByParent(own, ls.targetParentCategory);
-  const first = ordered[0];
+  if (own.length === 0)
+    throw new Error("A lump sum has no part of its own parent to land in");
   const { target } = ls;
-  if (target.kind === "unnamed" || !first) return ordered.slice(0, 1);
-  if (target.kind === "part") {
-    const part = own.find((ia) => accountIdKeyOf(ia) === target.key);
-    if (!part)
-      throw new Error("A lump sum's part is not among the run's parts");
-    return [part];
-  }
-  return ordered.filter(
-    (ia) =>
-      isRetirementMoney(ia.parentCategory) ===
-      isRetirementMoney(first.parentCategory),
-  );
-}
-
-/** Parts ordered by whose money it is: its parent's first (unset: Retirement
- *  first); Portfolio money skips the projection-only part while another exists. */
-function orderedByParent(
-  own: IndividualAccountInput[],
-  parent: LumpSum["targetParentCategory"],
-): IndividualAccountInput[] {
-  const parentOf = (ia: IndividualAccountInput) => ia.parentCategory;
-  if (isRetirementMoney(parent)) return retirementFirst(own, parentOf);
-  const real = own.filter((ia) => ia.origin !== "projected");
-  return real.length > 0 ? portfolioFirst(real, parentOf) : own;
+  if (target.kind === "unnamed") return own.slice(0, 1);
+  if (target.kind === "unresolved") return own;
+  const part = own.find((ia) => accountIdKeyOf(ia) === target.key);
+  if (!part) throw new Error("A lump sum's part is not among the run's parts");
+  return [part];
 }

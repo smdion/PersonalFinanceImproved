@@ -2182,11 +2182,12 @@ describe("engine invariants", () => {
                   targetAccount: "brokerage",
                   targetParentCategory: "Portfolio",
                 },
-                // Named: lands in the Portfolio account.
+                // Named, Portfolio money: lands in the Portfolio account.
                 {
                   amount: 25000,
                   targetAccount: "brokerage",
                   targetAccountName: "Long-term brokerage",
+                  targetParentCategory: "Portfolio",
                 },
               ],
             },

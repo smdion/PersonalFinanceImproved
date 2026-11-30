@@ -26,9 +26,8 @@ export type LumpSum = {
    *  or an absent one leaves it to the names. */
   targetPerformanceAccountId?: number | null;
   targetOwnerPersonId?: number | null;
-  /** Whose money it is when no account is named: "Portfolio" for the Brokerage
-   *  page's lump sums, otherwise retirement money. Picks Portfolio- or
-   *  Retirement-parented accounts first. */
+  /** Whose money it is: "Portfolio" for the Brokerage page's lump sums,
+   *  otherwise retirement money. It lands only in that parent's parts. */
   targetParentCategory?: "Retirement" | "Portfolio";
   label?: string;
 };

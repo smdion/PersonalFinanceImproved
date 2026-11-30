@@ -1,7 +1,7 @@
 /**
  * Simple tax mode (simulation only, cFIREsim-comparable): retirement money as one tax-free pot,
  * with nothing that lands in Portfolio money in the Advanced projection. Built from the Advanced
- * input while it has its accounts, so lump sums follow the run's resolver (`resolveLumpSums`).
+ * input while it has its accounts; a lump sum is judged by its own parent.
  */
 import {
   buildCategoryRecord,
@@ -11,12 +11,7 @@ import {
 } from "../../config/account-types";
 import { PERF_CATEGORY_RETIREMENT } from "../../config/display-labels";
 import { roundToCents } from "../../utils/math";
-import {
-  lumpSumParts,
-  resolveLumpSums,
-  runLumpSums,
-  syntheticOpeningParts,
-} from "../engine";
+import { syntheticOpeningParts } from "../engine";
 import type {
   AccumulationDefaults,
   ContributionSpec,
@@ -25,7 +20,6 @@ import type {
 } from "../engine/types";
 import type { TaxBuckets } from "../accounts/account-balances.types";
 import type { LumpSum } from "../engine/types";
-import type { ResolvedLumpSums } from "../engine";
 export type SimpleTaxModeParts = {
   /** Starting balances of retirement money (by tax type). */
   retirementBuckets: TaxBuckets;
@@ -43,23 +37,17 @@ function onThePot(spec: ContributionSpec): ContributionSpec {
   return { ...spec, account: { kind: "synthetic" } };
 }
 
-/** Lump sums that stay retirement money: the part they'd land in, as the
- *  run resolves it, is retirement money; with no account to judge by,
- *  unless they are marked as Portfolio savings. */
+/** Lump sums that stay retirement money: a lump sum is its parent's money
+ *  (unset: Retirement's), wherever it lands. */
 function withRetirementLumpSums<T extends { lumpSums?: LumpSum[] }>(
   override: T,
-  resolved: ResolvedLumpSums,
 ): T {
   if (!override.lumpSums) return override;
   return {
     ...override,
-    lumpSums: override.lumpSums.filter((ls) => {
-      const [run] = runLumpSums([ls], resolved.targets);
-      const [part] = lumpSumParts(run!, resolved.parts);
-      return part
-        ? isRetirementMoney(part.parentCategory)
-        : isRetirementMoney(ls.targetParentCategory);
-    }),
+    lumpSums: override.lumpSums.filter((ls) =>
+      isRetirementMoney(ls.targetParentCategory),
+    ),
   };
 }
 
@@ -67,7 +55,6 @@ export function toSimpleTaxMode(
   input: ProjectionInput,
   parts: SimpleTaxModeParts,
 ): ProjectionInput {
-  const lumpSums = resolveLumpSums(input);
   const b = parts.retirementBuckets;
   const total = roundToCents(b.preTax + b.taxFree + b.hsa + b.afterTax);
   const isRetirementSpec = (s: { parentCategory?: string }) =>
@@ -132,10 +119,10 @@ export function toSimpleTaxMode(
     // The ramp is Portfolio saving, which the pot leaves out.
     brokerageContributionRamp: 0,
     accumulationOverrides: input.accumulationOverrides.map((o) =>
-      withRetirementLumpSums(o, lumpSums),
+      withRetirementLumpSums(o),
     ),
     decumulationOverrides: input.decumulationOverrides.map((o) =>
-      withRetirementLumpSums(o, lumpSums),
+      withRetirementLumpSums(o),
     ),
     // Simple discards account identity: one tax-free pot, every retirement
     // dollar in the brokerage category, held by synthetic parts (the

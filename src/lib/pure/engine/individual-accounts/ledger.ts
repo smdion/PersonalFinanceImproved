@@ -2,10 +2,7 @@
  *  credits, the year's growth and tracked Roth basis. */
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { roundToCents } from "../../../utils/math";
-import {
-  getAccountTypeConfig,
-  isRetirementMoney,
-} from "../../../config/account-types";
+import { getAccountTypeConfig } from "../../../config/account-types";
 import { accountIdKeyOf, type IndKeyFn } from "../../accounts/account-part";
 import {
   accrueContributionBasis,
@@ -14,29 +11,6 @@ import {
   type RothBasisState,
   type BasisDraw,
 } from "@/lib/pure/accounts/roth-basis-tracking";
-
-/** The inverse of retirementFirst: Portfolio-parented items first, every
- *  item when there are none — for Portfolio money (the Brokerage page's
- *  contribution ramp and lump sums). */
-export function portfolioFirst<T>(
-  items: readonly T[],
-  parentOf: (item: T) => string | undefined,
-): T[] {
-  const portfolio = items.filter((x) => !isRetirementMoney(parentOf(x)));
-  return portfolio.length > 0 ? portfolio : [...items];
-}
-
-/**
- * Retirement money first: items that aren't Portfolio-parented, or all items when none are.
- * Retirement-routed money must land where retirement spending can withdraw it.
- */
-export function retirementFirst<T>(
-  items: readonly T[],
-  parentOf: (item: T) => string | undefined,
-): T[] {
-  const retirement = items.filter((x) => isRetirementMoney(parentOf(x)));
-  return retirement.length > 0 ? retirement : [...items];
-}
 
 /** The ledger's key function: each account part's id key (`accountIdKeyOf`). */
 export function makeIndKey(): IndKeyFn {

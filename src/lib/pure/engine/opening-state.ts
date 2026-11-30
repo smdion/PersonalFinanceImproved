@@ -8,7 +8,6 @@ import {
   getDisplayConfig,
   getAllCategories,
   isOverflowTarget,
-  isRetirementMoney,
   moneyParent,
 } from "../../config/account-types";
 import {
@@ -98,21 +97,8 @@ function withProjectedParts(
         parentCategory: PERF_CATEGORY_PORTFOLIO,
       }),
     );
-  for (const slice of unclaimedSlices(flows))
-    if (
-      !parts.some(
-        (ia) => takesSlice(ia, slice) && isRetirementMoney(ia.parentCategory),
-      )
-    )
-      parts.push(projectedPart(slice));
-  for (const slice of matchSlices(flows))
-    if (
-      !parts.some(
-        (ia) =>
-          takesSlice(ia, slice) &&
-          moneyParent(ia.parentCategory) === moneyParent(slice.parentCategory),
-      )
-    )
+  for (const slice of [...unclaimedSlices(flows), ...matchSlices(flows)])
+    if (!parts.some((ia) => takesSlice(ia, slice)))
       parts.push(projectedPart(slice));
   return refuseSharedKeys(withOtherTaxParts(parts));
 }
@@ -268,10 +254,12 @@ function lumpSumSlices(flows: OpeningFlows): Slice[] {
   );
 }
 
-/** A part takes a slice's money: its category, and its tax type or (a
- *  Roth-capable account) its other tax part, which is declared beside it. */
+/** A part takes a slice's money: its category and money parent, and its tax
+ *  type or (a Roth-capable account) its other tax part, declared beside it. */
 function takesSlice(ia: IndividualAccountInput, slice: Slice): boolean {
   if (ia.category !== slice.category) return false;
+  if (moneyParent(ia.parentCategory) !== moneyParent(slice.parentCategory))
+    return false;
   if (ia.taxType === slice.taxType) return true;
   return (
     getAccountTypeConfig(ia.category).supportsRothSplit &&

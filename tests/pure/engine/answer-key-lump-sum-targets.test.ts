@@ -16,7 +16,8 @@ import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import type { LumpSum } from "@/lib/pure/engine/types";
-import { calculateProjection, resolveLumpSums } from "@/lib/pure/engine";
+import { calculateProjection } from "@/lib/pure/engine";
+import { resolveLumpSums } from "@/lib/pure/engine/lump-sum-targets";
 import { lumpSumTargetOf } from "@/lib/pure/engine/lump-sum-targets";
 import { toSimpleTaxMode } from "@/lib/pure/tax/simple-tax-mode";
 import { acct, household } from "../fixtures/two-person-household";
@@ -517,13 +518,12 @@ describe("answer key: a saved lump sum's account by id (LS1)", () => {
     );
   });
 
-  it("eng/LS-14 [ENG-13] Simple tax mode judges a saved lump sum by its saved account, so one saved to a renamed Portfolio account stays out of retirement money", () => {
+  it("eng/LS-14 [ENG-13] a saved lump sum is its own parent's money: one with no parent saved to an account now Portfolio-parented is Retirement money, so Simple keeps it", () => {
     // Ann's Retirement IRA (account 51) and her Portfolio IRA (account 52,
     // since renamed). A Changes-by-year lump sum (no parent set) saved to
-    // account 52 under its old name lands on the Portfolio IRA, so Simple
-    // mode (retirement money only) drops it. By the name alone it matched
-    // no part and went to the Retirement IRA (Retirement first), so Simple
-    // kept it.
+    // account 52 is Retirement money: it lands in Ann's Retirement IRA,
+    // never in the Portfolio one, so Simple mode (retirement money only)
+    // keeps it.
     const input = household(
       [
         { ...acct("Ann IRA", "ira", 300_000, 1), performanceAccountId: 51 },
@@ -570,7 +570,7 @@ describe("answer key: a saved lump sum's account by id (LS1)", () => {
     });
     cents(
       { lumpSums: simple.decumulationOverrides[0]!.lumpSums!.length },
-      { lumpSums: 0 },
+      { lumpSums: 1 },
     );
   });
 });

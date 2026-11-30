@@ -38,6 +38,7 @@ function run(lumpSum: number) {
               targetAccount: "brokerage",
               targetAccountName: "Ann Portfolio Brokerage",
               targetOwnerPersonId: 1,
+              targetParentCategory: "Portfolio",
             },
           ],
         },
