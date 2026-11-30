@@ -164,8 +164,10 @@ describe("acknowledgements are { ok: true }, not { success: true }", () => {
   it("no src/ function says success: true without returning false", () => {
     const found: string[] = [];
     for (const file of walk(SRC)) {
-      const rel = path.relative(ROOT, file);
-      found.push(...ackSuccesses(rel, fs.readFileSync(file, "utf8")));
+      const text = fs.readFileSync(file, "utf8");
+      // A file without the text has no `success` key to parse for.
+      if (!text.includes("success")) continue;
+      found.push(...ackSuccesses(path.relative(ROOT, file), text));
     }
     expect(found).toEqual([]);
   });

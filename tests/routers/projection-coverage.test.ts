@@ -45,8 +45,8 @@ vi.mock("@/lib/budget-api", () => ({
 // run here cost minutes. The real engine still runs, so results are real;
 // `mcRuns` counts runs so cache tests can prove a hit doesn't recompute.
 const mcRuns = vi.hoisted(() => ({ count: 0 }));
-// The cache blocks count runs and compare results, never a rate, so they
-// run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
+// Blocks that never read a rate's value (the cache blocks, the strategy
+// comparison) run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
 const mcTrialCap = vi.hoisted(() => ({ value: 25 }));
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
   const { calculateMonteCarlo } =
@@ -69,7 +69,8 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** For a cache describe block: its cases run 5 trials, then back to 25. */
+/** For a describe block that never reads a rate's value: its cases run 5
+ *  trials, then back to 25. */
 function fewTrialsForCacheTests() {
   beforeEach(() => {
     mcTrialCap.value = 5;
@@ -1262,6 +1263,7 @@ describe("projection router — computeSimulation cache", () => {
 // ---------------------------------------------------------------------------
 
 describe("projection router — computeStrategyComparison", () => {
+  fewTrialsForCacheTests();
   type Comparison = Awaited<
     ReturnType<Caller["projection"]["computeStrategyComparison"]>
   >;
