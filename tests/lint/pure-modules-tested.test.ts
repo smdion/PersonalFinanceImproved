@@ -93,7 +93,6 @@ const UNTESTED_KNOWN = [
   "paycheck/bonus.ts",
   "paycheck/check-withholding.ts",
   "paycheck/input-warnings.ts",
-  "retirement/strategy-spending.ts",
   "simulation/trial-run.ts",
 ];
 

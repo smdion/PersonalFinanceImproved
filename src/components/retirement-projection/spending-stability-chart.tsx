@@ -1,7 +1,7 @@
 "use client";
 
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
+import { stabilityReading } from "@/lib/pure/simulation/stability-reading";
 import { useEffect, useRef } from "react";
 
 /** Yearly Income Stability bar chart: withdrawal as % of baseline per year
@@ -13,7 +13,6 @@ import {
   compactCurrency,
 } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
-import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { type WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import {
   ComposedChart,
@@ -72,12 +71,10 @@ export function SpendingStabilityChart({
 
   if (!result) return null;
 
-  const years = result.projectionByYear;
-  const decumulationYears = years.filter(
-    (y): y is EngineDecumulationYear => y.phase === "decumulation",
-  );
+  // The Simulation's own reading (stabilityReading): each year's figures a rate a year.
+  const readings = stabilityReading(result.projectionByYear);
 
-  if (decumulationYears.length === 0) {
+  if (readings.length === 0) {
     return (
       <div className="bg-surface-sunken rounded-lg p-3">
         <h5 className="text-muted mb-2 text-xs font-medium uppercase">
@@ -91,7 +88,7 @@ export function SpendingStabilityChart({
     );
   }
 
-  const year1Withdrawal = decumulationYears[0]!.totalWithdrawal;
+  const year1Withdrawal = readings[0]!.draw;
   const inflationRate = parseFloat(engineSettings.annualInflation);
 
   const isStrategy = view === "strategy";
@@ -123,23 +120,22 @@ export function SpendingStabilityChart({
         ? { lo: "p10" as const, hi: "p90" as const }
         : { lo: "p25" as const, hi: "p75" as const };
 
-  const chartData = decumulationYears
-    .filter((_, i) => i % 2 === 0 || i === decumulationYears.length - 1)
-    .map((yearRow) => {
-      const decumulationIndex = yearRow.age - decumulationYears[0]!.age;
+  const chartData = readings
+    .filter((_, i) => i % 2 === 0 || i === readings.length - 1)
+    .map((entry) => {
+      const yearRow = entry.row;
+      const decumulationIndex = yearRow.age - readings[0]!.row.age;
       const inflationFactor = Math.pow(1 + inflationRate, decumulationIndex);
 
       const baseline = isStrategy
         ? usesPostRetirementRaise
-          ? yearRow.targetWithdrawal
+          ? entry.raiseBaseline
           : year1Withdrawal * inflationFactor
-        : yearRow.budgetOnlyExpenses;
+        : entry.budget;
       // Budget view: strategy spending vs budget; strategy view: withdrawal vs
       // the strategy's own baseline. Zero baseline → 0% (as in trial-run.ts).
       // The ratio is deflate-agnostic; only display dollars need `deflate`.
-      const measured = isStrategy
-        ? yearRow.totalWithdrawal
-        : strategySpending(yearRow);
+      const measured = isStrategy ? entry.draw : entry.spending;
       const ratio = safeDivide(measured, baseline, 0);
 
       const band = simulationBandMap?.get(yearRow.age);
@@ -195,15 +191,15 @@ export function SpendingStabilityChart({
     });
 
   // Year-1 baseline for left axis dollar conversion (100% = this amount) —
-  // deflated at decumulationYears[0]'s year so this label matches the Today's $ /
+  // deflated at the first spending year's year so this label matches the Today's $ /
   // Future $ toggle like the rest of the chart, not raw nominal dollars.
   const year1Baseline = deflate(
     isStrategy
       ? usesPostRetirementRaise
-        ? decumulationYears[0]!.targetWithdrawal
+        ? readings[0]!.raiseBaseline
         : year1Withdrawal
-      : decumulationYears[0]!.budgetOnlyExpenses,
-    decumulationYears[0]!.year,
+      : readings[0]!.budget,
+    readings[0]!.row.year,
   );
 
   return (
