@@ -5,13 +5,15 @@ import {
   initRothBasisState,
   type RothBasisState,
 } from "@/lib/pure/accounts/roth-basis-tracking";
+import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { syntheticOpeningParts } from "@/lib/pure/engine/opening-parts";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { deriveBasisRankingInputs } from "@/lib/pure/engine/withdrawal-cost-ranking";
 
 /** The parts a run with no account entered draws on, as the engine opens
  *  them: synthetic Retirement parts holding `accountBalance`, with no owner,
- *  each tax-free part's Roth basis seeded as the run's state seeds it. */
+ *  each tax-free part's Roth basis seeded as the run's state seeds it, and
+ *  their Portfolio-parented balances (none) as the year computes them. */
 export function noHeldLedger(accountBalance: AccountBalances, year: number) {
   const indAccounts = syntheticOpeningParts(
     accountBalance,
@@ -25,13 +27,19 @@ export function noHeldLedger(accountBalance: AccountBalances, year: number) {
         indKey(ia),
         initRothBasisState(ia.rothBasisMeta ?? null, year),
       );
+  const indBalance = new Map(
+    indAccounts.map((ia) => [indKey(ia), ia.startingBalance]),
+  );
   return {
     indAccounts,
     indKey,
-    indBalance: new Map(
-      indAccounts.map((ia) => [indKey(ia), ia.startingBalance]),
-    ),
+    indBalance,
     indBasis,
+    nonRetirement: computeNonRetirementExclusion(
+      indAccounts,
+      indBalance,
+      indKey,
+    ),
     year,
   };
 }

@@ -56,7 +56,7 @@ export interface RothConversionInput {
   accountBalance: AccountBalances;
   /** Portfolio-parented exclusion: caps the conversion source and tax-payment capacity to
    *  Retirement money. */
-  nonRetirement?: NonRetirementExclusion;
+  nonRetirement: NonRetirementExclusion;
   /** The account parts the conversion and its tax move, their balances and basis. */
   parts: ConversionParts;
   /** This year's household RMD-smoothing minimum (`computeRmdSmoothingTargets`). When positive it
@@ -149,8 +149,7 @@ export function performRothConversion(
   });
   if (conversionRoom == null || conversionRoom <= 0) return zero();
 
-  // Cap at available Traditional balance -- Retirement-only when
-  // exclusion data is available.
+  // Cap at the Retirement-parented Traditional balance.
   const retirementOnlyPreTax = convertiblePreTax(
     balances,
     accountBalance,
@@ -186,10 +185,9 @@ export function performRothConversion(
 
   // The tax is paid from Retirement brokerage money only, never Traditional or Roth; a short brokerage
   // shrinks the conversion. Brokerage is the one after-tax category: a second needs its own exclusion.
-  const retirementOnlyAfterTax =
-    nonRetirement && overflowCat
-      ? roundToCents(balances.afterTax - nonRetirement.total[overflowCat])
-      : balances.afterTax;
+  const retirementOnlyAfterTax = overflowCat
+    ? roundToCents(balances.afterTax - nonRetirement.total[overflowCat])
+    : balances.afterTax;
   const paid = conversionTaxPaid(
     yearTaxableIncome,
     conversion,

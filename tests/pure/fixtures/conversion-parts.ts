@@ -8,6 +8,7 @@ import type {
 import type { ConversionParts } from "@/lib/pure/engine/individual-accounts/conversion";
 import type { RothConversionInput } from "@/lib/pure/engine/roth-conversion";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { refreshViews } from "@/lib/pure/engine/projection-year-handlers/settle";
 import type {
@@ -58,6 +59,15 @@ export function conversionParts(
     keyOf,
     basis: new Map([[keyOf(brokerage), balances.afterTaxBasis]]),
   };
+}
+
+/** The parts' Portfolio-parented balances, as the real year computes them. */
+export function partsExclusion(parts: ConversionParts) {
+  return computeNonRetirementExclusion(
+    [...parts.accounts],
+    parts.balances,
+    parts.keyOf,
+  );
 }
 
 /** The settled point after the conversion: the input's categories and tax

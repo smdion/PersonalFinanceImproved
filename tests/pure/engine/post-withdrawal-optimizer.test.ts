@@ -20,6 +20,7 @@ import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balance
 import { shippedTaxTables } from "../../helpers/tax-data";
 import {
   conversionParts,
+  partsExclusion,
   settleConversion,
 } from "../fixtures/conversion-parts";
 
@@ -48,8 +49,10 @@ function makeRothInput(
 ): RothConversionInput {
   const balances = overrides.balances ?? makeTaxBuckets();
   const accountBalance = overrides.accountBalance ?? makeAccountBalances();
+  const parts = overrides.parts ?? conversionParts(balances, accountBalance);
   return {
-    parts: overrides.parts ?? conversionParts(balances, accountBalance),
+    parts,
+    nonRetirement: partsExclusion(parts),
     enableRothConversions: true,
     taxBrackets: TEST_BRACKETS,
     taxMultiplier: 1.0,

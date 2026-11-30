@@ -95,7 +95,7 @@ interface TaxEstimationInput {
   eligibility?: EligibilityRecord;
   /** This year's Portfolio-parented exclusion, passed to `routeForMode`. Must be
    *  the record the real year passes, like `eligibility`. */
-  nonRetirement?: NonRetirementExclusion;
+  nonRetirement: NonRetirementExclusion;
   /** The account parts, for Roth growth-vs-basis taxability and the penalty,
    *  drawn as the real year does against cloned maps (never mutated). */
   indAccounts: EnginePart[];

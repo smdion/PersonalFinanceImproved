@@ -10,13 +10,12 @@ import type {
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 
 /** The Traditional money a conversion can draw on: the pre-tax balance less Portfolio-parented
- *  Traditional, which isn't retirement money (with exclusion data; else all of it). */
+ *  Traditional, which isn't retirement money. */
 export function convertiblePreTax(
   balances: Pick<TaxBuckets, "preTax">,
   accountBalance: AccountBalances,
-  nonRetirement: NonRetirementExclusion | undefined,
+  nonRetirement: NonRetirementExclusion,
 ): number {
-  if (!nonRetirement) return balances.preTax;
   const excluded = getAllCategories().reduce((sum, category) => {
     if (accountBalance[category].structure !== "roth_traditional") return sum;
     return sum + nonRetirement.trad[category];

@@ -11,7 +11,7 @@ import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 export function conversionCategoryShares(
   accountBalance: AccountBalances,
   conversion: number,
-  nonRetirement: NonRetirementExclusion | undefined,
+  nonRetirement: NonRetirementExclusion,
 ): Map<AccountCategory, number> {
   const tradAccounts: {
     category: AccountCategory;
@@ -21,9 +21,10 @@ export function conversionCategoryShares(
   for (const category of getAllCategories()) {
     const balance = accountBalance[category];
     if (balance.structure !== "roth_traditional") continue;
-    const weight = nonRetirement
-      ? Math.max(0, balance.traditional - nonRetirement.trad[category])
-      : balance.traditional;
+    const weight = Math.max(
+      0,
+      balance.traditional - nonRetirement.trad[category],
+    );
     if (weight > 0)
       tradAccounts.push({
         category,

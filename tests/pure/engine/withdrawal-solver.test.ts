@@ -23,6 +23,7 @@ import {
   setTraditional,
 } from "@/lib/pure/accounts/account-balance";
 import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
+import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 
 import {
   makeDecumulationConfig,
@@ -69,6 +70,11 @@ describe("estimateWithdrawalTaxCost", () => {
         indKey: (ia) => ia.name,
         indBalance: new Map(),
         indBasis: new Map(),
+        nonRetirement: computeNonRetirementExclusion(
+          [],
+          new Map(),
+          (ia) => ia.name,
+        ),
         year: 2026,
         ssSurplus: 0,
         afterTaxNeed: 200000,

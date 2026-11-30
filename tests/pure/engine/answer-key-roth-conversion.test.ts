@@ -41,6 +41,7 @@ import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import {
   conversionParts,
+  partsExclusion,
   settleConversion,
 } from "../fixtures/conversion-parts";
 
@@ -62,6 +63,7 @@ function convert(c: { traditional: number; preTax: number; afterTax: number }) {
     afterTaxBasis: c.afterTax,
   };
   const accountBalance = accountBalancesFromTaxBuckets(balances);
+  const parts = conversionParts(balances, accountBalance);
   const input = {
     enableRothConversions: true,
     taxBrackets: mfjTable,
@@ -77,7 +79,8 @@ function convert(c: { traditional: number; preTax: number; afterTax: number }) {
     filingStatus: "MFJ" as const,
     balances,
     accountBalance,
-    parts: conversionParts(balances, accountBalance),
+    nonRetirement: partsExclusion(parts),
+    parts,
   };
   const r = performRothConversion(input);
   settleConversion(input);
@@ -182,6 +185,7 @@ describe("answer key: the conversion amount and its tax", () => {
       afterTaxBasis: 500_000,
     };
     const accountBalance = accountBalancesFromTaxBuckets(balances);
+    const parts = conversionParts(balances, accountBalance);
     const r = performRothConversion({
       enableRothConversions: true,
       taxBrackets: mfjTable,
@@ -198,7 +202,8 @@ describe("answer key: the conversion amount and its tax", () => {
       filingStatus: "MFJ",
       balances,
       accountBalance,
-      parts: conversionParts(balances, accountBalance),
+      nonRetirement: partsExclusion(parts),
+      parts,
     });
     const magi = 180_000 + r.rothConversionAmount;
     cents(
