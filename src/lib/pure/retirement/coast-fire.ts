@@ -10,6 +10,7 @@ import {
   calculateProjection,
   firstSpendingYear,
   projectionPriceLevel,
+  yearlyRate,
 } from "../engine";
 import type { AccountCategory } from "../../config/account-types";
 import type {
@@ -66,9 +67,14 @@ function resultFrom(
   const retirementYear = firstSpendingYear(projection.projectionByYear);
   const finalYear =
     projection.projectionByYear[projection.projectionByYear.length - 1];
-  // What the household spends — with Social Security on top of a
-  // portfolio-sized withdrawal that's not the strategy's amount.
-  const expenses = retirementYear ? strategySpending(retirementYear) : 0;
+  // What the household spends a year — with Social Security on top of a
+  // portfolio-sized withdrawal that's not the strategy's amount; a part year's as a rate a year.
+  const expenses = retirementYear
+    ? yearlyRate(
+        strategySpending(retirementYear),
+        retirementYear.proRateFraction,
+      )
+    : 0;
   const endBalance = finalYear?.retirementBalance ?? 0;
   const level = projectionPriceLevel(input);
   // Never retiring in the window: the withdrawal is the retirement year's.

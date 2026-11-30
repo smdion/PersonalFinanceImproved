@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { ControlZone } from "../pill-btn";
 import { formatPercent } from "@/lib/utils/format";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
+import { firstSpendingYear } from "@/lib/pure/engine";
 import type { ProjectionState } from "../projection-table-types";
 import {
   SimulationRateTiles,
@@ -43,20 +44,10 @@ export function SimulationBar({
   clearProjectionCacheMutation,
   setShowAssumptions,
 }: SimulationBarProps) {
-  // First decumulation year: Guyton-Klinger's anchor rate is captured from it,
-  // and its `spending` (under the active strategy and overrides, not
-  // si.withdrawalRate) feeds the "starting income" tile.
-  let firstDecumYear: EngineDecumulationYear | null = null;
-  if (result) {
-    const years = result.projectionByYear;
-    for (let i = 0; i < years.length; i++) {
-      const y = years[i]!;
-      if (y.phase === "decumulation") {
-        firstDecumYear = y;
-        break;
-      }
-    }
-  }
+  // The first retirement year that spends: its `spending` (under the active strategy and
+  // overrides, not si.withdrawalRate), as a rate a year, feeds the "starting income" tile.
+  const firstDecumYear: EngineDecumulationYear | null =
+    (result && firstSpendingYear(result.projectionByYear)) ?? null;
 
   // The anchoring strategy's actual starting rate (see strategyAnchorRate).
   const gkImpliedRate = result
