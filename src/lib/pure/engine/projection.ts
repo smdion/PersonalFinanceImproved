@@ -8,7 +8,8 @@ import type {
   ProjectionInput,
   ProjectionResult,
 } from "./types/projection-result";
-import { roundToCents, safeDivide } from "../../utils/math";
+import { roundToCents } from "../../utils/math";
+import { yearlyRate } from "./yearly-rate";
 import { validateEngineInputs } from "./input-validation";
 import { coverNegativeParts, type UncoveredPart } from "./opening-cover";
 import { resolveDecumulationConfig } from "./override-resolution";
@@ -41,15 +42,19 @@ function undrawnWithdrawals(
   return (withdrawals ?? []).filter((w) => !working.has(w.year));
 }
 
-/** The plan's first retirement year that spends (UD-01): a retired year 0 past mid-December has
- *  no share of its year left, so the next. The sustainable withdrawal, the stated need and Coast
- *  FIRE's first-year check all read this year. */
-export function firstSpendingYear(years: readonly EngineYearProjection[]) {
-  return years.find(
+/** The plan's retirement years that spend (UD-01): a retired year 0 past mid-December has no
+ *  share of its year left, so it isn't one. Yearly statistics over retirement read these. */
+export function spendingYears(years: readonly EngineYearProjection[]) {
+  return years.filter(
     (y): y is EngineDecumulationYear =>
       y.phase === "decumulation" && (y.proRateFraction ?? 1) > 0,
   );
 }
+
+/** The first of them: the sustainable withdrawal, the stated need, Coast FIRE's first-year
+ *  check and the strategies' year-1 figures all read this year. */
+export const firstSpendingYear = (years: readonly EngineYearProjection[]) =>
+  spendingYears(years)[0];
 
 export function calculateProjection(
   givenInput: ProjectionInput,
@@ -118,9 +123,7 @@ export function calculateProjection(
   // `targetWithdrawal` (tax-grossed need before RMDs force more) over its share of the year.
   const spends = firstSpendingYear(state.projectionByYear);
   const sustainableWithdrawal = spends
-    ? roundToCents(
-        safeDivide(spends.targetWithdrawal, spends.proRateFraction ?? 1, 0),
-      )
+    ? roundToCents(yearlyRate(spends.targetWithdrawal, spends.proRateFraction))
     : // Decumulation never reached in the window: no strategy ran, so use
       // the `balance × withdrawalRate` reference figure ($0 if missing).
       roundToCents(

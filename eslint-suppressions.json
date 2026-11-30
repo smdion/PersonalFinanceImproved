@@ -5471,7 +5471,7 @@
       "count": 2
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/server/services/savings/summary.ts": {

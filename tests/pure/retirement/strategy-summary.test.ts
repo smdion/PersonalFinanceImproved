@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { strategySummary } from "@/lib/pure/retirement/strategy-summary";
 
-const years = [
-  { year: 2040, withdrawal: 100, spending: 90, retirementBalance: 1000 },
-  { year: 2060, withdrawal: 400, spending: 360, retirementBalance: 4000 },
-];
+const year = (y: number, withdrawal: number, balance: number) => ({
+  year: y,
+  yearlyWithdrawal: withdrawal,
+  yearlySpending: withdrawal * 0.9,
+  retirementBalance: balance,
+});
+const years = [year(2040, 100, 1000), year(2060, 400, 4000)];
 /** Halves every 20 years from 2040. */
 const today = (v: number, y: number) => v / 2 ** ((y - 2040) / 20);
 

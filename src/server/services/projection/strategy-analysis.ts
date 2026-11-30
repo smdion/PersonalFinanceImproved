@@ -14,7 +14,8 @@ import {
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
-import { calculateProjection } from "@/lib/pure/engine";
+import { calculateProjection, spendingYears } from "@/lib/pure/engine";
+import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
 import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
@@ -178,17 +179,15 @@ export async function computeStrategyComparison(
           ...saved,
         });
 
-        // Extract decumulation years for year-by-year data
-        const decumulationYears = result.projectionByYear.filter(
-          (y): y is Extract<typeof y, { phase: "decumulation" }> =>
-            y.phase === "decumulation",
-        );
-
-        const withdrawals = decumulationYears.map((y) => y.totalWithdrawal);
+        // The retirement years that spend, each figure a rate a year (a part year's over its share).
+        const decumulationYears = spendingYears(result.projectionByYear);
+        const withdrawals = decumulationYears.map(yearlyDraw);
         // What each strategy has the household spend — comparable across
         // strategies whether Social Security comes out of a strategy's
         // amount or on top of it (withdrawals alone aren't).
-        const spendings = decumulationYears.map(strategySpending);
+        const spendings = decumulationYears.map((y) =>
+          yearlyRate(strategySpending(y), y.proRateFraction),
+        );
         const avgWithdrawal = average(withdrawals);
 
         // Run lightweight MC (200 trials) for success rate + spending stability
@@ -231,7 +230,7 @@ export async function computeStrategyComparison(
           // differently-computed withdrawal.
           year1Spending: roundToCents(spendings[0] ?? 0),
           avgAnnualSpending: roundToCents(average(spendings)),
-          year1Withdrawal: decumulationYears[0]?.totalWithdrawal ?? 0,
+          year1Withdrawal: roundToCents(withdrawals[0] ?? 0),
           avgAnnualWithdrawal: roundToCents(avgWithdrawal),
           minAnnualWithdrawal:
             withdrawals.length > 0 ? roundToCents(Math.min(...withdrawals)) : 0,
@@ -250,11 +249,15 @@ export async function computeStrategyComparison(
           successRate,
           spendingStabilityRate,
           budgetStabilityRate,
-          yearByYear: decumulationYears.map((y, i) => ({
+          yearByYear: decumulationYears.map((y) => ({
             age: y.age,
             year: y.year,
             withdrawal: roundToCents(y.totalWithdrawal),
-            spending: roundToCents(spendings[i] ?? 0),
+            spending: roundToCents(strategySpending(y)),
+            yearlyWithdrawal: roundToCents(yearlyDraw(y)),
+            yearlySpending: roundToCents(
+              yearlyRate(strategySpending(y), y.proRateFraction),
+            ),
             retirementBalance: roundToCents(y.retirementBalance),
           })),
         };
