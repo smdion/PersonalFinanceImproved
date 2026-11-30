@@ -9,6 +9,7 @@ import {
   PERF_CATEGORY_BROKERAGE,
   PERF_CATEGORY_RETIREMENT,
   PERF_CATEGORY_PORTFOLIO,
+  PERFORMANCE_TAB_LABEL,
 } from "@/lib/config/display-labels";
 
 const CATEGORY_HELP: Record<string, string> = {
@@ -48,7 +49,7 @@ export function TabGroup({
         onChange={onCategoryChange}
         options={categories.map((cat) => ({
           value: cat,
-          label: cat,
+          label: PERFORMANCE_TAB_LABEL[cat] ?? cat,
           title: CATEGORY_HELP[cat],
         }))}
       />

@@ -164,6 +164,11 @@ export const PERF_CATEGORY_HSA = "HSA";
 /** Performance category for the combined Portfolio view. */
 export const PERF_CATEGORY_PORTFOLIO = "Portfolio";
 
+/** A performance category's tab name, where it isn't the category itself. */
+export const PERFORMANCE_TAB_LABEL: Partial<Record<string, string>> = {
+  [PERF_CATEGORY_PORTFOLIO]: "All accounts",
+};
+
 /** Performance category for the combined Retirement rollup. */
 export const PERF_CATEGORY_RETIREMENT = "Retirement";
 
