@@ -42,6 +42,7 @@ function run2028(
     year: 2028,
     personsAge65Plus: 1,
     personsUnder65: 0,
+    setup: { spendingShare: 1 },
     tables: {
       grownIrmaaBracketsForCheck: shippedTaxTables(2026).irmaaBrackets,
       fplGrowthFactor: 1,

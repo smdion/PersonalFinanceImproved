@@ -34,11 +34,14 @@ export function settleIrmaaCharge(
     rothConversionAmount: taxYear.rothConversion,
     irmaaBrackets: thisYear.tables.grownIrmaaBracketsForCheck,
   });
-  const onTop = input.irmaaOnTopOfBudget === true ? irmaaCost : 0;
+  // A retired year 0 pays its share of the year's premiums, in cents (UD-01).
+  const share = thisYear.setup.spendingShare;
+  const cost = share < 1 ? roundToCents(irmaaCost * share) : irmaaCost;
+  const onTop = input.irmaaOnTopOfBudget === true ? cost : 0;
   const atYearStart = taxYear.year < thisYear.year;
-  if (taxYear.worked && irmaaCost > 0)
-    warnings.push(workedYearNote(thisYear.year, taxYear, irmaaCost));
-  return { cost: irmaaCost, onTop, taxYear, atYearStart, warnings };
+  if (taxYear.worked && cost > 0)
+    warnings.push(workedYearNote(thisYear.year, taxYear, cost));
+  return { cost, onTop, taxYear, atYearStart, warnings };
 }
 
 /** A surcharge read from a working year's wages: stopping work is a

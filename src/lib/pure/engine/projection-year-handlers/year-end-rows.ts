@@ -9,6 +9,7 @@ import { yearAccountView } from "../individual-accounts/year-view";
 import { updatePerPersonTradBalance } from "./helpers";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
+import { shareOfYearReturn } from "./stated-need";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -40,7 +41,7 @@ export function growYearToRows(
     brokBasis: brokerageBasis,
   } = state;
   const { eligibility } = thisYear;
-  const { returnRate } = thisYear.setup;
+  const { returnRate, spendingShare } = thisYear.setup;
   const { decumContributionByAccount: contributionByAccount } =
     flow.contributions;
   const { decumulationIndWithdrawal: individualWithdrawal, basisDraws } =
@@ -48,8 +49,9 @@ export function growYearToRows(
   // The Portfolio contributions, reported only, are the last flow before
   // growth: nothing writes between them and here.
   settle(ctx, state, "decumulation.portfolioContributions");
-  // Growth on each account (negatives at 0); the settle gives the totals
-  const individualGrowth = growYear(ctx, state, returnRate, true);
+  // Growth on each account (negatives at 0), for the year's share; the settle gives the totals
+  const yearReturn = shareOfYearReturn(returnRate, spendingShare);
+  const individualGrowth = growYear(ctx, state, yearReturn, true);
   settle(ctx, state, "decumulation.growth");
 
   // Update RMD tracking: year-end Traditional balance (after growth) for next year's RMD

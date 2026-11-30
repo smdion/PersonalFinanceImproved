@@ -15,6 +15,7 @@ import { recordIrmaaTaxYear } from "./irmaa-lookback";
 import { fullYearWages, workingYearIncome } from "./working-year-wages";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
+import { shareOfYearReturn } from "./stated-need";
 
 /** The year's contributions credited and spread to each account, the gap
  *  year's draw, the year's growth and the brokerage withdrawals and goals. */
@@ -88,7 +89,7 @@ export function runWorkingYearFlows(
   // The year's growth, pro-rated in year 0 (UD-01).
   const effectiveReturn =
     yearIndex === 0
-      ? Math.pow(1 + returnRate, firstYearFraction) - 1
+      ? shareOfYearReturn(returnRate, firstYearFraction)
       : returnRate;
   const individualGrowth = growYear(ctx, state, effectiveReturn, false);
   settle(ctx, state, "accumulation.growth");

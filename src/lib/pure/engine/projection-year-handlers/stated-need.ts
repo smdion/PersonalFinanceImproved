@@ -14,6 +14,11 @@ export const yearSpendingShare = (
   ctx: ProjectionContext,
 ) => (!isAccumulation && yearIndex === 0 ? ctx.firstYearFraction : 1);
 
+/** A year's return for its share of the year (UD-01): a retired year 0 grows only for its months
+ *  left, (1 + rate)^share − 1; a whole year at its rate. */
+export const shareOfYearReturn = (rate: number, share: number) =>
+  share < 1 ? Math.pow(1 + rate, share) - 1 : rate;
+
 /** The stated need, once, in the first retirement year that spends (firstSpendingYear's): the
  *  budget the loop seeded, after this year's override and any loan ending; rate-seeded (no budget
  *  seed), the inflated budget; times the year's share, as it spends its share (UD-01). */

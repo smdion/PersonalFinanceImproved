@@ -223,9 +223,12 @@ describe("per-owner RMDs with an HSA draw and real returns", () => {
     expect(first!.slots.find((s) => s.category === "hsa")!.withdrawal).toBe(
       20000,
     );
-    // Withdrawn at the start of the year, then 6% on what's left.
+    // Withdrawn at the start of the year, then 6% on what's left; year 0
+    // grows only for its months left (UD-01): 1.06 ^ its share.
+    const yearZeroGrowth = 1.06 ** (first!.proRateFraction ?? 1);
     expect(first!.retirementBalance).toBeCloseTo(
-      (1020000 - first!.totalWithdrawal + first!.rmdExcessAmount) * 1.06,
+      (1020000 - first!.totalWithdrawal + first!.rmdExcessAmount) *
+        yearZeroGrowth,
       -1,
     );
     expect(second!.retirementBalance).toBeCloseTo(
@@ -240,8 +243,9 @@ describe("per-owner RMDs with an HSA draw and real returns", () => {
   it("each owner's RMD base is the year-end balance, after growth", () => {
     const [first, second] = decumYears(input());
     const required = person(first!, 1)!.amount;
+    // Year 0 grows only for its months left (UD-01): 1.06 ^ its share.
     expect(person(second!, 1)!.priorYearEndTradBalance).toBeCloseTo(
-      (500000 - required) * 1.06,
+      (500000 - required) * 1.06 ** (first!.proRateFraction ?? 1),
       0,
     );
   });

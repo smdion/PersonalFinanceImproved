@@ -13,6 +13,7 @@ import type { fundingShortfallForYear } from "./funding-shortfall";
 import type { yearCliffChecks } from "./year-cliffs";
 import type { closeDecumulationYear } from "./year-end";
 import type { RepricedFlow } from "./conversion-year-reprice";
+import { shareOfYearReturn } from "./stated-need";
 import type { decumulationPortfolioContributions } from "./portfolio-contributions";
 import type {
   DecumulationYear,
@@ -124,7 +125,8 @@ export function decumulationYearRow(
     balanceByTaxType: { ...balances },
     balanceByAccount: cloneAccountBalances(accountBalance),
     ...parts.closed.accountView,
-    returnRate,
+    // The return the year grew by (a part year's share of it), and its rate a year.
+    returnRate: shareOfYearReturn(returnRate, spendingShare),
     annualizedReturnRate: returnRate,
     rmdAmount,
     rmdByPerson,

@@ -326,7 +326,7 @@
    "year": 2026,
    "age": 78,
    "projectedExpenses": 333333.33,
-   "spending": 320622.93,
+   "spending": 322741.33,
    "afterTaxNeed": 333333.33,
    "targetWithdrawal": 416666.66,
    "totalWithdrawal": 416666.66,
@@ -363,8 +363,8 @@
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
-   "irmaaCost": 12710.4,
-   "irmaaPaid": 12710.4,
+   "irmaaCost": 10592,
+   "irmaaPaid": 10592,
    "accounts": [
     {
      "name": "Ann 401k",
@@ -535,7 +535,7 @@
    "rothConversionAmount": 495000,
    "rothConversionTaxCost": 113020,
    "niitAmount": 3420,
-   "irmaaCost": 12710.4,
+   "irmaaCost": 10592,
    "accounts": [
     {
      "name": "Ann 401k",

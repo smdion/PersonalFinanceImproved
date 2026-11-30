@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import {
+  irmaaInNeed,
   irmaaOutsideNeed,
   payIrmaaCharge,
   settleIrmaaCharge,
@@ -180,22 +181,44 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
   });
 });
 
-describe("settleIrmaaCharge: a surcharge read from a working year", () => {
-  const settle = (worked: boolean, magi: number) =>
-    settleIrmaaCharge(
-      {
-        input: { filingStatus: "Single", irmaaOnTopOfBudget: true },
-      } as never,
-      {
-        year: 2028,
-        personsAge65Plus: 1,
-        tables: {
-          grownIrmaaBracketsForCheck: shippedTaxTables(2026).irmaaBrackets,
-        },
-      } as never,
-      { year: 2026, magi, rothConversion: 0, worked },
-    );
+const settle = (worked: boolean, magi: number, spendingShare = 1) =>
+  settleIrmaaCharge(
+    {
+      input: { filingStatus: "Single", irmaaOnTopOfBudget: true },
+    } as never,
+    {
+      year: 2028,
+      personsAge65Plus: 1,
+      setup: { spendingShare },
+      tables: {
+        grownIrmaaBracketsForCheck: shippedTaxTables(2026).irmaaBrackets,
+      },
+    } as never,
+    { year: 2026, magi, rothConversion: 0, worked },
+  );
 
+describe("settleIrmaaCharge: a retired year 0 pays its share (UD-01)", () => {
+  it("10/12 of the year: the charge, its on-top part, the need and the payment are all 10/12", () => {
+    // 300,000 Single, 65+, read from 2026 (known at 2028's start): the
+    // fourth tier, 6,355.20 a year (CMS 2026); 6,355.20 × 10/12 = 5,296.00.
+    const charge = settle(false, 300_000, 10 / 12);
+    expect(charge.cost).toBe(5296);
+    expect(charge.onTop).toBe(5296);
+    expect(charge.atYearStart).toBe(true);
+    expect(irmaaInNeed(charge, needSized)).toBe(5296);
+    const paid = payIrmaaCharge(charge, withdrawalSized, spend as never, {
+      deliveredAfterTax: 30_000,
+      rmdExcessAmount: 0,
+    });
+    expect(paid).toEqual({ paid: 5296, unpaid: 0, reinvested: 0 });
+  });
+
+  it("a whole year pays the whole charge", () => {
+    expect(settle(false, 300_000).cost).toBeCloseTo(6355.2, 2);
+  });
+});
+
+describe("settleIrmaaCharge: a surcharge read from a working year", () => {
   it("names Form SSA-44 (20 CFR 418.1205)", () => {
     // 300,000 Single: the fourth tier, 6,355.20 (CMS 2026).
     const charge = settle(true, 300_000);
