@@ -26,15 +26,14 @@ import {
   itemTaxType,
   colKeyParts,
   colBalance,
-  colEngineTaxType,
   slotsColumnBalanceInflow,
   percentOf,
   proRateMonths,
   specFrac,
   matchFracOf,
-  computeColumnChange,
   computeAccountSplits,
 } from "./projection-columns";
+import { computeColumnChange } from "./column-year.model";
 import {
   bucketSlotMap,
   _singleBucketCategories,
@@ -67,7 +66,7 @@ import {
   totalContributionTooltip,
   accountBalanceTooltip,
 } from "./projection-table-accum-balances.model";
-import { rowsShown } from "./parts-shown.model";
+import { inColumn, rowsShown } from "./parts-shown.model";
 
 type AccumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -641,6 +640,7 @@ export function AccumulationRow({
                 : null,
               splitContribution,
               splitGrowth,
+              splitWithdrawal: 0,
             });
             const changeParts: {
               label: string;
@@ -719,14 +719,8 @@ export function AccumulationRow({
               const balance = pt ? (pt.byAccount[col.key] ?? 0) : col.val;
               const totalBalance = pt ? pt.balance : rowTotal(yr);
               const pct = percentOf(balance, totalBalance);
-              // Filter by the exact taxType this column represents
-              const colTaxType = colEngineTaxType(col.key);
-              // Use engine's individualAccountBalances — includes all accounts
-              // (not just snapshot), so contributions to new tax types appear.
               const colIabs = rowsShown(yr, personFilter).filter(
-                (ia) =>
-                  ia.category === catKey &&
-                  (colTaxType == null || ia.taxType === colTaxType),
+                inColumn(col.key),
               );
               // Get previous year's value for this column from the engine
               const columnPreviousYear = result.projectionByYear.find(
@@ -770,6 +764,7 @@ export function AccumulationRow({
                   : null,
                 splitContribution: colSplitContribution,
                 splitGrowth: colSplitGrowth,
+                splitWithdrawal: 0,
               });
               const colDeflatedBalance = deflate(balance, yr.year);
               const tooltipContent =

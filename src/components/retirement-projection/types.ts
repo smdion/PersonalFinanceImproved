@@ -233,4 +233,5 @@ export type ColumnChangeInput = {
   prev: { balance: number; year: number } | null;
   splitContribution: number;
   splitGrowth: number;
+  splitWithdrawal: number;
 };

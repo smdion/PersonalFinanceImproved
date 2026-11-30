@@ -1,4 +1,4 @@
-/** The projection table's account columns: a column key's category and Roth/Traditional side, its balance, withdrawal and inflow, and the per-column change, split and contribution-fraction arithmetic. */
+/** The projection table's account columns: a column key's category and Roth/Traditional side, its balance, withdrawal and inflow, and the per-column split and contribution-fraction arithmetic. */
 import type { AccumulationSlot } from "@/lib/pure/engine/types";
 import {
   type AccountCategory,
@@ -20,7 +20,6 @@ import type {
   AccountSplitsResult,
   SpecFracInput,
   MatchFracInput,
-  ColumnChangeInput,
 } from "../types";
 
 export function itemTaxType(
@@ -141,31 +140,6 @@ export function matchFracOf({
   allMatchAnnual,
 }: MatchFracInput): number {
   return safeDivide(matchAnnual, allMatchAnnual);
-}
-
-export function computeColumnChange({
-  deflate,
-  balance,
-  year,
-  prev,
-  splitContribution,
-  splitGrowth,
-}: ColumnChangeInput) {
-  const deflatedBalance = deflate(balance, year);
-  const deflatedPrev = prev ? deflate(prev.balance, prev.year) : 0;
-  const displayContribution = deflate(splitContribution, year);
-  const displayGrowth = deflate(splitGrowth, year);
-  const displayChange = prev
-    ? deflatedBalance - deflatedPrev
-    : displayContribution + displayGrowth;
-  return {
-    displayChange,
-    displayContribution,
-    displayGrowth,
-    boyBalance: prev
-      ? deflatedPrev
-      : deflate(balance - splitContribution - splitGrowth, year),
-  };
 }
 
 /** Compute per-account contribution/growth splits from engine's tracked fields (not balance-change derivation). */

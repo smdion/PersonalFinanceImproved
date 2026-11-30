@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  inColumn,
   partsShown,
   rowsShown,
   shownTotal,
@@ -84,5 +85,16 @@ describe("rowsShown", () => {
     expect(rowsShown(year, "all")).toEqual(rows);
     expect(rowsShown(year, 1).map((r) => r.balance)).toEqual([7000, 500]);
     expect(rowsShown(year, 3)).toEqual([]);
+  });
+});
+
+describe("inColumn", () => {
+  it("holds a row of the column's account type and tax type", () => {
+    const of401kTrad = inColumn("401k_trad");
+    expect(of401kTrad({ category: "401k", taxType: "preTax" })).toBe(true);
+    expect(of401kTrad({ category: "401k", taxType: "taxFree" })).toBe(false);
+    expect(of401kTrad({ category: "ira", taxType: "preTax" })).toBe(false);
+    expect(inColumn("hsa")({ category: "hsa", taxType: "hsa" })).toBe(true);
+    expect(inColumn("hsa")({ category: "hsa", taxType: "preTax" })).toBe(false);
   });
 });

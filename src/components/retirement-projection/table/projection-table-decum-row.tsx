@@ -30,9 +30,9 @@ import {
   colKeyParts,
   colBalance,
   colWithdrawal,
-  colEngineTaxType,
   percentOf,
 } from "./projection-columns";
+import { computeColumnChange } from "./column-year.model";
 import { slotBucketWithdrawal, iaBelongsToBucket } from "./bucket-slots";
 import type { ProjectionState } from "../projection-table-types";
 import {
@@ -60,7 +60,7 @@ import {
   totalWithdrawalTooltip,
   taxTypeBalanceTooltip,
 } from "./projection-table-decum-balances.model";
-import { rowsShown, shownTotal } from "./parts-shown.model";
+import { inColumn, rowsShown, shownTotal } from "./parts-shown.model";
 
 type DecumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -480,18 +480,10 @@ export function DecumulationRow({
                 : 0;
               // Build account items as data
               const decumulationAccountItems: TooltipLineItem[] = [];
-              const decumulationColTaxType = colEngineTaxType(col.key);
-              // Use engine's individualAccountBalances
               const decumulationIabs = rowsShown(yearRow, personFilter).filter(
-                (ia) =>
-                  ia.category === catKey &&
-                  (decumulationColTaxType == null ||
-                    ia.taxType === decumulationColTaxType),
+                inColumn(col.key),
               );
               {
-                // Compute from balance changes — data-driven, no routing layers
-                const _decumulationPrevIabs =
-                  decumulationPreviousYear?.individualAccountBalances ?? [];
                 const seenDecumulationAccounts = new Set<string>();
                 const decumulationSplits: {
                   name: string;
@@ -582,29 +574,25 @@ export function DecumulationRow({
                 0,
               );
               const decumulationDeflatedBalance = deflate(bal, yearRow.year);
-              const decumulationDeflatedPrev = decumulationPreviousYear
-                ? deflate(decumulationPrevVal, decumulationPreviousYear.year)
-                : 0;
-              const decumulationDisplayChange = decumulationPreviousYear
-                ? decumulationDeflatedBalance - decumulationDeflatedPrev
-                : deflate(
-                    decumulationSplitGrowth - decumulationTotalWithdrawal,
-                    yearRow.year,
-                  );
-              const decumulationDisplayWithdrawal = deflate(
-                decumulationTotalWithdrawal,
-                yearRow.year,
-              );
-              const decumulationDisplayGrowth = deflate(
-                decumulationSplitGrowth,
-                yearRow.year,
-              );
-              const decumulationBoyBalance = decumulationPreviousYear
-                ? decumulationDeflatedPrev
-                : deflate(
-                    bal - decumulationSplitGrowth + decumulationTotalWithdrawal,
-                    yearRow.year,
-                  );
+              const {
+                displayChange: decumulationDisplayChange,
+                displayGrowth: decumulationDisplayGrowth,
+                displayWithdrawal: decumulationDisplayWithdrawal,
+                boyBalance: decumulationBoyBalance,
+              } = computeColumnChange({
+                deflate,
+                balance: bal,
+                year: yearRow.year,
+                prev: decumulationPreviousYear
+                  ? {
+                      balance: decumulationPrevVal,
+                      year: decumulationPreviousYear.year,
+                    }
+                  : null,
+                splitContribution: 0,
+                splitGrowth: decumulationSplitGrowth,
+                splitWithdrawal: decumulationTotalWithdrawal,
+              });
               const decumulationChangeParts: {
                 label: string;
                 amount: number;

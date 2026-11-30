@@ -1,6 +1,7 @@
 /** The money a projection row's tooltips show, part by part. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
+import { colEngineTaxType, colKeyParts } from "./projection-columns";
 
 /** One part of the money a row shows, in slice shape. */
 export type ShownPart = Pick<
@@ -33,6 +34,17 @@ export function partsShown(
     growth: ia.growth,
     withdrawal: ia.draw ? ia.draw.withdrawal : 0,
   }));
+}
+
+/** Whether an account row sits in a balance column: the column's account
+ *  type, and its tax type when the column names one. */
+export function inColumn(
+  colKey: string,
+): (part: Pick<ShownPart, "category" | "taxType">) => boolean {
+  const { category } = colKeyParts(colKey);
+  const taxType = colEngineTaxType(colKey);
+  return (part) =>
+    part.category === category && (taxType == null || part.taxType === taxType);
 }
 
 /** One figure summed over the parts a row shows; `keep` narrows them. */
