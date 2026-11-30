@@ -2,6 +2,7 @@
 import { roundToCents, sumBy } from "../../../utils/math";
 import { remainingRoom } from "../contribution-routing";
 import { scaleOverflow, type OverflowByParent } from "../overflow-by-parent";
+import { slotPortfolioParts } from "../slot-portfolio-part";
 import type { AccumulationSlot } from "../types/routing";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import {
@@ -37,18 +38,17 @@ export function applyRateCeiling(
   );
   if (rateCeiling.kind === "at" && retirementTotal > rateCeiling.amount) {
     const scale = rateCeiling.amount / retirementTotal;
+    // Each part's Portfolio money kept, the rest (Retirement's) scaled.
+    const scaled = (part: number, kept: number) => kept + (part - kept) * scale;
     for (const slot of slots) {
-      const portfolio = portfolioPart(slot);
-      // Retirement part scaled, Portfolio part kept; each tax part scaled
-      // on its own (with no Portfolio part, the ratio is the scale).
-      const ratio =
-        portfolio > 0 && slot.employeeContrib > 0
-          ? (portfolio + (slot.employeeContrib - portfolio) * scale) /
-            slot.employeeContrib
-          : scale;
-      const newEmployee = roundToCents(slot.employeeContrib * ratio);
-      slot.rothContrib = roundToCents(slot.rothContrib * ratio);
-      slot.traditionalContrib = roundToCents(slot.traditionalContrib * ratio);
+      const kept = slotPortfolioParts(slot);
+      const newEmployee = roundToCents(
+        scaled(slot.employeeContrib, portfolioPart(slot)),
+      );
+      slot.rothContrib = roundToCents(scaled(slot.rothContrib, kept.roth));
+      slot.traditionalContrib = roundToCents(
+        scaled(slot.traditionalContrib, kept.traditional),
+      );
       slot.employeeContrib = newEmployee;
       slot.remainingSpace = remainingRoom(slot, newEmployee);
     }

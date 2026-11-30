@@ -65,7 +65,6 @@ const UNTESTED_KNOWN = [
   "engine/projection-year-handlers/gap-year-saving.ts",
   "engine/projection-year-handlers/goal-draws.ts",
   "engine/projection-year-handlers/pre-year-setup.ts",
-  "engine/projection-year-handlers/rate-ceiling.ts",
   "engine/projection-year-handlers/rmd-step.ts",
   "engine/projection-year-handlers/state.ts",
   "engine/projection-year-handlers/stated-need.ts",

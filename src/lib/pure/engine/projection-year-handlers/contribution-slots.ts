@@ -15,6 +15,7 @@ import {
 } from "../contribution-routing";
 import { routeFromSpecs, capSpecs, slotLimits } from "../spec-routing";
 import { noOverflow, scaleOverflow } from "../overflow-by-parent";
+import { proRatedPortfolioParts } from "../slot-portfolio-part";
 import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import { applyRateCeiling } from "./rate-ceiling";
@@ -188,16 +189,12 @@ export function routeYearSlots(
           lateYearCut[slot.category] !== 0 && full > 0
             ? slot.employeeContrib / full
             : proRate;
-        // The Portfolio part pro-rates with the slot (the ceiling below
-        // scales the rest; left full-year it would exceed the slot).
-        if (slot.portfolioContrib != null)
-          slot.portfolioContrib = roundToCents(
-            Math.min(slot.portfolioContrib * partRatio, slot.employeeContrib),
-          );
         slot.rothContrib = roundToCents(slot.rothContrib * partRatio);
         slot.traditionalContrib = roundToCents(
           slot.traditionalContrib * partRatio,
         );
+        // The Portfolio part pro-rates with each tax part (the ceiling below scales the rest).
+        Object.assign(slot, proRatedPortfolioParts(slot, partRatio));
         slot.remainingSpace = remainingRoom(slot, slot.employeeContrib);
       }
       specOverflow = scaleOverflow(specOverflow, proRate);

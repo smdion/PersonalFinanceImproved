@@ -148,6 +148,7 @@ export function routeFromSpecs(
   const employee = buildCategoryRecord(() => 0);
   const roth = buildCategoryRecord(() => 0);
   const portfolio = buildCategoryRecord(() => 0);
+  const portfolioRoth = buildCategoryRecord(() => 0);
   const overflow = buildCategoryRecord(() => 0);
   const portfolioOver = buildCategoryRecord(() => 0);
   const overNames = buildCategoryRecord(() => new Set<string>());
@@ -156,8 +157,11 @@ export function routeFromSpecs(
     const c = capped.capped[i]!;
     employee[spec.category] += c.cappedAnnual;
     if (isTaxFree(spec.taxTreatment)) roth[spec.category] += c.cappedAnnual;
-    if (!isRetirementMoney(spec.parentCategory))
+    if (!isRetirementMoney(spec.parentCategory)) {
       portfolio[spec.category] += c.cappedAnnual;
+      if (isTaxFree(spec.taxTreatment))
+        portfolioRoth[spec.category] += c.cappedAnnual;
+    }
     if (c.overBy > 0) {
       overflow[spec.category] += c.overBy;
       if (!isRetirementMoney(spec.parentCategory))
@@ -174,6 +178,19 @@ export function routeFromSpecs(
         : getRothFraction(cat, config.taxSplits),
     ]),
   ) as Record<AccountCategory, number>;
+  // Each tax part takes its share of the category's money and fills its
+  // Portfolio specs first: what Portfolio keeps in each part.
+  const portfolioKept = (category: AccountCategory) => {
+    const rothPart = roundToCents(employee[category] * rothFrac[category]);
+    const roth = roundToCents(Math.min(portfolioRoth[category], rothPart));
+    const traditional = roundToCents(
+      Math.min(
+        portfolio[category] - portfolioRoth[category],
+        roundToCents(employee[category]) - rothPart,
+      ),
+    );
+    return { roth, traditional };
+  };
 
   let retirementOverflow = 0;
   let portfolioOverflow = 0;
@@ -200,12 +217,13 @@ export function routeFromSpecs(
     if (accountCap === null || accountCap === undefined) continue;
     const excess = roundToCents(employee[cat] - accountCap);
     if (excess < OVERFLOW_TOLERANCE) continue;
-    // Portfolio money is kept first, as the slot's Portfolio part keeps it: its excess is what it holds over the cap.
+    employee[cat] = accountCap;
+    // Portfolio's excess is its money its tax parts don't keep under the cap.
+    const kept = portfolioKept(cat);
     const portfolioPart = Math.min(
       excess,
-      roundToCents(Math.max(0, portfolio[cat] - accountCap)),
+      roundToCents(Math.max(0, portfolio[cat] - kept.roth - kept.traditional)),
     );
-    employee[cat] = accountCap;
     overflow[cat] += excess;
     const amount = spill(excess, portfolioPart);
     warnings.push(
@@ -225,6 +243,7 @@ export function routeFromSpecs(
       ? 0
       : configGetEffectiveLimit(cat, irsLimit, accountCap);
     const rothContrib = roundToCents(emp * rothFrac[cat]);
+    const kept = portfolioKept(cat);
     slots.push({
       category: cat,
       irsLimit,
@@ -240,7 +259,8 @@ export function routeFromSpecs(
       cappedByAccount: accountCap !== null && accountCap < irsLimit,
       cappedByTaxType: false,
       overflowAmount: roundToCents(overflow[cat]),
-      portfolioContrib: roundToCents(Math.min(portfolio[cat], emp)),
+      portfolioContrib: roundToCents(kept.roth + kept.traditional),
+      portfolioRothContribution: kept.roth,
     });
   }
 

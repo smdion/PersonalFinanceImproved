@@ -55,6 +55,8 @@ export type AccumulationSlot = {
    *  outside retirement accounts, so the retirement contribution-rate
    *  ceiling never scales it. Spec routing only. */
   portfolioContrib?: number;
+  /** Roth part of `portfolioContrib`; read both through `slotPortfolioParts`. */
+  portfolioRothContribution?: number;
 };
 
 /**
