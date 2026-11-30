@@ -54,7 +54,11 @@ import {
   savingsRateTooltip,
   gapDrawnShown,
 } from "./projection-table-accum-row.model";
-import { contributionShown, proRateShown } from "./contribution-total.model";
+import {
+  contributionShown,
+  proRateShown,
+  savingsRateShown,
+} from "./contribution-total.model";
 import {
   categoryContributionTooltip,
   overflowContributionTooltip,
@@ -181,6 +185,12 @@ export function AccumulationRow({
   const pt = getPersonYearTotals(yr);
   const gapOut = gapDrawnShown(yr, personFilter);
   const saved = contributionShown(yr, personFilter);
+  const rate = savingsRateShown(
+    yr,
+    personFilter,
+    enginePeople,
+    rateIncludesMatch,
+  );
   return (
     <tr
       ref={rowRef}
@@ -232,20 +242,15 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-muted px-2 py-1.5 text-right">
-          {displaySalary(
-            yr,
-            isPersonFiltered,
-            enginePeople,
-            personFilter,
-            deflate,
-          )}
+          {displaySalary(yr, enginePeople, personFilter, deflate)}
         </td>
       </Tooltip>
       <Tooltip
         content={
-          yr.projectedSalary > 0
+          rate.fullSalary > 0
             ? savingsRateTooltip(
                 yr,
+                rate,
                 rateIncludesMatch,
                 deflate,
                 parentCategoryFilter,
@@ -258,17 +263,7 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-faint px-2 py-1.5 text-right">
-          {yr.projectedSalary > 0
-            ? formatPercent(
-                safeDivide(
-                  yr.totalEmployee + (rateIncludesMatch ? yr.totalEmployer : 0),
-                  yr.proRateFraction != null && yr.proRateFraction > 0
-                    ? yr.projectedSalary * yr.proRateFraction
-                    : yr.projectedSalary,
-                ),
-                1,
-              )
-            : "---"}
+          {rate.fullSalary > 0 ? formatPercent(rate.rate, 1) : "---"}
         </td>
       </Tooltip>
       {contributionView === "account" ? (

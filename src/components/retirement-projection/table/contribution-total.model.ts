@@ -1,10 +1,15 @@
 /** The contribution total a working-year row shows: its own saving and
- *  match, and its pro-rate line in a part year. */
+ *  match, its savings rate, and its pro-rate line in a part year. */
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
 import { ownSaving } from "../own-saving";
 import { proRateMonths } from "./projection-columns";
 import { rowsShown } from "./parts-shown.model";
+import {
+  salaryShown,
+  type SavingsRateShown,
+} from "./projection-table-accum-row.model";
+import { safeDivide } from "@/lib/utils/math";
 
 /** What a row's contribution total shows: own saving (ownSaving, the ramp
  *  apart) and match, of the filtered person's accounts or the household. */
@@ -18,6 +23,31 @@ export function contributionShown(
   return {
     ownSaving: mine.reduce((sum, ia) => sum + ownSaving(ia), 0),
     match: mine.reduce((sum, ia) => sum + ia.employerMatch, 0),
+  };
+}
+
+/** A row's savings rate: the shown own saving, with the match when the rate
+ *  counts it, against the shown salary (salaryShown), pro-rated in a part
+ *  year. */
+export function savingsRateShown(
+  yearRow: EngineAccumulationYear,
+  personFilter: ProjectionState["personFilter"],
+  enginePeople: ProjectionState["enginePeople"],
+  rateIncludesMatch: boolean,
+): SavingsRateShown {
+  const saved = contributionShown(yearRow, personFilter);
+  const fullSalary = salaryShown(yearRow, personFilter, enginePeople);
+  const fraction = yearRow.proRateFraction;
+  const salary =
+    fraction != null && fraction > 0 ? fullSalary * fraction : fullSalary;
+  const amount = saved.ownSaving + (rateIncludesMatch ? saved.match : 0);
+  return {
+    ofHousehold: personFilter === "all",
+    amount,
+    fullSalary,
+    salary,
+    rate: safeDivide(amount, salary),
+    employeeRate: safeDivide(saved.ownSaving, salary),
   };
 }
 

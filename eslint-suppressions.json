@@ -2189,7 +2189,7 @@
   },
   "src/components/retirement-projection/table/projection-table-accum-row.model.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 4

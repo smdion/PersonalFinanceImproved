@@ -192,19 +192,12 @@ export function salaryTooltip(
   const previousYear = result.projectionByYear.find(
     (y) => y.year === yearRow.year - 1,
   );
-  // Use person-filtered salary if applicable
   const personId =
     isPersonFiltered && enginePeople?.find((p) => p.id === personFilter)?.id;
-  const currentSalary = personId
-    ? (yearRow.projectedSalaryByPerson?.[personId] ?? yearRow.projectedSalary)
-    : yearRow.projectedSalary;
+  const currentSalary = salaryShown(yearRow, personFilter, enginePeople);
   const prevSalary =
     previousYear && previousYear.phase === "accumulation"
-      ? personId
-        ? ((previousYear as EngineAccumulationYear).projectedSalaryByPerson?.[
-            personId
-          ] ?? (previousYear as EngineAccumulationYear).projectedSalary)
-        : (previousYear as EngineAccumulationYear).projectedSalary
+      ? salaryShown(previousYear, personFilter, enginePeople)
       : null;
   const percentChange =
     prevSalary && prevSalary > 0
@@ -261,27 +254,49 @@ export function salaryTooltip(
   });
 }
 
-/** The salary cell: the filtered person's salary when one is shown. */
+/** A row's savings rate (savingsRateShown): whether it is the household's,
+ *  the rated amount, the salary in full and as rated (pro-rated in a part
+ *  year), and the two rates. */
+export type SavingsRateShown = {
+  ofHousehold: boolean;
+  amount: number;
+  fullSalary: number;
+  salary: number;
+  rate: number;
+  employeeRate: number;
+};
+
+/** The salary a row shows: the filtered person's, when the year states it
+ *  (projectedSalaryByPerson), else the household's. */
+export function salaryShown(
+  yearRow: EngineAccumulationYear,
+  personFilter: ProjectionState["personFilter"],
+  enginePeople: ProjectionState["enginePeople"],
+): number {
+  const person =
+    personFilter === "all"
+      ? undefined
+      : enginePeople?.find((p) => p.id === personFilter);
+  const own = person && yearRow.projectedSalaryByPerson?.[person.id];
+  return own != null ? own : yearRow.projectedSalary;
+}
+
+/** The salary cell: the salary the row shows. */
 export function displaySalary(
   yearRow: EngineAccumulationYear,
-  isPersonFiltered: ProjectionState["isPersonFiltered"],
   enginePeople: ProjectionState["enginePeople"],
   personFilter: ProjectionState["personFilter"],
   deflate: ProjectionState["deflate"],
 ) {
-  let displaySalary = yearRow.projectedSalary;
-  if (isPersonFiltered && yearRow.projectedSalaryByPerson && enginePeople) {
-    const person = enginePeople.find((p) => p.id === personFilter);
-    if (person && yearRow.projectedSalaryByPerson[person.id] != null) {
-      displaySalary = yearRow.projectedSalaryByPerson[person.id]!;
-    }
-  }
-  return formatCurrency(deflate(displaySalary, yearRow.year));
+  return formatCurrency(
+    deflate(salaryShown(yearRow, personFilter, enginePeople), yearRow.year),
+  );
 }
 
 /** The savings-rate cell's tooltip: the rate's math, the target and the ceiling. */
 export function savingsRateTooltip(
   yearRow: EngineAccumulationYear,
+  rate: SavingsRateShown,
   rateIncludesMatch: boolean,
   deflate: ProjectionState["deflate"],
   parentCategoryFilter: string | undefined,
@@ -289,16 +304,12 @@ export function savingsRateTooltip(
   accumOverrideNotes: string | undefined,
   renderTooltip: ProjectionState["renderTooltip"],
 ) {
-  const effectiveSalary =
-    yearRow.proRateFraction != null && yearRow.proRateFraction > 0
-      ? yearRow.projectedSalary * yearRow.proRateFraction
-      : yearRow.projectedSalary;
-  // The accounts this page shows (the year is already scoped),
-  // with the match when the shared switch counts it.
-  const rateAmount =
-    yearRow.totalEmployee + (rateIncludesMatch ? yearRow.totalEmployer : 0);
-  const effectiveRate = safeDivide(rateAmount, effectiveSalary);
-  const employeeRate = safeDivide(yearRow.totalEmployee, effectiveSalary);
+  const {
+    amount: rateAmount,
+    salary: effectiveSalary,
+    rate: effectiveRate,
+    employeeRate,
+  } = rate;
   const lines: {
     text: string;
     style: "header" | "meta" | "note";
@@ -315,7 +326,7 @@ export function savingsRateTooltip(
   ];
   if (yearRow.proRateFraction != null) {
     lines.push({
-      text: `${proRateMonths(yearRow.proRateFraction)}/12 mo — salary pro-rated from ${formatCurrency(deflate(yearRow.projectedSalary, yearRow.year))}/yr`,
+      text: `${proRateMonths(yearRow.proRateFraction)}/12 mo — salary pro-rated from ${formatCurrency(deflate(rate.fullSalary, yearRow.year))}/yr`,
       style: "meta",
     });
   }
@@ -328,14 +339,15 @@ export function savingsRateTooltip(
     parentCategoryFilter === PERF_CATEGORY_RETIREMENT
   ) {
     lines.push({
-      text: `Uncapped rate: ${formatPercent(safeDivide(yearRow.totalEmployee, effectiveSalary * yearRow.rateCeilingScale), 1)} → ${formatPercent(employeeRate, 1)} (ceiling applied)`,
+      text: `Uncapped rate: ${formatPercent(safeDivide(employeeRate, yearRow.rateCeilingScale), 1)} → ${formatPercent(employeeRate, 1)} (ceiling applied)`,
       style: "note",
       color: "amber",
     });
   }
-  // Comparable with the retirement target only when it's the
-  // same measure: retirement accounts, your money only.
+  // Comparable with the retirement target only when it's the same measure:
+  // the household's retirement accounts, its own money only.
   if (
+    rate.ofHousehold &&
     yearRow.rateCeilingScale == null &&
     parentCategoryFilter === PERF_CATEGORY_RETIREMENT
   ) {

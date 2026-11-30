@@ -14,19 +14,25 @@ import type {
   ProjectionResult,
 } from "@/lib/pure/engine/types";
 import { formatCurrency } from "@/lib/utils/format";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import {
+  PERF_CATEGORY_RETIREMENT,
+  taxTypeLabel,
+} from "@/lib/config/display-labels";
 import type { ProjectionState } from "@/components/retirement-projection/projection-table-types";
 import type { TooltipData } from "@/components/retirement-projection/types";
 import {
   contributionTaxTypeTotals,
   displaySalary,
   gapDrawnItems,
+  savingsRateTooltip,
   yearAgesTooltip,
 } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import {
   contributionShown,
   proRateShown,
+  savingsRateShown,
 } from "@/components/retirement-projection/table/contribution-total.model";
+import { salaryShown } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import { totalContributionTooltip } from "@/components/retirement-projection/table/projection-table-accum-balances.model";
 import {
   categoryCellColor,
@@ -78,7 +84,7 @@ describe("accumulation row view model", () => {
 
   it("displaySalary is the household salary, deflated and formatted", () => {
     const yr = accum(2027);
-    expect(displaySalary(yr, false, undefined, "all", deflate)).toBe(
+    expect(displaySalary(yr, undefined, "all", deflate)).toBe(
       formatCurrency(yr.projectedSalary / 2),
     );
   });
@@ -257,6 +263,85 @@ describe("decumulation row view model", () => {
       yr.penaltyAvoidedShortfall! / 2,
       6,
     );
+  });
+});
+
+describe("the salary and savings rate a row shows", () => {
+  const enginePeople = [
+    { id: 1, name: "Ann" },
+    { id: 2, name: "Bo" },
+  ] as unknown as ProjectionState["enginePeople"];
+  const year = (proRateFraction: number | null, byPerson = true) =>
+    ({
+      year: 2026,
+      proRateFraction,
+      projectedSalary: 200000,
+      projectedSalaryByPerson: byPerson ? { 1: 120000, 2: 80000 } : undefined,
+      totalEmployee: 15000,
+      totalEmployer: 3000,
+      individualAccountBalances: [
+        {
+          ownerPersonId: 1,
+          contribution: 10000,
+          rampContribution: 1000,
+          employerMatch: 2000,
+        },
+        { ownerPersonId: 2, contribution: 6000, employerMatch: 1000 },
+      ],
+    }) as unknown as EngineAccumulationYear;
+
+  it("is the filtered person's salary, else the household's", () => {
+    expect(salaryShown(year(null), 1, enginePeople)).toBe(120000);
+    expect(salaryShown(year(null), "all", enginePeople)).toBe(200000);
+    expect(salaryShown(year(null), 3, enginePeople)).toBe(200000);
+    expect(salaryShown(year(null, false), 1, enginePeople)).toBe(200000);
+  });
+
+  it("rates the household's own saving (and match when counted) as before", () => {
+    const rate = savingsRateShown(year(null), "all", enginePeople, false);
+    expect(rate.amount).toBe(15000);
+    expect(rate.salary).toBe(200000);
+    expect(rate.rate).toBeCloseTo(0.075, 9);
+    expect(savingsRateShown(year(null), "all", enginePeople, true).amount).toBe(
+      18000,
+    );
+  });
+
+  it("rates a person's own saving and match against that person's salary, pro-rated", () => {
+    const rate = savingsRateShown(year(0.5), 1, enginePeople, true);
+    expect(rate.amount).toBe(11000);
+    expect(rate.fullSalary).toBe(120000);
+    expect(rate.salary).toBe(60000);
+    expect(rate.rate).toBeCloseTo(11000 / 60000, 9);
+    expect(rate.employeeRate).toBeCloseTo(9000 / 60000, 9);
+    expect(rate.ofHousehold).toBe(false);
+    expect(
+      savingsRateShown(year(null), "all", enginePeople, false).ofHousehold,
+    ).toBe(true);
+  });
+
+  it("compares only the household's rate with the household's target", () => {
+    const targetYear = {
+      ...year(null),
+      config: { contributionRate: 0.2 },
+    } as unknown as EngineAccumulationYear;
+    const noteOf = (personFilter: "all" | number) => {
+      const data = dataOf(
+        savingsRateTooltip(
+          targetYear,
+          savingsRateShown(targetYear, personFilter, enginePeople, false),
+          false,
+          deflate,
+          PERF_CATEGORY_RETIREMENT,
+          [],
+          undefined,
+          renderTooltip,
+        ),
+      ) as { lines: { text: string }[] };
+      return data.lines.some((l) => l.text.startsWith("Actual "));
+    };
+    expect(noteOf("all")).toBe(true);
+    expect(noteOf(1)).toBe(false);
   });
 });
 
