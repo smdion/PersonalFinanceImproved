@@ -48,9 +48,14 @@ import {
   categoryCellText,
   taxTypeCellColor,
   taxTypeCellText,
-  totalWithdrawalText,
   slotDebugLine,
 } from "./projection-table-decum-row.model";
+import {
+  lumpSumsShown,
+  totalWithdrawalColor,
+  totalWithdrawalText,
+  withdrawalShown,
+} from "./withdrawal-total.model";
 import {
   categoryWithdrawalTooltip,
   taxTypeWithdrawalTooltip,
@@ -195,7 +200,9 @@ export function DecumulationRow({
   );
   const dpt = getPersonYearTotals(yearRow);
   const yearLumpSums = dyr.config.lumpSums;
-  const totalLumpSum = lumpSumTotal(yearLumpSums);
+  const cellLumpSums = lumpSumsShown(yearLumpSums, personFilter);
+  const totalLumpSum = lumpSumTotal(cellLumpSums);
+  const drawnShown = withdrawalShown(yearRow, personFilter);
 
   // Detect milestone years for row highlighting
   const isSsStartRow =
@@ -284,10 +291,10 @@ export function DecumulationRow({
                   maxWidth={420}
                 >
                   <td
-                    className={`px-2 py-1.5 text-right ${categoryCellColor(yearLumpSums, cat, withdrawal)}`}
+                    className={`px-2 py-1.5 text-right ${categoryCellColor(cellLumpSums, cat, withdrawal)}`}
                   >
                     {categoryCellText(
-                      yearLumpSums,
+                      cellLumpSums,
                       cat,
                       withdrawal,
                       deflate,
@@ -358,10 +365,10 @@ export function DecumulationRow({
                   side="top"
                 >
                   <td
-                    className={`px-2 py-1.5 text-right ${taxTypeCellColor(yearLumpSums, bucket, bucketWithdrawal)}`}
+                    className={`px-2 py-1.5 text-right ${taxTypeCellColor(cellLumpSums, bucket, bucketWithdrawal)}`}
                   >
                     {taxTypeCellText(
-                      yearLumpSums,
+                      cellLumpSums,
                       bucket,
                       bucketWithdrawal,
                       deflate,
@@ -376,7 +383,6 @@ export function DecumulationRow({
           yearRow,
           personFilter,
           dyr,
-          dSlotMap,
           yearLumpSums,
           deflate,
           noteFor,
@@ -395,21 +401,9 @@ export function DecumulationRow({
         maxWidth={460}
       >
         <td
-          className={`px-2 py-1.5 text-right font-medium ${
-            totalLumpSum > 0 && totalLumpSum > dyr.totalWithdrawal
-              ? "text-green-600"
-              : dyr.totalWithdrawal > 0 &&
-                  dyr.totalWithdrawal < dyr.targetWithdrawal
-                ? "text-amber-500"
-                : dyr.totalWithdrawal > 0
-                  ? "text-red-600"
-                  : isDepleted(dyr.retirementBalance) &&
-                      dyr.projectedExpenses > 0
-                    ? "text-red-400 italic"
-                    : "text-muted"
-          }`}
+          className={`px-2 py-1.5 text-right font-medium ${totalWithdrawalColor(totalLumpSum, drawnShown, yearRow)}`}
         >
-          {totalWithdrawalText(deflate, totalLumpSum, dyr, yearRow)}
+          {totalWithdrawalText(deflate, totalLumpSum, drawnShown, yearRow)}
         </td>
       </Tooltip>
       {balanceView === "taxType" ? (

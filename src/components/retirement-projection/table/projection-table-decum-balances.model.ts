@@ -1,10 +1,6 @@
 /** The decumulation row's withdrawal total and tax-type balance tooltips,
  *  from the engine's year with the page's formatters. */
-import type { AccountCategory } from "@/lib/config/account-types";
-import type {
-  DecumulationSlot,
-  EngineDecumulationYear,
-} from "@/lib/pure/engine/types";
+import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
@@ -21,14 +17,14 @@ import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
 import { ownerAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { totalWithdrawalItems } from "./projection-table-decum-row.model";
-import { rowsShown, shownTotal } from "./parts-shown.model";
+import { withdrawnShown } from "./withdrawal-total.model";
+import { shownTotal } from "./parts-shown.model";
 
 /** The withdrawal total's tooltip: draws, Social Security, RMD, budget. */
 export function totalWithdrawalTooltip(
   yearRow: EngineDecumulationYear,
   personFilter: ProjectionState["personFilter"],
   dyr: EngineDecumulationYear,
-  dSlotMap: Map<AccountCategory, DecumulationSlot>,
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
   deflate: ProjectionState["deflate"],
   noteFor: (ia: IndividualAccountYearBalance) => {
@@ -47,10 +43,8 @@ export function totalWithdrawalTooltip(
   decumOverrideNotes: string | undefined,
 ) {
   const items = totalWithdrawalItems(
-    dyr,
     yearRow,
-    rowsShown(yearRow, personFilter),
-    dSlotMap,
+    personFilter,
     yearLumpSums,
     deflate,
     noteFor,
@@ -140,13 +134,16 @@ export function totalWithdrawalTooltip(
             amount: deflate(totalGrowth, yearRow.year),
           }
         : undefined,
-    withdrawals:
-      dyr.taxCost > 0
-        ? {
-            amount: deflate(dyr.totalWithdrawal, yearRow.year),
-            taxCost: deflate(dyr.taxCost, yearRow.year),
-          }
-        : undefined,
+    ...withdrawnShown(
+      yearRow,
+      personFilter,
+      deflate,
+      ssMeta != null ||
+        hasRmd ||
+        dyr.unmetNeedMaterial === true ||
+        (budgetProfileName != null && !dyr.withdrawalSized) ||
+        yearLumpSums.length > 0,
+    ),
     // A withdrawal-sized year isn't driven by the budget.
     budget:
       budgetProfileName && !dyr.withdrawalSized

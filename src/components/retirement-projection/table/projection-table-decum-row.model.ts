@@ -17,7 +17,8 @@ import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
-import { catDisplayLabel, isDepleted } from "../projection-display";
+import { rowsShown, shownTotal, type ShownPart } from "./parts-shown.model";
+import { catDisplayLabel } from "../projection-display";
 import {
   lumpSumTotal,
   lumpSumsForBucket,
@@ -120,23 +121,21 @@ export function slotDebugLine(
   return ` ${slot.category}: -${money(slot.withdrawal)}${split}`;
 }
 
-/** The withdrawal total's lines: each account drawn from (or the old
- *  aggregate without account data), then the year's lump sums. */
+/** The withdrawal total's lines: each account drawn from (or, on a run with
+ *  no account rows, the draws by part), then the year's lump sums. */
 export function totalWithdrawalItems(
-  dyr: EngineDecumulationYear,
   yearRow: EngineDecumulationYear,
-  filteredIabs: AccountBalances,
-  dSlotMap: Map<AccountCategory, DecumulationSlot>,
+  personFilter: ProjectionState["personFilter"],
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
   deflate: ProjectionState["deflate"],
   noteFor: AccountNote,
 ): TooltipLineItem[] {
   const items: TooltipLineItem[] = [];
-  if (dyr.totalWithdrawal > 0) {
+  if (yearRow.totalWithdrawal > 0) {
     // One line per account drawn from this year, so the user sees exactly
     // which account(s), whose, funded it. Ordered by category (accum order),
     // then traditional before roth, then owner name.
-    const withdrawingAccounts = filteredIabs
+    const withdrawingAccounts = rowsShown(yearRow, personFilter)
       .filter((ia) => (ia.draw?.withdrawal ?? 0) > 0.01)
       .sort((a, b) => {
         const catDiff =
@@ -165,27 +164,32 @@ export function totalWithdrawalItems(
         });
       }
     } else {
-      // Fallback for households without per-account tracking data
-      // (e.g. simple-mode / no individual accounts modeled): the
-      // old aggregate Trad/Roth + non-split-category breakdown.
-      if (dyr.totalTraditionalWithdrawal > 0)
+      // No account rows: the draws by part, a Roth-split type's as
+      // Traditional and Roth, any other type's under its own name.
+      const drawn = (keep: (part: ShownPart) => boolean) =>
+        shownTotal(yearRow, personFilter, "withdrawal", keep);
+      const split = (part: ShownPart) =>
+        getAccountTypeConfig(part.category).supportsRothSplit;
+      const traditional = drawn((p) => split(p) && !isTaxFreeBucket(p.taxType));
+      const roth = drawn((p) => split(p) && isTaxFreeBucket(p.taxType));
+      if (traditional > 0)
         items.push({
           label: taxTypeLabel("preTax"),
-          amount: deflate(dyr.totalTraditionalWithdrawal, yearRow.year),
+          amount: deflate(traditional, yearRow.year),
           prefix: "-",
           color: "blue",
         });
-      if (dyr.totalRothWithdrawal > 0)
+      if (roth > 0)
         items.push({
           label: taxTypeLabel("taxFree"),
-          amount: deflate(dyr.totalRothWithdrawal, yearRow.year),
+          amount: deflate(roth, yearRow.year),
           prefix: "-",
           color: "violet",
         });
       for (const sbCat of getAllCategories().filter(
         (c) => !ACCOUNT_TYPE_CONFIG[c].supportsRothSplit,
       )) {
-        const sbWithdrawal = dSlotMap.get(sbCat)?.withdrawal ?? 0;
+        const sbWithdrawal = drawn((p) => p.category === sbCat);
         if (sbWithdrawal > 0)
           items.push({
             label: getAccountTypeConfig(sbCat).displayLabel,
@@ -300,28 +304,4 @@ export function taxTypeCellText(
   if (bucketWithdrawal > 0)
     return `-${formatCurrency(deflate(bucketWithdrawal, yearRow.year))}`;
   return "---";
-}
-
-/** The withdrawal total's figure: net of lump sums, or depleted. */
-export function totalWithdrawalText(
-  deflate: ProjectionState["deflate"],
-  totalLumpSum: number,
-  dyr: EngineDecumulationYear,
-  yearRow: EngineDecumulationYear,
-) {
-  const net = deflate(totalLumpSum - dyr.totalWithdrawal, yearRow.year);
-  if (totalLumpSum > 0 && dyr.totalWithdrawal > 0) {
-    return net >= 0
-      ? `+${formatCurrency(net)}`
-      : `-${formatCurrency(Math.abs(net))}`;
-  }
-  if (totalLumpSum > 0) {
-    return `+${formatCurrency(deflate(totalLumpSum, yearRow.year))}`;
-  }
-  if (dyr.totalWithdrawal > 0) {
-    return `-${formatCurrency(deflate(dyr.totalWithdrawal, yearRow.year))}`;
-  }
-  return isDepleted(dyr.retirementBalance) && dyr.projectedExpenses > 0
-    ? "depleted"
-    : "---";
 }

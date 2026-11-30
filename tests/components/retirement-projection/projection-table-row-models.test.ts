@@ -14,6 +14,7 @@ import type {
   ProjectionResult,
 } from "@/lib/pure/engine/types";
 import { formatCurrency } from "@/lib/utils/format";
+import { getAccountTypeConfig } from "@/lib/config/account-types";
 import {
   PERF_CATEGORY_RETIREMENT,
   taxTypeLabel,
@@ -39,8 +40,16 @@ import {
   categoryCellText,
   slotDebugLine,
   taxTypeCellText,
-  totalWithdrawalText,
+  totalWithdrawalItems,
 } from "@/components/retirement-projection/table/projection-table-decum-row.model";
+import {
+  lumpSumsShown,
+  totalWithdrawalColor,
+  totalWithdrawalText,
+  withdrawalShown,
+  withdrawnShown,
+} from "@/components/retirement-projection/table/withdrawal-total.model";
+import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels";
 import { totalWithdrawalTooltip } from "@/components/retirement-projection/table/projection-table-decum-balances.model";
 import { annAndBo, people } from "../projection-household";
 
@@ -49,6 +58,8 @@ const renderTooltip = ((data: TooltipData) =>
   data) as unknown as ProjectionState["renderTooltip"];
 /** What a model handed the renderer. */
 const dataOf = (node: unknown) => node as TooltipData;
+const moneyOf = (node: unknown) =>
+  node as Extract<TooltipData, { kind: "money" }>;
 
 let projection: ProjectionResult;
 const accum = (year: number) =>
@@ -223,7 +234,7 @@ describe("decumulation row view model", () => {
 
   it("totalWithdrawalText shows the year's draw, and depleted when the money is gone", () => {
     const yr = decum(2033);
-    expect(totalWithdrawalText(deflate, 0, yr, yr)).toBe(
+    expect(totalWithdrawalText(deflate, 0, yr.totalWithdrawal, yr)).toBe(
       `-${formatCurrency(yr.totalWithdrawal / 2)}`,
     );
     const empty = {
@@ -232,7 +243,7 @@ describe("decumulation row view model", () => {
       retirementBalance: 0,
       projectedExpenses: 1,
     };
-    expect(totalWithdrawalText(deflate, 0, empty, empty)).toBe("depleted");
+    expect(totalWithdrawalText(deflate, 0, 0, empty)).toBe("depleted");
   });
 
   it("totalWithdrawalTooltip keeps the penalty-locked shortfall, deflated", () => {
@@ -242,7 +253,6 @@ describe("decumulation row view model", () => {
         yr,
         "all",
         yr,
-        new Map(yr.slots.map((s) => [s.category, s])),
         yr.config.lumpSums,
         deflate,
         () => ({}),
@@ -342,6 +352,123 @@ describe("the salary and savings rate a row shows", () => {
     };
     expect(noteOf("all")).toBe(true);
     expect(noteOf(1)).toBe(false);
+  });
+});
+
+describe("the withdrawal total a retirement year shows", () => {
+  /** 2033: only Bo's brokerage is drawn. */
+  const boDraw = (yr: EngineDecumulationYear) =>
+    yr.individualAccountBalances.find((ia) => ia.name === "Bo Brokerage")!.draw!
+      .withdrawal;
+  const tooltipOf = (
+    yr: EngineDecumulationYear,
+    personFilter: ProjectionState["personFilter"],
+  ) =>
+    moneyOf(
+      totalWithdrawalTooltip(
+        yr,
+        personFilter,
+        yr,
+        yr.config.lumpSums,
+        deflate,
+        () => ({}),
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        false,
+        renderTooltip,
+        false,
+        undefined,
+        undefined,
+      ),
+    );
+
+  it("is the filtered person's draws, or the year's total with no filter", () => {
+    const yr = decum(2033);
+    expect(boDraw(yr)).toBeGreaterThan(0);
+    expect(withdrawalShown(yr, "all")).toBe(yr.totalWithdrawal);
+    expect(withdrawalShown(yr, 2)).toBeCloseTo(boDraw(yr), 6);
+    expect(withdrawalShown(yr, 1)).toBe(0);
+  });
+
+  it("is amber while the household is short of its target, whoever's draws it shows", () => {
+    const year = (targetWithdrawal: number) =>
+      ({
+        totalWithdrawal: 1000,
+        targetWithdrawal,
+        retirementBalance: 5000,
+        projectedExpenses: 1000,
+      }) as unknown as EngineDecumulationYear;
+    expect(totalWithdrawalColor(0, 300, year(2000))).toBe("text-amber-500");
+    expect(totalWithdrawalColor(0, 1000, year(2000))).toBe("text-amber-500");
+    expect(totalWithdrawalColor(0, 300, year(1000))).toBe("text-red-600");
+    expect(totalWithdrawalColor(500, 300, year(2000))).toBe("text-green-600");
+    expect(totalWithdrawalColor(0, 0, year(2000))).toBe("text-muted");
+  });
+
+  it("names the household's tax and shortfall beside a person's draws", () => {
+    const yr = {
+      ...decum(2033),
+      taxCost: 800,
+      targetWithdrawal: decum(2033).totalWithdrawal + 1000,
+    };
+    const mine = tooltipOf(yr, 2);
+    expect(mine.withdrawals).toEqual({ amount: boDraw(yr) / 2 });
+    expect(mine.meta2).toContain(HOUSEHOLD_DRAW_NOTE.tax);
+    expect(mine.meta2).toContain(formatCurrency(400));
+    expect(mine.meta2).toContain(HOUSEHOLD_DRAW_NOTE.short);
+    const household = tooltipOf(yr, "all");
+    expect(household.withdrawals).toEqual({
+      amount: yr.totalWithdrawal / 2,
+      taxCost: 400,
+    });
+    expect(household.meta2).toBeUndefined();
+  });
+
+  it("names the tooltip's other household lines as the household's, under a filter only", () => {
+    const yr = { ...decum(2033), taxCost: 0 };
+    expect(withdrawnShown(yr, 2, deflate, true).meta2).toContain(
+      HOUSEHOLD_DRAW_NOTE.others,
+    );
+    expect(withdrawnShown(yr, 2, deflate, false).meta2 ?? "").not.toContain(
+      HOUSEHOLD_DRAW_NOTE.others,
+    );
+    expect(withdrawnShown(yr, "all", deflate, true).meta2).toBeUndefined();
+  });
+
+  it("nets the year's lump sums in the cells with no filter, and none under a person filter", () => {
+    const lumps = [
+      { amount: 50000, targetAccount: "brokerage", label: "Gift" },
+    ] as unknown as EngineDecumulationYear["config"]["lumpSums"];
+    expect(lumpSumsShown(lumps, "all")).toBe(lumps);
+    expect(lumpSumsShown(lumps, 1)).toEqual([]);
+  });
+
+  it("lists a run with no account rows by part, an HSA draw apart from Traditional", () => {
+    const part = (category: string, taxType: string, withdrawal: number) => ({
+      category,
+      taxType,
+      withdrawal,
+    });
+    const yr = {
+      year: 2040,
+      totalWithdrawal: 1800,
+      totalTraditionalWithdrawal: 1300,
+      individualAccountBalances: [],
+      sliceTotals: [
+        part("401k", "preTax", 1000),
+        part("401k", "taxFree", 500),
+        part("hsa", "hsa", 300),
+      ],
+    } as unknown as EngineDecumulationYear;
+    const items = totalWithdrawalItems(yr, "all", [], deflate, () => ({}));
+    expect(items.map((item) => [item.label, item.amount])).toEqual([
+      [taxTypeLabel("preTax"), 500],
+      [taxTypeLabel("taxFree"), 250],
+      [getAccountTypeConfig("hsa").displayLabel, 150],
+    ]);
   });
 });
 

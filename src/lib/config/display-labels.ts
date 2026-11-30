@@ -328,6 +328,15 @@ export const UNMET_PART_LINE = {
   nonRetirement: `· ${UNMET_PART_LABEL.nonRetirement} could cover`,
 } as const;
 
+/** The household facts a retirement year's withdrawal total names beside
+ *  one person's draws under a person filter. */
+export const HOUSEHOLD_DRAW_NOTE = {
+  tax: "Household tax on its draws",
+  short: "The household drew less than its target",
+  others:
+    "Social Security, RMD, unmet need, budget and lump sums here are the household's",
+} as const;
+
 /** Where penalty-free money sits at the start of the retirement bridge
  *  (lib/pure/retirement/retirement-bridge.ts). */
 export const BRIDGE_SOURCE_LABELS: Record<

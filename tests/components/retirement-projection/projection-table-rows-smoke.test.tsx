@@ -277,4 +277,31 @@ describe("DecumulationRow withdrawal cells under a person filter", () => {
     boDraw();
     expect(withdrawalCell(1, "taxType", "afterTax")).toHaveTextContent("---");
   });
+
+  /** The withdrawal total cell, after the account-type cells. */
+  function totalCell(personFilter: number) {
+    const saved = state;
+    state = {
+      ...stateFor(projection, personFilter),
+      contributionView: "account",
+    };
+    try {
+      const { row } = renderDecum(2033);
+      const columns = getAllCategories().filter((c) =>
+        state.visibleColumns.contributionCats.has(c),
+      );
+      return within(row).getAllByRole("cell")[4 + columns.length]!;
+    } finally {
+      state = saved;
+    }
+  }
+
+  it("the withdrawal total shows Bo's draws under Bo's filter", () => {
+    expect(totalCell(2)).toHaveTextContent(`-${formatCurrency(boDraw())}`);
+  });
+
+  it("the withdrawal total shows no draw under Ann's filter, though Bo drew", () => {
+    boDraw();
+    expect(totalCell(1)).toHaveTextContent("---");
+  });
 });
