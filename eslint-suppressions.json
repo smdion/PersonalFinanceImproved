@@ -4053,9 +4053,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 2
-    },
-    "ratchet/no-history-comment": {
-      "count": 1
     }
   },
   "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": {

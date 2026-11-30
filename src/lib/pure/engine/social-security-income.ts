@@ -16,6 +16,8 @@ export function socialSecurityForYear(
   age: number,
   /** Price level this year against the input's year (ctx.inflation). */
   ssGrowthFactor: number,
+  /** The share of the year paid: a retired year 0 its months left (UD-01), else 1. */
+  share = 1,
 ): {
   /** Paid this year, nominal. */
   ssIncome: number;
@@ -26,7 +28,7 @@ export function socialSecurityForYear(
   ssIncomeByPerson:
     { personId: number; personName: string; amount: number }[] | undefined;
 } {
-  const grown = (today: number) => roundToCents(today * ssGrowthFactor);
+  const grown = (today: number) => roundToCents(today * ssGrowthFactor * share);
   if (input.socialSecurityEntries && input.socialSecurityEntries.length > 0) {
     const today = input.socialSecurityEntries.map((entry) => {
       if (ageInYear(entry.birthYear, year) < entry.startAge) return 0;
@@ -42,7 +44,7 @@ export function socialSecurityForYear(
     }));
     return {
       ssIncome: ssIncomeByPerson.reduce((sum, e) => sum + e.amount, 0),
-      ssIncomeToday: today.reduce((sum, a) => sum + a, 0),
+      ssIncomeToday: today.reduce((sum, a) => sum + a, 0) * share,
       ssGrowthFactor,
       ssIncomeByPerson,
     };
@@ -51,7 +53,7 @@ export function socialSecurityForYear(
     age >= input.ssStartAge ? input.socialSecurityAnnual : 0;
   return {
     ssIncome: grown(ssIncomeToday),
-    ssIncomeToday,
+    ssIncomeToday: ssIncomeToday * share,
     ssGrowthFactor,
     ssIncomeByPerson: undefined,
   };

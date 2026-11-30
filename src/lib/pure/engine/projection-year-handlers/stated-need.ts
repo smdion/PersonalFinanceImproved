@@ -6,6 +6,14 @@
 import { roundToCents } from "../../../utils/math";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
+/** The share of its year a plan year spends (UD-01): a retirement year 0 its
+ *  months left, every other year all of it. */
+export const yearSpendingShare = (
+  isAccumulation: boolean,
+  yearIndex: number,
+  ctx: ProjectionContext,
+) => (!isAccumulation && yearIndex === 0 ? ctx.firstYearFraction : 1);
+
 /** The stated need, once the first decumulation year's budget is set: the
  *  budget the loop seeded, after this year's override and any loan ending;
  *  rate-seeded (no budget seed), the inflated budget. */

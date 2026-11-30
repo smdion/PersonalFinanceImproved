@@ -964,7 +964,7 @@
       "buildProjectionContext": 180
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-      "runPreYearSetup": 353
+      "runPreYearSetup": 354
     },
     "src/lib/pure/engine/rmd-enforcement.ts": {
       "enforceOwnerRmds": 152

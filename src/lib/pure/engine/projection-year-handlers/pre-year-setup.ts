@@ -7,7 +7,7 @@ import { expenseEndingFactor } from "../expense-endings";
 import { socialSecurityForYear } from "../social-security-income";
 import { ageInYear } from "../../../utils/date";
 import { roundToCents } from "../../../utils/math";
-import { recordStatedNeed } from "./stated-need";
+import { recordStatedNeed, yearSpendingShare } from "./stated-need";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
 import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
@@ -381,6 +381,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
+    spendingShare: yearSpendingShare(isAccumulation, yearIndex, ctx),
     retirementBalance,
     totalBalance,
     effectiveSalary,
@@ -392,9 +393,8 @@ export function runPreYearSetup(
   };
 }
 
-/** The first retirement year's spending, set once. UD-01 (pending D2): only
- *  a working year 0 is pro-rated (contributions, match, growth, and a gap
- *  year's draw: budget × its share, goal-draws.ts); a retirement year 0 runs whole. */
+/** The first retirement year's spending, set once, at a whole year's rate. How much of it a
+ *  year spends is UD-01's (stated-need.ts `yearSpendingShare`, recorded as `spendingShare`). */
 function seedRetirementSpending(
   isAccumulation: boolean,
   state: ProjectionLoopState,
