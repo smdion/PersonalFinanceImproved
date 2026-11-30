@@ -31,6 +31,7 @@ import { totalContributionTooltip } from "@/components/retirement-projection/tab
 import {
   categoryCellColor,
   categoryCellText,
+  slotDebugLine,
   taxTypeCellText,
   totalWithdrawalText,
 } from "@/components/retirement-projection/table/projection-table-decum-row.model";
@@ -255,6 +256,28 @@ describe("decumulation row view model", () => {
     expect(data.shortfall?.penaltyAvoidedAmount).toBeCloseTo(
       yr.penaltyAvoidedShortfall! / 2,
       6,
+    );
+  });
+});
+
+describe("slotDebugLine", () => {
+  const slot = (category: string, w: number, t: number, r: number) =>
+    ({
+      category,
+      withdrawal: w,
+      traditionalWithdrawal: t,
+      rothWithdrawal: r,
+    }) as unknown as EngineDecumulationYear["slots"][number];
+
+  it("splits a Roth-split type's draw into Traditional and Roth", () => {
+    expect(slotDebugLine(slot("401k", 3000, 2000, 1000), deflate, 2040)).toBe(
+      ` 401k: -${formatCurrency(1500)} (trad ${formatCurrency(1000)}, roth ${formatCurrency(500)})`,
+    );
+  });
+
+  it("shows an HSA draw alone, not the slot's mirror of it as traditional", () => {
+    expect(slotDebugLine(slot("hsa", 3000, 3000, 0), deflate, 2040)).toBe(
+      ` hsa: -${formatCurrency(1500)}`,
     );
   });
 });

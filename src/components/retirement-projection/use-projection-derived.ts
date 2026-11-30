@@ -20,6 +20,7 @@ import {
   isRetirementParent,
   isTaxFreeBucket,
 } from "@/lib/config/account-types";
+import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
 import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
 import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
@@ -307,18 +308,12 @@ export function useProjectionDerived(
             // parent's money: the column shows on the slot alone.
             if (hasContribution || hasWithdrawal)
               contributionCats.add(slot.category as string);
-            if (
-              (slot.traditionalContrib ?? 0) !== 0 ||
-              (slot.traditionalWithdrawal ?? 0) !== 0
-            )
+            if ((slot.traditionalContrib ?? 0) !== 0)
               contributionTaxTypes.add("preTax");
-            if (
-              (slot.rothContrib ?? 0) !== 0 ||
-              (slot.rothWithdrawal ?? 0) !== 0
-            )
+            if ((slot.rothContrib ?? 0) !== 0)
               contributionTaxTypes.add("taxFree");
             if (
-              (hasContribution || hasWithdrawal) &&
+              hasContribution &&
               _singleBucketCategories.has(slot.category as string)
             ) {
               const slotCfg =
@@ -327,6 +322,11 @@ export function useProjectionDerived(
             }
           }
         }
+        // A tax type's withdrawal column shows where its cell draws: the
+        // year's parts, by the bucket each books to (inTaxBucket's rule).
+        for (const { category, taxType, withdrawal } of yearRow.sliceTotals)
+          if (withdrawal !== 0)
+            contributionTaxTypes.add(bookedTaxType(category, taxType));
         // Without individual-account data (MC Simple tax mode) the
         // per-account and per-tax-type figures are one collapsed bucket, so
         // only the Balance total shows (hasIndividualAccountData above).

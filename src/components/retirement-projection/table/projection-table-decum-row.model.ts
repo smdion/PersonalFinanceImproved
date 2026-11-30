@@ -105,6 +105,21 @@ export function categoryWithdrawalItems(
   return items;
 }
 
+/** A slot's line in the row's debug view: its draw, split into Traditional
+ *  and Roth for a Roth-split type only (a single-bucket slot mirrors its
+ *  draw into the traditional field). */
+export function slotDebugLine(
+  slot: DecumulationSlot,
+  deflate: ProjectionState["deflate"],
+  year: number,
+): string {
+  const money = (v: number) => formatCurrency(deflate(v, year));
+  const split = getAccountTypeConfig(slot.category).supportsRothSplit
+    ? ` (trad ${money(slot.traditionalWithdrawal)}, roth ${money(slot.rothWithdrawal)})`
+    : "";
+  return ` ${slot.category}: -${money(slot.withdrawal)}${split}`;
+}
+
 /** The withdrawal total's lines: each account drawn from (or the old
  *  aggregate without account data), then the year's lump sums. */
 export function totalWithdrawalItems(

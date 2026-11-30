@@ -1,4 +1,4 @@
-/** Tax bucket → accumulation/decumulation slot mapping for the projection table: which slot field holds a bucket's contribution or withdrawal, and which specs belong to a bucket. */
+/** Tax bucket → accumulation slot mapping for the projection table: which slot field holds a bucket's contribution, and which specs belong to a bucket. */
 import {
   getAllCategories,
   ACCOUNT_TYPE_CONFIG,
@@ -13,8 +13,6 @@ export const bucketSlotMap: Record<
   {
     /** Which slot field holds the contribution for this bucket? */
     contributionField: "traditionalContrib" | "rothContrib" | "employeeContrib";
-    /** Which slot field holds the withdrawal for this bucket? */
-    withdrawalField: "traditionalWithdrawal" | "rothWithdrawal" | "withdrawal";
     /** Only match slots whose category is this value (null = all categories). */
     categoryFilter: string | null;
     /** DB tax treatment values that belong to this bucket (null = all). Derived from TAX_TREATMENT_TO_TAX_TYPE. */
@@ -27,7 +25,6 @@ export const bucketSlotMap: Record<
 > = {
   preTax: {
     contributionField: "traditionalContrib",
-    withdrawalField: "traditionalWithdrawal",
     categoryFilter: null,
     specTreatments: new Set(
       Object.entries(TAX_TREATMENT_TO_TAX_TYPE)
@@ -39,7 +36,6 @@ export const bucketSlotMap: Record<
   },
   taxFree: {
     contributionField: "rothContrib",
-    withdrawalField: "rothWithdrawal",
     categoryFilter: null,
     specTreatments: new Set(
       Object.entries(TAX_TREATMENT_TO_TAX_TYPE)
@@ -56,7 +52,6 @@ export const bucketSlotMap: Record<
         ACCOUNT_TYPE_CONFIG[cat].taxBucketKey,
         {
           contributionField: "employeeContrib" as const,
-          withdrawalField: "withdrawal" as const,
           categoryFilter: cat,
           specTreatments: null,
           taxField: undefined,
@@ -72,22 +67,6 @@ export const _singleBucketCategories = new Set<string>(
     (cat) => !ACCOUNT_TYPE_CONFIG[cat].supportsRothSplit,
   ),
 );
-
-/** Get withdrawal amount for a tax bucket from a single slot. */
-export function slotBucketWithdrawal(
-  slot: {
-    category: string;
-    withdrawal: number;
-    rothWithdrawal: number;
-    traditionalWithdrawal: number;
-  },
-  bucket: string,
-): number {
-  const map = bucketSlotMap[bucket];
-  if (!map) return 0;
-  if (map.categoryFilter && slot.category !== map.categoryFilter) return 0;
-  return slot[map.withdrawalField as keyof typeof slot] as number;
-}
 
 /** Get contribution amount for a tax bucket from a single slot. */
 export function slotBucketContribution(

@@ -27,6 +27,7 @@ import type {
   ProjectionResult,
 } from "@/lib/pure/engine/types";
 import { formatCurrency } from "@/lib/utils/format";
+import { getAllCategories } from "@/lib/config/account-types";
 import { useProjectionDerived } from "@/components/retirement-projection/use-projection-derived";
 import type { ProjectionFormState } from "@/components/retirement-projection/use-projection-form-state";
 import type { ProjectionQueries } from "@/components/retirement-projection/use-projection-queries";
@@ -38,7 +39,10 @@ import { annAndBo, engineDataFor, people } from "../projection-household";
 
 /** The card's state for one engine result: the real derived-state hook,
  *  plus the view settings the card's form hook would supply. */
-function stateFor(result: ProjectionResult): ProjectionState {
+function stateFor(
+  result: ProjectionResult,
+  personFilter: "all" | number = "all",
+): ProjectionState {
   const engineData = engineDataFor(result);
   const queries = {
     engineQuery: { data: engineData, isLoading: false, isFetching: false },
@@ -50,8 +54,8 @@ function stateFor(result: ProjectionResult): ProjectionState {
     decumOverrides: [],
     dollarMode: "nominal",
     showAllYears: true,
-    personFilter: "all",
-    isPersonFiltered: false,
+    personFilter,
+    isPersonFiltered: personFilter !== "all",
     projectionView: "baseline",
   } as unknown as ProjectionFormState;
   const { result: derived } = renderHook(() =>
@@ -218,5 +222,59 @@ describe("DecumulationRow smoke", () => {
     expect(ann401k.draw?.withdrawal).toBeGreaterThan(0);
     expect(ann401k.draw?.eligibilityLocked).toBe(false);
     expect(row).toHaveTextContent(`-${formatCurrency(yr.totalWithdrawal)}`);
+  });
+});
+
+describe("DecumulationRow withdrawal cells under a person filter", () => {
+  /** 2033: only Bo's brokerage is reachable, so it alone is drawn. */
+  const boDraw = () => {
+    const yr = yearOf(2033, "decumulation");
+    const drawn = yr.individualAccountBalances.find(
+      (ia) => ia.name === "Bo Brokerage",
+    )!.draw!.withdrawal;
+    expect(drawn).toBeGreaterThan(0);
+    return drawn;
+  };
+  /** The withdrawal cell of one account type (or tax type) in 2033's row. */
+  function withdrawalCell(
+    personFilter: number,
+    view: "account" | "taxType",
+    column: string,
+  ) {
+    const saved = state;
+    state = { ...stateFor(projection, personFilter), contributionView: view };
+    try {
+      const { row } = renderDecum(2033);
+      const columns =
+        view === "account"
+          ? getAllCategories().filter((c) =>
+              state.visibleColumns.contributionCats.has(c),
+            )
+          : (["preTax", "taxFree", "hsa", "afterTax"] as const).filter((t) =>
+              state.visibleColumns.contributionTaxTypes.has(t),
+            );
+      expect(columns).toContain(column);
+      return within(row).getAllByRole("cell")[
+        4 + (columns as readonly string[]).indexOf(column)
+      ]!;
+    } finally {
+      state = saved;
+    }
+  }
+
+  it("the brokerage cell shows Bo's draw under Bo's filter", () => {
+    expect(withdrawalCell(2, "account", "brokerage")).toHaveTextContent(
+      `-${formatCurrency(boDraw())}`,
+    );
+  });
+
+  it("the brokerage cell shows no draw under Ann's filter, though Bo drew from his", () => {
+    boDraw();
+    expect(withdrawalCell(1, "account", "brokerage")).toHaveTextContent("---");
+  });
+
+  it("the after-tax cell shows no draw under Ann's filter, though Bo drew from his", () => {
+    boDraw();
+    expect(withdrawalCell(1, "taxType", "afterTax")).toHaveTextContent("---");
   });
 });

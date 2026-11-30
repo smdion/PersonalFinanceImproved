@@ -1890,13 +1890,13 @@
   },
   "src/components/retirement-projection/table/bucket-slots.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 2
     },
     "ratchet/no-abbreviation": {
       "count": 3
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 4
+      "count": 3
     }
   },
   "src/components/retirement-projection/coast-fire-card.tsx": {
@@ -2247,7 +2247,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 12
+      "count": 11
     }
   },
   "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": {

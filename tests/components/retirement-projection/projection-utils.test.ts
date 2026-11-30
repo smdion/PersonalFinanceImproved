@@ -35,7 +35,6 @@ import {
 } from "@/components/retirement-projection/table/projection-columns";
 import { computeColumnChange } from "@/components/retirement-projection/table/column-year.model";
 import {
-  slotBucketWithdrawal,
   slotBucketContribution,
   filterSpecsForBucket,
   bucketSlotMap,
@@ -177,41 +176,8 @@ describe("safeDivide", () => {
 });
 
 // ---------------------------------------------------------------------------
-// slotBucketWithdrawal / slotBucketContribution
+// slotBucketContribution
 // ---------------------------------------------------------------------------
-
-describe("slotBucketWithdrawal", () => {
-  it("returns the traditional withdrawal for the preTax bucket", () => {
-    const slot = {
-      category: "401k",
-      withdrawal: 0,
-      rothWithdrawal: 0,
-      traditionalWithdrawal: 750,
-    };
-    expect(slotBucketWithdrawal(slot, "preTax")).toBe(750);
-  });
-
-  it("returns 0 for an unknown bucket", () => {
-    const slot = {
-      category: "401k",
-      withdrawal: 0,
-      rothWithdrawal: 0,
-      traditionalWithdrawal: 750,
-    };
-    expect(slotBucketWithdrawal(slot, "not-a-real-bucket")).toBe(0);
-  });
-
-  it("returns 0 when the slot's category doesn't match the bucket's categoryFilter", () => {
-    const slot = {
-      category: "401k",
-      withdrawal: 500,
-      rothWithdrawal: 0,
-      traditionalWithdrawal: 0,
-    };
-    // "hsa" bucket has categoryFilter "hsa" — a 401k slot doesn't match
-    expect(slotBucketWithdrawal(slot, "hsa")).toBe(0);
-  });
-});
 
 describe("slotBucketContrib", () => {
   it("returns the traditional contribution for the preTax bucket", () => {

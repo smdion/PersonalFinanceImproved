@@ -33,7 +33,6 @@ import {
   percentOf,
 } from "./projection-columns";
 import { columnChangeParts, columnYear } from "./column-year.model";
-import { slotBucketWithdrawal } from "./bucket-slots";
 import type { ProjectionState } from "../projection-table-types";
 import {
   renderSimulationCell,
@@ -50,6 +49,7 @@ import {
   taxTypeCellColor,
   taxTypeCellText,
   totalWithdrawalText,
+  slotDebugLine,
 } from "./projection-table-decum-row.model";
 import {
   categoryWithdrawalTooltip,
@@ -65,6 +65,7 @@ import {
   inTaxBucket,
   rowsShown,
   shownTotal,
+  type ShownPart,
 } from "./parts-shown.model";
 
 type DecumulationRowProps = {
@@ -248,19 +249,18 @@ export function DecumulationRow({
         ? getAllCategories()
             .filter((c) => visibleColumns.contributionCats.has(c))
             .map((cat) => {
-              const dSlot = dSlotMap.get(cat);
-              const withdrawal = dSlot?.withdrawal ?? 0;
-              // Its accounts listed; its growth and balance from partsShown.
+              // Its accounts listed; its draws, growth and balance from partsShown.
               const categoryAccounts = rowsShown(yearRow, personFilter).filter(
                 (ia) => ia.category === cat,
               );
-              const total = (field: "growth" | "balance") =>
+              const total = (field: "growth" | "balance" | "withdrawal") =>
                 shownTotal(
                   yearRow,
                   personFilter,
                   field,
                   (p) => p.category === cat,
                 );
+              const withdrawal = total("withdrawal");
               const catGrowth = total("growth");
               const catBalance = total("balance");
               return (
@@ -301,26 +301,24 @@ export function DecumulationRow({
           (["preTax", "taxFree", "hsa", "afterTax"] as const)
             .filter((t) => visibleColumns.contributionTaxTypes.has(t))
             .map((bucket) => {
-              let bucketWithdrawal = 0;
-              const parts: {
-                cat: string;
-                withdrawal: number;
-              }[] = [];
-              for (const slot of dyr.slots) {
-                const withdrawal = slotBucketWithdrawal(slot, bucket);
-                if (withdrawal > 0) {
-                  parts.push({
-                    cat: slot.category,
-                    withdrawal,
-                  });
-                  bucketWithdrawal += withdrawal;
-                }
-              }
+              // Its draws from partsShown, by account type for the tooltip.
+              const inThisBucket = inTaxBucket(bucket);
+              const drawn = (keep: (part: ShownPart) => boolean) =>
+                shownTotal(yearRow, personFilter, "withdrawal", keep);
+              const bucketWithdrawal = drawn(inThisBucket);
+              const parts = getAllCategories()
+                .map((cat) => ({
+                  cat,
+                  withdrawal: drawn(
+                    (p) => inThisBucket(p) && p.category === cat,
+                  ),
+                }))
+                .filter((part) => part.withdrawal > 0);
               // Per-account "why was this account used" breakdown (see
               // buildNote), falling back to the `parts` aggregate below when
               // no individual-account data exists.
               const bucketIabs = rowsShown(yearRow, personFilter).filter(
-                inTaxBucket(bucket),
+                inThisBucket,
               );
               const withdrawingAccounts = bucketIabs
                 .filter((ia) => (ia.draw?.withdrawal ?? 0) > 0.01)
@@ -705,10 +703,7 @@ export function DecumulationRow({
                         : ` ${c} pre-wd: n/a`;
                     })
                 : []),
-              ...dyr.slots.map(
-                (s) =>
-                  ` ${s.category}: -${formatCurrency(deflate(s.withdrawal, yearRow.year))} (trad ${formatCurrency(deflate(s.traditionalWithdrawal, yearRow.year))}, roth ${formatCurrency(deflate(s.rothWithdrawal, yearRow.year))})`,
-              ),
+              ...dyr.slots.map((s) => slotDebugLine(s, deflate, yearRow.year)),
               ...(dyr.rmdAmount > 0
                 ? [
                     `RMD: ${formatCurrency(deflate(dyr.rmdAmount, yearRow.year))}${dyr.rmdOverrodeRouting ? " (forced)" : ""}`,

@@ -17,6 +17,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { accountBalancesFromTaxBuckets } from "../../pure/fixtures/tax-bucket-split";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
+import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import { withSliceTotals } from "../../fixtures/year-slices";
 import { contributionTaxTypeTotals } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import type { UseProjectionStateProps } from "@/components/retirement-projection/use-projection-state.types";
@@ -396,6 +397,50 @@ describe("useProjectionDerived", () => {
       });
       expect(await columnsOf(year)).not.toContain("brokerage");
     });
+  });
+
+  it("shows a tax type's withdrawal column by the parts drawn, so an HSA draw mirrored into its slot's traditional field shows HSA, not Pre-Tax", async () => {
+    const useProjectionDerived = await importHook();
+    const year = makeDecumYear({
+      individualAccountBalances: [
+        {
+          ...makeIndividualAccount({
+            name: "HSA",
+            category: "hsa",
+            taxType: "hsa",
+            balance: 2000,
+            contribution: 0,
+            employerMatch: 0,
+            growth: 0,
+          }),
+          draw: { withdrawal: 3000 } as IndividualAccountYearBalance["draw"],
+        },
+      ],
+      slots: [
+        {
+          category: "hsa",
+          withdrawal: 3000,
+          traditionalWithdrawal: 3000,
+          rothWithdrawal: 0,
+        },
+      ] as unknown as EngineDecumulationYear["slots"],
+    });
+    const { result } = renderHook(() =>
+      useProjectionDerived(
+        makeForm(),
+        makeQueries({
+          engineQuery: {
+            data: makeEngineData([year]),
+            isLoading: false,
+            isFetching: false,
+          },
+        }),
+        makeProps(),
+      ),
+    );
+    const taxTypes = result.current.visibleColumns.contributionTaxTypes;
+    expect(taxTypes.has("hsa")).toBe(true);
+    expect(taxTypes.has("preTax")).toBe(false);
   });
 
   it("filters dbSalaryOverrides to the active personFilter when isPersonFiltered", async () => {
