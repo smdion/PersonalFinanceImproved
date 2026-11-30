@@ -48,8 +48,8 @@ import {
 import {
   accountTypeSnapshots,
   contributionTotals,
-  newCategoryMap,
 } from "@/lib/pure/contributions/account-type-snapshots";
+import { newCategoryMap } from "@/lib/pure/contributions/contribution-group";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import { isPriorYearContributionWindow } from "@/lib/utils/date";
 import { limitAge } from "@/lib/pure/household/age";

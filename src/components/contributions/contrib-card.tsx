@@ -22,7 +22,8 @@ import { InlineAccountType } from "./inline-account-type";
 import { InstitutionPicker } from "./institution-picker";
 import { trpc } from "@/lib/trpc";
 import type { ContributionCardProps } from "../paycheck/types";
-import { isOverflowTarget, getDisplayConfig } from "@/lib/config/account-types";
+import { getDisplayConfig } from "@/lib/config/account-types";
+import { contributionSubTypeLabel } from "@/lib/pure/contributions/contribution-group";
 import {
   TAX_TREATMENT_LABELS as TAX_LABELS,
   CONTRIBUTION_METHOD_LABELS_SHORT,
@@ -48,6 +49,7 @@ export function ContributionCard({
   contributionValueReadOnly,
 }: ContributionCardProps) {
   const valueEditable = !readOnly && !contributionValueReadOnly;
+  const subTypeLabel = contributionSubTypeLabel(c);
   const [editingInstitution, setEditingInstitution] = useState(false);
   const { data: performanceAccounts } =
     trpc.performance.performanceAccounts.list.useQuery(undefined, {
@@ -106,14 +108,9 @@ export function ContributionCard({
                   (Family)
                 </span>
               )}
-              {isOverflowTarget(c.accountType) && (c.subType || c.label) && (
+              {subTypeLabel !== null && (
                 <span className="text-muted text-xs font-medium">
-                  {getDisplayConfig(
-                    c.accountType,
-                    c.subType,
-                  ).displayLabel.toLowerCase() !== c.accountType.toLowerCase()
-                    ? getDisplayConfig(c.accountType, c.subType).displayLabel
-                    : (c.label ?? c.subType)}
+                  {subTypeLabel}
                 </span>
               )}
             </>

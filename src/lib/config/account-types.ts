@@ -381,20 +381,16 @@ export function getDisplayConfig(
       employerMatchLabel: "match",
       displayLabel: accountType,
     };
-  const subLower = subType?.toLowerCase() ?? "";
-  const sub = (
-    cfg.subTypeDisplay as Record<
-      string,
-      | {
-          hasDiscountBar: boolean;
-          employerMatchLabel: string;
-          displayLabel: string;
-          employerContribKind: "match" | "discount";
-        }
-      | undefined
-    >
-  )[subLower];
-  return sub ?? cfg;
+  return cfg.subTypeDisplay[subType?.toLowerCase() ?? ""] ?? cfg;
+}
+
+/** True when this sub-type has its own label and colours (ESPP under brokerage). */
+export function hasOwnSubTypeDisplay(
+  accountType: string,
+  subType: string | null | undefined,
+): boolean {
+  const own = CONFIG_BY_TEXT[accountType]?.subTypeDisplay;
+  return own?.[subType?.toLowerCase() ?? ""] !== undefined;
 }
 
 /** True if this account's (type + subtype) employer_contributions are an ESPP

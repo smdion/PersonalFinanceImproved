@@ -13,49 +13,11 @@ import {
 import { computeViewAwareAccountMetrics } from "@/lib/pure/contributions/view-metrics";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
+import type { ContributionGroupEntry as GroupEntry } from "@/lib/pure/contributions/contribution-group";
 import type {
   AccountTypeSnapshot,
   PerContributionData,
 } from "@/lib/pure/contributions/summary.types";
-
-export function newCategoryMap() {
-  const categoryMap = new Map<
-    string,
-    {
-      employee: number;
-      match: number;
-      matchAvailable: number;
-      trad: number;
-      taxFree: number;
-      afterTax: number;
-      hsa: number;
-      nonPayroll: number;
-      payrollDeducted: number;
-      isJoint: boolean;
-      parentCategory: string;
-      hasDiscountBar: boolean;
-      employerMatchLabel: string;
-      categoryKey: string;
-      targetAnnual: number | null;
-      allocationPriority: number;
-      priorYearAmount: number;
-      priorYearContributions: { id: number; amount: number }[];
-      ytdContributions: number;
-      ytdEmployerMatch: number;
-      blendedEmployee: number;
-      blendedMatch: number;
-      ytdDataStale: boolean;
-      performanceAccountIds: Set<number>;
-      /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed amount. */
-      electedPercent: number | null;
-      /** What the bonus check takes for it (bonusCheckContribution). */
-      bonus: number;
-      fullMatchShareOfPay: number | null;
-    }
-  >();
-
-  return { categoryMap };
-}
 
 export function accountTypeSnapshots(
   rawContribs: ContributionAccountRow[],
@@ -63,7 +25,7 @@ export function accountTypeSnapshots(
     accountType: string,
     hsaCoverageType: string | null,
   ) => number,
-  categoryMap: ReturnType<typeof newCategoryMap>["categoryMap"],
+  categoryMap: Map<string, GroupEntry>,
   salary: number,
   inPriorYearWindow: boolean,
   resolveContributionPriorYearLimit: (
@@ -200,7 +162,7 @@ export function contributionTotals(
   accountTypes: AccountTypeSnapshot[],
   perContribData: PerContributionData[],
   rawContribs: ContributionAccountRow[],
-  categoryMap: ReturnType<typeof newCategoryMap>["categoryMap"],
+  categoryMap: Map<string, GroupEntry>,
 ) {
   const retirement = accountTypes.filter((a) =>
     isRetirementParent(a.parentCategory),

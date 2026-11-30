@@ -44,12 +44,12 @@
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
     "src/components/contributions/contrib-account-form.tsx": 596,
-    "src/components/contributions/contrib-card.tsx": 360,
+    "src/components/contributions/contrib-card.tsx": 357,
     "src/components/contributions/contribution-accounts-card.tsx": 669,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 655,
     "src/components/contributions/contribution-accounts.tsx": 414,
     "src/components/contributions/contribution-snapshot.tsx": 599,
-    "src/components/contributions/contributions-section.tsx": 421,
+    "src/components/contributions/contributions-section.tsx": 413,
     "src/components/dashboard/contributions-card.tsx": 573,
     "src/components/dashboard/linked-balance-card.tsx": 428,
     "src/components/dashboard/living-costs-card.tsx": 604,
@@ -229,7 +229,7 @@
     "src/lib/budget-api/actual-mappers.ts": 162,
     "src/lib/budget-api/ynab-client.ts": 371,
     "src/lib/budget-api/ynab-mappers.ts": 132,
-    "src/lib/config/account-types.ts": 816,
+    "src/lib/config/account-types.ts": 812,
     "src/lib/config/milestones.ts": 664,
     "src/lib/config/withdrawal-strategies.ts": 754,
     "src/lib/constants.ts": 349,
@@ -257,7 +257,7 @@
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 9,
     "src/lib/pure/budget/annual-total.ts": 49,
-    "src/lib/pure/contributions/account-type-snapshots.ts": 289,
+    "src/lib/pure/contributions/account-type-snapshots.ts": 251,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
     "src/lib/pure/contributions/cap-pass.ts": 183,
     "src/lib/pure/contributions/category-totals.ts": 147,
@@ -558,8 +558,8 @@
       "ContributionSnapshot.map().map()": 314
     },
     "src/components/contributions/contributions-section.tsx": {
-      "ContributionsSection": 391,
-      "ContributionsSection.map()": 170
+      "ContributionsSection": 384,
+      "ContributionsSection.map()": 163
     },
     "src/components/contributions/use-contribution-accounts-mutations.ts": {
       "useContributionAccountsMutations": 271

@@ -3200,10 +3200,10 @@
   },
   "src/lib/config/account-types.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 8
+      "count": 7
     },
     "ratchet/no-abbreviation": {
-      "count": 26
+      "count": 25
     }
   },
   "src/lib/config/account-types.types.ts": {
@@ -3660,9 +3660,6 @@
     "ratchet/no-abbreviation": {
       "count": 8
     },
-    "ratchet/no-string-closed-set-field": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 5
     }
@@ -3717,6 +3714,11 @@
   "src/lib/pure/contributions/contribution-caps.types.ts": {
     "ratchet/no-string-closed-set-field": {
       "count": 2
+    }
+  },
+  "src/lib/pure/contributions/contribution-group.ts": {
+    "ratchet/no-string-closed-set-field": {
+      "count": 1
     }
   },
   "src/lib/pure/contributions/contribution-order.ts": {
