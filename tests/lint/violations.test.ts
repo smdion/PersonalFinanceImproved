@@ -2071,7 +2071,6 @@ describe("one config entry adds an account type", () => {
           ownerPersonId: 1,
           isActive: true,
           separationDate: null,
-          costBasis: 0,
           accountLabel: "Synthetic",
           displayName: null,
           institution: "Bank",

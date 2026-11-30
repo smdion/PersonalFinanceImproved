@@ -4,11 +4,7 @@
  */
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { StoredAccountType } from "@/lib/config/account-types.types";
-import {
-  isTaxFreeBucket,
-  earlyAccessRuleOf,
-  tracksCostBasis,
-} from "@/lib/config/account-types";
+import { isTaxFreeBucket, earlyAccessRuleOf } from "@/lib/config/account-types";
 import { ageInYear } from "@/lib/utils/date";
 import type { TaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import {
@@ -33,7 +29,6 @@ type PerformanceAccountInfo = {
   ownerPersonId: number | null;
   isActive: boolean;
   separationDate: Date | null;
-  costBasis: number;
   accountLabel: string;
   displayName: string | null;
   institution: string;
@@ -78,8 +73,9 @@ export type AccountAnalysisEntry = {
   /** Only present for 401k/403b accounts. */
   ruleOf55: RuleOf55Status | null;
   rothBasisMeta: RothBasisMeta | null;
-  /** Raw `performance_accounts.costBasis` for a Brokerage account (else null), its own
-   *  field so the projection never string-matches a slice label. */
+  /** The entry's rows' share of their account's cost basis (a brokerage
+   *  category's, else null), its own field so the projection never
+   *  string-matches a slice label. */
   costBasis: number | null;
   /** IRA (59½) or HSA (the year after 65) age-gate status — null for every other
    *  category (401k/403b use `ruleOf55` instead; Brokerage has no age
@@ -212,7 +208,7 @@ export function computeTaxBucketAnalysis(input: {
       };
     }
 
-    const costBasis = tracksCostBasis(category) ? perfAccount.costBasis : null;
+    const costBasis = entry.costBasis ?? null;
     const person =
       entry.ownerPersonId != null
         ? peopleById.get(entry.ownerPersonId)

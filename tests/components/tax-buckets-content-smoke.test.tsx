@@ -98,7 +98,6 @@ function breakdownAnswer() {
       ownerPersonId: p.ownerPersonId,
       isActive: true,
       separationDate: null,
-      costBasis: p.id === 73 ? 200000 : 0,
       accountLabel: p.label,
       displayName: p.label,
       institution: "Fidelity",

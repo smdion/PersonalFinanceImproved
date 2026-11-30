@@ -43,7 +43,6 @@ export function earlyAccessInputs(rows: {
     | "ownerPersonId"
     | "isActive"
     | "separationDate"
-    | "costBasis"
     | "accountLabel"
     | "displayName"
     | "institution"
@@ -89,7 +88,6 @@ export function earlyAccessInputs(rows: {
       separationDate: p.separationDate
         ? parseLocalDateOnly(p.separationDate)
         : null,
-      costBasis: toNumber(p.costBasis),
       accountLabel: p.accountLabel,
       displayName: p.displayName,
       institution: p.institution,

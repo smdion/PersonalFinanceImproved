@@ -87,6 +87,8 @@ type AccountRollupEntry = {
   amount: number;
   /** The snapshot rows this entry holds (`portfolio_accounts.id`). */
   portfolioAccountIds: number[];
+  /** Cost basis, as on `AccountBreakdownEntry`: the rows' known share. */
+  costBasis?: number;
 };
 
 type AccountBreakdownEntry = {
@@ -325,6 +327,11 @@ function mergeRowIntoEntries(
     if (rollupExisting) {
       rollupExisting.amount += a.amount;
       rollupExisting.portfolioAccountIds.push(a.portfolioAccountId);
+      if (knownBasis != null)
+        rollupExisting.costBasis =
+          rollupExisting.costBasis == null
+            ? knownBasis
+            : roundToCents(rollupExisting.costBasis + knownBasis);
     } else {
       rollupByKey.set(key, {
         name: displayName,
@@ -334,6 +341,7 @@ function mergeRowIntoEntries(
         category,
         amount: a.amount,
         portfolioAccountIds: [a.portfolioAccountId],
+        ...(knownBasis != null ? { costBasis: knownBasis } : {}),
       });
     }
   }
