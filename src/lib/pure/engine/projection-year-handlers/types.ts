@@ -197,10 +197,15 @@ export type ProjectionContext = {
   TAX_ADVANTAGED: Set<AccountCategory>;
 };
 
-export type PreYearSetup = {
+/** A year's phase. A decumulation year carries its Portfolio-parented balances, computed once
+ *  in pre-year setup (`yearPhase`) and read by every step that decides what's available. */
+export type YearPhase =
+  | { isAccumulation: true; nonRetirement: undefined }
+  | { isAccumulation: false; nonRetirement: NonRetirementExclusion };
+
+export type PreYearSetup = YearPhase & {
   age: number;
   year: number;
-  isAccumulation: boolean;
   returnRate: number;
   strategyAction: string | null;
   /** Start-of-year retirement-spendable balance (all accounts less `nonRetirement`); spending
@@ -209,9 +214,6 @@ export type PreYearSetup = {
   /** Start-of-year balance of every account, Portfolio included: the tax gross-up's cap. Routing
    *  then excludes Portfolio money and records the unmet part (`nonRetirementShortfall`). */
   totalBalance: number;
-  /** This decumulation year's Portfolio-parented balances, computed once in pre-year setup.
-   *  Undefined in accumulation and without individual accounts. */
-  nonRetirement: NonRetirementExclusion | undefined;
   /** state.projectedSalary plus this year's bonus adjustment (not persisted); use it for this
    *  year's contribution/tax/cashflow math. */
   effectiveSalary: number;
@@ -235,6 +237,11 @@ export type PreYearSetup = {
   savingStopped: boolean;
 };
 
+export type DecumulationSetup = Extract<
+  PreYearSetup,
+  { isAccumulation: false }
+>;
+
 /** The year's tax tables, each grown to the year (year-tax-tables.ts). */
 export type YearTaxTables = {
   grownTaxBrackets: ReturnType<typeof growWithholdingBrackets> | undefined;
@@ -250,7 +257,7 @@ export type YearTaxTables = {
 export type DecumulationYear = {
   year: number;
   age: number;
-  setup: PreYearSetup;
+  setup: DecumulationSetup;
   config: ReturnType<typeof resolveDecumulationConfig>;
   eligibility: ReturnType<typeof computeWithdrawalEligibility> | undefined;
   taxRates: ProjectionInput["decumulationDefaults"]["distributionTaxRates"];

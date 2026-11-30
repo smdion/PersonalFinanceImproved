@@ -6,8 +6,8 @@ import { countPeople, countReachingAgeRule } from "@/lib/pure/household/age";
 import { resolveDecumulationConfig } from "../override-resolution";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type {
+  DecumulationSetup,
   DecumulationYear,
-  PreYearSetup,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
@@ -31,7 +31,7 @@ export function runDecumulationYear(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   yearIndex: number,
-  setup: PreYearSetup,
+  setup: DecumulationSetup,
 ): void {
   const { age, year, retirementBalance } = setup;
   const { input, sortedDecumulationOverrides, indAccounts, indKey } = ctx;
@@ -84,8 +84,7 @@ export function runDecumulationYear(
   // parented Traditional money is never withdrawn for spending, so it can't
   // be part of the estimate.
   const retirementPreTax =
-    balances.preTax -
-    (nonRetirement ? sumBy(Object.values(nonRetirement.trad), (v) => v) : 0);
+    balances.preTax - sumBy(Object.values(nonRetirement.trad), (v) => v);
   const estTraditionalPortion =
     retirementBalance > 0
       ? Math.max(0, retirementPreTax) / retirementBalance

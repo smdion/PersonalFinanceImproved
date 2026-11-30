@@ -293,11 +293,11 @@
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 179,
     "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 67,
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 155,
-    "src/lib/pure/engine/projection-year-handlers/decumulation-year.ts": 147,
+    "src/lib/pure/engine/projection-year-handlers/decumulation-year.ts": 146,
     "src/lib/pure/engine/projection-year-handlers/funding-shortfall.ts": 57,
     "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": 95,
     "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": 76,
-    "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": 446,
+    "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": 424,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 59,
     "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 216,
     "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 327,
@@ -964,7 +964,7 @@
       "buildProjectionContext": 180
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-      "runPreYearSetup": 357
+      "runPreYearSetup": 353
     },
     "src/lib/pure/engine/rmd-enforcement.ts": {
       "enforceOwnerRmds": 152

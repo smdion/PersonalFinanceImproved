@@ -13,7 +13,7 @@ import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { resolveReturnRateForAge } from "../growth-application";
 import { scopedBalances } from "../balance-utils";
-import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
+import { yearPhase } from "./year-phase";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -65,7 +65,8 @@ export function runPreYearSetup(
   // A mid-year retirement defers decumulation to year 1, so
   // accumulation-year.ts pro-rates year 0's contributions and growth by
   // firstYearFraction before the phase boundary.
-  const { isAccumulation } = yearPhase(input, year, yearIndex, ctx);
+  const phase = yearPhase(input, year, yearIndex, ctx, state.indBalance);
+  const { isAccumulation } = phase;
 
   // Get return rate for this age (fall back to closest configured age at
   // or below it, floored at MIN_RETURN_RATE) -- shared with the
@@ -259,13 +260,9 @@ export function runPreYearSetup(
     }));
 
   // Retirement money only, before the expenses block (the Rate-Seeded seed needs it):
-  // Portfolio-parented accounts never size retirement spending. Computed once per
-  // decumulation year (PreYearSetup.nonRetirement) so every consumer reads the same figure.
-  const nonRetirement = !isAccumulation
-    ? computeNonRetirementExclusion(indAccounts, state.indBalance, indKey)
-    : undefined;
+  // Portfolio-parented accounts never size retirement spending.
   const { allAccountsBalance: totalBalance, retirementBalance } =
-    scopedBalances(state.balances, nonRetirement);
+    scopedBalances(state.balances, phase.nonRetirement);
 
   // Fires once, on the first year that isn't a working year (a mid-year
   // retirement included); the budget is grown to then by CPI, not by the
@@ -381,12 +378,11 @@ export function runPreYearSetup(
   return {
     age,
     year,
-    isAccumulation,
+    ...phase,
     returnRate,
     strategyAction,
     retirementBalance,
     totalBalance,
-    nonRetirement,
     effectiveSalary,
     effectiveSalaryByPerson,
     hasBonusAdjustment,
@@ -394,24 +390,6 @@ export function runPreYearSetup(
     gapYear,
     savingStopped,
   };
-}
-
-/** Whether this year runs as a working year (UD-02): retiring in year 0
- *  after its start runs it as a pro-rated working year; any other
- *  retirement year runs whole. */
-function yearPhase(
-  input: ProjectionContext["input"],
-  year: number,
-  yearIndex: number,
-  ctx: ProjectionContext,
-) {
-  const isAccumulation =
-    year < input.retirementYear ||
-    (yearIndex === 0 &&
-      year === input.retirementYear &&
-      ctx.firstYearFraction < 1);
-
-  return { isAccumulation };
 }
 
 /** The first retirement year's spending, set once. UD-01 (pending D2): only
