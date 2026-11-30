@@ -8,33 +8,41 @@ export type ShownPart = Pick<
   "category" | "taxType" | "balance" | "growth" | "withdrawal"
 >;
 
+/** The account rows a row lists: the filtered person's, or every row. */
+export function rowsShown(
+  yearRow: EngineYearProjection,
+  personFilter: ProjectionState["personFilter"],
+): EngineYearProjection["individualAccountBalances"] {
+  const rows = yearRow.individualAccountBalances;
+  if (personFilter === "all") return rows;
+  return rows.filter((ia) => ia.ownerPersonId === personFilter);
+}
+
 /** The parts a row shows: under a person filter, that person's account
  *  rows; else every slice of the year (or of its parent), with or without
  *  accounts entered. */
 export function partsShown(
   yearRow: EngineYearProjection,
-  person: ProjectionState["personFilter"] | undefined,
+  personFilter: ProjectionState["personFilter"],
 ): ShownPart[] {
-  if (person === undefined) return yearRow.sliceTotals;
-  return yearRow.individualAccountBalances
-    .filter((ia) => ia.ownerPersonId === person)
-    .map((ia) => ({
-      category: ia.category,
-      taxType: ia.taxType,
-      balance: ia.balance,
-      growth: ia.growth,
-      withdrawal: ia.draw ? ia.draw.withdrawal : 0,
-    }));
+  if (personFilter === "all") return yearRow.sliceTotals;
+  return rowsShown(yearRow, personFilter).map((ia) => ({
+    category: ia.category,
+    taxType: ia.taxType,
+    balance: ia.balance,
+    growth: ia.growth,
+    withdrawal: ia.draw ? ia.draw.withdrawal : 0,
+  }));
 }
 
 /** One figure summed over the parts a row shows; `keep` narrows them. */
 export function shownTotal(
   yearRow: EngineYearProjection,
-  person: ProjectionState["personFilter"] | undefined,
+  personFilter: ProjectionState["personFilter"],
   field: "balance" | "growth" | "withdrawal",
   keep: (part: ShownPart) => boolean = () => true,
 ): number {
-  return partsShown(yearRow, person)
+  return partsShown(yearRow, personFilter)
     .filter(keep)
     .reduce((sum, part) => sum + part[field], 0);
 }

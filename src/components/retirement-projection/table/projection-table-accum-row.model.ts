@@ -121,9 +121,9 @@ export function contributionTaxTypeTotals(
 /** A gap year's draw from the money the row shows (partsShown). */
 export function gapDrawnShown(
   yearRow: EngineAccumulationYear,
-  person: ProjectionState["personFilter"] | undefined,
+  personFilter: ProjectionState["personFilter"],
 ): number {
-  return yearRow.gapDraw ? shownTotal(yearRow, person, "withdrawal") : 0;
+  return yearRow.gapDraw ? shownTotal(yearRow, personFilter, "withdrawal") : 0;
 }
 
 /** Each account drawn from in a gap year, as a retirement year lists them:

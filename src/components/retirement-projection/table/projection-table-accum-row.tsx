@@ -67,6 +67,7 @@ import {
   totalContributionTooltip,
   accountBalanceTooltip,
 } from "./projection-table-accum-balances.model";
+import { rowsShown } from "./parts-shown.model";
 
 type AccumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -196,11 +197,7 @@ export function AccumulationRow({
     yr.slots.map((s) => [s.category, s]),
   );
   const pt = getPersonYearTotals(yr);
-  // The accounts the row is showing (a person filter narrows them).
-  const scopedIabs = (
-    rows: NonNullable<typeof yr.individualAccountBalances>,
-  ) => (pt ? rows.filter((ia) => ia.ownerPersonId === personFilter) : rows);
-  const gapOut = gapDrawnShown(yr, pt ? personFilter : undefined);
+  const gapOut = gapDrawnShown(yr, personFilter);
   return (
     <tr
       ref={rowRef}
@@ -543,7 +540,6 @@ export function AccumulationRow({
           accumulationExpenseOverride,
           budgetOverrideNotes,
           accumulationBudgetColumn,
-          scopedIabs,
           renderTooltip,
           isPersonFiltered,
           personFilterName,
@@ -599,10 +595,8 @@ export function AccumulationRow({
               bucket,
             );
             // Build per-account items from individual account balances (for balance/growth detail)
-            const bucketAccounts = yr.individualAccountBalances.filter(
-              (ia) =>
-                iaBelongsToBucket(ia, bucket) &&
-                (!isPersonFiltered || ia.ownerPersonId === personFilter),
+            const bucketAccounts = rowsShown(yr, personFilter).filter((ia) =>
+              iaBelongsToBucket(ia, bucket),
             );
             const { splits: bucketSplits, splitGrowth } =
               computeAccountSplits(bucketAccounts);
@@ -729,11 +723,10 @@ export function AccumulationRow({
               const colTaxType = colEngineTaxType(col.key);
               // Use engine's individualAccountBalances — includes all accounts
               // (not just snapshot), so contributions to new tax types appear.
-              const colIabs = yr.individualAccountBalances.filter(
+              const colIabs = rowsShown(yr, personFilter).filter(
                 (ia) =>
                   ia.category === catKey &&
-                  (colTaxType == null || ia.taxType === colTaxType) &&
-                  (!isPersonFiltered || ia.ownerPersonId === personFilter),
+                  (colTaxType == null || ia.taxType === colTaxType),
               );
               // Get previous year's value for this column from the engine
               const columnPreviousYear = result.projectionByYear.find(

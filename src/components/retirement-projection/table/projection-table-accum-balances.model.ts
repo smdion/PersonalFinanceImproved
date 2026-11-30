@@ -12,7 +12,7 @@ import {
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { itemTaxType, percentOf, proRateMonths } from "./projection-columns";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
-import { shownTotal } from "./parts-shown.model";
+import { rowsShown, shownTotal } from "./parts-shown.model";
 
 /** The contribution total's tooltip: what went in, what came out, growth and budget. */
 export function totalContributionTooltip(
@@ -25,9 +25,6 @@ export function totalContributionTooltip(
   accumulationExpenseOverride: number | undefined,
   budgetOverrideNotes: string | null | undefined,
   accumulationBudgetColumn: number | undefined,
-  scopedIabs: (
-    rows: EngineAccumulationYear["individualAccountBalances"],
-  ) => EngineAccumulationYear["individualAccountBalances"],
   renderTooltip: ProjectionState["renderTooltip"],
   isPersonFiltered: ProjectionState["isPersonFiltered"],
   personFilterName: ProjectionState["personFilterName"],
@@ -35,16 +32,14 @@ export function totalContributionTooltip(
   accumOverrides: ProjectionState["accumOverrides"],
   contributionSpecs: ProjectionState["contribSpecs"],
 ) {
-  const iabs = yearRow.individualAccountBalances;
-  const shownPerson = pt ? personFilter : undefined;
-  const totalGrowth = shownTotal(yearRow, shownPerson, "growth");
+  const totalGrowth = shownTotal(yearRow, personFilter, "growth");
   const accBudgetProfile =
     accumulationBudgetProfileId != null
       ? budgetProfileSummaries?.find(
           (p) => p.id === accumulationBudgetProfileId,
         )
       : undefined;
-  const mine = pt ? iabs.filter((ia) => ia.ownerPersonId === personFilter) : [];
+  const mine = rowsShown(yearRow, personFilter);
   const empAmount = deflate(
     pt ? pt.contribution : yearRow.totalEmployee,
     yearRow.year,
@@ -76,9 +71,8 @@ export function totalContributionTooltip(
   // accounts don't hold the whole draw, the household's figures are left out.
   const gap = yearRow.gapDraw;
   const gapScoped =
-    !!gap && gapDrawnShown(yearRow, shownPerson) < gap.withdrawal - 0.5;
-  if (gap)
-    inOutItems.push(...gapDrawnItems(yearRow, scopedIabs(iabs), deflate));
+    !!gap && gapDrawnShown(yearRow, personFilter) < gap.withdrawal - 0.5;
+  if (gap) inOutItems.push(...gapDrawnItems(yearRow, mine, deflate));
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
   const gapMeta = gap
     ? gap.withdrawal > 0

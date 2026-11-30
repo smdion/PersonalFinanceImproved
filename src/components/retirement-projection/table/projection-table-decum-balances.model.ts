@@ -21,12 +21,11 @@ import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
 import { ownerAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { totalWithdrawalItems } from "./projection-table-decum-row.model";
-import { shownTotal } from "./parts-shown.model";
+import { rowsShown, shownTotal } from "./parts-shown.model";
 
 /** The withdrawal total's tooltip: draws, Social Security, RMD, budget. */
 export function totalWithdrawalTooltip(
   yearRow: EngineDecumulationYear,
-  dpt: ReturnType<ProjectionState["getPersonYearTotals"]>,
   personFilter: ProjectionState["personFilter"],
   dyr: EngineDecumulationYear,
   dSlotMap: Map<AccountCategory, DecumulationSlot>,
@@ -47,20 +46,16 @@ export function totalWithdrawalTooltip(
   engineSettings: ProjectionState["engineSettings"],
   decumOverrideNotes: string | undefined,
 ) {
-  const filteredIabs = yearRow.individualAccountBalances.filter(
-    (ia) => !dpt || ia.ownerPersonId === personFilter,
-  );
   const items = totalWithdrawalItems(
     dyr,
     yearRow,
-    filteredIabs,
+    rowsShown(yearRow, personFilter),
     dSlotMap,
     yearLumpSums,
     deflate,
     noteFor,
   );
-  const person = dpt ? personFilter : undefined;
-  const totalGrowth = shownTotal(yearRow, person, "growth");
+  const totalGrowth = shownTotal(yearRow, personFilter, "growth");
   const decumulationBudgetProfile =
     decumulationBudgetProfileId != null
       ? budgetProfileSummaries?.find(

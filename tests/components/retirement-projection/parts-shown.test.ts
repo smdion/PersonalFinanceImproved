@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   partsShown,
+  rowsShown,
   shownTotal,
 } from "@/components/retirement-projection/table/parts-shown.model";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
@@ -52,10 +53,10 @@ function yearOf(
 
 describe("partsShown", () => {
   it("is every slice with no person filter, with or without account rows", () => {
-    expect(partsShown(yearOf(rows, rows), undefined)).toHaveLength(2);
-    expect(shownTotal(yearOf([], rows), undefined, "growth")).toBe(1050);
-    expect(shownTotal(yearOf([], rows), undefined, "balance")).toBe(10500);
-    expect(shownTotal(yearOf([], rows), undefined, "withdrawal")).toBe(400);
+    expect(partsShown(yearOf(rows, rows), "all")).toHaveLength(2);
+    expect(shownTotal(yearOf([], rows), "all", "growth")).toBe(1050);
+    expect(shownTotal(yearOf([], rows), "all", "balance")).toBe(10500);
+    expect(shownTotal(yearOf([], rows), "all", "withdrawal")).toBe(400);
   });
 
   it("is the person's rows under a person filter, in slice shape", () => {
@@ -69,10 +70,19 @@ describe("partsShown", () => {
   it("narrows to the parts kept", () => {
     const year = yearOf([], rows);
     const of401k = (p: { category: string }) => p.category === "401k";
-    expect(shownTotal(year, undefined, "growth", of401k)).toBe(1000);
-    expect(shownTotal(year, undefined, "balance", of401k)).toBe(10000);
+    expect(shownTotal(year, "all", "growth", of401k)).toBe(1000);
+    expect(shownTotal(year, "all", "balance", of401k)).toBe(10000);
     expect(
-      shownTotal(year, undefined, "growth", (p) => p.taxType === "taxFree"),
+      shownTotal(year, "all", "growth", (p) => p.taxType === "taxFree"),
     ).toBe(50);
+  });
+});
+
+describe("rowsShown", () => {
+  it("is every listed row with no person filter, else the person's", () => {
+    const year = yearOf(rows, rows);
+    expect(rowsShown(year, "all")).toEqual(rows);
+    expect(rowsShown(year, 1).map((r) => r.balance)).toEqual([7000, 500]);
+    expect(rowsShown(year, 3)).toEqual([]);
   });
 });

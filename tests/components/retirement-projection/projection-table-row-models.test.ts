@@ -131,7 +131,6 @@ describe("accumulation row view model", () => {
         undefined,
         undefined,
         undefined,
-        (r) => r,
         renderTooltip,
         false,
         "",
@@ -158,7 +157,6 @@ describe("accumulation row view model", () => {
           undefined,
           undefined,
           undefined,
-          (r) => r,
           renderTooltip,
           pt != null,
           pt ? "Ann" : "",
@@ -231,7 +229,6 @@ describe("decumulation row view model", () => {
     const data = dataOf(
       totalWithdrawalTooltip(
         yr,
-        null,
         "all",
         yr,
         new Map(yr.slots.map((s) => [s.category, s])),
