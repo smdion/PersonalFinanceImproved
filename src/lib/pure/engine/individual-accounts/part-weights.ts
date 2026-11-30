@@ -6,6 +6,7 @@ import type { IndKeyFn } from "../../accounts/account-part";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { credit } from "./ledger";
+import { HALF_CENT } from "../../../constants";
 
 /** The run's parts and their balances. */
 type Ledger = Record<"indAccounts", readonly IndividualAccountInput[]> &
@@ -64,13 +65,17 @@ export function partShares(
 }
 
 /** `amount` placed whole over `keys` (`placeWhole`), each member's amount
- *  credited to its key in every map of `into`. */
+ *  credited to its key in every map of `into`. Money with no key throws. */
 export function creditWhole(
   keys: readonly string[],
   amount: number,
   raw: readonly number[],
   into: Map<string, number>[],
 ): void {
+  if (keys.length === 0 && amount >= HALF_CENT)
+    throw new Error(
+      `A credit of ${amount.toFixed(2)} has no account part to land in`,
+    );
   const placed = placeWhole(amount, raw);
   keys.forEach((key, i) => credit(key, placed[i]!, into));
 }

@@ -1,6 +1,6 @@
 /**
  * The per-spec contribution formula, shared by individual-accounts/contributions.ts (prorated)
- * and contribution-routing.ts (full-year).
+ * and spec-routing.ts's capSpecs (full-year).
  */
 import type { ContributionSpec } from "./types/contribution-spec";
 import { safeDivide } from "../../utils/math";
@@ -12,7 +12,7 @@ import {
 interface ProjectSpecAmountParams {
   projectedSalary: number;
   /** Salary the growth factor is measured against — `currentSalary` in
-   *  individual-accounts/contributions.ts, `baseSalary` in contribution-routing.ts. */
+   *  individual-accounts/contributions.ts, `salaryBase` in spec-routing.ts's capSpecs. */
   salaryBase: number;
   limitGrowthFactor: number;
   /** Each person's pay this year and in the base year, when the household
@@ -21,8 +21,8 @@ interface ProjectSpecAmountParams {
     projected: ReadonlyMap<number, number>;
     base: Readonly<Record<number, number>>;
   };
-  /** Year-fraction proration. Defaults to 1 (full year) — contribution-routing.ts's
-   *  routeFromSpecs doesn't prorate; individual-accounts/contributions.ts always passes
+  /** Year-fraction proration. Defaults to 1 (full year) — spec-routing.ts's
+   *  capSpecs doesn't prorate; individual-accounts/contributions.ts always passes
    *  its own proRate explicitly. */
   proRate?: number;
 }
@@ -61,7 +61,7 @@ export function yearZeroMatchShares(
 
 /**
  * A contribution spec's raw dollar amount for the year, unrounded: callers round where needed
- * (contribution-routing.ts's Roth-fraction ratio needs the raw float).
+ * (spec-routing.ts's capSpecs rounds each spec's amount to the cent).
  */
 export function projectSpecAmount(
   spec: Pick<

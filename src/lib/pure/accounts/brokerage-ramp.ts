@@ -1,9 +1,15 @@
-/** Where the brokerage ramp lands: it is Portfolio saving. */
+/** The brokerages of each parent: the ramp lands in the Portfolio ones; overflow
+ *  and reinvested RMD money in the Retirement ones. */
 import {
   getAllCategories,
   isOverflowTarget,
-  isRetirementMoney,
+  moneyParent,
+  type ParentCategory,
 } from "@/lib/config/account-types";
+import {
+  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_RETIREMENT,
+} from "@/lib/config/display-labels";
 import type { IndividualAccountInput } from "./account-balances.types";
 
 type RampAccount = Pick<
@@ -11,15 +17,24 @@ type RampAccount = Pick<
   "category" | "origin" | "parentCategory"
 >;
 
-/** A Portfolio brokerage: where the ramp lands. */
-export function isPortfolioBrokerage(
+/** A brokerage (the overflow target) holding `parent`'s money (`moneyParent`). */
+function isBrokerageOf(
+  parent: ParentCategory,
   category: string,
   parentCategory: string | undefined,
 ): boolean {
   return (
     getAllCategories().some((c) => c === category && isOverflowTarget(c)) &&
-    !isRetirementMoney(parentCategory)
+    moneyParent(parentCategory) === parent
   );
+}
+
+/** A Portfolio brokerage: where the ramp lands. */
+export function isPortfolioBrokerage(
+  category: string,
+  parentCategory: string | undefined,
+): boolean {
+  return isBrokerageOf(PERF_CATEGORY_PORTFOLIO, category, parentCategory);
 }
 
 /** A Retirement brokerage: where overflow and reinvested RMD money land. */
@@ -27,10 +42,7 @@ export function isRetirementBrokerage(
   category: string,
   parentCategory: string | undefined,
 ): boolean {
-  return (
-    getAllCategories().some((c) => c === category && isOverflowTarget(c)) &&
-    isRetirementMoney(parentCategory)
-  );
+  return isBrokerageOf(PERF_CATEGORY_RETIREMENT, category, parentCategory);
 }
 
 /**

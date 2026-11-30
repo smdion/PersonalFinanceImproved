@@ -94,6 +94,6 @@ function unclaimedMoney(
         ledger.indParentCat.get(ledger.indKey(ia)) ?? ia.parentCategory,
       ),
   );
-  if (amount === 0 || parts.length === 0) return;
+  if (amount === 0) return;
   creditByWeight(ledger, parts, amount, [contributions, ledger.indBalance]);
 }

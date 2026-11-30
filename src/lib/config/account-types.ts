@@ -582,19 +582,18 @@ export function getDisplayGroup(category: AccountCategory): DisplayGroup {
 // ---------------------------------------------------------------------------
 
 /** Check if a parentCategory DB column value is Retirement. Use this when checking the stored/user-editable field, not account type config. */
-export function isRetirementParent(
-  parentCategory: string | undefined,
-): boolean {
-  return parentCategory === "Retirement";
+export function isRetirementParent(parent: string | undefined): boolean {
+  return parent === "Retirement";
 }
 
-/** Whether money with this parent category is retirement money in the
- *  projection: Retirement, or no parent at all (unset/empty — the engine's
- *  default). The scope rule for what retirement answers count. */
-export function isRetirementMoney(
-  parentCategory: string | null | undefined,
-): boolean {
-  return isRetirementParent(parentCategory || "Retirement");
+/** Whose money a stored parent makes it (none: Retirement's); two parts share a parent when theirs are equal. */
+export function moneyParent(value?: string | null): ParentCategory {
+  return isRetirementParent(value || "Retirement") ? "Retirement" : "Portfolio";
+}
+
+/** Retirement money (`moneyParent`): the scope rule for what retirement answers count. */
+export function isRetirementMoney(parent?: string | null): boolean {
+  return isRetirementParent(moneyParent(parent));
 }
 
 /** Whether an account counts toward the "Retirement" performance rollup: a fully-retirement

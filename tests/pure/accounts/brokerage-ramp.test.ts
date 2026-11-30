@@ -1,6 +1,10 @@
 /** The brokerage ramp is Portfolio saving: it lands in Portfolio brokerages only. */
 import { describe, expect, it } from "vitest";
-import { rampBrokerages } from "@/lib/pure/accounts/brokerage-ramp";
+import {
+  isPortfolioBrokerage,
+  isRetirementBrokerage,
+  rampBrokerages,
+} from "@/lib/pure/accounts/brokerage-ramp";
 
 type Part = Parameters<typeof rampBrokerages>[0][number] & { name: string };
 const part = (
@@ -55,5 +59,25 @@ describe("rampBrokerages", () => {
         part("Projected Retirement", "Retirement", "projected"),
       ]),
     ).toThrow("A brokerage ramp has no Portfolio brokerage to land in");
+  });
+});
+
+describe("isRetirementBrokerage and isPortfolioBrokerage", () => {
+  it("read the brokerage's money parent: no parent is Retirement's", () => {
+    const cases = [
+      ["Retirement", true],
+      ["Portfolio", false],
+      [undefined, true],
+      ["", true],
+    ] as const;
+    for (const [parent, retirement] of cases) {
+      expect(isRetirementBrokerage("brokerage", parent)).toBe(retirement);
+      expect(isPortfolioBrokerage("brokerage", parent)).toBe(!retirement);
+    }
+  });
+
+  it("are false for a category that isn't the overflow target", () => {
+    expect(isRetirementBrokerage("401k", "Retirement")).toBe(false);
+    expect(isPortfolioBrokerage("401k", "Portfolio")).toBe(false);
   });
 });

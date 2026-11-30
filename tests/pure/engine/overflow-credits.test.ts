@@ -36,10 +36,11 @@ const brokerage = (
 const joint = brokerage("Joint brokerage", "Retirement");
 const owned = brokerage("Owned brokerage", "Retirement", 1);
 const portfolio = brokerage("Portfolio brokerage", "Portfolio");
-const accounts = [portfolio, owned, joint];
+const everyBrokerage = [portfolio, owned, joint];
 
 function run(
   specs: { spec: ContributionSpec; part: IndividualAccountInput }[],
+  accounts: IndividualAccountInput[] = everyBrokerage,
 ) {
   const contributions = new Map<string, number>();
   const overflow = new Map<string, number>();
@@ -91,5 +92,11 @@ describe("creditOverflow", () => {
 
   it("a Portfolio brokerage's spec takes none of it", () => {
     expect(run([specOn(portfolio, 1)])).toEqual([0, 0, 1000]);
+  });
+
+  it("with no Retirement brokerage, throws rather than land in the Portfolio one", () => {
+    expect(() => run([], [portfolio])).toThrow(
+      "has no account part to land in",
+    );
   });
 });

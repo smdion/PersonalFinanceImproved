@@ -58,19 +58,20 @@ spending-strategies/         the eight spending strategies, each (params, input)
 
 **Configuration and contributions**
 
-| Module                                    | Role                                                                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `override-resolution.ts`                  | Resolves "Changes by year" (sticky-forward) into the year's `ResolvedAccumulationConfig` / `ResolvedDecumulationConfig`. Downstream code only sees resolved config. |
-| `contribution-routing.ts`                 | Accumulation allocation: waterfall, percentage, or from contribution specs (the production path). IRS limits, caps, tax splits, overflow to a Retirement brokerage. |
-| `contribution-projection.ts`              | The one per-spec formula for a year's contribution amount, shared by routing and per-account tracking.                                                              |
-| `individual-accounts/ledger.ts`           | The per-account ledger: account keys, `credit`, a year's growth and tracked Roth basis.                                                                             |
-| `individual-accounts/spec-accounts.ts`    | Which individual account each contribution spec pays into.                                                                                                          |
-| `individual-accounts/contributions.ts`    | Contributions, match, overflow and ramp spread to each account.                                                                                                     |
-| `individual-accounts/overflow-credits.ts` | The year's IRS overflow onto the overflow target's accounts: by spec priority, then the joint ones.                                                                 |
-| `individual-accounts/other-tax-part.ts`   | Slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                            |
-| `individual-accounts/withdrawals.ts`      | Withdrawals and brokerage goal draws spread to each account.                                                                                                        |
-| `individual-accounts/reconcile.ts`        | Year end per account: each account's record and the clamps.                                                                                                         |
-| `individual-accounts/year-view.ts`        | The year's account view from those records: the rows a page lists, and the money by slice (parent, account type, tax type) for every run.                           |
+| Module                                    | Role                                                                                                                                                                        |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `override-resolution.ts`                  | Resolves "Changes by year" (sticky-forward) into the year's `ResolvedAccumulationConfig` / `ResolvedDecumulationConfig`. Downstream code only sees resolved config.         |
+| `contribution-routing.ts`                 | Accumulation allocation by waterfall or percentage (the spec path is `spec-routing.ts`). IRS limits, caps, tax splits, overflow to a Retirement brokerage.                  |
+| `spec-routing.ts`                         | The production path: each year's specs capped per person (`capSpecs`), the slot limits (`slotLimits`) and the slots routed from them (`routeFromSpecs`), with the overflow. |
+| `contribution-projection.ts`              | The one per-spec formula for a year's contribution amount, shared by routing and per-account tracking.                                                                      |
+| `individual-accounts/ledger.ts`           | The per-account ledger: account keys, `credit`, a year's growth and tracked Roth basis.                                                                                     |
+| `individual-accounts/spec-accounts.ts`    | Which individual account each contribution spec pays into.                                                                                                                  |
+| `individual-accounts/contributions.ts`    | Contributions, match, overflow and ramp spread to each account.                                                                                                             |
+| `individual-accounts/overflow-credits.ts` | The year's IRS overflow onto the overflow target's accounts: by spec priority, then the joint ones.                                                                         |
+| `individual-accounts/other-tax-part.ts`   | Slot money of a tax type no spec in its category carries, onto the spec account's part of that tax type.                                                                    |
+| `individual-accounts/withdrawals.ts`      | Withdrawals and brokerage goal draws spread to each account.                                                                                                                |
+| `individual-accounts/reconcile.ts`        | Year end per account: each account's record and the clamps.                                                                                                                 |
+| `individual-accounts/year-view.ts`        | The year's account view from those records: the rows a page lists, and the money by slice (parent, account type, tax type) for every run.                                   |
 
 **Withdrawals and tax**
 

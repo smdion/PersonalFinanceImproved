@@ -5,7 +5,8 @@ import type { IndividualAccountInput } from "../../accounts/account-balances.typ
 import { roundToCents } from "../../../utils/math";
 import { isOverflowTarget } from "../../../config/account-types";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
-import { retirementFirst, specKeyOf } from "./ledger";
+import { isRetirementBrokerage } from "@/lib/pure/accounts/brokerage-ramp";
+import { specKeyOf } from "./ledger";
 import { creditWhole } from "./part-weights";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { creditSpecParts, onSpecParts, type SpecParts } from "./spec-accounts";
@@ -25,12 +26,13 @@ export function creditOverflow(
   overflow: Map<string, number>,
 ): void {
   if (ledger.overflowToBrokerage > 0) {
-    // Overflow is retirement money: Retirement-parented brokerage accounts first (specs only
-    // order and cap within them), including the projection-only retirement brokerage, so
-    // overflow never becomes Portfolio money.
-    const brokerageAccounts = retirementFirst(
-      ledger.indAccounts.filter((ia) => isOverflowTarget(ia.category)),
-      (ia) => ledger.indParentCat.get(ledger.indKey(ia)) ?? ia.parentCategory,
+    // Overflow is Retirement money: the Retirement brokerages only (specs order and cap
+    // within them), the projection-only one included.
+    const brokerageAccounts = ledger.indAccounts.filter((ia) =>
+      isRetirementBrokerage(
+        ia.category,
+        ledger.indParentCat.get(ledger.indKey(ia)) ?? ia.parentCategory,
+      ),
     );
     const brokerageKeys = new Set(
       brokerageAccounts.map((ia) => ledger.indKey(ia)),
