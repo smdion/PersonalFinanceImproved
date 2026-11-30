@@ -277,7 +277,7 @@ export function routeWithdrawalsBracketFilling(
             category: sbCat,
             withdrawal: draw,
             rothWithdrawal: 0,
-            traditionalWithdrawal: draw, // Single-bucket = pre-tax for tax purposes
+            traditionalWithdrawal: draw, // taxed as ordinary income: docs/CALCULATIONS.md RET-23
             cappedByAccount: accountCap !== null && draw >= accountRoom,
             cappedByTaxType: false,
             remainingNeed: remaining > 0 ? remaining : 0,
