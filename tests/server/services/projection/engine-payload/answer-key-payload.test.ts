@@ -564,3 +564,82 @@ describe("answer key: the plan's as-of date is the snapshot's calendar day", () 
     },
   );
 });
+
+describe("answer key: LM3Y, year 0 by the job's checks, through the payload", () => {
+  // Alex's job pays every other Friday from its 2010-01-01 anchor (Jan 9,
+  // 23, Feb 6, 20, Mar 6, … in 2026: 26 checks), with a 6,000-a-year 401(k).
+  // The clock is Mar 7. The plan's as-of day is the snapshot's when there
+  // is one, else the clock's (a check dated on or before it is paid).
+  const MAR_7 = new Date(2026, 2, 7);
+
+  /** The payload's year-0 401(k) spec and its year-0 employee money. */
+  async function yearZeroOf(snapshotDate: string | null) {
+    vi.setSystemTime(new Date(2026, 2, 7, 12));
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", "1980-08-15", true);
+      if (snapshotDate) {
+        db.insert(sqliteSchema.portfolioSnapshots)
+          .values({ snapshotDate })
+          .run();
+        holding(db, {
+          ownerPersonId: id,
+          accountType: "401k",
+          parentCategory: "Retirement",
+          taxType: "preTax",
+          amount: 100_000,
+          label: "Alex 401k",
+        });
+      }
+      const jobId = seedJob(db, id, {
+        annualSalary: "120000",
+        startDate: "2010-01-01",
+        payPeriod: "biweekly",
+        anchorPayDate: "2010-01-01",
+      });
+      const account = seedContributionAccount(db, { personId: id, jobId });
+      const contributionProfileId = fixedContributions(db, {
+        [account]: 6_000,
+      });
+      const data = await fetchRetirementData(appDb, { contributionProfileId });
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: MAR_7,
+        contributionProfileId,
+      }))!;
+      const spec = payload.baseEngineInput.contributionSpecs?.[0];
+      const y = calculateProjection({
+        ...payload.baseEngineInput,
+        decumulationDefaults: buildDecumulationDefaults(
+          payload.settings,
+          { withdrawalTaxPreference: {} },
+          payload.distributionTaxRates,
+        ),
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      }).projectionByYear.find((r) => r.year === 2026)!;
+      return {
+        share: spec?.yearZero?.share ?? Number.NaN,
+        left: spec?.yearZero?.left ?? Number.NaN,
+        employee: "totalEmployee" in y ? y.totalEmployee : Number.NaN,
+      };
+    } finally {
+      cleanup();
+    }
+  }
+
+  it("payload/LM3Y-snapshot-as-of [ENG-05] a snapshot dated Mar 1 with the clock at Mar 7: 4 checks paid, 22/26", async () => {
+    // Jan 9, 23, Feb 6, 20 are paid by Mar 1; Mar 6 is after it.
+    const { share } = await yearZeroOf("2026-03-01");
+    cents(share, 22 / 26);
+  });
+
+  it("payload/LM3Y-clock-as-of [ENG-05] no snapshot: the clock's Mar 7, Mar 6 paid, 21/26", async () => {
+    const { share } = await yearZeroOf(null);
+    cents(share, 21 / 26);
+  });
+
+  it("payload/LM3Y-engine-left [ENG-05] the engine's year-0 401(k) money is the cap pass's left: 6,000 × 22/26 = 5,076.92", async () => {
+    const { left, employee } = await yearZeroOf("2026-03-01");
+    cents({ left, employee }, { left: 5076.92, employee: 5076.92 });
+  });
+});

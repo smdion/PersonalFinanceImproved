@@ -168,14 +168,16 @@ function routeYearContributions(
       firstYearFraction,
       contributionSpecs,
     );
+  const isYearZero = yearIndex === 0;
+  const target = yearContributionTarget(
+    ctx,
+    state,
+    setup,
+    { useRealContributions, proRate, lateYearCut, totalLateYearCut },
+    { config, lgf, contributionSpecs, isYearZero },
+  );
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
-    yearContributionTarget(
-      ctx,
-      state,
-      setup,
-      { useRealContributions, proRate, lateYearCut, totalLateYearCut },
-      { config, lgf, contributionSpecs },
-    );
+    target;
   const { capped, yearLimits } = yearContributionLimits(
     contributionSpecs,
     year,
@@ -189,6 +191,7 @@ function routeYearContributions(
     projectedSalaryByPerson,
     useRealContributions,
     activeBaseYearContributions,
+    target.employerWeight,
   );
   const { slots, routeWarnings, specOverflow, rateCeilingScale } =
     routeYearSlots(

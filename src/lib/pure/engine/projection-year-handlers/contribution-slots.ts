@@ -43,6 +43,7 @@ export function yearContributionLimits(
     typeof yearZeroBasis
   >["useRealContributions"],
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
+  employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
 ) {
   // IRS limits: every key grows at the limit growth rate; the specs are
   // capped per person (ages at Dec 31 of this year), and every path sizes
@@ -71,6 +72,7 @@ export function yearContributionLimits(
           ctx: capCtx,
           people: irsLimitCaps.people,
           employerMatch: yearEmployerMatch,
+          employerWeight,
           wagesByPerson: hasPerPersonSalary
             ? new Map(projectedSalaryByPerson)
             : null,

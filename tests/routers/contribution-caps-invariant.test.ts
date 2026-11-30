@@ -148,7 +148,16 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     );
     const spec = payload.contributionSpecs.find((s) => s.category === "401k")!;
     expect(spec.baseAnnual).toBeCloseTo(LIMIT, 2);
-    expect(spec.configuredAnnual).toBeCloseTo(CONFIGURED, 2);
+    // A row on a job's schedule: year 0's money left is the capped amount
+    // less the configured amount's paid checks (LM3Y), not the configured
+    // amount sent to the engine. As of the 2025-01-15 snapshot, the job
+    // (biweekly from its 2020-01-01 start) pays Jan 8, 22, … Dec 31: 26
+    // checks, 1 paid. 24,500 − 36,000 × 1/26 = 23,115.38.
+    expect(spec.configuredAnnual).toBeUndefined();
+    expect(spec.yearZero).toEqual({
+      share: expect.closeTo(25 / 26, 6),
+      left: expect.closeTo(23115.38, 2),
+    });
   });
 
   it("the engine payload: the active profile capped at each later year's ages", async () => {

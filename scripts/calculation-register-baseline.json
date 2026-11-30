@@ -285,7 +285,6 @@
   },
   "highRiskWithoutIndependentTest": [
     "ENG-04",
-    "ENG-05",
     "ENG-09",
     "ENG-11",
     "ENG-23",

@@ -33,6 +33,8 @@ import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
 import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
 import { payCalendarDay } from "@/lib/utils/date";
+import type { ContributionSpec } from "@/lib/pure/engine/types";
+import { rowPaySchedule } from "./row-pay";
 
 /** A job as the request's cap pass reads it: its dates, pay schedule and bonus date. */
 export type CapJob = JobRef &
@@ -219,22 +221,15 @@ export function capForSaveCheck<R extends CapPassRow>(
   );
 }
 
-/**
- * Engine year 0 for a job that starts or ends in the tax year: each IRS-limited row's money left
- * this year, its capped amount on this year's checks less the share its checks paid through
- * `asOf` (spread evenly over the checks). Other rows have none: their year 0 prorates by months.
- */
+/** Engine year 0 by each row's job's checks (rowPaySchedule): the share left after `asOf`; a limited
+ *  row's money left, capped less configured × checks paid (the late-year rule, by checks). A row
+ *  with no job's schedule (a household joint row) prorates by months. */
 export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   rows: readonly R[],
   household: CapRequestHousehold,
   jobs: readonly CapJob[],
   jobSalaries: readonly JobYearPay[],
-): (R & { yearZero?: { share: number; left?: number } })[] {
-  const year = String(household.taxYear);
-  const edge = (j: CapJob) =>
-    dayOf(j.startDate).startsWith(year) ||
-    (!!j.endDate && dayOf(j.endDate).startsWith(year));
-  if (!jobs.some(edge)) return [...rows];
+): (R & { yearZero?: ContributionSpec["yearZero"] })[] {
   const payOf = (job: CapJob) => {
     const pay = jobSalaries.find((js) => js.job.id === job.id);
     if (!pay)
@@ -246,9 +241,8 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   const input = thisYearInput(rows, household, jobs, asOf, jobs, payOf);
   const thisYear = capEffectiveContribs(rows, { ...household, ...input });
   return rows.map((r, k) => {
-    const job = jobs.find((j) => j.id === r.jobId);
-    const cap = thisYear[k]!.cap;
-    if (!job?.payPeriod || !edge(job) || !cap) return r;
+    const { job } = rowPaySchedule(r, jobs);
+    if (!job?.payPeriod) return r;
     const periods = getPeriodsPerYear(job.payPeriod);
     const dates = jobScheduleDates(job);
     const { total } = jobChecksThisYear(
@@ -265,19 +259,21 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
         dates.startDate,
       ),
     );
-    const left = safeDivide(cap.cappedAnnual * (total - paid), total, 0);
     const share = safeDivide(total - paid, total, 0);
+    const cap = thisYear[k]!.cap;
+    if (!cap) return { ...r, yearZero: { share } };
+    const left = cap.cappedAnnual - cap.annual * safeDivide(paid, total, 0);
     return { ...r, yearZero: { share, left: Math.max(0, left) } };
   });
 }
 
-/** A spec's year-0 fields: an over-limit row's configured yearly money (the late-year rule), and a
- *  part-year job's checks left (withLeftThisYear), which year 0 reads first. */
+/** A spec's year-0 fields: its job's checks left (withLeftThisYear), which year 0 reads; with no
+ *  job's schedule, an over-limit row's configured yearly money (the late-year rule, by months). */
 export const yearZeroFields = (
-  c: Pick<CappedRowFields, "cap"> & {
-    yearZero?: { share: number; left?: number };
-  },
-) => ({
-  ...(c.cap && c.cap.overBy > 0 ? { configuredAnnual: c.cap.annual } : {}),
-  ...(c.yearZero ? { yearZero: c.yearZero } : {}),
-});
+  c: Pick<CappedRowFields, "cap"> & { yearZero?: ContributionSpec["yearZero"] },
+) =>
+  c.yearZero
+    ? { yearZero: c.yearZero }
+    : c.cap && c.cap.overBy > 0
+      ? { configuredAnnual: c.cap.annual }
+      : {};

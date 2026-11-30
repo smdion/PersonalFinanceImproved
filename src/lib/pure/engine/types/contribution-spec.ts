@@ -54,8 +54,8 @@ export type ContributionSpec = {
   contributionScaling?: "scales_with_salary" | "fixed_amount";
   /** HSA coverage type (sizes the HSA limit); null/absent = none given. */
   hsaCoverageType?: string | null;
-  /** Over its IRS limit: its configured yearly money (`baseAnnual` is capped); year 0 counts
-   *  what it has put in at the configured rate (late-year rule). */
+  /** Over its IRS limit with no job's schedule: its configured yearly money (`baseAnnual` is
+   *  capped); year 0 counts what it has put in at the configured rate (late-year rule). */
   configuredAnnual?: number;
   /** Year 0 by its job's checks: the share of them left, and a limited row's money left this year. */
   yearZero?: { share: number; left?: number };

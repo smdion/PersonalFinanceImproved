@@ -56,10 +56,11 @@ export function yearContributionTarget(
     config: ReturnType<typeof resolveAccumulationConfig>;
     lgf: number;
     contributionSpecs: ProjectionLoopState["contributionSpecs"];
+    isYearZero: boolean;
   },
 ) {
   const { useRealContributions, proRate, totalLateYearCut } = basis;
-  const { config, lgf, contributionSpecs } = terms;
+  const { config, lgf, contributionSpecs, isYearZero } = terms;
   const { hasPerPersonSalary, input } = ctx;
   const { effectiveSalary: projectedSalary } = setup;
   const projectedSalaryByPerson = setup.effectiveSalaryByPerson;
@@ -91,7 +92,8 @@ export function yearContributionTarget(
   }
 
   // Employer match (grows with salary in future years; pro-rated for year 0)
-  const match = yearZeroMatchShares(contributionSpecs ?? [], proRate);
+  const specs = contributionSpecs ?? [];
+  const match = yearZeroMatchShares(specs, proRate, isYearZero);
   const matchBase = (category: AccountCategory) =>
     useRealContributions
       ? (activeBaseYearEmployerMatch![category] ?? 0)
@@ -100,7 +102,7 @@ export function yearContributionTarget(
   const yearEmployerMatch: Record<AccountCategory, number> = Object.fromEntries(
     getAllCategories().map((cat) => [
       cat,
-      roundToCents(matchBase(cat) * match.factor[cat]),
+      roundToCents(matchBase(cat) * match.factor(cat)),
     ]),
   ) as Record<AccountCategory, number>;
   // With pay per person, each spec's match is its share of the category's
@@ -165,12 +167,13 @@ export function yearContributionTarget(
           spec.matchNeedsContribution !== false
         )
           kept[spec.category] -= spec.employerShare ?? 0;
-      for (const cat of getAllCategories())
+      for (const cat of getAllCategories().filter((c) => c in kept))
         yearEmployerMatch[cat] = roundToCents(
           yearEmployerMatch[cat] * Math.max(0, kept[cat]),
         );
     }
   }
 
-  return { targetContribution, yearEmployerMatch, personPay, contribution };
+  const sized = { targetContribution, yearEmployerMatch, personPay };
+  return { ...sized, contribution, employerWeight: match.weight };
 }
