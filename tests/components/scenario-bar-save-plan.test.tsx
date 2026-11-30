@@ -23,13 +23,13 @@ vi.mock("@/lib/context/user-context", () => ({
   isAdmin: () => true,
 }));
 vi.mock("@/lib/hooks/use-active-contrib-profile", () => ({
-  useActiveContributionProfile: () => [null, vi.fn()],
+  useActiveContributionProfile: () => [null, vi.fn(), false],
 }));
 vi.mock("@/lib/hooks/use-active-salary-profile", () => ({
-  useActiveSalaryProfile: () => [null, vi.fn()],
+  useActiveSalaryProfile: () => [null, vi.fn(), false],
 }));
 vi.mock("@/lib/hooks/use-active-retirement-profile", () => ({
-  useActiveRetirementProfile: () => [null, vi.fn()],
+  useActiveRetirementProfile: () => [null, vi.fn(), false],
 }));
 vi.mock("@/lib/hooks/use-budget-profiles-list", () => ({
   useBudgetProfilesList: () => ({ data: [] }),

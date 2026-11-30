@@ -9,6 +9,7 @@ import * as schema from "@/lib/db/schema";
 import { SK_LAST_APPLIED_PLAN_ID } from "@/lib/constants/settings-keys";
 import {
   PLAN_PROFILE_COLUMN,
+  PLAN_PROFILE_KINDS,
   PLAN_PROFILE_KIND_LABELS,
   type PlanProfileIds,
   type PlanProfileKind,
@@ -43,6 +44,42 @@ export const PROFILE_TABLE = {
   salary: schema.salaryProfiles,
   retirement: schema.retirementProfiles,
 } as const;
+
+/** A Plan save's checks: its name is free (`exceptId`: the Plan saved), and each profile
+ *  it names exists. A Plan never stores a profile that's gone. */
+export async function assertPlanSave(
+  db: Db,
+  plan: { name?: string } & Partial<Record<PlanColumn, number>>,
+  exceptId?: number,
+): Promise<void> {
+  if (plan.name !== undefined) {
+    const [clash] = await db
+      .select({ id: schema.scenarios.id })
+      .from(schema.scenarios)
+      .where(eq(schema.scenarios.name, plan.name));
+    if (clash && clash.id !== exceptId)
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: `A Plan named "${plan.name}" already exists.`,
+      });
+  }
+  for (const kind of PLAN_PROFILE_KINDS) {
+    const id = plan[PLAN_PROFILE_COLUMN[kind]];
+    if (id === undefined) continue;
+    const table = PROFILE_TABLE[kind];
+    const [row] = await db
+      .select({ id: table.id })
+      .from(table)
+      .where(eq(table.id, id));
+    if (!row)
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `The ${PLAN_PROFILE_KIND_LABELS[kind]} profile this Plan names doesn't exist. Pick one, then save the Plan again.`,
+      });
+  }
+}
+
+type PlanColumn = (typeof PLAN_PROFILE_COLUMN)[PlanProfileKind];
 
 /**
  * Refuse to delete a profile any Plan uses. The Plan columns are

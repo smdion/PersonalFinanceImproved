@@ -19,6 +19,7 @@ import {
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
+import { activeProfileRunNotes } from "@/server/services/profiles/active-profile-notes";
 import { buildIndividualAccounts } from "./individual-accounts";
 import type { RetirementData } from "./load";
 import type { perPersonSettingsFor } from "./settings-for";
@@ -49,6 +50,13 @@ function missingBasisWarnings(
   ];
 }
 
+/** The profiles a run names; one it omits is the active one. */
+type RunProfileIds = {
+  retirementProfileId?: number;
+  contributionProfileId?: number;
+  salaryProfileId?: number;
+};
+
 /**
  * The starting portfolio: balances by tax bucket and by account, where
  * reinvested RMD money goes, the input warnings, and each account the
@@ -59,7 +67,7 @@ export function startingAccounts(
   profile: {
     settings: typeof schema.retirementSettings.$inferSelect;
     activeProfileId: number | null;
-    opts: { retirementProfileId?: number };
+    opts: RunProfileIds;
     perPersonSettings: ReturnType<
       typeof perPersonSettingsFor
     >["perPersonSettings"];
@@ -151,6 +159,7 @@ export function startingAccounts(
         account.accountType,
       ),
     );
+  inputWarnings.push(...activeProfileRunNotes(data, opts));
 
   const birthYearByPersonId = new Map(
     perPersonSettings.map((p) => [p.personId, p.birthYear]),

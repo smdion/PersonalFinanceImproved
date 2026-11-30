@@ -2,11 +2,10 @@ import type { DollarBasis } from "@/lib/config/enum-values";
 import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUser, hasPermission } from "@/lib/context/user-context";
-import { useProfileIdSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import type { AccumOverride } from "@/components/retirement-projection/types";
 import { isPortfolioParent, tracksCostBasis } from "@/lib/config/account-types";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
-import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 import { useBrokerageLumpSums } from "./use-brokerage-lump-sums";
 import { plannedEventFlows } from "./planned-event-flows";
@@ -34,7 +33,7 @@ export function useBrokeragePage() {
   });
   // Independent Salary Profile axis (the active profile).
   const { queryInput: salaryProfileInput } = useEffectiveSalaryProfileId();
-  const [activeProfileId] = useProfileIdSetting(SK_ACTIVE_CONTRIB_PROFILE_ID);
+  const [activeProfileId] = useActiveContributionProfile();
   // Brokerage planned events (persisted to DB)
   const { brokerageLumpSums, setBrokerageLumpSums } = useBrokerageLumpSums();
 

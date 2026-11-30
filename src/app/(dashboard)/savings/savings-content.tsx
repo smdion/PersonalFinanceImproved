@@ -16,10 +16,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, tabPanelProps } from "@/components/ui/tabs";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
-import {
-  useIntegerSetting,
-  useProfileIdSetting,
-} from "@/lib/hooks/use-profile-id-setting";
+import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useLocalStorageSet } from "@/app/(dashboard)/savings/use-local-storage-set";
 import { SummaryCards } from "@/components/savings/summary-cards";
 import { NewFundFormCard } from "@/components/savings/new-fund-form-card";
@@ -65,7 +63,6 @@ import {
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
 import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
   SK_SAVINGS_PROJECTION_YEARS,
@@ -106,9 +103,7 @@ export function SavingsContent() {
     SK_SAVINGS_PROJECTION_YEARS,
     3,
   );
-  const [activeContributionProfileId] = useProfileIdSetting(
-    SK_ACTIVE_CONTRIB_PROFILE_ID,
-  );
+  const [activeContributionProfileId] = useActiveContributionProfile();
   // Fetch contribution profiles list for subtitle display.
   const { data: contributionProfilesList } =
     trpc.contributionProfile.list.useQuery();

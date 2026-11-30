@@ -11,10 +11,8 @@ import { ProgressBar } from "@/components/ui/card";
 import { ExpandRowButton } from "@/components/ui/expand-row-button";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
-import {
-  useIntegerSetting,
-  useProfileIdSetting,
-} from "@/lib/hooks/use-profile-id-setting";
+import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { CardBoundary } from "@/components/dashboard/utils";
 // From config, never @/lib/budget-api: the barrel and the YNAB client are
@@ -28,10 +26,7 @@ import {
 } from "@/lib/utils/colors";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_BUDGET_ACTIVE_COLUMN,
-} from "@/lib/constants/settings-keys";
+import { SK_BUDGET_ACTIVE_COLUMN } from "@/lib/constants/settings-keys";
 import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 
 // Code-split the recharts chart row into one shared chunk loaded on mount.
@@ -82,9 +77,7 @@ export function ExpensesContent() {
   const [periodType, setPeriodType] = useState<"month" | "quarter" | "ytd">(
     "month",
   );
-  const [activeContributionProfileId] = useProfileIdSetting(
-    SK_ACTIVE_CONTRIB_PROFILE_ID,
-  );
+  const [activeContributionProfileId] = useActiveContributionProfile();
   const [activeColumn] = useIntegerSetting(SK_BUDGET_ACTIVE_COLUMN, 0);
   const [expandedGroups, setExpandedGroups] = useState<Set<string>>(new Set());
 

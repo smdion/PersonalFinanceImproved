@@ -602,11 +602,11 @@ isn't a whole number. None of them is ever "no profile" while one is active.
 
 - In a **Plan slot**, `null` means "names no profile —
   fall through". Never rewrite these to a concrete id.
-- On the **active setting**, `null` means nothing at all. Since
-  `0008_kill_live_sentinel` these always name a real row:
-  `useActiveContributionProfile` / `useActiveSalaryProfile` re-point the setting if
-  the row it names goes missing, and the delete guards refuse to remove the
-  active or last remaining profile of either kind.
+- On the **active setting**, `null` means none chosen. A saved id that names
+  no row (a restore, a hand edit) or isn't an id reads as none chosen and is
+  named; nothing writes another id ([FALLBACKS](FALLBACKS.md), the Missing
+  active profile row). The delete guards refuse to remove the active or last remaining
+  profile of either kind.
 
 A local selection pointing at a since-deleted profile falls through to the
 active one rather than erroring.

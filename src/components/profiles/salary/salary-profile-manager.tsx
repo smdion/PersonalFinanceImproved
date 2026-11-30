@@ -65,9 +65,8 @@ export function SalaryProfileManager({
     onSuccess: () => invalidateProfileDeps(),
   });
 
-  // Post-migration the active-profile setting always points at a real row;
-  // useActiveSalaryProfile repairs it if the row ever goes missing. There is
-  // no sentinel id to fall back to.
+  // The active-profile setting may name a gone row: useActiveSalaryProfile reads
+  // it as none, and nothing writes another id. There is no sentinel id to fall back to.
   const globalActiveSalaryId = activeSalaryId;
   const { profileId: effectiveSelectedId, source: effectiveSelectedSource } =
     useEffectiveProfileId("salary", {

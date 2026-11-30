@@ -1,7 +1,7 @@
 /**
  * A stored active Contribution or Salary Profile id that isn't a whole
- * number is refused with BAD_REQUEST by the one reader (activeProfileId),
- * on every path that reads it: never read as no profile, never $0.
+ * number reads as no profile chosen on every path that reads it (the one
+ * reader, activeProfileId), and the stored value stays as it is.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
@@ -52,20 +52,19 @@ const BAD: Array<[string, string, Stored]> = [
 ];
 
 describe.each(BAD)(
-  "a stored active id of %s is refused",
+  "a stored active id of %s reads as none chosen",
   (_label, key, value) => {
-    const refused = { code: "BAD_REQUEST" };
-    it("on the Budget page's profiles, its summary and the milestones", async () => {
-      await withHousehold({ [key]: value }, async ({ caller }) => {
-        await expect(caller.budget.listProfiles()).rejects.toMatchObject(
-          refused,
-        );
-        await expect(
-          caller.budget.computeActiveSummary(),
-        ).rejects.toMatchObject(refused);
-        await expect(caller.milestones.recordReached()).rejects.toMatchObject(
-          refused,
-        );
+    it("on the Budget page's profiles, its summary and the milestones, and stays stored", async () => {
+      await withHousehold({ [key]: value }, async ({ caller, db }) => {
+        await expect(caller.budget.listProfiles()).resolves.toBeTruthy();
+        await caller.budget.computeActiveSummary();
+        await expect(caller.milestones.recordReached()).resolves.toBeDefined();
+        const stored = db
+          .select()
+          .from(sqliteSchema.appSettings)
+          .where(eq(sqliteSchema.appSettings.key, key))
+          .get();
+        expect(stored?.value).toEqual(value);
       });
     });
   },

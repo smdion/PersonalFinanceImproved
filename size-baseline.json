@@ -8,11 +8,11 @@
     "src/app/(dashboard)/brokerage/brokerage-sections.tsx": 246,
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
     "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
-    "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 120,
-    "src/app/(dashboard)/budget/budget-content.tsx": 635,
+    "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
+    "src/app/(dashboard)/budget/budget-content.tsx": 631,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 294,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 924,
-    "src/app/(dashboard)/expenses/expenses-content.tsx": 804,
+    "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
     "src/app/(dashboard)/house/house-content.tsx": 739,
     "src/app/(dashboard)/networth/networth-content.tsx": 418,
@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 870,
+    "src/app/(dashboard)/savings/savings-content.tsx": 865,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 288,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 123,
@@ -66,7 +66,7 @@
     "src/components/investments/fund-holding-row.tsx": 496,
     "src/components/investments/holding-history-section.tsx": 521,
     "src/components/investments/holdings-section.tsx": 794,
-    "src/components/layout/scenario-bar.tsx": 487,
+    "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 862,
     "src/components/methodology/methodology-content.tsx": 552,
@@ -114,7 +114,7 @@
     "src/components/profiles/salary/salary-profile-edit-rows.tsx": 137,
     "src/components/profiles/salary/salary-profile-entry.tsx": 255,
     "src/components/profiles/salary/salary-profile-list.tsx": 190,
-    "src/components/profiles/salary/salary-profile-manager.tsx": 152,
+    "src/components/profiles/salary/salary-profile-manager.tsx": 151,
     "src/components/profiles/savings/savings-allocation-panel.tsx": 437,
     "src/components/profiles/what-if/use-what-if-sandbox.ts": 251,
     "src/components/profiles/what-if/what-if-budget-step.tsx": 171,
@@ -128,7 +128,7 @@
     "src/components/profiles/what-if/what-if-save-actions.tsx": 140,
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
-    "src/components/profiles/what-if/what-if-tab.tsx": 570,
+    "src/components/profiles/what-if/what-if-tab.tsx": 563,
     "src/components/retirement-projection/coast-fire-card.tsx": 397,
     "src/components/retirement-projection/decumulation-config.tsx": 429,
     "src/components/retirement-projection/index.tsx": 159,
@@ -386,7 +386,7 @@
     "src/server/routers/savings/api-sync.ts": 14,
     "src/server/routers/savings/index.ts": 28,
     "src/server/routers/savings/profile-allocations.ts": 347,
-    "src/server/routers/settings/admin.ts": 408,
+    "src/server/routers/settings/admin.ts": 389,
     "src/server/routers/settings/tax-limits.ts": 800,
     "src/server/routers/simplefin/accounts.ts": 79,
     "src/server/routers/simplefin/index.ts": 16,
@@ -454,7 +454,7 @@
       "BrokerageGoalsSection": 293
     },
     "src/app/(dashboard)/budget/budget-content.tsx": {
-      "BudgetContent": 563
+      "BudgetContent": 559
     },
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": {
       "useBudgetDerivedData": 229
@@ -471,7 +471,7 @@
       "DataBrowserContent": 250
     },
     "src/app/(dashboard)/expenses/expenses-content.tsx": {
-      "ExpensesContent": 579
+      "ExpensesContent": 577
     },
     "src/app/(dashboard)/historical/historical-content.tsx": {
       "HistoricalContent": 189,
@@ -504,7 +504,7 @@
       "RetirementContent": 254
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 782
+      "SavingsContent": 780
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 531
@@ -623,7 +623,7 @@
       "DataFreshness": 231
     },
     "src/components/layout/scenario-bar.tsx": {
-      "ScenarioBar": 435
+      "ScenarioBar": 436
     },
     "src/components/layout/sidebar.tsx": {
       "Sidebar": 200
@@ -725,7 +725,7 @@
       "WhatIfDeductionsEditor": 156
     },
     "src/components/profiles/what-if/what-if-tab.tsx": {
-      "WhatIfTab": 529
+      "WhatIfTab": 525
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
       "DecumulationConfig": 326

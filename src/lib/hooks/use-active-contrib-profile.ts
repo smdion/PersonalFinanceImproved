@@ -2,16 +2,17 @@
 
 import { trpc } from "@/lib/trpc";
 import { useProfileIdSetting } from "@/lib/hooks/use-profile-id-setting";
-import { useActiveProfileRepair } from "./use-active-profile-repair";
+import { resolveActiveProfileId } from "./active-profile-id";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 
 /**
- * The active Contribution Profile ID from app_settings, repaired to a real row
- * when the stored id is gone. Use this instead of usePersistedSetting directly.
+ * The active Contribution Profile ID from app_settings; a saved id that names no profile
+ * reads as none (resolveActiveProfileId), and the last item says it's missing.
  */
 export function useActiveContributionProfile(): [
   number | null,
   (id: number | null) => void,
+  boolean,
 ] {
   const utils = trpc.useUtils();
   const setActive = trpc.contributionProfile.setActive.useMutation({
@@ -32,7 +33,7 @@ export function useActiveContributionProfile(): [
         utils.contribution.accounts.invalidate(),
       ]),
   });
-  const [activeId, setActiveId] = useProfileIdSetting(
+  const [savedId, setActiveId, , unreadable] = useProfileIdSetting(
     SK_ACTIVE_CONTRIB_PROFILE_ID,
     {
       // setActive accepts null to clear the selection.
@@ -40,8 +41,6 @@ export function useActiveContributionProfile(): [
     },
   );
   const { data: profiles } = trpc.contributionProfile.list.useQuery();
-
-  useActiveProfileRepair("contribution", activeId, profiles, setActiveId);
-
-  return [activeId, setActiveId];
+  const { id, missing } = resolveActiveProfileId(savedId, profiles, unreadable);
+  return [id, setActiveId, missing];
 }
