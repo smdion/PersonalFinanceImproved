@@ -15,7 +15,7 @@ import {
 } from "../projection-display";
 import { lumpSumsForBucket } from "./lump-sums";
 import { itemTaxType } from "./projection-columns";
-import { bucketSlotMap, slotBucketWithdrawal } from "./bucket-slots";
+import { bucketSlotMap } from "./bucket-slots";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
 import { ownerAccountLabel } from "./account-notes";
@@ -167,8 +167,6 @@ export function taxTypeBalanceTooltip(
   bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   deflate: ProjectionState["deflate"],
   yearRow: EngineDecumulationYear,
-  dpt: ReturnType<ProjectionState["getPersonYearTotals"]>,
-  dyr: EngineDecumulationYear,
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
   engineSettings: ProjectionState["engineSettings"],
   renderTooltip: ProjectionState["renderTooltip"],
@@ -192,23 +190,6 @@ export function taxTypeBalanceTooltip(
           prefix: "-",
           taxType: bucketTaxField
             ? itemTaxType(ia.category, bucketTaxField)
-            : undefined,
-          color: "red",
-        });
-      }
-    }
-  } else if (!dpt) {
-    // Fallback when no individual-account data exists.
-    const bucketTaxField = bucketSlotMap[bucket]?.taxField;
-    for (const slot of dyr.slots) {
-      const withdrawal = slotBucketWithdrawal(slot, bucket);
-      if (withdrawal > 0) {
-        withdrawalLineItems.push({
-          label: catDisplayLabel[slot.category] ?? slot.category,
-          amount: deflate(withdrawal, yearRow.year),
-          prefix: "-",
-          taxType: bucketTaxField
-            ? itemTaxType(slot.category, bucketTaxField)
             : undefined,
           color: "red",
         });

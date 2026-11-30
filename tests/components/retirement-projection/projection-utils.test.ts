@@ -38,7 +38,6 @@ import {
   slotBucketWithdrawal,
   slotBucketContribution,
   filterSpecsForBucket,
-  iaBelongsToBucket,
   bucketSlotMap,
 } from "@/components/retirement-projection/table/bucket-slots";
 import { safeDivide } from "@/lib/utils/math";
@@ -247,7 +246,7 @@ describe("slotBucketContrib", () => {
 });
 
 // ---------------------------------------------------------------------------
-// filterSpecsForBucket / iaBelongsToBucket
+// filterSpecsForBucket
 // ---------------------------------------------------------------------------
 
 describe("filterSpecsForBucket", () => {
@@ -268,16 +267,6 @@ describe("filterSpecsForBucket", () => {
     ];
     const result = filterSpecsForBucket(specs, "preTax");
     expect(result.map((s) => s.category)).toEqual(["401k"]);
-  });
-});
-
-describe("iaBelongsToBucket", () => {
-  it("returns true when taxType matches the bucket name", () => {
-    expect(iaBelongsToBucket({ taxType: "hsa" }, "hsa")).toBe(true);
-  });
-
-  it("returns false when taxType doesn't match", () => {
-    expect(iaBelongsToBucket({ taxType: "preTax" }, "hsa")).toBe(false);
   });
 });
 
@@ -416,18 +405,8 @@ describe("computeColumnChange", () => {
 // ---------------------------------------------------------------------------
 
 describe("computeAccountSplits", () => {
-  it("lists each part once, by its key, with its money in and growth", () => {
+  it("lists a part with its money in and growth", () => {
     const accounts = [
-      {
-        accountKey: "acct:1:401k::preTax::1",
-        name: "My 401k",
-        category: "401k",
-        taxType: "preTax",
-        balance: 10000,
-        contribution: 500,
-        employerMatch: 100,
-        growth: 50,
-      },
       {
         accountKey: "acct:1:401k::preTax::1",
         name: "My 401k",
@@ -443,6 +422,32 @@ describe("computeAccountSplits", () => {
     expect(result).toHaveLength(1);
     expect(result[0]!.contribution).toBe(600);
     expect(result[0]!.growth).toBe(50);
+  });
+
+  it("lists an account drawn to empty this year, and leaves out one that held and moved nothing", () => {
+    const drawnOut = {
+      accountKey: "acct:2:ira::preTax::1",
+      name: "Drawn IRA",
+      category: "ira",
+      taxType: "preTax",
+      balance: 0,
+      contribution: 0,
+      employerMatch: 0,
+      growth: 0,
+      draw: { withdrawal: 4000 },
+    };
+    const idle = {
+      ...drawnOut,
+      accountKey: "acct:3:ira::preTax::1",
+      name: "Idle IRA",
+      draw: undefined,
+    };
+    const accounts = [drawnOut, idle] as unknown as Parameters<
+      typeof computeAccountSplits
+    >[0];
+    expect(computeAccountSplits(accounts).map((s) => s.name)).toEqual([
+      "Drawn IRA",
+    ]);
   });
 
   it("lists two same-named accounts of one owner apart", () => {

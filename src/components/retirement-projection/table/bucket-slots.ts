@@ -1,4 +1,4 @@
-/** Tax bucket → accumulation/decumulation slot mapping for the projection table: which slot field holds a bucket's contribution or withdrawal, and which specs and accounts belong to a bucket. */
+/** Tax bucket → accumulation/decumulation slot mapping for the projection table: which slot field holds a bucket's contribution or withdrawal, and which specs belong to a bucket. */
 import {
   getAllCategories,
   ACCOUNT_TYPE_CONFIG,
@@ -126,12 +126,4 @@ export function filterSpecsForBucket<
   return filtered.filter(
     (s) => s.taxTreatment != null && map.specTreatments!.has(s.taxTreatment),
   );
-}
-
-/** Filter individual accounts by tax bucket. ia.taxType already uses bucket names (preTax/taxFree/hsa/afterTax). */
-export function iaBelongsToBucket(
-  ia: { taxType: string },
-  bucket: string,
-): boolean {
-  return ia.taxType === bucket;
 }

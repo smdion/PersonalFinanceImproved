@@ -88,17 +88,16 @@ export function matchFracOf({
   return safeDivide(matchAnnual, allMatchAnnual);
 }
 
-/** The accounts a balance tooltip lists, once each: holding money, or moving over $1 this year. */
+/** The accounts a balance tooltip lists: holding money, or moving over $1 this year (in, growth or out). */
 export function computeAccountSplits(
   accounts: IndividualAccountYearBalance[],
 ): AccountSplit[] {
-  const seen = new Set<string>();
   const splits: AccountSplit[] = [];
   for (const ia of accounts) {
-    if (seen.has(ia.accountKey)) continue;
-    seen.add(ia.accountKey);
     const contribution = Math.max(0, partMoneyIn(ia));
-    if (ia.balance > 0 || contribution > 1 || Math.abs(ia.growth) > 1) {
+    const drawn = ia.draw ? ia.draw.withdrawal : 0;
+    const moved = Math.max(contribution, Math.abs(ia.growth), drawn);
+    if (ia.balance > 0 || moved > 1) {
       splits.push({
         name: ia.name,
         category: ia.category,

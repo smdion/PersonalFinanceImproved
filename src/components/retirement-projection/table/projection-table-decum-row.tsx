@@ -29,10 +29,11 @@ import {
   itemTaxType,
   colKeyParts,
   colBalance,
+  computeAccountSplits,
   percentOf,
 } from "./projection-columns";
 import { columnChangeParts, columnYear } from "./column-year.model";
-import { slotBucketWithdrawal, iaBelongsToBucket } from "./bucket-slots";
+import { slotBucketWithdrawal } from "./bucket-slots";
 import type { ProjectionState } from "../projection-table-types";
 import {
   renderSimulationCell,
@@ -59,7 +60,12 @@ import {
   totalWithdrawalTooltip,
   taxTypeBalanceTooltip,
 } from "./projection-table-decum-balances.model";
-import { inColumn, rowsShown, shownTotal } from "./parts-shown.model";
+import {
+  inColumn,
+  inTaxBucket,
+  rowsShown,
+  shownTotal,
+} from "./parts-shown.model";
 
 type DecumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -313,8 +319,8 @@ export function DecumulationRow({
               // Per-account "why was this account used" breakdown (see
               // buildNote), falling back to the `parts` aggregate below when
               // no individual-account data exists.
-              const bucketIabs = rowsShown(yearRow, personFilter).filter((ia) =>
-                iaBelongsToBucket(ia, bucket),
+              const bucketIabs = rowsShown(yearRow, personFilter).filter(
+                inTaxBucket(bucket),
               );
               const withdrawingAccounts = bucketIabs
                 .filter((ia) => (ia.draw?.withdrawal ?? 0) > 0.01)
@@ -417,14 +423,15 @@ export function DecumulationRow({
               : yearRow.balanceByTaxType[bucket];
             const dptTotal = dpt ? dpt.balance : rowTotal(yearRow);
             const pct = percentOf(balance, dptTotal);
+            const inThisBucket = inTaxBucket(bucket);
             const bucketAccounts = rowsShown(yearRow, personFilter).filter(
-              (ia) => iaBelongsToBucket(ia, bucket),
+              inThisBucket,
             );
             const bucketGrowth = shownTotal(
               yearRow,
               personFilter,
               "growth",
-              (part) => iaBelongsToBucket(part, bucket),
+              inThisBucket,
             );
             return (
               <BalanceCell
@@ -436,8 +443,6 @@ export function DecumulationRow({
                   bucket,
                   deflate,
                   yearRow,
-                  dpt,
-                  dyr,
                   yearLumpSums,
                   engineSettings,
                   renderTooltip,
@@ -484,32 +489,15 @@ export function DecumulationRow({
                 inThisColumn,
               );
               {
-                const seenDecumulationAccounts = new Set<string>();
-                const decumulationSplits: {
-                  name: string;
-                  entryTaxType: string;
-                  balance: number;
-                  growth: number;
-                  withdrawal: number;
-                }[] = [];
-                for (const ia of decumulationIabs) {
-                  if (seenDecumulationAccounts.has(ia.accountKey)) continue;
-                  seenDecumulationAccounts.add(ia.accountKey);
-                  decumulationSplits.push({
-                    name: ia.name,
-                    entryTaxType: ia.taxType,
-                    balance: ia.balance,
-                    growth: ia.growth,
-                    withdrawal: ia.draw?.withdrawal ?? 0,
-                  });
-                }
+                const decumulationSplits =
+                  computeAccountSplits(decumulationIabs);
                 const splitsTotal = decumulationSplits.reduce(
                   (s, e) => s + e.balance,
                   0,
                 );
                 for (const {
                   name: accountName,
-                  entryTaxType,
+                  taxType: entryTaxType,
                   balance: spBalance,
                   growth: spGrowth,
                 } of decumulationSplits) {

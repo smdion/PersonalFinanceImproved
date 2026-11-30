@@ -38,7 +38,6 @@ import {
   _singleBucketCategories,
   slotBucketContribution,
   filterSpecsForBucket,
-  iaBelongsToBucket,
 } from "./bucket-slots";
 import { safeDivide } from "@/lib/utils/math";
 import { yearNotices } from "./year-notices.model";
@@ -64,7 +63,7 @@ import {
   totalContributionTooltip,
   accountBalanceTooltip,
 } from "./projection-table-accum-balances.model";
-import { inColumn, rowsShown } from "./parts-shown.model";
+import { inColumn, inTaxBucket, rowsShown } from "./parts-shown.model";
 
 type AccumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -586,8 +585,8 @@ export function AccumulationRow({
                 ? prevPt.byTaxType[bucket]
                 : previousYear.balanceByTaxType[bucket]
               : 0;
-            const bucketAccounts = rowsShown(yr, personFilter).filter((ia) =>
-              iaBelongsToBucket(ia, bucket),
+            const bucketAccounts = rowsShown(yr, personFilter).filter(
+              inTaxBucket(bucket),
             );
             const bucketSplits = computeAccountSplits(bucketAccounts);
             const accountItems: TooltipLineItem[] = bucketSplits.map((sp) => {
@@ -617,7 +616,7 @@ export function AccumulationRow({
             const bucketYear = columnYear({
               yearRow: yr,
               personFilter,
-              keep: (part) => iaBelongsToBucket(part, bucket),
+              keep: inTaxBucket(bucket),
               deflate,
               balance,
               prev: previousYear

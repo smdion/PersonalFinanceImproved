@@ -1899,7 +1899,7 @@
       "count": 3
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 5
+      "count": 4
     }
   },
   "src/components/retirement-projection/coast-fire-card.tsx": {
@@ -2247,7 +2247,7 @@
       "count": 9
     },
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 12

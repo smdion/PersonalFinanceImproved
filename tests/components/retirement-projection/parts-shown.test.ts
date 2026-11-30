@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   inColumn,
+  inTaxBucket,
   partsShown,
   rowsShown,
   shownTotal,
@@ -100,5 +101,23 @@ describe("inColumn", () => {
     expect(of401kTrad({ category: "ira", taxType: "preTax" })).toBe(false);
     expect(inColumn("hsa")({ category: "hsa", taxType: "hsa" })).toBe(true);
     expect(inColumn("hsa")({ category: "hsa", taxType: "preTax" })).toBe(true);
+  });
+});
+
+describe("inTaxBucket", () => {
+  it("holds a part in the bucket its tax type books to, as the bucket's balance counts it", () => {
+    expect(inTaxBucket("hsa")({ category: "hsa", taxType: "hsa" })).toBe(true);
+    expect(
+      inTaxBucket("taxFree")({ category: "401k", taxType: "taxFree" }),
+    ).toBe(true);
+    expect(
+      inTaxBucket("preTax")({ category: "401k", taxType: "taxFree" }),
+    ).toBe(false);
+    expect(
+      inTaxBucket("preTax")({ category: "401k", taxType: "afterTax" }),
+    ).toBe(true);
+    expect(inTaxBucket("hsa")({ category: "hsa", taxType: "preTax" })).toBe(
+      true,
+    );
   });
 });

@@ -3,6 +3,7 @@ import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
 import { colKeyParts } from "./projection-columns";
 import { categorySide } from "@/lib/pure/accounts/category-side";
+import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 
 /** One part of the money a row shows, in slice shape. */
 export type ShownPart = Pick<
@@ -55,6 +56,14 @@ export function inColumn(
   return (part) =>
     part.category === category &&
     categorySide(part.category, part.taxType) === side;
+}
+
+/** Whether a part sits in a tax-type balance column: the bucket its tax
+ *  type books to (bookedTaxType), as the bucket's balance counts it. */
+export function inTaxBucket(
+  bucket: string,
+): (part: Pick<ShownPart, "category" | "taxType">) => boolean {
+  return (part) => bookedTaxType(part.category, part.taxType) === bucket;
 }
 
 /** One figure summed over the parts a row shows; `keep` narrows them. */
