@@ -114,6 +114,7 @@ function paidMonthly(
     year,
     0,
     1,
+    1,
   );
   return (
     paid.ssIncomeByPerson!.find((p) => p.personId === personId)!.amount / 12
@@ -399,6 +400,7 @@ describe("answer key: cost-of-living adjustments", () => {
       2030,
       70,
       factor,
+      1,
     ).ssIncome / 12;
 
   it("ret/S40 [RET-32] 1,500 in November 2025, COLA 2.8%: 1,542.00 from December 2025", () => {

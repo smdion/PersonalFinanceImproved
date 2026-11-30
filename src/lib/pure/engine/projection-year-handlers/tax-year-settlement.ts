@@ -11,6 +11,7 @@ import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
 import { conversionRate } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
+import { yearlyRate } from "../yearly-rate";
 import { computeTaxFromSlots, taxableSSFor } from "../tax-estimation";
 import { drawCost, surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
@@ -216,8 +217,7 @@ export function yearRothConversion(
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
 ) {
-  const { rmdStartAgeByPerson, indAccounts, indKey } = ctx;
-  const { input } = ctx;
+  const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
   const { enableIrmaaAwareness, filingStatus } = input;
   const { indBalance, balances, brokBasis, accountBalance } = state;
   const { config, year, taxRates } = thisYear;
@@ -233,9 +233,10 @@ export function yearRothConversion(
   const { taxableSS, taxFromSlots } = flow.priced;
   const grownStandardDeduction = flow.priced.standardDeduction;
   const { brokerageGainsPortion } = flow.parts;
+  const share = thisYear.setup.spendingShare; // none past mid-December in year 0
   // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
   let rmdSmoothingTarget: number | undefined;
-  if (config.rmdSmoothingEnabled && perOwnerRmds(ctx)) {
+  if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
     const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
       ([personId, { startAge, birthYear }]) => {
         const personTraditionalBalance = indAccounts
@@ -268,9 +269,8 @@ export function yearRothConversion(
       returnRateMap: ctx.returnRateMap,
       // Retirement money's Traditional share, never this year's draw mix.
       traditionalShare: thisYear.estTraditionalPortion,
-      // What leaves the portfolio this year, not spending (Social Security partly covers
-      // it, and a portfolio-sized strategy with Social Security on top doesn't size it).
-      currentProjectedAnnualSpendingNeed: targetWithdrawal,
+      // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
+      currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
       postRetirementInflationRate: ctx.validatedPostRetirementInflation,
     });
     if (smoothingResult.householdSmoothingTarget > 0) {

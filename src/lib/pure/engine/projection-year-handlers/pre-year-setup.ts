@@ -79,9 +79,8 @@ export function runPreYearSetup(
   for (const ps of sortedProfileSwitches) {
     if (ps.year > year) break;
     if (ps.year === year) {
-      // Switch contribution structure only -- salary continues unaffected.
-      // A profile switch changes which accounts receive contributions and
-      // how much, but the household salary trajectory stays the same.
+      // Switch contribution structure only: which accounts receive contributions and how
+      // much. The household salary trajectory stays the same.
       state.contributionSpecs = ps.contributionSpecs.map((s) => ({ ...s }));
       state.activeEmployerMatchRateByCategory = ps.employerMatchRateByCategory;
       state.activeBaseYearContributions = ps.baseYearContributions;
@@ -329,6 +328,7 @@ export function runPreYearSetup(
       year,
       age,
       inflation.growth(yearIndex),
+      1, // the strategy judges a whole year's rate
     );
     const ssForStrategy = { ssIncome, ssIncomeToday, ssGrowthFactor };
     // Use primary person's actual age for RMD factor lookup (not household average)

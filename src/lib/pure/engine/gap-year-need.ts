@@ -50,13 +50,12 @@ export function gapYearNeed(
     ctx.inflation.growthSinceVintage(year, tableYears.ltcg),
   );
 
-  const ssIncome = roundToCents(
-    socialSecurityForYear(
-      input,
-      year,
-      age,
-      ctx.inflation.growth(year - input.asOfDate.getFullYear()),
-    ).ssIncome * fraction,
+  const { ssIncome } = socialSecurityForYear(
+    input,
+    year,
+    age,
+    ctx.inflation.growth(year - input.asOfDate.getFullYear()),
+    fraction,
   );
   const wages = Math.max(0, pay - pretaxContributions);
   const taxableSsOn = (otherIncome: number) =>

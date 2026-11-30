@@ -17,7 +17,7 @@ export function socialSecurityForYear(
   /** Price level this year against the input's year (ctx.inflation). */
   ssGrowthFactor: number,
   /** The share of the year paid: a retired year 0 its months left (UD-01), else 1. */
-  share = 1,
+  share: number,
 ): {
   /** Paid this year, nominal. */
   ssIncome: number;

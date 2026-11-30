@@ -26,6 +26,7 @@ const paid = (year: number) =>
     year,
     0,
     1,
+    1,
   ).ssIncome;
 
 describe("socialSecurityForYear with a later spousal amount", () => {
