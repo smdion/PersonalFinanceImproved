@@ -4,10 +4,12 @@
  * land on. A run with no real account starts from its synthetic parts.
  */
 import {
+  categoriesWithIrsLimit,
   getAccountTypeConfig,
   getDisplayConfig,
   getAllCategories,
   isOverflowTarget,
+  isRetirementMoney,
   moneyParent,
 } from "../../config/account-types";
 import {
@@ -202,9 +204,16 @@ function refuseSharedKeys(
 const positive = (v: number | undefined) => v != null && v > 0;
 
 /** Each reason the run's money can reach a Portfolio brokerage: the ramp,
- *  which is Portfolio saving (`rampBrokerages`). */
+ *  which is Portfolio saving (`rampBrokerages`), and a Portfolio spec in a
+ *  category with an IRS limit, whose money over a limit or cap overflows. */
 function portfolioBrokerageReasons(flows: OpeningFlows): boolean[] {
-  return [positive(flows.brokerageContributionRamp)];
+  const limited = new Set(categoriesWithIrsLimit());
+  return [
+    positive(flows.brokerageContributionRamp),
+    stretchSpecs(flows).some(
+      (s) => limited.has(s.category) && !isRetirementMoney(s.parentCategory),
+    ),
+  ];
 }
 
 /**

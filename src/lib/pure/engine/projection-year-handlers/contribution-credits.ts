@@ -2,9 +2,12 @@ import { followInflows } from "../brokerage-basis";
 import type { AccumulationSlot } from "../types/routing";
 import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
 import { isOverflowTarget } from "../../../config/account-types";
-import { OVERFLOW_TOLERANCE } from "../../../constants";
 import type { resolveAccumulationConfig } from "../override-resolution";
-import { overflowTotal, retirementOverflow } from "../overflow-by-parent";
+import {
+  countedOverflow,
+  overflowTotal,
+  retirementOverflow,
+} from "../overflow-by-parent";
 import type { OverflowByParent } from "../overflow-by-parent";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
@@ -40,8 +43,7 @@ export function yearContributionTotals(
   if (useRealContributions) {
     // Year 0's brokerage is intentional: no overflow.
   } else if (contributionSpecs && contributionSpecs.length > 0) {
-    if (overflowTotal(specOverflow) >= OVERFLOW_TOLERANCE)
-      overflow = specOverflow;
+    overflow = countedOverflow(specOverflow);
   } else {
     const brokerageContribution =
       slots.find((s) => isOverflowTarget(s.category))?.employeeContrib ?? 0;
@@ -51,7 +53,7 @@ export function yearContributionTotals(
     const salaryScale = safeDivide(projectedSalary, currentSalary, 1);
     const intentional = roundToCents(baseIntentional * salaryScale);
     const raw = Math.max(0, roundToCents(brokerageContribution - intentional));
-    overflow = retirementOverflow(raw < OVERFLOW_TOLERANCE ? 0 : raw);
+    overflow = countedOverflow(retirementOverflow(raw));
   }
   const totalTaxAdvSpace = roundToCents(
     slots

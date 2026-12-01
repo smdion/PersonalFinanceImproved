@@ -1,7 +1,8 @@
 /** The retirement-rate ceiling on a working year's contribution slots. */
 import { roundToCents, sumBy } from "../../../utils/math";
 import { remainingRoom } from "../contribution-routing";
-import { scaleOverflow, type OverflowByParent } from "../overflow-by-parent";
+import { scaleRetirementPart } from "../overflow-by-parent";
+import type { OverflowByParent } from "../overflow-by-parent";
 import { slotPortfolioParts } from "../slot-portfolio-part";
 import type { AccumulationSlot } from "../types/routing";
 import type { resolveAccumulationConfig } from "../override-resolution";
@@ -13,7 +14,7 @@ import {
 /**
  * Scales the spec slots' retirement money down to the year's contribution
  * rate, in place. Returns the scale (null under the ceiling) and the
- * overflow by parent, each part scaled with the slots.
+ * overflow by parent, Retirement's part scaled with the slots.
  */
 export function applyRateCeiling(
   slots: AccumulationSlot[],
@@ -52,9 +53,9 @@ export function applyRateCeiling(
       slot.employeeContrib = newEmployee;
       slot.remainingSpace = remainingRoom(slot, newEmployee);
     }
-    // The IRS overflow inside the overflow target's slot scaled with the
-    // rest; it is still overflow, routed to retirement money later.
-    return { scale, specOverflow: scaleOverflow(specOverflow, scale) };
+    // Retirement's overflow in the overflow target's slot scaled with the
+    // rest; Portfolio's is that slot's kept Portfolio part.
+    return { scale, specOverflow: scaleRetirementPart(specOverflow, scale) };
   }
   return { scale: null, specOverflow };
 }

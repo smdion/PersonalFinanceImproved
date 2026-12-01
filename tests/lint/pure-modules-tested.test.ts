@@ -62,7 +62,6 @@ const UNTESTED_KNOWN = [
   "engine/projection-year-handlers/decumulation-income.ts",
   "engine/projection-year-handlers/decumulation-row.ts",
   "engine/projection-year-handlers/decumulation-year.ts",
-  "engine/projection-year-handlers/gap-year-saving.ts",
   "engine/projection-year-handlers/goal-draws.ts",
   "engine/projection-year-handlers/pre-year-setup.ts",
   "engine/projection-year-handlers/rmd-step.ts",

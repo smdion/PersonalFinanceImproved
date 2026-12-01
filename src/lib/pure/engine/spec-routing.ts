@@ -194,8 +194,10 @@ export function routeFromSpecs(
 
   let retirementOverflow = 0;
   let portfolioOverflow = 0;
+  // Portfolio's spill stays Portfolio money in the brokerage slot too.
   const spill = (amount: number, portfolioPart: number) => {
     employee.brokerage += amount;
+    portfolio.brokerage += portfolioPart;
     retirementOverflow += amount - portfolioPart;
     portfolioOverflow += portfolioPart;
     return roundToCents(amount);

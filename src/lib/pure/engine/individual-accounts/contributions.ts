@@ -23,7 +23,8 @@ import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { creditSpecParts, type SpecParts } from "./spec-accounts";
 import { unclaimedRest, unclaimedSlot } from "./own-part-credits";
 import { creditOverflow } from "./overflow-credits";
-import { overflowTotal, type OverflowByParent } from "../overflow-by-parent";
+import { overflowTotal, trimOverflow } from "../overflow-by-parent";
+import type { OverflowByParent } from "../overflow-by-parent";
 import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 
 interface DistributeContributionsInput {
@@ -77,11 +78,12 @@ export function distributeContributions(
   if (input.cappedAmounts.length !== contributionSpecs.length)
     throw new Error("cappedAmounts must be one per spec");
   // The year's overflow rides in its slot: the parts take no more than it holds.
-  const overflowToBrokerage = Math.min(
-    overflowTotal(input.overflow),
+  const overflow = trimOverflow(
+    input.overflow,
     sumBy(slots, (s) => (isOverflowTarget(s.category) ? s.employeeContrib : 0)),
   );
-  const ledger = { ...input, overflowToBrokerage };
+  const overflowToBrokerage = overflowTotal(overflow);
+  const ledger = { ...input, overflow, overflowToBrokerage };
 
   const indContributions = new Map<string, number>();
   const indMatch = new Map<string, number>();
