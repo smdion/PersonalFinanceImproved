@@ -60,6 +60,7 @@ function makeRothInput(
     rothBracketTarget: 0.22, // fill up to 22% bracket (cap at 96175)
     totalTraditionalWithdrawal: 40000,
     taxableSS: 10000,
+    wages: 0,
     rothTaxableGrowth: 0,
     brokerageGainsPortion: 5000,
     filingStatus: "MFJ",

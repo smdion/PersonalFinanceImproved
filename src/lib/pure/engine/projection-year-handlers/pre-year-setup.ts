@@ -62,20 +62,20 @@ export function runPreYearSetup(
 
   const age = input.currentAge + yearIndex;
   const year = input.asOfDate.getFullYear() + yearIndex;
-  // A mid-year retirement defers decumulation to year 1, so
-  // accumulation-year.ts pro-rates year 0's contributions and growth by
-  // firstYearFraction before the phase boundary.
+  // A mid-year retirement defers decumulation to year 1, so accumulation-year.ts pro-rates
+  // year 0's contributions and growth by firstYearFraction before the phase boundary.
   const phase = yearPhase(input, year, yearIndex, ctx, state.indBalance);
   const { isAccumulation } = phase;
+  const shares = yearShares(isAccumulation, yearIndex, ctx);
+  // Paid: a working year, or a retirement year with work months (its months in the plan not retired).
+  const paid = isAccumulation || shares.planShare > shares.spendingShare;
 
-  // Get return rate for this age (fall back to closest configured age at
-  // or below it, floored at MIN_RETURN_RATE) -- shared with the
-  // RMD-smoothing forward projection via resolveReturnRateForAge.
+  // Get return rate for this age (fall back to closest configured age at or below it, floored
+  // at MIN_RETURN_RATE), shared with the RMD-smoothing forward projection.
   const returnRate = resolveReturnRateForAge(returnRateMap, age);
 
-  // Contribution profile switches (sticky-forward; last wins within a year).
-  // A year-0 switch replaces baseYearContributions, so year 0 reflects the
-  // switched profile's amounts, not paycheck data.
+  // Contribution profile switches (sticky-forward; last wins within a year). A year-0 switch
+  // replaces baseYearContributions: year 0 has the switched profile's amounts, not paycheck data.
   for (const ps of sortedProfileSwitches) {
     if (ps.year > year) break;
     if (ps.year === year) {
@@ -101,8 +101,8 @@ export function runPreYearSetup(
     }
   }
 
-  // Salary projection (only during accumulation)
-  if (isAccumulation) {
+  // Salary projection (paid years only)
+  if (paid) {
     if (hasPerPersonSalary) {
       // Per-person salary tracking: grow each person independently, apply per-person overrides
       const yearOverrides = perPersonSalaryOverrides.get(year);
@@ -198,7 +198,7 @@ export function runPreYearSetup(
     }
     return false;
   };
-  const away = isAccumulation
+  const away = paid
     ? Object.keys(workingYears)
         .map(Number)
         .filter((id) => !atWork(id))
@@ -381,7 +381,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
-    ...yearShares(isAccumulation, yearIndex, ctx),
+    ...shares,
     retirementBalance,
     totalBalance,
     effectiveSalary,

@@ -227,10 +227,9 @@ export function yearRothConversion(
   );
   const { grownTaxBrackets, grownIrmaaBracketsForCap } = thisYear.tables;
   const { totalTraditionalWithdrawal } = flow.rmd;
-  const { targetWithdrawal } = flow.need;
+  const { targetWithdrawal, pay } = flow.need;
   const { resolvedConversionTarget } = flow.route;
-  const { taxableSS, taxFromSlots } = flow.priced;
-  const grownStandardDeduction = flow.priced.standardDeduction;
+  const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
   const { brokerageGainsPortion } = flow.parts;
   const share = thisYear.setup.spendingShare; // none past mid-December in year 0
   // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
@@ -282,13 +281,14 @@ export function yearRothConversion(
     enableRothConversions: taxRates.enableRothConversions,
     taxBrackets: grownTaxBrackets,
     taxMultiplier: taxRates.taxMultiplier,
-    standardDeduction: grownStandardDeduction,
+    standardDeduction,
     rothConversionTarget: conversionRate(config, taxRates),
     // The fallback with no conversion rate: conversionRoutingInputs' resolved target
     // (engine-snapshot fixtures 31/41/54/55/61 pin its order).
     rothBracketTarget: resolvedConversionTarget,
     totalTraditionalWithdrawal,
     taxableSS,
+    wages: pay.wages,
     rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
     brokerageGainsPortion,
     irmaaAwareRothConversions:

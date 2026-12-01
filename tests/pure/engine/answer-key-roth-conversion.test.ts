@@ -26,6 +26,7 @@ import {
 import { runOneYear } from "../../fixtures/answer-key";
 import { readTaxData } from "../../helpers/tax-data";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
+import { NO_WAGES } from "@/lib/pure/engine/draw-cost";
 import { repriceConversionYear } from "@/lib/pure/engine/projection-year-handlers/conversion-year-reprice";
 import { accountBalancesFromTaxBuckets } from "../fixtures/tax-bucket-split";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
@@ -73,6 +74,7 @@ function convert(c: { traditional: number; preTax: number; afterTax: number }) {
     rothBracketTarget: undefined,
     totalTraditionalWithdrawal: c.traditional,
     taxableSS: 0,
+    wages: 0,
     brokerageGainsPortion: 0,
     rothTaxableGrowth: 0,
     irmaaBrackets: {},
@@ -195,6 +197,7 @@ describe("answer key: the conversion amount and its tax", () => {
       rothBracketTarget: undefined,
       totalTraditionalWithdrawal: 180_000,
       taxableSS: 0,
+      wages: 0,
       brokerageGainsPortion: 0,
       rothTaxableGrowth: 0,
       irmaaAwareRothConversions: true,
@@ -267,6 +270,7 @@ describe("answer key: the conversion amount and its tax", () => {
           },
           taxableSS: 0,
           standardDeduction: 32_200,
+          cost: { pay: NO_WAGES },
         },
         parts: { actualTaxableIncome: 50_000, brokerageGainsPortion: 40_000 },
         rmd: { totalTraditionalWithdrawal: 50_000 },
@@ -327,6 +331,7 @@ describe("answer key: the conversion's tax from a Retirement brokerage part", ()
       rothBracketTarget: undefined,
       totalTraditionalWithdrawal: 50_000,
       taxableSS: 0,
+      wages: 0,
       brokerageGainsPortion: 0,
       rothTaxableGrowth: 0,
       irmaaBrackets: {},
@@ -418,6 +423,7 @@ describe("answer key: a conversion year's gains, line 25", () => {
           },
           taxableSS: 0,
           standardDeduction: 16_100,
+          cost: { pay: NO_WAGES },
         },
         parts: { actualTaxableIncome: 55_550, brokerageGainsPortion: 950 },
         rmd: { totalTraditionalWithdrawal: 55_550 },

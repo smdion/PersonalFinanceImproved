@@ -32,7 +32,7 @@ export function routeYearDraw(
   const { nonRetirement } = thisYear.setup;
   const { grownTaxBrackets, grownLtcgBrackets, grownStandardDeduction } =
     thisYear.tables;
-  const { targetWithdrawal, taxEstimate } = need;
+  const { targetWithdrawal, taxEstimate, pay } = need;
   // Routing reads the tracked per-account balances; a copy is kept as
   // the year's pre-withdrawal row.
   const accountBalances = accountBalance;
@@ -67,8 +67,8 @@ export function routeYearDraw(
       // The year's override, else the plan's default: a rate, so not grown.
       rothBracketTarget: config.rothBracketTarget ?? taxRates.rothBracketTarget,
       ...conversion,
-      taxableSS: taxEstimate.taxableSS,
-      ssIncome: { gross: thisYear.ssIncome, otherIncome: 0 },
+      taxableSS: pay.wages + taxEstimate.taxableSS,
+      ssIncome: { gross: thisYear.ssIncome, otherIncome: pay.wages },
       filingStatus,
       ltcgBrackets: grownLtcgBrackets,
       ranking: rankingInputs,

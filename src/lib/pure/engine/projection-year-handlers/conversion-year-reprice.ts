@@ -6,6 +6,7 @@ import {
   ltcgStackBase,
 } from "@/lib/pure/tax/ltcg";
 import { estimateEffectiveTaxRate } from "../tax-estimation";
+import { taxAboveWages } from "../draw-cost";
 import { yearMagi, type YearIncome } from "@/lib/pure/tax/year-income";
 import type { DecumulationYear, ProjectionContext } from "./types";
 import type { DecumulationFlow } from "./tax-year-settlement";
@@ -24,7 +25,7 @@ function pricedYearIncome(
   rothConversions: number,
 ): YearIncome {
   return {
-    wages: 0,
+    wages: flow.priced.cost.pay.wages,
     traditionalDraws: flow.rmd.totalTraditionalWithdrawal,
     rothTaxableGrowth: flow.priced.taxFromSlots.rothTaxableGrowth,
     rothConversions,
@@ -103,6 +104,8 @@ export function repriceConversionYear(
             : taxRates.brokerage;
   }
 
+  // The work months' pay pays its own tax: the row's is what the draws and conversion add.
+  taxCost = taxAboveWages(taxCost, flow.priced.cost.pay.taxOnWages);
   const income = pricedYearIncome(thisYear, flow, rothConversionAmount);
   // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   // Applies to lesser of net investment income or MAGI exceeding threshold.

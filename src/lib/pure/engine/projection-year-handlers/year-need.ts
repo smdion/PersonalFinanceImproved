@@ -1,7 +1,7 @@
 /** The decumulation year's after-tax need, and the withdrawal that meets it. */
 import { roundToCents } from "../../../utils/math";
 import { estimateWithdrawalTaxCost } from "../withdrawal-solver";
-import { NO_WAGES } from "../draw-cost";
+import { yearWorkPay } from "./work-pay";
 import { irmaaInNeed, type IrmaaCharge } from "./irmaa-charge";
 import type {
   DecumulationYear,
@@ -40,7 +40,7 @@ export function yearNeed(
   // withdrawal-sized year has Social Security on top by definition.
   const ssSurplus =
     sized === null ? Math.max(0, ssIncome - expenses - inNeed) : 0;
-  const pay = NO_WAGES;
+  const pay = yearWorkPay(ctx, state, thisYear);
   const taxEstimate = estimateWithdrawalTaxCost({
     afterTaxNeed,
     fixedGrossWithdrawal: sized === null ? undefined : sized * share,

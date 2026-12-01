@@ -37,8 +37,9 @@ export interface RothConversionInput {
   rothBracketTarget: number | undefined;
   /** Total Traditional withdrawals this year (including RMD). */
   totalTraditionalWithdrawal: number;
-  /** Taxable SS for this year. */
+  /** Taxable SS for this year, and the wages of its work months. */
   taxableSS: number;
+  wages: number;
   /** Brokerage capital gains portion (for MAGI computation). */
   brokerageGainsPortion: number;
   /** Non-qualified Roth growth income (taxFromSlots.rothTaxableGrowth): ordinary income, counted
@@ -131,11 +132,10 @@ export function performRothConversion(
   const configTarget = input.rothConversionTarget;
   if (conversionOff(configTarget)) return zero();
 
-  // Total taxable income this year (Traditional withdrawals + taxable SS +
-  // non-qualified Roth growth) -- needed before target resolution now,
-  // since smoothing's elevated target (if any) is sized against it.
+  // This year's taxable income (wages, Traditional withdrawals, taxable SS,
+  // non-qualified Roth growth): the room and any smoothing target size from it.
   const yearTaxableIncome =
-    totalTraditionalWithdrawal + taxableSS + rothTaxableGrowth;
+    input.wages + totalTraditionalWithdrawal + taxableSS + rothTaxableGrowth;
 
   const conversionRoom = conversionRoomFor({
     enableRothConversions,
@@ -163,7 +163,7 @@ export function performRothConversion(
   if (input.irmaaAwareRothConversions && input.filingStatus && conversion > 0) {
     const maxConversionForCliff = irmaaConversionHeadroom(
       {
-        wages: 0,
+        wages: input.wages,
         traditionalDraws: totalTraditionalWithdrawal,
         rothConversions: 0,
         rothTaxableGrowth,
