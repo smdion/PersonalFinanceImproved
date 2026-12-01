@@ -6,10 +6,9 @@ import {
 } from "../../../config/account-types";
 import { roundToCents, safeDivide } from "../../../utils/math";
 import {
+  basisCuts,
   contributionPart,
-  partYearCuts,
   partYearMatchShares,
-  yearCuts,
 } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { contributionStateForYear } from "@/lib/pure/contributions/contribution-state";
@@ -41,10 +40,8 @@ export function partYearBasis(
   // Pro-rated by year 0's months left or a split year's work months (contributionPart); a part
   // year counts what its part holds: each spec's cut, summed per category, comes off.
   const share = contributionPart(yearIndex, setup, firstYearFraction);
-  const { proRate, part } = share;
-  const specs = contributionSpecs ?? [];
-  const cuts = yearCuts(specs, partYearCuts(specs, proRate, part));
-  return { useRealContributions, proRate, ...cuts };
+  const cuts = basisCuts(contributionSpecs ?? [], yearIndex, share);
+  return { useRealContributions, proRate: share.proRate, ...cuts };
 }
 
 /** The year's contribution target and employer match, before IRS caps. */

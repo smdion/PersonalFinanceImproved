@@ -1,7 +1,6 @@
 /** A working year's contributions sized, before anything is credited. */
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { yearContributionTarget, partYearBasis } from "./contribution-target";
-import { cutsInYearMoney, yearCuts } from "../contribution-projection";
 import { routeYearSlots, yearContributionLimits } from "./contribution-slots";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
@@ -142,7 +141,7 @@ export function sizeYearContributions(
 
 /** A part year's basis, the target and match, the IRS limits and the routed slots, for `specs`:
  *  a working year's, or a split retirement year's work months (`workShare`, UD-02). */
-function routeYearContributions(
+export function routeYearContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   setup: PreYearSetup,
@@ -195,12 +194,7 @@ function routeYearContributions(
     target.employerWeight,
   );
   const cappedAmounts = capped?.capped.map((c) => c.cappedAnnual) ?? [];
-  // A split year's cuts (UD-02), sized on year 0's money, in this year's.
-  const specs = contributionSpecs ?? [];
-  const { lateYearCut, specCuts } =
-    setup.workShare > 0
-      ? yearCuts(specs, cutsInYearMoney(specs, basis.specCuts, cappedAmounts))
-      : basis;
+  const { lateYearCut, specCuts } = basis.inYearMoney(cappedAmounts);
   const { slots, routeWarnings, specOverflow, rateCeilingScale } =
     routeYearSlots(
       useRealContributions,

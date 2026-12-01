@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
 import {
+  basisCuts,
   contributionPart,
   cutsInYearMoney,
   partYearCut,
@@ -61,5 +62,33 @@ describe("cutsInYearMoney", () => {
     // −5,875 of 23,500 is −25%; the limit grown to 23,970 makes it −5,992.50.
     const [cut] = cutsInYearMoney([{ baseAnnual: 23_500 }], [-5_875], [23_970]);
     cents(cut ?? Number.NaN, -5_992.5);
+  });
+});
+
+describe("basisCuts, in the year's capped money", () => {
+  const specs = [
+    { category: "hsa" as const, baseAnnual: 23_500, configuredAnnual: 40_000 },
+  ];
+
+  it("a split year's cut, sized on year 0's money, is restated in the year's: −5,992.50", () => {
+    const part = contributionPart(1, { year: 2027, workShare: 0.75 }, 1);
+    const cuts = basisCuts(specs, 1, part);
+    cents(cuts.specCuts[0] ?? Number.NaN, -5_875);
+    const inYear = cuts.inYearMoney([23_970]);
+    cents(inYear.specCuts[0] ?? Number.NaN, -5_992.5);
+    cents(inYear.lateYearCut.hsa, -5_992.5);
+  });
+
+  it("year 0's cuts are sized in its own money: the same cuts", () => {
+    const part = contributionPart(0, { year: 2026, workShare: 0 }, 0.75);
+    const cuts = basisCuts(specs, 0, part);
+    expect(cuts.inYearMoney([99_999]).specCuts).toBe(cuts.specCuts);
+  });
+
+  it("a whole year has no part: the same zero cuts, whatever the year's money", () => {
+    const part = contributionPart(3, { year: 2029, workShare: 0 }, 0.75);
+    const cuts = basisCuts(specs, 3, part);
+    expect(cuts.inYearMoney([]).specCuts).toBe(cuts.specCuts);
+    expect(cuts.specCuts).toEqual([0]);
   });
 });

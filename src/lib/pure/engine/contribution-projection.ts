@@ -106,6 +106,26 @@ export const cutsInYearMoney = (
     (cut, i) => cappedAmounts[i]! * safeDivide(cut, specs[i]!.baseAnnual, 0),
   );
 
+/** A part year's cuts (`yearCuts`), and `inYearMoney`: them in the money of the year's capped
+ *  amounts. Year 0's are sized in it; a later part year's, sized on year 0's (`baseAnnual`), are
+ *  restated (`cutsInYearMoney`). */
+export function basisCuts(
+  specs: readonly Pick<
+    ContributionSpec,
+    "category" | "baseAnnual" | "partYear" | "configuredAnnual"
+  >[],
+  yearIndex: number,
+  { proRate, part }: { proRate: number; part: PartYear | null },
+) {
+  const cuts = yearCuts(specs, partYearCuts(specs, proRate, part));
+  const restated = yearIndex > 0 && part !== null;
+  const inYearMoney = (cappedAmounts: readonly number[]) =>
+    restated
+      ? yearCuts(specs, cutsInYearMoney(specs, cuts.specCuts, cappedAmounts))
+      : cuts;
+  return { ...cuts, inYearMoney };
+}
+
 type MatchSpec = Pick<
   ContributionSpec,
   "category" | "employerShare" | "partYear"
