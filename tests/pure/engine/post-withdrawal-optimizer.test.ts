@@ -16,6 +16,7 @@ import {
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { declareOpeningParts } from "@/lib/pure/engine/opening-state";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import {
@@ -709,6 +710,11 @@ describe("performRothConversion (nonRetirement scope)", () => {
     return m;
   }
 
+  /** Every part's tracked Roth basis, none yet (a conversion adds it). */
+  function rothBasisFor(ia: IndividualAccountInput[]) {
+    return new Map(ia.map((a) => [indKey(a), initRothBasisState(null, 2026)]));
+  }
+
   function nonRetirementFor(trad401k: number) {
     return {
       total: { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
@@ -734,6 +740,8 @@ describe("performRothConversion (nonRetirement scope)", () => {
           balances: indBalFor(ia),
           keyOf: indKey,
           basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
         },
         nonRetirement: nonRetirementFor(400000), // Portfolio 401k's balance
       }),
@@ -756,6 +764,8 @@ describe("performRothConversion (nonRetirement scope)", () => {
           balances: indBalance,
           keyOf: indKey,
           basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
         },
         nonRetirement: nonRetirementFor(400000),
       }),
@@ -783,6 +793,8 @@ describe("performRothConversion (nonRetirement scope)", () => {
           balances: indBalFor(ia),
           keyOf: indKey,
           basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
         },
         nonRetirement: nonRetirementFor(0),
       }),
@@ -833,6 +845,8 @@ describe("performRothConversion (nonRetirement scope)", () => {
           balances: indBalFor(ia),
           keyOf: indKey,
           basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
         },
         nonRetirement,
       }),

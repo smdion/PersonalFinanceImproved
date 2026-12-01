@@ -39,6 +39,7 @@ import type {
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import {
   conversionParts,
@@ -344,6 +345,8 @@ describe("answer key: the conversion's tax from a Retirement brokerage part", ()
         balances: indBalance,
         keyOf: indKey,
         basis: brokBasis,
+        rothBasis: new Map([[indKey(iraRoth), initRothBasisState(null, 2026)]]),
+        year: 2026,
       },
     };
     const r = performRothConversion(input);

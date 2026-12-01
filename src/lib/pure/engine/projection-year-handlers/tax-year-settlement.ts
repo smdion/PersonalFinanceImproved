@@ -277,7 +277,7 @@ export function yearRothConversion(
   }
 
   // The Roth conversion; its tax is paid from retirement brokerage money.
-  const rothResult = performRothConversion({
+  return performRothConversion({
     enableRothConversions: taxRates.enableRothConversions,
     taxBrackets: grownTaxBrackets,
     taxMultiplier: taxRates.taxMultiplier,
@@ -306,21 +306,10 @@ export function yearRothConversion(
       balances: indBalance,
       keyOf: indKey,
       basis: brokBasis,
+      rothBasis: state.indBasis,
+      year,
     },
     rmdSmoothingTarget,
     rmdSmoothingMaxBracketTarget: config.rmdSmoothingMaxBracketTarget,
   });
-  const {
-    rothConversionAmount,
-    rothConversionTaxCost,
-    rmdSmoothingShortfall,
-    rothConversionIrmaaCapped,
-  } = rothResult;
-
-  return {
-    rothConversionAmount,
-    rothConversionTaxCost,
-    rmdSmoothingShortfall,
-    rothConversionIrmaaCapped,
-  };
 }

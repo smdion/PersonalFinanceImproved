@@ -48,6 +48,7 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { debitByBalance } from "@/lib/pure/engine/individual-accounts/debit-by-balance";
 import { debitConvertedParts } from "@/lib/pure/engine/individual-accounts/conversion";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import { acct, household } from "../fixtures/two-person-household";
@@ -151,7 +152,16 @@ describe("debitByBalance", () => {
         iraParts(balances);
       const held = balances.reduce((s, b) => s + b, 0);
       debitConvertedParts(
-        { accounts, balances: balanceMap, keyOf: indKey, basis: new Map() },
+        {
+          accounts,
+          balances: balanceMap,
+          keyOf: indKey,
+          basis: new Map(),
+          rothBasis: new Map(
+            roth.map((ia) => [indKey(ia), initRothBasisState(null, 2026)]),
+          ),
+          year: 2026,
+        },
         new Map<AccountCategory, number>([["ira", amount]]),
       );
       expect(cents(sum(traditional))).toBe(cents(held - amount));

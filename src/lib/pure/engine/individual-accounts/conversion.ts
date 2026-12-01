@@ -11,14 +11,21 @@ import { roundToCents } from "../../../utils/math";
 import { followDrawsOnCopies, type BrokerageBasis } from "../brokerage-basis";
 import { ROTH_SPLIT_PARTS } from "../../../config/tax-treatment-buckets";
 import { debitByBalance } from "./debit-by-balance";
+import {
+  addConversionBasis,
+  type RothBasisState,
+} from "@/lib/pure/accounts/roth-basis-tracking";
 
-/** The account parts a conversion moves money on, their balances and each
- *  brokerage part's basis. */
+/** The account parts a conversion moves money on, their balances, each
+ *  brokerage part's basis, and each Roth part's tracked basis, which a
+ *  conversion enters as `year`'s layer (its own five-year clock). */
 export type ConversionParts = {
   accounts: readonly IndividualAccountInput[];
   balances: Map<string, number>;
   keyOf: IndKeyFn;
   basis: BrokerageBasis;
+  rothBasis: Map<string, RothBasisState>;
+  year: number;
 };
 
 /** A category's Retirement-parented account parts. */
@@ -33,13 +40,12 @@ function retirementParts(
 
 /** Each `categoryShare` comes from its Retirement-parented Traditional parts
  *  by balance, and each part's converted money lands on the same account's
- *  Roth part, which the opening state declares (a missing one throws). */
+ *  Roth part and its basis, which the opening state declares (a missing one throws). */
 export function debitConvertedParts(
   parts: ConversionParts,
   categoryShare: Map<AccountCategory, number>,
 ): void {
-  const { accounts, balances, keyOf } = parts;
-  const declared = new Set(accounts.map((ia) => keyOf(ia)));
+  const { balances, keyOf } = parts;
   for (const [category, amount] of categoryShare) {
     if (amount <= 0) continue;
     const traditional = retirementParts(parts, category).filter(
@@ -53,11 +59,14 @@ export function debitConvertedParts(
       const moved = roundToCents(before[i]! - (balances.get(keyOf(ia)) ?? 0));
       if (moved <= 0) return;
       const roth = keyOf({ ...ia, taxType: ROTH_SPLIT_PARTS.roth });
-      if (!declared.has(roth))
+      // A declared Roth part always has tracked basis: one lookup proves both.
+      const basis = parts.rothBasis.get(roth);
+      if (!basis)
         throw new Error(
           `Roth conversion: "${ia.name}" (${ia.category}) has no Roth part to receive it`,
         );
       balances.set(roth, roundToCents((balances.get(roth) ?? 0) + moved));
+      parts.rothBasis.set(roth, addConversionBasis(basis, parts.year, moved));
     });
   }
 }

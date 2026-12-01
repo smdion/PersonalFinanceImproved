@@ -53,11 +53,18 @@ import {
 import {
   applyBasisDraw,
   drawFromBasis,
+  initRothBasisState,
   type RothBasisState,
 } from "@/lib/pure/accounts/roth-basis-tracking";
+import { debitConvertedParts } from "@/lib/pure/engine/individual-accounts/conversion";
+import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import { getAccountTypeConfig } from "@/lib/config/account-types";
-import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
+import type {
+  IndividualAccountInput,
+  RuleOf55Status,
+} from "@/lib/pure/accounts/account-balances.types";
 
 // ---------------------------------------------------------------------------
 // Inputs: one invented owner, one account, one plan year
@@ -625,6 +632,101 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
       );
     });
   });
+
+  describe("projected conversions enter basis, each on its own clock (verdict N10)", () => {
+    // Single, born 1976. The engine converts 119,100 a year in 2026-2030
+    // from a Traditional IRA into the same account's Roth part (regular
+    // 0; the Roth part's 10,000 at the start is earnings). In 2034, age 58:
+    // the 2026-2029 conversions have run their clocks (ROTH-6), so
+    // 4 × 119,100 = 476,400 comes out free of tax and the 10% (ROTH-1,
+    // ROTH-7). 2030's is in its clock to 12/31/2034: tax-free (basis) but
+    // 10% × 119,100 = 11,910 if drawn (408A(d)(3)(F)). Balance 605,500.
+    const keyOf = makeIndKey();
+    const owner = { ownerPersonId: 1, ownerBirthYear: 1976 };
+    const traditional = makeIndividualAccount({
+      name: "IRA",
+      category: "ira",
+      taxType: "preTax",
+      startingBalance: 1_500_000,
+      ...owner,
+    });
+    const roth: IndividualAccountInput = {
+      ...traditional,
+      taxType: "taxFree",
+      startingBalance: 10_000,
+    };
+    const rothKey = keyOf(roth);
+
+    /** The Roth part's tracked basis after the engine's five conversions. */
+    function basisAfterConversions() {
+      const balances = new Map([
+        [keyOf(traditional), traditional.startingBalance],
+        [rothKey, roth.startingBalance],
+      ]);
+      const rothBasis = new Map([[rothKey, initRothBasisState(null, 2026)]]);
+      for (const year of [2026, 2027, 2028, 2029, 2030])
+        debitConvertedParts(
+          {
+            accounts: [traditional, roth],
+            balances,
+            keyOf,
+            basis: new Map(),
+            rothBasis,
+            year,
+          },
+          new Map([["ira", 119_100]]),
+        );
+      return rothBasis.get(rothKey)!;
+    }
+
+    /** 2034's draw of `take` from the Roth part at 605,500. */
+    function draw2034(take: number) {
+      const basis = basisAfterConversions();
+      const exposure = computeWithdrawalEligibility({
+        year: 2034,
+        indAccounts: [roth],
+        indBalance: new Map([[rothKey, 605_500]]),
+        indKey: keyOf,
+        indBasis: new Map([[rothKey, basis]]),
+      });
+      const penalty = computeEarlyWithdrawalPenalty({
+        exposure,
+        withdrawnByKey: new Map([[rothKey, take]]),
+      }).penaltyCost;
+      const split = splitRothWithdrawalForTax({
+        accounts: [{ indKey: rothKey, ownerBirthYear: 1976 }],
+        draws: new Map([
+          [
+            rothKey,
+            drawFromBasis({
+              state: basis,
+              orderingRule: getAccountTypeConfig("ira").rothOrderingRules!,
+              balanceBeforeWithdrawal: 605_500,
+              withdrawal: take,
+            }),
+          ],
+        ]),
+        year: 2034,
+      });
+      return {
+        penaltyFree: exposure.byKey.get(rothKey)!.penaltyFreeAmount,
+        income: split.taxableGrowth,
+        penalty,
+      };
+    }
+
+    it("ret/E25 [RET-24] 476,400 is penalty-free in 2034 and comes out with no income or additional tax", () => {
+      cents(draw2034(476_400), { penaltyFree: 476_400, income: 0, penalty: 0 });
+    });
+
+    it("ret/E25:clock [RET-24] 2030's conversion, still in its clock, is tax-free but bears the 10%: 11,910", () => {
+      cents(draw2034(595_500), {
+        penaltyFree: 476_400,
+        income: 0,
+        penalty: 11_910,
+      });
+    });
+  });
 });
 
 // ── Blocked, with an item that unblocks them ────────────────────────────
@@ -643,20 +745,6 @@ describe("answer key: retirement penalty cases blocked on a feature", () => {
   // so the case has no input to carry it (checked on its first run, as
   // the plan asked).
   it.todo(`ret/E16: blocked on ${IRA_BASIS}`);
-
-  // E25 (verdict N10): Single, 58 in 2034, Roth conversions of 119,100 a
-  // year in 2026-2029, regular 0. Each conversion's clock has run by 2034
-  // (ROTH-6), so 4 × 119,100 = 476,400 comes out free of tax and the 10%
-  // (ROTH-1, ROTH-7). Counted as an expected failure, but nothing can be
-  // called yet: no function adds a projected conversion to Roth basis
-  // (`roth-basis-tracking.ts` is decrement-only; the fix adds one), and
-  // 119,100 is the engine's own conversion size, not an input. So it's a
-  // todo until the fix lands, as decided for A1/A21 (plan open question
-  // 2). RULES § Known Gaps calls it "Roth conversions don't add to Roth
-  // basis".
-  it.todo(
-    'ret/E25: blocked on v0.11 Retirement rules "Projected Roth conversions never enter basis" (verdict N10)',
-  );
 
   // D1-D6: a spouse's death (filing status, inherited RMDs, the survivor's
   // benefit, the death exception); D7 above is the one that needs none.

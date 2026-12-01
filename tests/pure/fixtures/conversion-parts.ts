@@ -16,6 +16,7 @@ import type {
   ProjectionLoopState,
 } from "@/lib/pure/engine/projection-year-handlers/types";
 import { makeIndividualAccount } from "./engine-fixtures";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** One Retirement-parented account per bucket's money: a 401(k)'s
  *  Traditional and Roth parts, an HSA, a brokerage at the buckets' basis.
@@ -39,9 +40,14 @@ export function conversionParts(
     startingBasis: balances.afterTaxBasis,
     parentCategory: "Retirement",
   });
+  const roth: IndividualAccountInput = {
+    ...traditional,
+    taxType: "taxFree",
+    startingBalance: balances.taxFree,
+  };
   const accounts: IndividualAccountInput[] = [
     traditional,
-    { ...traditional, taxType: "taxFree", startingBalance: balances.taxFree },
+    roth,
     makeIndividualAccount({
       name: "HSA",
       category: "hsa",
@@ -58,6 +64,8 @@ export function conversionParts(
     balances: new Map(accounts.map((a) => [keyOf(a), a.startingBalance])),
     keyOf,
     basis: new Map([[keyOf(brokerage), balances.afterTaxBasis]]),
+    rothBasis: new Map([[keyOf(roth), initRothBasisState(null, 2026)]]),
+    year: 2026,
   };
 }
 

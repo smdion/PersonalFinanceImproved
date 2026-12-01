@@ -1,7 +1,7 @@
 /**
  * Tracked Roth basis per account and projected year: seeded from `rothBasisMeta`, grown by
- * contributions, drawn down by withdrawals (slicing a flow, not a balance). Conversion basis
- * only decreases: `performRothConversion` records no per-account conversion basis.
+ * contributions and conversions (each its year's layer), drawn down by withdrawals (slicing a
+ * flow, not a balance).
  */
 import { roundToCents } from "@/lib/utils/math";
 import type { RothBasisMeta } from "@/lib/pure/accounts/account-balances.types";
@@ -131,6 +131,25 @@ export function recapturedConversions(
       .layers.filter((layer) => !layer.seasoned)
       .reduce((sum, layer) => sum + layer.taken, 0),
   );
+}
+
+/** Adds one year's conversion to conversion basis as that year's layer (a
+ *  second conversion that year joins it). Never mutates `state`. */
+export function addConversionBasis(
+  state: RothBasisState,
+  year: number,
+  amount: number,
+): RothBasisState {
+  if (amount <= 0) return state;
+  const last = state.conversionLayers.at(-1);
+  const conversionLayers =
+    last?.year === year
+      ? [
+          ...state.conversionLayers.slice(0, -1),
+          { year, amount: roundToCents(last.amount + amount) },
+        ]
+      : [...state.conversionLayers, { year, amount: roundToCents(amount) }];
+  return { ...state, conversionLayers };
 }
 
 /** Contribution and conversion basis together. */

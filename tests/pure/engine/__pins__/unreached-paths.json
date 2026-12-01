@@ -584,9 +584,9 @@
       "allowPenalizedWithdrawals": false
      },
      "roth": {
-      "basisRemaining": 0,
+      "basisRemaining": 495000,
       "contributionBasisRemaining": 0,
-      "conversionBasisRemaining": 0,
+      "conversionBasisRemaining": 495000,
       "basisUncertain": false
      }
     }

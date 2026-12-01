@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import {
   initRothBasisState,
   accrueContributionBasis,
+  addConversionBasis,
   recapturedConversions,
   drawFromBasis,
   applyBasisDraw,
@@ -491,5 +492,80 @@ describe("recapturedConversions", () => {
 
   it("at most the conversions in their clocks", () => {
     expect(recapturedConversions(9000, basis)).toBe(500);
+  });
+});
+
+describe("addConversionBasis", () => {
+  const empty = initRothBasisState(null, 2026);
+
+  it("adds a conversion as its own layer, oldest first", () => {
+    const state = addConversionBasis(
+      addConversionBasis(empty, 2026, 1000),
+      2027,
+      500,
+    );
+    expect(state.conversionLayers).toEqual([
+      { year: 2026, amount: 1000 },
+      { year: 2027, amount: 500 },
+    ]);
+    expect(conversionBasisOf(state)).toBe(1500);
+  });
+
+  it("two conversions in one year make one layer", () => {
+    const state = addConversionBasis(
+      addConversionBasis(empty, 2026, 1000.1),
+      2026,
+      0.2,
+    );
+    expect(state.conversionLayers).toEqual([{ year: 2026, amount: 1000.3 }]);
+  });
+
+  it("a stored total stays the oldest layer, ahead of projected ones", () => {
+    const stored = initRothBasisState(
+      {
+        year: 2025,
+        contributionBasis: 0,
+        conversionBasis: 2000,
+        latestConversionYear: 2024,
+        isSeeded: false,
+        updatedAt: new Date("2025-01-01"),
+      },
+      2026,
+    );
+    expect(addConversionBasis(stored, 2026, 300).conversionLayers).toEqual([
+      { year: 2024, amount: 2000 },
+      { year: 2026, amount: 300 },
+    ]);
+  });
+
+  it("a draw takes the oldest conversion first; the clamp keeps the oldest", () => {
+    const state = addConversionBasis(
+      addConversionBasis(empty, 2026, 1000),
+      2027,
+      1000,
+    );
+    const draw = drawFromBasis({
+      state,
+      orderingRule: "basis_first",
+      balanceBeforeWithdrawal: 2500,
+      withdrawal: 1200,
+    });
+    expect(applyBasisDraw(state, draw).conversionLayers).toEqual([
+      { year: 2027, amount: 800 },
+    ]);
+    expect(clampBasisToBalance(state, 1500).conversionLayers).toEqual([
+      { year: 2026, amount: 1000 },
+      { year: 2027, amount: 500 },
+    ]);
+  });
+
+  it("nothing for a conversion of $0", () => {
+    expect(addConversionBasis(empty, 2026, 0)).toEqual(empty);
+  });
+
+  it("never changes the state it is given", () => {
+    const before = addConversionBasis(empty, 2026, 1000);
+    addConversionBasis(before, 2026, 500);
+    expect(before.conversionLayers).toEqual([{ year: 2026, amount: 1000 }]);
   });
 });
