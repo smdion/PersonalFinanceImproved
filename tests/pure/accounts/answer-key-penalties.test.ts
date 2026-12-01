@@ -531,6 +531,71 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
       { penalty: 2_400, penaltyFree: 0 },
     );
   });
+
+  describe("a Roth 401(k) draw recovers a conversion in its clock: the 10% on the recaptured part too (Notice 2010-84 Q&A-13)", () => {
+    // Owner 50 in 2026, no Rule of 55. The draw's basis share (IRC 72(e)(8))
+    // is its basis portion; the part of it past contribution basis comes
+    // from in-plan Roth rollovers first in, first out, and a rollover in its
+    // five-year clock is recaptured (Q&A-12, -13; 408A(d)(3)(F)). The 10%
+    // is on the income share plus what is recaptured.
+    const roth401k = owned("401k", "taxFree", 1976);
+    const basis = (
+      contributionBasis: number,
+      conversionLayers: RothBasisState["conversionLayers"],
+    ): RothBasisState => ({
+      contributionBasis,
+      conversionLayers,
+      sourceYear: 2026,
+      isSeeded: false,
+      stale: false,
+    });
+
+    it("ret/W5 [RET-24] 100,000 with a 20,000 conversion of 2024, takes 10,000: basis portion 2,000 all recaptured, additional tax 1,000", () => {
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2026,
+          take: 10_000,
+          balance: 100_000,
+          basis: basis(0, [{ year: 2024, amount: 20_000 }]),
+        }),
+        { penalty: 1_000, penaltyFree: 0 },
+      );
+    });
+
+    it("ret/W5:fifo [RET-24] the seasoned 2018 conversion absorbs first: 75,000 from 100,000 recaptures 5,000 of 2025's, additional tax 6,500", () => {
+      // Basis portion 75,000 × 20,000 / 100,000 = 15,000: 10,000 from
+      // 2018's (seasoned), 5,000 from 2025's. Base 60,000 + 5,000.
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2026,
+          take: 75_000,
+          balance: 100_000,
+          basis: basis(0, [
+            { year: 2018, amount: 10_000 },
+            { year: 2025, amount: 10_000 },
+          ]),
+        }),
+        { penalty: 6_500, penaltyFree: 0 },
+      );
+    });
+
+    it("ret/W5:edge [RET-24] contributions 5,000 and a 20,000 conversion of 2024, takes 20,000 from 50,000: 5,000 recaptured, additional tax 1,500", () => {
+      // Basis portion 20,000 × 25,000 / 50,000 = 10,000: past the 5,000
+      // contributions by 5,000, all from 2024's conversion. Base 10,000 + 5,000.
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2026,
+          take: 20_000,
+          balance: 50_000,
+          basis: basis(5_000, [{ year: 2024, amount: 20_000 }]),
+        }),
+        { penalty: 1_500, penaltyFree: 0 },
+      );
+    });
+  });
 });
 
 // ── Blocked, with an item that unblocks them ────────────────────────────

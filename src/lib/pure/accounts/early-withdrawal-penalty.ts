@@ -13,6 +13,7 @@ import {
   isTaxFreeBucket,
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
+import { recapturedConversions } from "@/lib/pure/accounts/early-access";
 import { proRataBasisShare } from "@/lib/pure/accounts/roth-basis-tracking";
 import { EARLY_WITHDRAWAL_PENALTY_RATE } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
@@ -29,19 +30,26 @@ type EarlyWithdrawalPenalty = {
   >;
 };
 
-/** The share of a penalized dollar the additional tax is on, the part included in income
- *  (IRC § 72(t)(1)): a pro_rata Roth's growth share, the split its draws are taxed by
- *  (`drawFromBasis`); all of it for every other account or an unknown basis. */
-function includedShare(account: AccountEligibility): number {
-  const { category, taxType, basisRemaining: basis } = account;
-  if (getAccountTypeConfig(category).rothOrderingRules !== "pro_rata") return 1;
-  if (!isTaxFreeBucket(taxType) || basis === undefined) return 1;
+/** The dollars of a penalized draw the additional tax is on: the part included in income
+ *  (IRC § 72(t)(1)) and, for a pro_rata Roth, the part of its basis portion recaptured
+ *  from conversions in their clocks; all of it for every other account or an unknown basis. */
+function penaltyBase(account: AccountEligibility, drawn: number): number {
+  const { category, taxType, rothBasis } = account;
+  if (getAccountTypeConfig(category).rothOrderingRules !== "pro_rata")
+    return drawn;
+  if (!isTaxFreeBucket(taxType) || !rothBasis) return drawn;
   const balance = account.penaltyFreeAmount + account.penaltyExposedAmount;
-  return 1 - proRataBasisShare(basis, balance);
+  // The basis share as its draws are taxed (`drawFromBasis`); Notice 2010-84 Q&A-13.
+  const basisPortion = drawn * proRataBasisShare(rothBasis.remaining, balance);
+  return (
+    drawn -
+    basisPortion +
+    recapturedConversions(basisPortion, rothBasis.byClock)
+  );
 }
 
 /**
- * Per account: `penalized = max(0, withdrawn − penaltyFreeAmount) × includedShare`. Normally
+ * Per account: `penalized = penaltyBase(max(0, withdrawn − penaltyFreeAmount))`. Normally
  * 0, since the router excludes penalty-exposed money by default; this only prices what was drawn.
  */
 export function computeEarlyWithdrawalPenalty(input: {
@@ -57,8 +65,10 @@ export function computeEarlyWithdrawalPenalty(input: {
     const withdrawn = withdrawnByKey.get(key) ?? 0;
     if (withdrawn <= 0) continue;
     const penalized = roundToCents(
-      Math.max(0, withdrawn - accountExposure.penaltyFreeAmount) *
-        includedShare(accountExposure),
+      penaltyBase(
+        accountExposure,
+        Math.max(0, withdrawn - accountExposure.penaltyFreeAmount),
+      ),
     );
     if (penalized <= 0) continue;
     const rate =

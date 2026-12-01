@@ -12,14 +12,15 @@ import {
   computeEmployerPlanRothAccess,
   computeRothIraAccess,
   conversionLayersOf,
-  penaltyFreeBasisOf,
+  basisByClockOf,
   penaltyFreePrefixAmount,
+  recapturedConversions,
 } from "@/lib/pure/accounts/early-access";
 
-describe("penaltyFreeBasisOf", () => {
-  it("frees contributions and seasoned conversions; the rest wait, oldest first", () => {
+describe("basisByClockOf", () => {
+  it("keeps the conversions oldest first, each marked by its clock", () => {
     expect(
-      penaltyFreeBasisOf(
+      basisByClockOf(
         {
           contributionBasis: 1000,
           conversionLayers: [
@@ -32,12 +33,36 @@ describe("penaltyFreeBasisOf", () => {
         2026,
       ),
     ).toEqual({
-      penaltyFree: 3000,
-      waiting: [
-        { year: null, amount: 300 },
-        { year: 2024, amount: 500 },
+      contributionBasis: 1000,
+      layers: [
+        { year: null, amount: 300, seasoned: false },
+        { year: 2020, amount: 2000, seasoned: true },
+        { year: 2024, amount: 500, seasoned: false },
       ],
     });
+  });
+});
+
+describe("recapturedConversions", () => {
+  const basis = {
+    contributionBasis: 1000,
+    layers: [
+      { year: 2018, amount: 2000, seasoned: true },
+      { year: 2024, amount: 500, seasoned: false },
+    ],
+  };
+
+  it("nothing while the basis portion stays within contributions", () => {
+    expect(recapturedConversions(800, basis)).toBe(0);
+  });
+
+  it("past contributions, the oldest conversion comes out first", () => {
+    expect(recapturedConversions(2500, basis)).toBe(0);
+    expect(recapturedConversions(3200, basis)).toBe(200);
+  });
+
+  it("at most the conversions in their clocks", () => {
+    expect(recapturedConversions(9000, basis)).toBe(500);
   });
 });
 

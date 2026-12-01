@@ -322,7 +322,7 @@ describe("computeWithdrawalEligibility", () => {
     expect(words(entry.reason)).toBe(
       "Partially eligible — $20,000.00 basis penalty-free, $5,000.00 growth locked until 59½",
     );
-    expect(entry.basisRemaining).toBe(20000);
+    expect(entry.rothBasis?.remaining).toBe(20000);
   });
 
   it("a Roth IRA with zero basis (all growth) for a young owner IS locked", () => {
@@ -345,7 +345,7 @@ describe("computeWithdrawalEligibility", () => {
     expect(words(entry.reason)).toBe(
       "Locked until age 59½ — no basis remaining",
     );
-    expect(entry.basisRemaining).toBe(0);
+    expect(entry.rothBasis?.remaining).toBe(0);
   });
 
   // Basis above the balance (a loss since the stored row) is penalty-free
@@ -688,8 +688,8 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
     // is still penalty-exposed.
     expect(entry.penaltyFreeAmount).toBe(15000);
     expect(entry.penaltyExposedAmount).toBe(5000);
-    expect(entry.basisRemaining).toBe(15000);
-    expect(entry.basisUncertain).toBe(true); // stale source year disclosed
+    expect(entry.rothBasis?.remaining).toBe(15000);
+    expect(entry.rothBasis?.uncertain).toBe(true); // stale source year disclosed
     expect(words(entry.reason)).toContain("$15,000.00 basis penalty-free");
   });
 

@@ -9,7 +9,7 @@ import {
 } from "@/lib/constants";
 import {
   conversionBasisOf,
-  penaltyFreeBasisOf,
+  basisByClockOf,
 } from "@/lib/pure/accounts/early-access";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
@@ -44,7 +44,9 @@ function rothIraReason(
 ): EligibilityReason {
   const { penaltyFreeAmount: basis, penaltyExposedAmount: exposed } = partition;
   const layers = facts.basis
-    ? penaltyFreeBasisOf(facts.basis, facts.year).waiting
+    ? basisByClockOf(facts.basis, facts.year).layers.filter(
+        (layer) => !layer.seasoned,
+      )
     : [];
   const amount = roundToCents(
     Math.min(exposed, conversionBasisOf({ conversionLayers: layers })),

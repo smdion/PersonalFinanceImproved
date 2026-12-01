@@ -12,9 +12,11 @@ import {
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
 import {
+  basisByClockOf,
   conversionBasisOf,
   earlyAccessSlices,
   penaltyFreePrefixAmount,
+  type BasisByClock,
 } from "@/lib/pure/accounts/early-access";
 import {
   ownedReason,
@@ -72,12 +74,10 @@ export type AccountEligibility = {
   /** Which early-access rule decided the verdict above, with the age, year
    *  or basis that drove it; absent only where `ownedReason` gives none. */
   reason?: EligibilityReason;
-  /** Start-of-year tracked Roth basis left (contribution + conversion); only with
-   *  `indBasis` on a taxFree-bucket account, absent (not zero) when unknown. */
-  basisRemaining?: number;
-  /** The basis figure rests on a stale or seeded, unreviewed `account_basis` row
-   *  (`RothBasisState.stale`/`isSeeded`): it may understate basis, never overstate. */
-  basisUncertain?: boolean;
+  /** A Roth part's start-of-year tracked basis (contribution + conversion), the same by
+   *  this year's clocks, and `uncertain` when its `account_basis` row is stale or seeded,
+   *  unreviewed (it may understate basis, never overstate). Absent (not zero) when unknown. */
+  rothBasis?: { remaining: number; byClock: BasisByClock; uncertain: boolean };
   /** From the input's `allowPenalizedWithdrawals`, always present (default `false`):
    *  an internal record, not a cache-hashed payload field. */
   allowPenalizedWithdrawals: boolean;
@@ -145,8 +145,7 @@ export function computeWithdrawalEligibility(input: {
     const birthYear = ia.ownerBirthYear;
 
     let owned: OwnedFacts | null = null;
-    let basisRemaining: number | undefined;
-    let basisUncertain: boolean | undefined;
+    let rothBasis: AccountEligibility["rothBasis"];
     let penaltyFreeAmount = balance; // default: joint/no-owner accounts are always fully penalty-free
     const trackedBasis = indBasis.get(key);
     if (isTaxFreeBucket(ia.taxType) && !trackedBasis)
@@ -179,10 +178,12 @@ export function computeWithdrawalEligibility(input: {
       });
       if (slices) penaltyFreeAmount = penaltyFreePrefixAmount(slices);
       if (isRoth && (rule === "ira_59_half" || rule === "employer_plan")) {
-        basisRemaining = roundToCents(
-          contributionBasis + conversionBasisOf({ conversionLayers }),
-        );
-        basisUncertain = trackedBasis?.stale || trackedBasis?.isSeeded;
+        const basis = { contributionBasis, conversionLayers };
+        rothBasis = {
+          remaining: roundToCents(contributionBasis + conversionBasisOf(basis)),
+          byClock: basisByClockOf(basis, year),
+          uncertain: !!(trackedBasis?.stale || trackedBasis?.isSeeded),
+        };
       }
       owned = {
         rule,
@@ -212,8 +213,7 @@ export function computeWithdrawalEligibility(input: {
       penaltyExposedAmount,
       locked,
       ...(reason ? { reason } : {}),
-      ...(basisRemaining != null ? { basisRemaining } : {}),
-      ...(basisUncertain ? { basisUncertain } : {}),
+      ...(rothBasis ? { rothBasis } : {}),
       allowPenalizedWithdrawals: ia.allowPenalizedWithdrawals ?? false,
     });
 

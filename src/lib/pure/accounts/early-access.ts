@@ -48,25 +48,48 @@ function isSeasoned(layer: ConversionLayer, year: number): boolean {
   );
 }
 
-/** A Roth's basis by the 10% before 59½ in `year`: contribution basis and
- *  conversions past their clocks come out penalty-free; conversions still in
- *  their clocks (`waiting`, oldest first) don't (IRC 408A(d)(3)(F)). */
-export function penaltyFreeBasisOf(
+/** A conversion layer in a year, and whether its five-year clock has run. */
+export type ClockedLayer = ConversionLayer & { seasoned: boolean };
+
+/** A Roth's basis in the order it comes out, by the 10% before 59½ in
+ *  `year`: contribution basis (free), then conversions oldest first, each
+ *  free once its clock has run (IRC 408A(d)(3)(F)). */
+export type BasisByClock = {
+  contributionBasis: number;
+  layers: ClockedLayer[];
+};
+
+export function basisByClockOf(
   basis: {
     contributionBasis: number;
     conversionLayers: readonly ConversionLayer[];
   },
   year: number,
-): { penaltyFree: number; waiting: ConversionLayer[] } {
-  const layers = basis.conversionLayers.filter((layer) => layer.amount > 0);
+): BasisByClock {
   return {
-    penaltyFree: roundToCents(
-      layers
-        .filter((layer) => isSeasoned(layer, year))
-        .reduce((sum, layer) => sum + layer.amount, basis.contributionBasis),
-    ),
-    waiting: layers.filter((layer) => !isSeasoned(layer, year)),
+    contributionBasis: basis.contributionBasis,
+    layers: basis.conversionLayers
+      .filter((layer) => layer.amount > 0)
+      .map((layer) => ({ ...layer, seasoned: isSeasoned(layer, year) })),
   };
+}
+
+/** The part of a designated Roth draw's basis portion that comes from
+ *  conversions in their clocks: past contribution basis it comes from
+ *  conversions first in, first out (Notice 2010-84 Q&A-13). */
+export function recapturedConversions(
+  basisPortion: number,
+  basis: BasisByClock,
+): number {
+  let left = basisPortion - Math.max(0, basis.contributionBasis);
+  let recaptured = 0;
+  for (const layer of basis.layers) {
+    if (left <= 0) break;
+    const taken = Math.min(left, layer.amount);
+    if (!layer.seasoned) recaptured += taken;
+    left -= taken;
+  }
+  return roundToCents(recaptured);
 }
 
 export type SeparationSource = "explicit" | "derived" | "active" | "no_data";
