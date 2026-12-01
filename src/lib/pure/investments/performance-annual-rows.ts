@@ -55,7 +55,6 @@ export function performanceAnnualRows(
   const currentYearRow = annual.find((r) => r.isCurrentYear);
   const currentYear = currentYearRow?.year ?? null;
 
-  // Transform annual rows into mutable objects
   const annualRows = annual.map((r) => ({
     id: r.id,
     year: r.year,
@@ -101,7 +100,6 @@ export function performanceAnnualRows(
     new Set(accounts.map((a) => getEffectiveCategory(a, perfLookups))),
   );
 
-  // Index existing annual rows by year+category for fast lookup
   const annualByKey = new Map(
     annualRows.map((r) => [annualKey(r.year, r.category), r]),
   );
@@ -299,7 +297,9 @@ export function performanceAnnualRows(
 }
 
 export function performanceCategories(
-  annualRows: ReturnType<typeof performanceAnnualRows>["annualRows"],
+  annualRows: readonly {
+    category: ReturnType<typeof accountTypeToPerformanceCategory>;
+  }[],
 ) {
   const allCats = Array.from(new Set(annualRows.map((r) => r.category)));
   // Account-type categories (sorted), then the rollups present

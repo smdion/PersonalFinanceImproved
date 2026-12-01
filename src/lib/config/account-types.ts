@@ -12,12 +12,7 @@ import type {
 
 import { zeroBalanceForStructure } from "./account-balance";
 import { HSA_NON_MEDICAL_PENALTY_RATE } from "@/lib/constants";
-import {
-  PERF_CATEGORY_HSA,
-  PERF_CATEGORY_BROKERAGE,
-  FULLY_RETIREMENT_PERF_CATEGORIES,
-  accountTypeToPerformanceCategory,
-} from "./display-labels";
+import { PERF_CATEGORY_HSA } from "./display-labels";
 
 /** Create a zero-initialized AccountBalance for the given category. */
 export function zeroBalance(category: AccountCategory): AccountBalance {
@@ -594,20 +589,6 @@ export function moneyParent(value?: string | null): ParentCategory {
 /** Retirement money (`moneyParent`): the scope rule for what retirement answers count. */
 export function isRetirementMoney(parent?: string | null): boolean {
   return isRetirementParent(moneyParent(parent));
-}
-
-/** Whether an account counts toward the "Retirement" performance rollup: a fully-retirement
- *  category (401k/IRA, HSA, whatever its parentCategory), or Brokerage tagged "Retirement".
- *  Shared by the performance router's rollup and the page's selection matching. */
-export function isInRetirementPerformanceRollup(
-  accountType: string | null,
-  parentCategory: string | undefined,
-): boolean {
-  const cat = accountTypeToPerformanceCategory(accountType);
-  if ((FULLY_RETIREMENT_PERF_CATEGORIES as readonly string[]).includes(cat)) {
-    return true;
-  }
-  return cat === PERF_CATEGORY_BROKERAGE && isRetirementParent(parentCategory);
 }
 
 /** Check if a parentCategory DB column value is Portfolio. Use this when checking the stored/user-editable field, not account type config. */

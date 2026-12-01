@@ -21,11 +21,9 @@ import {
 } from "@/lib/pure/accounts/basis-consistency";
 import { parseBasisEditField } from "@/components/performance/basis-cell";
 import {
-  isRollupCategory,
   PERF_CATEGORY_PORTFOLIO,
   accountTypeToPerformanceCategory,
 } from "@/lib/config/display-labels";
-import { isInRetirementPerformanceRollup } from "@/lib/config/account-types";
 import { PageHeader } from "@/components/ui/page-header";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,7 +33,10 @@ import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assu
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
 import { CategoryTabs, TabGroup } from "@/components/performance/category-tabs";
 import { PerformanceTable } from "@/components/performance/performance-table";
-import { FinalizeYearModal } from "@/components/performance/finalize-year-modal";
+import {
+  finalizableRows,
+  FinalizeYearModal,
+} from "@/components/performance/finalize-year-modal";
 import { AccountNotesDialog } from "@/components/performance/account-notes-dialog";
 import { PastYearEditDialog } from "@/components/performance/past-year-edit-dialog";
 import { UpdatePerformanceForm } from "@/components/performance/update-performance-form";
@@ -59,6 +60,7 @@ import {
   chainReturns,
   type AccountRowLike,
 } from "@/lib/pure/investments/returns";
+import { isRetirementParent } from "@/lib/config/account-types";
 
 export function PerformanceContent() {
   const user = useUser();
@@ -301,8 +303,8 @@ export function PerformanceContent() {
   function setsEqual(a: Set<number>, b: Set<number>): boolean {
     return a.size === b.size && [...a].every((x) => b.has(x));
   }
-  // Portfolio = every account-type category. Retirement membership comes from
-  // the router's shared isInRetirementPerformanceRollup.
+  // Portfolio = every account-type category. Retirement = the accounts whose
+  // own stored parent category is Retirement, the rollup's rule.
   function matchedCategoryForYear(year: number): string | null {
     const yearAccounts = (accountRows as AccountRow[]).filter(
       (r) => r.year === year,
@@ -328,9 +330,7 @@ export function PerformanceContent() {
     if (parentCategories.includes("Retirement")) {
       const retIds = new Set(
         yearAccounts
-          .filter((r) =>
-            isInRetirementPerformanceRollup(r.accountType, r.parentCategory),
-          )
+          .filter((r) => isRetirementParent(r.parentCategory))
           .map((r) => r.performanceAccountId)
           .filter((id): id is number => id != null),
       );
@@ -407,9 +407,7 @@ export function PerformanceContent() {
       label: "Retirement",
       ids: new Set(
         typedMasterAccounts
-          .filter((m) =>
-            isInRetirementPerformanceRollup(m.accountType, m.parentCategory),
-          )
+          .filter((m) => isRetirementParent(m.parentCategory))
           .map((m) => m.id),
       ),
     },
@@ -653,6 +651,7 @@ export function PerformanceContent() {
               }
               onlyBasis={onlyBasisColumn}
               onToggleOnlyBasis={() => setOnlyBasisColumn(!onlyBasisColumn)}
+              retirementUnsplitYears={data.retirementUnsplitYears}
             />
             <button
               onClick={() => setUseCustomFilter(true)}
@@ -782,9 +781,7 @@ export function PerformanceContent() {
       {showFinalizeModal && currentYear && (
         <FinalizeYearModal
           year={currentYear}
-          rows={annualRows.filter(
-            (r) => r.year === currentYear && !isRollupCategory(r.category),
-          )}
+          rows={finalizableRows(annualRows, currentYear)}
           accounts={accountRows.filter((a) => a.year === currentYear)}
           onConfirm={(overrides) =>
             // The server derives Portfolio from the categories it finalizes.

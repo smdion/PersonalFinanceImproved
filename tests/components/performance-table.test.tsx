@@ -31,9 +31,10 @@ const annualRows: AnnualRow[] = [
     distributions: 0,
     fees: 50,
     rollovers: 0,
-    lifetimeGains: 30000,
-    lifetimeContributions: 60000,
-    lifetimeMatch: 15000,
+    // A Retirement rollup row has no lifetime of its own.
+    lifetimeGains: null,
+    lifetimeContributions: null,
+    lifetimeMatch: null,
     isCurrentYear: true,
     isFinalized: false,
   },

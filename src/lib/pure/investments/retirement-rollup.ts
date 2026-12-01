@@ -1,127 +1,143 @@
-import { sumBy } from "@/lib/utils/math";
-import { sumAccounts, sumAnnualRows, computeReturn } from "./returns";
+/** The Performance page's Retirement rollup: every account counted by its own
+ *  stored parent category, whatever its type. */
+import { computeReturn, sumAccounts, sumAnnualRows } from "./returns";
 import { isRetirementParent } from "@/lib/config/account-types";
 import {
+  accountTypeToPerformanceCategory,
   FULLY_RETIREMENT_PERF_CATEGORIES,
-  PERF_CATEGORY_BROKERAGE,
+  PERF_CATEGORY_PORTFOLIO,
   PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import { getEffectiveCategory } from "./annual-rollups";
 import type { performanceAnnualRows } from "./performance-annual-rows";
 
-export function addRetirementRollup(
-  annualRows: ReturnType<typeof performanceAnnualRows>["annualRows"],
-  accounts: Parameters<typeof performanceAnnualRows>[1],
-  perfLookups: Parameters<typeof performanceAnnualRows>[2],
+type CategoryRow = ReturnType<
+  typeof performanceAnnualRows
+>["annualRows"][number];
+type Accounts = Parameters<typeof performanceAnnualRows>[1];
+type Flows = ReturnType<typeof sumAccounts>;
+type LifetimeField =
+  "lifetimeGains" | "lifetimeContributions" | "lifetimeMatch";
+
+/** A Retirement rollup row. It has no lifetime of its own: a category's stored
+ *  lifetime splits by parent only if its whole history does. */
+export type RetirementRollupRow = Omit<CategoryRow, LifetimeField> &
+  Record<LifetimeField, null>;
+
+const FLOWS: readonly (keyof Flows)[] = [
+  "beginBal",
+  "contribs",
+  "gainLoss",
+  "endBal",
+  "employer",
+  "distributions",
+  "fees",
+  "rollovers",
+];
+
+/** Its account rows add up to the stored row, every flow to the cent. */
+function coveredBy(row: CategoryRow, own: Accounts): boolean {
+  const stored = sumAnnualRows([row]);
+  const sums = sumAccounts(own);
+  return FLOWS.every((k) => Math.abs(stored[k] - sums[k]) < 0.005);
+}
+
+/** The category rows plus one Retirement row per year. A category with every
+ *  account on its type's side counts by its stored row, a mixed one by its
+ *  Retirement accounts; a mixed row its accounts don't cover is unsplit, named. */
+export function withRetirementRollup(
+  annualRows: readonly CategoryRow[],
+  accounts: Accounts,
+  performanceLookups: Parameters<typeof performanceAnnualRows>[2],
   currentYear: number | null,
-) {
-  const fullyRetirementCats: readonly string[] =
-    FULLY_RETIREMENT_PERF_CATEGORIES;
-  const retBrokerageByYear = new Map<string, typeof accounts>();
-  for (const a of accounts) {
+): {
+  annualRows: (CategoryRow | RetirementRollupRow)[];
+  unsplitYears: number[];
+} {
+  const categoryOf = (a: Accounts[number]) =>
+    getEffectiveCategory(a, performanceLookups);
+  const retirementByType: readonly string[] = FULLY_RETIREMENT_PERF_CATEGORIES;
+  const mixed = new Set<string>();
+  const place = (
+    category: string,
+    parentCategory: Parameters<typeof isRetirementParent>[0],
+  ) => {
     if (
-      isRetirementParent(a.parentCategory) &&
-      getEffectiveCategory(a, perfLookups) === PERF_CATEGORY_BROKERAGE
-    ) {
-      const arr = retBrokerageByYear.get(String(a.year)) ?? [];
-      arr.push(a);
-      retBrokerageByYear.set(String(a.year), arr);
+      isRetirementParent(parentCategory) !== retirementByType.includes(category)
+    )
+      mixed.add(category);
+  };
+  for (const m of performanceLookups.values())
+    place(accountTypeToPerformanceCategory(m.accountType), m.parentCategory);
+  for (const a of accounts) place(categoryOf(a), a.parentCategory);
+
+  const categoryRows = annualRows.filter(
+    (r) => r.category !== PERF_CATEGORY_RETIREMENT,
+  );
+  const typeRows = categoryRows.filter(
+    (r) => r.category !== PERF_CATEGORY_PORTFOLIO,
+  );
+  const years = [...new Set(typeRows.map((r) => r.year))].sort((a, b) => a - b);
+  const rollup: RetirementRollupRow[] = [];
+  const unsplitYears: number[] = [];
+  for (const year of years) {
+    const parts: Flows[] = [];
+    let unsplit = false;
+    for (const row of typeRows.filter((r) => r.year === year)) {
+      if (!mixed.has(row.category)) {
+        if (retirementByType.includes(row.category))
+          parts.push(sumAnnualRows([row]));
+        continue;
+      }
+      const own = accounts.filter(
+        (a) => a.year === year && categoryOf(a) === row.category,
+      );
+      const inRollup = own.filter((a) => isRetirementParent(a.parentCategory));
+      if (!coveredBy(row, own)) unsplit = true;
+      else if (inRollup.length > 0) parts.push(sumAccounts(inRollup));
     }
-  }
-
-  const retYearsSet = new Set<number>();
-  for (const r of annualRows) {
-    if (fullyRetirementCats.includes(r.category)) retYearsSet.add(r.year);
-  }
-  for (const a of accounts) {
-    if (isRetirementParent(a.parentCategory)) retYearsSet.add(a.year);
-  }
-  const retYears = Array.from(retYearsSet).sort((a, b) => a - b);
-
-  // Retirement is always a computed rollup, so drop any stored "Retirement" row:
-  // readers take the first match per year, and a stored one would shadow the
-  // fresh row pushed below.
-  for (let i = annualRows.length - 1; i >= 0; i--) {
-    if (annualRows[i]!.category === PERF_CATEGORY_RETIREMENT)
-      annualRows.splice(i, 1);
-  }
-
-  // Lifetime totals: each fully-Retirement category's own lifetime (its
-  // stored history included, carried forward through a year it has no
-  // row), plus the Retirement brokerage accounts' running sums.
-  const catLifetime = new Map<
-    string,
-    { gains: number; contribs: number; match: number }
-  >();
-  let brokLtGains = 0,
-    brokLtContributions = 0,
-    brokLtMatch = 0;
-  for (const year of retYears) {
-    const isCurrentYear = year === currentYear;
-    const existingRow = annualRows.find((r) => r.year === year);
-
-    // Sum from annual rows for fully-Retirement categories
-    const catAnnualRows = annualRows.filter(
-      (r) => r.year === year && fullyRetirementCats.includes(r.category),
-    );
-    const annualSums = sumAnnualRows(catAnnualRows);
-
-    // Add Retirement-parentCategory brokerage accounts
-    const retBrokAccounts = retBrokerageByYear.get(String(year)) ?? [];
-    const brokSums = sumAccounts(retBrokAccounts);
-
-    const beginBalance = annualSums.beginBal + brokSums.beginBal;
-    const contribs = annualSums.contribs + brokSums.contribs;
-    const gainLoss = annualSums.gainLoss + brokSums.gainLoss;
-    const endBalance = annualSums.endBal + brokSums.endBal;
-    const employer = annualSums.employer + brokSums.employer;
-    const distributions = annualSums.distributions + brokSums.distributions;
-    const fees = annualSums.fees + brokSums.fees;
-    const rolloverSum = annualSums.rollovers + brokSums.rollovers;
-
-    for (const r of catAnnualRows)
-      catLifetime.set(r.category, {
-        gains: r.lifetimeGains,
-        contribs: r.lifetimeContributions,
-        match: r.lifetimeMatch,
-      });
-    brokLtGains += brokSums.gainLoss;
-    brokLtContributions += brokSums.contribs;
-    brokLtMatch += brokSums.employer;
-    const carried = [...catLifetime.values()];
-    const retLtGains = brokLtGains + sumBy(carried, (c) => c.gains);
-    const retLtContributions =
-      brokLtContributions + sumBy(carried, (c) => c.contribs);
-    const retLtMatch = brokLtMatch + sumBy(carried, (c) => c.match);
-
-    annualRows.push({
+    if (unsplit) {
+      unsplitYears.push(year);
+      continue;
+    }
+    if (parts.length === 0) continue;
+    const total = (k: keyof Flows) => parts.reduce((s, p) => s + p[k], 0);
+    const beginning = total("beginBal");
+    const contributions = total("contribs");
+    const gainLoss = total("gainLoss");
+    const distributions = total("distributions");
+    const fees = total("fees");
+    const rollovers = total("rollovers");
+    rollup.push({
       id: -1,
       year,
-      category: "Retirement",
-      beginningBalance: beginBalance,
-      totalContributions: contribs,
+      category: PERF_CATEGORY_RETIREMENT,
+      beginningBalance: beginning,
+      totalContributions: contributions,
       yearlyGainLoss: gainLoss,
-      endingBalance: endBalance,
+      endingBalance: total("endBal"),
       annualReturnPct: computeReturn(
-        beginBalance,
-        contribs,
+        beginning,
+        contributions,
         gainLoss,
         distributions,
         fees,
-        rolloverSum,
+        rollovers,
       ),
-      employerContributions: employer,
+      employerContributions: total("employer"),
       distributions,
       fees,
-      rollovers: rolloverSum,
-      lifetimeGains: retLtGains,
-      lifetimeContributions: retLtContributions,
-      lifetimeMatch: retLtMatch,
-      isCurrentYear: isCurrentYear,
-      isFinalized: existingRow?.isFinalized ?? false,
+      rollovers,
+      lifetimeGains: null,
+      lifetimeContributions: null,
+      lifetimeMatch: null,
+      isCurrentYear: year === currentYear,
+      isFinalized:
+        categoryRows.find((r) => r.year === year)?.isFinalized ?? false,
     });
   }
-
-  // Sort annual rows by year after synthesizing
-  annualRows.sort((a, b) => a.year - b.year);
+  return {
+    annualRows: [...categoryRows, ...rollup].sort((a, b) => a.year - b.year),
+    unsplitYears,
+  };
 }

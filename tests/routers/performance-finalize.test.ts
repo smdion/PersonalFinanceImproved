@@ -552,7 +552,7 @@ describe("performance.computeSummary lifetime totals", () => {
 });
 
 describe("performance.computeSummary Retirement rollup", () => {
-  it("starts from its categories' stored lifetime totals, not from zero", async () => {
+  it("has no lifetime of its own; the page's lifetime figures keep the All accounts row's", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       // Imported history: 2023 is the first year on file, and its stored
@@ -576,9 +576,23 @@ describe("performance.computeSummary Retirement rollup", () => {
       const ret = summary.annualRows.find(
         (r) => r.year === 2023 && r.category === "Retirement",
       );
-      expect(ret?.lifetimeGains).toBe(5000);
-      expect(ret?.lifetimeContributions).toBe(30000);
-      expect(ret?.lifetimeMatch).toBe(2000);
+      expect(ret?.endingBalance).toBe(41100);
+      expect(ret?.lifetimeGains).toBeNull();
+      expect(ret?.lifetimeContributions).toBeNull();
+      expect(ret?.lifetimeMatch).toBeNull();
+      // The lifetime cards and Realized vs assumed read the Portfolio rows.
+      expect(summary.lifetimeTotals).toMatchObject({
+        gains: 5000,
+        contributions: 30000,
+        match: 2000,
+      });
+      const portfolio = summary.annualRows.find(
+        (r) => r.year === 2023 && r.category === "Portfolio",
+      );
+      expect(portfolio).toMatchObject({
+        lifetimeGains: 5000,
+        annualReturnPct: expect.any(Number),
+      });
     } finally {
       cleanup();
     }

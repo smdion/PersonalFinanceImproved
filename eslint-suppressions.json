@@ -3197,10 +3197,10 @@
   },
   "src/lib/config/account-types.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 7
+      "count": 6
     },
     "ratchet/no-abbreviation": {
-      "count": 25
+      "count": 24
     }
   },
   "src/lib/config/account-types.types.ts": {
@@ -4353,11 +4353,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 5
-    }
-  },
-  "src/lib/pure/investments/retirement-rollup.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 15
     }
   },
   "src/lib/pure/investments/returns.ts": {

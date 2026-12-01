@@ -2073,20 +2073,17 @@ describe("performance.computeSummary — Retirement rollup", () => {
     expect(typeof retRow!.annualReturnPct).toBe("number");
   });
 
-  it("Retirement rollup accumulates lifetime values across years", async () => {
+  it("Retirement rollup rows carry no lifetime of their own", async () => {
     const summary = await caller.performance.computeSummary();
-    const retRows = summary.annualRows
-      .filter((r: { category: string }) => r.category === "Retirement")
-      .sort((a: { year: number }, b: { year: number }) => a.year - b.year);
-
-    if (retRows.length >= 2) {
-      const first = retRows[0]!;
-      const second = retRows[1]!;
-      // Lifetime gains should accumulate
-      expect(second.lifetimeGains).toBeGreaterThanOrEqual(first.lifetimeGains);
-    }
-    // At minimum we should have at least one Retirement row
+    const retRows = summary.annualRows.filter(
+      (r: { category: string }) => r.category === "Retirement",
+    );
     expect(retRows.length).toBeGreaterThanOrEqual(1);
+    for (const r of retRows) {
+      expect(r.lifetimeGains).toBeNull();
+      expect(r.lifetimeContributions).toBeNull();
+      expect(r.lifetimeMatch).toBeNull();
+    }
   });
 });
 

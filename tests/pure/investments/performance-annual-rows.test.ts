@@ -4,23 +4,28 @@
  * tests/helpers/performance-household.ts.
  */
 import { describe, expect, it } from "vitest";
+import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import {
   performanceAnnualRows,
   performanceCategories,
   performanceLifetimeFlows,
 } from "@/lib/pure/investments/performance-annual-rows";
-import { addRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { household, perfLookups } from "../../helpers/performance-household";
 
 function summarize() {
   const { accounts, annual } = household();
-  const { currentYear, annualRows } = performanceAnnualRows(
+  const { currentYear, annualRows: categoryRows } = performanceAnnualRows(
     annual,
     accounts,
     perfLookups,
   );
-  addRetirementRollup(annualRows, accounts, perfLookups, currentYear);
-  return { accounts, currentYear, annualRows };
+  const { annualRows } = withRetirementRollup(
+    categoryRows,
+    accounts,
+    perfLookups,
+    currentYear,
+  );
+  return { accounts, currentYear, annualRows, categoryRows };
 }
 
 const row = (
@@ -53,9 +58,9 @@ describe("performance summary annual rows", () => {
     const retirement = row(annualRows, 2025, "Retirement");
     expect(retirement?.endingBalance).toBe(1355);
     expect(retirement?.yearlyGainLoss).toBe(60);
-    expect(retirement?.lifetimeGains).toBe(60);
-    expect(retirement?.lifetimeContributions).toBe(100);
-    expect(retirement?.lifetimeMatch).toBe(10);
+    expect(retirement?.lifetimeGains).toBeNull();
+    expect(retirement?.lifetimeContributions).toBeNull();
+    expect(retirement?.lifetimeMatch).toBeNull();
     expect(annualRows.some((r) => r.year === 2024)).toBe(false);
     expect(annualRows.map((r) => r.year)).toEqual(
       [...annualRows.map((r) => r.year)].sort((a, b) => a - b),
@@ -161,8 +166,8 @@ describe("performance summary annual rows", () => {
   });
 
   it("sums lifetime fees and distributions over the Portfolio rows", () => {
-    const { annualRows } = summarize();
-    expect(performanceLifetimeFlows(annualRows)).toEqual({
+    const { categoryRows } = summarize();
+    expect(performanceLifetimeFlows(categoryRows)).toEqual({
       lifetimeFees: 5,
       lifetimeDistributions: 15,
     });

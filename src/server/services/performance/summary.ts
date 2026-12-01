@@ -12,7 +12,7 @@ import { accountDisplayName } from "@/lib/utils/format";
 import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
-import { addRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
+import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import {
   performanceAnnualRows,
   performanceCategories,
@@ -52,18 +52,20 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     ]),
   );
 
-  const { currentYear, annualRows } = performanceAnnualRows(
+  const { currentYear, annualRows: categoryRows } = performanceAnnualRows(
     annual,
     accounts,
     perfLookups,
   );
 
-  // Synthesize "Retirement" rollups: 401k/IRA and HSA use their annual rows
-  // (they carry employer contributions where account rows don't); Brokerage
-  // sums only its account_performance rows with parentCategory "Retirement".
-  addRetirementRollup(annualRows, accounts, perfLookups, currentYear);
+  const { annualRows, unsplitYears } = withRetirementRollup(
+    categoryRows,
+    accounts,
+    perfLookups,
+    currentYear,
+  );
 
-  // Categories available in the data (rebuild after synthesis)
+  // Categories in annualRows, the Retirement rollup rows included
   const { categories, accountTypeCategories, parentCategories } =
     performanceCategories(annualRows);
 
@@ -88,7 +90,7 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
   );
 
   // Lifetime totals: use most recent Portfolio row (lifetime fields are now always computed)
-  const portfolioRows = annualRows
+  const portfolioRows = categoryRows
     .filter((r) => r.category === PERF_CATEGORY_PORTFOLIO)
     .sort((a, b) => b.year - a.year);
   const latestPortfolio = portfolioRows[0] ?? null;
@@ -102,7 +104,6 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
   const performanceLastUpdated =
     (await loadStoredStamp(ctx.db, "performance_last_updated")) ?? null;
 
-  // Master account list for reference
   const masterAccounts = perfAccounts.map((pa) => ({
     id: pa.id,
     institution: pa.institution,
@@ -117,13 +118,11 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     costBasis: String(pa.costBasis),
   }));
 
-  // Compute lifetime fees and distributions from all Portfolio annual rows
   const { lifetimeFees, lifetimeDistributions } =
-    performanceLifetimeFlows(annualRows);
+    performanceLifetimeFlows(categoryRows);
 
-  // Ending balance consistency check: compare sum of account ending balances
-  // (current year) against the latest portfolio snapshot total.
-  // Only fires when both share the same date — a different date means expected staleness.
+  // The accounts' current-year ending balances against the latest snapshot total;
+  // only when both share a date (a different date means expected staleness).
   const { balanceMismatch } = performanceBalanceMismatch(
     snapshotData,
     performanceLastUpdated,
@@ -137,6 +136,7 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     parentCategories,
     currentYear,
     annualRows,
+    retirementUnsplitYears: unsplitYears,
     accountRows,
     masterAccounts,
     lastSnapshotDate,

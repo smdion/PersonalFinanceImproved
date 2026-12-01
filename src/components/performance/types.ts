@@ -1,5 +1,8 @@
 import React from "react";
-import type { PerfCategory } from "@/lib/config/display-labels";
+import type {
+  PERF_CATEGORY_RETIREMENT,
+  PerfCategory,
+} from "@/lib/config/display-labels";
 import type { PerfCheck } from "@/lib/pure/investments/performance-checks";
 import type {
   AcceptedChecks,
@@ -12,10 +15,14 @@ export type EditingCell = {
   field: string;
 } | null;
 
-export type AnnualRow = {
+type LifetimeField =
+  "lifetimeGains" | "lifetimeContributions" | "lifetimeMatch";
+
+/** A row with its own lifetime: an account-type category or Portfolio. */
+export type CategoryAnnualRow = {
   id: number;
   year: number;
-  category: PerfCategory;
+  category: Exclude<PerfCategory, typeof PERF_CATEGORY_RETIREMENT>;
   beginningBalance: number;
   totalContributions: number;
   yearlyGainLoss: number;
@@ -31,6 +38,15 @@ export type AnnualRow = {
   isCurrentYear: boolean;
   isFinalized: boolean;
 };
+
+/** A Retirement rollup row: no lifetime of its own, since its categories'
+ *  stored lifetimes don't split by parent. */
+export type RetirementAnnualRow = Omit<
+  CategoryAnnualRow,
+  "category" | LifetimeField
+> & { category: typeof PERF_CATEGORY_RETIREMENT } & Record<LifetimeField, null>;
+
+export type AnnualRow = CategoryAnnualRow | RetirementAnnualRow;
 
 export type AccountRow = {
   id: number;
