@@ -221,9 +221,9 @@ export function capForSaveCheck<R extends CapPassRow>(
   );
 }
 
-/** Engine year 0 by each row's job's checks (rowPaySchedule): the share left after `asOf`; a limited
- *  row's money left, capped less configured × checks paid (the late-year rule, by checks). A row
- *  with no job's schedule (a household joint row) prorates by months. */
+/** Engine year 0 by each row's job's checks (rowPaySchedule), its `partYear` entry for that year:
+ *  the share left after `asOf`; a limited row's money left, capped less configured × checks paid
+ *  (the late-year rule, by checks). A row with no schedule (a household joint row): by months. */
 export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   rows: readonly R[],
   household: CapRequestHousehold,
@@ -238,6 +238,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   };
   // The plan's as-of day on the pay calendar: a check that day is paid.
   const asOf = payCalendarDay(household.asOf);
+  const year = asOf.getFullYear();
   const input = thisYearInput(rows, household, jobs, asOf, jobs, payOf);
   const thisYear = capEffectiveContribs(rows, { ...household, ...input });
   return rows.map((r, k) => {
@@ -261,9 +262,9 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
     );
     const share = safeDivide(total - paid, total, 0);
     const cap = thisYear[k]!.cap;
-    if (!cap) return { ...r, partYear: { share } };
+    if (!cap) return { ...r, partYear: { [year]: { share } } };
     const left = cap.cappedAnnual - cap.annual * safeDivide(paid, total, 0);
-    return { ...r, partYear: { share, left: Math.max(0, left) } };
+    return { ...r, partYear: { [year]: { share, left: Math.max(0, left) } } };
   });
 }
 

@@ -22,17 +22,25 @@ interface ProjectSpecAmountParams {
   };
 }
 
-/** Year 0's cut to a spec's pro-rated amount: the months' share less what's left (`partYear`'s
+/** A spec's part of `year` by its job's checks (its `partYear` entry for that year), if any. */
+export const partYearOf = (
+  spec: Pick<ContributionSpec, "partYear">,
+  year: number,
+) => spec.partYear?.[year];
+
+/** Year 0's cut to a spec's pro-rated amount: the months' share less what's left (its part's
  *  left or share of its checks; with no job's schedule, an over-limit row's max(0, capped −
  *  configured × elapsed)); negative when more is left than the months give. */
 export function partYearCut(
   spec: Pick<ContributionSpec, "baseAnnual" | "partYear" | "configuredAnnual">,
   proRate: number,
+  year: number,
 ): number {
+  const part = partYearOf(spec, year);
   const left =
-    spec.partYear?.left ??
-    (spec.partYear
-      ? spec.baseAnnual * spec.partYear.share
+    part?.left ??
+    (part
+      ? spec.baseAnnual * part.share
       : spec.configuredAnnual === undefined
         ? spec.baseAnnual * proRate
         : Math.max(0, spec.baseAnnual - spec.configuredAnnual * (1 - proRate)));
@@ -40,28 +48,29 @@ export function partYearCut(
 }
 
 /** Each spec's cut (`partYearCut`) in spec order, as the year's slots and its account parts both
- *  take it; 0 for every spec in a whole year. */
+ *  take it; 0 for every spec in a whole year (`year` null). */
 export const partYearCuts = (
   specs: readonly Parameters<typeof partYearCut>[0][],
   proRate: number,
-  isPartYear: boolean,
-) => specs.map((spec) => (isPartYear ? partYearCut(spec, proRate) : 0));
+  year: number | null,
+) =>
+  specs.map((spec) => (year === null ? 0 : partYearCut(spec, proRate, year)));
 
 type MatchSpec = Pick<
   ContributionSpec,
   "category" | "employerShare" | "partYear"
 >;
 
-/** A year's employer match. A spec's share: in year 0 its checks left (as its contribution's),
+/** A year's employer match. A spec's share: in a part year its checks (as its contribution's),
  *  else the months'. A category's factor: its months' share less each spec's employer share ×
  *  (months' share − its share). A spec's weight in it: employer share × share ÷ factor. */
 export function partYearMatchShares(
   specs: readonly MatchSpec[],
   proRate: number,
-  isYearZero: boolean,
+  year: number,
 ) {
   const share = (spec: Pick<ContributionSpec, "partYear">) =>
-    isYearZero ? (spec.partYear?.share ?? proRate) : proRate;
+    partYearOf(spec, year)?.share ?? proRate;
   const factors = new Map<AccountCategory, number>();
   const factor = (category: AccountCategory) =>
     factors.get(category) ?? proRate;

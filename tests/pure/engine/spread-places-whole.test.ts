@@ -76,6 +76,8 @@ const PAY_120K = {
   salaryBase: 120000,
   limitGrowthFactor: 1,
 };
+/** The year these cases spread, year 0: its specs' `partYear` entries are for it. */
+const YEAR_ZERO = 2026;
 /** Pay cut to 60,000 from the base year's 150,000. */
 const PAY_CUT = {
   projectedSalary: 60_000,
@@ -102,7 +104,7 @@ function input(
     specCuts: partYearCuts(
       overrides.contributionSpecs ?? [],
       overrides.proRate ?? 1,
-      true,
+      YEAR_ZERO,
     ),
     proRate: 1,
     useRealContributions: false,
@@ -330,7 +332,7 @@ describe("a spread places its whole amount", () => {
         taxTreatment: "pre_tax",
         method: "fixed_monthly",
         baseAnnual: 2000,
-        partYear: { share: 0.5, left: 1400 },
+        partYear: { [YEAR_ZERO]: { share: 0.5, left: 1400 } },
         contributionScaling: "fixed_amount",
         parentCategory: "Retirement",
       },
@@ -369,7 +371,7 @@ describe("a spread places its whole amount", () => {
           value: 0.1,
           salaryFraction: 100_000 / 150_000,
           baseAnnual: 10_000,
-          partYear: { share: 0.5, left: 1875 },
+          partYear: { [YEAR_ZERO]: { share: 0.5, left: 1875 } },
         }),
         makeContributionSpec({
           name: "Bo 401k",
@@ -433,7 +435,7 @@ describe("a spread places its whole amount", () => {
           value: 0.1,
           salaryFraction: 100_000 / 150_000,
           baseAnnual: 10_000,
-          partYear: { share: 0.5, left: 1875 },
+          partYear: { [YEAR_ZERO]: { share: 0.5, left: 1875 } },
         }),
         makeContributionSpec({
           name: "Bo 401k",
@@ -493,7 +495,7 @@ describe("a spread places its whole amount", () => {
         taxTreatment: "after_tax",
         method: "fixed_monthly",
         baseAnnual: 2000,
-        partYear: { share: 0.5, left: 1400 },
+        partYear: { [YEAR_ZERO]: { share: 0.5, left: 1400 } },
         contributionScaling: "fixed_amount",
         parentCategory: "Portfolio",
       },

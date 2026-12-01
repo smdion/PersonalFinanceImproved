@@ -155,8 +155,10 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     // checks, 1 paid. 24,500 − 36,000 × 1/26 = 23,115.38.
     expect(spec.configuredAnnual).toBeUndefined();
     expect(spec.partYear).toEqual({
-      share: expect.closeTo(25 / 26, 6),
-      left: expect.closeTo(23115.38, 2),
+      2025: {
+        share: expect.closeTo(25 / 26, 6),
+        left: expect.closeTo(23115.38, 2),
+      },
     });
   });
 

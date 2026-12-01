@@ -38,7 +38,8 @@ export function yearZeroBasis(
   // Year 0 counts what's left this year: each spec's cut (partYearCuts), summed per
   // category, comes off the pro-rated amount.
   const specs = contributionSpecs ?? [];
-  const specCuts = partYearCuts(specs, proRate, yearIndex === 0);
+  const cutYear = yearIndex === 0 ? setup.year : null;
+  const specCuts = partYearCuts(specs, proRate, cutYear);
   const lateYearCut = buildCategoryRecord(() => 0);
   specs.forEach((s, i) => (lateYearCut[s.category] += specCuts[i]!));
   const totalLateYearCut = sumBy(Object.values(lateYearCut), (v) => v);
@@ -56,11 +57,10 @@ export function yearContributionTarget(
     config: ReturnType<typeof resolveAccumulationConfig>;
     lgf: number;
     contributionSpecs: ProjectionLoopState["contributionSpecs"];
-    isYearZero: boolean;
   },
 ) {
   const { useRealContributions, proRate, totalLateYearCut } = basis;
-  const { config, lgf, contributionSpecs, isYearZero } = terms;
+  const { config, lgf, contributionSpecs } = terms;
   const { hasPerPersonSalary, input } = ctx;
   const { effectiveSalary: projectedSalary } = setup;
   const projectedSalaryByPerson = setup.effectiveSalaryByPerson;
@@ -93,7 +93,7 @@ export function yearContributionTarget(
 
   // Employer match (grows with salary in future years; pro-rated for year 0)
   const specs = contributionSpecs ?? [];
-  const match = partYearMatchShares(specs, proRate, isYearZero);
+  const match = partYearMatchShares(specs, proRate, setup.year);
   const matchBase = (category: AccountCategory) =>
     useRealContributions
       ? (activeBaseYearEmployerMatch![category] ?? 0)

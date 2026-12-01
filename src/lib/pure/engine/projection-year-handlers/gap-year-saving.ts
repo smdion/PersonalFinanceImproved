@@ -14,8 +14,15 @@ function scaledSpec(spec: ContributionSpec, share: number): ContributionSpec {
     ...(spec.configuredAnnual !== undefined && {
       configuredAnnual: spec.configuredAnnual * share,
     }),
-    ...(spec.partYear?.left !== undefined && {
-      partYear: { ...spec.partYear, left: spec.partYear.left * share },
+    ...(spec.partYear && {
+      partYear: Object.fromEntries(
+        Object.entries(spec.partYear).map(([year, part]) => [
+          year,
+          part?.left === undefined
+            ? part
+            : { ...part, left: part.left * share },
+        ]),
+      ),
     }),
     ...(spec.targetAnnual != null && {
       targetAnnual: spec.targetAnnual * share,

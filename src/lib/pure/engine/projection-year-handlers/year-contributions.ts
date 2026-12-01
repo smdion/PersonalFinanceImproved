@@ -170,12 +170,10 @@ function routeYearContributions(
     contributionSpecs,
   );
   const { useRealContributions, proRate, lateYearCut } = basis;
-  const isYearZero = yearIndex === 0;
   const target = yearContributionTarget(ctx, state, setup, basis, {
     config,
     lgf,
     contributionSpecs,
-    isYearZero,
   });
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
     target;

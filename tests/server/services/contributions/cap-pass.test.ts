@@ -404,7 +404,7 @@ describe("withLeftThisYear — engine year 0 for a job starting or ending this y
       [job],
       [pay],
     );
-    return row!.partYear?.left;
+    return row!.partYear?.[2030]?.left;
   };
   it("a job started July 1: this year's 3,000, less two of its six checks paid by August 14", () => {
     expect(left("2030-07-01")).toBeCloseTo(2000, 2);
