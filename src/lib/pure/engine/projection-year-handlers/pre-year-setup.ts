@@ -328,7 +328,7 @@ export function runPreYearSetup(
       year,
       age,
       inflation.growth(yearIndex),
-      1, // the strategy judges a whole year's rate
+      { spendingShare: 1, planShare: 1 }, // the strategy judges a whole year's rate
     );
     const ssForStrategy = { ssIncome, ssIncomeToday, ssGrowthFactor };
     // Use primary person's actual age for RMD factor lookup (not household average)

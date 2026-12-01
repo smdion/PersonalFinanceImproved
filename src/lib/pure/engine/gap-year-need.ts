@@ -55,7 +55,7 @@ export function gapYearNeed(
     year,
     age,
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
-    fraction,
+    { spendingShare: fraction, planShare: fraction },
   );
   const wages = Math.max(0, pay - pretaxContributions);
   const taxableSsOn = (otherIncome: number) =>

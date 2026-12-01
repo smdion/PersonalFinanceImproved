@@ -5,6 +5,7 @@
  */
 import { ageInYear } from "../../utils/date";
 import { roundToCents } from "../../utils/math";
+import { MONTHS_PER_YEAR } from "../../constants";
 import type { ProjectionInput } from "./types/projection-result";
 
 export function socialSecurityForYear(
@@ -16,8 +17,7 @@ export function socialSecurityForYear(
   age: number,
   /** Price level this year against the input's year (ctx.inflation). */
   ssGrowthFactor: number,
-  /** The share of the year paid: a retired year 0 its months left (UD-01), else 1. */
-  share: number,
+  share: PaidShare,
 ): {
   /** Paid this year, nominal. */
   ssIncome: number;
@@ -28,23 +28,26 @@ export function socialSecurityForYear(
   ssIncomeByPerson:
     { personId: number; personName: string; amount: number }[] | undefined;
 } {
-  const grown = (today: number) => roundToCents(today * ssGrowthFactor * share);
+  const grown = (today: number, paid: number) =>
+    roundToCents(today * ssGrowthFactor * paid);
   if (input.socialSecurityEntries && input.socialSecurityEntries.length > 0) {
-    const today = input.socialSecurityEntries.map((entry) => {
-      if (ageInYear(entry.birthYear, year) < entry.startAge) return 0;
+    const entries = input.socialSecurityEntries.map((entry) => {
+      const paid = personPaidShare(share, entry.personId);
+      if (ageInYear(entry.birthYear, year) < entry.startAge)
+        return { entry, today: 0, paid };
       const later = entry.fromSpouseFiling;
-      return later && year >= later.year
-        ? later.annualAmount
-        : entry.annualAmount;
+      const today =
+        later && year >= later.year ? later.annualAmount : entry.annualAmount;
+      return { entry, today, paid };
     });
-    const ssIncomeByPerson = input.socialSecurityEntries.map((entry, i) => ({
+    const ssIncomeByPerson = entries.map(({ entry, today, paid }) => ({
       personId: entry.personId,
       personName: entry.personName,
-      amount: grown(today[i]!),
+      amount: grown(today, paid),
     }));
     return {
       ssIncome: ssIncomeByPerson.reduce((sum, e) => sum + e.amount, 0),
-      ssIncomeToday: today.reduce((sum, a) => sum + a, 0) * share,
+      ssIncomeToday: entries.reduce((sum, e) => sum + e.today * e.paid, 0),
       ssGrowthFactor,
       ssIncomeByPerson,
     };
@@ -52,9 +55,30 @@ export function socialSecurityForYear(
   const ssIncomeToday =
     age >= input.ssStartAge ? input.socialSecurityAnnual : 0;
   return {
-    ssIncome: grown(ssIncomeToday),
-    ssIncomeToday: ssIncomeToday * share,
+    ssIncome: grown(ssIncomeToday, share.spendingShare),
+    ssIncomeToday: ssIncomeToday * share.spendingShare,
     ssGrowthFactor,
     ssIncomeByPerson: undefined,
   };
 }
+
+/** The share of the year paid: the year's spending share (a retired year 0 its months left,
+ *  UD-01; else 1), and in a split year each earner's own work months (UD-02). */
+export type PaidShare = {
+  spendingShare: number;
+  planShare: number;
+  workMonths?: Readonly<Record<number, number>>;
+};
+
+/** A person's share of the year paid: in a split year their own retired months, the plan's share
+ *  less their work months (none: retired all of it); else the year's spending share. */
+const personPaidShare = (
+  { spendingShare, planShare, workMonths }: PaidShare,
+  personId: number,
+) => {
+  if (!workMonths) return spendingShare;
+  const worked = workMonths[personId];
+  return worked === undefined
+    ? planShare
+    : planShare - worked / MONTHS_PER_YEAR;
+};

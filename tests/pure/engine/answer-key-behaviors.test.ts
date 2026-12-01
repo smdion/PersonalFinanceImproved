@@ -658,6 +658,37 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
     );
   });
 
+  // Each is paid Social Security for their own retired months: Ann's 12,000
+  // × 6/12 = 6,000 and Bo's 24,000 (claimed at 62) × 9/12 = 18,000, from
+  // April: 24,000 (one household share, 6/12, would dock Bo's April–June).
+  // Someone with no work months in the year is retired all of it.
+  it("engine/D3-two-earners-ss [ENG-05] each earner's Social Security is paid for their own retired months: 6,000 + 18,000", () => {
+    const entries = [
+      { personId: 1, personName: "Ann", birthYear: 1948, startAge: 70 },
+      { personId: 2, personName: "Bo", birthYear: 1961, startAge: 62 },
+    ];
+    const ss = [12_000, 24_000];
+    const socialSecurityEntries = entries.map((e, i) => ({
+      ...e,
+      annualAmount: ss[i]!,
+    }));
+    const paid = (y: ReturnType<typeof twoEarners>, personId: number) =>
+      y.ssIncomeByPerson?.find((e) => e.personId === personId)?.amount;
+    const both = twoEarners({ socialSecurityEntries });
+    const annOnly = twoEarners({
+      socialSecurityEntries,
+      retirementYearWorkMonths: { 1: 6 },
+    });
+    cents(
+      {
+        ann: paid(both, 1) ?? Number.NaN,
+        bo: paid(both, 2) ?? Number.NaN,
+        boRetiredAllYear: paid(annOnly, 2) ?? Number.NaN,
+      },
+      { ann: 6_000, bo: 18_000, boRetiredAllYear: 24_000 },
+    );
+  });
+
   // Months are 0 to 12 and a number; two earners' months need each one's
   // pay (`salaryByPerson`) to pay each their own.
   it("engine/D3-work-months-checked [ENG-05] 13, −1 and NaN months, or two earners with no pay of their own, stop the run", () => {
