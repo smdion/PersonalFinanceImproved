@@ -27,6 +27,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
+import { projectionPayrollTax } from "@/lib/pure/tax/payroll-tax-terms";
 import {
   getAllCategories,
   type AccountCategory,
@@ -482,11 +483,7 @@ export function ledgerInput(
           earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
         )
       : undefined,
-    payrollTax: {
-      socialSecurityRate: limits.fica_ss_rate!,
-      medicareRate: limits.fica_medicare_rate!,
-      socialSecurityWageBase: limits.ss_wage_base!,
-    },
+    payrollTax: projectionPayrollTax(limits, h.filingStatus).terms,
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,

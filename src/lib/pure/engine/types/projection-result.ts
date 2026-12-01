@@ -71,12 +71,12 @@ export type ProjectionInput = {
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */
   retirementYearByPerson?: Record<number, number>;
-  /** Payroll tax from reference data: what a gap year's take-home takes out
-   *  of each person's pay. */
+  /** Payroll tax from reference data, taken from a gap year's pay; Additional Medicare is owed past the liability threshold (IRC 3101(b)(2)). */
   payrollTax?: {
     socialSecurityRate: number;
     medicareRate: number;
     socialSecurityWageBase: number;
+    additionalMedicare?: { rate: number; threshold: number };
   };
   /** The working budget's contribution lines, a year, in today's dollars. */
   budgetContributionLines: number;

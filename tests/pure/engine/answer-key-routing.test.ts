@@ -1102,8 +1102,9 @@ describe("answer key: Bracket filling", () => {
     // as ordinary, plus 3.8% NIIT (MAGI past 250,000): 53.8¢. So a draw
     // under the HSA's 50,000 comes all from the HSA, taxed at 50%.
     // Pay after its tax: 700,000 − 350,000 − 11,439 Social Security −
-    // 10,150 Medicare = 328,411, so spending 343,411 leaves a 15,000 need
-    // for the draw (the draw's size isn't checked here).
+    // 10,150 Medicare − 4,050 Additional Medicare (0.9% past the joint
+    // return's 250,000, IRC 3101(b)(2)) = 324,361, so spending 343,411
+    // leaves a 19,050 need for the draw (the draw's size isn't checked here).
     const row = runOneYear(
       ledgerInput(kHousehold({ spending: 343_411, wages: 700_000 }), {
         rothBracketTarget: 0.35,
@@ -1124,9 +1125,10 @@ describe("answer key: Bracket filling", () => {
   });
 
   // The draw pays its own tax: W − tax(W) = need. On BF-K:gap's household an
-  // HSA dollar costs 50¢, so a 15,000 need draws 30,000 and pays 15,000.
-  // At spending 400,000 the need is 71,589: the whole HSA (50,000, tax
-  // 25,000) and then gains at 53.8¢, G = 46,589 / 0.462 = 100,841.99.
+  // HSA dollar costs 50¢, so a 19,050 need draws 38,100 and pays 19,050.
+  // At spending 400,000 the need is 400,000 − 324,361 = 75,639: the whole
+  // HSA (50,000, tax 25,000) and then gains at 53.8¢, G = 50,639 / 0.462
+  // = 109,608.23.
   const gapPaysItsTax = (o: {
     spending: number;
     need: number;
@@ -1156,21 +1158,21 @@ describe("answer key: Bracket filling", () => {
     );
   };
 
-  it("engine/GU-K1 [ENG-15] a gap year at a multiplier of 3: a 15,000 need draws 30,000 from the HSA, tax 15,000, nothing unmet", () => {
+  it("engine/GU-K1 [ENG-15] a gap year at a multiplier of 3: a 19,050 need draws 38,100 from the HSA, tax 19,050, nothing unmet", () => {
     gapPaysItsTax({
       spending: 343_411,
-      need: 15_000,
-      hsa: 30_000,
+      need: 19_050,
+      hsa: 38_100,
       brokerage: 0,
     });
   });
 
-  it("engine/GU-K2 [ENG-15] a gap year at a multiplier of 3: a 71,589 need draws the whole HSA and 100,841.99 of gains, nothing unmet", () => {
+  it("engine/GU-K2 [ENG-15] a gap year at a multiplier of 3: a 75,639 need draws the whole HSA and 109,608.23 of gains, nothing unmet", () => {
     gapPaysItsTax({
       spending: 400_000,
-      need: 71_589,
+      need: 75_639,
       hsa: 50_000,
-      brokerage: 100_841.99,
+      brokerage: 109_608.23,
     });
   });
 });

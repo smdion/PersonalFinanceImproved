@@ -4,7 +4,10 @@
  * interest isn't in provisional income for SS taxation (no muni data model).
  */
 import type { TaxBracketInput } from "../paycheck/paycheck.types";
-import { additionalMedicareWithheld } from "../paycheck/additional-medicare";
+import {
+  additionalMedicareOwed,
+  additionalMedicareWithheld,
+} from "../paycheck/additional-medicare";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { formatCurrency } from "../../utils/format";
 import { sumBracketTax } from "./tax-brackets";
@@ -109,9 +112,14 @@ export function calculateHouseholdTax(
       `Your tax data has no Additional Medicare liability threshold for this filing status, so the ${formatCurrency(withholdingThreshold, 0)} withholding threshold is used.`,
     );
   }
-  const rate = taxBrackets.medicareAdditionalRate;
   const additionalMedicare = roundToCents(
-    Math.max(0, medicareWages - liabilityThreshold) * rate,
+    additionalMedicareOwed(
+      {
+        rate: taxBrackets.medicareAdditionalRate,
+        threshold: liabilityThreshold,
+      },
+      medicareWages,
+    ),
   );
   const ficaMedicare = roundToCents(
     medicareWages * taxBrackets.medicareRate + additionalMedicare,

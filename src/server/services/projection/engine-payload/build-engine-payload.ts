@@ -44,6 +44,7 @@ import {
   isRetirementMoney,
 } from "@/lib/config/account-types";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
+import { projectionPayrollTax } from "@/lib/pure/tax/payroll-tax-terms";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import {
   IRS_LIMIT_GROWTH_RATE,
@@ -621,6 +622,8 @@ export async function buildEnginePayload(
   });
 
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
+  const payroll = projectionPayrollTax(limitsMap, filingStatus);
+  inputWarnings.push(...payroll.warnings);
   const baseEngineInput = {
     accumulationDefaults: derivedAccumulationDefaults,
     currentAge: age,
@@ -629,16 +632,7 @@ export async function buildEnginePayload(
       ? timeline.retirementYearByPerson
       : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    payrollTax:
-      limitsMap.fica_ss_rate !== undefined &&
-      limitsMap.fica_medicare_rate !== undefined &&
-      limitsMap.ss_wage_base !== undefined
-        ? {
-            socialSecurityRate: limitsMap.fica_ss_rate,
-            medicareRate: limitsMap.fica_medicare_rate,
-            socialSecurityWageBase: limitsMap.ss_wage_base,
-          }
-        : undefined,
+    payrollTax: payroll.terms,
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensationFullFormula,
     salaryGrowthRate: toNumber(

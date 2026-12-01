@@ -266,6 +266,19 @@ describe("what goes into a gap year's shortfall", () => {
     expect(needIn(input(180000))).toBeLessThan(needIn(input(400000)));
   });
 
+  it("Additional Medicare takes 0.9% of the wages past the threshold: 1,350 on Bo's 400,000", () => {
+    const input = (additionalMedicare?: { rate: number; threshold: number }) =>
+      couple({
+        salaryByPerson: { 1: 100000, 2: 400000 },
+        currentSalary: 500000,
+        annualExpenses: 400000,
+        decumulationAnnualExpenses: 400000,
+        payrollTax: { ...payrollTax, additionalMedicare },
+      });
+    const surtax = { rate: 0.009, threshold: 250000 };
+    expect(needIn(input(surtax)) - needIn(input())).toBeCloseTo(1350, 2);
+  });
+
   it("the draw comes out before the year's growth", () => {
     const drawn = year(couple(), 2031);
     const kept = year(

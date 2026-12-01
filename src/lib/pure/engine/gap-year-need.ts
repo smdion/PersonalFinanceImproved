@@ -1,5 +1,6 @@
 /** What a gap year's pay leaves short of spending: pay, Social Security, contributions and tax. */
 import { roundToCents, sumBy } from "../../utils/math";
+import { additionalMedicareOwed } from "../paycheck/additional-medicare";
 import {
   growLtcgBrackets,
   growWithholdingBrackets,
@@ -77,13 +78,22 @@ export function gapYearNeed(
     payrollTax &&
     payrollTax.socialSecurityWageBase *
       ctx.inflation.growthSinceVintage(year, tableYears.standardDeduction);
+  // Additional Medicare is the return's, on the household's combined
+  // Medicare wages; its threshold is scaled to the year's part as the wage base.
+  const surtax = payrollTax?.additionalMedicare;
   const payrollCost = payrollTax
     ? sumBy(
         payByPerson,
         (p) =>
           Math.min(p, wageBase! * fraction) * payrollTax.socialSecurityRate +
           p * payrollTax.medicareRate,
-      )
+      ) +
+      (surtax
+        ? additionalMedicareOwed(
+            { rate: surtax.rate, threshold: surtax.threshold * fraction },
+            pay,
+          )
+        : 0)
     : 0;
   // Contribution lines inflate with the budget and aren't in a typed figure.
   const typedFigure = [...ctx.budgetOverrideMap.keys()].some((y) => y <= year);
