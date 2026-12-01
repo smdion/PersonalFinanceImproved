@@ -73,7 +73,7 @@ describe("fullYearWages", () => {
   it("a percent-of-pay row over the IRS limit counts the limit, not twice what's left", () => {
     // Limit 23,500, configured 30,000, half the year left: 15,000 is paid
     // already, so 8,500 is left; the year's cut is 11,750 − 8,500 = 3,250
-    // (yearZeroBasis). The year's pre-tax money is 23,500: wages 76,500
+    // (partYearBasis). The year's pre-tax money is 23,500: wages 76,500
     // (grossing up the slot alone would say 17,000 and 83,000).
     const over = [slot("401k", 8_500)];
     expect(fullYearWages(100_000, over, 0.5, cuts({ "401k": 3_250 }))).toBe(
