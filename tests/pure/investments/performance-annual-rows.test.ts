@@ -5,11 +5,11 @@
  */
 import { describe, expect, it } from "vitest";
 import {
-  addRetirementRollup,
   performanceAnnualRows,
   performanceCategories,
   performanceLifetimeFlows,
 } from "@/lib/pure/investments/performance-annual-rows";
+import { addRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import { household, perfLookups } from "../../helpers/performance-household";
 
 function summarize() {

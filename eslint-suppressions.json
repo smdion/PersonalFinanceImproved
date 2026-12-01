@@ -4344,7 +4344,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 23
+      "count": 8
     }
   },
   "src/lib/pure/investments/performance-checks.ts": {
@@ -4353,6 +4353,11 @@
     },
     "ratchet/no-abbreviation": {
       "count": 5
+    }
+  },
+  "src/lib/pure/investments/retirement-rollup.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 15
     }
   },
   "src/lib/pure/investments/returns.ts": {

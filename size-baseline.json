@@ -330,7 +330,7 @@
     "src/lib/pure/investments/finalize-year.ts": 155,
     "src/lib/pure/investments/holding-periods.ts": 408,
     "src/lib/pure/investments/performance-account-rows.ts": 207,
-    "src/lib/pure/investments/performance-annual-rows.ts": 449,
+    "src/lib/pure/investments/performance-annual-rows.ts": 328,
     "src/lib/pure/investments/returns.ts": 434,
     "src/lib/pure/net-worth/snapshot-groups.ts": 16,
     "src/lib/pure/net-worth/year-end-metrics.ts": 133,

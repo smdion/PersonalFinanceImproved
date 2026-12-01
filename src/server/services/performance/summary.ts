@@ -12,8 +12,8 @@ import { accountDisplayName } from "@/lib/utils/format";
 import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
+import { addRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
 import {
-  addRetirementRollup,
   performanceAnnualRows,
   performanceCategories,
   performanceLifetimeFlows,
