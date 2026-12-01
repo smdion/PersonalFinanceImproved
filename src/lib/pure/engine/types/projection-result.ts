@@ -26,7 +26,7 @@ import type {
   ResolvedDecumulationConfig,
 } from "./decumulation";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import type { RunAccountFacts, YearAccountView } from "./year-account-view";
+import type { RunAccountFacts, YearRowBase } from "./year-account-view";
 
 // --- Engine Input ---
 
@@ -272,7 +272,7 @@ export type ExpenseEnding = {
 /**
  * Year projection for the accumulation phase (pre-retirement).
  */
-export type EngineAccumulationYear = YearAccountView & {
+export type EngineAccumulationYear = YearRowBase & {
   year: number;
   age: number;
   phase: "accumulation";
@@ -341,7 +341,7 @@ export type EngineAccumulationYear = YearAccountView & {
 /**
  * Year projection for the decumulation phase (post-retirement).
  */
-export type EngineDecumulationYear = YearAccountView & {
+export type EngineDecumulationYear = YearRowBase & {
   year: number;
   age: number;
   phase: "decumulation";

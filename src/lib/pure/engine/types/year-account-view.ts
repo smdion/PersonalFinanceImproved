@@ -1,4 +1,4 @@
-/** What a projection states about its account parts, each year and once a run. */
+/** What a projection states each year and once a run: its account parts, and each year's price level. */
 import type { IndividualAccountYearBalance } from "../../accounts/account-balances.types";
 
 /** A year's money in one slice (parent, account type, tax type): the sum of
@@ -30,6 +30,10 @@ export type YearAccountView = {
   /** The year's money by slice, in the order the parts first name each one. */
   sliceTotals: SliceTotal[];
 };
+
+/** What every year row carries: its account parts, and the run's price level
+ *  in its year (1 in the as-of year) for today's dollars. */
+export type YearRowBase = YearAccountView & { priceLevel: number };
 
 /** What a run states about its account parts. */
 export type RunAccountFacts = {

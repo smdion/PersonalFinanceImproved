@@ -36,7 +36,6 @@ export function runAccumulationYear(
     input,
     salaryOverrideMap,
     perPersonSalaryOverrides,
-    budgetOverrideMap,
     sortedAccOverrides,
     indAccounts,
     indKey,
@@ -93,6 +92,7 @@ export function runAccumulationYear(
   const yearProjection: EngineAccumulationYear = {
     year,
     age,
+    priceLevel: ctx.inflation.growth(yearIndex),
     phase: "accumulation",
     projectedSalary: roundToCents(projectedSalary),
     projectedSalaryByPerson: hasPerPersonSalary
@@ -107,7 +107,7 @@ export function runAccumulationYear(
     hasSalaryOverride:
       salaryOverrideMap.has(year) || perPersonSalaryOverrides.has(year),
     hasBonusAdjustment,
-    hasBudgetOverride: budgetOverrideMap.has(year),
+    hasBudgetOverride: ctx.budgetOverrideMap.has(year),
     proRateFraction:
       yearIndex === 0 && firstYearFraction < 1 ? firstYearFraction : null,
     targetContribution,

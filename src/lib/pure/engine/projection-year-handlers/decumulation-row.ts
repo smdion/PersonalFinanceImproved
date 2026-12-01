@@ -41,7 +41,6 @@ export function decumulationYearRow(
   },
   parts: DecumulationRowParts,
 ): EngineDecumulationYear {
-  const { budgetOverrideMap } = ctx;
   const { balances, accountBalance } = state;
   const { year, age, config, eligibility, ssIncome, ssIncomeByPerson } =
     thisYear;
@@ -73,13 +72,14 @@ export function decumulationYearRow(
   return {
     year,
     age,
+    priceLevel: ctx.inflation.growth(year - ctx.input.asOfDate.getFullYear()),
     phase: "decumulation",
     proRateFraction: spendingShare < 1 ? spendingShare : null,
     projectedExpenses: roundToCents(state.projectedExpenses * spendingShare),
     spending: roundToCents(deliveredAfterTax - paid - reinvested + ssIncome),
     withdrawalSized: state.portfolioWithdrawal !== null,
     budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
-    hasBudgetOverride: budgetOverrideMap.has(year),
+    hasBudgetOverride: ctx.budgetOverrideMap.has(year),
     brokerageContribution: flow.contributions.decumBrokerageContribution,
     brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
