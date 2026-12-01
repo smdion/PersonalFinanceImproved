@@ -21,7 +21,7 @@ import type { ContributionState } from "@/lib/pure/contributions/contribution-st
 import { applyRateCeiling } from "./rate-ceiling";
 import type {
   yearContributionTarget,
-  yearZeroBasis,
+  partYearBasis,
 } from "./contribution-target";
 import type {
   PreYearSetup,
@@ -42,7 +42,7 @@ export function yearContributionLimits(
   hasPerPersonSalary: boolean,
   projectedSalaryByPerson: PreYearSetup["effectiveSalaryByPerson"],
   useRealContributions: ReturnType<
-    typeof yearZeroBasis
+    typeof partYearBasis
   >["useRealContributions"],
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
   employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
@@ -102,7 +102,7 @@ export function yearContributionLimits(
 /** The year's contribution slots, routed by the path that sizes them. */
 export function routeYearSlots(
   useRealContributions: ReturnType<
-    typeof yearZeroBasis
+    typeof partYearBasis
   >["useRealContributions"],
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
   yearEmployerMatch: Record<AccountCategory, number>,

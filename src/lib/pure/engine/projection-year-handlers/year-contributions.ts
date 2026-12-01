@@ -1,6 +1,6 @@
 /** A working year's contributions sized, before anything is credited. */
 import type { resolveAccumulationConfig } from "../override-resolution";
-import { yearContributionTarget, yearZeroBasis } from "./contribution-target";
+import { yearContributionTarget, partYearBasis } from "./contribution-target";
 import { cutsInYearMoney, yearCuts } from "../contribution-projection";
 import { routeYearSlots, yearContributionLimits } from "./contribution-slots";
 import { yearContributionTotals } from "./contribution-credits";
@@ -163,7 +163,7 @@ function routeYearContributions(
   const { currentSalary, irsLimitCaps } = input;
   const { activeBaseYearContributions, activeBaseYearEmployerMatch } = state;
 
-  const basis = yearZeroBasis(
+  const basis = partYearBasis(
     yearIndex,
     setup,
     activeBaseYearContributions,

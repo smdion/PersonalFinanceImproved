@@ -21,7 +21,7 @@ import type {
 
 /** A part year's basis (year 0, UD-01; a split year, UD-02): paycheck amounts or specs, share,
  *  late-year cut. */
-export function yearZeroBasis(
+export function partYearBasis(
   yearIndex: number,
   setup: PreYearSetup,
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
@@ -52,7 +52,7 @@ export function yearContributionTarget(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   setup: PreYearSetup,
-  basis: ReturnType<typeof yearZeroBasis>,
+  basis: ReturnType<typeof partYearBasis>,
   terms: {
     config: ReturnType<typeof resolveAccumulationConfig>;
     lgf: number;

@@ -12,14 +12,14 @@ import type { OverflowByParent } from "../overflow-by-parent";
 import { distributeContributions } from "../individual-accounts/contributions";
 import { accrueIndividualBasis } from "../individual-accounts/ledger";
 import { applyLumpSums } from "./lump-sum";
-import type { yearZeroBasis } from "./contribution-target";
+import type { partYearBasis } from "./contribution-target";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The year's contribution totals and the overflow to brokerage. */
 export function yearContributionTotals(
   slots: AccumulationSlot[],
   useRealContributions: ReturnType<
-    typeof yearZeroBasis
+    typeof partYearBasis
   >["useRealContributions"],
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
   specOverflow: OverflowByParent,
