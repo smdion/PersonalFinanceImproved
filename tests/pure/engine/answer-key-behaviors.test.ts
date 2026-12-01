@@ -17,12 +17,13 @@
  * LM3Y's (year 0 by checks left for a job held all year) is in
  * `tests/server/services/contributions/cap-pass.test.ts`; D3's (the month
  * comes from a job's end date, which only the payload reads) is engine/D3
- * in `tests/server/services/projection/engine-payload/answer-key-payload.test.ts`.
+ * in `tests/server/services/projection/engine-payload/answer-key-payload.test.ts`;
+ * the engine's side of D3 (the split year, fed its work months) is below.
  *
  * The D4, D12.x and D12.18 cases below read year 1 (2027), clear of year
  * 0's share (D2), unless a case says otherwise.
  */
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateProjection, firstSpendingYear } from "@/lib/pure/engine";
 import { meetsFirstYearNeed } from "@/lib/pure/retirement/coast-fire";
@@ -175,6 +176,106 @@ describe("answer key: year 0 of a retired household (decision D2)", () => {
       { y0: 10_000, y0Ann: 10_000, y1: 12_000 },
     );
   });
+});
+
+describe("answer key: a retirement year split by month (decision D3, J26)", () => {
+  // Ann retires in 2027 (year 1) after six work months: her job ends June
+  // 30 (J26 (a): the last earner's end date in the retirement year; the
+  // payload passes it as `retirementYearWorkMonths`, engine/D3 in
+  // answer-key-payload.test.ts). D3: 2027 is a retirement year whose
+  // retired months, July–December, are 6/12 of it. The retired share
+  // spends 40,000 × 6/12 = 20,000 and is paid Social Security 12,000 ×
+  // 6/12 = 6,000 (a working month's claimed benefit isn't counted, as no
+  // working year counts it). IRMAA is charged for the retired share, as a
+  // retired year 0's is (D2): the same tier, half the whole year's charge.
+  // A 10,000,000 IRA and 1,000,000 of pay put MAGI in a surcharge tier.
+  const BIG_IRA = () => [acct("Traditional IRA", "ira", 10_000_000, 1)];
+  const ssAnn = (annualAmount: number) => [
+    {
+      personId: 1,
+      personName: "Ann",
+      birthYear: 1948,
+      startAge: 70,
+      annualAmount,
+    },
+    {
+      personId: 2,
+      personName: "Bo",
+      birthYear: 1961,
+      startAge: 70,
+      annualAmount: 0,
+    },
+  ];
+  const splitYear = (workMonths: number | undefined) =>
+    retiredRow(
+      years(
+        {
+          ...WORKING,
+          currentSalary: 1_000_000,
+          retirementYear: 2027,
+          decumulationAnnualExpenses: 40_000,
+          socialSecurityEntries: ssAnn(12_000),
+          irmaaOnTopOfBudget: true,
+          ...(workMonths === undefined
+            ? {}
+            : { retirementYearWorkMonths: workMonths }),
+        },
+        BIG_IRA(),
+      ),
+      2027,
+    );
+  it("engine/D3-retired-share [ENG-05] six work months: the year spends 20,000, is paid 6,000 and pays half the IRMAA", () => {
+    const y = splitYear(6);
+    const whole = splitYear(undefined);
+    if (!(whole.irmaaCost > 0)) throw new Error("no IRMAA to share");
+    cents(
+      {
+        share: y.proRateFraction ?? 1,
+        spending: y.projectedExpenses,
+        ss: y.ssIncome,
+        irmaaShare: y.irmaaCost / whole.irmaaCost,
+      },
+      { share: 0.5, spending: 20_000, ss: 6_000, irmaaShare: 0.5 },
+      0.0001,
+    );
+  });
+
+  // The whole year is in the plan, work months and retired months alike,
+  // so it grows a whole year: 5% (not (1.05)^(6/12) − 1, a retired year 0's
+  // share of growth, whose earlier months are before the plan).
+  it("engine/D3-growth-whole [ENG-05] the split year grows a whole year's 5%", () => {
+    const y = retiredRow(
+      years(
+        {
+          ...WORKING,
+          retirementYear: 2027,
+          returnRates: [{ label: "5%", rate: 0.05 }],
+          retirementYearWorkMonths: 6,
+        },
+        IRA(),
+      ),
+      2027,
+    );
+    cents(y.returnRate * 100, 5);
+  });
+
+  // Year 0 keeps today's rule (owner Q-D3-YEAR0 (a): D3 is for retirement
+  // years after year 0): retiring in year 0 after its start runs it as a
+  // pro-rated working year, work months passed or not.
+  it("engine/D3-year0-unchanged [ENG-05] a year-0 retirement ignores work months", () => {
+    const run = (extra: object) =>
+      calculateProjection(
+        household(IRA(), { ...WORKING, retirementYear: 2026, ...extra }),
+      ).projectionByYear;
+    expect(run({ retirementYearWorkMonths: 6 })).toEqual(run({}));
+  });
+
+  // A year-0 retirement whose job ends after the as-of date, split from the
+  // as-of date (work months March–June, retired months July–December): a
+  // named gap, decided with EN3 (owner Q-D3-YEAR0 (a)).
+  it.todo(
+    "engine/D3-year0-split [ENG-05] decided with EN3 (Q-D3-YEAR0 (a)): year 0 split at the job's end month from the as-of date",
+  );
 });
 
 describe("answer key: retiring this year with no earner (EN3)", () => {

@@ -208,8 +208,11 @@ export type PreYearSetup = YearPhase & {
   year: number;
   returnRate: number;
   strategyAction: string | null;
-  /** The year's share the plan spends (UD-01): a retirement year 0 its months left, else 1. */
+  /** The year's share the plan spends, its retired months in the plan (`yearSpendingShare`). */
   spendingShare: number;
+  /** The year's share in the plan, what it grows for (`yearPlanShare`): a retired year 0 its
+   *  months left, else 1. */
+  planShare: number;
   /** Start-of-year retirement-spendable balance (all accounts less `nonRetirement`); spending
    *  strategies and the Rate-Seeded seed size from it. Equals `totalBalance` in accumulation. */
   retirementBalance: number;

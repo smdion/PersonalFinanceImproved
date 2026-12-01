@@ -126,7 +126,7 @@ export function decumulationYearRow(
     balanceByAccount: cloneAccountBalances(accountBalance),
     ...parts.closed.accountView,
     // The return the year grew by (a part year's share of it), and its rate a year.
-    returnRate: shareOfYearReturn(returnRate, spendingShare),
+    returnRate: shareOfYearReturn(returnRate, thisYear.setup.planShare),
     annualizedReturnRate: returnRate,
     rmdAmount,
     rmdByPerson,

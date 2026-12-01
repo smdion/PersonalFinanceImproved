@@ -4,18 +4,52 @@
  * tests the first year's actual spending against.
  */
 import { roundToCents } from "../../../utils/math";
+import { MONTHS_PER_YEAR } from "../../../constants";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
-/** The share of its year a plan year spends (UD-01): a retirement year 0 its
+/** The share of its year a retirement year has in the plan (UD-01), what it grows for: year 0 its
  *  months left, every other year all of it. */
+export const yearPlanShare = (
+  isAccumulation: boolean,
+  yearIndex: number,
+  ctx: Pick<ProjectionContext, "firstYearFraction">,
+) => (!isAccumulation && yearIndex === 0 ? ctx.firstYearFraction : 1);
+
+/** The share of its year a plan year spends, its retired months in the plan (growth reads
+ *  `yearPlanShare`): a retirement year 0 its months left (UD-01); a later retirement year its
+ *  months after `retirementYearWorkMonths` (UD-02); every other year all of it. */
 export const yearSpendingShare = (
   isAccumulation: boolean,
   yearIndex: number,
-  ctx: ProjectionContext,
-) => (!isAccumulation && yearIndex === 0 ? ctx.firstYearFraction : 1);
+  ctx: Pick<ProjectionContext, "firstYearFraction" | "input">,
+) => {
+  const {
+    retirementYear,
+    retirementYearWorkMonths: work,
+    asOfDate,
+  } = ctx.input;
+  const splitYear =
+    !isAccumulation &&
+    yearIndex > 0 &&
+    asOfDate.getFullYear() + yearIndex === retirementYear;
+  if (!splitYear || work === undefined)
+    return yearPlanShare(isAccumulation, yearIndex, ctx);
+  const worked = Math.min(MONTHS_PER_YEAR, Math.max(0, work));
+  return (MONTHS_PER_YEAR - worked) / MONTHS_PER_YEAR;
+};
+
+/** A year's two shares, as pre-year setup records them (`spendingShare`, `planShare`). */
+export const yearShares = (
+  isAccumulation: boolean,
+  yearIndex: number,
+  ctx: Pick<ProjectionContext, "firstYearFraction" | "input">,
+) => ({
+  spendingShare: yearSpendingShare(isAccumulation, yearIndex, ctx),
+  planShare: yearPlanShare(isAccumulation, yearIndex, ctx),
+});
 
 /** A year's return for its share of the year (UD-01): a retired year 0 grows only for its months
- *  left, (1 + rate)^share − 1; a whole year at its rate. */
+ *  left, (1 + rate)^share − 1; a whole year at its rate. Its share is `yearPlanShare`. */
 export const shareOfYearReturn = (rate: number, share: number) =>
   share < 1 ? Math.pow(1 + rate, share) - 1 : rate;
 

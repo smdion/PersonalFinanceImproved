@@ -7,7 +7,7 @@ import { expenseEndingFactor } from "../expense-endings";
 import { socialSecurityForYear } from "../social-security-income";
 import { ageInYear } from "../../../utils/date";
 import { roundToCents } from "../../../utils/math";
-import { recordStatedNeed, yearSpendingShare } from "./stated-need";
+import { recordStatedNeed, yearShares } from "./stated-need";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
 import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
@@ -381,7 +381,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
-    spendingShare: yearSpendingShare(isAccumulation, yearIndex, ctx),
+    ...yearShares(isAccumulation, yearIndex, ctx),
     retirementBalance,
     totalBalance,
     effectiveSalary,

@@ -64,6 +64,9 @@ export type ProjectionInput = {
   currentAge: number;
   /** The first year of withdrawals: the last earner's retirement year. */
   retirementYear: number;
+  /** Months of `retirementYear` still worked, 0–12 (UD-02): it spends for the rest
+   *  (`yearSpendingShare`). Read after year 0 only. Absent = none. */
+  retirementYearWorkMonths?: number;
   /** Each earner's own retirement year (personId → year). Someone retiring
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */
@@ -342,8 +345,8 @@ export type EngineDecumulationYear = YearAccountView & {
   year: number;
   age: number;
   phase: "decumulation";
-  /** The share of its year a retired year 0 spends (UD-01; 0.833 = 10 of 12 months left), 0 past
-   *  mid-December. null for a whole year. */
+  /** The share of its year a retirement year spends (`yearSpendingShare`: UD-01 for year 0, 0 past
+   *  mid-December; UD-02 after its work months). null for a whole year. */
   proRateFraction: number | null;
   /** Projected annual expenses. Reactive strategies overwrite it with their target (use
    *  `budgetOnlyExpenses` for the budget); with `withdrawalSized` it is the gross withdrawal

@@ -41,7 +41,7 @@ export function growYearToRows(
     brokBasis: brokerageBasis,
   } = state;
   const { eligibility } = thisYear;
-  const { returnRate, spendingShare } = thisYear.setup;
+  const { returnRate, planShare } = thisYear.setup;
   const { decumContributionByAccount: contributionByAccount } =
     flow.contributions;
   const { decumulationIndWithdrawal: individualWithdrawal, basisDraws } =
@@ -49,8 +49,8 @@ export function growYearToRows(
   // The Portfolio contributions, reported only, are the last flow before
   // growth: nothing writes between them and here.
   settle(ctx, state, "decumulation.portfolioContributions");
-  // Growth on each account (negatives at 0), for the year's share; the settle gives the totals
-  const yearReturn = shareOfYearReturn(returnRate, spendingShare);
+  // Growth on each account (negatives at 0), for its months in the plan; the settle gives the totals
+  const yearReturn = shareOfYearReturn(returnRate, planShare);
   const individualGrowth = growYear(ctx, state, yearReturn, true);
   settle(ctx, state, "decumulation.growth");
 
