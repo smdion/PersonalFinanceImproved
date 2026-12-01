@@ -13,6 +13,7 @@ import {
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import {
   editAccountRow,
+  rowGone,
   type AccountEdit,
   type EditPreview,
 } from "@/server/services/performance/performance-edit";
@@ -34,12 +35,6 @@ import { stampPerformanceUpdated } from "@/server/services/performance/last-upda
 /** Thrown inside a preview's transaction to roll it back; caught by the
  *  procedure itself, never sent to the client. */
 class DryRunRollback extends Error {}
-
-const rowGone = () =>
-  new TRPCError({
-    code: "NOT_FOUND",
-    message: "That Performance row no longer exists.",
-  });
 
 /** Optional decimal — for partial-update mutations. */
 const zDecimalOpt = zDecimal.optional();
@@ -148,11 +143,14 @@ export const yearRecordProcedures = {
       if (Object.keys(edit).length === 0 && annualReturnPct === undefined)
         return { ok: true, preview: null };
       const run = async (tx: DbOrTx) => {
-        if (annualReturnPct !== undefined)
-          await tx
+        if (annualReturnPct !== undefined) {
+          const [set] = await tx
             .update(schema.accountPerformance)
             .set({ annualReturnPct })
-            .where(eq(schema.accountPerformance.id, id));
+            .where(eq(schema.accountPerformance.id, id))
+            .returning({ id: schema.accountPerformance.id });
+          if (!set) throw rowGone();
+        }
         return Object.keys(edit).length > 0
           ? editAccountRow(tx, id, edit, { chainNextYear })
           : null;

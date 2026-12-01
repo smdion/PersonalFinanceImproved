@@ -449,6 +449,22 @@ describe("performance router", () => {
       // Should be a valid ISO timestamp
       expect(new Date(String(updated!.value)).getTime()).not.toBeNaN();
     });
+
+    it.each([
+      ["a figure", { fees: "250" }],
+      ["a figure, as a preview", { fees: "250", dryRun: true }],
+      ["the return only", { annualReturnPct: "0.05" }],
+    ])(
+      "refuses an edit to %s on a row that isn't stored, never answers ok",
+      async (_, edit) => {
+        await expect(
+          caller.performance.updateAccount({ id: 999_999, ...edit }),
+        ).rejects.toMatchObject({
+          code: "NOT_FOUND",
+          message: "That Performance row no longer exists.",
+        });
+      },
+    );
   });
 
   // ── updateAnnual ──
