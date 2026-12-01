@@ -249,7 +249,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         <KpiCard
           label="Portfolio Survival"
           tooltip={[
-            `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — through age ${engineSettings.endAge} — a ${retSpan}-year retirement. This is the industry-standard metric (Trinity Study, cFIREsim).`,
+            `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — funded from age ${engineSettings.retirementAge} through age ${engineSettings.endAge}. This is the industry-standard metric (Trinity Study, cFIREsim).`,
             "90%+ — Strong. Most planners consider this the target.",
             "75–89% — Moderate. Workable but with meaningful risk.",
             "Below 75% — Elevated risk. Review your assumptions.",
