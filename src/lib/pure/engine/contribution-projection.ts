@@ -22,17 +22,17 @@ interface ProjectSpecAmountParams {
   };
 }
 
-/** Year 0's cut to a spec's pro-rated amount: the months' share less what's left (`yearZero`'s
+/** Year 0's cut to a spec's pro-rated amount: the months' share less what's left (`partYear`'s
  *  left or share of its checks; with no job's schedule, an over-limit row's max(0, capped −
  *  configured × elapsed)); negative when more is left than the months give. */
-export function yearZeroCut(
-  spec: Pick<ContributionSpec, "baseAnnual" | "yearZero" | "configuredAnnual">,
+export function partYearCut(
+  spec: Pick<ContributionSpec, "baseAnnual" | "partYear" | "configuredAnnual">,
   proRate: number,
 ): number {
   const left =
-    spec.yearZero?.left ??
-    (spec.yearZero
-      ? spec.baseAnnual * spec.yearZero.share
+    spec.partYear?.left ??
+    (spec.partYear
+      ? spec.baseAnnual * spec.partYear.share
       : spec.configuredAnnual === undefined
         ? spec.baseAnnual * proRate
         : Math.max(0, spec.baseAnnual - spec.configuredAnnual * (1 - proRate)));
@@ -41,19 +41,19 @@ export function yearZeroCut(
 
 type MatchSpec = Pick<
   ContributionSpec,
-  "category" | "employerShare" | "yearZero"
+  "category" | "employerShare" | "partYear"
 >;
 
 /** A year's employer match. A spec's share: in year 0 its checks left (as its contribution's),
  *  else the months'. A category's factor: its months' share less each spec's employer share ×
  *  (months' share − its share). A spec's weight in it: employer share × share ÷ factor. */
-export function yearZeroMatchShares(
+export function partYearMatchShares(
   specs: readonly MatchSpec[],
   proRate: number,
   isYearZero: boolean,
 ) {
-  const share = (spec: Pick<ContributionSpec, "yearZero">) =>
-    isYearZero ? (spec.yearZero?.share ?? proRate) : proRate;
+  const share = (spec: Pick<ContributionSpec, "partYear">) =>
+    isYearZero ? (spec.partYear?.share ?? proRate) : proRate;
   const factors = new Map<AccountCategory, number>();
   const factor = (category: AccountCategory) =>
     factors.get(category) ?? proRate;

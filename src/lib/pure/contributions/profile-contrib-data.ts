@@ -20,7 +20,7 @@ import {
 } from "./contribution-rows";
 import { rowPaySchedule } from "./row-pay";
 import { aggregateContributionsByCategory } from "./category-totals";
-import { yearZeroFields } from "./cap-request";
+import { partYearFields } from "./cap-request";
 import { specAccountOf } from "./spec-account";
 
 /** Context needed from the main buildEnginePayload for spec building. */
@@ -74,7 +74,7 @@ type ContributionInputRow = {
   hsaCoverageType?: string | null;
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
   cappedValue?: number;
-  yearZero?: ContributionSpec["yearZero"];
+  partYear?: ContributionSpec["partYear"];
 };
 
 /**
@@ -253,7 +253,7 @@ export function buildProfileContribData(
           ? ctx.perfContributionScalingMap.get(c.performanceAccountId)
           : undefined) as ContributionSpec["contributionScaling"],
         hsaCoverageType: c.hsaCoverageType ?? null,
-        ...yearZeroFields(c),
+        ...partYearFields(c),
         employerShare: safeDivide(
           employerMatchById.get(c.id) ?? 0,
           employerMatchByCategory[cat],

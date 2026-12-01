@@ -554,7 +554,7 @@ describe("answer key: the plan's as-of date is the snapshot's calendar day", () 
             asOfYear: input.asOfDate.getFullYear(),
             asOfMonth: input.asOfDate.getMonth() + 1,
             asOfDay: input.asOfDate.getDate(),
-            left: input.contributionSpecs?.[0]?.yearZero?.left ?? Number.NaN,
+            left: input.contributionSpecs?.[0]?.partYear?.left ?? Number.NaN,
           },
           { asOfYear: 2026, asOfMonth: 1, asOfDay: 1, left: 5_500 },
         );
@@ -618,8 +618,8 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
         decumulationOverrides: [],
       }).projectionByYear.find((r) => r.year === 2026)!;
       return {
-        share: spec?.yearZero?.share ?? Number.NaN,
-        left: spec?.yearZero?.left ?? Number.NaN,
+        share: spec?.partYear?.share ?? Number.NaN,
+        left: spec?.partYear?.left ?? Number.NaN,
         employee: "totalEmployee" in y ? y.totalEmployee : Number.NaN,
       };
     } finally {

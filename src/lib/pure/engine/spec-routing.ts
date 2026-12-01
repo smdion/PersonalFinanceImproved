@@ -40,7 +40,7 @@ type YearCapInput = {
   people: readonly { id: number; birthYear: number | null }[];
   /** The year's employer money per category — the same dollars the engine
    *  credits; each spec holds its weight of it against the limit (its
-   *  `employerShare`, in year 0 by its share of the year: yearZeroMatchShares). */
+   *  `employerShare`, in year 0 by its share of the year: partYearMatchShares). */
   employerMatch: Record<AccountCategory, number>;
   employerWeight?: (spec: ContributionSpec) => number | undefined;
   /** Each person's projected pay for the year (bounds an IRA); null when

@@ -12,7 +12,7 @@ import {
   isRetirementMoney,
   moneyParent,
 } from "../../../config/account-types";
-import { yearZeroCut } from "../contribution-projection";
+import { partYearCut } from "../contribution-projection";
 import { taxTypeOnSide } from "../../../config/tax-treatment-buckets";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { rampBrokerages } from "@/lib/pure/accounts/brokerage-ramp";
@@ -103,9 +103,9 @@ export function distributeContributions(
       Math.max(
         0,
         y === 0 && input.useRealContributions
-          ? spec.baseAnnual * proRate - yearZeroCut(spec, proRate)
+          ? spec.baseAnnual * proRate - partYearCut(spec, proRate)
           : input.cappedAmounts[i]! * proRate -
-              (y === 0 ? yearZeroCut(spec, proRate) : 0),
+              (y === 0 ? partYearCut(spec, proRate) : 0),
       ),
     );
     specRaw.set(sk, projected);

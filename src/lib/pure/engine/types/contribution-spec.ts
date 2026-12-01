@@ -58,7 +58,7 @@ export type ContributionSpec = {
    *  capped); year 0 counts what it has put in at the configured rate (late-year rule). */
   configuredAnnual?: number;
   /** Year 0 by its job's checks: the share of them left, and a limited row's money left this year. */
-  yearZero?: { share: number; left?: number };
+  partYear?: { share: number; left?: number };
   /** This row's share of its category's base-year employer money: the year's employer money held
    *  against the IRS limit is this share of what the engine credits (yearEmployerMatch). Absent = 0. */
   employerShare?: number;

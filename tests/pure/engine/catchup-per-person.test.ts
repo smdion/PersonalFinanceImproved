@@ -269,7 +269,7 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
     expect(run(spec(200000))).toBe(0);
     // A job starting or ending this year: year 0 is the money its checks have left this year,
     // more or less than the months left would give.
-    const left = (n: number) => ({ yearZero: { share: 0.5, left: n } });
+    const left = (n: number) => ({ partYear: { share: 0.5, left: n } });
     expect(run({ ...spec(), ...left(15000) })).toBeCloseTo(15000, 1);
     expect(run({ ...spec(30000), ...left(1000) })).toBeCloseTo(1000, 1);
   });
@@ -292,7 +292,7 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
               personId: 1,
               contributionAccountId: 1,
               account: ON_THE_POT,
-              yearZero: { share: 0.5, left: 5000 },
+              partYear: { share: 0.5, left: 5000 },
             },
           ],
           salaryByPerson: { 1: 100000, 2: 50000 },

@@ -5,7 +5,7 @@ import {
   isPortfolioParent,
 } from "../../../config/account-types";
 import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
-import { yearZeroCut, yearZeroMatchShares } from "../contribution-projection";
+import { partYearCut, partYearMatchShares } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { contributionStateForYear } from "@/lib/pure/contributions/contribution-state";
 import type {
@@ -35,12 +35,12 @@ export function yearZeroBasis(
   // Pro-rate year 0 contributions/match based on months remaining in the year
   const proRate = yearIndex === 0 ? firstYearFraction : 1;
 
-  // Year 0 counts what's left this year: each spec's cut (yearZeroCut), summed per
+  // Year 0 counts what's left this year: each spec's cut (partYearCut), summed per
   // category, comes off the pro-rated amount.
   const lateYearCut = buildCategoryRecord(() => 0);
   if (yearIndex === 0)
     for (const s of contributionSpecs ?? [])
-      lateYearCut[s.category] += yearZeroCut(s, proRate);
+      lateYearCut[s.category] += partYearCut(s, proRate);
   const totalLateYearCut = sumBy(Object.values(lateYearCut), (v) => v);
 
   return { useRealContributions, proRate, lateYearCut, totalLateYearCut };
@@ -93,7 +93,7 @@ export function yearContributionTarget(
 
   // Employer match (grows with salary in future years; pro-rated for year 0)
   const specs = contributionSpecs ?? [];
-  const match = yearZeroMatchShares(specs, proRate, isYearZero);
+  const match = partYearMatchShares(specs, proRate, isYearZero);
   const matchBase = (category: AccountCategory) =>
     useRealContributions
       ? (activeBaseYearEmployerMatch![category] ?? 0)

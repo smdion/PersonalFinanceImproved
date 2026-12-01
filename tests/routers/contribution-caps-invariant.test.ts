@@ -154,7 +154,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     // (biweekly from its 2020-01-01 start) pays Jan 8, 22, … Dec 31: 26
     // checks, 1 paid. 24,500 − 36,000 × 1/26 = 23,115.38.
     expect(spec.configuredAnnual).toBeUndefined();
-    expect(spec.yearZero).toEqual({
+    expect(spec.partYear).toEqual({
       share: expect.closeTo(25 / 26, 6),
       left: expect.closeTo(23115.38, 2),
     });

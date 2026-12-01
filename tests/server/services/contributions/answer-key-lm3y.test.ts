@@ -14,8 +14,8 @@ import { cents } from "../../../fixtures/answer-key";
 import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
 import { withLeftThisYear } from "@/lib/pure/contributions/cap-request";
 import {
-  yearZeroCut,
-  yearZeroMatchShares,
+  partYearCut,
+  partYearMatchShares,
 } from "@/lib/pure/engine/contribution-projection";
 import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
 import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
@@ -115,8 +115,8 @@ function shareCase(job: Job, asOf = MAR_1) {
   const [row] = yearZeroOf(job, [rowOf()], asOf);
   return {
     ...paycheckCount(job, asOf),
-    share: row!.yearZero?.share ?? Number.NaN,
-    left: row!.yearZero?.left ?? Number.NaN,
+    share: row!.partYear?.share ?? Number.NaN,
+    left: row!.partYear?.left ?? Number.NaN,
   };
 }
 
@@ -198,8 +198,8 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     cents(
       {
         ...paycheckCount(job, new Date(2026, 7, 14)),
-        share: row!.yearZero?.share ?? Number.NaN,
-        left: row!.yearZero?.left ?? Number.NaN,
+        share: row!.partYear?.share ?? Number.NaN,
+        left: row!.partYear?.left ?? Number.NaN,
       },
       { total: 12, paid: 8, share: 4 / 12, left: 400 },
     );
@@ -210,7 +210,7 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     // 30,000 × 22/26 = 25,384.62, past the limit, so 0 is left.
     const job = jobOf("biweekly", "2026-01-02");
     const over = [rowOf({ contributionValue: "30000" })];
-    const left = (asOf: Date) => yearZeroOf(job, over, asOf)[0]!.yearZero?.left;
+    const left = (asOf: Date) => yearZeroOf(job, over, asOf)[0]!.partYear?.left;
     cents(
       {
         mar1: left(MAR_1) ?? Number.NaN,
@@ -234,7 +234,7 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     cents(
       {
         ...paycheckCount(job, asOf),
-        left: row!.yearZero?.left ?? Number.NaN,
+        left: row!.partYear?.left ?? Number.NaN,
       },
       { total: 13, paid: 7, left: 9500 },
     );
@@ -244,7 +244,7 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     const [row] = yearZeroOf(jobOf("biweekly", "2026-01-02"), [
       rowOf({ jobId: null }),
     ]);
-    cents(row!.yearZero?.share ?? Number.NaN, 21 / 26);
+    cents(row!.partYear?.share ?? Number.NaN, 21 / 26);
   });
 
   it("limits/LM3Y-uncapped-scheduled-row [ENG-05] a brokerage row on a job's schedule: one share, 21/26, for its contribution and its match", () => {
@@ -257,13 +257,13 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
       baseAnnual: 6000,
       category: "brokerage" as const,
       employerShare: 1,
-      yearZero: row!.yearZero,
+      partYear: row!.partYear,
     };
-    const match = yearZeroMatchShares([spec], MONTHS, true);
-    expect(row!.yearZero?.left).toBeUndefined();
+    const match = partYearMatchShares([spec], MONTHS, true);
+    expect(row!.partYear?.left).toBeUndefined();
     cents(
       {
-        contribution: 6000 * MONTHS - yearZeroCut(spec, MONTHS),
+        contribution: 6000 * MONTHS - partYearCut(spec, MONTHS),
         matchShare: match.share(spec),
       },
       { contribution: 4846.15, matchShare: 21 / 26 },
@@ -274,16 +274,16 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     const [row] = yearZeroOf(jobOf("biweekly", "2026-01-02"), [
       rowOf({ jobId: null, personId: null, ownership: "joint" }),
     ]);
-    expect(row!.yearZero).toBeUndefined();
+    expect(row!.partYear).toBeUndefined();
   });
 
   it("limits/LM3Y-match-year-one [ENG-05] after year 0 every spec's match share is the whole year's", () => {
     const spec = {
       category: "401k" as const,
       employerShare: 1,
-      yearZero: { share: 21 / 26, left: 4846.15 },
+      partYear: { share: 21 / 26, left: 4846.15 },
     };
-    const later = yearZeroMatchShares([spec], 1, false);
+    const later = partYearMatchShares([spec], 1, false);
     cents(
       { share: later.share(spec), factor: later.factor("401k") },
       { share: 1, factor: 1 },
@@ -310,7 +310,7 @@ describe("answer key: LM3Y, the engine's year-0 match", () => {
     account: BO_401K,
     ...over,
   });
-  const SCHEDULED = { yearZero: { share: 21 / 26 } };
+  const SCHEDULED = { partYear: { share: 21 / 26 } };
 
   /** Year 0's employer money, on the paycheck's amounts or on each person's pay. */
   function yearZeroMatch(

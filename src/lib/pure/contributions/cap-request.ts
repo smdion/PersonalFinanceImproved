@@ -229,7 +229,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   household: CapRequestHousehold,
   jobs: readonly CapJob[],
   jobSalaries: readonly JobYearPay[],
-): (R & { yearZero?: ContributionSpec["yearZero"] })[] {
+): (R & { partYear?: ContributionSpec["partYear"] })[] {
   const payOf = (job: CapJob) => {
     const pay = jobSalaries.find((js) => js.job.id === job.id);
     if (!pay)
@@ -261,19 +261,19 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
     );
     const share = safeDivide(total - paid, total, 0);
     const cap = thisYear[k]!.cap;
-    if (!cap) return { ...r, yearZero: { share } };
+    if (!cap) return { ...r, partYear: { share } };
     const left = cap.cappedAnnual - cap.annual * safeDivide(paid, total, 0);
-    return { ...r, yearZero: { share, left: Math.max(0, left) } };
+    return { ...r, partYear: { share, left: Math.max(0, left) } };
   });
 }
 
 /** A spec's year-0 fields: its job's checks left (withLeftThisYear), which year 0 reads; with no
  *  job's schedule, an over-limit row's configured yearly money (the late-year rule, by months). */
-export const yearZeroFields = (
-  c: Pick<CappedRowFields, "cap"> & { yearZero?: ContributionSpec["yearZero"] },
+export const partYearFields = (
+  c: Pick<CappedRowFields, "cap"> & { partYear?: ContributionSpec["partYear"] },
 ) =>
-  c.yearZero
-    ? { yearZero: c.yearZero }
+  c.partYear
+    ? { partYear: c.partYear }
     : c.cap && c.cap.overBy > 0
       ? { configuredAnnual: c.cap.annual }
       : {};
