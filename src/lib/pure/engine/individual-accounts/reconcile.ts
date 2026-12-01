@@ -11,8 +11,10 @@ import { isOverflowTarget } from "../../../config/account-types";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
+import { conversionBasisOf } from "@/lib/pure/accounts/early-access";
 import {
   clampBasisToBalance,
+  trackedBasisOf,
   type RothBasisState,
   type BasisDraw,
 } from "@/lib/pure/accounts/roth-basis-tracking";
@@ -76,13 +78,11 @@ export function buildIndividualYearBalances(
     const basisState = maps.basis?.get(k);
     const basisFields: AccountYearRothBasis = basisState
       ? {
-          basisRemaining: roundToCents(
-            basisState.contributionBasis + basisState.conversionBasis,
-          ),
+          basisRemaining: roundToCents(trackedBasisOf(basisState)),
           contributionBasisRemaining: roundToCents(
             basisState.contributionBasis,
           ),
-          conversionBasisRemaining: roundToCents(basisState.conversionBasis),
+          conversionBasisRemaining: conversionBasisOf(basisState),
           basisUncertain: basisState.stale || basisState.isSeeded,
         }
       : {};

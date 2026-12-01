@@ -16,6 +16,7 @@
  */
 import { describe, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
+import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
 import {
   drawFromBasis,
   type RothBasisState,
@@ -24,8 +25,10 @@ import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax"
 
 const state = (contribution: number, conversion: number): RothBasisState => ({
   contributionBasis: contribution,
-  conversionBasis: conversion,
-  latestConversionYear: null,
+  conversionLayers: conversionLayersOf({
+    conversionBasis: conversion,
+    latestConversionYear: null,
+  }),
   sourceYear: 2026,
   isSeeded: false,
   stale: false,

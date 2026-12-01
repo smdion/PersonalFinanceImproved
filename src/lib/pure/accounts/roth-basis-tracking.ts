@@ -5,17 +5,19 @@
  */
 import { roundToCents } from "@/lib/utils/math";
 import type { RothBasisMeta } from "@/lib/pure/accounts/account-balances.types";
-import type { ConversionLayer } from "@/lib/pure/accounts/early-access";
+import {
+  conversionBasisOf,
+  conversionLayersOf,
+  type ConversionLayer,
+} from "@/lib/pure/accounts/early-access";
 
 /** Running per-account Roth basis state for one projected year. */
 export type RothBasisState = {
   contributionBasis: number;
-  conversionBasis: number;
-  latestConversionYear: number | null;
   /** Conversion basis by conversion, oldest first (they come out first in,
-   *  first out: Reg. 1.408A-6 A-8), summing to `conversionBasis`. Absent:
-   *  one layer at `latestConversionYear` (stored basis keeps one year). */
-  conversionLayers?: readonly ConversionLayer[];
+   *  first out: Reg. 1.408A-6 A-8); the only record of conversion basis
+   *  (`conversionBasisOf`). */
+  conversionLayers: readonly ConversionLayer[];
   /** `account_basis.year` this state was seeded from; null when the
    *  household has no row for this account at all (basis starts at 0 and
    *  grows only from modeled contributions). */
@@ -70,8 +72,7 @@ export function initRothBasisState(
   if (!meta) {
     return {
       contributionBasis: 0,
-      conversionBasis: 0,
-      latestConversionYear: null,
+      conversionLayers: [],
       sourceYear: null,
       isSeeded: false,
       stale: false,
@@ -79,8 +80,7 @@ export function initRothBasisState(
   }
   return {
     contributionBasis: meta.contributionBasis,
-    conversionBasis: meta.conversionBasis,
-    latestConversionYear: meta.latestConversionYear,
+    conversionLayers: conversionLayersOf(meta),
     sourceYear: meta.year,
     isSeeded: meta.isSeeded,
     stale: meta.year < projectionStartYear,
@@ -102,6 +102,11 @@ export function accrueContributionBasis(
   };
 }
 
+/** Contribution and conversion basis together. */
+export function trackedBasisOf(state: RothBasisState): number {
+  return state.contributionBasis + conversionBasisOf(state);
+}
+
 /** The share of a `pro_rata` Roth draw that returns basis: basis over the balance just before
  *  the draw, at most 1; none from an empty balance. */
 export function proRataBasisShare(basis: number, balance: number): number {
@@ -121,13 +126,14 @@ export function drawFromBasis(input: {
 }): BasisDraw {
   const { state, orderingRule, balanceBeforeWithdrawal, withdrawal } = input;
   if (withdrawal <= 0) return ZERO_DRAW;
+  const conversionBasis = conversionBasisOf(state);
 
   if (orderingRule === "basis_first") {
     const contributionDrawn = roundToCents(
       Math.min(withdrawal, state.contributionBasis),
     );
     const conversionDrawn = roundToCents(
-      Math.min(withdrawal - contributionDrawn, state.conversionBasis),
+      Math.min(withdrawal - contributionDrawn, conversionBasis),
     );
     const growthDrawn = roundToCents(
       withdrawal - contributionDrawn - conversionDrawn,
@@ -136,7 +142,7 @@ export function drawFromBasis(input: {
   }
 
   // pro_rata
-  const totalBasis = state.contributionBasis + state.conversionBasis;
+  const totalBasis = state.contributionBasis + conversionBasis;
   const ratio = proRataBasisShare(totalBasis, balanceBeforeWithdrawal);
   const basisDrawn = withdrawal * ratio;
   const contributionShareOfBasis =
@@ -157,7 +163,7 @@ export function applyBasisDraw(
 ): RothBasisState {
   const conversionBasis = Math.max(
     0,
-    roundToCents(state.conversionBasis - draw.conversionDrawn),
+    roundToCents(conversionBasisOf(state) - draw.conversionDrawn),
   );
   return {
     ...state,
@@ -165,15 +171,12 @@ export function applyBasisDraw(
       0,
       roundToCents(state.contributionBasis - draw.contributionDrawn),
     ),
-    conversionBasis,
     // Oldest conversions come out first: the layers left are the newest.
-    ...(state.conversionLayers && {
-      conversionLayers: layersCappedTo(
-        state.conversionLayers,
-        false,
-        conversionBasis,
-      ),
-    }),
+    conversionLayers: layersCappedTo(
+      state.conversionLayers,
+      false,
+      conversionBasis,
+    ),
   };
 }
 
@@ -184,27 +187,24 @@ export function clampBasisToBalance(
   state: RothBasisState,
   balance: number,
 ): RothBasisState {
-  const totalBasis = state.contributionBasis + state.conversionBasis;
-  if (totalBasis <= balance) return state;
+  const conversionBasis = conversionBasisOf(state);
+  if (state.contributionBasis + conversionBasis <= balance) return state;
   const cappedContribution = Math.max(
     0,
     Math.min(state.contributionBasis, balance),
   );
   const cappedConversion = Math.max(
     0,
-    Math.min(state.conversionBasis, balance - cappedContribution),
+    Math.min(conversionBasis, balance - cappedContribution),
   );
   return {
     ...state,
     contributionBasis: roundToCents(cappedContribution),
-    conversionBasis: roundToCents(cappedConversion),
     // The cap keeps the oldest conversions, as `computeRothIraAccess` does.
-    ...(state.conversionLayers && {
-      conversionLayers: layersCappedTo(
-        state.conversionLayers,
-        true,
-        cappedConversion,
-      ),
-    }),
+    conversionLayers: layersCappedTo(
+      state.conversionLayers,
+      true,
+      roundToCents(cappedConversion),
+    ),
   };
 }

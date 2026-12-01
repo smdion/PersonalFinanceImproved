@@ -503,8 +503,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
         key,
         {
           contributionBasis: 15000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: true,
@@ -567,8 +566,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
           key,
           {
             contributionBasis: 5000,
-            conversionBasis: 0,
-            latestConversionYear: null,
+            conversionLayers: [],
             sourceYear: 2020,
             isSeeded: false,
             stale: false,

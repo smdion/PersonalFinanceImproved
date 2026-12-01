@@ -13,6 +13,7 @@ import {
   computeBrokerageAccess,
   accountAccessSlices,
   ageThresholdStatusOf,
+  conversionLayersOf,
   type AgeThresholdStatus,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
@@ -247,8 +248,7 @@ export function computeTaxBucketAnalysis(input: {
           isRoth: isTaxFreeBucket(entry.taxType),
           ruleOf55Met: ruleOf55?.eligible ?? false,
           contributionBasis: rothBasis?.contributionBasis ?? 0,
-          conversionBasis: rothBasis?.conversionBasis ?? 0,
-          latestConversionYear: rothBasis?.latestConversionYear ?? null,
+          conversionLayers: rothBasis ? conversionLayersOf(rothBasis) : [],
         },
         costBasis,
       );

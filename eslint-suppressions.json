@@ -3465,7 +3465,7 @@
       "count": 5
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 5
+      "count": 4
     }
   },
   "src/lib/pure/accounts/portfolio-labels.ts": {
@@ -3508,7 +3508,7 @@
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": {

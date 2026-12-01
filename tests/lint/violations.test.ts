@@ -2131,8 +2131,7 @@ describe("one config entry adds an account type", () => {
             isRoth: false,
             ruleOf55Met: false,
             contributionBasis: 0,
-            conversionBasis: 0,
-            latestConversionYear: null,
+            conversionLayers: [],
           });
         const { now, atRetirement } = syntheticTaxBucketEntries(like);
         expect(now.slices, like).toEqual(engineSlices(1000, 50));

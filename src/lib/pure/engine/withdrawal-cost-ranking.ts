@@ -12,7 +12,10 @@ import {
 } from "../../config/account-types";
 import type { AccountCategory } from "../../config/account-types";
 import { NIIT_RATE, niitThresholdFor } from "../../config/niit";
-import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
+import {
+  trackedBasisOf,
+  type RothBasisState,
+} from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import {
   advance,
@@ -75,15 +78,12 @@ export function deriveBasisRankingInputs(params: {
     const { rothOrderingRules } = getAccountTypeConfig(account.category);
     if (rothOrderingRules !== "pro_rata") {
       if (qualified) return s + balance;
-      return state ? s + state.contributionBasis + state.conversionBasis : s;
+      return state ? s + trackedBasisOf(state) : s;
     }
     rothProRata.balance += balance;
     if (qualified) rothProRata.qualifiedBalance += balance;
     else if (state)
-      rothProRata.basis += Math.min(
-        balance,
-        state.contributionBasis + state.conversionBasis,
-      );
+      rothProRata.basis += Math.min(balance, trackedBasisOf(state));
     return s;
   }, 0);
   const brokerageBasisRatio =

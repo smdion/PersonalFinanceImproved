@@ -11,6 +11,7 @@ import {
   computeEmployerPlanPreTaxAccess,
   computeEmployerPlanRothAccess,
   computeRothIraAccess,
+  conversionLayersOf,
   penaltyFreePrefixAmount,
 } from "@/lib/pure/accounts/early-access";
 
@@ -212,8 +213,7 @@ describe("computeRothIraAccess", () => {
         currentAge: age,
         currentYear: 2050,
         contributionBasis: 20000,
-        conversionBasis: 30000,
-        latestConversionYear: 2048,
+        conversionLayers: [{ year: 2048, amount: 30000 }],
       });
     const conv = (age: number) =>
       slices(age).find((s) => s.label === "Conversion basis")!.penaltyFree;
@@ -227,8 +227,7 @@ describe("computeRothIraAccess", () => {
       currentAge: 39,
       currentYear: 2026,
       contributionBasis: 50000,
-      conversionBasis: 0,
-      latestConversionYear: null,
+      conversionLayers: [],
     });
     const contribSlice = slices.find((s) => s.label === "Contribution basis")!;
     expect(contribSlice.amount).toBe(50000);
@@ -248,8 +247,6 @@ describe("computeRothIraAccess", () => {
       currentAge: 50,
       currentYear: 2026,
       contributionBasis: 0,
-      conversionBasis: 100000,
-      latestConversionYear: 2025,
       conversionLayers: [
         { year: 2020, amount: 40000 },
         { year: 2025, amount: 60000 },
@@ -272,8 +269,10 @@ describe("computeRothIraAccess", () => {
       currentAge: 50,
       currentYear: 2026,
       contributionBasis: 0,
-      conversionBasis: 100000,
-      latestConversionYear: 2025,
+      conversionLayers: conversionLayersOf({
+        conversionBasis: 100000,
+        latestConversionYear: 2025,
+      }),
     });
     const conversionSlice = slices.find((s) => s.label === "Conversion basis")!;
     expect(conversionSlice.penaltyFree).toBe(false);
@@ -286,8 +285,6 @@ describe("computeRothIraAccess", () => {
       currentAge: 50,
       currentYear: 2026,
       contributionBasis: 0,
-      conversionBasis: 100000,
-      latestConversionYear: 2025,
       conversionLayers: [
         { year: 2020, amount: 40000 },
         { year: 2025, amount: 60000 },
@@ -307,8 +304,7 @@ describe("computeRothIraAccess", () => {
       currentAge: 50,
       currentYear: 2030,
       contributionBasis: 0,
-      conversionBasis: 100000,
-      latestConversionYear: 2025,
+      conversionLayers: [{ year: 2025, amount: 100000 }],
     });
     const conversionSlice = slices.find((s) => s.label === "Conversion basis")!;
     expect(conversionSlice.penaltyFree).toBe(true);
@@ -320,8 +316,7 @@ describe("computeRothIraAccess", () => {
       currentAge: 50,
       currentYear: 2026,
       contributionBasis: 20000,
-      conversionBasis: 0,
-      latestConversionYear: null,
+      conversionLayers: [],
     });
     const growthUnder = under.find((s) => s.label === "Growth")!;
     expect(growthUnder.amount).toBe(80000);
@@ -333,8 +328,7 @@ describe("computeRothIraAccess", () => {
       currentAge: 60,
       currentYear: 2026,
       contributionBasis: 20000,
-      conversionBasis: 0,
-      latestConversionYear: null,
+      conversionLayers: [],
     });
     const growthOver = over.find((s) => s.label === "Growth")!;
     expect(growthOver.penaltyFree).toBe(true);
@@ -347,8 +341,7 @@ describe("computeRothIraAccess", () => {
       currentAge: 50,
       currentYear: 2026,
       contributionBasis: 800,
-      conversionBasis: 800,
-      latestConversionYear: 2020,
+      conversionLayers: [{ year: 2020, amount: 800 }],
     });
     const contrib = slices.find((s) => s.label === "Contribution basis")!;
     const conversion = slices.find((s) => s.label === "Conversion basis")!;

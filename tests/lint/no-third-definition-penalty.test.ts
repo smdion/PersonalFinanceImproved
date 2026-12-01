@@ -122,8 +122,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       currentAge,
       currentYear: year,
       contributionBasis: 30000,
-      conversionBasis: 0,
-      latestConversionYear: null,
+      conversionLayers: [],
     });
     let expectedPenaltyFree = 0;
     for (const s of slices) {

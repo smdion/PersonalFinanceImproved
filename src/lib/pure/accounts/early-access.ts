@@ -20,17 +20,24 @@ import { roundToCents } from "@/lib/utils/math";
  *  on record, never seasoned. */
 export type ConversionLayer = { year: number | null; amount: number };
 
-/** Conversion basis by conversion, oldest first: the given layers, else the
- *  one layer a stored total and its latest year describe. */
-export function conversionLayersOf(basis: {
+/** A stored conversion total as layers: one layer at its latest year. A
+ *  negative stored total stays, as the layer the slices skip. */
+export function conversionLayersOf(stored: {
   conversionBasis: number;
   latestConversionYear: number | null;
-  conversionLayers?: readonly ConversionLayer[];
-}): readonly ConversionLayer[] {
-  if (basis.conversionLayers) return basis.conversionLayers;
-  return basis.conversionBasis > 0
-    ? [{ year: basis.latestConversionYear, amount: basis.conversionBasis }]
+}): ConversionLayer[] {
+  return stored.conversionBasis !== 0
+    ? [{ year: stored.latestConversionYear, amount: stored.conversionBasis }]
     : [];
+}
+
+/** The conversion basis the layers hold, in cents. */
+export function conversionBasisOf(basis: {
+  conversionLayers: readonly ConversionLayer[];
+}): number {
+  return roundToCents(
+    basis.conversionLayers.reduce((sum, layer) => sum + layer.amount, 0),
+  );
 }
 
 export type SeparationSource = "explicit" | "derived" | "active" | "no_data";
@@ -185,11 +192,8 @@ export function computeRothIraAccess(input: {
   currentAge: number;
   currentYear: number;
   contributionBasis: number;
-  conversionBasis: number;
-  latestConversionYear: number | null;
-  /** Conversion basis by conversion, oldest first (`RothBasisState`);
-   *  when given, they win over the two pooled fields above. */
-  conversionLayers?: readonly ConversionLayer[];
+  /** Conversion basis by conversion, oldest first. */
+  conversionLayers: readonly ConversionLayer[];
 }): EarlyAccessSlice[] {
   const { balance, currentAge, currentYear, contributionBasis } = input;
   const cappedContribution = Math.max(0, Math.min(contributionBasis, balance));
@@ -206,7 +210,7 @@ export function computeRothIraAccess(input: {
   // contributions; neighbours on the same side of their clock share a slice.
   let room = balance - cappedContribution;
   let conversionTotal = 0;
-  for (const layer of conversionLayersOf(input)) {
+  for (const layer of input.conversionLayers) {
     const amount = Math.max(0, Math.min(layer.amount, room));
     if (amount <= 0) continue;
     room -= amount;
@@ -278,9 +282,7 @@ export function earlyAccessSlices(
     /** This account's Rule of 55 result for the year (employer plans). */
     ruleOf55Met: boolean;
     contributionBasis: number;
-    conversionBasis: number;
-    latestConversionYear: number | null;
-    conversionLayers?: readonly ConversionLayer[];
+    conversionLayers: readonly ConversionLayer[];
   },
 ): EarlyAccessSlice[] | null {
   const { balance, currentAge, isRoth, ruleOf55Met } = account;
@@ -295,7 +297,7 @@ export function earlyAccessSlices(
             balance,
             currentAge,
             ruleOf55Met,
-            account.contributionBasis + account.conversionBasis,
+            account.contributionBasis + conversionBasisOf(account),
           )
         : computeEmployerPlanPreTaxAccess(balance, currentAge, ruleOf55Met);
     case "hsa_non_medical":

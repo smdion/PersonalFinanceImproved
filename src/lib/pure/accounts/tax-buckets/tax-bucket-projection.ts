@@ -18,6 +18,7 @@ import {
   computeBrokerageAccess,
   accountAccessSlices,
   ageThresholdStatusOf,
+  conversionLayersOf,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
 import type {
@@ -25,6 +26,7 @@ import type {
   PersonInfo,
 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import type {
+  AccountYearRothBasis,
   RothBasisMeta,
   RuleOf55Status,
   AccountKey,
@@ -68,10 +70,7 @@ function projectContributionBasis(
  *  projection read one number; without them, `projectContributionBasis`. */
 function transitionRothBasis(
   rothBasisMeta: RothBasisMeta | null,
-  projectedRoth: {
-    contributionBasisRemaining?: number;
-    conversionBasisRemaining?: number;
-  } = {},
+  projectedRoth: AccountYearRothBasis = {},
   contributionByYear: Map<number, number> | undefined,
   transitionYear: number,
 ): { contributionBasis: number; conversionBasis: number } {
@@ -196,14 +195,12 @@ export function computeTaxBucketProjection(input: {
   }
   const transitionYearRow = accumulationYears[accumulationYears.length - 1]!;
   const transitionYear = transitionYearRow.year;
-  // Year 0 in the engine's accumulation phase is "now" — used to decide
-  // whether a basis row's own year is genuinely behind the projection's
-  // start (stale) vs. simply not yet rolled forward for this calendar year.
+  // Year 0 of the accumulation phase is "now": a basis row older than it is
+  // stale, not just not yet rolled forward for this calendar year.
   const currentYear = accumulationYears[0]!.year;
 
-  // Per-key contribution history across every accumulation year through the
-  // transition — taxFree rows feed Roth basis projection, afterTax rows
-  // feed Brokerage cost-basis projection; nothing else uses this map.
+  // Each key's contributions by year through the transition: taxFree rows
+  // feed Roth basis, afterTax rows brokerage cost basis.
   const contributionsByKey = new Map<AccountKey, Map<number, number>>();
   for (const yearRow of accumulationYears) {
     for (const balance of yearRow.individualAccountBalances) {
@@ -319,8 +316,7 @@ export function computeTaxBucketProjection(input: {
 
     let costBasis = now.costBasis;
     if (costBasis != null && tracksCostBasis(now.category)) {
-      // Brokerage — basis grows with every dollar put in before the
-      // transition, as the projection tracks it (see transitionCostBasis).
+      // Brokerage: basis grows with each dollar put in (transitionCostBasis).
       costBasis = transitionCostBasis(
         costBasis,
         projected.costBasis,
@@ -337,8 +333,11 @@ export function computeTaxBucketProjection(input: {
         currentYear: transitionYear,
         isRoth,
         ruleOf55Met: ruleOf55?.eligible ?? false,
-        ...basis,
-        latestConversionYear: now.rothBasisMeta?.latestConversionYear ?? null,
+        contributionBasis: basis.contributionBasis,
+        conversionLayers: conversionLayersOf({
+          ...basis,
+          latestConversionYear: now.rothBasisMeta?.latestConversionYear ?? null,
+        }),
       },
       costBasis,
     );

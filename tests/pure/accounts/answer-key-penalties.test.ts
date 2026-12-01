@@ -46,6 +46,7 @@ import {
 } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import {
+  conversionLayersOf,
   isRuleOf55Eligible,
   resolveSeparationYear,
 } from "@/lib/pure/accounts/early-access";
@@ -151,9 +152,12 @@ function rothYear(opts: {
   const balance = opts.regular + opts.conversions + (opts.earnings ?? 0);
   const basis: RothBasisState = {
     contributionBasis: opts.regular,
-    conversionBasis: opts.conversions,
-    latestConversionYear: opts.latestConversionYear,
-    ...(opts.conversionLayers && { conversionLayers: opts.conversionLayers }),
+    conversionLayers:
+      opts.conversionLayers ??
+      conversionLayersOf({
+        conversionBasis: opts.conversions,
+        latestConversionYear: opts.latestConversionYear,
+      }),
     sourceYear: opts.year,
     isSeeded: false,
     stale: false,
@@ -511,8 +515,7 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
     // whole 60,000.
     const basis: RothBasisState = {
       contributionBasis: 90_000,
-      conversionBasis: 0,
-      latestConversionYear: null,
+      conversionLayers: [],
       sourceYear: 2026,
       isSeeded: false,
       stale: false,

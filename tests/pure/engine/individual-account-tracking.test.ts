@@ -34,7 +34,10 @@ import {
   uncappedAmounts,
 } from "../fixtures/engine-fixtures";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
-import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
+import {
+  initRothBasisState,
+  trackedBasisOf,
+} from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** No account allows a penalized draw: what's "still excluded" is all of
@@ -1830,8 +1833,7 @@ describe("depleteIndividualBasis", () => {
         k,
         {
           contributionBasis: 10000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -1864,8 +1866,7 @@ describe("depleteIndividualBasis", () => {
         k,
         {
           contributionBasis: 20000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -1922,8 +1923,7 @@ describe("depleteIndividualBasis", () => {
         kIra,
         {
           contributionBasis: 5000,
-          conversionBasis: 2000,
-          latestConversionYear: 2021,
+          conversionLayers: [{ year: 2021, amount: 2000 }],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -1933,8 +1933,7 @@ describe("depleteIndividualBasis", () => {
         k401k,
         {
           contributionBasis: 15000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -1979,8 +1978,7 @@ describe("clampIndividualBasis", () => {
         k,
         {
           contributionBasis: 10000,
-          conversionBasis: 5000,
-          latestConversionYear: 2020,
+          conversionLayers: [{ year: 2020, amount: 5000 }],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -1988,9 +1986,7 @@ describe("clampIndividualBasis", () => {
       ],
     ]);
     clampIndividualBasis([ira], indKey, indBasis, new Map([[k, 8000]]));
-    expect(
-      indBasis.get(k)!.contributionBasis + indBasis.get(k)!.conversionBasis,
-    ).toBeLessThanOrEqual(8000);
+    expect(trackedBasisOf(indBasis.get(k)!)).toBeLessThanOrEqual(8000);
   });
 
   it("zeroes basis for a dust-cleaned ($0) account", () => {
@@ -2005,8 +2001,7 @@ describe("clampIndividualBasis", () => {
         k,
         {
           contributionBasis: 500,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -2034,8 +2029,7 @@ describe("buildIndividualYearBalances — tracked basis fields", () => {
         k,
         {
           contributionBasis: 6000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2019,
           isSeeded: true,
           stale: true,

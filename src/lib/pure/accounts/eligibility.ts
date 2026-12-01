@@ -12,6 +12,7 @@ import {
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
 import {
+  conversionBasisOf,
   earlyAccessSlices,
   penaltyFreePrefixAmount,
   type EarlyAccessSlice,
@@ -153,8 +154,7 @@ export function computeWithdrawalEligibility(input: {
     if (isTaxFreeBucket(ia.taxType) && !trackedBasis)
       throw new Error(`Roth part ${key} has no tracked basis`);
     const contributionBasis = trackedBasis?.contributionBasis ?? 0;
-    const conversionBasis = trackedBasis?.conversionBasis ?? 0;
-    const latestConversionYear = trackedBasis?.latestConversionYear ?? null;
+    const conversionLayers = trackedBasis?.conversionLayers ?? [];
     // No resolvable owner (joint, or no birth year): no age to gate on, so no
     // early-access exposure; same as computeTaxBucketAnalysis.
     if (birthYear != null) {
@@ -177,13 +177,13 @@ export function computeWithdrawalEligibility(input: {
         isRoth,
         ruleOf55Met,
         contributionBasis,
-        conversionBasis,
-        latestConversionYear,
-        conversionLayers: trackedBasis?.conversionLayers,
+        conversionLayers,
       });
       if (slices) penaltyFreeAmount = penaltyFreePrefixAmount(slices);
       if (isRoth && (rule === "ira_59_half" || rule === "employer_plan")) {
-        basisRemaining = roundToCents(contributionBasis + conversionBasis);
+        basisRemaining = roundToCents(
+          contributionBasis + conversionBasisOf({ conversionLayers }),
+        );
         basisUncertain = trackedBasis?.stale || trackedBasis?.isSeeded;
       }
       if (rule === "ira_59_half" && slices) {
