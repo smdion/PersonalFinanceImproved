@@ -50,12 +50,10 @@ export function buildIndividualYearBalances(
       withdrawal: maps.withdrawal?.get(k) ?? 0,
       ...(accountEligibility
         ? {
-            // "Locked" means every dollar is penalty-exposed; a partially
-            // exposed account is not locked (eligibility.ts docblock).
-            eligibilityLocked:
-              accountEligibility.penaltyFreeAmount <= 0.005 &&
-              accountEligibility.penaltyExposedAmount > 0,
-            reason: accountEligibility.reason,
+            eligibilityLocked: accountEligibility.locked,
+            ...(accountEligibility.reason
+              ? { reason: accountEligibility.reason }
+              : {}),
             // Start-of-year capacity (before this year's withdrawals and
             // growth) — the same numbers routing used.
             penaltyFreeAmount: accountEligibility.penaltyFreeAmount,

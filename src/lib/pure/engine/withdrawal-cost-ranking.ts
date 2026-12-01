@@ -78,7 +78,7 @@ export function deriveBasisRankingInputs(params: {
     const { rothOrderingRules } = getAccountTypeConfig(account.category);
     if (rothOrderingRules !== "pro_rata") {
       if (qualified) return s + balance;
-      return state ? s + trackedBasisOf(state) : s;
+      return state ? s + Math.min(balance, trackedBasisOf(state)) : s;
     }
     rothProRata.balance += balance;
     if (qualified) rothProRata.qualifiedBalance += balance;

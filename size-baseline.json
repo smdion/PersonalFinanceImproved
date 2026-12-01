@@ -284,7 +284,7 @@
     "src/lib/pure/engine/contribution-routing.ts": 401,
     "src/lib/pure/engine/individual-accounts/contributions.ts": 274,
     "src/lib/pure/engine/individual-accounts/ledger.ts": 113,
-    "src/lib/pure/engine/individual-accounts/reconcile.ts": 183,
+    "src/lib/pure/engine/individual-accounts/reconcile.ts": 181,
     "src/lib/pure/engine/individual-accounts/withdrawals.ts": 319,
     "src/lib/pure/engine/irmaa-check.ts": 83,
     "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 144,

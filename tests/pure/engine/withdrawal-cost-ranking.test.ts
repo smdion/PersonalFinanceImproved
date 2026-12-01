@@ -571,6 +571,27 @@ describe("deriveBasisRankingInputs", () => {
     expect(result.rothBasisAvailable).toBe(10000);
   });
 
+  it("counts a basis_first Roth's basis only up to its balance", () => {
+    const indAccounts = [
+      {
+        name: "Roth IRA",
+        category: "ira" as const,
+        taxType: "taxFree",
+        parentCategory: "Retirement",
+        ...unqualified,
+      },
+    ];
+    const result = deriveBasisRankingInputs({
+      brokerageBasisRatio: undefined,
+      indBasis: new Map([["Roth IRA", rothState(60000)]]),
+      indAccounts,
+      indKey: (ia: { name: string }) => ia.name,
+      indBalance: new Map([["Roth IRA", 40000]]),
+      year: 2026,
+    });
+    expect(result.rothBasisAvailable).toBe(40000);
+  });
+
   it("excludes a Traditional account from the basis total, even with Roth basis on file for it", () => {
     const indAccounts = [
       {
