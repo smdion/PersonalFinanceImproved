@@ -22,6 +22,7 @@ import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
 import {
   latestByCategory,
   lifetimeAfter,
+  lifetimeFrom,
   portfolioRow,
   rowColumns,
   type YearRow,
@@ -118,7 +119,12 @@ async function rebuildOpenYear(
 
   const categories = new Map<string, YearRow>();
   for (const [category, sums] of after.byCategory) {
-    const row = { sums, lifetime: lifetimeAfter(prev.get(category), sums) };
+    const lifetime = lifetimeFrom(
+      prev.get(category),
+      existing.get(category),
+      sums,
+    );
+    const row = { sums, lifetime };
     categories.set(category, row);
     await upsert(category, row);
   }
@@ -193,11 +199,7 @@ async function carryEditIntoLockedYear(
               d,
             ),
           ),
-          lifetimeGains: money(toNumber(row.lifetimeGains) + d.gainLoss),
-          lifetimeContributions: money(
-            toNumber(row.lifetimeContributions) + d.contribs,
-          ),
-          lifetimeMatch: money(toNumber(row.lifetimeMatch) + d.employer),
+          ...lifetimeMovedBy(row, d),
         })
         .where(eq(schema.annualPerformance.id, row.id));
     }
@@ -249,13 +251,42 @@ async function carryLifetimeForward(
   for (const r of later) {
     await tx
       .update(schema.annualPerformance)
-      .set({
-        lifetimeGains: money(toNumber(r.lifetimeGains) + d.gainLoss),
-        lifetimeContributions: money(
-          toNumber(r.lifetimeContributions) + d.contribs,
-        ),
-        lifetimeMatch: money(toNumber(r.lifetimeMatch) + d.employer),
-      })
+      .set(lifetimeMovedBy(r, d))
       .where(eq(schema.annualPerformance.id, r.id));
   }
+}
+
+/** A row's stored lifetime moved by a change in its year's flows: the one
+ *  step a locked year's edit and an open row's edit both take. */
+function lifetimeMovedBy(row: AnnualRow, d: Rollup) {
+  return {
+    lifetimeGains: money(toNumber(row.lifetimeGains) + d.gainLoss),
+    lifetimeContributions: money(
+      toNumber(row.lifetimeContributions) + d.contribs,
+    ),
+    lifetimeMatch: money(toNumber(row.lifetimeMatch) + d.employer),
+  };
+}
+
+/** After an edit to an open annual row's flows, its lifetime moves by the
+ *  same change, so what it carried in (lifetime − flows) stays put. */
+export async function keepCarriedIn(
+  tx: DbOrTx,
+  before: AnnualRow | undefined,
+): Promise<void> {
+  if (!before || before.isFinalized) return;
+  const [after] = await tx
+    .select()
+    .from(schema.annualPerformance)
+    .where(eq(schema.annualPerformance.id, before.id));
+  if (!after) return;
+  const d = rollupDeltas(
+    new Map([[before.category, rowRollup(before)]]),
+    new Map([[before.category, rowRollup(after)]]),
+  ).get(before.category);
+  if (d)
+    await tx
+      .update(schema.annualPerformance)
+      .set(lifetimeMovedBy(after, d))
+      .where(eq(schema.annualPerformance.id, before.id));
 }

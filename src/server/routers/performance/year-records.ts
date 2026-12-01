@@ -6,6 +6,8 @@ import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   captureYearRollups,
+  keepCarriedIn,
+  lockPerformanceYear,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
@@ -77,8 +79,8 @@ const accountCreateInput = z.object({
 
 export const yearRecordProcedures = {
   /**
-   * Edit a year's category totals row; lifetime totals are refused on a finalized year (they follow its
-   * account rows). Stamps the performance date.
+   * Edit a year's category totals row (it takes no lifetime fields): an open row's lifetimes move by its
+   * flows' change, under the year's lock in one transaction. Stamps the performance date.
    */
   updateAnnual: performanceProcedure
     .input(annualUpdateInput)
@@ -92,38 +94,25 @@ export const yearRecordProcedures = {
       }
       if (Object.keys(updates).length === 0) return { ok: true };
 
-      // Block lifetime_* edits on immutable rows: finalized lifetime totals move only
-      // with the year's account_performance rows (syncYearRollups carries them
-      // forward). DESIGN.md § Data Model Principles point 4 cascade rule.
-      const LIFETIME_FIELDS = new Set([
-        "lifetimeGains",
-        "lifetimeContributions",
-        "lifetimeMatch",
-      ]);
-      const touchesLifetime = Object.keys(updates).some((k) =>
-        LIFETIME_FIELDS.has(k),
-      );
-      if (touchesLifetime) {
-        const [row] = await ctx.db
-          .select({ isImmutable: schema.annualPerformance.isImmutable })
+      await ctx.db.transaction(async (tx) => {
+        const [located] = await tx
+          .select({ year: schema.annualPerformance.year })
           .from(schema.annualPerformance)
-          .where(eq(schema.annualPerformance.id, id))
-          .limit(1);
-        if (row?.isImmutable) {
-          throw new TRPCError({
-            code: "FORBIDDEN",
-            message:
-              "Cannot edit lifetime fields on a finalized annual_performance row directly. " +
-              "Edit the underlying account_performance rows instead — the cascade will recompute lifetime totals.",
-          });
-        }
-      }
-
-      await ctx.db
-        .update(schema.annualPerformance)
-        .set(updates)
-        .where(eq(schema.annualPerformance.id, id));
-      await stampPerformanceUpdated(ctx.db);
+          .where(eq(schema.annualPerformance.id, id));
+        // The year's lock before the read the lifetime move starts from, so a
+        // concurrent rebuild of the year can't rewrite the row between the steps.
+        if (located) await lockPerformanceYear(tx, located.year);
+        const [before] = await tx
+          .select()
+          .from(schema.annualPerformance)
+          .where(eq(schema.annualPerformance.id, id));
+        await tx
+          .update(schema.annualPerformance)
+          .set(updates)
+          .where(eq(schema.annualPerformance.id, id));
+        await keepCarriedIn(tx, before);
+        await stampPerformanceUpdated(tx);
+      });
       return { ok: true };
     }),
 

@@ -62,6 +62,95 @@ describe("performance summary annual rows", () => {
     );
   });
 
+  it("shows an open year's Portfolio lifetime as its categories' lifetimes added, never a doubled earlier Portfolio row plus flows", () => {
+    const { accounts, annual } = household();
+    const finalized2024 = (id: number, category: string, gains: string) => ({
+      ...annual[0]!,
+      id,
+      category,
+      lifetimeGains: gains,
+    });
+    const { annualRows } = performanceAnnualRows(
+      [
+        finalized2024(10, "401k/IRA", "1000"),
+        finalized2024(11, "Portfolio", "2000"),
+      ],
+      accounts,
+      perfLookups,
+    );
+    // 401k/IRA 1,000 + 50; Brokerage 20 + 10 (2025 is open).
+    expect(row(annualRows, 2025, "401k/IRA")?.lifetimeGains).toBe(1050);
+    expect(row(annualRows, 2025, "Portfolio")?.lifetimeGains).toBe(1080);
+    expect(row(annualRows, 2024, "Portfolio")?.lifetimeGains).toBe(2000);
+  });
+
+  it("starts an open first row from the history it carried in, as finalizing reads it", () => {
+    const { accounts, annual } = household();
+    const { annualRows } = performanceAnnualRows(
+      [
+        {
+          ...annual[0]!,
+          id: 10,
+          category: "401k/IRA",
+          yearlyGainLoss: "100",
+          lifetimeGains: "1000",
+          isFinalized: false,
+        },
+      ],
+      accounts,
+      perfLookups,
+    );
+    // 2024 as stored (900 carried in + 100); 2025 adds its 50.
+    expect(row(annualRows, 2024, "401k/IRA")?.lifetimeGains).toBe(1000);
+    expect(row(annualRows, 2025, "401k/IRA")?.lifetimeGains).toBe(1050);
+  });
+
+  it("shows Portfolio for a year with category rows but no account rows, by the same rule", () => {
+    const { accounts, annual } = household();
+    const open2023 = (id: number, category: string, end: string) => ({
+      ...annual[0]!,
+      id,
+      year: 2023,
+      category,
+      yearlyGainLoss: "100",
+      endingBalance: end,
+      lifetimeGains: "400",
+      isFinalized: false,
+    });
+    const { annualRows } = performanceAnnualRows(
+      [open2023(10, "401k/IRA", "900"), open2023(11, "Brokerage", "500")],
+      accounts,
+      perfLookups,
+    );
+    const portfolio = row(annualRows, 2023, "Portfolio");
+    expect(portfolio?.endingBalance).toBe(1400);
+    // Each category's 400 as stored.
+    expect(portfolio?.lifetimeGains).toBe(800);
+  });
+
+  it("runs an open Portfolio-only history on from what it carried in, before the first category year", () => {
+    const { accounts, annual } = household();
+    const { annualRows } = performanceAnnualRows(
+      [
+        {
+          ...annual[0]!,
+          id: 10,
+          year: 2023,
+          category: "Portfolio",
+          yearlyGainLoss: "100",
+          lifetimeGains: "700",
+          isFinalized: false,
+        },
+      ],
+      accounts,
+      perfLookups,
+    );
+    // 2023 as stored (600 carried in + 100); 2025's categories (gains 80,
+    // opening at 0) carry the 700 as Portfolio-only history.
+    expect(row(annualRows, 2023, "Portfolio")?.lifetimeGains).toBe(700);
+    expect(row(annualRows, 2025, "Portfolio")?.lifetimeGains).toBe(780);
+  });
+
   it("lists the account-type categories, then the rollups", () => {
     const { annualRows } = summarize();
     expect(performanceCategories(annualRows)).toEqual({

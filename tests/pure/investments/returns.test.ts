@@ -73,6 +73,16 @@ describe("resolveCategoryValues", () => {
 
   it("carries forward lifetime from previous year", () => {
     const prev = {
+      category: "401k/IRA",
+      year: 2023,
+      beginningBalance: "0",
+      totalContributions: "0",
+      yearlyGainLoss: "0",
+      endingBalance: "0",
+      employerContributions: "0",
+      distributions: "0",
+      fees: "0",
+      rollovers: "0",
       lifetimeGains: "10000",
       lifetimeContributions: "20000",
       lifetimeMatch: "5000",

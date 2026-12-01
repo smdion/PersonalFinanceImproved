@@ -4344,7 +4344,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 25
+      "count": 23
     }
   },
   "src/lib/pure/investments/performance-checks.ts": {

@@ -109,10 +109,10 @@ export async function finalizePerformanceYear(
         (a) => getEffectiveCategory(a, finalizeLookups) === category,
       );
       if (catAccounts.length === 0) continue;
-
       const override = overrideMap.get(category);
       const prev = latestPrev.get(category);
-      const row = resolveCategoryValues(catAccounts, override, prev);
+      const own = existingAnnualRows.find((r) => r.category === category);
+      const row = resolveCategoryValues(catAccounts, override, prev, own);
       finalizedCatValues.set(category, row);
 
       // Upsert: a category can have account rows but no annual row
