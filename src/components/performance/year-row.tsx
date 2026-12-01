@@ -93,7 +93,8 @@ export function YearRow({
     rothBasisAccountsForYear,
     (a) => a.conversionBasis ?? 0,
   );
-  const isEditable = canEdit;
+  // A rollup adds up its categories, and a row built on read (id -1) isn't stored.
+  const isEditable = canEdit && !isRollupCategory(row.category) && row.id >= 0;
   const openChecks = accounts.reduce(
     (n, a) => n + (a.checks ?? []).filter((c) => !c.accepted).length,
     0,

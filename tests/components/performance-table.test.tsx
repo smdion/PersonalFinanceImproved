@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { PerformanceTable } from "@/components/performance/performance-table";
-import { PERF_CATEGORY_RETIREMENT } from "@/lib/config/display-labels";
+import {
+  PERF_CATEGORY_DEFAULT,
+  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_RETIREMENT,
+} from "@/lib/config/display-labels";
 import type {
   AnnualRow,
   AccountRow,
@@ -137,6 +141,38 @@ describe("PerformanceTable", () => {
     fireEvent.click(screen.getByText("2025"));
     expect(onToggleYear).toHaveBeenCalledWith(2025);
   });
+
+  const categoryRow: AnnualRow = {
+    ...annualRows[0]!,
+    category: PERF_CATEGORY_DEFAULT,
+    lifetimeGains: 0,
+    lifetimeContributions: 0,
+    lifetimeMatch: 0,
+  };
+  const editCases: [string, AnnualRow, boolean][] = [
+    ["an account category's stored row", { ...categoryRow, id: 1 }, true],
+    [
+      "an account category's row built on read",
+      { ...categoryRow, id: -1 },
+      false,
+    ],
+    ["a Retirement rollup row", { ...annualRows[0]!, id: -1 }, false],
+    [
+      "a stored Portfolio rollup row",
+      { ...categoryRow, category: PERF_CATEGORY_PORTFOLIO, id: 2 },
+      false,
+    ],
+  ];
+  it.each(editCases)(
+    "edits the year's figures only on %s",
+    (_, row, editable) => {
+      renderTable({ filtered: [row] });
+      expect(
+        screen.queryByRole("button", { name: "$10,000.00" }) !== null,
+      ).toBe(editable);
+      expect(screen.getByText("$10,000.00")).toBeInTheDocument();
+    },
+  );
 
   it("omits Cost Basis / Unrealized columns outside the Brokerage category", () => {
     renderTable();
