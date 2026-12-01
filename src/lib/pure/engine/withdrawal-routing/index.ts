@@ -90,7 +90,7 @@ function routeWithLastResortAllowance(
   balances: AccountBalances,
   bracketInfo: RouteBracketInfo,
   exposure: EligibilityRecord,
-  nonRetirement: NonRetirementExclusion | undefined,
+  nonRetirement: NonRetirementExclusion,
 ): RouteResult {
   const fullExclusion: EligibilityRecord = {
     ...exposure,
@@ -132,14 +132,14 @@ function routeWithLastResortAllowance(
   );
 
   const finalUnmetNeed = pass2.unmetNeed;
-  const penaltyAvoidedShortfall =
-    finalUnmetNeed != null && finalUnmetNeed > 0
-      ? roundToCents(
-          Math.min(finalUnmetNeed, exposure.totalPenaltyExposedStillExcluded),
-        )
-      : undefined;
+  const hasShortfall = finalUnmetNeed != null && finalUnmetNeed > 0;
+  const penaltyAvoidedShortfall = hasShortfall
+    ? roundToCents(
+        Math.min(finalUnmetNeed, exposure.totalPenaltyExposedStillExcluded),
+      )
+    : undefined;
   const nonRetirementShortfall =
-    finalUnmetNeed != null && finalUnmetNeed > 0 && nonRetirement
+    hasShortfall && nonRetirement.grandTotal !== 0
       ? roundToCents(Math.min(finalUnmetNeed, nonRetirement.grandTotal))
       : undefined;
 
@@ -204,15 +204,14 @@ export function routeForMode(
   config: ResolvedDecumulationConfig,
   balances: AccountBalances,
   bracketInfo: RouteBracketInfo,
-  exposure?: EligibilityRecord,
-  nonRetirement?: NonRetirementExclusion,
+  exposure: EligibilityRecord | undefined,
+  nonRetirement: NonRetirementExclusion,
 ): RouteResult {
   const penaltyExclusionActive =
     exposure != null &&
     exposure.totalPenaltyExposedStillExcluded !== 0 &&
     config.avoidPenalizedWithdrawals;
-  const nonRetirementExclusionActive =
-    nonRetirement != null && nonRetirement.grandTotal !== 0;
+  const nonRetirementExclusionActive = nonRetirement.grandTotal !== 0;
   // Penalty-exposed money in an allowed account (outside the still-excluded pool)
   // is a last resort. That path also excludes the still-excluded pool, so it
   // takes priority over the single-pass exclusion.
@@ -236,14 +235,14 @@ export function routeForMode(
       balances,
       bracketInfo,
       exposure,
-      nonRetirementExclusionActive ? nonRetirement : undefined,
+      nonRetirement,
     );
   }
 
   const excludedBalances = subtractExcluded(
     balances,
     penaltyExclusionActive ? exposure : undefined,
-    nonRetirementExclusionActive ? nonRetirement : undefined,
+    nonRetirement,
   );
   const result = dispatchOnce(
     targetWithdrawal,

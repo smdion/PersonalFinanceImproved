@@ -14,7 +14,7 @@ import {
   makeDecumulationConfig,
   TEST_BRACKETS,
 } from "../fixtures/engine-fixtures";
-import { noHeldRanking } from "../fixtures/no-held-ledger";
+import { noHeldRanking, noPortfolioMoney } from "../fixtures/no-held-ledger";
 import { shippedTaxTables } from "../../helpers/tax-data";
 
 const LTCG = shippedTaxTables().ltcgBrackets;
@@ -60,7 +60,14 @@ describe("waterfall with a bracket target", () => {
 
   it("only Traditional money: funds the need past the target, and says so", () => {
     const b = only({ preTax: 500000 });
-    const r = routeForMode(200000, waterfall(), b, infoFor(b));
+    const r = routeForMode(
+      200000,
+      waterfall(),
+      b,
+      infoFor(b),
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(drawn(r)).toBeCloseTo(200000, 0);
     expect(r.unmetNeed).toBeUndefined();
     expect(r.warnings.join()).toMatch(/went past your bracket target/);
@@ -73,7 +80,14 @@ describe("waterfall with a bracket target", () => {
       afterTax: 900000,
       afterTaxBasis: 900000,
     });
-    const r = routeForMode(120000, waterfall(), b, infoFor(b));
+    const r = routeForMode(
+      120000,
+      waterfall(),
+      b,
+      infoFor(b),
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(drawn(r)).toBeCloseTo(120000, 0);
     expect(
       r.slots.find((s) => s.category === "brokerage")!.withdrawal,
@@ -90,6 +104,8 @@ describe("waterfall with a bracket target", () => {
       }),
       b,
       infoFor(b),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(drawn(r)).toBeCloseTo(150000, 0);
     expect(r.unmetNeed).toBeCloseTo(50000, 0);
@@ -104,6 +120,8 @@ describe("bracket filling past the target", () => {
       makeDecumulationConfig({ withdrawalRoutingMode: "bracket_filling" }),
       b,
       infoFor(b),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(drawn(r)).toBeCloseTo(200000, 0);
     expect(r.warnings.join()).toMatch(/went past your bracket target/);
@@ -172,6 +190,7 @@ describe("the last-resort pass and the household's caps", () => {
       b,
       { ...infoFor(b), rothBracketTarget: undefined },
       exposure(60000),
+      noPortfolioMoney(),
     );
     expect(
       r.slots.find((s) => s.category === "ira")!.withdrawal,

@@ -21,6 +21,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
+import { noPortfolioMoney } from "../fixtures/no-held-ledger";
 
 const decumYears = (input: ProjectionInput) =>
   calculateProjection(input).projectionByYear.filter(
@@ -295,6 +296,7 @@ describe("enforceOwnerRmds", () => {
       indAccounts: accts,
       indKey: indKey as never,
       indBalance,
+      nonRetirement: noPortfolioMoney(),
     });
     return { result, indBalance };
   };

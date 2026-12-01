@@ -40,7 +40,7 @@ export interface RmdEnforcementInput {
   /** Portfolio-parented exclusion for this year. The RMD requirement stays on the full balance;
    *  only the shortfall's per-category capacity is scoped, so Portfolio accounts never cover a
    *  Retirement-plan RMD shortfall. */
-  nonRetirement?: NonRetirementExclusion;
+  nonRetirement: NonRetirementExclusion;
 }
 
 interface RmdEnforcementResult {
@@ -110,7 +110,7 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
           const fullBal = getTraditionalBalance(accountBalance[cat]);
           const alreadyRouted =
             slots.find((s) => s.category === cat)?.traditionalWithdrawal ?? 0;
-          const nonRetirementAmount = input.nonRetirement?.trad[cat] ?? 0;
+          const nonRetirementAmount = input.nonRetirement.trad[cat];
           return {
             cat,
             bal: Math.max(
@@ -253,7 +253,7 @@ interface OwnerRmdInput {
   indAccounts: IndividualAccountInput[];
   indKey: IndKeyFn;
   indBalance: Map<string, number>;
-  nonRetirement?: NonRetirementExclusion;
+  nonRetirement: NonRetirementExclusion;
 }
 
 interface OwnerRmdResult extends Omit<RmdEnforcementResult, "rmdAmount"> {
@@ -283,7 +283,7 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
         0,
         roundToCents(
           getTraditionalBalance(accountBalance[cat]) -
-            (input.nonRetirement?.trad[cat] ?? 0),
+            input.nonRetirement.trad[cat],
         ),
       ),
     ]),

@@ -89,12 +89,12 @@ export function subtractPenaltyExposed(
 /**
  * Subtracts still-excluded penalty exposure plus Portfolio-parented balances per category, one
  * floor at 0 each. The two never overlap (`computeWithdrawalEligibility` skips Portfolio
- * accounts' exposure). Either may be omitted.
+ * accounts' exposure). Exposure may be omitted.
  */
 export function subtractExcluded(
   balances: AccountBalances,
   exposure: EligibilityRecord | undefined,
-  nonRetirement: NonRetirementExclusion | undefined,
+  nonRetirement: NonRetirementExclusion,
 ): AccountBalances {
   const result = cloneAccountBalances(balances);
   for (const cat of getAllCategories()) {
@@ -102,16 +102,16 @@ export function subtractExcluded(
     if (balance.structure === "roth_traditional") {
       const tradExcl =
         (exposure?.penaltyExposedTradStillExcluded[cat] ?? 0) +
-        (nonRetirement?.trad[cat] ?? 0);
+        nonRetirement.trad[cat];
       const rothExcl =
         (exposure?.penaltyExposedRothStillExcluded[cat] ?? 0) +
-        (nonRetirement?.roth[cat] ?? 0);
+        nonRetirement.roth[cat];
       setTraditional(balance, Math.max(0, balance.traditional - tradExcl));
       setRoth(balance, Math.max(0, balance.roth - rothExcl));
     } else {
       const totalExcl =
         (exposure?.penaltyExposedTotalStillExcluded[cat] ?? 0) +
-        (nonRetirement?.total[cat] ?? 0);
+        nonRetirement.total[cat];
       setBalance(balance, Math.max(0, getTotalBalance(balance) - totalExcl));
     }
     // Never more than the category's tracked accounts can give: money no

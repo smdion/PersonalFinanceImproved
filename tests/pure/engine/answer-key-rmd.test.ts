@@ -86,6 +86,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
+import { noPortfolioMoney } from "../fixtures/no-held-ledger";
 
 // ---------------------------------------------------------------------------
 // Inputs: invented owners
@@ -210,6 +211,7 @@ function ownerRmds(
     indAccounts: accounts,
     indKey,
     indBalance: new Map(accounts.map((a) => [a.name, a.startingBalance])),
+    nonRetirement: noPortfolioMoney(),
   });
 }
 
@@ -715,6 +717,7 @@ describe("answer key: the RMD excess is what the RMD added (D1)", () => {
       totalWithdrawal: 63_588.65,
       accountBalance,
       qcdCredit: 0,
+      nonRetirement: noPortfolioMoney(),
     });
     cents(rmd.rmdAmount, 4_065.04);
     cents(rmd.rmdAdded, 0.01);

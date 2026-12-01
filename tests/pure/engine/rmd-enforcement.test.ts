@@ -4,6 +4,7 @@ import type { RmdEnforcementInput } from "@/lib/pure/engine/rmd-enforcement";
 import type { DecumulationSlot } from "@/lib/pure/engine/types";
 import { makeAccountBalances } from "../fixtures/engine-fixtures";
 import { getAllCategories } from "@/lib/config/account-types";
+import { noPortfolioMoney } from "../fixtures/no-held-ledger";
 
 function zeroByCat() {
   return Object.fromEntries(getAllCategories().map((c) => [c, 0])) as Record<
@@ -24,6 +25,7 @@ function baseInput(
     totalWithdrawal: 0,
     accountBalance: makeAccountBalances({ preTax: 500000, afterTax: 0 }),
     qcdCredit: 0,
+    nonRetirement: noPortfolioMoney(),
     ...overrides,
   };
 }
@@ -196,34 +198,22 @@ describe("enforceRmd", () => {
     expect(result.rmdAmount).not.toBeCloseTo(100000 / 23.7, 1);
   });
 
-  it("no drift when nonRetirement is undefined or all-zero (byte-identical to pre-R49 behavior)", () => {
+  it("a year with no Portfolio money passes a zero exclusion, and the whole Traditional balance can pay the RMD", () => {
     const acctBal = makeAccountBalances({ preTax: 0, afterTax: 0 });
     acctBal["401k"] = {
       structure: "roth_traditional",
       traditional: 100000,
       roth: 0,
     };
-    const withoutArg = enforceRmd(
-      baseInput({ overrideRmdRequired: 30000, accountBalance: { ...acctBal } }),
-    );
-    const withZeroExclusion = enforceRmd(
-      baseInput({
-        overrideRmdRequired: 30000,
-        accountBalance: { ...acctBal },
-        nonRetirement: {
-          total: zeroByCat(),
-          trad: zeroByCat(),
-          roth: zeroByCat(),
-          grandTotal: 0,
-        },
-      }),
-    );
-    expect(withoutArg.totalTraditionalWithdrawal).toBe(
-      withZeroExclusion.totalTraditionalWithdrawal,
-    );
-    expect(withoutArg.rmdShortfallAmount).toBe(
-      withZeroExclusion.rmdShortfallAmount,
-    );
+    const input = baseInput({
+      overrideRmdRequired: 30000,
+      accountBalance: acctBal,
+    });
+    const result = enforceRmd(input);
+    expect(result.totalTraditionalWithdrawal).toBe(30000);
+    expect(result.rmdShortfallAmount).toBe(0);
+    // @ts-expect-error -- the exclusion is always the year's, never absent
+    input.nonRetirement = undefined;
   });
 
   it("distributes a shortfall across multiple Retirement-only categories proportionally, excluding each category's own Portfolio-parented share", () => {

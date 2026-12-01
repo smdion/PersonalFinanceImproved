@@ -51,7 +51,11 @@ import {
 } from "../fixtures/engine-fixtures";
 import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
-import { noHeldLedger, noHeldRanking } from "../fixtures/no-held-ledger";
+import {
+  noHeldLedger,
+  noHeldRanking,
+  noPortfolioMoney,
+} from "../fixtures/no-held-ledger";
 import {
   ledgerInput,
   type LedgerAccount,
@@ -168,6 +172,8 @@ function grossUp(
     config,
     accountBalance,
     bracketInfo(accountBalance, { target: o.target }),
+    undefined,
+    noPortfolioMoney(),
   );
   return { est, ...drawn(routed.slots) };
 }
@@ -231,6 +237,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
       }),
       b,
       noBrackets(b),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -259,6 +267,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
         standardDeduction: STD_MFJ_2026,
         filingStatus: "MFJ" as const,
       },
+      undefined,
+      noPortfolioMoney(),
     );
   };
 
@@ -281,6 +291,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
       makeDecumulationConfig({ withdrawalOrder: ORDER }),
       b,
       noBrackets(b),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -311,6 +323,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
       }),
       b,
       noBrackets(b),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -347,6 +361,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
       splitsOf({ brokerage: 0.6, "401k": 0.6 }),
       plenty(),
       noBrackets(plenty()),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -364,6 +380,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
       splitsOf({ brokerage: 0.6, "401k": 0.2 }),
       plenty(),
       noBrackets(plenty()),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -381,6 +399,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
       splitsOf({ brokerage: 1, hsa: -0.2 }),
       plenty(),
       noBrackets(plenty()),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -396,7 +416,14 @@ describe("answer key: Waterfall and Percentage routing", () => {
     // so A 75,000 and C 25,000; nothing unmet. Before: nothing drawn and
     // nothing reported unmet.
     const b = abc({ brokerage: 300_000, hsa: 0, k401: 100_000 });
-    const r = routeForMode(100_000, splitsOf({}), b, noBrackets(b));
+    const r = routeForMode(
+      100_000,
+      splitsOf({}),
+      b,
+      noBrackets(b),
+      undefined,
+      noPortfolioMoney(),
+    );
     const d = drawn(r.slots);
     cents(
       { A: d.brokerage, C: d["401k"], unmet: r.unmetNeed ?? 0 },
@@ -411,6 +438,8 @@ describe("answer key: Waterfall and Percentage routing", () => {
       splitsOf({ brokerage: 0.7, "401k": 0.3 }),
       plenty(),
       noBrackets(plenty()),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(r.warnings).toEqual([]);
   });
@@ -474,6 +503,8 @@ describe("answer key: Bracket filling", () => {
       bracketConfig(),
       accountBalance,
       bracketInfo(accountBalance, { target: 0.12, otherIncome: 40_000 }),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -502,6 +533,8 @@ describe("answer key: Bracket filling", () => {
         otherIncome: 140_000,
         basisRatio: 1,
       }),
+      undefined,
+      noPortfolioMoney(),
     );
     const d = drawn(r.slots);
     cents(
@@ -558,12 +591,16 @@ describe("answer key: Bracket filling", () => {
       bracketConfig(),
       accountBalance,
       bracketInfo(accountBalance, {}),
+      undefined,
+      noPortfolioMoney(),
     );
     const waterfall = routeForMode(
       100_000,
       { ...bracketConfig(), withdrawalRoutingMode: "waterfall" },
       accountBalance,
       bracketInfo(accountBalance, {}),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(bracket.slots).toEqual(waterfall.slots);
   });
@@ -605,6 +642,8 @@ describe("answer key: Bracket filling", () => {
           otherIncome: 60_000,
           basisRatio: 0.75,
         }),
+        undefined,
+        noPortfolioMoney(),
       );
       const tax = computeTaxFromSlots({
         rothTaxableGrowth: 0,
@@ -643,6 +682,8 @@ describe("answer key: Bracket filling", () => {
             otherIncome,
             basisRatio: 0,
           }),
+          undefined,
+          noPortfolioMoney(),
         ).slots,
       );
     };
@@ -680,13 +721,20 @@ describe("answer key: Bracket filling", () => {
         brokerage: 500_000,
         basis: 0,
       });
-      return routeForMode(100_000, bracketConfig(), accountBalance, {
-        ...bracketInfo(accountBalance, { target: 0.12, basisRatio: 0 }),
-        conversionsEnabled: conversion.enabled ?? true,
-        ...(conversion.source !== undefined && {
-          conversionSource: conversion.source,
-        }),
-      });
+      return routeForMode(
+        100_000,
+        bracketConfig(),
+        accountBalance,
+        {
+          ...bracketInfo(accountBalance, { target: 0.12, basisRatio: 0 }),
+          conversionsEnabled: conversion.enabled ?? true,
+          ...(conversion.source !== undefined && {
+            conversionSource: conversion.source,
+          }),
+        },
+        undefined,
+        noPortfolioMoney(),
+      );
     };
     const figures = (r: ReturnType<typeof route>) => ({
       brokerage: drawn(r.slots).brokerage,
@@ -898,10 +946,17 @@ describe("answer key: Bracket filling", () => {
     // paid all 99,100 as the unscaled 37% vs 23.8% order would).
     const h = { traditional: 2_000_000, hsa: 50_000, brokerage: 500_000 };
     const { accountBalance } = holdings({ ...h, basis: 0 });
-    const r = routeForMode(900_000, bracketConfig(), accountBalance, {
-      ...bracketInfo(accountBalance, { target: 0.35, basisRatio: 0 }),
-      taxMultiplier: 3,
-    });
+    const r = routeForMode(
+      900_000,
+      bracketConfig(),
+      accountBalance,
+      {
+        ...bracketInfo(accountBalance, { target: 0.35, basisRatio: 0 }),
+        taxMultiplier: 3,
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     const tax = computeTaxFromSlots({
       rothTaxableGrowth: 0,
       penaltyCost: 0,

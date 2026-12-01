@@ -44,6 +44,12 @@ export function noHeldLedger(accountBalance: AccountBalances, year: number) {
   };
 }
 
+/** A year with no Portfolio-parented money: the exclusion routing and the
+ *  RMD take when every part is Retirement money. */
+export function noPortfolioMoney() {
+  return computeNonRetirementExclusion([], new Map(), makeIndKey());
+}
+
 /** Bracket filling's ranking inputs for `accountBalance` on those parts in
  *  `year`, as the year's routing derives them. Brokerage is priced at
  *  `brokerageBasisRatio` (all gain unless stated). */

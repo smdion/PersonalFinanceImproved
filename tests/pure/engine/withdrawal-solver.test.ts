@@ -32,7 +32,11 @@ import {
   makeTaxBuckets,
   TEST_BRACKETS,
 } from "../fixtures/engine-fixtures";
-import { noHeldLedger, noHeldRanking } from "../fixtures/no-held-ledger";
+import {
+  noHeldLedger,
+  noHeldRanking,
+  noPortfolioMoney,
+} from "../fixtures/no-held-ledger";
 import { shippedTaxTables } from "../../helpers/tax-data";
 
 /**
@@ -545,6 +549,8 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
         taxableSS: 0,
         ranking: noHeldRanking(accountBalance, 2026),
       },
+      undefined,
+      noPortfolioMoney(),
     );
     const taxResult = computeTaxFromSlots({
       rothTaxableGrowth: 0,
@@ -690,13 +696,20 @@ describe("estimateWithdrawalTaxCost — met or capped, arm by arm", () => {
       totalBalance: 500000,
       fixedGrossWithdrawal: 50000,
     });
-    const routed = routeForMode(50000, config, accountBalance, {
-      taxBrackets: TEST_BRACKETS,
-      ltcgBrackets: shippedTaxTables().ltcgBrackets,
-      rothBracketTarget: 0.22,
-      taxableSS: 0,
-      ranking: noHeldRanking(accountBalance, 2026),
-    });
+    const routed = routeForMode(
+      50000,
+      config,
+      accountBalance,
+      {
+        taxBrackets: TEST_BRACKETS,
+        ltcgBrackets: shippedTaxTables().ltcgBrackets,
+        rothBracketTarget: 0.22,
+        taxableSS: 0,
+        ranking: noHeldRanking(accountBalance, 2026),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(routed.unmetNeed).toBeGreaterThan(0);
     expect(r).toMatchObject({
       status: "capped",
