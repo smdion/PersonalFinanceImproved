@@ -4235,11 +4235,13 @@
     }
   },
   "src/lib/pure/engine/withdrawal-solver.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 14
-    },
     "ratchet/no-guarded-division": {
       "count": 1
+    }
+  },
+  "src/lib/pure/engine/withdrawal-trial.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 14
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1
