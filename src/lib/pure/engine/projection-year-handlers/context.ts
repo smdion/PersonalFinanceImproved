@@ -126,7 +126,7 @@ export function buildProjectionContext(
 
   const yearsToProject = Math.max(
     0,
-    input.projectionEndYear - input.asOfDate.getFullYear(),
+    input.projectionEndYear - input.asOfDate.getFullYear() + 1,
   );
 
   // First-year pro-rating: remaining contributable months.

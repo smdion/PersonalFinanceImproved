@@ -80,7 +80,7 @@ export type ProjectionInput = {
   };
   /** The working budget's contribution lines, a year, in today's dollars. */
   budgetContributionLines: number;
-  /** The projection's last year. */
+  /** The projection's last year, its last row (the last person's end age). */
   projectionEndYear: number;
   currentSalary: number;
   salaryGrowthRate: number;

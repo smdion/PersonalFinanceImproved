@@ -68,10 +68,10 @@ describe("engine: retirementAge === currentAge (B1a)", () => {
   });
 
   it("total projection spans the expected number of years", () => {
-    // currentAge=65, projectionEndAge=90 → 25 years (indices 0..24)
+    // currentAge=65, projectionEndAge=90 → 26 years, 65 through 90
     const input = makeRetiringMidyearInput();
     const result = calculateProjection(input);
-    expect(result.projectionByYear.length).toBe(25);
+    expect(result.projectionByYear.length).toBe(26);
   });
 
   it("asOfDate round-trip: fixture uses 2026-04-14 wall clock", () => {

@@ -313,7 +313,8 @@ function makeDepletionHousehold(
       currentAge: 65,
       people: onePerson(AS_OF.getFullYear() - 65),
       retirementYear: AS_OF.getFullYear() + 0,
-      projectionEndYear: AS_OF.getFullYear() + 30,
+      // 30 rows, 65 through 94: the horizon the shape was tuned on.
+      projectionEndYear: AS_OF.getFullYear() + 29,
       currentSalary: 0,
       salaryGrowthRate: 0.03,
       salaryCap: null,
@@ -542,8 +543,8 @@ describe("optimizeRothBracketTarget", () => {
     // scale than the conversions-on case, confirming the joint-movement
     // logic genuinely didn't fire.
     const at12 = result.candidates.find((c) => c.target === 0.12)!;
-    // Includes its IRMAA ($3,445.21 over the plan), counted with awareness off.
-    expect(at12.netCost).toBeCloseTo(821512.0652, -1);
+    // Includes its IRMAA ($4,593.60 over the plan), counted with awareness off.
+    expect(at12.netCost).toBeCloseTo(832705.6748, -1);
     expect(result.recommendedTarget).toBe(0.12);
   });
 

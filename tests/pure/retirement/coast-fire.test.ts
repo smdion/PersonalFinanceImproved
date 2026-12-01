@@ -384,9 +384,10 @@ describe("findCoastFireAge", () => {
     const firstRetirementYear = years.find(
       (y) => y.phase === "decumulation",
     )!.year;
-    // The end balance is the last year run's (the end year isn't run).
+    // The end balance is the end year's: the projection's last row.
     const lastYear = years[years.length - 1]!;
 
+    expect(lastYear.year).toBe(input.projectionEndYear);
     expect(firstRetirementYear).toBe(AS_OF.getFullYear() + 1);
     expect(result.projectedExpensesAtRetirement).toBeGreaterThan(0);
     expect(result.projectedExpensesAtRetirementToday).toBeCloseTo(

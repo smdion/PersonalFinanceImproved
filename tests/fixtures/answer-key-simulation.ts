@@ -11,10 +11,8 @@
  * at the start of each year (EY-DC-02), as in the spec's reference cases
  * (`specs/simulation.md` § 11.6, § 11.7).
  *
- * `years` is the horizon the case states. The engine stops a year before
- * `projectionEndYear` (engine verdict E7, decision D10), so the end year is
- * padded by one and the run has exactly `years` rows. After D10 the pad
- * goes.
+ * `years` is the horizon the case states: the run's rows, through its end
+ * year.
  */
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
@@ -53,7 +51,7 @@ export function retiree(h: Retiree): ProjectionInput {
       currentAge: AGE,
       birthYear: BIRTH_YEAR,
       retirementYear: 2026,
-      projectionEndYear: 2026 + h.years,
+      projectionEndYear: 2026 + h.years - 1,
       asOfDate: SIM_AS_OF,
       annualExpenses: h.spend,
       decumulationAnnualExpenses: h.spend,

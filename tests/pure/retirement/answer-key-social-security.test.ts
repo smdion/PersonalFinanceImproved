@@ -437,16 +437,16 @@ describe("answer key: the claiming-age sweep", () => {
     // wealth is 3,000,000 − years × 60,000 plus the benefits received.
     // Benefits received, in PIA-years, are multiplier × years paid from
     // the claim age. With `projectionEndYear` 2059 the run's last year is
-    // 2058 (age 94; the engine stops a year early: engine case E7,
-    // decision D10), so years paid are 95 − age: 62 0.70 × 33 = 23.10;
-    // 63 0.75 × 32 = 24.00; 64 0.80 × 31 = 24.80; 65 0.8667 × 30 = 26.00;
-    // 66 0.9333 × 29 = 27.07; 67 1 × 28 = 28.00; 68 1.08 × 27 = 29.16;
-    // 69 1.16 × 26 = 30.16; 70 1.24 × 25 = 31.00 (e.g. 70: 3,000,000 − 33 × 60,000 +
-    // 30,000 × 31.00 = 1,950,000). Strictly rising, so the best age is 70
-    // and the ranking runs 70 down to 62; it is the same with the last
-    // year paid (96 − age: 23.80 < 24.75 < … < 32.24), so the case holds
-    // once E7 is fixed. Only the ranking is asserted. A sweep that picked
-    // the worst age, or ranked by anything but final wealth, fails here.
+    // 2059 (age 95; engine/E7), 34 years, so years paid are 96 − age:
+    // 62 0.70 × 34 = 23.80; 63 0.75 × 33 = 24.75; 64 0.80 × 32 = 25.60;
+    // 65 0.8667 × 31 = 26.87; 66 0.9333 × 30 = 28.00; 67 1 × 29 = 29.00;
+    // 68 1.08 × 28 = 30.24; 69 1.16 × 27 = 31.32; 70 1.24 × 26 = 32.24.
+    // Strictly rising, so the best age is 70 and the ranking runs 70 down
+    // to 62. As of March 7, 2026 spends 10/12 of a year: 33 10/12 years
+    // spend 2,030,000, so 70 ends at 3,000,000 − 2,030,000 + 37,200 × 26 =
+    // 1,937,200 and 69 at 3,000,000 − 2,030,000 + 34,800 × 27 = 1,909,600.
+    // A sweep that picked the worst age, or ranked by anything but final
+    // wealth, fails here.
     const input = household(
       [acct("Roth IRA", "ira", 3_000_000, 1, "taxFree")],
       {
@@ -485,6 +485,10 @@ describe("answer key: the claiming-age sweep", () => {
     expect(result.candidates.map((c) => c.claimingAge)).toEqual([
       70, 69, 68, 67, 66, 65, 64, 63, 62,
     ]);
+    const wealthAt = (age: number) =>
+      result.candidates.find((c) => c.claimingAge === age)!.finalNetWorth;
+    cents(wealthAt(70), 1_937_200);
+    cents(wealthAt(69), 1_909_600);
   });
 });
 

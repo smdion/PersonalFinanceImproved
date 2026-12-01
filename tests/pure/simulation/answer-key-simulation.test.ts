@@ -198,8 +198,7 @@ describe("answer key: the plan judge and today's dollars", () => {
     // - 1,195,000: 1,195,000 − 29 × 40,000 = 35,000 left for year 30
     //   (2055, age 94), $5,000 short ≥ $400 with the money gone: fails,
     //   `depleted`.
-    // The engine stops a year early (E7), so the fixture pads the end year
-    // and the run has its 30 rows; after D10 the pad goes.
+    // The run's 30 rows end in its end year, 2055.
     const judge = (start: number) => {
       const r = calculateProjection(
         retiree({ start, spend: 40_000, years: 30, inflation: 0 }),

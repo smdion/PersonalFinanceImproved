@@ -184,9 +184,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     baseline: lastYear
       ? deflate(lastPt ? lastPt.balance : rowTotal(lastYear), lastYear.year)
       : 0,
-    // The last projected year, which the engine labels endAge − 1 (its
-    // balance is the end-of-year figure the card reads as "at endAge") —
-    // the same row the baseline came from.
+    // The last projected year, the plan's end age: the same row the
+    // baseline came from.
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,
   });

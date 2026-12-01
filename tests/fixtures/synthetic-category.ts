@@ -38,8 +38,7 @@ export function twoYearHousehold(): ProjectionInput {
     status: "Single",
     people: [{ birthYear: 1961, job: { salary: 100_000, lastYear: 2026 } }],
     spending: 40_000,
-    // The end year itself isn't run (RULES Known Gaps), so 2028 gives two.
-    endYear: 2028,
+    endYear: 2027,
   });
   const only = () => {
     const record = buildCategoryRecord(() => 0);

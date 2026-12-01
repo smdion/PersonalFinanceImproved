@@ -418,6 +418,6 @@ describe("each person's own retirement year", () => {
     const years = calculateProjection(
       makeInput({ currentAge: 39, projectionEndYear: 2030 }),
     ).projectionByYear;
-    expect(years.at(-1)!.year).toBe(2029);
+    expect(years.at(-1)!.year).toBe(2030);
   });
 });

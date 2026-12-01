@@ -10,7 +10,7 @@ Print Chart & Table
 Print Full Report
 Portfolio Survival?
 100%
-through 2079
+through 2080
 Lifetime Income Stability?
 0%
 ⚠vs strategy
@@ -21,9 +21,9 @@ $508,633.35
 Range $446,675.51 – $735,912.37
 Baseline: $385,435.30 (fixed returns)
 End Balance
-$693,471.89
-Range $461,420.43 – $1,119,216.45 in 2079
-Baseline: $420,940.35 (fixed returns)
+$737,414.20
+Range $469,661.96 – $1,164,343.48 in 2080
+Baseline: $434,328.55 (fixed returns)
 Coast FIRE?
 2029 (Taylor, 41)
 $45,797.73/yr sustainable
@@ -239,18 +239,18 @@ $115,988.62
 $377,217.36
 $565,402.59
 ~$571.45 tax (3.1% eff.) + $625.85 on Social Security
-2079
+2080
 DRAW
 ---
 ---
--$19,409.94
--$19,409.94
-$218,070.66
-$202,869.69
-$420,940.35
-$693,471.89
-~$663.57 tax (3.4% eff.) + $697.42 on Social Security
-Lifetime Tax Paid (Retirement)$19,615.62(4.0% effective)
+-$19,603.62
+-$19,603.62
+$205,563.55
+$228,765.00
+$434,328.55
+$737,414.20
+~$676.44 tax (3.5% eff.) + $703.92 on Social Security
+Lifetime Tax Paid (Retirement)$20,995.98(4.1% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account

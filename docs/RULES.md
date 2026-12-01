@@ -89,7 +89,6 @@ Rules below state the target. These parts aren't true yet; don't build on them.
 - **The spouses of a household of three or more people are linked only once the pair is chosen** in Settings → People (`people.spouse_person_id`; no install has one on upgrade). Only one pair is linked, the joint return's; a second couple in the household is not linked. With none chosen, such a household gets no spousal Social Security and no RMD Table II, which understates. With two people, the two on a joint return are the spouses.
 - **RMDs aren't taken before withdrawals start,** until each owner's RMD is taken from their RMD age every year (decision D5, v0.11.1). A gap year warns; a working year doesn't.
 - **A Portfolio-parented Traditional account's RMD isn't taken from it,** until fixed (decision D12.7, v0.11.1). Its part shows as the owner's RMD shortfall.
-- **The projection's end year isn't run** (a Projection to 95 stops at 94), until fixed (decision D10, v0.11.1).
 - **Vanguard Dynamic's ceiling and floor are nominal,** until switched to real, as the paper has them (decision G4, v0.11.2).
 - **The stored stock mean and volatility don't fit one published series** under either reading, until re-sourced (decision F1, v0.11.2).
 - **The Simulation's fixed-return line compounds below the portfolio's median** (a weighted sum of each class's geometric mean), until it uses the portfolio's median rate (decision F2, v0.11.2).

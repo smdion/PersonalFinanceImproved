@@ -10,7 +10,7 @@ Print Chart & Table
 Print Full Report
 Portfolio Survival?
 100%
-through 2072
+through 2073
 Lifetime Income Stability?
 100%
 vs strategy
@@ -21,8 +21,8 @@ $2,614,038.43
 Range $2,569,648.99 – $2,646,105.58
 Baseline: $2,390,000.00 (fixed returns)
 End Balance
-$4,751,597.64
-Range $3,414,394.11 – $9,802,276.56 in 2072
+$5,043,763.64
+Range $3,679,660.38 – $10,978,345.84 in 2073
 Baseline: $0.00 (fixed returns)
 Coast FIRE?
 Not reachable
@@ -91,7 +91,7 @@ Off
 80%
 90%
 $Balance Projection
-⚠ 25 years in this deterministic projection couldn't fund the actual spending need — see the marked ages below.
+⚠ 26 years in this deterministic projection couldn't fund the actual spending need — see the marked ages below.
 Traditional Roth HSA After-tax Withdrawal SS Income Sim. median 50% bandSS StartUnmet Need
 Contributions
 Account
@@ -296,7 +296,7 @@ $0.00
 $0.00
 $4,885,782.91
 1 warning
-2072
+2073
 DRAW
 ---
 ---
@@ -309,7 +309,7 @@ $0.00
 $0.00
 $0.00
 $0.00
-$4,751,597.64
+$5,043,763.64
 1 warning
 Lifetime Tax Paid (Retirement)$56,863.67(2.4% effective)
 How contributions & distributions are projected

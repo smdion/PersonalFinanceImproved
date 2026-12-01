@@ -182,7 +182,7 @@ describe("engine snapshots by withdrawal strategy (pins current behavior)", () =
   it.each(STRATEGIES)("%s: pins current behavior", (strategy) => {
     const path = strategyPath(retiree(strategy));
     // Every year projected, none empty or not a number.
-    expect(path.years).toHaveLength(29); // 2026 to the year before 2055
+    expect(path.years).toHaveLength(30); // 2026 through 2055
     for (const line of path.years) expect(line).not.toMatch(/NaN|undefined/);
     expect(path).toMatchSnapshot();
   });

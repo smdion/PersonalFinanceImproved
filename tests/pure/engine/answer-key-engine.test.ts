@@ -35,7 +35,7 @@
  *   (the Retirement budget in the payload): `tests/server/services/projection/engine-payload/answer-key-payload.test.ts`.
  * - The ledgers H1–H7 and E3: `answer-key-ledgers.test.ts`.
  */
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
   EngineDecumulationYear,
@@ -53,7 +53,6 @@ import {
 const GROSS_UP = 1;
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
-const END_YEAR = `v0.11 Engine "Plan 'to 95' stops at 94" (D10: run the end year)`;
 const BUDGET_CHANGES = `v0.11 Engine "Budget changes by year are in today's dollars" (decision: the engine inflates them; D12.11)`;
 const BUDGET_LINE = `v0.11 Simulation "Success isn't comparable across strategies" (decision: the budget line grows with inflation for every strategy)`;
 
@@ -496,28 +495,48 @@ describe("answer key: the plan's last year (verdict E7)", () => {
   // (engine/ARCHITECTURE.md: "runs to the last person's end age"). Single,
   // born 1961, end age 95: projectionEndYear 2056 (birth year + end age,
   // as `householdTimeline` sets it). Rows 2026–2056 = 31, the last at 95.
-  // Today the engine stops at 2055 (age 94): 30 rows.
-  describe("engine/E7", () => {
-    xfail({
-      id: "engine/E7 [ENG-01]",
-      todo: END_YEAR,
-      run: () => {
-        const rows = calculateProjection(
-          ledgerInput(
-            household({
-              status: "Single",
-              people: [{ id: "A", birthYear: 1961 }],
-              accounts: [ira("A", 2_000_000, "roth")],
-              spending: 50_000,
-              endYear: 1961 + 95,
-            }),
-          ),
-        ).projectionByYear;
-        return { rows: rows.length, lastAge: rows.at(-1)!.age };
-      },
-      expected: { rows: 31, lastAge: 95 },
-      today: { rows: 30, lastAge: 94 },
-    });
+  it("engine/E7 [ENG-01] a plan to 95 runs its end year", () => {
+    const rows = calculateProjection(
+      ledgerInput(
+        household({
+          status: "Single",
+          people: [{ id: "A", birthYear: 1961 }],
+          accounts: [ira("A", 2_000_000, "roth")],
+          spending: 50_000,
+          endYear: 1961 + 95,
+        }),
+      ),
+    ).projectionByYear;
+    expect(rows).toHaveLength(31);
+    expect(rows.at(-1)!.year).toBe(2056);
+    expect(rows.at(-1)!.age).toBe(95);
+  });
+
+  const single = (endYear: number) =>
+    ledgerInput(
+      household({
+        status: "Single",
+        people: [{ id: "A", birthYear: 1961 }],
+        accounts: [ira("A", 2_000_000, "roth")],
+        spending: 50_000,
+        endYear,
+      }),
+    );
+
+  it("engine/E7-asof [ENG-01] a plan whose end year is the as-of year runs that one year", () => {
+    const rows = calculateProjection(single(2026)).projectionByYear;
+    expect(rows.map((r) => r.year)).toEqual([2026]);
+  });
+
+  it("engine/E7-retire [ENG-01] retiring in the end year spends that one year", () => {
+    // Retirement year 2040 is the end year: 2026–2039 save, 2040 spends.
+    const input = { ...single(2040), retirementYear: 2040 };
+    const result = calculateProjection(input);
+    const spending = result.projectionByYear.filter(
+      (r) => r.phase === "decumulation",
+    );
+    expect(spending.map((r) => r.year)).toEqual([2040]);
+    expect(result.warnings.join()).not.toMatch(/never be reached/);
   });
 });
 

@@ -134,9 +134,9 @@ describe("projection router — computeTaxProjection", () => {
       seedTaxOptHousehold(db);
 
       const res = await caller.projection.computeTaxProjection({});
-      // The engine's decumulation phase spans retirementAge..endAge
-      // exclusive of the final age — 25 years for 65->90.
-      expect(res.rows.length).toBe(END_AGE - RETIREMENT_AGE);
+      // The engine's decumulation phase spans retirementAge through
+      // endAge — 26 years for 65->90.
+      expect(res.rows.length).toBe(END_AGE - RETIREMENT_AGE + 1);
       expect(res.meta?.bracketsThroughYear).toBeGreaterThan(2020);
 
       let prevCumulative = -1;
@@ -163,11 +163,11 @@ describe("projection router — computeTaxProjection", () => {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeTaxProjection({});
       // Headline figures first.
-      expect(res.rows).toHaveLength(25);
+      expect(res.rows).toHaveLength(26);
       expect(res.rows[0]!.federalTax).toBe(198.47);
       expect(res.rows[0]!.income.rothConversion).toBe(235557.06);
       expect(res.rows.at(-1)!.cumulativeTax).toBe(62678.119999999995);
-      expect(res.rows.at(-1)!.retirementBalance).toBe(13413751.42);
+      expect(res.rows.at(-1)!.retirementBalance).toBe(14084438.99);
       // What holds on every row.
       for (const r of res.rows) {
         expect(r).toMatchObject({
@@ -234,6 +234,7 @@ describe("projection router — computeTaxProjection", () => {
         [2077, 87, 0, 62678.119999999995, 0, 0, 0, 0, 139526.58, 27898.8, 0, 1614691.51, 12166870.21, []],
         [2078, 88, 0, 62678.119999999995, 0, 0, 0, 0, 143712.37, 29677.76, 0, 1695213.72, 12775001.35, []],
         [2079, 89, 0, 62678.119999999995, 0, 0, 0, 0, 148023.75, 31510.09, 0, 1779974.41, 13413751.42, []],
+        [2080, 90, 0, 62678.119999999995, 0, 0, 0, 0, 152464.46, 33397.4, 0, 1868973.13, 14084438.99, []],
         ],
       );
     } finally {

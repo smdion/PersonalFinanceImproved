@@ -760,7 +760,7 @@ function makeBaseProjection(
 describe("retirement projection edge cases", () => {
   it("handles zero balances, zero salary, zero expenses", () => {
     const result = calculateProjection(makeBaseProjection());
-    expect(result.projectionByYear).toHaveLength(55); // 90 - 35
+    expect(result.projectionByYear).toHaveLength(56); // 35 through 90
     // No money in, no money out — all end balances should be zero
     for (const year of result.projectionByYear) {
       expect(year.allAccountsBalance).toBeCloseTo(0, 2);
@@ -796,7 +796,7 @@ describe("retirement projection edge cases", () => {
       }),
     );
     // Should have no accumulation years — all decumulation
-    expect(result.projectionByYear).toHaveLength(25);
+    expect(result.projectionByYear).toHaveLength(26);
     expect(result.projectionByYear[0]!.phase).toBe("decumulation");
     // With 7% return, 4% withdrawal on $1M, portfolio should survive
     expect(result.retirementDepletionYear).toBeNull();
@@ -828,14 +828,14 @@ describe("retirement projection edge cases", () => {
         inflationRate: 0,
       }),
     );
-    expect(result.projectionByYear).toHaveLength(20);
+    expect(result.projectionByYear).toHaveLength(21);
     // All years should be decumulation
     for (const year of result.projectionByYear) {
       expect(year.phase).toBe("decumulation");
     }
   });
 
-  it("handles projectionEndAge === currentAge (zero-year projection)", () => {
+  it("handles projectionEndAge === currentAge (a one-year projection)", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
@@ -843,8 +843,9 @@ describe("retirement projection edge cases", () => {
         projectionEndYear: 2025 + 0,
       }),
     );
-    expect(result.projectionByYear).toHaveLength(0);
-    expect(result.retirementDepletionYear).toBeNull();
+    expect(result.projectionByYear).toHaveLength(1);
+    // No money at all: the one year reads as out of money.
+    expect(result.retirementDepletionYear).toBe(2025);
   });
 
   it("detects portfolio depletion with high withdrawal rate", () => {

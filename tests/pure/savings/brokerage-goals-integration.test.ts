@@ -252,7 +252,7 @@ describe("brokerage goals integration", () => {
         },
       ],
       warnings: [],
-      years: 55,
+      years: 56,
       goalYears: [
         {
           year: 2028,
@@ -302,7 +302,7 @@ describe("brokerage goals integration", () => {
         endBasis: 20000,
       },
       last: {
-        year: 2079,
+        year: 2080,
         contribution: 0,
         overflow: 0,
         growth: 0,
@@ -376,7 +376,7 @@ describe("brokerage goals integration", () => {
         },
       ],
       warnings: [],
-      years: 55,
+      years: 56,
       goalYears: [
         {
           year: 2030,
@@ -407,7 +407,7 @@ describe("brokerage goals integration", () => {
         endBasis: 20000,
       },
       last: {
-        year: 2079,
+        year: 2080,
         contribution: 0,
         overflow: 0,
         growth: 0,
@@ -467,7 +467,7 @@ describe("brokerage goals integration", () => {
         },
       ],
       warnings: [],
-      years: 55,
+      years: 56,
       goalYears: [
         {
           year: 2035,
@@ -499,11 +499,11 @@ describe("brokerage goals integration", () => {
         endBasis: 20000,
       },
       last: {
-        year: 2079,
+        year: 2080,
         contribution: 80000,
         overflow: 0,
-        growth: 651478.95,
-        endBalance: 9958321.07,
+        growth: 697082.47,
+        endBalance: 10655403.54,
         endBasis: 827703.35,
       },
     });
@@ -622,7 +622,7 @@ describe("brokerage goals integration", () => {
         },
       ],
       warnings: [],
-      years: 55,
+      years: 56,
       goalYears: [
         {
           year: 2030,
@@ -674,11 +674,11 @@ describe("brokerage goals integration", () => {
         endBasis: 18000,
       },
       last: {
-        year: 2079,
+        year: 2080,
         contribution: 0,
         overflow: 0,
-        growth: 117.74,
-        endBalance: 1799.81,
+        growth: 125.99,
+        endBalance: 1925.8,
         endBasis: 29.37,
       },
     });

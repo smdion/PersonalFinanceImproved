@@ -19,7 +19,8 @@ describe("Accumulation sanity — deterministic math", () => {
       const input = makePureGrowthInput({
         currentAge: 35,
         retirementYear: AS_OF.getFullYear() + 10,
-        projectionEndYear: AS_OF.getFullYear() + 10,
+        // Ten rows, ten years of growth: the end year runs.
+        projectionEndYear: AS_OF.getFullYear() + 9,
         returnRates: [{ label: "7%", rate: 0.07 }],
         startingBalances: {
           preTax: 0,

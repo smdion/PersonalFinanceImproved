@@ -189,6 +189,7 @@ export type ProjectionContext = {
   /** Whose RMD an account with no owner counts toward (rmdOwnerOf): the
    *  household's primary person. */
   primaryPersonId: number | null;
+  /** The run's rows: the as-of year through `projectionEndYear`, both run. */
   yearsToProject: number;
 
   // Constants

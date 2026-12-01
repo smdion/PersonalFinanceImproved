@@ -79,6 +79,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > const
     "2052 age 92 | expenses 67050.00 | spending 115880.47 | withdrawal 67050.00 | tax 8178.31 | ss 57008.78 | rmd 0.00 | action floor_applied | end 212625.81",
     "2053 age 93 | expenses 67050.00 | spending 116967.10 | withdrawal 67050.00 | tax 8516.90 | ss 58434.00 | rmd 0.00 | action floor_applied | end 155038.24",
     "2054 age 94 | expenses 67050.00 | spending 117298.47 | withdrawal 67050.00 | tax 9646.38 | ss 59894.85 | rmd 0.00 | action floor_applied | end 93707.48",
+    "2055 age 95 | expenses 67050.00 | spending 114157.88 | withdrawal 67050.00 | tax 14284.34 | ss 61392.22 | rmd 0.00 | action floor_applied | end 28390.22",
   ],
 }
 `;
@@ -162,6 +163,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > endow
     "2052 age 92 | expenses 67050.00 | spending 115880.47 | withdrawal 67050.00 | tax 8178.31 | ss 57008.78 | rmd 0.00 | action floor_applied | end 189928.34",
     "2053 age 93 | expenses 67050.00 | spending 116967.10 | withdrawal 67050.00 | tax 8516.90 | ss 58434.00 | rmd 0.00 | action floor_applied | end 130865.43",
     "2054 age 94 | expenses 67050.00 | spending 115400.09 | withdrawal 67050.00 | tax 11544.76 | ss 59894.85 | rmd 0.00 | action floor_applied | end 67963.43",
+    "2055 age 95 | expenses 67050.00 | spending 114157.88 | withdrawal 67050.00 | tax 14284.34 | ss 61392.22 | rmd 0.00 | action floor_applied | end 972.80",
   ],
 }
 `;
@@ -239,6 +241,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > forgo
     "2052 age 92 | expenses 117570.73 | spending 117570.73 | withdrawal 61189.73 | tax 627.78 | ss 57008.78 | rmd 0.00 | action - | end 830553.35",
     "2053 age 93 | expenses 120510.00 | spending 120509.99 | withdrawal 70840.37 | tax 8764.38 | ss 58434.00 | rmd 0.00 | action - | end 809094.32",
     "2054 age 94 | expenses 123522.75 | spending 123522.76 | withdrawal 73443.63 | tax 9815.72 | ss 59894.85 | rmd 0.00 | action - | end 783467.99",
+    "2055 age 95 | expenses 126610.82 | spending 126610.82 | withdrawal 76645.53 | tax 11426.93 | ss 61392.22 | rmd 0.00 | action - | end 752765.92",
   ],
 }
 `;
@@ -316,6 +319,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > rmd_s
     "2052 age 92 | expenses 74351.60 | spending 122695.74 | withdrawal 74351.60 | tax 8664.64 | ss 57008.78 | rmd 0.00 | action rmd_based | end 776007.62",
     "2053 age 93 | expenses 76832.44 | spending 124855.82 | withdrawal 76832.44 | tax 10410.62 | ss 58434.00 | rmd 0.00 | action rmd_based | end 744621.57",
     "2054 age 94 | expenses 78381.22 | spending 126719.19 | withdrawal 78381.22 | tax 11556.88 | ss 59894.85 | rmd 0.00 | action rmd_based | end 709545.97",
+    "2055 age 95 | expenses 79724.27 | spending 128498.72 | withdrawal 79724.27 | tax 12617.77 | ss 61392.22 | rmd 0.00 | action rmd_based | end 670760.11",
   ],
 }
 `;
@@ -375,6 +379,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > spend
     "2052 age 92 | expenses 78667.71 | spending 78667.71 | withdrawal 45669.69 | tax 2980.34 | ss 57008.78 | rmd 24010.76 | action decline | end 1558967.05",
     "2053 age 93 | expenses 79021.71 | spending 79021.71 | withdrawal 45399.63 | tax 3230.88 | ss 58434.00 | rmd 24811.92 | action decline | end 1634933.11",
     "2054 age 94 | expenses 79377.31 | spending 79377.31 | withdrawal 44794.53 | tax 3416.42 | ss 59894.85 | rmd 25312.07 | action decline | end 1716816.46",
+    "2055 age 95 | expenses 79734.51 | spending 79734.51 | withdrawal 44088.08 | tax 3589.07 | ss 61392.22 | rmd 25745.79 | action decline | end 1805052.62",
   ],
 }
 `;
@@ -452,6 +457,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > vangu
     "2052 age 92 | expenses 41534.95 | spending 97009.51 | withdrawal 41534.95 | tax 1534.22 | ss 57008.78 | rmd 0.00 | action floor_applied | end 559757.08",
     "2053 age 93 | expenses 40496.58 | spending 97248.93 | withdrawal 40496.58 | tax 1681.65 | ss 58434.00 | rmd 0.00 | action floor_applied | end 553012.43",
     "2054 age 94 | expenses 39484.17 | spending 97568.21 | withdrawal 39484.17 | tax 1810.81 | ss 59894.85 | rmd 0.00 | action floor_applied | end 546907.60",
+    "2055 age 95 | expenses 38497.07 | spending 97965.08 | withdrawal 38497.07 | tax 1924.21 | ss 61392.22 | rmd 0.00 | action floor_applied | end 541457.21",
   ],
 }
 `;
@@ -529,6 +535,7 @@ exports[`engine snapshots by withdrawal strategy (pins current behavior) > vpw: 
     "2052 age 92 | expenses 47210.00 | spending 101332.42 | withdrawal 47210.00 | tax 2886.36 | ss 57008.78 | rmd 0.00 | action vpw_cap | end 452507.79",
     "2053 age 93 | expenses 45250.78 | spending 100846.00 | withdrawal 45250.78 | tax 2838.78 | ss 58434.00 | rmd 0.00 | action vpw_cap | end 433728.72",
     "2054 age 94 | expenses 43372.87 | spending 100494.40 | withdrawal 43372.87 | tax 2773.32 | ss 59894.85 | rmd 0.00 | action vpw_cap | end 415728.98",
+    "2055 age 95 | expenses 41572.90 | spending 100271.13 | withdrawal 41572.90 | tax 2693.99 | ss 61392.22 | rmd 0.00 | action vpw_cap | end 398476.22",
   ],
 }
 `;

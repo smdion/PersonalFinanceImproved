@@ -256,7 +256,7 @@ describe("engine snapshot parity", () => {
     // file header).
     expect(result.sustainableWithdrawal).toBe(193621.62);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676678.4);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.8);
 
     // Snapshot the key metrics
     expect(metrics).toMatchSnapshot();
@@ -298,7 +298,7 @@ describe("engine snapshot parity", () => {
 
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(129081.08);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(12767929.22);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(13561756.54);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -323,7 +323,7 @@ describe("engine snapshot parity", () => {
     expect(result.firstOverflowYear).not.toBeNull();
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(115900781.41);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(123785878.02);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -373,7 +373,7 @@ describe("engine snapshot parity", () => {
     // 2026-08-27, code review (this fixture previously relied on
     // toMatchSnapshot() alone for its financial content).
     expect(result.sustainableWithdrawal).toBe(39400);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1595745.77);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1633055.51);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -511,7 +511,7 @@ describe("engine snapshot parity", () => {
 
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28805701.15);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30594142.15);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -570,7 +570,7 @@ describe("engine snapshot parity", () => {
 
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(44813110.9);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47722070.58);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -596,7 +596,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(178252.08);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(33520845.63);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(35669835.61);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -615,7 +615,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676678.4);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.8);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -677,7 +677,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(44813110.96);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47722070.64);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -732,7 +732,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(173766.76);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(44998922.27);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47940525.36);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -767,7 +767,7 @@ describe("engine snapshot parity", () => {
     // Age 73 was $24.7k short of spending: the tax gross-up now funds what
     // routing delivers, and the percentage router places the excess of an
     // emptied account instead of dropping it — no year falls short.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(29395541.5);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(31246768.24);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -808,7 +808,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(148543.4);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(10962417.75);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(11507329.9);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -853,7 +853,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(39400);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1735028.51);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1781257.21);
 
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
@@ -971,7 +971,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(26579.48);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3401131.85);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(3570432.45);
 
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
@@ -1025,7 +1025,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(39243.6);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1950575.55);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2011054.11);
 
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
@@ -1118,7 +1118,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(213916.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(34295569.57);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(36443554.37);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1136,7 +1136,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(137031.28);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4766541.02);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4974359.82);
 
     expect(metrics).toMatchSnapshot();
   });
@@ -1180,7 +1180,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(101536.63);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2092232.45);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2186630.69);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1237,7 +1237,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(174797.29);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(24424844.57);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(25787834.75);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1254,7 +1254,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(161351.35);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(31418670.84);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(33454034.9);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1318,7 +1318,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(10250);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1722197.64);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1822062.87);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1385,7 +1385,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(79876.46);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1285510.93);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1162006.64);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1433,7 +1433,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(114879.39);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3912631.26);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4053910.37);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1483,7 +1483,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(87552.1);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1363923.2);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1398597.38);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1678,7 +1678,7 @@ describe("engine snapshot parity", () => {
     // too.
     // v0.11.1 CV1: a brokerage short of the conversion tax shrinks the
     // conversion instead of skipping it.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4085126.53);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4317947.11);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -1761,7 +1761,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(63829.79);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(9184512.51);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(9866158.45);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1916,7 +1916,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(27265.69);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(169478.03);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(152056.1);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1990,7 +1990,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(32563.7);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(160493.02);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(139350.98);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2015,7 +2015,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28717529.69);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30499798.69);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2090,7 +2090,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676678.9);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456088.33);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2152,7 +2152,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(21030941.68);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(22275149.51);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2213,7 +2213,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676678.43);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.83);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2232,7 +2232,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(114088.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(8925786.87);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(9373837.97);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2310,7 +2310,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(60000);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2210296.64);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2306021.97);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2358,7 +2358,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(98468.03);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(13400949.79);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(14261772.47);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2441,7 +2441,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(88593.85);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(9656188.34);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(10144794.62);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2458,7 +2458,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(42537701.64);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(45257427.12);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2479,7 +2479,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(171133.3);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(26317858.38);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(27958626.71);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2494,7 +2494,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(68418.48);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(700960.54);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(633570.08);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2566,7 +2566,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(78912.72);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1178633.72);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1195306.83);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2589,7 +2589,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(39113750.02);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(41623754.43);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2609,7 +2609,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(34831773.09);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(37042039.12);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2628,7 +2628,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(23309040.57);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(24712715.33);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2684,7 +2684,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(26579.48);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(148550.51);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(108763.42);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2769,7 +2769,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(32149074.79);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(34171551.93);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2836,7 +2836,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(65000);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(578389.41);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(558285.94);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2921,7 +2921,7 @@ describe("engine snapshot parity", () => {
     // alone used to grow from a built-in 2026; v0.9.0). v0.9.2: the
     // corrected 2026 IRMAA table, as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2481984.75);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2566281.31);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3005,7 +3005,7 @@ describe("engine snapshot parity", () => {
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2481420.53);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2565677.59);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3085,7 +3085,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(17148.94);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(5781932.03);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(6090511.55);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3165,7 +3165,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(15549.67);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2765664.06);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2851679.04);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3237,7 +3237,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(53970.22);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1412581.92);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1474012.66);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3294,7 +3294,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(71769.68);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3165727.12);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(3331791.39);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3375,7 +3375,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(75645);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3969573.19);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4192048.67);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3395,7 +3395,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(133689.06);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6723408.29);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(7071277.05);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3443,7 +3443,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(285222.17);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(29171673.49);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30918130.95);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3505,7 +3505,7 @@ describe("engine snapshot parity", () => {
     // 2026-08-27, code review (this fixture previously relied on
     // toMatchSnapshot() alone for its financial content).
     expect(result.sustainableWithdrawal).toBe(116041.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4549937.47);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4738081.02);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3662,7 +3662,7 @@ describe("engine snapshot parity", () => {
     // The QCD debit lands on the IRA's part, so the withdrawal fan-out sees
     // the post-QCD capacity; the QCD, maximized to the cap, leaves the
     // account each year rather than compounding.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2218769.17);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2320247.21);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3816,7 +3816,7 @@ describe("engine snapshot parity", () => {
     // than before the QCD-cap fix (was 6893089.39) — the extra $10k/yr
     // QCD (cap raised 105k->115k) leaves the account as charity instead
     // of compounding.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6772676.72);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(7062938.79);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3944,7 +3944,7 @@ describe("engine snapshot parity", () => {
     // extra $10k/yr QCD (cap raised 105k->115k) reduces what's left to
     // spend as "excess" by the same amount, so the portfolio's own
     // trajectory nets out the same either way.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6390107.45);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(6523020.11);
     expect(metrics.finalYear?.allAccountsBalance).toBeLessThan(6877392.31); // vs. fixture 66's "reinvest"
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();

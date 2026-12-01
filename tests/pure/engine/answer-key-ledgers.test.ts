@@ -28,9 +28,8 @@
  * real paycheck net; H2 2028–2032), C3 limits grow unrounded (D12.2; H5).
  * C4 average cost matches D8.
  *
- * Each ledger includes its end year. The engine stops a year early (E7);
- * decision D10 runs the end year, so each ledger's last row is an
- * expected failure on D10 (`-end`, or named in the whole-ledger case).
+ * Each ledger includes its end year, and the engine runs it (`-end`, or
+ * the whole-ledger case).
  *
  * Blocked (it.todo): H1, H5 need decision D11's true fixed-dollar
  * contribution (today a "fixed amount" grows with limits, E9).
@@ -54,7 +53,6 @@ import {
   type LedgerInputOptions,
 } from "../../fixtures/engine-ledgers/load";
 
-const END_YEAR = `v0.11 Engine "Plan 'to 95' stops at 94" (D10: run the end year)`;
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const GAP_YEARS = `v0.11 Engine "Gap years use the one solver and the one deduction function"`;
 
@@ -264,18 +262,12 @@ describe("answer key: engine ledger H4 (early retiree on a Retirement brokerage)
     );
   });
 
-  describe("engine/H4-end", () => {
+  it("engine/H4-end [ENG-01] the end year 2054 runs", () => {
     // The ledger's 2054 row (age 76): end 1,488,848.47 − 91,517.11
     // spent − 11,476.04 tax + 69,292.77 growth = 1,455,148.09
-    // (`H4.ledger.csv`). Today the plan's last year is 2053, so there's no
-    // figure to pin (H4 above runs the same input). ±$1 a row: row 28.
-    xfail({
-      id: "engine/H4-end [ENG-01]",
-      todo: END_YEAR,
-      run: () => endBalance(project("H4").result, 2054),
-      expected: 1_455_148.09,
-      tolerance: 29,
-    });
+    // (`H4.ledger.csv`). ±$1 a row: row 28.
+    const end = endBalance(project("H4").result, 2054);
+    expect(Math.abs(end - 1_455_148.09)).toBeLessThanOrEqual(29);
   });
 });
 
@@ -329,16 +321,12 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
     );
   });
 
-  describe("engine/H6-end", () => {
+  it("engine/H6-end [ENG-01] the end year 2054 runs", () => {
     // The ledger's 2054 row (age 77): 5,627,509.01 − 91,517.11 spent −
     // 30,664.94 tax + 330,319.62 growth = 5,835,646.58 (`H6.ledger.csv`).
-    xfail({
-      id: "engine/H6-end [ENG-01]",
-      todo: END_YEAR,
-      run: () => endBalance(project("H6", H6).result, 2054),
-      expected: 5_835_646.58,
-      tolerance: 29,
-    });
+    // ±$1 a row: row 28.
+    const end = endBalance(project("H6", H6).result, 2054);
+    expect(Math.abs(end - 5_835_646.58)).toBeLessThanOrEqual(29);
   });
 });
 
@@ -413,11 +401,10 @@ describe("answer key: engine ledger H3 (retired couple, Social Security and RMDs
 
   describe("engine/H3", () => {
     // Every row of `H3.ledger.csv` and `H3.accounts.csv`, 2026–2037. Each
-    // row 2026–2036 differs only through K1 (verdict); 2037 is the end
-    // year, so it also needs D10.
+    // row differs only through K1 (verdict).
     xfail({
       id: "engine/H3 [ENG-01]",
-      todo: `${SAME_YEAR_MAGI} (K1), then ${END_YEAR} for 2037`,
+      todo: `${SAME_YEAR_MAGI} (K1)`,
       run: () => ({ rowsOff: rowsOff("H3") }),
       expected: { rowsOff: 0 },
     });
@@ -430,11 +417,11 @@ describe("answer key: engine ledger H7 (a plan that fails)", () => {
   // 2029 (age 73) inside the draw; money runs out in 2034; 2036 unmet =
   // 50,000 × 1.03^10 − 20,000 × 1.03^10 = 67,195.82 − 26,878.33 =
   // 40,317.49. Born 1956, 70 in 2026, so K1 (no year-1 senior deduction)
-  // moves 2026's tax and every balance after; 2036 is the end year (D10).
+  // moves 2026's tax and every balance after; 2036 is the end year.
   describe("engine/H7", () => {
     xfail({
       id: "engine/H7 [ENG-27]",
-      todo: `${SAME_YEAR_MAGI} (K1), then ${END_YEAR} for 2036`,
+      todo: `${SAME_YEAR_MAGI} (K1)`,
       run: () => {
         const { result } = project("H7");
         const last = result.projectionByYear.find((y) => y.year === 2036);
@@ -462,10 +449,10 @@ describe("answer key: engine ledger H2 (two earners, gap years)", () => {
     // Every row of `H2.ledger.csv` / `H2.accounts.csv`, 2026–2044. Today
     // differs in E2, E3, E4 and E10 (engine verdicts); rows 2028–2032 are
     // to be rebuilt per D7 (the person's real paycheck net) before this can
-    // pass, and 2044 is the end year (D10).
+    // pass.
     xfail({
       id: "engine/H2 [ENG-15]",
-      todo: `${GAP_YEARS} (E4, E10; with E2, E3, D7's rebuild of 2028–2032, and D10 for 2044)`,
+      todo: `${GAP_YEARS} (E4, E10; with E2, E3 and D7's rebuild of 2028–2032)`,
       run: () => ({ rowsOff: rowsOff("H2") }),
       expected: { rowsOff: 0 },
     });
