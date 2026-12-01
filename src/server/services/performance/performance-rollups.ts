@@ -86,19 +86,26 @@ export async function syncYearRollups(
   if (finalized) {
     await carryEditIntoLockedYear(tx, year, before, after, yearRows, prevRows);
   } else {
-    await rebuildOpenYear(tx, year, after, yearRows, prevRows);
+    await rebuildOpenYear(tx, year, before, after, yearRows, prevRows);
   }
 }
 
 async function rebuildOpenYear(
   tx: DbOrTx,
   year: number,
+  before: YearRollups,
   after: YearRollups,
   yearRows: AnnualRow[],
   prevRows: AnnualRow[],
 ): Promise<void> {
-  if (after.byCategory.size === 0) return;
   const existing = new Map(yearRows.map((r) => [r.category, r]));
+  // A stored category the edit left with no account rows (an account changed
+  // type) is rebuilt with no flows, as a finalized year's carried edit leaves it.
+  const rebuilt = new Map(after.byCategory);
+  for (const category of before.byCategory.keys())
+    if (!rebuilt.has(category) && existing.has(category))
+      rebuilt.set(category, sumAccounts([]));
+  if (rebuilt.size === 0) return;
   const prev = latestByCategory(prevRows);
   const isCurrentYear = yearRows.some((r) => r.isCurrentYear);
 
@@ -118,7 +125,7 @@ async function rebuildOpenYear(
   };
 
   const categories = new Map<string, YearRow>();
-  for (const [category, sums] of after.byCategory) {
+  for (const [category, sums] of rebuilt) {
     const lifetime = lifetimeFrom(
       prev.get(category),
       existing.get(category),

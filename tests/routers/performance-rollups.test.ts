@@ -275,6 +275,80 @@ describe("an open year is rebuilt from its account rows", () => {
   });
 });
 
+describe("an account changing type in an open year leaves its old category", () => {
+  let hsa: number;
+
+  beforeEach(async () => {
+    hsa = seedPerformanceAccount(t.db, {
+      accountType: "hsa",
+      accountLabel: "H",
+    });
+    annual(2031, "HSA", {
+      isFinalized: true,
+      endingBalance: "15000",
+      lifetimeGains: "500",
+      lifetimeContributions: "4000",
+    });
+    const id = acctRow(2032, hsa, {
+      beginningBalance: "15000",
+      endingBalance: "15000",
+    });
+    acctRow(2032, brokerage, {
+      beginningBalance: "1000",
+      endingBalance: "1000",
+      parentCategory: "Portfolio",
+    });
+    await t.caller.performance.batchUpdateAccounts({
+      accounts: [
+        {
+          id,
+          ...flows,
+          totalContributions: "3000",
+          endingBalance: "20000",
+          yearlyGainLoss: "2000",
+        },
+      ],
+    });
+    expect(row(2032, "HSA")!.endingBalance).toBe("20000");
+    await t.caller.performance.performanceAccounts.update({
+      id: hsa,
+      institution: "Inst",
+      accountType: "brokerage",
+      ownershipType: "individual",
+      parentCategory: "Portfolio",
+    });
+  });
+
+  it("its old category's row keeps its lifetime and has no flows; Portfolio counts the money once", () => {
+    expect(row(2032, "HSA")).toMatchObject({
+      beginningBalance: "0",
+      totalContributions: "0",
+      yearlyGainLoss: "0",
+      endingBalance: "0",
+      lifetimeGains: "500",
+      lifetimeContributions: "4000",
+    });
+    expect(row(2032, "Brokerage")!.endingBalance).toBe("21000");
+    expect(row(2032, "Portfolio")).toMatchObject({
+      endingBalance: "21000",
+      totalContributions: "3000",
+    });
+  });
+
+  it("finalizing then stores the money once", async () => {
+    await t.caller.performance.finalizeYear({ year: 2032 });
+    expect(row(2032, "HSA")).toMatchObject({
+      endingBalance: "0",
+      isFinalized: true,
+    });
+    expect(row(2032, "Portfolio")).toMatchObject({
+      endingBalance: "21000",
+      totalContributions: "3000",
+      isFinalized: true,
+    });
+  });
+});
+
 describe("snapshots set ending balances only when they're the year's latest", () => {
   const sync = (date: string, amount: string) =>
     t.rawDb.transaction((tx) =>
