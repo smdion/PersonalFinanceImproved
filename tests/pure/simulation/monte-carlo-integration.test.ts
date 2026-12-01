@@ -669,6 +669,8 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(risk.successRate).toBe(plain.successRate);
   });
 
+  // A 200-trial Simulation: its own timeout, so a loaded machine's slow run
+  // doesn't fail it.
   it("bands carry the inflation spread, and the price range widens over time", () => {
     const r = calculateMonteCarlo({
       ...mc(makeInput({ inflationRate: 0.03 }), { stdDev: 0.012 }),
@@ -682,7 +684,7 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     expect(at(last).priceLevel.p50).toBeGreaterThan(at(1).priceLevel.p50);
     expect(width(last)).toBeGreaterThan(width(2));
     expect(at(last).priceLevel.p25).toBeLessThan(at(last).priceLevel.p75);
-  });
+  }, 60_000);
 
   it("Guyton-Klinger: retirement bands carry the range of anchors the trials set", () => {
     const base = makeInput({});

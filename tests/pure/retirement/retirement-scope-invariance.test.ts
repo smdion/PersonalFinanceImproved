@@ -205,6 +205,8 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
     expect(b.retirementDepletionAge).toBe(a.retirementDepletionAge);
   });
 
+  // Two 60-trial Simulations: their own timeout, so a loaded machine's slow
+  // run doesn't fail it.
   it("simulation success, bands and failure ages", () => {
     const mc = (input: ProjectionInput) =>
       calculateMonteCarlo(
@@ -227,7 +229,7 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
         `age ${band.age}`,
       ).toBeLessThan(1),
     );
-  });
+  }, 60_000);
 
   it("Coast FIRE, the claiming-age pick and the bracket-target pick", () => {
     const coastA = findCoastFireAge(base);
