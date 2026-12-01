@@ -7,7 +7,7 @@ import {
   PERF_CATEGORY_DISPLAY_ORDER,
 } from "@/lib/config/display-labels";
 
-const ROLLUP_SENT =
+export const ROLLUP_SENT =
   "A rollup (Portfolio, Retirement) adds up the account categories, so it can't be sent: send each category's figures.";
 
 export const finalizeYearInput = z.object({

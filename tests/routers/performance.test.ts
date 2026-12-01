@@ -590,6 +590,57 @@ describe("performance router", () => {
       expect(updated).toBeDefined();
       expect(new Date(String(updated!.value)).getTime()).not.toBeNaN();
     });
+
+    it.each([
+      ["a row that isn't stored", 999_999],
+      ["a row built on read (id -1)", -1],
+    ])("refuses %s, never answers ok", async (_, id) => {
+      await expect(
+        caller.performance.updateAnnual({ id, fees: "800" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
+    it.each(["Portfolio", "Retirement"])(
+      "refuses a stored %s row: a rollup adds up its categories",
+      async (category) => {
+        const { id } = db
+          .insert(schema.annualPerformance)
+          .values({
+            year: 2018,
+            category,
+            beginningBalance: "100",
+            totalContributions: "10",
+            yearlyGainLoss: "5",
+            endingBalance: "115",
+            employerContributions: "0",
+            distributions: "0",
+            fees: "0",
+            rollovers: "0",
+            lifetimeGains: "5",
+            lifetimeContributions: "10",
+            lifetimeMatch: "0",
+            isCurrentYear: false,
+            isFinalized: false,
+          })
+          .returning({ id: schema.annualPerformance.id })
+          .get();
+        await expect(
+          caller.performance.updateAnnual({ id, totalContributions: "99" }),
+        ).rejects.toMatchObject({
+          code: "BAD_REQUEST",
+          message: expect.stringMatching(/adds up the account categories/),
+        });
+        const stored = db
+          .select()
+          .from(schema.annualPerformance)
+          .where(eq(schema.annualPerformance.id, id))
+          .get();
+        expect(stored!.totalContributions).toBe("10");
+        db.delete(schema.annualPerformance)
+          .where(eq(schema.annualPerformance.id, id))
+          .run();
+      },
+    );
   });
 
   // ── deleteAccount (account_performance) ──

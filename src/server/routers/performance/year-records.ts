@@ -25,6 +25,8 @@ import {
   PERF_NOTE_MAX,
 } from "@/lib/pure/investments/performance-annotations";
 import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { isRollupCategory } from "@/lib/config/display-labels";
+import { ROLLUP_SENT } from "@/lib/db/shapes/finalize-year-input";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
 import type { DbOrTx } from "@/lib/db";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
@@ -32,6 +34,12 @@ import { stampPerformanceUpdated } from "@/server/services/performance/last-upda
 /** Thrown inside a preview's transaction to roll it back; caught by the
  *  procedure itself, never sent to the client. */
 class DryRunRollback extends Error {}
+
+const rowGone = () =>
+  new TRPCError({
+    code: "NOT_FOUND",
+    message: "That Performance row no longer exists.",
+  });
 
 /** Optional decimal — for partial-update mutations. */
 const zDecimalOpt = zDecimal.optional();
@@ -81,6 +89,7 @@ export const yearRecordProcedures = {
   /**
    * Edit a year's category totals row (it takes no lifetime fields): an open row's lifetimes move by its
    * flows' change, under the year's lock in one transaction. Stamps the performance date.
+   * Refuses a row that isn't stored and a rollup row (the server adds a rollup up).
    */
   updateAnnual: performanceProcedure
     .input(annualUpdateInput)
@@ -99,13 +108,17 @@ export const yearRecordProcedures = {
           .select({ year: schema.annualPerformance.year })
           .from(schema.annualPerformance)
           .where(eq(schema.annualPerformance.id, id));
+        if (!located) throw rowGone();
         // The year's lock before the read the lifetime move starts from, so a
         // concurrent rebuild of the year can't rewrite the row between the steps.
-        if (located) await lockPerformanceYear(tx, located.year);
+        await lockPerformanceYear(tx, located.year);
         const [before] = await tx
           .select()
           .from(schema.annualPerformance)
           .where(eq(schema.annualPerformance.id, id));
+        if (!before) throw rowGone();
+        if (isRollupCategory(before.category))
+          throw new TRPCError({ code: "BAD_REQUEST", message: ROLLUP_SENT });
         await tx
           .update(schema.annualPerformance)
           .set(updates)
@@ -190,11 +203,7 @@ export const yearRecordProcedures = {
           .select()
           .from(schema.accountPerformance)
           .where(eq(schema.accountPerformance.id, input.id));
-        if (!row)
-          throw new TRPCError({
-            code: "NOT_FOUND",
-            message: "That Performance row no longer exists.",
-          });
+        if (!row) throw rowGone();
         const accepted = parseAcceptedChecks(row.acceptedChecks);
         if (input.unaccept) delete accepted[input.unaccept];
         if (input.accept) {
