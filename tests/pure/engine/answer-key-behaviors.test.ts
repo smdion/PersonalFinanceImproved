@@ -28,10 +28,14 @@ import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateProjection, firstSpendingYear } from "@/lib/pure/engine";
 import { meetsFirstYearNeed } from "@/lib/pure/retirement/coast-fire";
 import type {
+  ContributionSpec,
   EngineYearProjection,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
+import { paysInto } from "../fixtures/engine-fixtures";
+import { withAccountId } from "../fixtures/engine-input";
+import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 
 const EN3 = `v0.11.1 EN3 "Retirement year = this year with no earner runs year 0 as accumulation"`;
 const D6 = `v0.11.1 EN2 D6 "Income above spending is reinvested in a taxable brokerage" (decision D6, UD-03)`;
@@ -419,6 +423,210 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     const band = premium2029(undefined);
     if (!(band > 0)) throw new Error("no IRMAA without the wages");
     cents({ higher: top > band ? 1 : 0 }, { higher: 1 });
+  });
+
+  // The work months save as a working year does, at their share, credited
+  // at the year's start. Bo's pre-tax 401(k) is 20,000 a year and the
+  // employer puts in 10% of pay, 10,000. Six work months put in 20,000 ×
+  // 6/12 = 10,000 and are matched 10,000 × 6/12 = 5,000. Their wages leave
+  // the 10,000 out (W-2): 50,000 − 10,000 = 40,000. The retired share needs
+  // 20,000 after tax from Bo's accounts (66: no RMD). On 40,000 of wages
+  // the 10% band (to 60,000) has 20,000 left, 18,000 after tax; the last
+  // 2,000 at 30% is 2,000 ÷ 0.7 = 2,857.14. So the draw is 22,857.14 and its
+  // tax 2,857.14 (saving nothing, 50,000 of wages: 25,714.29 and 5,714.29).
+  // The solver sizes the draw to within a cent (gross-up-search.ts), so the
+  // row's tax reads 2,857.15: a cent's tolerance.
+  const SOLVER_CENT = 0.01;
+  const bo401k = withAccountId(acct("Bo 401k", "401k", 0, 2));
+  const boIra = () => acct("Bo IRA", "ira", 1_000_000, 2);
+  const boSaving = (
+    over: Partial<ContributionSpec> = {},
+  ): ContributionSpec => ({
+    category: "401k",
+    name: "Bo 401k",
+    method: "fixed_annual",
+    value: 20_000,
+    salaryFraction: 0,
+    baseAnnual: 20_000,
+    taxTreatment: "pre_tax",
+    personId: 2,
+    allocationPriority: 0,
+    contributionScaling: "fixed_amount",
+    contributionAccountId: 7,
+    account: paysInto(bo401k),
+    ...over,
+  });
+  const match401k = (rate: number) => ({
+    "401k": rate,
+    "403b": 0,
+    hsa: 0,
+    ira: 0,
+    brokerage: 0,
+  });
+  const workMonths = (
+    overrides: Parameters<typeof household>[1],
+    accounts = [boIra(), bo401k],
+  ) =>
+    retiredRow(
+      years(
+        {
+          ...WORKING,
+          retirementYear: 2027,
+          decumulationAnnualExpenses: 40_000,
+          retirementYearWorkMonths: 6,
+          contributionSpecs: [boSaving()],
+          employerMatchRateByCategory: match401k(0.1),
+          ...overrides,
+        },
+        accounts,
+        bands(60_000),
+      ),
+      2027,
+    );
+  const saved = (y: ReturnType<typeof workMonths>) =>
+    y.workContributions ?? { employee: 0, employer: 0 };
+
+  it("engine/D3-work-contributions [ENG-05] six work months put in 10,000, matched 5,000; their 40,000 of wages take the draw to 22,857.14, its tax 2,857.14", () => {
+    const y = workMonths({});
+    cents(
+      { ...saved(y), draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
+      { employee: 10_000, employer: 5_000, draw: 22_857.14, tax: 2_857.14 },
+      SOLVER_CENT,
+    );
+  });
+
+  // Over the limit: configured 40,000 a year against the 23,500 limit (no
+  // catch-up here), nine work months. Payroll takes 40,000 × 9/12 = 30,000
+  // by the end of September but stops at the limit: min(23,500, 30,000) =
+  // 23,500 (the limit prorated would be 17,625).
+  it("engine/D3-work-contributions-limit [ENG-05] nine work months of a 40,000 row stop at the 23,500 limit: min(23,500, 30,000)", () => {
+    const y = workMonths({
+      retirementYearWorkMonths: 9,
+      contributionSpecs: [
+        boSaving({
+          value: 40_000,
+          baseAnnual: 23_500,
+          configuredAnnual: 40_000,
+        }),
+      ],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23_500,
+          "403b": 23_500,
+          hsa: 4_300,
+          ira: 7_000,
+          brokerage: 0,
+        },
+        currentAge: 78,
+      }),
+    });
+    cents(saved(y).employee, 23_500);
+  });
+
+  // The match follows year 0's rule: two 401(k) rows of 13,000 a year, each
+  // holding half the employer's 8% of pay (8,000 a year). One is on its
+  // job's schedule, 14 of its 26 checks by June 30; the other has none, so
+  // its months, 6/12. Employee money 13,000 × 14/26 + 13,000 × 6/12 =
+  // 7,000 + 6,500 = 13,500; the match 8,000 × (6/12 + ½ × (14/26 − 6/12)) =
+  // 8,000 × 27/52 = 4,153.85.
+  it("engine/D3-work-contributions-match [ENG-05] one row by its checks (14/26), one by months (6/12): 13,500 put in, matched 4,153.85", () => {
+    const y = workMonths({
+      contributionSpecs: [
+        boSaving({
+          value: 13_000,
+          baseAnnual: 13_000,
+          employerShare: 0.5,
+          partYear: { 2027: { share: 14 / 26 } },
+        }),
+        boSaving({
+          name: "Bo 401k (second row)",
+          contributionAccountId: 8,
+          value: 13_000,
+          baseAnnual: 13_000,
+          employerShare: 0.5,
+        }),
+      ],
+      employerMatchRateByCategory: match401k(0.08),
+    });
+    cents(saved(y), { employee: 13_500, employer: 4_153.85 });
+  });
+
+  // A split year runs only the contribution steps of a working year. Its
+  // brokerage ramp is reported, never credited (as every retirement
+  // year's): the year's balances are the same with a 5,000 ramp.
+  it("engine/D3-work-no-ramp [ENG-05] the work months credit no brokerage ramp", () => {
+    const end = (ramp: number | undefined) =>
+      workMonths({ brokerageContributionRamp: ramp }, [
+        boIra(),
+        bo401k,
+        acct("Bo brokerage", "brokerage", 10_000, 2, "afterTax"),
+      ]).allAccountsBalance;
+    cents(end(5_000), end(undefined));
+  });
+
+  // The year's lump sums are its settlement's: one of 30,000 in both the
+  // working and the retirement overrides for 2027 is credited once.
+  it("engine/D3-work-lump-sum-once [ENG-05] a lump sum in the split year is credited once: 30,000", () => {
+    const lumpSums = [{ amount: 30_000, targetAccount: "401k" as const }];
+    const end = (withLumpSum: boolean) =>
+      workMonths(
+        withLumpSum
+          ? {
+              accumulationOverrides: [{ year: 2027, lumpSums }],
+              decumulationOverrides: [{ year: 2027, lumpSums }],
+            }
+          : {},
+      ).allAccountsBalance;
+    cents(end(true) - end(false), 30_000);
+  });
+
+  // Ann's job ended in 2026, so 2027 is a gap year for the household; a
+  // split retirement year still draws for its retired months' spending
+  // only (no gap draw): Bo's 100,000 of pay, the draw and tax as above.
+  it("engine/D3-work-no-gap-draw [ENG-05] a gap year's split year takes no gap draw: the draw 22,857.14, its tax 2,857.14", () => {
+    const y = workMonths({
+      currentSalary: 150_000,
+      salaryByPerson: { 1: 50_000, 2: 100_000 },
+      workingYearsByPerson: { 1: { start: null, end: 2026 } },
+    });
+    cents(
+      {
+        employee: saved(y).employee,
+        draw: y.totalTraditionalWithdrawal,
+        tax: y.taxCost,
+      },
+      { employee: 10_000, draw: 22_857.14, tax: 2_857.14 },
+      SOLVER_CENT,
+    );
+  });
+
+  // Money never crosses parent categories: the work months' credits are
+  // Portfolio money when their spec pays a Portfolio account. Bo's 401(k)
+  // here is Portfolio's and his IRA holds 5,000 of retirement money; no
+  // match. The retired share needs 20,000, so the draw is the IRA's 5,000
+  // and no more: the 10,000 the six months put in stays in the Portfolio
+  // 401(k) (drawing it too would take 15,000).
+  it("engine/D3-work-portfolio-credit [ENG-05] the draw never takes a Portfolio spec's work-month credit: 5,000 from the IRA", () => {
+    const portfolio401k = withAccountId({
+      ...acct("Bo 401k", "401k", 0, 2),
+      parentCategory: "Portfolio",
+    });
+    const y = workMonths(
+      {
+        contributionSpecs: [
+          boSaving({
+            parentCategory: "Portfolio",
+            account: paysInto(portfolio401k),
+          }),
+        ],
+        employerMatchRateByCategory: match401k(0),
+      },
+      [acct("Bo IRA", "ira", 5_000, 2), portfolio401k],
+    );
+    cents(
+      { employee: saved(y).employee, draw: y.totalTraditionalWithdrawal },
+      { employee: 10_000, draw: 5_000 },
+    );
   });
 });
 

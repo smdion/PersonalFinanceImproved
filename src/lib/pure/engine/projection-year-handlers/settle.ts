@@ -24,6 +24,7 @@ export type SettledPoint =
   | "accumulation.growth"
   | "accumulation.goalDraws"
   | "accumulation.beforeReconcile"
+  | "decumulation.workMonthsContributions"
   | "decumulation.qcd"
   | "decumulation.draws"
   | "decumulation.conversion"

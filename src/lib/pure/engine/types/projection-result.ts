@@ -394,6 +394,8 @@ export type EngineDecumulationYear = YearRowBase & {
   ssIncomeByPerson?: { personId: number; personName: string; amount: number }[];
   /** A split year's work-months pay (UD-02): its own, never drawn for spending; absent with none. */
   workPay?: number;
+  /** What a split year's work months put in (UD-02), credited at its start; absent with none. */
+  workContributions?: { employee: number; employer: number };
   /** After-tax expense need (projectedExpenses - ssIncome; with
    *  `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;

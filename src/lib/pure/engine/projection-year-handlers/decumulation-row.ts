@@ -95,7 +95,7 @@ export function decumulationYearRow(
     ssTaxCost,
     ssIncome,
     ssIncomeByPerson,
-    ...(pay.gross > 0 ? { workPay: pay.gross } : {}),
+    ...pay.onRow,
     afterTaxNeed,
     grossUpFactor,
     estTraditionalPortion,

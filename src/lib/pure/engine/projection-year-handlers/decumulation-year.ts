@@ -21,6 +21,7 @@ import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
 import { yearCliffChecks } from "./year-cliffs";
 import { yearStartIrmaaCharge } from "./irmaa-charge";
+import { creditWorkMonths } from "./year-start";
 import { closeDecumulationYear } from "./year-end";
 import { decumulationYearRow } from "./decumulation-row";
 
@@ -31,9 +32,11 @@ export function runDecumulationYear(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   yearIndex: number,
-  setup: DecumulationSetup,
+  startSetup: DecumulationSetup,
 ): void {
-  const { age, year, retirementBalance } = setup;
+  // The work months credit first (UD-02); every step reads the balances after them.
+  const { setup, saving } = creditWorkMonths(ctx, state, startSetup);
+  const { age, year, retirementBalance, nonRetirement } = setup;
   const { input, sortedDecumulationOverrides, indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis, brokBasis } = state;
 
@@ -57,9 +60,6 @@ export function runDecumulationYear(
         indBasis,
       })
     : undefined;
-  // Portfolio-parented money never funds retirement spending: one exclusion
-  // a year, read by every step that decides what's available.
-  const { nonRetirement } = setup;
 
   // Social Security reduces the need (each person's from their start age); a
   // retired year 0 is paid its share of the year, as it spends its share.
@@ -117,7 +117,7 @@ export function runDecumulationYear(
     priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
   const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
-  const need = yearNeed(ctx, state, thisYear, irmaa);
+  const need = yearNeed(ctx, state, thisYear, { irmaa, saving });
   const route = routeYearDraw(ctx, state, thisYear, need);
   const rmd = enforceYearRmd(ctx, state, thisYear, route, owed, qcd);
   const drawn = distributeYearDraws(ctx, state, thisYear, { route, rmd });
