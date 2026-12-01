@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { describeEligibility } from "@/lib/config/eligibility-labels";
+import { formatCurrency } from "@/lib/utils/format";
 import {
   makeIndKey,
   specKeyOf,
@@ -416,6 +417,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 20000,
             penaltyExposedAmount: 0,
+            locked: false,
             reason: { kind: "rule_of_55" },
             allowPenalizedWithdrawals: false,
           },
@@ -428,6 +430,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 100000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -534,6 +537,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 20000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -550,6 +554,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 20000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -658,6 +663,7 @@ describe("distributeWithdrawals", () => {
       taxType: "preTax",
       penaltyFreeAmount: 0,
       penaltyExposedAmount,
+      locked: true,
       reason: {
         kind: "locked" as const,
         gate: "rule_of_55_or_age" as const,
@@ -1682,6 +1688,7 @@ describe("buildIndividualYearBalances", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 50000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -1727,7 +1734,7 @@ describe("buildIndividualYearBalances", () => {
 
     const locked = result.find((r) => r.name === "Locked 401k")!;
     expect(locked.draw?.eligibilityLocked).toBe(true);
-    expect(describeEligibility(locked.draw!.reason!)).toBe(
+    expect(describeEligibility(locked.draw!.reason!, formatCurrency)).toBe(
       "Locked until Rule of 55 or age 59½ (currently 40)",
     );
 

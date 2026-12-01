@@ -7,6 +7,7 @@
 import { describe, it, expect } from "vitest";
 import { describeEligibility } from "@/lib/config/eligibility-labels";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
+import { formatCurrency } from "@/lib/utils/format";
 
 const CASES: [EligibilityReason, string][] = [
   [{ kind: "no_owner" }, "No individual eligibility rule (joint account)"],
@@ -23,7 +24,32 @@ const CASES: [EligibilityReason, string][] = [
     { kind: "basis_partial", basis: 15000, growthLocked: 2500.5 },
     "Partially eligible — $15,000.00 basis penalty-free, $2,500.50 growth locked until 59½",
   ],
+  [
+    {
+      kind: "basis_partial",
+      basis: 15000,
+      growthLocked: 2500,
+      conversionWaiting: { amount: 20000, freeFromYear: 2031 },
+    },
+    "Partially eligible — $15,000.00 basis penalty-free, $2,500.00 growth locked until 59½; $20,000.00 converted in the last five years, the first frees in 2031",
+  ],
+  [
+    {
+      kind: "basis_partial",
+      basis: 15000,
+      growthLocked: 0,
+      conversionWaiting: { amount: 20000, freeFromYear: null },
+    },
+    "Partially eligible — $15,000.00 basis penalty-free, $20,000.00 converted with no year on record, locked until 59½",
+  ],
   [{ kind: "no_basis" }, "Locked until age 59½ — no basis remaining"],
+  [
+    {
+      kind: "no_basis",
+      conversionWaiting: { amount: 20000, freeFromYear: 2031 },
+    },
+    "Locked — no penalty-free basis; $20,000.00 converted in the last five years, the first frees in 2031",
+  ],
   [
     { kind: "locked", gate: "age_59_half", currentAge: 52 },
     "Locked until age 59½ (currently 52)",
@@ -57,7 +83,15 @@ const CASES: [EligibilityReason, string][] = [
 
 describe("describeEligibility", () => {
   it.each(CASES)("%j", (reason, text) => {
-    expect(describeEligibility(reason)).toBe(text);
+    expect(describeEligibility(reason, formatCurrency)).toBe(text);
+  });
+
+  it("writes its dollars with the caller's formatter (real dollars)", () => {
+    expect(
+      describeEligibility({ kind: "basis_remaining", basis: 15000 }, (v) =>
+        formatCurrency(v / 2),
+      ),
+    ).toBe("Eligible — $7,500.00 basis remaining, always penalty-free");
   });
 
   it("covers every kind and every locked gate", () => {

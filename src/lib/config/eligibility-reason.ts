@@ -4,6 +4,10 @@
 export type EligibilityLockedGate =
   "age_59_half" | "rule_of_55_or_age" | "rule_of_55_unavailable" | "hsa_age_65";
 
+/** A Roth IRA's conversions still in their five-year clocks before 59½:
+ *  `freeFromYear` is when the oldest frees, null with no year on record. */
+export type ConversionWaiting = { amount: number; freeFromYear: number | null };
+
 /** Why an account's dollars are or aren't penalty-free this year, as
  *  `computeWithdrawalEligibility` (lib/pure/accounts/eligibility.ts) found
  *  it; `describeEligibility` (eligibility-labels.ts) words it. */
@@ -16,8 +20,14 @@ export type EligibilityReason =
   | { kind: "rule_of_55"; separationYear?: number }
   /** A Roth IRA before 59½ whose whole balance is basis. */
   | { kind: "basis_remaining"; basis: number }
-  /** A Roth IRA before 59½: basis penalty-free, growth locked. */
-  | { kind: "basis_partial"; basis: number; growthLocked: number }
-  /** A Roth IRA before 59½ with no basis left. */
-  | { kind: "no_basis" }
+  /** A Roth IRA before 59½: `basis` penalty-free; growth, and any
+   *  conversions in their clocks, locked. */
+  | {
+      kind: "basis_partial";
+      basis: number;
+      growthLocked: number;
+      conversionWaiting?: ConversionWaiting;
+    }
+  /** A Roth IRA before 59½ with no penalty-free basis. */
+  | { kind: "no_basis"; conversionWaiting?: ConversionWaiting }
   | { kind: "locked"; gate: EligibilityLockedGate; currentAge: number };

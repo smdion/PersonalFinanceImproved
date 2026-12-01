@@ -52,8 +52,7 @@ export function categoryWithdrawalItems(
 ): TooltipLineItem[] {
   const items: TooltipLineItem[] = [];
   // Per-account note: eligibility verdict and Roth basis draw-down merged into
-  // one dim line under the amount (see buildEligibilityNote for why basis
-  // remaining is reconstructed).
+  // one dim line under the amount (buildEligibilityNote).
   const buildNote = noteFor;
   if (withdrawal > 0) {
     // When a category holds several tracked accounts, show which were drawn
@@ -151,8 +150,8 @@ export function totalWithdrawalItems(
     if (withdrawingAccounts.length > 0) {
       for (const ia of withdrawingAccounts) {
         // This account's eligibility verdict + Roth basis draw-down on its own
-        // line (see `buildEligibilityNote` for why basis is reconstructed).
-        // Only accounts withdrawn from this year appear.
+        // line (`buildEligibilityNote`). Only accounts withdrawn from this
+        // year appear.
         items.push({
           label: ownerAccountLabel(ia),
           amount: deflate(ia.draw!.withdrawal, yearRow.year),

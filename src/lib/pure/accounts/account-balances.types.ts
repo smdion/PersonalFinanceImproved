@@ -150,9 +150,8 @@ export type IndividualAccountYearBalance = {
 export type AccountYearDraw = {
   /** Per-account withdrawal amount. */
   withdrawal: number;
-  /** `true` = the full balance was treated as locked when routing ran this year
-   *  (see `eligibility.ts`). `reason` is from `AccountEligibility.reason`; absent
-   *  with no eligibility question for this category (brokerage: reason, never locked). */
+  /** `AccountEligibility.locked` and `.reason` when routing ran this year: the
+   *  full balance treated as locked, and why; absent with no eligibility record. */
   eligibilityLocked?: boolean;
   reason?: EligibilityReason;
   /** Start-of-year dollars drawable this year without the early-withdrawal

@@ -63,6 +63,29 @@ describe("buildEligibilityNote", () => {
     );
   });
 
+  // In real dollars the reason's dollars are deflated like the rest of the
+  // line (here ÷2).
+  it("a partial basis reason shows real dollars", () => {
+    const real = buildEligibilityNote(
+      rothIra({ kind: "basis_partial", basis: 10000, growthLocked: 4000 }, 0),
+      { year: 2040 },
+      (v) => v / 2,
+    );
+    expect(real.note).toContain("$5,000.00 basis penalty-free");
+    expect(real.note).toContain("$2,000.00 growth locked");
+    expect(real.note).not.toContain("$10,000.00");
+  });
+
+  // A conversion year: the row's end-of-year basis includes the year's
+  // conversion (made after the draws), so the start basis is the reason's.
+  it("a conversion year's start basis is the reason's, not end basis + drawn", () => {
+    const ia = {
+      ...rothIra({ kind: "basis_remaining", basis: 10000 }, 1000),
+      roth: { basisRemaining: 59000, basisDrawn: 1000 },
+    };
+    expect(note(ia).note).toContain("Eligible — $10,000.00 basis remaining");
+  });
+
   it("a locked account shows its reason and is marked locked", () => {
     expect(
       note(

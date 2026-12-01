@@ -40,6 +40,35 @@ export function conversionBasisOf(basis: {
   );
 }
 
+/** Whether a conversion's five-year clock has run by `year`; a layer with
+ *  no year on record never has. */
+function isSeasoned(layer: ConversionLayer, year: number): boolean {
+  return (
+    layer.year != null && year - layer.year >= ROTH_CONVERSION_SEASONING_YEARS
+  );
+}
+
+/** A Roth's basis by the 10% before 59½ in `year`: contribution basis and
+ *  conversions past their clocks come out penalty-free; conversions still in
+ *  their clocks (`waiting`, oldest first) don't (IRC 408A(d)(3)(F)). */
+export function penaltyFreeBasisOf(
+  basis: {
+    contributionBasis: number;
+    conversionLayers: readonly ConversionLayer[];
+  },
+  year: number,
+): { penaltyFree: number; waiting: ConversionLayer[] } {
+  const layers = basis.conversionLayers.filter((layer) => layer.amount > 0);
+  return {
+    penaltyFree: roundToCents(
+      layers
+        .filter((layer) => isSeasoned(layer, year))
+        .reduce((sum, layer) => sum + layer.amount, basis.contributionBasis),
+    ),
+    waiting: layers.filter((layer) => !isSeasoned(layer, year)),
+  };
+}
+
 export type SeparationSource = "explicit" | "derived" | "active" | "no_data";
 
 type SeparationResolution = {
@@ -215,11 +244,8 @@ export function computeRothIraAccess(input: {
     if (amount <= 0) continue;
     room -= amount;
     conversionTotal += amount;
-    const seasoned =
-      layer.year != null &&
-      currentYear - layer.year >= ROTH_CONVERSION_SEASONING_YEARS;
     // The 5-year conversion penalty applies only under 59½.
-    const penaltyFree = seasoned || qualified;
+    const penaltyFree = isSeasoned(layer, currentYear) || qualified;
     const last = slices[slices.length - 1]!;
     if (slices.length > 1 && last.penaltyFree === penaltyFree) {
       last.amount += amount;

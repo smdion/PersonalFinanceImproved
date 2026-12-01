@@ -12,8 +12,34 @@ import {
   computeEmployerPlanRothAccess,
   computeRothIraAccess,
   conversionLayersOf,
+  penaltyFreeBasisOf,
   penaltyFreePrefixAmount,
 } from "@/lib/pure/accounts/early-access";
+
+describe("penaltyFreeBasisOf", () => {
+  it("frees contributions and seasoned conversions; the rest wait, oldest first", () => {
+    expect(
+      penaltyFreeBasisOf(
+        {
+          contributionBasis: 1000,
+          conversionLayers: [
+            { year: null, amount: 300 },
+            { year: 2020, amount: 2000 },
+            { year: 2021, amount: -50 },
+            { year: 2024, amount: 500 },
+          ],
+        },
+        2026,
+      ),
+    ).toEqual({
+      penaltyFree: 3000,
+      waiting: [
+        { year: null, amount: 300 },
+        { year: 2024, amount: 500 },
+      ],
+    });
+  });
+});
 
 describe("resolveSeparationYear", () => {
   it("prefers an explicit separation year over derived data", () => {

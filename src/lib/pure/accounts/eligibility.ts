@@ -15,12 +15,15 @@ import {
   conversionBasisOf,
   earlyAccessSlices,
   penaltyFreePrefixAmount,
-  type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
+import {
+  ownedReason,
+  type OwnedFacts,
+} from "@/lib/pure/accounts/eligibility-reason-of";
 import { projectRuleOf55 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import { ageInYear } from "@/lib/utils/date";
 import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
-import { PENALTY_FREE_AGE } from "@/lib/constants";
+import { HALF_CENT } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
@@ -63,9 +66,12 @@ export type AccountEligibility = {
   penaltyFreeAmount: number;
   /** Balance − penaltyFreeAmount. Every dollar here costs 10% if drawn. */
   penaltyExposedAmount: number;
-  /** Which early-access rule decided the verdict above, with the age,
-   *  year or basis that drove it. Always present. */
-  reason: EligibilityReason;
+  /** Every dollar is penalty-exposed: nothing drawable penalty-free and
+   *  something exposed. */
+  locked: boolean;
+  /** Which early-access rule decided the verdict above, with the age, year
+   *  or basis that drove it; absent only where `ownedReason` gives none. */
+  reason?: EligibilityReason;
   /** Start-of-year tracked Roth basis left (contribution + conversion); only with
    *  `indBasis` on a taxFree-bucket account, absent (not zero) when unknown. */
   basisRemaining?: number;
@@ -109,14 +115,6 @@ function zeroByCategory(): Record<AccountCategory, number> {
   >;
 }
 
-/** Whether every dollar-bearing slice is penalty-exposed ($0 slices skipped: a $0
- *  "Contribution basis" slice must not unlock a pure-growth Roth IRA). Picks
- *  `eligibilityLocked` and the reason's kind; routing uses `penaltyFreePrefixAmount`. */
-function allSlicesLocked(slices: EarlyAccessSlice[]): boolean {
-  const dollarBearing = slices.filter((s) => s.amount > 0);
-  return dollarBearing.length > 0 && dollarBearing.every((s) => !s.penaltyFree);
-}
-
 /**
  * Per-account, per-dollar penalty exposure for one year, from current `indBalance` and each
  * account's owner and "now" Rule of 55. Roth basis comes from tracked basis (the same figure
@@ -146,7 +144,7 @@ export function computeWithdrawalEligibility(input: {
     const balance = indBalance.get(key) ?? 0;
     const birthYear = ia.ownerBirthYear;
 
-    let reason: EligibilityReason = { kind: "no_owner" };
+    let owned: OwnedFacts | null = null;
     let basisRemaining: number | undefined;
     let basisUncertain: boolean | undefined;
     let penaltyFreeAmount = balance; // default: joint/no-owner accounts are always fully penalty-free
@@ -186,66 +184,34 @@ export function computeWithdrawalEligibility(input: {
         );
         basisUncertain = trackedBasis?.stale || trackedBasis?.isSeeded;
       }
-      if (rule === "ira_59_half" && slices) {
-        // 59½, or a Roth IRA's own ordering: contribution basis is always
-        // penalty-free regardless of age.
-        const locked = allSlicesLocked(slices);
-        const growthExposed = roundToCents(
-          Math.max(0, balance - penaltyFreeAmount),
-        );
-        if (currentAge >= PENALTY_FREE_AGE) {
-          reason = { kind: "age_reached", gate: "age_59_half" };
-        } else if (isRoth && !locked && growthExposed <= 0.005) {
-          reason = { kind: "basis_remaining", basis: basisRemaining ?? 0 };
-        } else if (isRoth && !locked) {
-          reason = {
-            kind: "basis_partial",
-            basis: basisRemaining ?? 0,
-            growthLocked: growthExposed,
-          };
-        } else if (isRoth) {
-          reason = { kind: "no_basis" };
-        } else {
-          reason = { kind: "locked", gate: "age_59_half", currentAge };
-        }
-      } else if (rule === "employer_plan") {
-        if (ruleOf55Met) {
-          reason =
-            projected?.separationYear != null
-              ? { kind: "rule_of_55", separationYear: projected.separationYear }
-              : { kind: "rule_of_55" };
-        } else if (currentAge >= PENALTY_FREE_AGE) {
-          reason = { kind: "age_reached", gate: "age_59_half" };
-        } else if (ia.ruleOf55ForceIneligible) {
-          reason = {
-            kind: "locked",
-            gate: "rule_of_55_unavailable",
-            currentAge,
-          };
-        } else {
-          reason = { kind: "locked", gate: "rule_of_55_or_age", currentAge };
-        }
-      } else if (rule === "hsa_non_medical" && slices) {
-        reason = allSlicesLocked(slices)
-          ? { kind: "locked", gate: "hsa_age_65", currentAge }
-          : { kind: "age_reached", gate: "hsa_age_65" };
-      } else {
-        // Rule "none" (brokerage): no age or employer gate, so the whole
-        // balance stays penalty-free.
-        reason = { kind: "always_available" };
-      }
+      owned = {
+        rule,
+        isRoth,
+        currentAge,
+        ruleOf55: projected,
+        ruleOf55ForceIneligible: ia.ruleOf55ForceIneligible,
+        balance,
+        basis: trackedBasis,
+        year,
+      };
     }
 
     const penaltyExposedAmount = roundToCents(
       Math.max(0, balance - penaltyFreeAmount),
     );
+    // Locked: every dollar is penalty-exposed (a partly exposed account isn't).
+    const locked = penaltyFreeAmount <= HALF_CENT && penaltyExposedAmount > 0;
+    const reason: EligibilityReason | undefined = owned
+      ? ownedReason(owned, { penaltyFreeAmount, penaltyExposedAmount, locked })
+      : { kind: "no_owner" };
     byKey.set(key, {
       indKey: key,
       category: ia.category,
       taxType: ia.taxType,
       penaltyFreeAmount,
       penaltyExposedAmount,
-      reason,
+      locked,
+      ...(reason ? { reason } : {}),
       ...(basisRemaining != null ? { basisRemaining } : {}),
       ...(basisUncertain ? { basisUncertain } : {}),
       allowPenalizedWithdrawals: ia.allowPenalizedWithdrawals ?? false,

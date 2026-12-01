@@ -19,9 +19,8 @@ import {
 import { describeEligibility } from "@/lib/config/eligibility-labels";
 import { formatDiscretionaryTierBreakdown } from "../projection-display";
 
-/** One account's eligibility + tracked-basis tooltip note. The basis clause
- *  is rebuilt from `roth.basisRemaining + basisDrawn`, deflated like the
- *  rest of the line, not from the reason's nominal `basis`. */
+/** One account's eligibility + tracked-basis tooltip note, every dollar
+ *  deflated like the rest of the line. */
 export function buildEligibilityNote(
   ia: IndividualAccountYearBalance,
   year: { year: number },
@@ -29,12 +28,7 @@ export function buildEligibilityNote(
 ): { note?: string; noteLocked?: boolean } {
   const parts: string[] = [];
   const reason = ia.draw?.reason;
-  // A Roth IRA's basis reason. `no_basis` counts too: such an account is
-  // locked unless its balance is under half a cent.
-  const isBasisRemainingReason =
-    ia.roth?.basisRemaining != null &&
-    !ia.draw?.eligibilityLocked &&
-    (reason?.kind === "basis_remaining" || reason?.kind === "no_basis");
+  const money = (v: number) => formatCurrency(deflate(v, year.year));
   // Age 59½ reached (IRA or employer plan): Roth growth is tax-free. The
   // Rule of 55 lifts the penalty, never the tax, so it doesn't count.
   const isAgeQualified =
@@ -45,24 +39,21 @@ export function buildEligibilityNote(
   // drawn only if the household opted out of the penalty exclusion; it's surfaced, never
   // worded "Eligible", and flagged taxable and penalty-exposed before age 59½.
   const growthDrawn = Math.max(0, roundToCents(totalWithdrawn - basisDrawn));
-  if (isBasisRemainingReason) {
-    const startBasis = (ia.roth?.basisRemaining ?? 0) + basisDrawn;
+  if (reason?.kind === "basis_remaining") {
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
     const label = growthDrawn > 0.01 ? "Partially eligible" : "Eligible";
     parts.push(
-      `${label} — ${formatCurrency(deflate(startBasis, year.year))} basis remaining, always penalty-free${flag}`,
+      `${label} — ${money(reason.basis)} basis remaining, always penalty-free${flag}`,
     );
   } else if (reason) {
-    parts.push(describeEligibility(reason));
+    parts.push(describeEligibility(reason, money));
   }
   if (basisDrawn > 0.01) {
-    const drawn = formatCurrency(deflate(basisDrawn, year.year));
-    const remaining = formatCurrency(
-      deflate(ia.roth?.basisRemaining ?? 0, year.year),
-    );
+    const drawn = money(basisDrawn);
+    const remaining = money(ia.roth?.basisRemaining ?? 0);
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
     if (growthDrawn > 0.01) {
-      const growth = formatCurrency(deflate(growthDrawn, year.year));
+      const growth = money(growthDrawn);
       const taxNote = !isAgeQualified
         ? ", taxable + penalized (under 59½)"
         : "";

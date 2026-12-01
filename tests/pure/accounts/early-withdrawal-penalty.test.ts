@@ -41,6 +41,7 @@ function makeExposure(
         taxType: "preTax",
         penaltyFreeAmount: e.penaltyFreeAmount,
         penaltyExposedAmount: e.penaltyExposedAmount,
+        locked: e.penaltyFreeAmount <= 0 && e.penaltyExposedAmount > 0,
         reason: { kind: "always_available" },
         allowPenalizedWithdrawals: false,
       },

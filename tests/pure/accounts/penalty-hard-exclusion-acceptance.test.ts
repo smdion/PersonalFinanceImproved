@@ -10,6 +10,7 @@
  * computeWithdrawalEligibility and getRmdStartAge.
  */
 import { describeEligibility } from "@/lib/config/eligibility-labels";
+import { formatCurrency } from "@/lib/utils/format";
 import { describe, it, expect } from "vitest";
 import {
   computeWithdrawalEligibility,
@@ -254,7 +255,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyFreeAmount).toBe(60000);
     expect(entry.penaltyExposedAmount).toBe(0);
-    expect(describeEligibility(entry.reason)).toBe(
+    expect(describeEligibility(entry.reason!, formatCurrency)).toBe(
       "No individual eligibility rule (joint account)",
     );
   });

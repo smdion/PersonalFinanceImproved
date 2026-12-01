@@ -25,7 +25,7 @@ type EarlyWithdrawalPenalty = {
   penalizedAmount: number;
   byKey: Map<
     string,
-    { penalizedAmount: number; penaltyCost: number; reason: EligibilityReason }
+    { penalizedAmount: number; penaltyCost: number; reason?: EligibilityReason }
   >;
 };
 
@@ -49,10 +49,7 @@ export function computeEarlyWithdrawalPenalty(input: {
   withdrawnByKey: Map<string, number>;
 }): EarlyWithdrawalPenalty {
   const { exposure, withdrawnByKey } = input;
-  const byKey = new Map<
-    string,
-    { penalizedAmount: number; penaltyCost: number; reason: EligibilityReason }
-  >();
+  const byKey: EarlyWithdrawalPenalty["byKey"] = new Map();
   let penaltyCost = 0;
   let penalizedAmount = 0;
 
@@ -71,7 +68,7 @@ export function computeEarlyWithdrawalPenalty(input: {
     byKey.set(key, {
       penalizedAmount: penalized,
       penaltyCost: cost,
-      reason: accountExposure.reason,
+      ...(accountExposure.reason ? { reason: accountExposure.reason } : {}),
     });
     penalizedAmount += penalized;
     penaltyCost += cost;

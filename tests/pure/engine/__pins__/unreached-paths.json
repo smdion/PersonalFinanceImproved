@@ -629,7 +629,7 @@
       "eligibilityLocked": false,
       "reason": {
        "kind": "basis_remaining",
-       "basis": 60000
+       "basis": 40000
       },
       "penaltyFreeAmount": 40000,
       "penaltyExposedAmount": 0,
