@@ -39,6 +39,14 @@ export function partYearCut(
   return spec.baseAnnual * proRate - left;
 }
 
+/** Each spec's cut (`partYearCut`) in spec order, as the year's slots and its account parts both
+ *  take it; 0 for every spec in a whole year. */
+export const partYearCuts = (
+  specs: readonly Parameters<typeof partYearCut>[0][],
+  proRate: number,
+  isPartYear: boolean,
+) => specs.map((spec) => (isPartYear ? partYearCut(spec, proRate) : 0));
+
 type MatchSpec = Pick<
   ContributionSpec,
   "category" | "employerShare" | "partYear"

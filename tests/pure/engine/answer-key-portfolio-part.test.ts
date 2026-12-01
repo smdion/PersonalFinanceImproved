@@ -194,7 +194,7 @@ describe("answer key: a slot's Portfolio part, per tax part", () => {
         specs.map((sp, i) => [specKeyOf(sp), [accountIdKeyOf(parts[i]!)]]),
       ),
       accountsWithSpecs: new Set(parts.map(accountIdKeyOf)),
-      yearIndex: 1,
+      specCuts: specs.map(() => 0),
       proRate: 1,
       useRealContributions: false,
       overflow: noOverflow(),

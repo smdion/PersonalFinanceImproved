@@ -66,7 +66,7 @@ export function runWorkingYearFlows(
     individualParentCategory,
     specToAccount,
     accountsWithSpecs,
-    yearIndex,
+    sized.specCuts,
     proRate,
     sized.useRealContributions,
     overflow,

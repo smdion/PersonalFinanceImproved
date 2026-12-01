@@ -5,7 +5,7 @@ import {
   isPortfolioParent,
 } from "../../../config/account-types";
 import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
-import { partYearCut, partYearMatchShares } from "../contribution-projection";
+import { partYearCuts, partYearMatchShares } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { contributionStateForYear } from "@/lib/pure/contributions/contribution-state";
 import type {
@@ -35,15 +35,15 @@ export function yearZeroBasis(
   // Pro-rate year 0 contributions/match based on months remaining in the year
   const proRate = yearIndex === 0 ? firstYearFraction : 1;
 
-  // Year 0 counts what's left this year: each spec's cut (partYearCut), summed per
+  // Year 0 counts what's left this year: each spec's cut (partYearCuts), summed per
   // category, comes off the pro-rated amount.
+  const specs = contributionSpecs ?? [];
+  const specCuts = partYearCuts(specs, proRate, yearIndex === 0);
   const lateYearCut = buildCategoryRecord(() => 0);
-  if (yearIndex === 0)
-    for (const s of contributionSpecs ?? [])
-      lateYearCut[s.category] += partYearCut(s, proRate);
+  specs.forEach((s, i) => (lateYearCut[s.category] += specCuts[i]!));
   const totalLateYearCut = sumBy(Object.values(lateYearCut), (v) => v);
-
-  return { useRealContributions, proRate, lateYearCut, totalLateYearCut };
+  const cuts = { lateYearCut, totalLateYearCut, specCuts };
+  return { useRealContributions, proRate, ...cuts };
 }
 
 /** The year's contribution target and employer match, before IRS caps. */

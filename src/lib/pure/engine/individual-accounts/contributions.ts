@@ -12,7 +12,6 @@ import {
   isRetirementMoney,
   moneyParent,
 } from "../../../config/account-types";
-import { partYearCut } from "../contribution-projection";
 import { taxTypeOnSide } from "../../../config/tax-treatment-buckets";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { rampBrokerages } from "@/lib/pure/accounts/brokerage-ramp";
@@ -38,7 +37,8 @@ interface DistributeContributionsInput {
   indParentCat: Map<string, string>;
   specToAccount: Map<string, SpecParts>;
   accountsWithSpecs: Set<string>;
-  yearIndex: number;
+  /** Each spec's part-year cut, in spec order (partYearCut; 0 in a whole year). */
+  specCuts: readonly number[];
   proRate: number;
   useRealContributions: boolean;
   overflow: OverflowByParent;
@@ -70,13 +70,14 @@ export function distributeContributions(
     indBalance,
     specToAccount,
     accountsWithSpecs,
-    yearIndex: y,
+    specCuts,
     proRate,
     rampAmount,
     employerMatchByParentCat,
   } = input;
-  if (input.cappedAmounts.length !== contributionSpecs.length)
-    throw new Error("cappedAmounts must be one per spec");
+  const perSpec = [input.cappedAmounts, specCuts];
+  if (perSpec.some((list) => list.length !== contributionSpecs.length))
+    throw new Error("cappedAmounts and specCuts must be one per spec");
   // The year's overflow rides in its slot: the parts take no more than it holds.
   const overflow = trimOverflow(
     input.overflow,
@@ -102,10 +103,9 @@ export function distributeContributions(
     const projected = roundToCents(
       Math.max(
         0,
-        y === 0 && input.useRealContributions
-          ? spec.baseAnnual * proRate - partYearCut(spec, proRate)
-          : input.cappedAmounts[i]! * proRate -
-              (y === 0 ? partYearCut(spec, proRate) : 0),
+        (input.useRealContributions
+          ? spec.baseAnnual * proRate
+          : input.cappedAmounts[i]! * proRate) - specCuts[i]!,
       ),
     );
     specRaw.set(sk, projected);

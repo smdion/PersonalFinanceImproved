@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
+import { partYearCuts } from "@/lib/pure/engine/contribution-projection";
 import { specKeyOf } from "@/lib/pure/engine/individual-accounts/ledger";
 import {
   makeAccumulationSlot,
@@ -50,7 +51,7 @@ describe("a year-0 brokerage slot below the year's overflow", () => {
       indParentCat: new Map([[key, "Retirement"]]),
       specToAccount: new Map([[specKeyOf(spec), [key]]]),
       accountsWithSpecs: new Set([key]),
-      yearIndex: 0,
+      specCuts: partYearCuts([spec], 0.5, true),
       proRate: 0.5,
       useRealContributions: false,
       overflow: retirementOverflow(300),

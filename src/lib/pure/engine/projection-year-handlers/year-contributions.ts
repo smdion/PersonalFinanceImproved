@@ -87,6 +87,7 @@ export function sizeYearContributions(
     specOverflow,
     rateCeilingScale,
     cappedAmounts,
+    specCuts,
   } = funded.sized;
   if (funded.skipped > 0)
     routeWarnings.push(
@@ -134,6 +135,7 @@ export function sizeYearContributions(
     gapNeed,
     contributionSpecs,
     cappedAmounts,
+    specCuts,
   };
 }
 
@@ -159,23 +161,22 @@ function routeYearContributions(
   const { currentSalary, irsLimitCaps } = input;
   const { activeBaseYearContributions, activeBaseYearEmployerMatch } = state;
 
-  const { useRealContributions, proRate, lateYearCut, totalLateYearCut } =
-    yearZeroBasis(
-      yearIndex,
-      setup,
-      activeBaseYearContributions,
-      activeBaseYearEmployerMatch,
-      firstYearFraction,
-      contributionSpecs,
-    );
-  const isYearZero = yearIndex === 0;
-  const target = yearContributionTarget(
-    ctx,
-    state,
+  const basis = yearZeroBasis(
+    yearIndex,
     setup,
-    { useRealContributions, proRate, lateYearCut, totalLateYearCut },
-    { config, lgf, contributionSpecs, isYearZero },
+    activeBaseYearContributions,
+    activeBaseYearEmployerMatch,
+    firstYearFraction,
+    contributionSpecs,
   );
+  const { useRealContributions, proRate, lateYearCut } = basis;
+  const isYearZero = yearIndex === 0;
+  const target = yearContributionTarget(ctx, state, setup, basis, {
+    config,
+    lgf,
+    contributionSpecs,
+    isYearZero,
+  });
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
     target;
   const { capped, yearLimits } = yearContributionLimits(
@@ -221,6 +222,8 @@ function routeYearContributions(
     rateCeilingScale,
     /** Each spec's full-year money as its IRS caps keep it, in spec order. */
     cappedAmounts: capped?.capped.map((c) => c.cappedAnnual) ?? [],
+    /** Each spec's part-year cut, in spec order (0 in a whole year). */
+    specCuts: basis.specCuts,
   };
 }
 

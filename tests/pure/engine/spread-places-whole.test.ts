@@ -10,6 +10,7 @@ import { roundToCents } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
+import { partYearCuts } from "@/lib/pure/engine/contribution-projection";
 import {
   makeIndKey,
   specKeyOf,
@@ -97,7 +98,12 @@ function input(
     indParentCat: new Map(),
     specToAccount: new Map(),
     accountsWithSpecs: new Set(),
-    yearIndex: 0,
+    // Year 0's cut of each spec.
+    specCuts: partYearCuts(
+      overrides.contributionSpecs ?? [],
+      overrides.proRate ?? 1,
+      true,
+    ),
     proRate: 1,
     useRealContributions: false,
     overflow: retirementOverflow(0),

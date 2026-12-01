@@ -175,7 +175,7 @@ function spread(
       ]),
     ),
     accountsWithSpecs: new Set<string>(),
-    yearIndex: 1,
+    specCuts: specs.map(() => 0),
     proRate: 1,
     useRealContributions: false,
     overflow,

@@ -581,7 +581,7 @@ describe("declareOpeningParts", () => {
       ),
       specToAccount: new Map(),
       accountsWithSpecs: new Set(),
-      yearIndex: 1,
+      specCuts: [],
       proRate: 1,
       useRealContributions: false,
       overflow: retirementOverflow(0),
