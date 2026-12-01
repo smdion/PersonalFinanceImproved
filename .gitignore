@@ -37,6 +37,8 @@ tests/.tmp/
 # esbuild bundles (pnpm build:mc-worker, pnpm build:migrator) — generated
 /monte-carlo-worker.js
 /db-migrate.js
+# The engine hash (pnpm engine-hash; dev, build and tests write it first)
+/src/lib/generated/engine-hash.ts
 # Local SQLite scratch (auto-created by db-migrate.ts when DATABASE_URL
 # is unset; contains ledgr.db + pre-migration backups). The *.db pattern
 # catches the files but git still reports the empty dir as untracked,

@@ -7,8 +7,12 @@
  * hashed as its code: its tokens as TypeScript reads them, comments and
  * layout gone (codeOf), so a comment-only change keeps every cached row.
  *
- * Usage:  pnpm engine-hash          (rewrite the file)
- *         pnpm engine-hash --check  (exit 1 if the file is stale)
+ * The file is not committed: `pnpm dev`, `pnpm build` and every vitest run
+ * (tests/global-setup.ts) write it first, so it always matches the code.
+ * On a tree that has none yet, type-checks read the committed declaration
+ * beside it (engine-hash.d.ts).
+ *
+ * Usage:  pnpm engine-hash  (write the file when its hash changed)
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -65,6 +69,8 @@ export async function closure(): Promise<string[]> {
     platform: "node",
     format: "esm",
     packages: "external",
+    // The hash file this script writes is never its own input, and may not exist yet.
+    external: ["@/lib/generated/*"],
     outdir: "out",
     logLevel: "silent",
   });
@@ -149,18 +155,16 @@ async function main(): Promise<void> {
   const current = fs.existsSync(outPath)
     ? fs.readFileSync(outPath, "utf8")
     : "";
-  if (process.argv.includes("--check")) {
-    if (current !== next) {
-      console.error(
-        `${OUT} is stale (engine code changed): run 'pnpm engine-hash' and commit the result.`,
-      );
-      process.exit(1);
-    }
+  if (current === next) {
     console.log(`${OUT} is current (${files.length} files).`);
     return;
   }
+  // A new file renamed into place: a hard-linked copy of the tree (the test
+  // VM's per-run snapshots) keeps its own version.
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
-  fs.writeFileSync(outPath, next);
+  const temporary = `${outPath}.${process.pid}.tmp`;
+  fs.writeFileSync(temporary, next);
+  fs.renameSync(temporary, outPath);
   console.log(`Wrote ${OUT}: ${hash} (${files.length} files).`);
 }
 

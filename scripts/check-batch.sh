@@ -36,7 +36,6 @@ step "tests with coverage thresholds" pnpm -s test:coverage
 step "benchmark tests" pnpm -s test:benchmarks
 step "bundle size" bash -c 'pnpm -s check:bundle --report && pnpm -s check:bundle'
 step "docs freshness" pnpm -s docs:verify
-step "engine hash current" pnpm -s check:engine-hash
 step "calculation register" pnpm -s check:calculation-register
 
 if [[ ${#failed[@]} -gt 0 ]]; then

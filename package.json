@@ -7,8 +7,8 @@
     "node": "26.13.0"
   },
   "scripts": {
-    "dev": "pnpm build:mc-worker && next dev",
-    "build": "pnpm build:mc-worker && next build",
+    "dev": "pnpm engine-hash && pnpm build:mc-worker && next dev",
+    "build": "pnpm engine-hash && pnpm build:mc-worker && next build",
     "build:mc-worker": "esbuild src/workers/monte-carlo-worker.ts --bundle --platform=node --format=cjs --outfile=monte-carlo-worker.js",
     "build:migrator": "esbuild db-migrate.ts --bundle --platform=node --format=cjs --external:better-sqlite3 --external:pg-native --log-level=warning --outfile=db-migrate.js",
     "start": "next start",
@@ -28,9 +28,8 @@
     "test:stress": "FAST_CHECK_NUM_RUNS=${FAST_CHECK_NUM_RUNS:-200} vitest run tests/pure/engine/engine-invariants.test.ts tests/pure/engine/engine-properties.test.ts tests/benchmarks/monte-carlo-properties.test.ts",
     "test:e2e": "playwright test",
     "engine-hash": "tsx scripts/engine-hash.ts",
-    "check:engine-hash": "tsx scripts/engine-hash.ts --check",
     "docs:verify": "tsx scripts/verify-docs.ts && tsx scripts/calculations-tested.ts && pnpm docs:verify-api",
-    "docs:update": "pnpm engine-hash && tsx scripts/verify-docs.ts --update && tsx scripts/calculations-tested.ts --update && pnpm docs:gen-api && npx prettier --write docs/SCHEMA.md docs/API_ROUTERS.md",
+    "docs:update": "tsx scripts/verify-docs.ts --update && tsx scripts/calculations-tested.ts --update && pnpm docs:gen-api && npx prettier --write docs/SCHEMA.md docs/API_ROUTERS.md",
     "docs:gen-api": "tsx scripts/gen-api-docs.ts",
     "docs:verify-api": "pnpm docs:gen-api && npx prettier --write docs/SCHEMA.md docs/API_ROUTERS.md && git diff --exit-code docs/SCHEMA.md docs/API_ROUTERS.md || (echo \"docs/SCHEMA.md or docs/API_ROUTERS.md is stale — run 'pnpm docs:update' and commit the result.\" && exit 1)",
     "setup": "bash scripts/setup-dev.sh",

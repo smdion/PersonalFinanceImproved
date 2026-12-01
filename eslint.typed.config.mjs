@@ -13,6 +13,10 @@ const tsParser = nextTypescript.find((c) => c.languageOptions?.parser)
 const config = [
   {
     files: ["src/**/*.{ts,tsx}"],
+    // Generated files hold no logic. The engine hash's declaration is outside
+    // the TypeScript program while the generated file beside it exists, and
+    // linting it then runs out of memory.
+    ignores: ["src/lib/generated/**"],
     languageOptions: {
       parser: tsParser,
       parserOptions: {

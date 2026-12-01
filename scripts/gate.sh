@@ -39,7 +39,7 @@ fi
 # The type-aware ratchet CI runs (package.json lint:typed), on staged src files.
 mapfile -t typedlint < <(printf '%s\n' "${lintable[@]}" | grep -E '^src/')
 if [[ ${#typedlint[@]} -gt 0 ]]; then
-  step "lint:typed (staged src files)" npx eslint -c eslint.typed.config.mjs --no-inline-config \
+  step "lint:typed (staged src files)" npx eslint -c eslint.typed.config.mjs --no-inline-config --no-warn-ignored \
     --suppressions-location eslint-suppressions-typed.json --max-warnings 0 "${typedlint[@]}"
 fi
 step "prettier (staged files)" npx prettier --check --ignore-unknown "${staged[@]}"
