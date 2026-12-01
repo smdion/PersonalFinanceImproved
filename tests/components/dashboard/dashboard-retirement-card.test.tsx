@@ -348,4 +348,15 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     expect(screen.getByText("2.3x")).toBeInTheDocument();
     expect(screen.getByText(/pay · Fidelity/)).toBeInTheDocument();
   });
+
+  it("shows Fidelity's multiple as not known when the year has no retirement split", () => {
+    milestoneInputsAre({
+      checkpointSource: "fidelity",
+      years: [{ ...now, retirement: null, brokerage: null }],
+    });
+    render(<RetirementCard />);
+    expect(screen.getByText(/not known/)).toBeInTheDocument();
+    expect(screen.getByText(/2026/, { selector: "p" })).toBeInTheDocument();
+    expect(screen.queryByText(/pay · Fidelity/)).toBeNull();
+  });
 });

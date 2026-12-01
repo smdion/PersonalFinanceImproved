@@ -45,8 +45,10 @@ export type MilestoneYear = {
   /** Liquid investments: every investment account plus cash. */
   liquid: number;
   cash: number;
-  retirement: number;
-  brokerage: number;
+  /** Retirement- and Portfolio-parented investments; both null when the
+   *  year has no account breakdown to split by (unsplitYearsNote). */
+  retirement: number | null;
+  brokerage: number | null;
   /** Gross pretax income — see wealthFormulaIncome. */
   grossIncome: number;
   /** A full year's contributions incl. employer money (finalized years

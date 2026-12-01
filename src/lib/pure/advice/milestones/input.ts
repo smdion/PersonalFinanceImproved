@@ -62,19 +62,16 @@ function payoffYearOf(payoffDate: Date | string): number {
 // ---------------------------------------------------------------------------
 
 /** A year-end history row → the milestones' view of it. Retirement vs
- *  brokerage follows each account's own parent category (the tax-location
- *  breakdown); rows without one fall back to the account-type config. */
+ *  brokerage follows each account's own parent: the tax-location breakdown,
+ *  else the year's account rows; neither, it isn't known (0 if none invested). */
 export function milestoneYearFromHistory(row: {
   year: number;
   isCurrent: boolean;
   averageAge: number;
   netWorthMarket: number;
   portfolioTotal: number;
-  portfolioByType: Record<string, number>;
-  portfolioByTaxLocation: {
-    retirement: Record<string, number>;
-    portfolio: Record<string, number>;
-  } | null;
+  portfolioByTaxLocation: { retirement: Record<string, number> } | null;
+  performanceByParentCategory: Record<string, { endingBalance: number }>;
   cash: number;
   /** The year's gross income — wealthFormulaIncome(row), not averaged. */
   grossIncome: number;
@@ -86,18 +83,19 @@ export function milestoneYearFromHistory(row: {
   mortgageBalance: number;
   otherLiabilities: number;
 }): MilestoneYear {
-  const sum = (r: Record<string, number>) =>
-    Object.values(r).reduce((s, v) => s + v, 0);
-  let retirement = 0;
-  if (row.portfolioByTaxLocation) {
-    retirement = sum(row.portfolioByTaxLocation.retirement);
-  } else {
-    for (const [type, amount] of Object.entries(row.portfolioByType)) {
-      const config = configOf(type);
-      if (config && isRetirementParent(config.parentCategory))
-        retirement += amount;
-    }
-  }
+  const parents = Object.entries(row.performanceByParentCategory);
+  const sum = (values: number[]) => values.reduce((s, v) => s + v, 0);
+  const retirement = row.portfolioByTaxLocation
+    ? sum(Object.values(row.portfolioByTaxLocation.retirement))
+    : parents.length > 0
+      ? sum(
+          parents
+            .filter(([parent]) => isRetirementParent(parent))
+            .map(([, p]) => p.endingBalance),
+        )
+      : row.portfolioTotal === 0
+        ? 0
+        : null;
   return {
     year: row.year,
     isCurrent: row.isCurrent,
@@ -106,7 +104,8 @@ export function milestoneYearFromHistory(row: {
     liquid: row.portfolioTotal + row.cash,
     cash: row.cash,
     retirement,
-    brokerage: Math.max(0, row.portfolioTotal - retirement),
+    brokerage:
+      retirement === null ? null : Math.max(0, row.portfolioTotal - retirement),
     grossIncome: row.grossIncome,
     contributions:
       !row.isCurrent && row.perfContributions !== null

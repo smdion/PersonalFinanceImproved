@@ -10,9 +10,11 @@ import { safeDivide } from "@/lib/utils/math";
 import {
   firstProjectedYear,
   firstReachedYear,
+  firstYearAtLeast,
   incomeMultipleTarget,
   reachedNote,
   result,
+  unsplitYearsNote,
 } from "@/lib/pure/advice/milestones/milestones.shared";
 import type {
   MilestoneInput,
@@ -20,16 +22,8 @@ import type {
   MilestoneYear,
 } from "@/lib/pure/advice/milestones/milestones.types";
 
-// ---------------------------------------------------------------------------
-// Shared helpers
-// ---------------------------------------------------------------------------
-
 /** A multiple to one decimal, e.g. `1.5×`. */
 const multiple = (n: number) => `${formatNumber(n, 1)}×`;
-
-// ---------------------------------------------------------------------------
-// Wealth
-// ---------------------------------------------------------------------------
 
 export function wealthFormula(
   input: MilestoneInput,
@@ -78,20 +72,27 @@ export function checkpoints(
   table: readonly IncomeCheckpoint[],
   input: MilestoneInput,
   now: MilestoneYear,
-  balance: (y: MilestoneYear) => number,
+  balance: (y: MilestoneYear) => number | null,
 ): MilestoneResult {
-  if (now.grossIncome <= 0 || now.age <= 0) {
+  const ratio = (y: MilestoneYear) => {
+    const saved = balance(y);
+    if (saved === null) return null;
+    return y.grossIncome > 0 ? saved / y.grossIncome : 0;
+  };
+  const current = ratio(now);
+  if (current === null || now.grossIncome <= 0 || now.age <= 0) {
     return result(id, {
       status: "unknown",
-      headline: "Needs income and birth dates",
+      headline:
+        current === null
+          ? "Retirement savings not known"
+          : "Needs income and birth dates",
+      note: unsplitYearsNote(input.years, balance),
     });
   }
-  const ratio = (y: MilestoneYear) =>
-    y.grossIncome > 0 ? balance(y) / y.grossIncome : 0;
-  const current = ratio(now);
   const target = incomeMultipleTarget(table, now.age);
   const achievements = table.flatMap((cp) => {
-    const year = firstReachedYear(input.years, (y) => ratio(y) >= cp.multiple);
+    const year = firstYearAtLeast(input.years, ratio, () => cp.multiple);
     return year !== null
       ? [
           {
@@ -103,8 +104,7 @@ export function checkpoints(
   });
   const last = table[table.length - 1]!;
   const next = table.find((cp) => current < cp.multiple) ?? null;
-  // Projected liquid ÷ projected pay — the Money Guy table only (the
-  // projection doesn't carry a retirement-accounts-only balance).
+  // Projected liquid ÷ pay: Money Guy only (no retirement-only projection).
   const expected =
     next && id === "moneyGuyCheckpoints" && input.projection
       ? firstProjectedYear(
@@ -117,8 +117,7 @@ export function checkpoints(
         )
       : null;
   const highest = achievements[achievements.length - 1] ?? null;
-  // What the multiple counts — liquid investments (Money Guy) or retirement
-  // accounts (Fidelity) — so the line reads on its own.
+  // What the multiple counts, so the line reads on its own.
   const counted =
     id === "fidelityCheckpoints" ? "saved for retirement" : "invested";
   const notes = [
@@ -128,6 +127,7 @@ export function checkpoints(
           expected ? ` — on pace for ${expected.year}` : ""
         }`
       : null,
+    unsplitYearsNote(input.years, balance),
   ].filter(Boolean);
   return result(id, {
     status:

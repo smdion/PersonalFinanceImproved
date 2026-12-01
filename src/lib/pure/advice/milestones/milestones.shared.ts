@@ -30,8 +30,20 @@ import type {
 export function checkpointBalance(
   source: CheckpointSource,
   y: Pick<MilestoneYear, "liquid" | "retirement">,
-): number {
+): number | null {
   return source === "moneyGuy" ? y.liquid : y.retirement;
+}
+
+/** Names the years a measure can't read (their retirement/brokerage split
+ *  isn't known); null when it reads every year. */
+export function unsplitYearsNote(
+  years: readonly MilestoneYear[],
+  measure: (y: MilestoneYear) => number | null,
+): string | null {
+  const missing = years.filter((y) => measure(y) === null).map((y) => y.year);
+  return missing.length === 0
+    ? null
+    : `Retirement and brokerage aren't known for ${missing.join(", ")}: no account breakdown was recorded to split by.`;
 }
 
 /** The income multiple a checkpoint table expects at an age (linear between
@@ -65,6 +77,19 @@ export function firstReachedYear(
     if (test(y)) return y.year;
   }
   return null;
+}
+
+/** First history year a measure reads at least its target; a year it can't
+ *  read (null) never counts as reached. */
+export function firstYearAtLeast(
+  years: readonly MilestoneYear[],
+  measure: (y: MilestoneYear) => number | null,
+  target: (year: number) => number,
+): number | null {
+  return firstReachedYear(years, (y) => {
+    const value = measure(y);
+    return value !== null && value >= target(y.year);
+  });
 }
 
 /** First projected year after `asOfYear` that meets a test. */
@@ -123,13 +148,14 @@ export function definition(id: BuiltInMilestoneId): MilestoneDefinition {
   return MILESTONE_BY_ID[id];
 }
 
+/** A milestone's result: a built-in's by its id, a custom goal's by its definition. */
 export function result(
-  id: BuiltInMilestoneId,
+  milestone: BuiltInMilestoneId | MilestoneDefinition,
   fields: Partial<MilestoneResult> &
     Pick<MilestoneResult, "status" | "headline">,
 ): MilestoneResult {
   return {
-    ...definition(id),
+    ...(typeof milestone === "string" ? definition(milestone) : milestone),
     alert: false,
     value: null,
     target: null,

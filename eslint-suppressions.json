@@ -3531,9 +3531,6 @@
     }
   },
   "src/lib/pure/advice/milestones/custom-goals.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }
