@@ -35,7 +35,7 @@ import type {
   ProjectionLoopState,
 } from "./projection-year-handlers/types";
 import type { IncomeBesideWages } from "@/lib/pure/tax/year-income";
-import { drawNiit } from "@/lib/pure/tax/niit";
+import { stackedDrawCost } from "./draw-cost";
 
 /** Each account's part of the draw, for the year's account rows. Not on
  *  the year row itself (Maps don't serialize). */
@@ -195,34 +195,30 @@ export function runGapYearDraw(
         : 0,
     };
   };
-  // The draw's added tax (and penalty), with the Social Security it makes taxable.
+  // The draw's added tax and penalty, stacked on the pay and the Social Security it makes taxable.
+  const rates = { ...taxRates, taxBrackets, standardDeduction, ltcgBrackets };
   const price = (
     slots: DecumulationSlot[],
-    rothTaxableGrowth: number,
-    penaltyCost: number,
-  ) => {
-    const pricedWith = (otherIncome: number) =>
-      computeTaxFromSlots({
-        slots,
-        taxableSS: otherIncome,
-        balances,
-        taxRates: { ...taxRates, taxBrackets, standardDeduction, ltcgBrackets },
-        filingStatus,
-        rothTaxableGrowth,
-        penaltyCost,
-        brokerageBasisRatio: retirementBasisRatio,
-      });
-    const first = pricedWith(incomeAlone);
-    const drawIncome =
-      first.actualTaxableIncome - incomeAlone + first.brokerageGainsPortion;
-    const taxableSS = taxableSsOn(wages + drawIncome);
-    const priced = pricedWith(wages + taxableSS);
-    // The NIIT's MAGI counts the wages beside the draw (IRC § 1411(d)).
-    const niit = drawNiit(priced, wages + taxableSS, filingStatus);
-    const added =
-      Math.max(0, priced.taxCost - taxOnIncome) + penaltyCost + niit;
-    return { priced, taxableSS, cost: roundToCents(added) };
-  };
+    drawn: { rothGrowth: number; penalty: number },
+  ) =>
+    stackedDrawCost({
+      price: (besideDraw) =>
+        computeTaxFromSlots({
+          slots,
+          taxableSS: besideDraw,
+          balances,
+          taxRates: rates,
+          filingStatus,
+          rothTaxableGrowth: drawn.rothGrowth,
+          penaltyCost: drawn.penalty,
+          brokerageBasisRatio: retirementBasisRatio,
+        }),
+      pay: { wages, taxOnWages: taxOnIncome },
+      ssIncome: figures.ssIncome,
+      firstTaxableSS: taxableSsOn(wages),
+      filingStatus,
+      ssSurplus: 0,
+    });
 
   // The draw pays its own tax, sized by the retirement year's search.
   const evaluate = (W: number) => {
@@ -233,7 +229,7 @@ export function runGapYearDraw(
       new Map(indBalance),
       new Map(copyBasis),
     );
-    const netCost = price(routed.slots, trial.rothGrowth, trial.penalty).cost;
+    const netCost = price(routed.slots, trial).totalCost;
     const delivered = sumBy(routed.slots, (s) => s.withdrawal);
     return { ...routed, routedUnmet: roundToCents(W - delivered), netCost };
   };
@@ -248,8 +244,8 @@ export function runGapYearDraw(
     brokBasis,
     (parts) => shareOut(slots, parts, indBasis),
   );
-  const settled = price(slots, taken.rothGrowth, taken.penalty);
-  const { cost } = settled;
+  const settled = price(slots, taken);
+  const cost = settled.totalCost;
   land();
   floorParts(ctx, state);
   const withdrawal = roundToCents(sumBy(slots, (s) => s.withdrawal));

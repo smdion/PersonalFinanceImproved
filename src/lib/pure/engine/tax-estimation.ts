@@ -163,13 +163,12 @@ export function computeTaxableSS(
   return roundToCents(Math.max(0, taxable));
 }
 
-/**
- * Taxable SS for a priced year: provisional income counts Traditional withdrawals, non-qualified
- * Roth growth and realized gains (IRS Pub 915). A Roth conversion runs after pricing and isn't
- * included (see TODO).
- */
+/** Taxable SS for a priced year: provisional income counts the wages, Traditional withdrawals,
+ *  non-qualified Roth growth and realized gains (IRS Pub 915). A Roth conversion runs after
+ *  pricing and isn't included (see TODO). */
 export function taxableSSFor(
   ssIncome: number,
+  wages: number,
   priced: Pick<
     ComputeTaxFromSlotsResult,
     "totalTraditionalWithdrawal" | "rothTaxableGrowth" | "brokerageGainsPortion"
@@ -178,7 +177,8 @@ export function taxableSSFor(
 ): number {
   return computeTaxableSS(
     ssIncome,
-    priced.totalTraditionalWithdrawal +
+    wages +
+      priced.totalTraditionalWithdrawal +
       priced.rothTaxableGrowth +
       priced.brokerageGainsPortion,
     filingStatus,

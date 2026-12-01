@@ -1,6 +1,7 @@
 /** The decumulation year's after-tax need, and the withdrawal that meets it. */
 import { roundToCents } from "../../../utils/math";
 import { estimateWithdrawalTaxCost } from "../withdrawal-solver";
+import { NO_WAGES } from "../draw-cost";
 import { irmaaInNeed, type IrmaaCharge } from "./irmaa-charge";
 import type {
   DecumulationYear,
@@ -32,20 +33,19 @@ export function yearNeed(
   const { spendingShare: share } = thisYear.setup;
   const expenses = state.projectedExpenses * share;
   const sized = state.portfolioWithdrawal;
-  // The after-tax need: spending (and that IRMAA) less Social Security — or,
-  // for a withdrawal the strategy sized (Social Security on top), what that
-  // withdrawal delivers after tax (set from the estimate below).
+  // The after-tax need: spending (and that IRMAA) less Social Security, or what a withdrawal
+  // the strategy sized (Social Security on top) delivers after tax (from the estimate below).
   let afterTaxNeed = roundToCents(Math.max(0, expenses + inNeed - ssIncome));
-  // Social Security beyond spending pays the year's tax first — only the
-  // rest needs a withdrawal (withdrawal-solver.ts solves with the same credit).
-  // A withdrawal-sized year has Social Security on top by definition.
+  // Social Security beyond spending pays the year's tax first, as the solver credits it; a
+  // withdrawal-sized year has Social Security on top by definition.
   const ssSurplus =
     sized === null ? Math.max(0, ssIncome - expenses - inNeed) : 0;
-
+  const pay = NO_WAGES;
   const taxEstimate = estimateWithdrawalTaxCost({
     afterTaxNeed,
     fixedGrossWithdrawal: sized === null ? undefined : sized * share,
     ssIncome,
+    pay,
     ssSurplus,
     filingStatus,
     config,
@@ -73,5 +73,5 @@ export function yearNeed(
   if (taxEstimate.derivedAfterTaxNeed !== undefined)
     afterTaxNeed = taxEstimate.derivedAfterTaxNeed;
 
-  return { afterTaxNeed, ssSurplus, taxEstimate, targetWithdrawal, irmaa };
+  return { afterTaxNeed, ssSurplus, taxEstimate, targetWithdrawal, irmaa, pay };
 }

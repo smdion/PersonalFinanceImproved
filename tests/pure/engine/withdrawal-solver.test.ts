@@ -14,6 +14,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
+import { NO_WAGES } from "@/lib/pure/engine/draw-cost";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
 import { getAllCategories, zeroBalance } from "@/lib/config/account-types";
@@ -50,12 +51,14 @@ function zeroedBalances(): AccountBalances {
 }
 
 type Ledger = keyof ReturnType<typeof noHeldLedger>;
-/** The estimate over the parts a run with no account entered holds. */
+/** The estimate over the parts a run with no account entered holds, in a
+ *  year with no wages. */
 const estimate = (
-  input: Omit<Parameters<typeof estimateWithdrawalTaxCost>[0], Ledger>,
+  input: Omit<Parameters<typeof estimateWithdrawalTaxCost>[0], Ledger | "pay">,
 ) =>
   estimateWithdrawalTaxCost({
     ...noHeldLedger(input.accountBalance, 2026),
+    pay: NO_WAGES,
     ...input,
   });
 
@@ -76,6 +79,7 @@ describe("estimateWithdrawalTaxCost", () => {
           (ia) => ia.name,
         ),
         year: 2026,
+        pay: NO_WAGES,
         ssSurplus: 0,
         afterTaxNeed: 200000,
         ssIncome: 0,

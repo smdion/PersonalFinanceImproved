@@ -9,14 +9,10 @@ import type {
   TaxBuckets,
   EnginePart,
 } from "../accounts/account-balances.types";
-import { drawCost } from "./draw-cost";
+import { stackedDrawCost, type YearWages } from "./draw-cost";
 import { roundToCents } from "../../utils/math";
 import { cloneAccountBalances } from "./balance-utils";
-import {
-  taxableSSFor,
-  computeTaxFromSlots,
-  type WithholdingBracket,
-} from "./tax-estimation";
+import { computeTaxFromSlots, type WithholdingBracket } from "./tax-estimation";
 import { routeForMode } from "./withdrawal-routing";
 import { deriveBasisRankingInputs } from "./withdrawal-cost-ranking";
 import { conversionRoutingInputs } from "./conversion-room";
@@ -54,6 +50,8 @@ interface TaxEstimationInput {
   fixedGrossWithdrawal?: number;
   /** Social Security income for this year */
   ssIncome: number;
+  /** The year's wages: routed and priced under the draw, which pays only the tax it adds. */
+  pay: YearWages;
   /** Social Security beyond this year's spending; it pays the year's tax first
    *  and is never banked past that. 0 in a `fixedGrossWithdrawal` year. */
   ssSurplus: number;
@@ -155,8 +153,8 @@ function evaluateCost(
         accountBalance,
         nonRetirement,
       ]),
-      taxableSS: laggedTaxableSS,
-      ssIncome: { gross: input.ssIncome, otherIncome: 0 },
+      taxableSS: input.pay.wages + laggedTaxableSS,
+      ssIncome: { gross: input.ssIncome, otherIncome: input.pay.wages },
       filingStatus,
       ltcgBrackets: taxRates.ltcgBrackets,
       ranking: rankingInputs,
@@ -199,27 +197,27 @@ function evaluateCost(
         withdrawnByKey: decumulationIndWithdrawal,
       }).penaltyCost
     : 0;
-  const price = (ss: number) =>
-    computeTaxFromSlots({
-      slots: routeResult.slots,
-      taxableSS: ss,
-      balances,
-      brokerageBasisRatio: input.brokerageBasisRatio,
-      taxRates,
-      filingStatus,
-      rothTaxableGrowth,
-      penaltyCost: iterPenaltyCost,
-    });
   // Routing read the caller's taxable SS (bracket caps only); the cost uses this
-  // trial's own share, as the real year prices it. No filing status ⇒ flat 85%.
-  let taxResult = price(laggedTaxableSS);
-  let taxableSS = laggedTaxableSS;
-  if (filingStatus && input.ssIncome > 0) {
-    taxableSS = taxableSSFor(input.ssIncome, taxResult, filingStatus);
-    taxResult = price(taxableSS);
-  }
-  // The draw's cost as the year's settlement prices it (draw-cost.ts).
-  const cost = drawCost(taxResult, taxableSS, filingStatus, input.ssSurplus);
+  // trial's own share, stacked on the wages, as the year's settlement prices it.
+  const cost = stackedDrawCost({
+    price: (besideDraw) =>
+      computeTaxFromSlots({
+        slots: routeResult.slots,
+        taxableSS: besideDraw,
+        balances,
+        brokerageBasisRatio: input.brokerageBasisRatio,
+        taxRates,
+        filingStatus,
+        rothTaxableGrowth,
+        penaltyCost: iterPenaltyCost,
+      }),
+    pay: input.pay,
+    ssIncome: input.ssIncome,
+    firstTaxableSS: laggedTaxableSS,
+    filingStatus,
+    ssSurplus: input.ssSurplus,
+  });
+  const { taxableSS } = cost;
   return {
     taxCost: cost.taxCost,
     taxableSS,

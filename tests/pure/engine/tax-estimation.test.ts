@@ -160,21 +160,23 @@ describe("computeTaxableSS", () => {
 });
 
 describe("taxableSSFor", () => {
-  it("provisional income counts Roth growth and brokerage gains, not just Traditional", () => {
+  it("provisional income counts wages, Roth growth and brokerage gains, not just Traditional", () => {
     // MFJ tiers $32k/$44k. $40k SS (half: $20k) + $20k Traditional: $40k
-    // provisional, $4k taxable. $20k of gains on top reaches the second tier.
+    // provisional, $4k taxable. $20k of gains, growth or wages on top
+    // reaches the second tier.
     const trad = {
       totalTraditionalWithdrawal: 20000,
       rothTaxableGrowth: 0,
       brokerageGainsPortion: 0,
     };
-    expect(taxableSSFor(40000, trad, "MFJ")).toBe(4000);
+    expect(taxableSSFor(40000, 0, trad, "MFJ")).toBe(4000);
     expect(
-      taxableSSFor(40000, { ...trad, brokerageGainsPortion: 20000 }, "MFJ"),
+      taxableSSFor(40000, 0, { ...trad, brokerageGainsPortion: 20000 }, "MFJ"),
     ).toBe(19600);
     expect(
-      taxableSSFor(40000, { ...trad, rothTaxableGrowth: 20000 }, "MFJ"),
+      taxableSSFor(40000, 0, { ...trad, rothTaxableGrowth: 20000 }, "MFJ"),
     ).toBe(19600);
+    expect(taxableSSFor(40000, 20000, trad, "MFJ")).toBe(19600);
   });
 });
 

@@ -201,7 +201,7 @@ function yearTax(c: {
 }
 
 /** Taxable Social Security as the engine asks for it (`taxableSSFor`):
- *  other income in AGI fed as a Traditional draw. */
+ *  other income in AGI fed as the year's wages. */
 function taxableSS(
   benefits: number,
   other: number,
@@ -210,8 +210,9 @@ function taxableSS(
 ) {
   return taxableSSFor(
     benefits,
+    other,
     {
-      totalTraditionalWithdrawal: other,
+      totalTraditionalWithdrawal: 0,
       rothTaxableGrowth: 0,
       brokerageGainsPortion: gains,
     },

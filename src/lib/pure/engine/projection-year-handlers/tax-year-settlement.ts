@@ -12,8 +12,8 @@ import { conversionRate } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
 import { yearlyRate } from "../yearly-rate";
-import { computeTaxFromSlots, taxableSSFor } from "../tax-estimation";
-import { drawCost, surplusCreditFor } from "../draw-cost";
+import { computeTaxFromSlots } from "../tax-estimation";
+import { stackedDrawCost, surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
@@ -56,13 +56,12 @@ export function priceYearTax(
   const { slots } = flow.route;
   const { totalTraditionalWithdrawal, totalRothWithdrawal } = flow.rmd;
   const { rothTaxSplit, earlyWithdrawalPenalty } = flow.drawn;
-  const { taxEstimate, ssSurplus } = flow.need;
-  // One pricing call, shared with withdrawal-solver.ts's estimate and used
-  // again after the conversion (never a hand copy of its formula).
-  const priceTax = (ss: number, brokerageTaxCostOverride?: number) =>
+  const { taxEstimate, ssSurplus, pay } = flow.need;
+  // One pricing call, as withdrawal-solver.ts's estimate prices, used again after the conversion.
+  const priceAt = (besideDraw: number, brokerageTaxCostOverride?: number) =>
     computeTaxFromSlots({
       slots,
-      taxableSS: ss,
+      taxableSS: besideDraw,
       balances,
       taxRates: {
         ...taxRates,
@@ -71,8 +70,7 @@ export function priceYearTax(
         ltcgBrackets: grownLtcgBrackets,
       },
       filingStatus,
-      // The post-RMD totals, not re-derived from slots: RMD enforcement
-      // rounds as it adds, which a fresh sum over the slots wouldn't match.
+      // The post-RMD totals (RMD enforcement rounds as it adds; a sum of slots wouldn't match).
       totalTraditionalWithdrawal,
       totalRothWithdrawal,
       rothTaxableGrowth: rothTaxSplit.taxableGrowth,
@@ -80,17 +78,19 @@ export function priceYearTax(
       brokerageBasisRatio: thisYear.retirementBasisRatio,
       brokerageTaxCostOverride,
     });
-  // Taxable Social Security from this year's post-RMD income (the first
-  // pass only supplies that income), then the year priced with it. Muni
-  // bond interest isn't tracked, so no taxExemptInterest is passed.
-  let { taxableSS } = taxEstimate;
-  let taxFromSlots = priceTax(taxableSS);
-  if (filingStatus && ssIncome > 0) {
-    taxableSS = taxableSSFor(ssIncome, taxFromSlots, filingStatus);
-    taxFromSlots = priceTax(taxableSS);
-  }
-  // What the draw was sized to pay (draw-cost.ts, as withdrawal-solver.ts).
-  const cost = drawCost(taxFromSlots, taxableSS, filingStatus, ssSurplus);
+  // Taxable Social Security from this year's post-RMD income, the year priced with it on the
+  // wages: what the draw was sized to pay (as withdrawal-solver.ts). Muni interest isn't tracked.
+  const cost = stackedDrawCost({
+    price: priceAt,
+    pay,
+    ssIncome,
+    firstTaxableSS: taxEstimate.taxableSS,
+    filingStatus,
+    ssSurplus,
+  });
+  const { taxableSS, priced: taxFromSlots } = cost;
+  const priceTax = (ss: number, brokerageTaxCostOverride?: number) =>
+    priceAt(pay.wages + ss, brokerageTaxCostOverride);
   return { priceTax, taxableSS, taxFromSlots, standardDeduction, cost };
 }
 
@@ -101,13 +101,12 @@ export function pricedYearParts(
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced">,
 ) {
   const { balances } = state;
-  const { taxFromSlots } = flow.priced;
+  const { taxFromSlots, cost } = flow.priced;
   const { slots } = flow.route;
   const { ssSurplus, taxEstimate, afterTaxNeed } = flow.need;
   const { rmdOverrodeRouting } = flow.rmd;
   const brokerageGainsPortion = taxFromSlots.brokerageGainsPortion;
-  // This year's taxable income, non-qualified Roth growth included, as
-  // computeTaxFromSlots computed it (LTCG bracket selection and MAGI read it).
+  // This year's ordinary income, wages and non-qualified Roth growth included: the gains stack on it.
   const actualTaxableIncome = taxFromSlots.actualTaxableIncome;
   // The brokerage slot's basis and gains, under computeTaxFromSlots's own
   // gate (left undefined otherwise, never 0/0).
@@ -122,7 +121,7 @@ export function pricedYearParts(
   }
 
   const penaltyCost = taxFromSlots.penaltyCost;
-  const ssTaxCost = taxFromSlots.ssTaxCost;
+  const { ssTaxCost } = cost;
   const surplusCredit = (tax: number) => surplusCreditFor(ssSurplus, tax);
 
   let { grossUpFactor } = taxEstimate;
@@ -134,7 +133,7 @@ export function pricedYearParts(
     afterTaxNeed > 0 &&
     state.portfolioWithdrawal === null
   ) {
-    const postRmdTotalCost = roundToCents(taxFromSlots.taxCost + penaltyCost);
+    const postRmdTotalCost = roundToCents(cost.incomeTax + penaltyCost);
     const postRmdEffRate = postRmdTotalCost / (afterTaxNeed + postRmdTotalCost);
     // Not safeDivide: the guard is `< 1`, and a rate above 1 (over-withheld)
     // is a distinct case from a zero denominator.

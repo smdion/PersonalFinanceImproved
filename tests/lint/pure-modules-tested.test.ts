@@ -48,7 +48,6 @@ const UNTESTED_KNOWN = [
   "engine/conversion-categories.ts",
   "engine/conversion-irmaa-cap.ts",
   "engine/conversion-room.ts",
-  "engine/draw-cost.ts",
   "engine/gap-year-draw.ts",
   "engine/gap-year-need.ts",
   "engine/gross-up-search.ts",
