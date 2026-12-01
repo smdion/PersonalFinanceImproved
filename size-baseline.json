@@ -245,7 +245,7 @@
     "src/lib/demo/profiles/recently-retired.ts": 932,
     "src/lib/demo/profiles/single-income.ts": 475,
     "src/lib/pure/accounts/eligibility.ts": 318,
-    "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 363,
+    "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 362,
     "src/lib/pure/advice/milestones/custom-goals.ts": 129,
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 383,
     "src/lib/pure/advice/milestones/habits.ts": 391,
@@ -937,7 +937,7 @@
       "computeTaxBucketAnalysis": 196
     },
     "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": {
-      "computeTaxBucketProjection": 201
+      "computeTaxBucketProjection": 200
     },
     "src/lib/pure/advice/milestones/input.ts": {
       "buildMilestoneInput": 216

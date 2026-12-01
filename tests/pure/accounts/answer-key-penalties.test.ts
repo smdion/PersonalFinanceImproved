@@ -51,6 +51,7 @@ import {
   resolveSeparationYear,
 } from "@/lib/pure/accounts/early-access";
 import {
+  applyBasisDraw,
   drawFromBasis,
   type RothBasisState,
 } from "@/lib/pure/accounts/roth-basis-tracking";
@@ -155,6 +156,7 @@ function rothYear(opts: {
     conversionLayers:
       opts.conversionLayers ??
       conversionLayersOf({
+        year: opts.year,
         conversionBasis: opts.conversions,
         latestConversionYear: opts.latestConversionYear,
       }),
@@ -593,6 +595,33 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
           basis: basis(5_000, [{ year: 2024, amount: 20_000 }]),
         }),
         { penalty: 1_500, penaltyFree: 0 },
+      );
+    });
+
+    it("ret/W5:two-years [RET-24] 2026's 30,000 from 100,000 uses up 9,000 of contributions, so 2027's 20,000 from 70,000 recaptures 5,000: 1,900", () => {
+      // Contributions 10,000 and a 20,000 conversion of 2024. 2026: basis
+      // portion 30,000 × 30,000 / 100,000 = 9,000, all contributions, which
+      // leaves 1,000. 2027: 20,000 × 21,000 / 70,000 = 6,000, past the 1,000
+      // by 5,000, from 2024's conversion. Base 14,000 + 5,000.
+      const start = basis(10_000, [{ year: 2024, amount: 20_000 }]);
+      const after2026 = applyBasisDraw(
+        start,
+        drawFromBasis({
+          state: start,
+          orderingRule: "pro_rata",
+          balanceBeforeWithdrawal: 100_000,
+          withdrawal: 30_000,
+        }),
+      );
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2027,
+          take: 20_000,
+          balance: 70_000,
+          basis: after2026,
+        }),
+        { penalty: 1_900, penaltyFree: 0 },
       );
     });
   });

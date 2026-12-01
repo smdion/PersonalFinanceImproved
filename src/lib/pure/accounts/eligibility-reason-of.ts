@@ -51,14 +51,13 @@ function rothIraReason(
   const amount = roundToCents(
     Math.min(exposed, conversionBasisOf({ conversionLayers: layers })),
   );
-  const oldest = layers[0]?.year;
+  const oldest = layers[0];
   const waiting =
-    amount > 0
+    amount > 0 && oldest
       ? {
           conversionWaiting: {
             amount,
-            freeFromYear:
-              oldest != null ? oldest + ROTH_CONVERSION_SEASONING_YEARS : null,
+            freeFromYear: oldest.year + ROTH_CONVERSION_SEASONING_YEARS,
           },
         }
       : {};

@@ -16,18 +16,20 @@ import { formatPercent } from "@/lib/utils/percent";
 import { roundToCents } from "@/lib/utils/math";
 
 /** One conversion's basis still in a Roth IRA. Its tax year starts its own
- *  five-year clock (IRC 408A(d)(3)(F); Reg. 1.408A-6 A-5(c)); null: no year
- *  on record, never seasoned. */
-export type ConversionLayer = { year: number | null; amount: number };
+ *  five-year clock (IRC 408A(d)(3)(F); Reg. 1.408A-6 A-5(c)). */
+export type ConversionLayer = { year: number; amount: number };
 
-/** A stored conversion total as layers: one layer at its latest year. A
- *  negative stored total stays, as the layer the slices skip. */
+/** A stored conversion total as one layer at its latest conversion year, or with none on
+ *  record at its row's year (the latest it can be, so its clock runs no earlier than the
+ *  real one). A negative stored total stays, as the layer the slices skip. */
 export function conversionLayersOf(stored: {
+  year: number;
   conversionBasis: number;
   latestConversionYear: number | null;
 }): ConversionLayer[] {
+  const year = stored.latestConversionYear ?? stored.year;
   return stored.conversionBasis !== 0
-    ? [{ year: stored.latestConversionYear, amount: stored.conversionBasis }]
+    ? [{ year, amount: stored.conversionBasis }]
     : [];
 }
 
@@ -40,12 +42,9 @@ export function conversionBasisOf(basis: {
   );
 }
 
-/** Whether a conversion's five-year clock has run by `year`; a layer with
- *  no year on record never has. */
+/** Whether a conversion's five-year clock has run by `year`. */
 function isSeasoned(layer: ConversionLayer, year: number): boolean {
-  return (
-    layer.year != null && year - layer.year >= ROTH_CONVERSION_SEASONING_YEARS
-  );
+  return year - layer.year >= ROTH_CONVERSION_SEASONING_YEARS;
 }
 
 /** A conversion layer in a year, and whether its five-year clock has run. */
@@ -72,24 +71,6 @@ export function basisByClockOf(
       .filter((layer) => layer.amount > 0)
       .map((layer) => ({ ...layer, seasoned: isSeasoned(layer, year) })),
   };
-}
-
-/** The part of a designated Roth draw's basis portion that comes from
- *  conversions in their clocks: past contribution basis it comes from
- *  conversions first in, first out (Notice 2010-84 Q&A-13). */
-export function recapturedConversions(
-  basisPortion: number,
-  basis: BasisByClock,
-): number {
-  let left = basisPortion - Math.max(0, basis.contributionBasis);
-  let recaptured = 0;
-  for (const layer of basis.layers) {
-    if (left <= 0) break;
-    const taken = Math.min(left, layer.amount);
-    if (!layer.seasoned) recaptured += taken;
-    left -= taken;
-  }
-  return roundToCents(recaptured);
 }
 
 export type SeparationSource = "explicit" | "derived" | "active" | "no_data";

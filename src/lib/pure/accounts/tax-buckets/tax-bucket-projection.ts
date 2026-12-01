@@ -334,10 +334,9 @@ export function computeTaxBucketProjection(input: {
         isRoth,
         ruleOf55Met: ruleOf55?.eligible ?? false,
         contributionBasis: basis.contributionBasis,
-        conversionLayers: conversionLayersOf({
-          ...basis,
-          latestConversionYear: now.rothBasisMeta?.latestConversionYear ?? null,
-        }),
+        conversionLayers: now.rothBasisMeta
+          ? conversionLayersOf({ ...now.rothBasisMeta, ...basis })
+          : [],
       },
       costBasis,
     );

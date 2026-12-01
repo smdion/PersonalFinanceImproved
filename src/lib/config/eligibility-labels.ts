@@ -20,9 +20,7 @@ function describeWaiting(
   waiting: ConversionWaiting,
   money: (amount: number) => string,
 ): string {
-  return waiting.freeFromYear != null
-    ? `${money(waiting.amount)} converted in the last five years, the first frees in ${waiting.freeFromYear}`
-    : `${money(waiting.amount)} converted with no year on record, locked until 59½`;
+  return `${money(waiting.amount)} converted in the last five years, the first frees in ${waiting.freeFromYear}`;
 }
 
 /** The words for an account's withdrawal eligibility this year, its dollars

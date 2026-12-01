@@ -8,6 +8,7 @@ import type { RothBasisMeta } from "@/lib/pure/accounts/account-balances.types";
 import {
   conversionBasisOf,
   conversionLayersOf,
+  type BasisByClock,
   type ConversionLayer,
 } from "@/lib/pure/accounts/early-access";
 
@@ -102,6 +103,36 @@ export function accrueContributionBasis(
   };
 }
 
+/** How `amount` of a Roth's basis comes out: contribution basis first, then
+ *  conversions oldest first (Reg. 1.408A-6 A-8; Notice 2010-84 Q&A-13). A
+ *  negative stored amount is read as it is stored. */
+export function takeInOrder<L extends ConversionLayer>(
+  amount: number,
+  basis: { contributionBasis: number; layers: readonly L[] },
+): { contribution: number; layers: (L & { taken: number })[] } {
+  const contribution = Math.min(amount, basis.contributionBasis);
+  let left = amount - contribution;
+  const layers = basis.layers.map((layer) => {
+    const taken = Math.min(left, layer.amount);
+    left -= taken;
+    return { ...layer, taken };
+  });
+  return { contribution, layers };
+}
+
+/** The part of a designated Roth draw's basis portion that comes from
+ *  conversions in their clocks (`takeInOrder`). */
+export function recapturedConversions(
+  basisPortion: number,
+  basis: BasisByClock,
+): number {
+  return roundToCents(
+    takeInOrder(basisPortion, basis)
+      .layers.filter((layer) => !layer.seasoned)
+      .reduce((sum, layer) => sum + layer.taken, 0),
+  );
+}
+
 /** Contribution and conversion basis together. */
 export function trackedBasisOf(state: RothBasisState): number {
   return state.contributionBasis + conversionBasisOf(state);
@@ -114,9 +145,9 @@ export function proRataBasisShare(basis: number, balance: number): number {
 }
 
 /**
- * Slices one withdrawal into contribution basis / conversion basis / growth by the category's
- * `rothOrderingRules`: `basis_first` in that order, `pro_rata` by the basis/balance ratio just
- * before the draw. Never mutates `input.state`.
+ * Slices one withdrawal into contribution basis / conversion basis / growth by `rothOrderingRules`:
+ * `basis_first` takes basis before growth, `pro_rata` its basis/balance ratio just before the
+ * draw; basis comes out in `takeInOrder`'s order. Never mutates `input.state`.
  */
 export function drawFromBasis(input: {
   state: RothBasisState;
@@ -126,29 +157,19 @@ export function drawFromBasis(input: {
 }): BasisDraw {
   const { state, orderingRule, balanceBeforeWithdrawal, withdrawal } = input;
   if (withdrawal <= 0) return ZERO_DRAW;
-  const conversionBasis = conversionBasisOf(state);
-
-  if (orderingRule === "basis_first") {
-    const contributionDrawn = roundToCents(
-      Math.min(withdrawal, state.contributionBasis),
-    );
-    const conversionDrawn = roundToCents(
-      Math.min(withdrawal - contributionDrawn, conversionBasis),
-    );
-    const growthDrawn = roundToCents(
-      withdrawal - contributionDrawn - conversionDrawn,
-    );
-    return { contributionDrawn, conversionDrawn, growthDrawn };
-  }
-
-  // pro_rata
-  const totalBasis = state.contributionBasis + conversionBasis;
-  const ratio = proRataBasisShare(totalBasis, balanceBeforeWithdrawal);
-  const basisDrawn = withdrawal * ratio;
-  const contributionShareOfBasis =
-    totalBasis > 0 ? state.contributionBasis / totalBasis : 0;
-  const contributionDrawn = roundToCents(basisDrawn * contributionShareOfBasis);
-  const conversionDrawn = roundToCents(basisDrawn - contributionDrawn);
+  const basisOut =
+    orderingRule === "basis_first"
+      ? withdrawal
+      : withdrawal *
+        proRataBasisShare(trackedBasisOf(state), balanceBeforeWithdrawal);
+  const out = takeInOrder(basisOut, {
+    contributionBasis: state.contributionBasis,
+    layers: state.conversionLayers,
+  });
+  const contributionDrawn = roundToCents(out.contribution);
+  const conversionDrawn = roundToCents(
+    out.layers.reduce((sum, layer) => sum + layer.taken, 0),
+  );
   const growthDrawn = roundToCents(
     withdrawal - contributionDrawn - conversionDrawn,
   );

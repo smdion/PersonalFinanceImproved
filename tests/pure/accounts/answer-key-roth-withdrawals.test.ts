@@ -26,6 +26,7 @@ import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax"
 const state = (contribution: number, conversion: number): RothBasisState => ({
   contributionBasis: contribution,
   conversionLayers: conversionLayersOf({
+    year: 2026,
     conversionBasis: conversion,
     latestConversionYear: null,
   }),

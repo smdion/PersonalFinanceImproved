@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import {
   initRothBasisState,
   accrueContributionBasis,
+  recapturedConversions,
   drawFromBasis,
   applyBasisDraw,
   clampBasisToBalance,
@@ -236,6 +237,37 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
     );
   });
 
+  // Notice 2010-84 Q&A-13: the basis a draw recovers is contribution basis
+  // first, then conversions oldest first.
+  it("the basis a draw recovers is contribution basis first, then the oldest conversion", () => {
+    const state: RothBasisState = {
+      contributionBasis: 10000,
+      conversionLayers: [
+        { year: 2022, amount: 10000 },
+        { year: 2024, amount: 10000 },
+      ],
+      sourceYear: 2026,
+      isSeeded: false,
+      stale: false,
+    };
+    // 30,000 basis / 100,000 balance: 50,000 drawn recovers 15,000.
+    const draw = drawFromBasis({
+      state,
+      orderingRule: "pro_rata",
+      balanceBeforeWithdrawal: 100000,
+      withdrawal: 50000,
+    });
+    expect(draw).toEqual({
+      contributionDrawn: 10000,
+      conversionDrawn: 5000,
+      growthDrawn: 35000,
+    });
+    expect(applyBasisDraw(state, draw).conversionLayers).toEqual([
+      { year: 2022, amount: 5000 },
+      { year: 2024, amount: 10000 },
+    ]);
+  });
+
   it("zero balance before withdrawal never divides by zero", () => {
     const state = initRothBasisState(
       {
@@ -424,5 +456,40 @@ describe("conversion layers", () => {
         ],
       }),
     ).toBe(0.3);
+  });
+
+  // No year on record: dated at its row's year, the latest it can be, so its
+  // clock runs no earlier than the real one.
+  it("a stored total with no conversion year is dated at its row's year", () => {
+    expect(
+      conversionLayersOf({
+        year: 2025,
+        conversionBasis: 4000,
+        latestConversionYear: null,
+      }),
+    ).toEqual([{ year: 2025, amount: 4000 }]);
+  });
+});
+
+describe("recapturedConversions", () => {
+  const basis = {
+    contributionBasis: 1000,
+    layers: [
+      { year: 2018, amount: 2000, seasoned: true },
+      { year: 2024, amount: 500, seasoned: false },
+    ],
+  };
+
+  it("nothing while the basis portion stays within contributions", () => {
+    expect(recapturedConversions(800, basis)).toBe(0);
+  });
+
+  it("past contributions, the oldest conversion comes out first", () => {
+    expect(recapturedConversions(2500, basis)).toBe(0);
+    expect(recapturedConversions(3200, basis)).toBe(200);
+  });
+
+  it("at most the conversions in their clocks", () => {
+    expect(recapturedConversions(9000, basis)).toBe(500);
   });
 });

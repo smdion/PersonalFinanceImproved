@@ -5,8 +5,8 @@ export type EligibilityLockedGate =
   "age_59_half" | "rule_of_55_or_age" | "rule_of_55_unavailable" | "hsa_age_65";
 
 /** A Roth IRA's conversions still in their five-year clocks before 59½:
- *  `freeFromYear` is when the oldest frees, null with no year on record. */
-export type ConversionWaiting = { amount: number; freeFromYear: number | null };
+ *  `freeFromYear` is when the oldest frees. */
+export type ConversionWaiting = { amount: number; freeFromYear: number };
 
 /** Why an account's dollars are or aren't penalty-free this year, as
  *  `computeWithdrawalEligibility` (lib/pure/accounts/eligibility.ts) found

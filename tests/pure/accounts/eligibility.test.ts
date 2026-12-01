@@ -468,16 +468,16 @@ describe("computeWithdrawalEligibility", () => {
       );
     });
 
-    it("a conversion with no year on record never frees before 59½", () => {
+    it("a conversion with no year on record is dated at its 2026 row: frees in 2031", () => {
       const entry = rothWithConversion(30000, { amount: 20000, year: null });
       expect(entry.reason).toEqual({
         kind: "basis_partial",
         basis: 10000,
         growthLocked: 0,
-        conversionWaiting: { amount: 20000, freeFromYear: null },
+        conversionWaiting: { amount: 20000, freeFromYear: 2031 },
       });
       expect(words(entry.reason)).toBe(
-        "Partially eligible — $10,000.00 basis penalty-free, $20,000.00 converted with no year on record, locked until 59½",
+        "Partially eligible — $10,000.00 basis penalty-free, $20,000.00 converted in the last five years, the first frees in 2031",
       );
     });
 

@@ -3483,7 +3483,7 @@
   },
   "src/lib/pure/accounts/roth-basis-tracking.ts": {
     "ratchet/no-guarded-division": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/accounts/snapshot-row-label.ts": {

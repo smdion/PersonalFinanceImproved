@@ -13,8 +13,10 @@ import {
   isTaxFreeBucket,
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
-import { recapturedConversions } from "@/lib/pure/accounts/early-access";
-import { proRataBasisShare } from "@/lib/pure/accounts/roth-basis-tracking";
+import {
+  proRataBasisShare,
+  recapturedConversions,
+} from "@/lib/pure/accounts/roth-basis-tracking";
 import { EARLY_WITHDRAWAL_PENALTY_RATE } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
 

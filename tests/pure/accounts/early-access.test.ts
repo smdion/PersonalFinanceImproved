@@ -14,7 +14,6 @@ import {
   conversionLayersOf,
   basisByClockOf,
   penaltyFreePrefixAmount,
-  recapturedConversions,
 } from "@/lib/pure/accounts/early-access";
 
 describe("basisByClockOf", () => {
@@ -24,7 +23,7 @@ describe("basisByClockOf", () => {
         {
           contributionBasis: 1000,
           conversionLayers: [
-            { year: null, amount: 300 },
+            { year: 2019, amount: 300 },
             { year: 2020, amount: 2000 },
             { year: 2021, amount: -50 },
             { year: 2024, amount: 500 },
@@ -35,34 +34,11 @@ describe("basisByClockOf", () => {
     ).toEqual({
       contributionBasis: 1000,
       layers: [
-        { year: null, amount: 300, seasoned: false },
+        { year: 2019, amount: 300, seasoned: true },
         { year: 2020, amount: 2000, seasoned: true },
         { year: 2024, amount: 500, seasoned: false },
       ],
     });
-  });
-});
-
-describe("recapturedConversions", () => {
-  const basis = {
-    contributionBasis: 1000,
-    layers: [
-      { year: 2018, amount: 2000, seasoned: true },
-      { year: 2024, amount: 500, seasoned: false },
-    ],
-  };
-
-  it("nothing while the basis portion stays within contributions", () => {
-    expect(recapturedConversions(800, basis)).toBe(0);
-  });
-
-  it("past contributions, the oldest conversion comes out first", () => {
-    expect(recapturedConversions(2500, basis)).toBe(0);
-    expect(recapturedConversions(3200, basis)).toBe(200);
-  });
-
-  it("at most the conversions in their clocks", () => {
-    expect(recapturedConversions(9000, basis)).toBe(500);
   });
 });
 
@@ -321,6 +297,7 @@ describe("computeRothIraAccess", () => {
       currentYear: 2026,
       contributionBasis: 0,
       conversionLayers: conversionLayersOf({
+        year: 2026,
         conversionBasis: 100000,
         latestConversionYear: 2025,
       }),

@@ -38,9 +38,9 @@ const CASES: [EligibilityReason, string][] = [
       kind: "basis_partial",
       basis: 15000,
       growthLocked: 0,
-      conversionWaiting: { amount: 20000, freeFromYear: null },
+      conversionWaiting: { amount: 20000, freeFromYear: 2031 },
     },
-    "Partially eligible — $15,000.00 basis penalty-free, $20,000.00 converted with no year on record, locked until 59½",
+    "Partially eligible — $15,000.00 basis penalty-free, $20,000.00 converted in the last five years, the first frees in 2031",
   ],
   [{ kind: "no_basis" }, "Locked until age 59½ — no basis remaining"],
   [
