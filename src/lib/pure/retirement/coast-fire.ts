@@ -6,12 +6,7 @@
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { strategySpending } from "./strategy-spending";
 import { assessPlan } from "./plan-outcome";
-import {
-  calculateProjection,
-  firstSpendingYear,
-  projectionPriceLevel,
-  yearlyRate,
-} from "../engine";
+import { calculateProjection, firstSpendingYear, yearlyRate } from "../engine";
 import type { AccountCategory } from "../../config/account-types";
 import type {
   ProfileSwitch,
@@ -76,9 +71,11 @@ function resultFrom(
       )
     : 0;
   const endBalance = finalYear?.retirementBalance ?? 0;
-  const level = projectionPriceLevel(input);
-  // Never retiring in the window: the withdrawal is the retirement year's.
-  const atRetirement = level(retirementYear?.year ?? input.retirementYear);
+  // The row the sustainable withdrawal comes from (projection.ts): the first
+  // spending year, else the retirement year's; none when it's past the run.
+  const withdrawalYear =
+    retirementYear ??
+    projection.projectionByYear.find((y) => y.year === input.retirementYear);
   return {
     coastFireAge,
     status,
@@ -86,10 +83,14 @@ function resultFrom(
     sustainableWithdrawal: projection.sustainableWithdrawal,
     projectedExpensesAtRetirement: expenses,
     endRetirementBalanceToday: finalYear
-      ? endBalance / level(finalYear.year)
+      ? endBalance / finalYear.priceLevel
       : 0,
-    sustainableWithdrawalToday: projection.sustainableWithdrawal / atRetirement,
-    projectedExpensesAtRetirementToday: expenses / atRetirement,
+    sustainableWithdrawalToday: withdrawalYear
+      ? projection.sustainableWithdrawal / withdrawalYear.priceLevel
+      : 0,
+    projectedExpensesAtRetirementToday: retirementYear
+      ? expenses / retirementYear.priceLevel
+      : 0,
     retired,
   };
 }

@@ -9,7 +9,6 @@ export {
 export { yearlyDraw, yearlyRate } from "./yearly-rate";
 export { openingParts, syntheticOpeningParts } from "./opening-parts";
 export { specOwners } from "./opening-state";
-export { projectionPriceLevel } from "./price-level";
 export { conversionOff } from "./conversion-room";
 export { resolveDecumulationConfig } from "./override-resolution";
 
