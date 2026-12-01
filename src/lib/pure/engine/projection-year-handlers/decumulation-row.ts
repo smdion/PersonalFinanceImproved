@@ -47,7 +47,7 @@ export function decumulationYearRow(
   const { estTraditionalPortion, priorYearEndTradBalance } = thisYear;
   const { returnRate, strategyAction, spendingShare } = thisYear.setup;
   const { grownStandardDeduction } = thisYear.tables;
-  const { afterTaxNeed, targetWithdrawal } = flow.need;
+  const { afterTaxNeed, targetWithdrawal, pay } = flow.need;
   const { preWithdrawalAcctBal, routeResult, slots, routeWarnings } =
     flow.route;
   const { totalWithdrawal, totalRothWithdrawal, totalTraditionalWithdrawal } =
@@ -89,13 +89,13 @@ export function decumulationYearRow(
     totalRothWithdrawal,
     totalTraditionalWithdrawal,
     taxCost,
-    // On the withdrawal: tax on Social Security is owed whether or not
-    // anything is withdrawn (`ssTaxCost`, shown on its own line).
+    // On the withdrawal: Social Security's tax is owed with or without a draw (`ssTaxCost`, own line).
     effectiveTaxRate:
       totalWithdrawal > 0 ? (taxCost - ssTaxCost) / totalWithdrawal : 0,
     ssTaxCost,
     ssIncome,
     ssIncomeByPerson,
+    ...(pay.gross > 0 ? { workPay: pay.gross } : {}),
     afterTaxNeed,
     grossUpFactor,
     estTraditionalPortion,

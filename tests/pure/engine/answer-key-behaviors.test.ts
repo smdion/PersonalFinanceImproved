@@ -297,7 +297,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // Table II), all Traditional. Stacked on the pay its tax is the year's
   // tax less the pay's own: (6,000 + 30% × (93,103.45 − 60,000)) − 5,000
   // = 15,931.04 − 5,000 = 10,931.04 (alone, 10% × 43,103.45 = 4,310.35).
-  it("engine/D3-work-pay-stacked [ENG-05] the draw's tax stacks on six work months' 50,000 of wages: 10,931.04", () => {
+  it("engine/D3-work-pay-stacked [ENG-05] six work months are paid 50,000, not drawn; the draw's tax stacks on them: 10,931.04", () => {
     const y = retiredRow(
       years(
         {
@@ -312,8 +312,12 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       2027,
     );
     cents(
-      { draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
-      { draw: 43_103.45, tax: 10_931.04 },
+      {
+        pay: y.workPay ?? 0,
+        draw: y.totalTraditionalWithdrawal,
+        tax: y.taxCost,
+      },
+      { pay: 50_000, draw: 43_103.45, tax: 10_931.04 },
     );
   });
 

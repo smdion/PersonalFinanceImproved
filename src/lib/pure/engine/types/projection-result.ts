@@ -392,6 +392,8 @@ export type EngineDecumulationYear = YearRowBase & {
   ssIncome: number;
   /** Per-person SS income breakdown (populated when socialSecurityEntries is provided). */
   ssIncomeByPerson?: { personId: number; personName: string; amount: number }[];
+  /** A split year's work-months pay (UD-02): its own, never drawn for spending; absent with none. */
+  workPay?: number;
   /** After-tax expense need (projectedExpenses - ssIncome; with
    *  `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;
@@ -423,9 +425,8 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The one verdict on whether `unmetNeed` is a material shortfall (`unmetNeed` can carry
    *  rounding residue); UI alerting keys off this (`SHORTFALL_MATERIALITY`). */
   unmetNeedMaterial?: boolean;
-  /** The bar `unmetNeedMaterial` uses: $50 or 1% of the year's need,
-   *  whichever is greater. Also what counts as "no money left" for the
-   *  plan judge (plan-outcome.ts) — one threshold, set here. */
+  /** The bar `unmetNeedMaterial` uses: $50 or 1% of the year's need, whichever is greater. Also
+   *  what counts as "no money left" for the plan judge (plan-outcome.ts): one threshold, set here. */
   shortfallMaterialityFloor?: number;
   /** Part of `unmetNeed` due to excluding penalty-exposed money: routing's share, in the unmet
    *  need's dollars. Overlaps `nonRetirementShortfall`: each is ≤ `unmetNeed`, never summed. */
@@ -436,9 +437,8 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Early-withdrawal penalty charged this year; nonzero only when penalized money was drawn.
    *  Not in `taxCost` (`ComputeTaxFromSlotsResult`). */
   penaltyCost?: number;
-  /** What the withdrawals delivered to spend after tax and penalty
-   *  (totalWithdrawal − taxCost − penaltyCost) — compare with
-   *  `afterTaxNeed`. */
+  /** What the withdrawals delivered to spend after tax and penalty (totalWithdrawal − taxCost −
+   *  penaltyCost); compare with `afterTaxNeed`. */
   deliveredAfterTax?: number;
   /** Retirement money (HSA aside) still locked by early-withdrawal rules and not opted into a
    *  penalized draw. Undefined without per-account tracking. */
