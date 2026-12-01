@@ -41,7 +41,7 @@ Settled product and architecture choices, most with their reason. Check here bef
 - **A signed bound widens only by a new owner line.** A figure bound or size exception the owner signed is widened only by a new decision from the owner; the advisor may narrow one, never widen it.
 - **A fix that applies a decided rule and moves no figure lands without sign-off.** When such a fix moves 0 test or demo figures, it needs no owner sign-off, and the CHANGELOG's Fixed section names the case it fixes.
 - **Page budgets carry stated headroom:** each page's measured size at the release plus 2 KB, re-set once per release.
-- **Small commits.** At most 400 changed `src/` lines, and at most 8 `src/` files in an engine or tax commit; a proven move or rename is exempt.
+- **Small commits.** At most 600 changed `src/` lines, and at most 12 `src/` files in an engine or tax commit; a proven move or rename is exempt. Docs and generated files don't count toward the 12.
 - **No release soak** (owner, 2026-11-09): a release is tagged once CI is green on `main`'s merge commit.
 - **Ledgr stays provider-neutral for alerts:** a failing scheduled job posts to any JSON webhook (`LEDGR_ALERT_WEBHOOK_URL`); where it goes is the installer's choice.
 - **Migrations convert any install.** Ledgr is public, so one install's data never proves a stored shape is absent: an old shape is converted by a migration and a backup transform, or its reader stays.

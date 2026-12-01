@@ -71,14 +71,14 @@ describe("checkCommit", () => {
   it("counts src/ lines, not tests or generated SQLite files", () => {
     const files = parseNumstat(
       [
-        "300\t50\tsrc/lib/pure/a.ts",
+        "500\t50\tsrc/lib/pure/a.ts",
         "60\t0\tsrc/lib/pure/b.ts",
         "900\t0\ttests/pure/a.test.ts",
         "500\t500\tsrc/lib/db/sqlite/people.ts",
         "-\t-\tpublic/logo.png",
       ].join("\n"),
     );
-    expect(srcLinesChanged(files)).toBe(410);
+    expect(srcLinesChanged(files)).toBe(610);
     expect(rules(facts({ files }))).toEqual(["size"]);
     expect(
       rules(facts({ files, raw: "refactor: split\n\nMechanical: move only" })),
@@ -86,7 +86,7 @@ describe("checkCommit", () => {
   });
 
   it("lifts the size and engine-file limits only for an owner's Size-exception: with an id and a reason", () => {
-    const files = Array.from({ length: 9 }, (_, index) => ({
+    const files = Array.from({ length: 13 }, (_, index) => ({
       file:
         index === 0 ? "src/lib/pure/engine/x.ts" : `src/lib/pure/f${index}.ts`,
       added: 50,
@@ -113,7 +113,7 @@ describe("checkCommit", () => {
 
   it("keeps every other rule under a Size-exception:", () => {
     const files = [
-      { file: "src/lib/pure/engine/x.ts", added: 500, deleted: 0 },
+      { file: "src/lib/pure/engine/x.ts", added: 700, deleted: 0 },
     ];
     expect(
       rules(
@@ -125,29 +125,72 @@ describe("checkCommit", () => {
     ).toEqual(["prefix"]);
   });
 
-  it("allows 400 src/ lines exactly", () => {
-    const files = [{ file: "src/a.ts", added: 200, deleted: 200 }];
+  it("allows 600 src/ lines exactly", () => {
+    const files = [{ file: "src/a.ts", added: 300, deleted: 300 }];
     expect(rules(facts({ files }))).toEqual([]);
+    const over = [{ file: "src/a.ts", added: 301, deleted: 300 }];
+    expect(rules(facts({ files: over }))).toEqual(["size"]);
   });
 
-  it("limits an engine or tax commit to 8 src/ files", () => {
-    const files = Array.from({ length: 9 }, (_, index) => ({
+  it("limits an engine or tax commit to 12 src/ files", () => {
+    const files = Array.from({ length: 13 }, (_, index) => ({
       file:
         index === 0 ? "src/lib/pure/engine/x.ts" : `src/lib/pure/f${index}.ts`,
       added: 1,
       deleted: 0,
     }));
     expect(rules(facts({ files }))).toEqual(["engine-files"]);
-    expect(rules(facts({ files: files.slice(0, 8) }))).toEqual([]);
+    expect(rules(facts({ files: files.slice(0, 12) }))).toEqual([]);
     const outsideEngine = files.map((change, index) =>
       index === 0 ? { ...change, file: "src/lib/pure/f0.ts" } : change,
     );
     expect(rules(facts({ files: outsideEngine }))).toEqual([]);
   });
 
+  it("leaves docs and generated files out of the engine-file limit", () => {
+    const twelve = Array.from({ length: 12 }, (_, index) => ({
+      file:
+        index === 0 ? "src/lib/pure/engine/x.ts" : `src/lib/pure/f${index}.ts`,
+      added: 1,
+      deleted: 0,
+    }));
+    for (const extra of [
+      "src/lib/pure/engine/ARCHITECTURE.md",
+      "src/lib/generated/engine-hash.ts",
+      "src/lib/db/sqlite/people.ts",
+      "src/lib/db/schema-sqlite.ts",
+    ])
+      expect(
+        rules(
+          facts({ files: [...twelve, { file: extra, added: 1, deleted: 0 }] }),
+        ),
+      ).toEqual([]);
+    expect(
+      rules(
+        facts({
+          files: [
+            ...twelve,
+            { file: "src/lib/pure/f12.ts", added: 1, deleted: 0 },
+          ],
+        }),
+      ),
+    ).toEqual(["engine-files"]);
+    // A commit whose only engine file is a doc is not an engine commit.
+    const docsOnlyInEngine = [
+      ...twelve.map((change, index) =>
+        index === 0
+          ? { ...change, file: "src/lib/pure/engine/ARCHITECTURE.md" }
+          : change,
+      ),
+      { file: "src/lib/pure/f12.ts", added: 1, deleted: 0 },
+      { file: "src/lib/pure/f13.ts", added: 1, deleted: 0 },
+    ];
+    expect(rules(facts({ files: docsOnlyInEngine }))).toEqual([]);
+  });
+
   it("counts the engine and tax code in lib/pure, not the other areas", () => {
-    const nine = (first: string) =>
-      Array.from({ length: 9 }, (_, index) => ({
+    const thirteen = (first: string) =>
+      Array.from({ length: 13 }, (_, index) => ({
         file: index === 0 ? first : `src/lib/pure/budget/f${index}.ts`,
         added: 1,
         deleted: 0,
@@ -161,13 +204,15 @@ describe("checkCommit", () => {
       "src/lib/pure/paycheck/per-check.ts",
       "src/lib/pure/contributions/irs-limits.ts",
     ]) {
-      expect(rules(facts({ files: nine(first) }))).toEqual(["engine-files"]);
+      expect(rules(facts({ files: thirteen(first) }))).toEqual([
+        "engine-files",
+      ]);
     }
     for (const first of [
       "src/lib/pure/contributions/contribution-totals.ts",
       "src/lib/pure/savings/savings.types.ts",
     ]) {
-      expect(rules(facts({ files: nine(first) }))).toEqual([]);
+      expect(rules(facts({ files: thirteen(first) }))).toEqual([]);
     }
   });
 
@@ -357,7 +402,7 @@ describe("notAMove", () => {
   });
 
   it("makes checkCommit refuse the exemption for a commit that isn't a move", () => {
-    const files = [{ file: "src/a.ts", added: 300, deleted: 200 }];
+    const files = [{ file: "src/a.ts", added: 400, deleted: 300 }];
     expect(
       rules(
         facts({

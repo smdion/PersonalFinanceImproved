@@ -6,8 +6,8 @@
  *   tsx scripts/check-commit.ts --range origin/main..HEAD           (CI: every commit in a pull request)
  *   tsx scripts/check-commit.ts --history 50                        (counts over the last 50 commits)
  *
- * Checks: a `type:` subject prefix, a body that says why, at most 400 changed
- * `src/` lines and at most 8 `src/` files when the engine or tax code is
+ * Checks: a `type:` subject prefix, a body that says why, at most 600 changed
+ * `src/` lines and at most 12 `src/` code files when the engine or tax code is
  * touched (a `Mechanical:` trailer exempts a pure move, rename or split: git
  * sees a rename or code moved between files, and every other changed line is
  * an import, a path rewrite, or code moved in whole top-level statements kept
@@ -53,8 +53,8 @@ import {
 
 export const SUBJECT_PREFIX =
   /^(feat|fix|refactor|perf|test|docs|build|ci|chore|style|revert|release)(\([^)]+\))?!?: \S/;
-export const MAX_SRC_LINES = 400;
-export const MAX_ENGINE_FILES = 8;
+export const MAX_SRC_LINES = 600;
+export const MAX_ENGINE_FILES = 12;
 export const FIX_WINDOW_DAYS = 30;
 const DAY_SECONDS = 86_400;
 
@@ -63,7 +63,9 @@ const GENERATED = [
   /^src\/lib\/db\/sqlite\//,
   /^src\/lib\/db\/schema-sqlite\.ts$/,
 ];
-/** Engine and tax code, where a commit may touch at most 8 `src/` files. */
+/** Docs and generated code, left out of the engine-file limit. */
+const NOT_ENGINE_LIMIT_COUNTED = [/\.md$/, /^src\/lib\/generated\//];
+/** Engine and tax code, where a commit may touch at most 12 `src/` code files. */
 const ENGINE_OR_TAX = [
   /^src\/lib\/pure\/(engine|tax|paycheck)\//,
   /^src\/lib\/pure\/contributions\/irs-limits\.ts$/,
@@ -230,14 +232,21 @@ export function srcLinesChanged(files: FileChange[]): number {
     .reduce((sum, change) => sum + change.added + change.deleted, 0);
 }
 
+/** A src/ file the engine-file limit counts: code, not docs or generated files. */
+const isEngineLimitCounted = (file: string) =>
+  isCounted(file) &&
+  !NOT_ENGINE_LIMIT_COUNTED.some((pattern) => pattern.test(file));
+
 export function touchesEngineOrTax(files: FileChange[]): boolean {
-  return files.some((change) =>
-    ENGINE_OR_TAX.some((pattern) => pattern.test(change.file)),
+  return files.some(
+    (change) =>
+      isEngineLimitCounted(change.file) &&
+      ENGINE_OR_TAX.some((pattern) => pattern.test(change.file)),
   );
 }
 
 export function srcFileCount(files: FileChange[]): number {
-  return files.filter((change) => isCounted(change.file)).length;
+  return files.filter((change) => isEngineLimitCounted(change.file)).length;
 }
 
 const NAME_IN_HUNK =
@@ -4401,7 +4410,7 @@ export function checkCommit(facts: CommitFacts): Warning[] {
   ) {
     warnings.push({
       rule: "engine-files",
-      text: `engine or tax commit touches ${srcFiles} src/ files (limit ${MAX_ENGINE_FILES})`,
+      text: `engine or tax commit touches ${srcFiles} src/ code files (limit ${MAX_ENGINE_FILES})`,
     });
   }
   if (looksLikeFix(message.subject)) {

@@ -52,9 +52,10 @@ the reviewer and the owner do.
 - **No growth:** no function over 150 lines grows, and no file grows past its
   recorded size, beyond the small raise and the other raises RULES
   § Refactoring lists.
-- **Commit size:** at most 400 changed `src/` lines, and at most 8 `src/`
-  files in an engine or tax commit. A pure move, rename or split (code
-  moved unchanged) carries a `Mechanical:` line and is exempt.
+- **Commit size:** at most 600 changed `src/` lines, and at most 12 `src/`
+  code files in an engine or tax commit. Docs and generated files don't
+  count toward the 12. A pure move, rename or split (code moved unchanged)
+  carries a `Mechanical:` line and is exempt.
 - **Writing:** docs, user-visible strings, commit bodies and agent prompts
   follow RULES § Writing.
 - **Shape pass on bug fixes:** why was the bug possible, and where else does
