@@ -234,7 +234,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           irmaaOnTopOfBudget: true,
           ...(workMonths === undefined
             ? {}
-            : { retirementYearWorkMonths: workMonths }),
+            : { retirementYearWorkMonths: { 1: workMonths } }),
         },
         BIG_IRA(),
       ),
@@ -266,7 +266,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           ...WORKING,
           retirementYear: 2027,
           returnRates: [{ label: "5%", rate: 0.05 }],
-          retirementYearWorkMonths: 6,
+          retirementYearWorkMonths: { 1: 6 },
         },
         IRA(),
       ),
@@ -283,7 +283,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       calculateProjection(
         household(IRA(), { ...WORKING, retirementYear: 2026, ...extra }),
       ).projectionByYear;
-    expect(run({ retirementYearWorkMonths: 6 })).toEqual(run({}));
+    expect(run({ retirementYearWorkMonths: { 1: 6 } })).toEqual(run({}));
   });
 
   // A year-0 retirement whose job ends after the as-of date, split from the
@@ -308,7 +308,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           ...WORKING,
           retirementYear: 2027,
           decumulationAnnualExpenses: 40_000,
-          retirementYearWorkMonths: 6,
+          retirementYearWorkMonths: { 1: 6 },
         },
         IRA(),
         bands(60_000),
@@ -340,7 +340,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           ...WORKING,
           retirementYear: 2027,
           decumulationAnnualExpenses: 40_000,
-          retirementYearWorkMonths: 6,
+          retirementYearWorkMonths: { 1: 6 },
         },
         [
           acct("Bo IRA", "ira", 1_000_000, 2),
@@ -373,7 +373,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           ...WORKING,
           retirementYear: 2027,
           decumulationAnnualExpenses: 40_000,
-          retirementYearWorkMonths: 6,
+          retirementYearWorkMonths: { 1: 6 },
         },
         [
           acct("Bo IRA", "ira", 1_000_000, 2),
@@ -413,7 +413,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
             decumulationAnnualExpenses: 40_000,
             ...(workMonths === undefined
               ? {}
-              : { retirementYearWorkMonths: workMonths }),
+              : { retirementYearWorkMonths: { 1: workMonths } }),
           },
           [acct("Traditional IRA", "ira", 10_000_000, 1)],
         ),
@@ -473,7 +473,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
           ...WORKING,
           retirementYear: 2027,
           decumulationAnnualExpenses: 40_000,
-          retirementYearWorkMonths: 6,
+          retirementYearWorkMonths: { 2: 6 },
           contributionSpecs: [boSaving()],
           employerMatchRateByCategory: match401k(0.1),
           ...overrides,
@@ -501,7 +501,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // 23,500 (the limit prorated would be 17,625).
   it("engine/D3-work-contributions-limit [ENG-05] nine work months of a 40,000 row stop at the 23,500 limit: min(23,500, 30,000)", () => {
     const y = workMonths({
-      retirementYearWorkMonths: 9,
+      retirementYearWorkMonths: { 2: 9 },
       contributionSpecs: [
         boSaving({
           value: 40_000,
@@ -627,6 +627,51 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
       { employee: saved(y).employee, draw: y.totalTraditionalWithdrawal },
       { employee: 10_000, draw: 5_000 },
     );
+  });
+});
+
+describe("answer key: each earner's own work months in a split year (D3)", () => {
+  // Two earners retire in 2027: Ann's job ends June 30 (6 work months), Bo's
+  // March 31 (3). The year's retired months are the last earner's: July–
+  // December, so it spends 40,000 × 6/12 = 20,000. Each is paid their own
+  // months: Ann 60,000 × 6/12 + Bo 120,000 × 3/12 = 30,000 + 30,000 =
+  // 60,000 (one household share, 6/12 of 180,000, would pay 90,000).
+  const twoEarners = (extra: Parameters<typeof household>[1] = {}) =>
+    retiredRow(
+      years({
+        ...WORKING,
+        currentSalary: 180_000,
+        salaryByPerson: { 1: 60_000, 2: 120_000 },
+        retirementYear: 2027,
+        decumulationAnnualExpenses: 40_000,
+        retirementYearWorkMonths: { 1: 6, 2: 3 },
+        ...extra,
+      }),
+      2027,
+    );
+
+  it("engine/D3-two-earners [ENG-05] June and March: the year spends 20,000; Ann is paid 30,000 and Bo 30,000", () => {
+    const y = twoEarners();
+    cents(
+      { spending: y.projectedExpenses, pay: y.workPay ?? 0 },
+      { spending: 20_000, pay: 60_000 },
+    );
+  });
+
+  // Months are 0 to 12 and a number; two earners' months need each one's
+  // pay (`salaryByPerson`) to pay each their own.
+  it("engine/D3-work-months-checked [ENG-05] 13, −1 and NaN months, or two earners with no pay of their own, stop the run", () => {
+    const run = (extra: Parameters<typeof household>[1]) => () =>
+      years({ ...WORKING, retirementYear: 2027, ...extra });
+    for (const months of [13, -1, Number.NaN])
+      expect(run({ retirementYearWorkMonths: { 1: months } })).toThrow(
+        /work months/,
+      );
+    expect(run({ retirementYearWorkMonths: { 1: 6, 2: 3 } })).toThrow(
+      /work months/,
+    );
+    expect(run({ retirementYearWorkMonths: { 1: 0 } })).not.toThrow();
+    expect(run({ retirementYearWorkMonths: { 1: 12 } })).not.toThrow();
   });
 });
 

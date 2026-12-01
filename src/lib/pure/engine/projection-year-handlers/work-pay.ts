@@ -1,5 +1,6 @@
 /** A split retirement year's work months: their pay, its wages and the tax the wages owe alone. */
-import { roundToCents } from "../../../utils/math";
+import { roundToCents, sumBy } from "../../../utils/math";
+import { MONTHS_PER_YEAR } from "../../../constants";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { NO_WAGES, type YearWages } from "../draw-cost";
 import { payrollTaxSkipped } from "./working-year-wages";
@@ -18,8 +19,8 @@ export type WorkPay = YearWages & {
   onRow: Pick<EngineDecumulationYear, "workPay" | "workContributions">;
 };
 
-/** A retirement year's work months (UD-02, `workShare`) are paid their share of the year's
- *  salary; wages are that pay less the pre-tax and HSA payroll money it saves (the W-2 rule).
+/** A retirement year's work months (UD-02) are paid each earner's share of their salary
+ *  (`workMonthsPay`); wages are that pay less the pre-tax and HSA payroll money it saves (the W-2 rule).
  *  Their own tax is the year's brackets and deduction on the wages alone, with no draw. */
 export function yearWorkPay(
   ctx: ProjectionContext,
@@ -27,8 +28,7 @@ export function yearWorkPay(
   thisYear: DecumulationYear,
   saving: WorkMonthsSaving,
 ): WorkPay {
-  const { workShare, effectiveSalary } = thisYear.setup;
-  const gross = roundToCents(effectiveSalary * workShare);
+  const gross = roundToCents(workMonthsPay(ctx, thisYear.setup));
   if (gross <= 0) return { ...NO_WAGES, gross: 0, onRow: {} };
   const pretaxSaved = payrollTaxSkipped(saving.slots);
   const wages = roundToCents(gross - pretaxSaved);
@@ -53,4 +53,21 @@ export function yearWorkPay(
     ...(totals && { workContributions: totals }),
   };
   return { gross, wages, taxOnWages: alone.taxCost, onRow };
+}
+
+/** The work months' pay: each earner's own salary for their own months (`workMonths`) when the
+ *  household tracks each one's pay, else the household's salary for the year's `workShare`. */
+function workMonthsPay(
+  { hasPerPersonSalary }: Pick<ProjectionContext, "hasPerPersonSalary">,
+  setup: DecumulationYear["setup"],
+): number {
+  const { workMonths, effectiveSalaryByPerson } = setup;
+  if (!hasPerPersonSalary || !workMonths)
+    return setup.effectiveSalary * setup.workShare;
+  return sumBy(Object.entries(workMonths), ([id, months]) => {
+    const salary = effectiveSalaryByPerson.get(Number(id));
+    if (salary === undefined)
+      throw new Error(`Person ${id} has work months but no salary`);
+    return (salary * months) / MONTHS_PER_YEAR;
+  });
 }

@@ -15,32 +15,36 @@ export const yearPlanShare = (
   ctx: Pick<ProjectionContext, "firstYearFraction">,
 ) => (!isAccumulation && yearIndex === 0 ? ctx.firstYearFraction : 1);
 
+/** Each earner's work months (personId → months) in a retirement year after year 0, the plan's
+ *  `retirementYear` (UD-02): `retirementYearWorkMonths`; absent in any other year. */
+const splitYearWorkMonths = (
+  isAccumulation: boolean,
+  yearIndex: number,
+  { input }: Pick<ProjectionContext, "input">,
+) =>
+  !isAccumulation &&
+  yearIndex > 0 &&
+  input.asOfDate.getFullYear() + yearIndex === input.retirementYear
+    ? input.retirementYearWorkMonths
+    : undefined;
+
 /** The share of its year a plan year spends, its retired months in the plan (growth reads
  *  `yearPlanShare`): a retirement year 0 its months left (UD-01); a later retirement year its
- *  months after `retirementYearWorkMonths` (UD-02); every other year all of it. */
+ *  months after the last earner's work months (UD-02); every other year all of it. */
 export const yearSpendingShare = (
   isAccumulation: boolean,
   yearIndex: number,
   ctx: Pick<ProjectionContext, "firstYearFraction" | "input">,
 ) => {
-  const {
-    retirementYear,
-    retirementYearWorkMonths: work,
-    asOfDate,
-  } = ctx.input;
-  const splitYear =
-    !isAccumulation &&
-    yearIndex > 0 &&
-    asOfDate.getFullYear() + yearIndex === retirementYear;
-  if (!splitYear || work === undefined)
-    return yearPlanShare(isAccumulation, yearIndex, ctx);
-  const worked = Math.min(MONTHS_PER_YEAR, Math.max(0, work));
+  const work = splitYearWorkMonths(isAccumulation, yearIndex, ctx);
+  if (work === undefined) return yearPlanShare(isAccumulation, yearIndex, ctx);
+  const worked = Math.max(0, ...Object.values(work));
   return (MONTHS_PER_YEAR - worked) / MONTHS_PER_YEAR;
 };
 
-/** A year's shares, as pre-year setup records them: `spendingShare`, `planShare`, and
- *  `workShare`, a retirement year's work months, its months in the plan not retired (UD-02); 0
- *  in any other year. Its pay (work-pay.ts) and its contribution share (contributionPart) read it. */
+/** A year's shares, as pre-year setup records them: `spendingShare`, `planShare`, `workShare`, a
+ *  retirement year's work months, its months in the plan not retired (UD-02), 0 in any other year
+ *  (its contribution share, contributionPart, reads it), and each earner's `workMonths` (pay). */
 export const yearShares = (
   isAccumulation: boolean,
   yearIndex: number,
@@ -48,7 +52,14 @@ export const yearShares = (
 ) => {
   const spendingShare = yearSpendingShare(isAccumulation, yearIndex, ctx);
   const planShare = yearPlanShare(isAccumulation, yearIndex, ctx);
-  return { spendingShare, planShare, workShare: planShare - spendingShare };
+  const workMonths = splitYearWorkMonths(isAccumulation, yearIndex, ctx);
+  const workShare = planShare - spendingShare;
+  return {
+    spendingShare,
+    planShare,
+    workShare,
+    ...(workMonths && { workMonths }),
+  };
 };
 
 /** A year's return for its share of the year (UD-01): a retired year 0 grows only for its months

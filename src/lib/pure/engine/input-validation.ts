@@ -4,7 +4,11 @@
  */
 import type { ProjectionInput } from "./types/projection-result";
 import { formatPercent } from "../../utils/percent";
-import { MAX_INFLATION_RATE, MIN_INFLATION_RATE } from "../../constants";
+import {
+  MAX_INFLATION_RATE,
+  MIN_INFLATION_RATE,
+  MONTHS_PER_YEAR,
+} from "../../constants";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 
 /**
@@ -39,6 +43,7 @@ export function validateEngineInputs(
   if (!ages.every(Number.isFinite))
     throw new Error("A person's age or birth year is not a number");
   validateOneBirthYearPerPerson(input);
+  validateWorkMonths(input);
   let { salaryGrowthRate, inflationRate } = input;
   let postRetirementInflationRate =
     input.postRetirementInflationRate ?? inflationRate;
@@ -116,5 +121,29 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
   if (sent && sorted(sent).join() !== expected.join())
     throw new Error(
       `perPersonBirthYears ${sent.join(", ")} disagree with the people's birth years ${expected.join(", ")}`,
+    );
+}
+
+/** Each earner's retirement-year work months are a number of months, 0 to 12; two earners' are
+ *  paid each by their own pay, so they need `salaryByPerson`, with every earner in it. */
+function validateWorkMonths(input: ProjectionInput): void {
+  const work = input.retirementYearWorkMonths;
+  if (work === undefined) return;
+  const months = Object.values(work);
+  const inRange = (m: number) =>
+    Number.isFinite(m) && m >= 0 && m <= MONTHS_PER_YEAR;
+  if (!months.every(inRange))
+    throw new Error(
+      `Retirement-year work months must each be 0 to 12: ${months.join(", ")}`,
+    );
+  const paid = Object.keys(input.salaryByPerson ?? {});
+  if (months.length > 1 && paid.length === 0)
+    throw new Error(
+      "Two earners' retirement-year work months need each one's pay (salaryByPerson)",
+    );
+  const unpaid = Object.keys(work).filter((id) => !paid.includes(id));
+  if (paid.length > 0 && unpaid.length > 0)
+    throw new Error(
+      `Retirement-year work months name person ${unpaid.join(", ")}, who has no salaryByPerson pay`,
     );
 }

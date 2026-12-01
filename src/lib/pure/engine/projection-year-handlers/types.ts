@@ -216,6 +216,8 @@ export type PreYearSetup = YearPhase & {
   planShare: number;
   /** A retirement year's work months, its months in the plan not retired (`yearShares`); else 0. */
   workShare: number;
+  /** Each earner's work months (personId → months) in a split retirement year; else absent. */
+  workMonths?: Readonly<Record<number, number>>;
   /** Start-of-year retirement-spendable balance (all accounts less `nonRetirement`); spending
    *  strategies and the Rate-Seeded seed size from it. Equals `totalBalance` in accumulation. */
   retirementBalance: number;

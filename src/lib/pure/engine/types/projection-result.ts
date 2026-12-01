@@ -64,9 +64,9 @@ export type ProjectionInput = {
   currentAge: number;
   /** The first year of withdrawals: the last earner's retirement year. */
   retirementYear: number;
-  /** Months of `retirementYear` still worked, 0–12 (UD-02): it spends for the rest
-   *  (`yearSpendingShare`). Read after year 0 only. Absent = none. */
-  retirementYearWorkMonths?: number;
+  /** Each earner's months of `retirementYear` still worked (personId → 0–12, UD-02): it spends
+   *  after the last earner's (`yearSpendingShare`). Read after year 0 only. Absent = none. */
+  retirementYearWorkMonths?: Record<number, number>;
   /** Each earner's own retirement year (personId → year). Someone retiring
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */
