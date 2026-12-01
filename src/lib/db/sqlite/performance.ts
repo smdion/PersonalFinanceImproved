@@ -201,8 +201,8 @@ export const annualPerformance = sqliteTable(
     isFinalized: integer("is_finalized", { mode: "boolean" })
       .notNull()
       .default(false),
-    /** True once finalized: lifetime_* fields are authoritative and routers must not edit them
-     *  (routers/performance:updateAnnual guards it). No CHECKs: lifetime_gains can be negative. */
+    /** True once finalized: lifetime_* fields are authoritative. No edit sends them (updateAnnual's
+     *  input has none); an account edit moves them by its change. No CHECKs: lifetime_gains can be negative. */
     isImmutable: integer("is_immutable", { mode: "boolean" })
       .notNull()
       .default(false),
