@@ -218,8 +218,9 @@ export type PreYearSetup = YearPhase & {
   workShare: number;
   /** Each earner's work months (personId → months) in a split retirement year; else absent. */
   workMonths?: Readonly<Record<number, number>>;
-  /** Start-of-year retirement-spendable balance (all accounts less `nonRetirement`); spending
-   *  strategies and the Rate-Seeded seed size from it. Equals `totalBalance` in accumulation. */
+  /** Start-of-year retirement-spendable balance (all accounts less `nonRetirement`); strategies and
+   *  the Rate-Seeded seed size from it before a split year's work-month credits re-scope it
+   *  (`creditWorkMonths`). Equals `totalBalance` in accumulation. */
   retirementBalance: number;
   /** Start-of-year balance of every account, Portfolio included: the tax gross-up's cap. Routing
    *  then excludes Portfolio money and records the unmet part (`nonRetirementShortfall`). */

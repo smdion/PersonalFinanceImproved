@@ -176,10 +176,10 @@ export function routeYearSlots(
     routeWarnings = routed.warnings;
     specOverflow = routed.overflow;
 
-    // Pro-rate year 0 spec-based employee contributions (routeFromSpecs computes full-year amounts)
+    // Pro-rate a part year's spec-based employee money (routeFromSpecs computes full-year amounts)
     if (proRate < 1) {
       for (const slot of slots) {
-        // Year 0's cut (negative: more left than the months give) moves the slot's employee
+        // The part's cut (negative: more left than the months give) moves the slot's employee
         // money; its tax parts follow by the same ratio.
         const full = slot.employeeContrib;
         slot.employeeContrib = roundToCents(

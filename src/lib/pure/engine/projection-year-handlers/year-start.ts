@@ -1,5 +1,5 @@
-/** A decumulation year's start, before its need: a split year's work months' saving, credited
- *  at the year's start, and the IRMAA charge the year knows. */
+/** A decumulation year's start: a split year's work months' saving, credited before any step
+ *  reads the year's balances, and what its need reads of the start (`YearStart`). */
 import type { AccumulationSlot } from "../types/routing";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { scopedBalances } from "../balance-utils";

@@ -57,7 +57,7 @@ export type ContributionSpec = {
   /** Over its IRS limit with no job's schedule: its configured yearly money (`baseAnnual` is
    *  capped); year 0 counts what it has put in at the configured rate (late-year rule). */
   configuredAnnual?: number;
-  /** Part years by calendar year: the share of the job's checks counted, a limited row's money. */
+  /** Part years by calendar year: the share of the job's checks counted; a limited row's `left`, in `baseAnnual`'s money. */
   partYear?: Partial<Record<number, { share: number; left?: number }>>;
   /** This row's share of its category's base-year employer money: the year's employer money held
    *  against the IRS limit is this share of what the engine credits (yearEmployerMatch). Absent = 0. */
