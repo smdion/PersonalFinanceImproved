@@ -104,7 +104,7 @@ function input(
     specCuts: partYearCuts(
       overrides.contributionSpecs ?? [],
       overrides.proRate ?? 1,
-      YEAR_ZERO,
+      { year: YEAR_ZERO, before: 1 - (overrides.proRate ?? 1) },
     ),
     proRate: 1,
     useRealContributions: false,

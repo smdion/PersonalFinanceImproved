@@ -1,11 +1,12 @@
 /**
  * The per-spec contribution formula, read by spec-routing.ts's capSpecs (full-year), and
- * year 0's cut.
+ * a part year's share, cuts and match shares (year 0's, a split retirement year's).
  */
 import type { ContributionSpec } from "./types/contribution-spec";
-import { safeDivide } from "../../utils/math";
+import { safeDivide, sumBy } from "../../utils/math";
 import {
   type AccountCategory,
+  buildCategoryRecord,
   getAccountTypeConfig,
 } from "../../config/account-types";
 
@@ -28,33 +29,82 @@ export const partYearOf = (
   year: number,
 ) => spec.partYear?.[year];
 
-/** Year 0's cut to a spec's pro-rated amount: the months' share less what's left (its part's
- *  left or share of its checks; with no job's schedule, an over-limit row's max(0, capped −
- *  configured × elapsed)); negative when more is left than the months give. */
+/** A part year: its calendar year, and the share of it gone `before` the part (year 0's part is the
+ *  year's rest, 1 − its share; a split retirement year's work months are its start, 0). */
+export type PartYear = { year: number; before: number };
+
+/** A year's contribution share (`proRate`) and its part: year 0's months left; a later retirement
+ *  year's work months (`workShare`, UD-02); else the whole year, no part. */
+export function contributionPart(
+  yearIndex: number,
+  { year, workShare }: { year: number; workShare: number },
+  firstYearFraction: number,
+): { proRate: number; part: PartYear | null } {
+  if (yearIndex === 0)
+    return {
+      proRate: firstYearFraction,
+      part: { year, before: 1 - firstYearFraction },
+    };
+  if (workShare > 0) return { proRate: workShare, part: { year, before: 0 } };
+  return { proRate: 1, part: null };
+}
+
+/** A part year's cut to a spec's pro-rated amount: the months' share less what the part holds (its
+ *  entry's left or checks share; with no schedule, an over-limit row at its configured rate from
+ *  the year's start until its capped money runs out); negative when the part holds more. */
 export function partYearCut(
   spec: Pick<ContributionSpec, "baseAnnual" | "partYear" | "configuredAnnual">,
   proRate: number,
-  year: number,
+  { year, before }: PartYear,
 ): number {
   const part = partYearOf(spec, year);
+  const configured = spec.configuredAnnual;
+  const capped = spec.baseAnnual;
   const left =
     part?.left ??
     (part
-      ? spec.baseAnnual * part.share
-      : spec.configuredAnnual === undefined
-        ? spec.baseAnnual * proRate
-        : Math.max(0, spec.baseAnnual - spec.configuredAnnual * (1 - proRate)));
-  return spec.baseAnnual * proRate - left;
+      ? capped * part.share
+      : configured === undefined
+        ? capped * proRate
+        : Math.max(
+            0,
+            Math.min(capped, configured * (before + proRate)) -
+              configured * before,
+          ));
+  return capped * proRate - left;
 }
 
 /** Each spec's cut (`partYearCut`) in spec order, as the year's slots and its account parts both
- *  take it; 0 for every spec in a whole year (`year` null). */
+ *  take it; 0 for every spec in a whole year (`part` null). */
 export const partYearCuts = (
   specs: readonly Parameters<typeof partYearCut>[0][],
   proRate: number,
-  year: number | null,
+  part: PartYear | null,
 ) =>
-  specs.map((spec) => (year === null ? 0 : partYearCut(spec, proRate, year)));
+  specs.map((spec) => (part === null ? 0 : partYearCut(spec, proRate, part)));
+
+/** A year's cuts: each spec's (`specCuts`, in spec order), their sum per category (`lateYearCut`,
+ *  off the slots) and in all (`totalLateYearCut`, off year 0's paycheck amounts). */
+export function yearCuts(
+  specs: readonly Pick<ContributionSpec, "category">[],
+  specCuts: readonly number[],
+) {
+  const lateYearCut = buildCategoryRecord(() => 0);
+  specs.forEach((s, i) => (lateYearCut[s.category] += specCuts[i]!));
+  const totalLateYearCut = sumBy(Object.values(lateYearCut), (v) => v);
+  return { lateYearCut, totalLateYearCut, specCuts };
+}
+
+/** A later part year's cuts in its own money: each spec's cut, sized on its year-0 money
+ *  (`baseAnnual`), as the same share of the year's capped money (`cappedAmounts`). */
+export const cutsInYearMoney = (
+  specs: readonly Pick<ContributionSpec, "baseAnnual">[],
+  specCuts: readonly number[],
+  cappedAmounts: readonly number[],
+) =>
+  specCuts.map(
+    (cut, i) => cappedAmounts[i]! * safeDivide(cut, specs[i]!.baseAnnual, 0),
+  );
 
 type MatchSpec = Pick<
   ContributionSpec,

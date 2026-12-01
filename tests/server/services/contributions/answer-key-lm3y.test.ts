@@ -264,7 +264,12 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
     expect(row!.partYear?.[2026]?.left).toBeUndefined();
     cents(
       {
-        contribution: 6000 * MONTHS - partYearCut(spec, MONTHS, 2026),
+        contribution:
+          6000 * MONTHS -
+          partYearCut(spec, MONTHS, {
+            year: 2026,
+            before: 1 - MONTHS,
+          }),
         matchShare: match.share(spec),
       },
       { contribution: 4846.15, matchShare: 21 / 26 },

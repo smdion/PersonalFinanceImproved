@@ -12,16 +12,16 @@ import type {
  *  spending is its retired months'. Its wages sit under the year's draw. */
 export type WorkPay = YearWages & { gross: number };
 
-/** A retirement year's work months (UD-02), its months in the plan not retired, are paid their
- *  share of the year's salary; wages are that pay less the pre-tax money it saves (none yet).
+/** A retirement year's work months (UD-02, `workShare`) are paid their share of the year's
+ *  salary; wages are that pay less the pre-tax money it saves (none yet).
  *  Their own tax is the year's brackets and deduction on the wages alone, with no draw. */
 export function yearWorkPay(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
 ): WorkPay {
-  const { planShare, spendingShare, effectiveSalary } = thisYear.setup;
-  const gross = roundToCents(effectiveSalary * (planShare - spendingShare));
+  const { workShare, effectiveSalary } = thisYear.setup;
+  const gross = roundToCents(effectiveSalary * workShare);
   if (gross <= 0) return { ...NO_WAGES, gross: 0 };
   const pretaxSaved = 0;
   const wages = roundToCents(gross - pretaxSaved);

@@ -4,8 +4,13 @@ import {
   getAllCategories,
   isPortfolioParent,
 } from "../../../config/account-types";
-import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
-import { partYearCuts, partYearMatchShares } from "../contribution-projection";
+import { roundToCents, safeDivide } from "../../../utils/math";
+import {
+  contributionPart,
+  partYearCuts,
+  partYearMatchShares,
+  yearCuts,
+} from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { contributionStateForYear } from "@/lib/pure/contributions/contribution-state";
 import type {
@@ -14,7 +19,8 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-/** Year 0's basis (UD-01): paycheck amounts or specs, share, late-year cut. */
+/** A part year's basis (year 0, UD-01; a split year, UD-02): paycheck amounts or specs, share,
+ *  late-year cut. */
 export function yearZeroBasis(
   yearIndex: number,
   setup: PreYearSetup,
@@ -32,18 +38,12 @@ export function yearZeroBasis(
     activeBaseYearContributions &&
     activeBaseYearEmployerMatch;
 
-  // Pro-rate year 0 contributions/match based on months remaining in the year
-  const proRate = yearIndex === 0 ? firstYearFraction : 1;
-
-  // Year 0 counts what's left this year: each spec's cut (partYearCuts), summed per
-  // category, comes off the pro-rated amount.
+  // Pro-rated by year 0's months left or a split year's work months (contributionPart); a part
+  // year counts what its part holds: each spec's cut, summed per category, comes off.
+  const share = contributionPart(yearIndex, setup, firstYearFraction);
+  const { proRate, part } = share;
   const specs = contributionSpecs ?? [];
-  const cutYear = yearIndex === 0 ? setup.year : null;
-  const specCuts = partYearCuts(specs, proRate, cutYear);
-  const lateYearCut = buildCategoryRecord(() => 0);
-  specs.forEach((s, i) => (lateYearCut[s.category] += specCuts[i]!));
-  const totalLateYearCut = sumBy(Object.values(lateYearCut), (v) => v);
-  const cuts = { lateYearCut, totalLateYearCut, specCuts };
+  const cuts = yearCuts(specs, partYearCuts(specs, proRate, part));
   return { useRealContributions, proRate, ...cuts };
 }
 

@@ -38,15 +38,18 @@ export const yearSpendingShare = (
   return (MONTHS_PER_YEAR - worked) / MONTHS_PER_YEAR;
 };
 
-/** A year's two shares, as pre-year setup records them (`spendingShare`, `planShare`). */
+/** A year's shares, as pre-year setup records them: `spendingShare`, `planShare`, and
+ *  `workShare`, a retirement year's work months, its months in the plan not retired (UD-02); 0
+ *  in any other year. Its pay (work-pay.ts) and its contribution share (contributionPart) read it. */
 export const yearShares = (
   isAccumulation: boolean,
   yearIndex: number,
   ctx: Pick<ProjectionContext, "firstYearFraction" | "input">,
-) => ({
-  spendingShare: yearSpendingShare(isAccumulation, yearIndex, ctx),
-  planShare: yearPlanShare(isAccumulation, yearIndex, ctx),
-});
+) => {
+  const spendingShare = yearSpendingShare(isAccumulation, yearIndex, ctx);
+  const planShare = yearPlanShare(isAccumulation, yearIndex, ctx);
+  return { spendingShare, planShare, workShare: planShare - spendingShare };
+};
 
 /** A year's return for its share of the year (UD-01): a retired year 0 grows only for its months
  *  left, (1 + rate)^share − 1; a whole year at its rate. Its share is `yearPlanShare`. */

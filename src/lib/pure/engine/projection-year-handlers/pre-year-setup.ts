@@ -68,7 +68,7 @@ export function runPreYearSetup(
   const { isAccumulation } = phase;
   const shares = yearShares(isAccumulation, yearIndex, ctx);
   // Paid: a working year, or a retirement year with work months (its months in the plan not retired).
-  const paid = isAccumulation || shares.planShare > shares.spendingShare;
+  const paid = isAccumulation || shares.workShare > 0;
 
   // Get return rate for this age (fall back to closest configured age at or below it, floored
   // at MIN_RETURN_RATE), shared with the RMD-smoothing forward projection.

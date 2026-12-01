@@ -1,6 +1,7 @@
 /** A working year's contributions sized, before anything is credited. */
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { yearContributionTarget, yearZeroBasis } from "./contribution-target";
+import { cutsInYearMoney, yearCuts } from "../contribution-projection";
 import { routeYearSlots, yearContributionLimits } from "./contribution-slots";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
@@ -139,7 +140,8 @@ export function sizeYearContributions(
   };
 }
 
-/** Year 0's basis, the target and match, the IRS limits and the routed slots, for `specs`. */
+/** A part year's basis, the target and match, the IRS limits and the routed slots, for `specs`:
+ *  a working year's, or a split retirement year's work months (`workShare`, UD-02). */
 function routeYearContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -169,7 +171,7 @@ function routeYearContributions(
     firstYearFraction,
     contributionSpecs,
   );
-  const { useRealContributions, proRate, lateYearCut } = basis;
+  const { useRealContributions, proRate } = basis;
   const target = yearContributionTarget(ctx, state, setup, basis, {
     config,
     lgf,
@@ -192,6 +194,13 @@ function routeYearContributions(
     activeBaseYearContributions,
     target.employerWeight,
   );
+  const cappedAmounts = capped?.capped.map((c) => c.cappedAnnual) ?? [];
+  // A split year's cuts (UD-02), sized on year 0's money, in this year's.
+  const specs = contributionSpecs ?? [];
+  const { lateYearCut, specCuts } =
+    setup.workShare > 0
+      ? yearCuts(specs, cutsInYearMoney(specs, basis.specCuts, cappedAmounts))
+      : basis;
   const { slots, routeWarnings, specOverflow, rateCeilingScale } =
     routeYearSlots(
       useRealContributions,
@@ -219,9 +228,9 @@ function routeYearContributions(
     specOverflow,
     rateCeilingScale,
     /** Each spec's full-year money as its IRS caps keep it, in spec order. */
-    cappedAmounts: capped?.capped.map((c) => c.cappedAnnual) ?? [],
+    cappedAmounts,
     /** Each spec's part-year cut, in spec order (0 in a whole year). */
-    specCuts: basis.specCuts,
+    specCuts,
   };
 }
 

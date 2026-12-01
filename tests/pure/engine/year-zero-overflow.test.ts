@@ -51,7 +51,7 @@ describe("a year-0 brokerage slot below the year's overflow", () => {
       indParentCat: new Map([[key, "Retirement"]]),
       specToAccount: new Map([[specKeyOf(spec), [key]]]),
       accountsWithSpecs: new Set([key]),
-      specCuts: partYearCuts([spec], 0.5, 2026),
+      specCuts: partYearCuts([spec], 0.5, { year: 2026, before: 0.5 }),
       proRate: 0.5,
       useRealContributions: false,
       overflow: retirementOverflow(300),
