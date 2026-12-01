@@ -18,6 +18,7 @@ import {
   SS_TAX_TIER2_INCLUSION_RATE,
 } from "../../config/ss-tax";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import { deductionResidual } from "./deduction-residual";
 
 // ---------------------------------------------------------------------------
 // Tax bracket estimator — computes effective tax rate on traditional withdrawals
@@ -40,8 +41,7 @@ function toOrdinaryBracketIncome(
   standardDeduction: number | undefined,
 ): number {
   if (standardDeduction == null) return grossOrdinaryIncome;
-  const firstTaxedThreshold = brackets.find((b) => b.rate > 0)?.threshold ?? 0;
-  const residual = Math.max(0, standardDeduction - firstTaxedThreshold);
+  const residual = deductionResidual(brackets, standardDeduction);
   return Math.max(0, grossOrdinaryIncome - residual);
 }
 
@@ -91,10 +91,7 @@ export function incomeCapForMarginalRate(
   for (const b of brackets) {
     if (b.rate > targetRate) {
       if (standardDeduction == null) return b.threshold;
-      const firstTaxedThreshold =
-        brackets.find((br) => br.rate > 0)?.threshold ?? 0;
-      const residual = Math.max(0, standardDeduction - firstTaxedThreshold);
-      return b.threshold + residual;
+      return b.threshold + deductionResidual(brackets, standardDeduction);
     }
   }
   return Infinity;

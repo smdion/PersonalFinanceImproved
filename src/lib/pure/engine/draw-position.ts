@@ -5,6 +5,7 @@
  */
 import type { WithholdingBracket } from "./tax-estimation";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
+import { deductionResidual } from "./deduction-residual";
 import { computeLtcgTaxUnrounded, ltcgStackBase } from "@/lib/pure/tax/ltcg";
 import { roundToCents } from "../../utils/math";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
@@ -72,10 +73,9 @@ export function ordinaryBracketAt(
 ): { rate: number; top: number; start: number; base: number } {
   // Rows start at their threshold plus the deduction's part the table leaves
   // out (`toOrdinaryBracketIncome`); under the first row nothing is taxed.
-  const firstTaxed = brackets.find((b) => b.rate > 0);
   const untaxed =
-    firstTaxed && deduction !== undefined
-      ? Math.max(0, deduction - firstTaxed.threshold)
+    deduction !== undefined && brackets.some((b) => b.rate > 0)
+      ? deductionResidual(brackets, deduction)
       : 0;
   if (cents(income) < cents(untaxed))
     return { rate: 0, top: untaxed, start: 0, base: 0 };

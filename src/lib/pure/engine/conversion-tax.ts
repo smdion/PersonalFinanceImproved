@@ -2,6 +2,7 @@
 import { roundToCents, safeDivide } from "../../utils/math";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
+import { deductionResidual } from "./deduction-residual";
 import type { WithholdingBracket } from "./tax-estimation";
 
 /** The year's tables a conversion's tax is priced on. */
@@ -34,14 +35,10 @@ function incomeForTax(tax: number, t: ConversionTaxTables): number {
   const first = brackets[0];
   // No brackets or no multiplier: the year is untaxed, any income fits.
   if (!first || multiplier <= 0) return Infinity;
-  const firstTaxed = brackets.find((b) => b.rate > 0);
   const residual =
     t.standardDeduction == null
       ? 0
-      : Math.max(
-          0,
-          t.standardDeduction - (firstTaxed ? firstTaxed.threshold : 0),
-        );
+      : deductionResidual(brackets, t.standardDeduction);
   const target = safeDivide(tax, multiplier);
   // Below every bracket's base: the schedule is untaxed to the first threshold.
   let scheduleIncome = first.threshold;

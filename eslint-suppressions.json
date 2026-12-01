@@ -4164,7 +4164,7 @@
   },
   "src/lib/pure/engine/tax-estimation.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 4
+      "count": 2
     }
   },
   "src/lib/pure/engine/types/contribution-spec.ts": {
