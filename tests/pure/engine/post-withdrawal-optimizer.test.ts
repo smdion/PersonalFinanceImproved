@@ -43,6 +43,13 @@ const NO_FLOWS = {
 // performRothConversion
 // ---------------------------------------------------------------------------
 
+/** Benefits already 85% taxable (IRC 86(a)(2)), so a conversion makes no
+ *  more of them taxable. */
+const fullyTaxedBenefits = (taxable: number) => ({
+  gross: Math.round((taxable / 0.85) * 100) / 100,
+  taxable,
+});
+
 /** A conversion's input; with no `parts` given, one Retirement-parented
  *  account per bucket's money (`conversionParts`). */
 function makeRothInput(
@@ -60,7 +67,7 @@ function makeRothInput(
     rothConversionTarget: undefined,
     rothBracketTarget: 0.22, // fill up to 22% bracket (cap at 96175)
     totalTraditionalWithdrawal: 40000,
-    taxableSS: 10000,
+    socialSecurity: fullyTaxedBenefits(10000),
     wages: 0,
     rothTaxableGrowth: 0,
     brokerageGainsPortion: 5000,
@@ -186,7 +193,7 @@ describe("performRothConversion", () => {
     const result = performRothConversion(
       makeRothInput({
         totalTraditionalWithdrawal: 191550,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
       }),
     );
     expect(result.rothConversionAmount).toBe(0);
@@ -221,7 +228,7 @@ describe("performRothConversion", () => {
       balances,
       accountBalance,
       totalTraditionalWithdrawal: 0,
-      taxableSS: 0,
+      socialSecurity: { gross: 0, taxable: 0 },
       brokerageGainsPortion: 0,
       standardDeduction: 32200,
     });
@@ -271,7 +278,7 @@ describe("performRothConversion", () => {
       makeRothInput({
         irmaaAwareRothConversions: true,
         totalTraditionalWithdrawal: 162000,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000,
         // MAGI without conversion = 162000 + 40000 + 10000 = 212000
         // Next IRMAA cliff = 218000 (CMS 2026, MFJ)
@@ -296,7 +303,7 @@ describe("performRothConversion", () => {
       makeRothInput({
         irmaaAwareRothConversions: true,
         totalTraditionalWithdrawal: 162000,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000, // MAGI w/o conversion = 212000
         rothBracketTarget: 0.35, // bracket cap far above the next cliff (218000)
       }),
@@ -316,7 +323,7 @@ describe("performRothConversion", () => {
         irmaaAwareRothConversions: true,
         totalTraditionalWithdrawal: 50944.48,
         brokerageGainsPortion: 49494.23,
-        taxableSS: 105244.31,
+        socialSecurity: fullyTaxedBenefits(105244.31),
         rothTaxableGrowth: 12316.98,
         rothBracketTarget: 0.35,
       }),
@@ -333,7 +340,7 @@ describe("performRothConversion", () => {
       makeRothInput({
         irmaaAwareRothConversions: false,
         totalTraditionalWithdrawal: 150000,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000,
         rothBracketTarget: 0.35,
       }),
@@ -978,7 +985,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         rothConversionTarget: undefined,
         enableRothConversions: false,
         totalTraditionalWithdrawal: 10000,
-        taxableSS: 0,
+        socialSecurity: { gross: 0, taxable: 0 },
         rmdSmoothingTarget: 20000,
         rmdSmoothingMaxBracketTarget: 0.12,
       }),
@@ -1038,7 +1045,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         rothConversionTarget: undefined,
         enableRothConversions: false,
         totalTraditionalWithdrawal: 10000,
-        taxableSS: 0,
+        socialSecurity: { gross: 0, taxable: 0 },
         rmdSmoothingTarget: 1_000_000, // far more than even the 12% bracket allows
         rmdSmoothingMaxBracketTarget: 0.12,
       }),
@@ -1087,7 +1094,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         rothConversionTarget: undefined,
         enableRothConversions: false,
         totalTraditionalWithdrawal: 0,
-        taxableSS: 0,
+        socialSecurity: { gross: 0, taxable: 0 },
         rmdSmoothingTarget: 400000,
         rmdSmoothingMaxBracketTarget: 0.37, // top bracket -- plenty of room by rate
         nonRetirement: {

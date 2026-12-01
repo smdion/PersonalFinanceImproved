@@ -6,8 +6,8 @@ import type { DrawState } from "../draw-position";
 import type { RouteBracketInfo } from "./types";
 
 /** The base floor (taxable SS, Traditional, reserved conversion room), with the
- *  year's benefits taxed at the provisional income before the draw (no
- *  conversion: `taxableSSFor`'s rule). */
+ *  year's benefits taxed at the provisional income before the draw and before
+ *  the year's conversion. */
 export function drawStart(
   bracketInfo: RouteBracketInfo,
   traditionalDrawn: number,

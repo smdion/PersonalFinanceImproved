@@ -74,7 +74,7 @@ function convert(c: { traditional: number; preTax: number; afterTax: number }) {
     rothConversionTarget: 0.12,
     rothBracketTarget: undefined,
     totalTraditionalWithdrawal: c.traditional,
-    taxableSS: 0,
+    socialSecurity: { gross: 0, taxable: 0 },
     wages: 0,
     brokerageGainsPortion: 0,
     rothTaxableGrowth: 0,
@@ -197,7 +197,7 @@ describe("answer key: the conversion amount and its tax", () => {
       rothConversionTarget: 0.24,
       rothBracketTarget: undefined,
       totalTraditionalWithdrawal: 180_000,
-      taxableSS: 0,
+      socialSecurity: { gross: 0, taxable: 0 },
       wages: 0,
       brokerageGainsPortion: 0,
       rothTaxableGrowth: 0,
@@ -275,7 +275,10 @@ describe("answer key: the conversion amount and its tax", () => {
         },
         parts: { actualTaxableIncome: 50_000, brokerageGainsPortion: 40_000 },
         rmd: { totalTraditionalWithdrawal: 50_000 },
-        conversion: { rothConversionAmount: 83_000 },
+        conversion: {
+          rothConversionAmount: 83_000,
+          taxableSSWithConversion: 0,
+        },
       } as never,
     );
     cents(
@@ -331,7 +334,7 @@ describe("answer key: the conversion's tax from a Retirement brokerage part", ()
       rothConversionTarget: 0.12,
       rothBracketTarget: undefined,
       totalTraditionalWithdrawal: 50_000,
-      taxableSS: 0,
+      socialSecurity: { gross: 0, taxable: 0 },
       wages: 0,
       brokerageGainsPortion: 0,
       rothTaxableGrowth: 0,
@@ -430,7 +433,10 @@ describe("answer key: a conversion year's gains, line 25", () => {
         },
         parts: { actualTaxableIncome: 55_550, brokerageGainsPortion: 950 },
         rmd: { totalTraditionalWithdrawal: 55_550 },
-        conversion: { rothConversionAmount: 10_000 },
+        conversion: {
+          rothConversionAmount: 10_000,
+          taxableSSWithConversion: 0,
+        },
       } as never,
     );
     return gainsTax;

@@ -17,22 +17,21 @@ export type RepricedFlow = DecumulationFlow & {
   repriced: ReturnType<typeof repriceConversionYear>;
 };
 
-/** The year's income as priced, by stream, with `rothConversions` of
- *  conversion: what its MAGI readings and the year's history read. */
+/** The year's income as priced, by stream, with its conversion and the
+ *  benefits it makes taxable: what its MAGI readings and the year's history read. */
 function pricedYearIncome(
   thisYear: Pick<DecumulationYear, "ssIncome">,
-  flow: Pick<DecumulationFlow, "rmd" | "priced" | "parts">,
-  rothConversions: number,
+  flow: Pick<DecumulationFlow, "rmd" | "priced" | "parts" | "conversion">,
 ): YearIncome {
   return {
     wages: flow.priced.cost.pay.wages,
     traditionalDraws: flow.rmd.totalTraditionalWithdrawal,
     rothTaxableGrowth: flow.priced.taxFromSlots.rothTaxableGrowth,
-    rothConversions,
+    rothConversions: flow.conversion.rothConversionAmount,
     realizedGains: flow.parts.brokerageGainsPortion,
     socialSecurity: {
       gross: thisYear.ssIncome,
-      taxable: flow.priced.taxableSS,
+      taxable: flow.conversion.taxableSSWithConversion,
     },
   };
 }
@@ -55,15 +54,19 @@ export function repriceConversionYear(
   // The deduction priceYearTax priced the year with (the conversion's too).
   const grownStandardDeduction = flow.priced.standardDeduction;
   const { actualTaxableIncome, brokerageGainsPortion } = flow.parts;
-  const { rothConversionAmount } = flow.conversion;
+  const { rothConversionAmount, taxableSSWithConversion } = flow.conversion;
   let brokerageTaxCost = taxFromSlots.brokerageTaxCost;
   let taxCost = taxFromSlots.taxCost;
-  // Roth conversions are ordinary income and can push the gains into a higher
-  // LTCG bracket: the gains are re-priced on the revised ordinary income, and
-  // the shown rate reads it as taxable income.
+  // Roth conversions are ordinary income, with the benefits they make taxable,
+  // and can push the gains into a higher LTCG bracket: the gains are re-priced
+  // on the revised ordinary income, and the shown rate reads it as taxable income.
   let postConversionLtcgRate: number;
+  const ordinaryWithConversion =
+    actualTaxableIncome +
+    rothConversionAmount +
+    (taxableSSWithConversion - taxableSS);
   const revised = ltcgStackBase(
-    actualTaxableIncome + rothConversionAmount,
+    ordinaryWithConversion,
     grownStandardDeduction,
     brokerageGainsPortion,
   );
@@ -72,7 +75,7 @@ export function repriceConversionYear(
   if (rothConversionAmount > 0 && filingStatus && brokerageGainsPortion > 0) {
     brokerageTaxCost = roundToCents(
       scheduleDGainsTax(
-        actualTaxableIncome + rothConversionAmount,
+        ordinaryWithConversion,
         brokerageGainsPortion,
         filingStatus,
         {
@@ -106,7 +109,7 @@ export function repriceConversionYear(
 
   // The work months' pay pays its own tax: the row's is what the draws and conversion add.
   taxCost = taxAboveWages(taxCost, flow.priced.cost.pay.taxOnWages);
-  const income = pricedYearIncome(thisYear, flow, rothConversionAmount);
+  const income = pricedYearIncome(thisYear, flow);
   // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   // Applies to lesser of net investment income or MAGI exceeding threshold.
   // Roth conversions raise MAGI but are NOT net investment income.

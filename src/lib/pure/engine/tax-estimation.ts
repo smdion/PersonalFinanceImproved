@@ -114,10 +114,8 @@ export function marginalRateAboveTarget(
 // Social Security taxation — IRS provisional income formula (Phase 2)
 // ---------------------------------------------------------------------------
 
-/**
- * Taxable Social Security by the IRS 3-tier provisional income formula (other income + half of
- * SS + tax-exempt interest): 0% below tier 1, up to 50% to tier 2, up to 85% above.
- */
+/** Taxable Social Security by the IRS 3-tier provisional income formula (other income + half of
+ *  SS + tax-exempt interest): 0% below tier 1, up to 50% to tier 2, up to 85% above. */
 export function computeTaxableSS(
   ssIncome: number,
   otherTaxableIncome: number,
@@ -160,9 +158,8 @@ export function computeTaxableSS(
   return roundToCents(Math.max(0, taxable));
 }
 
-/** Taxable SS for a priced year: provisional income counts the wages, Traditional withdrawals,
- *  non-qualified Roth growth and realized gains (IRS Pub 915). A Roth conversion runs after
- *  pricing and isn't included (see TODO). */
+/** Taxable SS for a priced year: provisional income counts wages, Traditional draws, taxable Roth growth,
+ *  realized gains and Roth conversions (gross income: IRC § 408A(d)(3); Pub 915 line 3). */
 export function taxableSSFor(
   ssIncome: number,
   wages: number,
@@ -171,13 +168,15 @@ export function taxableSSFor(
     "totalTraditionalWithdrawal" | "rothTaxableGrowth" | "brokerageGainsPortion"
   >,
   filingStatus: ReturnFilingStatus,
+  rothConversions: number,
 ): number {
   return computeTaxableSS(
     ssIncome,
     wages +
       priced.totalTraditionalWithdrawal +
       priced.rothTaxableGrowth +
-      priced.brokerageGainsPortion,
+      priced.brokerageGainsPortion +
+      rothConversions,
     filingStatus,
   );
 }

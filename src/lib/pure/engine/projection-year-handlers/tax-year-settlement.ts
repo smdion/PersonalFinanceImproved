@@ -287,7 +287,7 @@ export function yearRothConversion(
     // (engine-snapshot fixtures 31/41/54/55/61 pin its order).
     rothBracketTarget: resolvedConversionTarget,
     totalTraditionalWithdrawal,
-    taxableSS,
+    socialSecurity: { gross: thisYear.ssIncome, taxable: taxableSS },
     wages: pay.wages,
     rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
     brokerageGainsPortion,

@@ -42,7 +42,8 @@ export function stackedDrawCost(args: {
   let priced = price(wages + taxableSS);
   // No filing status: the first share stands.
   if (filingStatus && ssIncome > 0) {
-    taxableSS = taxableSSFor(ssIncome, wages, priced, filingStatus);
+    // The share before the year's conversion, which is priced after the draw.
+    taxableSS = taxableSSFor(ssIncome, wages, priced, filingStatus, 0);
     priced = price(wages + taxableSS);
   }
   // The NIIT's MAGI counts the wages beside the draw (IRC § 1411(d)).

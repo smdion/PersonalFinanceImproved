@@ -217,6 +217,7 @@ function taxableSS(
       brokerageGainsPortion: gains,
     },
     status,
+    0,
   );
 }
 

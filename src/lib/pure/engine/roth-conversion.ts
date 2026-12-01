@@ -37,8 +37,8 @@ export interface RothConversionInput {
   rothBracketTarget: number | undefined;
   /** Total Traditional withdrawals this year (including RMD). */
   totalTraditionalWithdrawal: number;
-  /** Taxable SS for this year, and the wages of its work months. */
-  taxableSS: number;
+  /** Social Security (gross, and taxable as priced before the conversion); work-month wages. */
+  socialSecurity: { gross: number; taxable: number };
   wages: number;
   /** Brokerage capital gains portion (for MAGI computation). */
   brokerageGainsPortion: number;
@@ -72,6 +72,7 @@ export interface RothConversionInput {
 interface RothConversionResult {
   rothConversionAmount: number;
   rothConversionTaxCost: number;
+  taxableSSWithConversion: number;
   /** Part of a positive `rmdSmoothingTarget` not converted this year (ceiling, IRMAA cap or
    *  balance ran out). Set only when a target was supplied. */
   rmdSmoothingShortfall?: number;
@@ -92,7 +93,7 @@ export function performRothConversion(
     taxMultiplier,
     standardDeduction,
     totalTraditionalWithdrawal,
-    taxableSS,
+    socialSecurity: { taxable: taxableSS },
     rothTaxableGrowth,
     balances,
     accountBalance,
@@ -101,20 +102,18 @@ export function performRothConversion(
     rmdSmoothingTarget,
     rmdSmoothingMaxBracketTarget,
   } = input;
-  // The isOverflowTarget category (brokerage today), found once for the
-  // tax-payment capacity gate and the parts that pay the tax.
+  // The isOverflowTarget category (brokerage today): the tax's capacity gate and payer.
   const overflowCat = getAllCategories().find((c) => isOverflowTarget(c));
-  // Smoothing is its own reason to proceed (no enableRothConversions
-  // needed); `zero()` carries rmdSmoothingShortfall on every early return
-  // so a shortfall is never dropped by another gate.
+  // Smoothing is its own reason to proceed (no enableRothConversions needed);
+  // `zero()` carries rmdSmoothingShortfall on every early return.
   const smoothingActive = (rmdSmoothingTarget ?? 0) > 0;
-  // Set at the IRMAA-cliff clamp below; `zero()` carries it on every
-  // early-return after that point (a conversion clamped to exactly $0 of
-  // headroom is the loudest capping case, and it exits through `zero()`).
+  // Set at the IRMAA-cliff clamp below; `zero()` carries it on every later early
+  // return (a conversion clamped to exactly $0 of headroom exits through it).
   let irmaaCapped = false;
   const zero = (): RothConversionResult => ({
     rothConversionAmount: 0,
     rothConversionTaxCost: 0,
+    taxableSSWithConversion: taxableSS,
     ...(smoothingActive ? { rmdSmoothingShortfall: rmdSmoothingTarget } : {}),
     ...(irmaaCapped ? { rothConversionIrmaaCapped: true } : {}),
   });
@@ -210,6 +209,7 @@ export function performRothConversion(
   return {
     rothConversionAmount: conversion,
     rothConversionTaxCost: taxCostOfConversion,
+    taxableSSWithConversion: taxableSS,
     ...(smoothingActive
       ? {
           rmdSmoothingShortfall: roundToCents(
