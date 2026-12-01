@@ -21,6 +21,7 @@ import {
   type ContributionRow,
 } from "@/lib/pure/contributions/contribution-rows";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
+import { getAllCategories, getLimitGroup } from "@/lib/config/account-types";
 
 const limits = {
   "401k_employee_limit": 20000,
@@ -411,4 +412,15 @@ describe("withLeftThisYear — engine year 0 for a job starting or ending this y
   });
   // A job held all year is counted by its checks too: limits/LM3Y-held-all-year
   // in answer-key-lm3y.test.ts.
+});
+
+// The paycheck's extra-check rule reads `cap` as "the row is in an IRS limit group".
+describe("the cap pass gives a row a verdict exactly when its type has a limit group", () => {
+  it.each(getAllCategories())("%s", (accountType) => {
+    const [out] = capEffectiveContribs(
+      [row({ accountType, hsaCoverageType: "self_only" })],
+      ctx,
+    );
+    expect(out!.cap !== undefined).toBe(getLimitGroup(accountType) !== null);
+  });
 });

@@ -12,7 +12,7 @@ export function regularFicaExemptPerPeriod(
   // Only pre-tax money skips FICA — an after-tax row (bad data, an old
   // backup) is FICA wages, the same read-time rule as deductions.
   if (!isPreTax(ca.taxTreatment)) return 0;
-  const covered = ca.coveredChecks ?? paydays;
+  const covered = ca.extraCheck?.coveredChecks ?? paydays;
   return Math.min(ca.perPeriodContribution, cap / covered);
 }
 

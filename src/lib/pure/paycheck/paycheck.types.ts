@@ -74,12 +74,11 @@ export type ContributionAccountInput = {
    *  exempt in full (a capped row, or a cap that can't be sized). */
   ficaExemptAnnualCap: number | null;
   /** Set when the year has checks past the ones this account's yearly money covers (a 27th or
-   *  53rd payday): those checks, and its limit group's room for them (absent: no limit). */
-  coveredChecks?: number;
-  extraCheckLimit?: { group: string; room: number };
+   *  53rd payday): those checks, and whether a check past them takes nothing (an IRS-limited row). */
+  extraCheck?: { coveredChecks: number; takesNothing: boolean };
 };
 
-/** What a check past an account's covered checks doesn't take (payroll stops at the limit). */
+/** What a check past an account's covered checks doesn't take (an IRS-limited row's money). */
 export type ContributionCut = {
   preTax: number;
   postTax: number;

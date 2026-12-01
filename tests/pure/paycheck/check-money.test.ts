@@ -1,5 +1,5 @@
-/** A check past an account's covered paydays takes only the limit room left, and FICA-exempt money
- *  only up to what the exempt cap leaves (checkMoneyFor). */
+/** A check past an account's covered paydays takes nothing from a row in an IRS limit group, and
+ *  that row's FICA-exempt money goes back into FICA wages (checkMoneyFor). */
 import { describe, expect, it } from "vitest";
 import { account, job } from "../fixtures/paycheck-answer-key";
 import { checkMoneyFor } from "@/lib/pure/paycheck/extra-check";
@@ -12,44 +12,48 @@ const usual = {
   federalTaxableGross: 4_000,
   federalWithholding: 500,
 };
-const k401 = (room: number, coveredChecks = 26): ContributionAccountInput => ({
+const k401 = (coveredChecks = 26): ContributionAccountInput => ({
   ...account({
     name: "401k",
     perCheck: 1_000,
     checks: 26,
     treatment: "pre_tax",
   }),
-  coveredChecks,
-  extraCheckLimit: { group: "401k", room },
+  extraCheck: { coveredChecks, takesNothing: true },
 });
 const moneyFor = (accounts: ContributionAccountInput[]) =>
   checkMoneyFor(job({ salary: 130_000, period: "biweekly", accounts }), usual);
 
 describe("checkMoneyFor", () => {
   it("a covered payday is the usual check", () => {
-    expect(moneyFor([k401(0)])(26)).toBe(usual);
+    expect(moneyFor([k401()])(26)).toBe(usual);
   });
 
-  it("past the covered paydays with part of the room: it cuts what it can't take", () => {
-    const check = moneyFor([k401(400)])(27);
-    expect(check.cut).toEqual({ preTax: 600, postTax: 0, ficaExempt: 0 });
-    expect(check.preTax).toBe(400);
-    expect(check.federalTaxableGross).toBe(4_600);
+  it("past the covered paydays: an IRS-limited row's whole amount is cut", () => {
+    const check = moneyFor([k401()])(27);
+    expect(check.cut).toEqual({ preTax: 1_000, postTax: 0, ficaExempt: 0 });
+    expect(check.preTax).toBe(0);
+    expect(check.federalTaxableGross).toBe(5_000);
     expect(check.federalWithholding).toBeGreaterThan(usual.federalWithholding);
   });
 
-  it("no room: the whole amount is cut", () => {
-    expect(moneyFor([k401(0)])(27).cut?.preTax).toBe(1_000);
+  it("every payday past the covered ones is cut", () => {
+    const money = moneyFor([k401(25)]);
+    expect(money(25).cut).toBeUndefined();
+    expect(money(26).cut?.preTax).toBe(1_000);
+    expect(money(27).cut?.preTax).toBe(1_000);
   });
 
-  it("the room is used up payday by payday", () => {
-    const money = moneyFor([k401(1_500, 25)]);
-    expect(money(26).cut).toBeUndefined();
-    expect(money(27).cut?.preTax).toBe(500);
+  it("a row in no limit group takes its usual amount", () => {
+    const brokerage = {
+      ...k401(),
+      extraCheck: { coveredChecks: 26, takesNothing: false },
+    };
+    expect(moneyFor([brokerage])(27)).toBe(usual);
   });
 
-  it("an exempt cap used up: the money is taken, but it's FICA wages", () => {
-    // HSA 200 a check, exempt cap 5,200 = 26 × 200: none left for payday 27.
+  it("an HSA past the covered paydays: no money, and its exempt part is FICA wages again", () => {
+    // HSA 200 a check, exempt cap 5,200 = 26 × 200: 200 exempt on a usual check.
     const hsa: ContributionAccountInput = {
       ...account({
         name: "HSA",
@@ -58,11 +62,10 @@ describe("checkMoneyFor", () => {
         treatment: "hsa",
         ficaExemptAnnualCap: 5_200,
       }),
-      coveredChecks: 26,
-      extraCheckLimit: { group: "hsa", room: 1_000 },
+      extraCheck: { coveredChecks: 26, takesNothing: true },
     };
     const check = moneyFor([hsa])(27);
-    expect(check.cut).toEqual({ preTax: 0, postTax: 0, ficaExempt: 200 });
+    expect(check.cut).toEqual({ preTax: 200, postTax: 0, ficaExempt: 200 });
     expect(check.ficaBase).toBe(5_200);
   });
 });

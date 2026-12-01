@@ -1,46 +1,49 @@
-/** A year's extra payday: the limit room an account's check past its covered ones may take is the
- *  person's, over all their rows in the group (the cap pass's figures). */
+/** A year's extra payday: the checks a row's yearly money covers, and whether the row is in an IRS
+ *  limit group (the cap pass's verdict), so a check past them takes nothing from it. */
 import { describe, expect, it } from "vitest";
 import { extraCheckFields } from "@/lib/pure/contributions/extra-check-room";
 import type { CappedContribution } from "@/lib/pure/contributions/contribution-caps";
 
 const basis = { periodsPerYear: 26, salaryDivisor: 26, paydays: 27 };
-const cap = (cappedAnnual: number): CappedContribution => ({
+const cap = (maxEmployee: number | null): CappedContribution => ({
   group: "401k",
-  annual: cappedAnnual,
-  regularAnnual: cappedAnnual,
+  annual: 12_500,
+  regularAnnual: 12_500,
   bonusAnnual: 0,
-  cappedAnnual,
+  cappedAnnual: 12_500,
   overBy: 0,
   limit: 24_500,
-  maxEmployee: 24_500,
+  maxEmployee,
   reason: null,
 });
-const row = (cappedAnnual: number, othersInGroup: number) => ({
+const row = (rowCap?: CappedContribution) => ({
   capPassed: true as const,
   contributionMethod: "percent_of_salary" as const,
-  cap: cap(cappedAnnual),
-  othersInGroup,
+  ...(rowCap ? { cap: rowCap, othersInGroup: 0 } : {}),
 });
 
 describe("extraCheckFields", () => {
-  it("an earlier employer's money this year leaves no room: 24,500 − 12,000 − 12,500 = 0", () => {
-    expect(extraCheckFields(row(12_500, 12_000), basis)).toEqual({
-      coveredChecks: 26,
-      extraCheckLimit: { group: "401k", room: 0 },
+  it("a row in a limit group, however much room is left: its covered checks, and it is limited", () => {
+    expect(extraCheckFields(row(cap(24_500)), basis)).toEqual({
+      extraCheck: { coveredChecks: 26, takesNothing: true },
     });
   });
 
-  it("with no other rows: the person's most less this row's capped money", () => {
-    expect(extraCheckFields(row(12_500, 0), basis)).toEqual({
-      coveredChecks: 26,
-      extraCheckLimit: { group: "401k", room: 12_000 },
+  it("a limit group with no bound sized: still limited", () => {
+    expect(extraCheckFields(row(cap(null)), basis)).toEqual({
+      extraCheck: { coveredChecks: 26, takesNothing: true },
+    });
+  });
+
+  it("a row in no limit group: its covered checks, and it takes its usual amount", () => {
+    expect(extraCheckFields(row(), basis)).toEqual({
+      extraCheck: { coveredChecks: 26, takesNothing: false },
     });
   });
 
   it("a year with no payday past the covered ones: no fields", () => {
-    expect(extraCheckFields(row(12_500, 0), { ...basis, paydays: 26 })).toEqual(
-      {},
-    );
+    expect(
+      extraCheckFields(row(cap(24_500)), { ...basis, paydays: 26 }),
+    ).toEqual({});
   });
 });

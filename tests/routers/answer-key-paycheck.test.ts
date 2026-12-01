@@ -563,6 +563,29 @@ describe("paycheck/N5: a 27-payday year", () => {
       { rows: 27, gross: 52_000 },
     );
   });
+
+  // The same $52,000 and 27 paydays (54,000 gross), a traditional 401(k) of
+  // 230.77 a check, far under its 24,500: the 27th payday adds no money to a
+  // row in an IRS limit group, so the year defers 26 × 230.77 = 6,000.02, the
+  // contribution figure, and federal wages are 54,000 − 6,000.02 = 47,999.98.
+  const deferral = household({
+    job: { ...BIWEEKLY, anchorPayDate: "2026-01-01", annualSalary: "52000" },
+    contributions: [
+      { accountType: "401k", taxTreatment: "pre_tax", perCheck: 230.77 },
+    ],
+  });
+  it("paycheck/N5-401k [PAY-22] the 27th check defers nothing: W-2 pre-tax is 26 checks", () => {
+    const s = deferral();
+    const rows = paidRows(s);
+    cents(
+      {
+        check27: rows[26]!.preTaxDeductions,
+        preTax: s.earnings.preTaxFederal,
+        federalWages: s.earnings.federalWages,
+      },
+      { check27: 0, preTax: 6_000.02, federalWages: 47_999.98 },
+    );
+  });
 });
 
 // ---------------------------------------------------------------------------

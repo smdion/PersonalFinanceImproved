@@ -133,7 +133,7 @@ export function calculateBonus(
     const cap = ca.ficaExemptAnnualCap;
     if (cap === null) return 0;
     if (!isPreTax(ca.taxTreatment)) return 0;
-    const covered = ca.coveredChecks ?? paydays; // the regular checks it covers
+    const covered = ca.extraCheck?.coveredChecks ?? paydays; // the regular checks it covers
     const capLeft = cap - regularFicaExemptPerPeriod(ca, paydays) * covered;
     return Math.min(
       bonusCheckContribution(ca, bonusGross),

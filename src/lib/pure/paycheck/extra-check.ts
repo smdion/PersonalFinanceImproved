@@ -1,5 +1,5 @@
-/** A year's extra payday (a 27th or 53rd check): each account past the checks its yearly money
- *  covers takes only its limit group's room left. Payroll stops at the IRS limit. */
+/** A year's extra payday (a 27th or 53rd check): past the checks its yearly money covers, a row
+ *  in an IRS limit group takes nothing; any other row takes its usual amount. */
 import type {
   ContributionAccountInput,
   ContributionCut,
@@ -42,32 +42,18 @@ export function checkMoneyFor(input: PaycheckInput, usual: CheckMoney) {
 }
 
 /** A job's checks by payday, in order: what each one doesn't take, or null when it takes every
- *  account's usual amount. Past an account's covered paydays (the periods the cap pass counts) it takes only
- *  its limit group's room, used up check by check, and FICA-exempt money only up to the cap left. */
+ *  account's usual amount. Past its covered paydays (the periods the cap pass counts) a row in an
+ *  IRS limit group takes nothing, so its FICA-exempt part is FICA wages on that check. */
 function extraCheckCuts(accounts: readonly ContributionAccountInput[]) {
-  const left = new Map<string, number>();
-  const exemptLeft = new Map<ContributionAccountInput, number>();
   return (payday: number): ContributionCut | null => {
     const cut: ContributionCut = { preTax: 0, postTax: 0, ficaExempt: 0 };
     for (const ca of accounts) {
-      const limit = ca.extraCheckLimit;
-      if (!ca.isPayrollDeducted || !limit) continue;
-      if (ca.coveredChecks === undefined || payday <= ca.coveredChecks)
-        continue;
-      const room = left.has(limit.group) ? left.get(limit.group)! : limit.room;
-      const take = Math.min(ca.perPeriodContribution, room);
-      left.set(limit.group, room - take);
-      const notTaken = ca.perPeriodContribution - take;
-      if (isPreTax(ca.taxTreatment)) cut.preTax += notTaken;
-      else cut.postTax += notTaken;
-      const exempt = regularFicaExemptPerPeriod(ca, ca.coveredChecks);
-      if (exempt === 0) continue;
-      const capLeft = exemptLeft.has(ca)
-        ? exemptLeft.get(ca)!
-        : Math.max(0, ca.ficaExemptAnnualCap! - exempt * ca.coveredChecks);
-      const exemptTaken = Math.min(take, capLeft);
-      exemptLeft.set(ca, capLeft - exemptTaken);
-      cut.ficaExempt += exempt - exemptTaken;
+      const extra = ca.extraCheck;
+      if (!ca.isPayrollDeducted || !extra?.takesNothing) continue;
+      if (payday <= extra.coveredChecks) continue;
+      if (isPreTax(ca.taxTreatment)) cut.preTax += ca.perPeriodContribution;
+      else cut.postTax += ca.perPeriodContribution;
+      cut.ficaExempt += regularFicaExemptPerPeriod(ca, extra.coveredChecks);
     }
     return cut.preTax !== 0 || cut.postTax !== 0 || cut.ficaExempt !== 0
       ? cut

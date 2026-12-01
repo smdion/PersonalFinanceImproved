@@ -68,7 +68,7 @@ export function computeAnnualEarnings(args: {
   const bonusEstimate = paycheck.bonusEstimate;
   const bonus = bonusPaid ? bonusEstimate.bonusGross : 0;
 
-  // What the job's checks past an account's covered ones didn't take (payroll stops at the limit).
+  // What the job's checks past an account's covered ones didn't take (an IRS-limited row's money).
   const yearCut = (pick: (cut: ContributionCut) => number) =>
     sumBy(
       paycheck.yearSchedule.slice(
@@ -84,7 +84,9 @@ export function computeAnnualEarnings(args: {
       ),
       (ca) =>
         ca.annualContribution *
-          (ca.coveredChecks === undefined ? share : checks / ca.coveredChecks) +
+          (ca.extraCheck === undefined
+            ? share
+            : checks / ca.extraCheck.coveredChecks) +
         bonusCheckContribution(ca, bonus),
     ) - yearCut((c) => c.preTax);
   const preTaxDeductions =
