@@ -24,6 +24,13 @@ describe("reachesAgeRule (age at Dec 31)", () => {
     expect(reachesAgeRule(1962, "medicare", 2026)).toBe(false);
     expect(reachesAgeRule(1961, "medicare", 2026)).toBe(true);
   });
+
+  it("a return's 65+ deductions from the year the person turns 65", () => {
+    // Ledgr reads the birth year; tax/D6 (a January 1 birthday) waits on
+    // the full date.
+    expect(reachesAgeRule(1962, "taxAge65", 2026)).toBe(false);
+    expect(reachesAgeRule(1961, "taxAge65", 2026)).toBe(true);
+  });
 });
 
 describe("countPeople", () => {

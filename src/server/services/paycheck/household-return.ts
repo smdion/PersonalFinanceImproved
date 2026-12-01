@@ -4,8 +4,8 @@ import {
   filingRules,
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
-import { ADDITIONAL_STANDARD_DEDUCTION_AGE } from "@/lib/constants";
-import { limitAge } from "@/lib/pure/household/age";
+import { reachesAgeRule } from "@/lib/pure/household/age";
+import { calendarYear } from "@/lib/utils/date";
 import { medicareLiabilityKey } from "@/lib/config/tax-params";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
@@ -34,12 +34,10 @@ export function householdReturnTax(
   );
   if (!bracketRow) return null;
   priced.add(bracketRow);
-  // People 65+ at Dec 31 of the tax year, at most as many as the return has.
+  // People 65+ in the tax year, at most as many as the return has.
   const over65 = Math.min(
-    results.filter(
-      (r) =>
-        limitAge(r.person.dateOfBirth, taxYear) >=
-        ADDITIONAL_STANDARD_DEDUCTION_AGE,
+    results.filter((r) =>
+      reachesAgeRule(calendarYear(r.person.dateOfBirth), "taxAge65", taxYear),
     ).length,
     filingRules(status).peopleOnReturn,
   );

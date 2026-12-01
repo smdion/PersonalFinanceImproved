@@ -10,7 +10,6 @@ import {
   RMD_EXCISE_TAX_RATE,
   ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
-  ADDITIONAL_STANDARD_DEDUCTION_AGE,
 } from "@/lib/constants";
 import { AGE_RULES } from "./age-rules";
 import { NIIT_RATE, NIIT_THRESHOLDS } from "./niit";
@@ -147,7 +146,7 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
         },
         {
           label: "Additional standard deduction from",
-          value: `${ADDITIONAL_STANDARD_DEDUCTION_AGE}`,
+          value: `${AGE_RULES.taxAge65.age}`,
           citation: "IRC §63(f)",
         },
         {

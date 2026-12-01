@@ -13,7 +13,6 @@ import {
   RMD_EXCISE_TAX_RATE,
   ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
-  ADDITIONAL_STANDARD_DEDUCTION_AGE,
 } from "@/lib/constants";
 import { AGE_RULES } from "@/lib/config/age-rules";
 import { NIIT_RATE, NIIT_THRESHOLDS } from "@/lib/config/niit";
@@ -47,7 +46,7 @@ describe("fixed by law", () => {
     ]);
     expect(PENALTY_FREE_AGE).toBe(59.5);
     expect(RULE_OF_55_AGE).toBe(55);
-    expect(ADDITIONAL_STANDARD_DEDUCTION_AGE).toBe(65);
+    expect(AGE_RULES.taxAge65).toEqual({ age: 65, measuredOn: "dec31" });
     expect(AGE_RULES.medicare.age).toBe(65);
     expect(HSA_NON_MEDICAL_PENALTY_AGE).toBe(65);
     expect(AGE_RULES.qcd).toEqual({ age: 70.5, measuredOn: "dec31ByMonth" });

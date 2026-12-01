@@ -125,11 +125,6 @@ export const ROTH_CONVERSION_SEASONING_YEARS = 5;
  *  through the plan year the owner reaches it. Qualified medical withdrawals are penalty- and tax-free at any age. */
 export const HSA_NON_MEDICAL_PENALTY_AGE = 65;
 
-/** Age for the IRC §63(f)(1) additional standard deduction, tested as `age >= 65` in whole
- *  projection years. Separate from the OBBBA senior deduction (2025–2028, MAGI-phased) that
- *  decumulation years also add (`return-deductions.ts`). */
-export const ADDITIONAL_STANDARD_DEDUCTION_AGE = 65;
-
 /** 10% early-withdrawal penalty (IRC §72(t)) for every gated account type but HSA, whose
  *  non-medical penalty is `HSA_NON_MEDICAL_PENALTY_RATE`. */
 export const EARLY_WITHDRAWAL_PENALTY_RATE = 0.1;

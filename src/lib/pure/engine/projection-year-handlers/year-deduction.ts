@@ -1,5 +1,5 @@
 /** The decumulation year's standard deduction, grown to the year. */
-import { ADDITIONAL_STANDARD_DEDUCTION_AGE } from "../../../constants";
+import { countReachingAgeRule } from "@/lib/pure/household/age";
 import { returnDeductions } from "@/lib/pure/tax/return-deductions";
 import { yearMagi, type MagiIncome } from "@/lib/pure/tax/year-income";
 import { growAmount } from "../bracket-growth";
@@ -15,16 +15,12 @@ export function yearStandardDeduction(
   phaseoutIncome: MagiIncome<"seniorDeduction"> | undefined,
   taxGrowth: number,
 ) {
-  // Household members 65+ this year (one when birth years are missing and
-  // the household's age is 65+).
-  const seniorCount =
-    perPersonBirthYears && perPersonBirthYears.length > 0
-      ? perPersonBirthYears.filter(
-          (by) => year - by >= ADDITIONAL_STANDARD_DEDUCTION_AGE,
-        ).length
-      : age >= ADDITIONAL_STANDARD_DEDUCTION_AGE
-        ? 1
-        : 0;
+  const seniorCount = countReachingAgeRule(
+    perPersonBirthYears,
+    age,
+    "taxAge65",
+    year,
+  );
   // The senior deduction phases out on the MAGI of `phaseoutIncome`, from
   // any year; with none, the MAGI is unknown and the deduction is $0.
   const { standardDeduction, seniorDeduction } = returnDeductions({

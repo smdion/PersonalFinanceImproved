@@ -15,6 +15,9 @@ export const AGE_RULES = {
   qcd: { age: 70.5, measuredOn: "dec31ByMonth" },
   /** Medicare (Social Security Act §226): IRMAA starts, ACA subsidies end. */
   medicare: { age: 65, measuredOn: "dec31" },
+  /** A return's 65+ deductions: the IRC §63(f)(1) add-on and the senior
+   *  deduction (§151(d)(5)(C)), each per person 65+ on the return. */
+  taxAge65: { age: 65, measuredOn: "dec31" },
 } as const satisfies Record<string, AgeRule>;
 
 export type AgeRuleKey = keyof typeof AGE_RULES;
