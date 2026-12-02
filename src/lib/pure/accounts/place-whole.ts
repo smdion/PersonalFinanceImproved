@@ -1,8 +1,8 @@
 import { roundToCents, sumBy } from "@/lib/utils/math";
 
-/** An uncapped spread placed whole: each member its `raw` amount to the cent, then the cents left,
- *  over or under, a cent each from the largest share down (the earlier on a tie), so no member
- *  goes below $0. Draws capped at each part's balance keep their own room rule. */
+/** An uncapped spread placed whole: each member its `raw` amount to the cent; then the cents left,
+ *  over or under, move every member an equal whole-cent share (which can take one below $0), and the
+ *  rest a cent each from the largest share down (the earlier on a tie). Capped draws keep their own rule. */
 export function placeWhole(amount: number, raw: readonly number[]): number[] {
   const placed = raw.map((r) => roundToCents(r));
   const n = placed.length;
