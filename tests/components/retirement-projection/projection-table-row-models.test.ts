@@ -47,6 +47,7 @@ import { totalContributionTooltip } from "@/components/retirement-projection/tab
 import {
   categoryCellColor,
   categoryCellText,
+  reinvestedItems,
   slotDebugLine,
   taxTypeCellText,
   totalWithdrawalItems,
@@ -226,6 +227,38 @@ describe("accumulation row view model", () => {
 });
 
 describe("decumulation row view model", () => {
+  it("reinvestedItems reads what the year reinvested: RMD excess reinvested or spent, Social Security reinvested", () => {
+    const yr = (rmd: number, socialSecurity: number) => ({
+      ...decum(2033),
+      rmdExcessAmount: 1000,
+      reinvested: { rmd, socialSecurity },
+    });
+    expect(reinvestedItems(yr(1000, 600), deflate)).toEqual([
+      {
+        label: "RMD excess reinvested",
+        amount: 500,
+        prefix: "+",
+        color: "amber",
+      },
+      {
+        label: "Social Security above spending, reinvested",
+        amount: 300,
+        prefix: "+",
+        color: "amber",
+      },
+    ]);
+    expect(reinvestedItems(yr(0, 0), deflate)).toEqual([
+      {
+        label: "RMD excess spent (not reinvested)",
+        amount: 500,
+        color: "gray",
+      },
+    ]);
+    expect(
+      reinvestedItems({ ...yr(0, 0), rmdExcessAmount: 0 }, deflate),
+    ).toEqual([]);
+  });
+
   it("categoryCellText shows a draw with a minus sign, deflated", () => {
     const yr = decum(2033);
     const slot = yr.slots.find((s) => s.withdrawal > 0)!;

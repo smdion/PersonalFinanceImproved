@@ -4,6 +4,7 @@ import { UNMET_PART_LINE } from "@/lib/config/display-labels";
 import { isRothType } from "@/lib/config/account-types";
 import type { TooltipLineItem, TooltipData } from "./types";
 import { tipColorClass } from "./projection-display";
+import { ReinvestedLines } from "./reinvested-lines";
 
 /**
  * Renders a single tooltip line item (contribution, withdrawal, balance, etc.).
@@ -179,21 +180,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
                 Met in full by your withdrawals.
               </div>
             )}
-          {d.rmd.excessAmount > 0 && (
-            <div
-              className={`flex justify-between gap-4 ${tipColorClass.amber}/70 text-caption`}
-            >
-              <span>
-                {d.rmd.excessMode === "spend"
-                  ? "RMD excess spent"
-                  : "RMD excess reinvested"}
-              </span>
-              <span className="tabular-nums">
-                {d.rmd.excessMode === "spend" ? "" : "+"}
-                {formatCurrency(d.rmd.excessAmount)}
-              </span>
-            </div>
-          )}
           {(d.rmd.qcdAmount ?? 0) > 0 && (
             <div
               className={`flex justify-between gap-4 ${tipColorClass.violet}/70 text-caption`}
@@ -211,6 +197,8 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
           )}
         </div>
       )}
+      {/* 3b'. Reinvested money (table/chart parity) */}
+      {d.reinvested && <ReinvestedLines items={d.reinvested} />}
       {/* 3c. STRATEGY EVENT (see types.ts docblock) */}
       {d.strategyEvent && (
         <div

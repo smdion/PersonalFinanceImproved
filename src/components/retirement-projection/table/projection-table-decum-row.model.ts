@@ -304,3 +304,37 @@ export function taxTypeCellText(
     return `-${formatCurrency(deflate(bucketWithdrawal, yearRow.year))}`;
   return "---";
 }
+
+/** The year's reinvested-money lines for the brokerage the excess lands in:
+ *  the RMD's excess, reinvested ("+") or spent (a note), and Social Security
+ *  past the need and its tax, always reinvested. */
+export function reinvestedItems(
+  yearRow: EngineDecumulationYear,
+  deflate: ProjectionState["deflate"],
+): TooltipLineItem[] {
+  const items: TooltipLineItem[] = [];
+  const { rmdExcessAmount, reinvested } = yearRow;
+  if (rmdExcessAmount > 0.01)
+    items.push(
+      reinvested.rmd === 0
+        ? {
+            label: "RMD excess spent (not reinvested)",
+            amount: deflate(rmdExcessAmount, yearRow.year),
+            color: "gray",
+          }
+        : {
+            label: "RMD excess reinvested",
+            amount: deflate(rmdExcessAmount, yearRow.year),
+            prefix: "+",
+            color: "amber",
+          },
+    );
+  if (reinvested.socialSecurity > 0.01)
+    items.push({
+      label: "Social Security above spending, reinvested",
+      amount: deflate(reinvested.socialSecurity, yearRow.year),
+      prefix: "+",
+      color: "amber",
+    });
+  return items;
+}

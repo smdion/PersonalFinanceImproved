@@ -50,6 +50,7 @@ import {
   taxTypeCellColor,
   taxTypeCellText,
   slotDebugLine,
+  reinvestedItems,
 } from "./projection-table-decum-row.model";
 import {
   lumpSumsShown,
@@ -508,28 +509,12 @@ export function DecumulationRow({
                   });
                 }
               }
-              // RMD-excess / QCD lines, gated on this column's own category so
-              // they fire whichever overflow/IRA column the segment maps to.
-              const colRmdExcess = yearRow.rmdExcessAmount;
-              if (
-                colRmdExcess > 0.01 &&
-                isOverflowTarget(catKey as AccountCategory)
-              ) {
-                if (yearRow.reinvested.rmd === 0) {
-                  decumulationAccountItems.push({
-                    label: "RMD excess spent (not reinvested)",
-                    amount: deflate(colRmdExcess, yearRow.year),
-                    color: "gray",
-                  });
-                } else {
-                  decumulationAccountItems.push({
-                    label: "RMD excess reinvested",
-                    amount: deflate(colRmdExcess, yearRow.year),
-                    prefix: "+",
-                    color: "amber",
-                  });
-                }
-              }
+              // Reinvested-money / QCD lines, gated on this column's own category
+              // so they fire whichever overflow/IRA column the segment maps to.
+              if (isOverflowTarget(catKey as AccountCategory))
+                decumulationAccountItems.push(
+                  ...reinvestedItems(yearRow, deflate),
+                );
               const colQcd = yearRow.qcdAmount ?? 0;
               if (colQcd > 0.01 && isQcdEligible(catKey)) {
                 decumulationAccountItems.push({

@@ -46,16 +46,17 @@ export type TooltipData =
       header: string;
       meta?: string;
       meta2?: string;
+      /** The year's reinvested-money lines (`reinvestedItems`), as the chart shows them. */
+      reinvested?: TooltipLineItem[];
       /** RMD status, matching the chart tooltip: `satisfiedNotably` adds a
        *  checkmark when met; `shortfallAmount > 0` earns a red IRS excise-tax
-       *  line. `excessAmount` wording follows `excessMode` (whether the year reinvested it). */
+       *  line. */
       rmd?: {
         amount: number;
         isStartYear: boolean;
         satisfiedNotably: boolean;
         shortfallAmount: number;
         excessAmount: number;
-        excessMode: "reinvest" | "spend";
         /** Money sent directly to charity, satisfying part of the RMD
          *  tax-free. */
         qcdAmount?: number;

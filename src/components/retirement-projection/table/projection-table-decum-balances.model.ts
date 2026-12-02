@@ -16,7 +16,10 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
 import { ownerAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
-import { totalWithdrawalItems } from "./projection-table-decum-row.model";
+import {
+  reinvestedItems,
+  totalWithdrawalItems,
+} from "./projection-table-decum-row.model";
 import { withdrawnShown } from "./withdrawal-total.model";
 import { shownTotal } from "./parts-shown.model";
 
@@ -89,6 +92,7 @@ export function totalWithdrawalTooltip(
     kind: "money",
     header: "Total Withdrawals",
     meta: ssMeta,
+    reinvested: reinvestedItems(dyr, deflate),
     shortfall: dyr.unmetNeedMaterial
       ? {
           amount: deflate(dyr.unmetNeed ?? 0, yearRow.year),
@@ -109,7 +113,6 @@ export function totalWithdrawalTooltip(
           satisfiedNotably: rmdSatisfied,
           shortfallAmount: deflate(rmdShortfallAmount, yearRow.year),
           excessAmount: deflate(rmdExcessAmount, yearRow.year),
-          excessMode: dyr.reinvested.rmd === 0 ? "spend" : "reinvest",
           qcdAmount:
             (dyr.qcdAmount ?? 0) > 0
               ? deflate(dyr.qcdAmount!, yearRow.year)
@@ -199,26 +202,10 @@ export function taxTypeBalanceTooltip(
       color: "emerald",
     });
   }
-  // RMD-excess / QCD lines so the balance tooltip explains its own number:
-  // afterTax is where reinvested excess lands (or would, under "spend");
-  // preTax is where QCD money left from.
-  const bucketRmdExcess = yearRow.rmdExcessAmount;
-  if (isAfterTaxType(bucket) && bucketRmdExcess > 0.01) {
-    if (yearRow.reinvested.rmd === 0) {
-      withdrawalLineItems.push({
-        label: "RMD excess spent (not reinvested)",
-        amount: deflate(bucketRmdExcess, yearRow.year),
-        color: "gray",
-      });
-    } else {
-      withdrawalLineItems.push({
-        label: "RMD excess reinvested",
-        amount: deflate(bucketRmdExcess, yearRow.year),
-        prefix: "+",
-        color: "amber",
-      });
-    }
-  }
+  // Reinvested-money / QCD lines so the balance tooltip explains its own
+  // number: afterTax is where the excess lands; preTax is where QCD money left from.
+  if (isAfterTaxType(bucket))
+    withdrawalLineItems.push(...reinvestedItems(yearRow, deflate));
   const bucketQcd = yearRow.qcdAmount ?? 0;
   if (isPreTaxType(bucket) && bucketQcd > 0.01) {
     withdrawalLineItems.push({
