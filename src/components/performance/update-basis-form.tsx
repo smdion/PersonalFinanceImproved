@@ -8,18 +8,23 @@ import {
   formatDate,
 } from "@/lib/utils/format";
 import type { AccountRow } from "./types";
+import {
+  basisEntryOf,
+  enteredBasis,
+  type BasisEntry,
+} from "@/lib/pure/accounts/basis-entry";
 
 type BasisFormRow = {
   performanceAccountId: number;
   ownerPersonId: number;
   year: number;
   displayName: string;
-  contributionBasis: string;
-  conversionBasis: string;
-  latestConversionYear: string;
-  /** As loaded — a fill leaves fields edited since alone. */
-  original: { contributionBasis: string; conversionBasis: string };
-};
+  /** As loaded — a fill leaves fields edited since alone, and a save sends
+   *  only the fields changed from it. */
+  original: BasisEntry;
+  /** False when no basis row is stored yet: a save sends every field. */
+  recorded: boolean;
+} & BasisEntry;
 
 /** Bulk Roth basis entry: UpdatePerformanceForm's batch-save shape for the 3
  *  basis fields, writing through taxBuckets.batchUpdateRothBasis (the one
@@ -83,14 +88,9 @@ export function UpdateBasisForm({
           },
           o.ownerName ?? undefined,
         )}`,
-        contributionBasis: String(o.contributionBasis),
-        conversionBasis: String(o.conversionBasis),
-        latestConversionYear:
-          o.latestConversionYear != null ? String(o.latestConversionYear) : "",
-        original: {
-          contributionBasis: String(o.contributionBasis),
-          conversionBasis: String(o.conversionBasis),
-        },
+        ...basisEntryOf(o),
+        original: basisEntryOf(o),
+        recorded: o.recorded !== false,
       })),
     ),
   );
@@ -176,11 +176,7 @@ export function UpdateBasisForm({
         performanceAccountId: r.performanceAccountId,
         ownerPersonId: r.ownerPersonId,
         year: r.year,
-        contributionBasis: r.contributionBasis || "0",
-        conversionBasis: r.conversionBasis || "0",
-        latestConversionYear: r.latestConversionYear
-          ? parseInt(r.latestConversionYear, 10)
-          : null,
+        ...enteredBasis(r.recorded ? r.original : null, r),
       })),
       simplefinFill: fill ?? undefined,
     });

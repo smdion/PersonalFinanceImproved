@@ -2,6 +2,14 @@ import { useState } from "react";
 import { isTaxFreeBucket, tracksRothBasis } from "@/lib/config/account-types";
 import { AccountEntry, bucketTaxTypeLabel } from "./tax-buckets-account-row";
 import { BulkBasisGroups, type BulkRow } from "./tax-buckets-bulk-groups";
+import {
+  basisEntryOf,
+  enteredBasis,
+  type BasisEntry,
+} from "@/lib/pure/accounts/basis-entry";
+
+/** A row as read (`loaded`, null when not stored yet) and as edited. */
+type FormRow = BulkRow & { loaded: BasisEntry | null };
 
 /** All Roth-basis-editable accounts in one screen — mirrors
  *  UpdatePerformanceForm's shape (grouped rows, one Save for everything). */
@@ -13,21 +21,18 @@ export function BulkRothBasisForm({
 }: {
   accounts: AccountEntry[];
   onSave: (
-    entries: {
+    entries: ({
       performanceAccountId: number;
       ownerPersonId: number;
       year: number;
-      contributionBasis: string;
-      conversionBasis: string;
-      latestConversionYear: number | null;
-    }[],
+    } & ReturnType<typeof enteredBasis>)[],
   ) => void;
   isSaving: boolean;
   error: string | null;
 }) {
   const currentCalendarYear = new Date().getFullYear();
 
-  const [rows, setRows] = useState<BulkRow[]>(() =>
+  const [rows, setRows] = useState<FormRow[]>(() =>
     accounts
       .filter(
         (
@@ -48,12 +53,8 @@ export function BulkRothBasisForm({
         displayName: a.displayName,
         ownerName: a.ownerName,
         taxTypeLabel: bucketTaxTypeLabel(a.category, a.taxType),
-        contributionBasis: String(a.rothBasisMeta?.contributionBasis ?? 0),
-        conversionBasis: String(a.rothBasisMeta?.conversionBasis ?? 0),
-        latestConversionYear:
-          a.rothBasisMeta?.latestConversionYear != null
-            ? String(a.rothBasisMeta.latestConversionYear)
-            : "",
+        ...basisEntryOf(a.rothBasisMeta),
+        loaded: a.rothBasisMeta && basisEntryOf(a.rothBasisMeta),
       })),
   );
 
@@ -84,11 +85,7 @@ export function BulkRothBasisForm({
         performanceAccountId: r.performanceAccountId,
         ownerPersonId: r.ownerPersonId,
         year: r.year,
-        contributionBasis: r.contributionBasis || "0",
-        conversionBasis: r.conversionBasis || "0",
-        latestConversionYear: r.latestConversionYear
-          ? Number(r.latestConversionYear)
-          : null,
+        ...enteredBasis(r.loaded, r),
       })),
     );
   };

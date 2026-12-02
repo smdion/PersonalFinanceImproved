@@ -14,6 +14,7 @@ import {
   getDisplayConfig,
 } from "@/lib/config/account-types";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
+import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 // The pure type, not the tRPC-inferred one: `rothBasisMeta.updatedAt` arrives
 // as an ISO string (no superjson), and "now" and "at retirement" data share
@@ -49,11 +50,7 @@ export function AccountDetailRow({
   view: FocusStateValue<"taxBucketsView">;
   fmt: (amount: number) => string;
   canEdit: boolean;
-  onSaveRothBasis: (v: {
-    contributionBasis: string;
-    conversionBasis: string;
-    latestConversionYear: number | null;
-  }) => void;
+  onSaveRothBasis: (v: ReturnType<typeof enteredBasis>) => void;
   onSaveSeparationDate: (date: string | null) => void;
 }) {
   const isRothEditable =
@@ -173,22 +170,17 @@ export function RothBasisForm({
   onSave,
 }: {
   rothBasisMeta: AccountEntry["rothBasisMeta"];
-  onSave: (v: {
-    contributionBasis: string;
-    conversionBasis: string;
-    latestConversionYear: number | null;
-  }) => void;
+  onSave: (v: ReturnType<typeof enteredBasis>) => void;
 }) {
+  const loaded = rothBasisMeta && basisEntryOf(rothBasisMeta);
   const [contributionBasis, setContributionBasis] = useState(
-    rothBasisMeta ? String(rothBasisMeta.contributionBasis) : "",
+    loaded?.contributionBasis ?? "",
   );
   const [conversionBasis, setConversionBasis] = useState(
-    rothBasisMeta ? String(rothBasisMeta.conversionBasis) : "",
+    loaded?.conversionBasis ?? "",
   );
   const [latestConversionYear, setLatestConversionYear] = useState(
-    rothBasisMeta?.latestConversionYear != null
-      ? String(rothBasisMeta.latestConversionYear)
-      : "",
+    loaded?.latestConversionYear ?? "",
   );
 
   return (
@@ -229,13 +221,13 @@ export function RothBasisForm({
       <button
         className="bg-primary rounded px-3 py-1 text-white"
         onClick={() =>
-          onSave({
-            contributionBasis: contributionBasis || "0",
-            conversionBasis: conversionBasis || "0",
-            latestConversionYear: latestConversionYear
-              ? Number(latestConversionYear)
-              : null,
-          })
+          onSave(
+            enteredBasis(loaded, {
+              contributionBasis,
+              conversionBasis,
+              latestConversionYear,
+            }),
+          )
         }
       >
         Save

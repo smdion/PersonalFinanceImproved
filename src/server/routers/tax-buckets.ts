@@ -16,6 +16,7 @@ import { zNonNegativeDecimal, zYear } from "@/lib/utils/zod-fields";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
 import { selectCurrentRothBasisRow } from "@/lib/pure/accounts/roth-basis-rollover";
 import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
+import { saveRothBasisEntry } from "@/server/services/accounts/roth-basis";
 import type { DbOrTx } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
 import { writeStamp } from "@/lib/utils/clock";
@@ -27,6 +28,14 @@ async function stampBasisUpdated(db: DbOrTx) {
   await upsertSetting(db, "basis_last_updated", now);
 }
 
+/** A Roth basis save's fields, each sent only when the user entered it
+ *  (saveRothBasisEntry leaves the rest as stored). */
+const enteredBasisFields = {
+  contributionBasis: zNonNegativeDecimal.optional(),
+  conversionBasis: zNonNegativeDecimal.optional(),
+  latestConversionYear: zYear.nullable().optional(),
+};
+
 export const taxBucketsRouter = createTRPCRouter({
   /** Real current-state tax-bucket breakdown from the latest snapshot, with
    *  Rule of 55 / Roth-basis-driven penalty-free/tax-free flags per account. */
@@ -34,18 +43,16 @@ export const taxBucketsRouter = createTRPCRouter({
     taxBucketBreakdown(ctx.db, ctx.scope.asOf),
   ),
 
-  /** Upsert Roth basis for one (account, owner). Without `year`, targets the pair's current
+  /** Save Roth basis for one (account, owner). Without `year`, targets the pair's current
    *  row (as computeBreakdown selects it); an explicit `year` may correct a finalized year
-   *  (no unfinalize exists). Editing a row always clears isSeeded. */
+   *  (no unfinalize exists). */
   updateRothBasis: performanceProcedure
     .input(
       z.object({
         performanceAccountId: z.number().int(),
         ownerPersonId: z.number().int(),
         year: zYear.optional(),
-        contributionBasis: zNonNegativeDecimal,
-        conversionBasis: zNonNegativeDecimal,
-        latestConversionYear: zYear.nullable(),
+        ...enteredBasisFields,
         notes: z.string().nullable().optional(),
       }),
     )
@@ -79,34 +86,7 @@ export const taxBucketsRouter = createTRPCRouter({
         targetYear = current?.year ?? ctx.scope.asOf.getFullYear();
       }
 
-      await ctx.db
-        .insert(schema.accountBasis)
-        .values({
-          performanceAccountId: input.performanceAccountId,
-          ownerPersonId: input.ownerPersonId,
-          year: targetYear,
-          contributionBasis: input.contributionBasis,
-          conversionBasis: input.conversionBasis,
-          latestConversionYear: input.latestConversionYear,
-          isSeeded: false,
-          updatedAt: writeStamp(),
-          notes: input.notes ?? null,
-        })
-        .onConflictDoUpdate({
-          target: [
-            schema.accountBasis.performanceAccountId,
-            schema.accountBasis.ownerPersonId,
-            schema.accountBasis.year,
-          ],
-          set: {
-            contributionBasis: input.contributionBasis,
-            conversionBasis: input.conversionBasis,
-            latestConversionYear: input.latestConversionYear,
-            isSeeded: false,
-            updatedAt: writeStamp(),
-            notes: input.notes ?? null,
-          },
-        });
+      await saveRothBasisEntry(ctx.db, { ...input, year: targetYear });
       await stampBasisUpdated(ctx.db);
       return { ok: true };
     }),
@@ -121,9 +101,7 @@ export const taxBucketsRouter = createTRPCRouter({
             performanceAccountId: z.number().int(),
             ownerPersonId: z.number().int(),
             year: zYear,
-            contributionBasis: zNonNegativeDecimal,
-            conversionBasis: zNonNegativeDecimal,
-            latestConversionYear: zYear.nullable(),
+            ...enteredBasisFields,
           }),
         ),
         /** Set when the figures were filled from SimpleFIN: what they
@@ -134,34 +112,7 @@ export const taxBucketsRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       if (input.entries.length === 0) return { ok: true };
       await ctx.db.transaction(async (tx) => {
-        for (const e of input.entries) {
-          await tx
-            .insert(schema.accountBasis)
-            .values({
-              performanceAccountId: e.performanceAccountId,
-              ownerPersonId: e.ownerPersonId,
-              year: e.year,
-              contributionBasis: e.contributionBasis,
-              conversionBasis: e.conversionBasis,
-              latestConversionYear: e.latestConversionYear,
-              isSeeded: false,
-              updatedAt: writeStamp(),
-            })
-            .onConflictDoUpdate({
-              target: [
-                schema.accountBasis.performanceAccountId,
-                schema.accountBasis.ownerPersonId,
-                schema.accountBasis.year,
-              ],
-              set: {
-                contributionBasis: e.contributionBasis,
-                conversionBasis: e.conversionBasis,
-                latestConversionYear: e.latestConversionYear,
-                isSeeded: false,
-                updatedAt: writeStamp(),
-              },
-            });
-        }
+        for (const e of input.entries) await saveRothBasisEntry(tx, e);
         await stampBasisUpdated(tx);
         if (input.simplefinFill)
           await recordFill(tx, "basis", input.simplefinFill, ctx.scope.asOf);

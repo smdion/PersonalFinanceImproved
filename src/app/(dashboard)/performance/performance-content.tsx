@@ -61,6 +61,7 @@ import {
   type AccountRowLike,
 } from "@/lib/pure/investments/returns";
 import { isRetirementParent } from "@/lib/config/account-types";
+import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 export function PerformanceContent() {
   const user = useUser();
@@ -151,19 +152,15 @@ export function PerformanceContent() {
         );
         if (!row || row.performanceAccountId == null || !target || !owner)
           return;
+        const loaded = basisEntryOf(owner);
         updateRothBasis.mutate({
           performanceAccountId: row.performanceAccountId,
           ownerPersonId: owner.ownerPersonId,
           year: row.year,
-          contributionBasis: String(
-            target.field === "contributionBasis"
-              ? value
-              : owner.contributionBasis,
-          ),
-          conversionBasis: String(
-            target.field === "conversionBasis" ? value : owner.conversionBasis,
-          ),
-          latestConversionYear: owner.latestConversionYear,
+          ...enteredBasis(owner.recorded === false ? null : loaded, {
+            ...loaded,
+            [target.field]: String(value),
+          }),
         });
       } else {
         // A past year's change can move later years: preview it first.
