@@ -1,5 +1,6 @@
 // Retirement projection labels: the projected brokerage, the projection
-// table's unmet-need and household-draw notes, and the bridge's sources.
+// table's unmet-need and household-draw notes and retirement salary cell,
+// and the bridge's sources.
 
 /** The projection-only retirement brokerage the engine declares when the
  *  household has no Retirement brokerage (engine/opening-state.ts). */
@@ -23,6 +24,15 @@ export const HOUSEHOLD_DRAW_NOTE = {
   short: "The household drew less than its target",
   others:
     "Social Security, RMD, unmet need, budget and lump sums here are the household's",
+} as const;
+
+/** The projection table's salary cell in a retirement year: no pay, a split
+ *  year's work-months pay, or that pay under a person filter when the
+ *  engine doesn't keep it per person. */
+export const RETIREMENT_SALARY_TOOLTIP = {
+  none: "No salary income during retirement",
+  workPay: "Pay for the work months, not drawn for spending",
+  notByPerson: "This year's work pay isn't split by person",
 } as const;
 
 /** Where penalty-free money sits at the start of the retirement bridge

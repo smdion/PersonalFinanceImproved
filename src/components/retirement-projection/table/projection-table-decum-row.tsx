@@ -247,7 +247,7 @@ export function DecumulationRow({
       <td className="px-2 py-1.5">
         <span className="text-caption font-medium text-amber-600">DRAW</span>
       </td>
-      <RetirementSalaryCell />
+      <RetirementSalaryCell yearRow={yearRow} state={state} />
       <Tooltip content="No contribution rate during retirement" side="top">
         <td className="text-faint px-2 py-1.5 text-right">---</td>
       </Tooltip>
