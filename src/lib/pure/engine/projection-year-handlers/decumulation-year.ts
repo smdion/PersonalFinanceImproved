@@ -126,7 +126,7 @@ export function runDecumulationYear(
   const flow = { ...drawnFlow, ...taxed };
   const cliffs = yearCliffChecks(ctx, state, thisYear, flow, irmaa);
   const shortfall = fundingShortfallForYear(state, thisYear, flow, cliffs);
-  const settle = reinvestYearSurplus(ctx, state, flow.settle, shortfall);
+  const settle = reinvestYearSurplus(ctx, state, flow, shortfall);
   const contributions = decumulationPortfolioContributions(
     ctx,
     state,

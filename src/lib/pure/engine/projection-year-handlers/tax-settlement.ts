@@ -9,7 +9,8 @@ import {
 } from "./tax-year-settlement";
 import { repriceConversionYear } from "./conversion-year-reprice";
 import { settle as settleAt } from "./settle";
-import { reinvestExcess } from "../balance-deduction";
+import { reinvestExcess, takeBackExcess } from "../balance-deduction";
+import { roundToCents } from "../../../utils/math";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -42,27 +43,40 @@ export function settleYearTax(
   return { priced, parts, settle, conversion, repriced };
 }
 
-/** Social Security's excess, reinvested once the year's charges are final:
- *  less what an on-top IRMAA charge the need left out took of it. The row's
- *  `reinvested` holds the RMD's part and this one. */
+/** The year's excess settled once its charges are final: a charge read from the year's own
+ *  MAGI is taken from the RMD money reinvested before the conversion, as much as its tax left,
+ *  then from Social Security's part, and the rest of that part is reinvested. */
 export function reinvestYearSurplus(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  settled: { rmd: number; socialSecurity: number; rmdReinvested: number },
-  { irmaaPayment }: { irmaaPayment: { paidOutsideNeed: number } },
+  flow: {
+    settle: { rmd: number; socialSecurity: number; rmdReinvested: number };
+    conversion: { rothConversionTaxCost: number };
+  },
+  { irmaaPayment }: { irmaaPayment: { paidFromExcess: number } },
 ) {
-  // A withdrawal-sized year's charge is also "outside the need" (yearExcess took
-  // it already), but such a year has no Social Security surplus to take it from.
+  const settled = flow.settle;
+  const parts = [ctx.indAccounts, state.indBalance, ctx.indKey] as const;
+  const charge = irmaaPayment.paidFromExcess;
+  // The conversion's tax counts against this year's credit first.
+  const creditLeft =
+    settled.rmdReinvested - flow.conversion.rothConversionTaxCost;
+  const fromRmd = takeBackExcess(
+    Math.min(creditLeft, charge),
+    ...parts,
+    state.brokBasis,
+  );
   const socialSecurity = reinvestExcess(
-    Math.max(0, settled.socialSecurity - irmaaPayment.paidOutsideNeed),
-    ctx.indAccounts,
-    state.indBalance,
-    ctx.indKey,
+    Math.max(0, settled.socialSecurity - (charge - fromRmd)),
+    ...parts,
     state.brokBasis,
   );
   settleAt(ctx, state, "decumulation.surplus");
   return {
-    rmdExcessAmount: settled.rmd,
-    reinvested: { rmd: settled.rmdReinvested, socialSecurity },
+    rmdExcessAmount: roundToCents(settled.rmd - fromRmd),
+    reinvested: {
+      rmd: roundToCents(settled.rmdReinvested - fromRmd),
+      socialSecurity,
+    },
   };
 }

@@ -83,9 +83,11 @@ describe("IRMAA on top of the budget", () => {
     expect(y.spending).toBeCloseTo(inBudget[0]!.spending - y.irmaaCost, 0);
   });
 
-  it("with no lookback, Social Security past the need pays the charge before it is reinvested", () => {
+  it("with no lookback, the charge comes out of reinvested RMD money before Social Security's surplus", () => {
     // Both claimed at 150,000 a year against a 20,000 budget: year 0's
-    // surplus is far past its tax and the charge read from its own MAGI.
+    // surplus is far past its tax and the charge read from its own MAGI,
+    // and both RMDs are past the need too. The charge is taken back from
+    // the RMD money first; Social Security's surplus is reinvested whole.
     const rich = {
       annualExpenses: 20000,
       decumulationAnnualExpenses: 20000,
@@ -99,8 +101,52 @@ describe("IRMAA on top of the budget", () => {
     expect(paid.irmaaPaid).toBeGreaterThan(0);
     expect(paid.unmetNeed ?? 0).toBe(0);
     expect(paid.spending).toBeCloseTo(paid.projectedExpenses, 1);
+    expect(kept.reinvested.rmd).toBeGreaterThan(paid.irmaaPaid!);
+    expect(paid.reinvested.rmd).toBeCloseTo(
+      kept.reinvested.rmd - paid.irmaaPaid!,
+      1,
+    );
     expect(paid.reinvested.socialSecurity).toBeCloseTo(
-      kept.reinvested.socialSecurity - paid.irmaaPaid!,
+      kept.reinvested.socialSecurity,
+      1,
+    );
+  });
+
+  it("with no lookback, RMD money past the need pays the charge before it is reinvested", () => {
+    // No Social Security; a 20,000 budget against both RMDs (over 250,000):
+    // the RMD's excess is far past the charge read from year 0's own MAGI.
+    const small = { annualExpenses: 20000, decumulationAnnualExpenses: 20000 };
+    const kept = years(input(small))[0]!;
+    const paid = years(input({ ...small, irmaaOnTopOfBudget: true }))[0]!;
+    expect(paid.irmaaPaid).toBeGreaterThan(0);
+    expect(paid.unmetNeed ?? 0).toBe(0);
+    expect(paid.spending).toBeCloseTo(kept.spending, 1);
+    expect(paid.spending).toBeCloseTo(paid.projectedExpenses, 1);
+    expect(paid.reinvested.rmd).toBeCloseTo(
+      kept.reinvested.rmd - paid.irmaaPaid!,
+      1,
+    );
+    expect(paid.rmdExcessAmount).toBe(paid.reinvested.rmd);
+  });
+
+  it("with no lookback and RMD money spent, the charge comes out of that money, not the budget", () => {
+    const small = {
+      annualExpenses: 20000,
+      decumulationAnnualExpenses: 20000,
+      irmaaOnTopOfBudget: true,
+    };
+    const spend = { rmdExcessHandling: "spend" as const };
+    const reinvest = years(input(small))[0]!;
+    const spent = years(input(small, spend))[0]!;
+    // Spent RMD money isn't reinvested, so the charge comes out of it as
+    // spent: the year spends the budget and the excess less the charge.
+    expect(spent.reinvested.rmd).toBe(0);
+    expect(spent.rmdExcessAmount).toBeCloseTo(
+      reinvest.rmdExcessAmount + reinvest.irmaaPaid!,
+      1,
+    );
+    expect(spent.spending).toBeCloseTo(
+      spent.projectedExpenses + spent.rmdExcessAmount - spent.irmaaPaid!,
       1,
     );
   });

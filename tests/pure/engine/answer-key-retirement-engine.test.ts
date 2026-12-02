@@ -354,8 +354,9 @@ describe("answer key through the engine: IRMAA per person on Medicare", () => {
     // 137,726. The charge reads 2026: 5,769.60, known at the year's start,
     // so it is paid from the RMD money first: reinvested 297,519.81 −
     // 48,080.75 − 137,726 − 5,769.60 = 105,943.46, and 137,726 is spent.
-    // 2026's charge reads its own MAGI, settled after the draws: it still
-    // lowers spending to 137,726 − 5,769.60 = 131,956.40 (RET-16's Gaps).
+    // 2026's charge reads its own MAGI, settled after the draws: it too is
+    // paid from the RMD money before the rest is reinvested, so 2026 spends
+    // the strategy's 137,726 as well.
     const base = withIrmaa(
       couple([1952, 1953], 100_000, { traditionalIra: 7_650_000 }),
       true,
@@ -389,7 +390,7 @@ describe("answer key through the engine: IRMAA per person on Medicare", () => {
         reinvested2028: 105_943.46,
         spent2028: 137_726,
         unmet2028: 0,
-        spent2026: 131_956.4,
+        spent2026: 137_726,
       },
     );
   });

@@ -19,6 +19,7 @@ import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { inflowShares } from "./individual-accounts/part-weights";
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { followInflows, type BrokerageBasis } from "./brokerage-basis";
+import { debitByBalance } from "./individual-accounts/debit-by-balance";
 import { surplusCreditFor } from "./draw-cost";
 
 // ---------------------------------------------------------------------------
@@ -97,16 +98,8 @@ function creditExcess(
   indKey: IndKeyFn,
 ): number {
   if (excess <= 0) return 0;
-  const category = getAllCategories().find(isOverflowTarget);
-  // The chosen account, else every Retirement brokerage by balance; the
-  // opening state always holds one. Never a Portfolio account.
-  const retirementAccounts = indAccounts.filter(
-    (ia) => ia.category === category && isRetirementMoney(ia.parentCategory),
-  );
-  const chosen = retirementAccounts.filter((ia) => ia.rmdExcessTarget);
-  const target = chosen.length > 0 ? chosen : retirementAccounts;
-  const [first] = target;
-  if (!first) throw new Error("reinvestExcess: no Retirement brokerage part");
+  const target = excessTargets(indAccounts);
+  const first = target[0]!;
   const balanceOf = (ia: IndividualAccountInput) =>
     Math.max(0, indBalance.get(indKey(ia)) ?? 0);
   // inflowShares decides any group holding money; its fallback, the
@@ -129,6 +122,48 @@ function creditExcess(
     indBalance.set(k, roundToCents((indBalance.get(k) ?? 0) + excess));
   }
   return excess;
+}
+
+/** The parts the year's excess lands in: the chosen account, else every
+ *  Retirement brokerage by balance; the opening state always holds one.
+ *  Never a Portfolio account. */
+function excessTargets(partAccounts: IndividualAccountInput[]) {
+  const category = getAllCategories().find(isOverflowTarget);
+  const retirementAccounts = partAccounts.filter(
+    (ia) => ia.category === category && isRetirementMoney(ia.parentCategory),
+  );
+  const chosen = retirementAccounts.filter((ia) => ia.rmdExcessTarget);
+  const target = chosen.length > 0 ? chosen : retirementAccounts;
+  if (target.length === 0)
+    throw new Error("reinvestExcess: no Retirement brokerage part");
+  return target;
+}
+
+/** Up to `amount` of the year's credited excess taken back out of the parts it landed in, by
+ *  their balance now (`debitByBalance`), at most what they hold; returns what was taken. The
+ *  caller asks only for what is left of this year's credit, not yet grown: basis falls 1:1. */
+export function takeBackExcess(
+  amount: number,
+  partAccounts: IndividualAccountInput[],
+  partBalance: Map<string, number>,
+  partKey: IndKeyFn,
+  partBasis: BrokerageBasis,
+): number {
+  if (amount <= 0) return 0;
+  const target = excessTargets(partAccounts);
+  const before = target.map((ia) => partBalance.get(partKey(ia)) ?? 0);
+  const held = before.reduce((s, b) => s + Math.max(0, b), 0);
+  const taken = roundToCents(Math.min(amount, held));
+  if (taken <= 0) return 0;
+  debitByBalance({ balances: partBalance, keyOf: partKey }, target, taken);
+  // 1:1 misses the exact basis by far less than the parts' basis ratio would.
+  target.forEach((ia, i) => {
+    const k = partKey(ia);
+    const gave = Math.max(0, before[i]! - (partBalance.get(k) ?? 0));
+    const basis = partBasis.get(k) ?? 0;
+    partBasis.set(k, roundToCents(Math.max(0, basis - gave)));
+  });
+  return taken;
 }
 
 // ---------------------------------------------------------------------------

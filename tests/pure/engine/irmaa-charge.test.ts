@@ -41,47 +41,42 @@ describe("payIrmaaCharge", () => {
   it("a year with enough to spend pays the whole charge", () => {
     const paid = payIrmaaCharge(charge(true), withdrawalSized, spend as never, {
       deliveredAfterTax: 30_000,
-      rmdReinvested: 0,
     });
-    expect(paid).toEqual({ paid: 6936, unpaid: 0, paidOutsideNeed: 6936 });
+    expect(paid).toEqual({ paid: 6936, unpaid: 0, paidFromExcess: 0 });
   });
 
   it("a withdrawal-sized year pays what it has; the rest is unpaid", () => {
     // 1,000 delivered + 2,000 Social Security = 3,000 paid; 3,936 unpaid.
     const paid = payIrmaaCharge(charge(true), withdrawalSized, spend as never, {
       deliveredAfterTax: 1000,
-      rmdReinvested: 0,
     });
-    expect(paid).toEqual({ paid: 3000, unpaid: 3936, paidOutsideNeed: 3000 });
+    expect(paid).toEqual({ paid: 3000, unpaid: 3936, paidFromExcess: 0 });
   });
 
-  it("RMD money reinvested isn't there to pay it", () => {
+  it("RMD money reinvested is there to pay it: the excess gives it back", () => {
+    // 5,000 delivered, RMD money reinvested in it, no Social Security:
+    // 5,000 paid, from the excess; 1,936 unpaid.
     const paid = payIrmaaCharge(
-      charge(true),
+      charge(false),
       withdrawalSized,
       reinvest as never,
-      {
-        deliveredAfterTax: 5000,
-        rmdReinvested: 4000,
-      },
+      { deliveredAfterTax: 5000 },
     );
-    expect(paid).toEqual({ paid: 1000, unpaid: 5936, paidOutsideNeed: 1000 });
+    expect(paid).toEqual({ paid: 5000, unpaid: 1936, paidFromExcess: 5000 });
   });
 
   it("a need-sized year's need already holds the year-start charge: nothing more is unmet", () => {
     const paid = payIrmaaCharge(charge(true), needSized, spend as never, {
       deliveredAfterTax: 0,
-      rmdReinvested: 0,
     });
-    expect(paid).toEqual({ paid: 2000, unpaid: 0, paidOutsideNeed: 0 });
+    expect(paid).toEqual({ paid: 2000, unpaid: 0, paidFromExcess: 0 });
   });
 
   it("a charge read from the year's own MAGI isn't in the need: its unpaid rest is", () => {
     const paid = payIrmaaCharge(charge(false), needSized, spend as never, {
       deliveredAfterTax: 0,
-      rmdReinvested: 0,
     });
-    expect(paid).toEqual({ paid: 2000, unpaid: 4936, paidOutsideNeed: 2000 });
+    expect(paid).toEqual({ paid: 2000, unpaid: 4936, paidFromExcess: 2000 });
   });
 });
 
@@ -120,7 +115,6 @@ describe("fundingShortfallForYear: RMD money past the need pays the charge first
         parts: { penaltyCost: 0, surplusCredit: () => 0 },
         need: { afterTaxNeed: 30_000 },
         route: { routedUnmetNeed: undefined },
-        settle: { rmdReinvested: 13_064 },
       } as never,
       { irmaa: charge(true) },
     );
@@ -147,7 +141,6 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
         parts: { penaltyCost: 0, surplusCredit: () => 0 },
         need: { afterTaxNeed: 40_000 },
         route: { routedUnmetNeed: undefined },
-        settle: { rmdReinvested: 0 },
       } as never,
       { irmaa: charge(true) },
     );
@@ -167,7 +160,6 @@ describe("fundingShortfallForYear: a withdrawal-sized year that runs out", () =>
         parts: { penaltyCost: 0, surplusCredit: () => 0 },
         need: { afterTaxNeed: 40_000 },
         route: { routedUnmetNeed: undefined },
-        settle: { rmdReinvested: 0 },
       } as never,
       { irmaa: charge(true) },
     );
@@ -205,9 +197,8 @@ describe("settleIrmaaCharge: a retired year 0 pays its share (UD-01)", () => {
     expect(irmaaInNeed(charge, needSized)).toBe(5296);
     const paid = payIrmaaCharge(charge, withdrawalSized, spend as never, {
       deliveredAfterTax: 30_000,
-      rmdReinvested: 0,
     });
-    expect(paid).toEqual({ paid: 5296, unpaid: 0, paidOutsideNeed: 5296 });
+    expect(paid).toEqual({ paid: 5296, unpaid: 0, paidFromExcess: 0 });
   });
 
   it("a whole year pays the whole charge", () => {

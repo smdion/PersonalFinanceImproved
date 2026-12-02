@@ -491,7 +491,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Part of `rmdAmount` that couldn't be distributed (25% excise exposure); Portfolio-parented
    *  balances don't count toward capacity (`RmdEnforcementResult.rmdShortfallAmount`). */
   rmdShortfallAmount: number;
-  /** RMD-forced money past need + tax, the amount reinvested or spent per `rmdExcessHandling`. */
+  /** RMD-forced money past need, tax and an own-year IRMAA charge it paid, reinvested or spent per `rmdExcessHandling`. */
   rmdExcessAmount: number;
   /** What the year reinvested in Retirement brokerages: the RMD's excess (0 on "spend") and Social Security past need + tax. */
   reinvested: { rmd: number; socialSecurity: number };

@@ -1108,6 +1108,81 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
       { converted: 50_000, conversionTax: 5_000, brokerage: 0 },
     );
   });
+
+  // Ann's Traditional IRA 1,000,000 and Roth IRA 100,000, a Retirement
+  // brokerage at $0, need 12,000 a year (10,000 in year 0's 10/12), 10%
+  // to 500,000 with no deduction, conversions to the 10% bracket. Her
+  // RMD, 41,493.78, covers the need; past its 10% tax, 4,149.38, the
+  // 27,344.40 left is reinvested before the conversion (RET-06), so it
+  // pays the conversion's tax: 27,344.40 ÷ 10% = 273,444 converted (to the
+  // cent its tax rounds to, 273,444.06), and the brokerage ends empty.
+  it("engine/D4-RMD [RET-11] RMD money past the need pays the same year's conversion tax", () => {
+    const y0 = retiredRow(
+      years(
+        { annualExpenses: 12_000, decumulationAnnualExpenses: 12_000 },
+        [
+          acct("Ann IRA", "ira", 1_000_000, 1),
+          acct("Ann Roth IRA", "ira", 100_000, 1, "taxFree"),
+          acct("Ann brokerage", "brokerage", 0, 1, "afterTax"),
+        ],
+        bands(500_000, {
+          enableRothConversions: true,
+          rothConversionTarget: 0.1,
+        }),
+      ),
+      2026,
+    );
+    cents(
+      {
+        rmd: y0.rmdAmount,
+        tax: y0.taxCost,
+        converted: y0.rothConversionAmount,
+        conversionTax: y0.rothConversionTaxCost,
+        reinvested: y0.reinvested.rmd,
+        brokerage: y0.balanceByTaxType.afterTax,
+        spending: y0.spending,
+      },
+      {
+        rmd: 41_493.78,
+        tax: 4_149.38,
+        converted: 273_444.06,
+        conversionTax: 27_344.4,
+        reinvested: 27_344.4,
+        brokerage: 0,
+        spending: 10_000,
+      },
+    );
+  });
+
+  // The same, with 50,000 already in the brokerage and IRMAA on top of the
+  // budget. The conversion's tax passes the year's 27,344.40 of RMD money,
+  // so none of that credit is left: the charge read from year 0's own MAGI
+  // is never taken from the older money, and comes out of spending.
+  it("engine/D4-RMD-irmaa [RET-06] a conversion's tax that used up the RMD credit leaves the own-year charge to spending", () => {
+    const y0 = retiredRow(
+      years(
+        {
+          annualExpenses: 12_000,
+          decumulationAnnualExpenses: 12_000,
+          irmaaOnTopOfBudget: true,
+        },
+        [
+          acct("Ann IRA", "ira", 1_000_000, 1),
+          acct("Ann Roth IRA", "ira", 100_000, 1, "taxFree"),
+          acct("Ann brokerage", "brokerage", 50_000, 1, "afterTax"),
+        ],
+        bands(500_000, {
+          enableRothConversions: true,
+          rothConversionTarget: 0.1,
+        }),
+      ),
+      2026,
+    );
+    expect(y0.irmaaPaid).toBeGreaterThan(0);
+    expect(y0.rothConversionTaxCost).toBeGreaterThan(27_344.4);
+    cents(y0.reinvested.rmd, 27_344.4);
+    cents(y0.spending, 10_000 - y0.irmaaPaid!);
+  });
 });
 
 describe("answer key: limits grown into 2027 (decision D12.2)", () => {

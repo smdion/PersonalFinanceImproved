@@ -10,6 +10,7 @@ import {
   cleanupDust,
   reinvestExcess,
   reinvestRmdExcess,
+  takeBackExcess,
   trackDepletions,
   yearExcess,
 } from "@/lib/pure/engine/balance-deduction";
@@ -351,6 +352,24 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
     const untouched = indBalOf(accts);
     expect(reinvestExcess(0, accts, untouched, indKey, new Map())).toBe(0);
     expect(untouched).toEqual(indBalOf(accts));
+  });
+
+  it("takeBackExcess takes it back by balance, basis falling by what each gives; never more than they hold", () => {
+    const accts = accounts();
+    const [a, b] = accts.map((ia) => indKey(ia));
+    const indBal = indBalOf(accts);
+    const basis = new Map([
+      [a!, 20000],
+      [b!, 500],
+    ]);
+    // 4,000 by 30k:10k -> 3,000 and 1,000; B's basis 500 floors at 0.
+    expect(takeBackExcess(4000, accts, indBal, indKey, basis)).toBe(4000);
+    expect([indBal.get(a!), indBal.get(b!)]).toEqual([27000, 9000]);
+    expect([basis.get(a!), basis.get(b!)]).toEqual([17000, 0]);
+    // The Portfolio account is untouched; asking for more takes what is held.
+    expect(indBal.get(indKey(accts[2]!))).toBe(500000);
+    expect(takeBackExcess(50000, accts, indBal, indKey, basis)).toBe(36000);
+    expect(takeBackExcess(0, [], new Map(), indKey, new Map())).toBe(0);
   });
 });
 
