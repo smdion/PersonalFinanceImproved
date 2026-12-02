@@ -27,26 +27,10 @@ import {
 } from "@/lib/pure/household/household-income";
 import { findActiveJob, otherCurrentJobs } from "@/lib/pure/household/profiles";
 import { householdTotals } from "@/server/services/paycheck/household-totals";
-import { loadPaycheckData } from "@/server/services/paycheck/paycheck-setup";
 import {
-  buildPaycheckInputForJob,
-  jobCheckBasis,
-} from "@/lib/pure/paycheck/paycheck-input";
-import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
-import { getPeriodsPerYear } from "@/lib/config/pay-periods";
-import {
-  resolveCompensation,
-  applyActiveSalary,
-  applyActiveBonusTerms,
-  contributionPay,
-} from "@/lib/pure/household/compensation";
-import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
-import {
-  deductionLine,
-  earningLines,
-} from "@/lib/pure/paycheck/paycheck-lines";
-import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
-import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
+  jobPaycheckSetup,
+  loadPaycheckData,
+} from "@/server/services/paycheck/paycheck-setup";
 import {
   checkPaychecks,
   yearEarnings,
@@ -57,8 +41,8 @@ export async function computePaycheckSummary(
   ctx: { db: Db; scope: RequestScope },
   input: z.output<typeof zPaycheckSummaryInput>,
 ) {
+  const data = await loadPaycheckData(ctx, input);
   const {
-    deductionEditMap,
     people,
     allJobs,
     contributionAccounts,
@@ -71,134 +55,13 @@ export async function computePaycheckSummary(
     priced,
     limitsRecord,
     limitsMap,
-    effectiveSalaryMap,
     salaryProfileActiveMap,
-    profileResult,
     accountActiveFields,
     effectiveJobs,
     asOfDate,
     capHousehold,
     effectiveContributions,
-  } = await loadPaycheckData(ctx, input);
-
-  /**
-   * One job's paycheck inputs (W-4, Salary Profile salary/bonus, deductions, other pay,
-   * contributions), current or ended this year. `sandbox`: apply the What-If (current job only).
-   * Null when the job's Salary Profile entry is incomplete.
-   */
-  const jobPaycheckSetup = (
-    job: (typeof effectiveJobs)[number],
-    person: (typeof people)[number],
-    opts: { sandbox: boolean; asOf?: Date },
-  ) => {
-    // job.w4FilingStatus is undefined when this job has no entry in
-    // the active Salary Profile (an entry is always complete — see
-    // mergeSalaryProfileJobFields): no bracket row = incomplete.
-    const bracketRow = allBrackets.find(
-      (b) =>
-        b.filingStatus === job.w4FilingStatus &&
-        b.w4Checkbox === job.w4Box2cChecked,
-    );
-    if (!bracketRow) return null;
-    priced.add(bracketRow);
-    // A job has no salary/bonus of its own — the Salary Profile, then
-    // (current job only) the What-If sandbox.
-    const comp = resolveCompensation(salaryProfileActiveMap, job.id);
-    const salary = opts.sandbox
-      ? applyActiveSalary(person.id, comp.salary, effectiveSalaryMap)
-      : comp.salary;
-    const periodsPerYear = getPeriodsPerYear(job.payPeriod!);
-    const taxBracketInput = buildBracketInput(
-      bracketRow,
-      limitsMap,
-      allBrackets,
-    );
-    // Profile-resolved deductions, then (current job) the What-If's
-    // edits — the same arithmetic every deduction goes through.
-    const jobDeductions = profileResult.deductions.filter(
-      (d) => d.jobId === job.id,
-    );
-    const deductions: DeductionLine[] = jobDeductions.map((d) =>
-      deductionLine(
-        d,
-        (opts.sandbox ? deductionEditMap.get(d.id) : undefined) ??
-          toNumber(String(d.amountPerPeriod)),
-      ),
-    );
-    // Other pay: rows for this job, amounts from its Salary Profile entry.
-    const earningLinesForJob = earningLines(
-      allEarnings.filter((e) => e.jobId === job.id),
-      salaryProfileActiveMap.get(job.id)?.otherEarnings,
-    );
-    if (opts.sandbox)
-      for (const addition of input?.sandboxDeductionAdditions ?? []) {
-        if (addition.personId !== person.id) continue;
-        deductions.push(
-          deductionLine(
-            {
-              deductionName: addition.name,
-              isPretax: addition.isPretax,
-              ficaExempt: addition.ficaExempt,
-            },
-            addition.amountPerPeriod,
-          ),
-        );
-      }
-    // The current job: its active contributions plus the person's own. An ended
-    // job: every contribution it carried (it can't tell when one was switched
-    // off), never the person's own.
-    const jobContribs = effectiveContributions.filter(
-      (c) => c.jobId === job.id && (opts.sandbox ? c.isActive : true),
-    );
-    const personalContribs = opts.sandbox
-      ? effectiveContributions.filter(
-          (c) =>
-            c.jobId === null &&
-            c.personId === person.id &&
-            c.isActive &&
-            c.ownership !== "joint",
-        )
-      : [];
-    const bonusTerms = opts.sandbox
-      ? applyActiveBonusTerms(effectiveSalaryMap.get(person.id), comp.terms)
-      : comp.terms;
-    const contribAccounts = buildContribAccounts(
-      jobContribs,
-      personalContribs,
-      salary,
-      jobCheckBasis(job, opts.asOf ?? asOfDate),
-      ficaCapContext(limitsRecord, person.dateOfBirth, taxYear),
-      contributionPay(salary, bonusTerms, comp.bonusOverride).bonusGross,
-    );
-    // This year's actual paid-out bonus, if pinned on the Salary
-    // Profile entry (SalaryEntry.bonusOverride).
-    const paycheckInput = buildPaycheckInputForJob(job, {
-      salary,
-      bonusTerms,
-      bonusOverride: comp.bonusOverride,
-      contributionAccounts: contribAccounts,
-      deductions,
-      earnings: earningLinesForJob,
-      taxBrackets: taxBracketInput,
-      limitsMap,
-      limitsRecord,
-      asOfDate: opts.asOf ?? asOfDate,
-    });
-    return {
-      comp,
-      salary,
-      periodsPerYear,
-      taxBracketInput,
-      jobDeductions,
-      deductions,
-      earningLinesForJob,
-      jobContribs,
-      personalContribs,
-      bonusTerms,
-      contribAccounts,
-      paycheckInput,
-    };
-  };
+  } = data;
 
   /**
    * A person's jobs that ended this tax year (with or without a job now), each paid to its end
@@ -219,7 +82,7 @@ export async function computePaycheckSummary(
     );
     const endedYears = endedJobs.flatMap((job) => {
       const end = new Date(`${String(job.endDate).slice(0, 10)}T12:00:00Z`);
-      const ended = jobPaycheckSetup(job, person, {
+      const ended = jobPaycheckSetup(data, job, person, {
         sandbox: false,
         asOf: end,
       });
@@ -256,7 +119,7 @@ export async function computePaycheckSummary(
             salary: ended.salary,
             salaryDivisor: salaryDivisor(ended.paycheckInput),
             paycheck: endedPaycheck,
-            contributionAccounts: ended.contribAccounts,
+            contributionAccounts: ended.contributionInputs,
             deductions: ended.deductions,
             checks,
             // Only a bonus dated on or before its last day.
@@ -337,7 +200,7 @@ export async function computePaycheckSummary(
       }
       const jobForClient = activeJob;
 
-      const setup = jobPaycheckSetup(activeJob, person, {
+      const setup = jobPaycheckSetup(data, activeJob, person, {
         sandbox: true,
       });
       if (!setup) {
@@ -359,17 +222,17 @@ export async function computePaycheckSummary(
         taxBracketInput,
         jobDeductions,
         deductions,
-        jobContribs,
-        personalContribs,
+        jobContributions,
+        personalContributions,
         bonusTerms,
-        contribAccounts,
+        contributionInputs,
         paycheckInput,
       } = setup;
       const { paycheck, paystubPaycheck, fullFormulaBonusEstimate } =
         checkPaychecks(
           paycheckInput,
-          jobContribs,
-          personalContribs,
+          jobContributions,
+          personalContributions,
           salary,
           limitsRecord,
           person,
@@ -388,13 +251,13 @@ export async function computePaycheckSummary(
         paycheck,
         salaryDivisor(paycheckInput),
         salary,
-        contribAccounts,
+        contributionInputs,
         deductions,
         endedJobYears,
         person,
       );
 
-      const rawContribs = [...jobContribs, ...personalContribs];
+      const rawContribs = [...jobContributions, ...personalContributions];
       const budgetOverride = activeJob.budgetPeriodsPerMonth ?? null;
 
       return {
@@ -463,7 +326,7 @@ export async function computePaycheckSummary(
           DEFAULT_BONUS_DESTINATION,
         /** The accounts the bonus check takes, and how much — the
          *  accounts set to be taken from bonus checks (fromBonus). */
-        bonusCheckAccounts: contribAccounts.flatMap((a) => {
+        bonusCheckAccounts: contributionInputs.flatMap((a) => {
           const amount = bonusCheckContribution(
             a,
             paycheck.bonusEstimate.bonusGross,
