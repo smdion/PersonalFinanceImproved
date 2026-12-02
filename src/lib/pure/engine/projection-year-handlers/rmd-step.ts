@@ -1,38 +1,36 @@
-/** The year's RMD step: the RMD on the routed draw. */
+/** The year's RMD step: each RMD on the routed draw. */
 import { roundToCents, sumBy } from "../../../utils/math";
 import { isPreTaxType } from "../../../config/account-types";
 import { isHeldPart } from "../../accounts/account-part";
-import { enforceOwnerRmds, enforceRmd } from "../rmd-enforcement";
 import { getRmdFactor } from "../../../config/rmd-tables";
-import type { routeForMode } from "../withdrawal-routing";
+import type { routeRmdFirst } from "../withdrawal-routing/rmd-first";
 import type { rmdIncomeByOwner } from "./decumulation-income";
-import type { qcdStep } from "./year-rmd-qcd";
+import { enforceYearRmds, type qcdStep } from "./year-rmd-qcd";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** The routed draw's totals with each RMD enforced (UD-04): a short RMD adds
- *  Traditional on top (`rmdAdded`), and only that can be excess past the need. */
+/** The routed draw's totals with each RMD enforced (UD-04): routing drew the
+ *  RMD first, up to the target; an RMD past the target adds Traditional on
+ *  top (`rmdAdded`), and only that can be excess past the need. */
 export function enforceYearRmd(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
   route: {
-    slots: ReturnType<typeof routeForMode>["slots"];
+    slots: ReturnType<typeof routeRmdFirst>["slots"];
     routeWarnings: string[];
   },
   owed: ReturnType<typeof rmdIncomeByOwner>,
   qcd: ReturnType<typeof qcdStep>,
 ) {
-  const { rmdStartAge, indAccounts, indKey } = ctx;
-  const { priorYearEndTradBalance, accountBalance, indBalance } = state;
+  const { rmdStartAge } = ctx;
+  const { priorYearEndTradBalance } = state;
   const { age } = thisYear;
-  const { nonRetirement } = thisYear.setup;
   const { slots, routeWarnings } = route;
   const { perOwnerRmd, rmdByPerson, perPersonRmdTotal } = owed;
-  const { qcdByPerson, totalQcd } = qcd;
   let totalWithdrawal = roundToCents(sumBy(slots, (s) => s.withdrawal));
   const totalRothWithdrawal = roundToCents(
     sumBy(slots, (s) => s.rothWithdrawal),
@@ -40,9 +38,6 @@ export function enforceYearRmd(
   let totalTraditionalWithdrawal = roundToCents(
     sumBy(slots, (s) => s.traditionalWithdrawal),
   );
-
-  // Each owner's requirement is reduced by their own QCD only: the QCD'd
-  // part already left the account tax-free, so only the rest is enforced.
 
   // The household path's divisor, shown as its RMD's working (not per owner).
   const rmdDivisor =
@@ -54,44 +49,15 @@ export function enforceYearRmd(
       : undefined;
 
   // Each RMD's minimum Traditional withdrawal, enforced (rmd-enforcement.ts).
-  const ownerRmd = perOwnerRmd
-    ? enforceOwnerRmds({
-        owners: (rmdByPerson ?? []).map(({ personId, personName, amount }) => ({
-          personId,
-          personName,
-          required: roundToCents(
-            Math.max(
-              0,
-              amount -
-                (qcdByPerson.find((q) => q.personId === personId)?.qcdAmount ??
-                  0),
-            ),
-          ),
-        })),
-        primaryPersonId: ctx.primaryPersonId,
-        slots,
-        totalTraditionalWithdrawal,
-        totalWithdrawal,
-        accountBalance,
-        indAccounts,
-        indKey,
-        indBalance,
-        nonRetirement,
-      })
-    : null;
-  const rmdResult =
-    ownerRmd ??
-    enforceRmd({
-      age,
-      rmdStartAge,
-      priorYearEndTradBalance,
-      slots,
-      totalTraditionalWithdrawal,
-      totalWithdrawal,
-      accountBalance,
-      nonRetirement,
-      qcdCredit: totalQcd,
-    });
+  const draw = { slots, totalTraditionalWithdrawal, totalWithdrawal };
+  const { ownerRmd, rmdResult } = enforceYearRmds(
+    ctx,
+    state,
+    thisYear.setup,
+    draw,
+    owed,
+    qcd,
+  );
   const { rmdAdded, rmdShortfallAmount } = rmdResult;
   totalTraditionalWithdrawal = rmdResult.totalTraditionalWithdrawal;
   totalWithdrawal = rmdResult.totalWithdrawal;
@@ -104,7 +70,7 @@ export function enforceYearRmd(
     if (
       !state.rmdNoOwnerWarned &&
       rmdByPerson.some((p) => p.personId === ctx.primaryPersonId) &&
-      indAccounts
+      ctx.indAccounts
         .filter(isHeldPart)
         .some((ia) => ia.ownerPersonId == null && isPreTaxType(ia.taxType))
     ) {

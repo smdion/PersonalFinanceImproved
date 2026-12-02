@@ -22,7 +22,7 @@ Range $2,569,648.99 – $2,646,105.58
 Baseline: $2,390,000.00 (fixed returns)
 End Balance
 $5,043,763.64
-Range $3,679,660.38 – $10,978,345.84 in 2073
+Range $3,679,660.38 – $11,156,750.90 in 2073
 Baseline: $0.00 (fixed returns)
 Coast FIRE?
 Not reachable

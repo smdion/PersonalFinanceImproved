@@ -26,7 +26,7 @@
  * `tests/tax-data/irs-published.test.ts`).
  */
 import { describe, expect, it } from "vitest";
-import { cents, runOneYear, xfail } from "../../fixtures/answer-key";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
@@ -166,6 +166,7 @@ function grossUp(
     accountBalance,
     totalBalance: total,
     ...noHeldLedger(accountBalance, 2026),
+    rmdFloor: [],
   });
   const routed = routeForMode(
     est.targetWithdrawal,
@@ -1219,80 +1220,112 @@ describe("answer key: the gross-up", () => {
 
 describe("answer key: RMD dollars and the year's need", () => {
   // MFJ, both born 1949 (77 in 2026), retired; Traditional IRA 5,000,000
-  // and Roth IRA 1,000,000 (Ann's); need 150,000; bracket filling at 12%;
-  // flat returns, no inflation. Tax at the 2026 MFJ schedule with the
-  // 32,200 deduction and no 65+ add-ons (the strategies harness's rates).
+  // and Roth IRA 1,000,000 (Ann's); bracket filling at 12%; flat returns,
+  // no inflation. Tax at the 2026 MFJ schedule with the 32,200 deduction
+  // and no 65+ add-ons (the strategies harness's rates).
   // The RMD: 5,000,000 ÷ 22.9 (Pub 590-B Table III, 77) = 218,340.61; its
   // tax on 186,140.61 taxable = 11,600 + 0.22 × 85,340.61 = 30,374.93;
-  // net 187,965.68, which covers the need alone. Decision D1 (UD-04): RMD
-  // dollars count toward the need first, other sources cover only what's
-  // left, the excess is reinvested — so no Roth. Today routing runs first
-  // (Traditional to the 133,000 cap, then Roth 28,600 for the rest of the
-  // need) and the RMD tops Traditional up afterwards (verdict N3).
-  xfail({
-    id: "strategies/N3 [WDR-04]",
-    todo: `v0.11.1 EN2 D1 "RMD dollars count toward the year's need first" (decision D1, UD-04)`,
-    run: () => {
-      const row = runOneYear(
-        household(
-          [
-            acct("Traditional IRA", "ira", 5_000_000, 1, "preTax"),
-            acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
-          ],
-          {
-            asOfDate: new Date(2026, 0, 1),
-            currentAge: 77,
+  // net 187,965.68. Decision D1 (UD-04): RMD dollars count toward the need
+  // first, other sources cover only what's left, the excess is reinvested.
+  const n3Year = (need: number) => {
+    const row = runOneYear(
+      household(
+        [
+          acct("Traditional IRA", "ira", 5_000_000, 1, "preTax"),
+          acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
+        ],
+        {
+          asOfDate: new Date(2026, 0, 1),
+          currentAge: 77,
+          birthYear: 1949,
+          retirementYear: 2026,
+          projectionEndYear: 2029,
+          annualExpenses: need,
+          decumulationAnnualExpenses: need,
+          inflationRate: 0,
+          returnRates: [{ label: "Age 0", rate: 0 }],
+          socialSecurityEntries: [1, 2].map((personId) => ({
+            personId,
+            personName: personId === 1 ? "Ann" : "Bo",
             birthYear: 1949,
-            retirementYear: 2026,
-            projectionEndYear: 2029,
-            annualExpenses: 150_000,
-            decumulationAnnualExpenses: 150_000,
-            inflationRate: 0,
-            returnRates: [{ label: "Age 0", rate: 0 }],
-            socialSecurityEntries: [1, 2].map((personId) => ({
-              personId,
-              personName: personId === 1 ? "Ann" : "Bo",
-              birthYear: 1949,
-              startAge: 70,
-              annualAmount: 0,
-            })),
-            perPersonBirthYears: [1949, 1949],
+            startAge: 70,
+            annualAmount: 0,
+          })),
+          perPersonBirthYears: [1949, 1949],
+        },
+        {
+          withdrawalRoutingMode: "bracket_filling",
+          withdrawalOrder: ["ira", "brokerage", "hsa", "401k", "403b"],
+          withdrawalSplits: {
+            ira: 1,
+            brokerage: 0,
+            hsa: 0,
+            "401k": 0,
+            "403b": 0,
           },
-          {
-            withdrawalRoutingMode: "bracket_filling",
-            withdrawalOrder: ["ira", "brokerage", "hsa", "401k", "403b"],
-            withdrawalSplits: {
-              ira: 1,
-              brokerage: 0,
-              hsa: 0,
-              "401k": 0,
-              "403b": 0,
-            },
-            withdrawalTaxPreference: {
-              "401k": "traditional",
-              ira: "traditional",
-            },
-            distributionTaxRates: {
-              rothBracketOverlay: true,
-              ...shippedTaxTables(2026),
-              traditionalFallbackRate: 0.22,
-              roth: 0,
-              hsa: 0,
-              brokerage: 0.15,
-              rothBracketTarget: 0.12,
-              taxBrackets: MFJ_2026,
-              taxMultiplier: 1,
-              standardDeduction: STD_MFJ_2026,
-            },
+          withdrawalTaxPreference: {
+            "401k": "traditional",
+            ira: "traditional",
           },
-        ),
-        2026,
-      );
-      if (row.phase !== "decumulation") throw new Error("2026 isn't retired");
-      return { rmd: row.rmdAmount ?? 0, roth: row.totalRothWithdrawal };
-    },
-    expected: { rmd: 218_340.61, roth: 0 },
-    today: { rmd: 218_340.61, roth: 28_600 },
-    tolerance: 1,
+          distributionTaxRates: {
+            rothBracketOverlay: true,
+            ...shippedTaxTables(2026),
+            traditionalFallbackRate: 0.22,
+            roth: 0,
+            hsa: 0,
+            brokerage: 0.15,
+            rothBracketTarget: 0.12,
+            taxBrackets: MFJ_2026,
+            taxMultiplier: 1,
+            standardDeduction: STD_MFJ_2026,
+          },
+        },
+      ),
+      2026,
+    );
+    if (row.phase !== "decumulation") throw new Error("2026 isn't retired");
+    return {
+      rmd: row.rmdAmount ?? 0,
+      traditional: row.totalTraditionalWithdrawal,
+      roth: row.totalRothWithdrawal,
+      tax: row.taxCost,
+      excess: row.rmdExcessAmount,
+    };
+  };
+
+  it("strategies/N3 [WDR-04] the RMD covers a 150,000 need: no Roth", () => {
+    // The RMD's net 187,965.68 covers the need alone: no Roth. Excess past
+    // the need and the RMD's tax: 218,340.61 − 150,000 − 30,374.93 =
+    // 37,965.68, reinvested. (Before D1, routing ran first: Traditional to
+    // the 133,000 cap, Roth 28,600, then the RMD on top.)
+    cents(
+      n3Year(150_000),
+      {
+        rmd: 218_340.61,
+        traditional: 218_340.61,
+        roth: 0,
+        tax: 30_374.93,
+        excess: 37_965.68,
+      },
+      1,
+    );
+  });
+
+  it("strategies/N3:short [WDR-04] a 250,000 need: Roth only past the RMD", () => {
+    // The RMD's net 187,965.68 leaves 250,000 − 187,965.68 = 62,034.32,
+    // which qualified Roth pays tax-free (the RMD already fills the 12%
+    // room). No excess. (Before D1: Traditional 133,000 and Roth 128,600
+    // routed, the RMD's 85,340.61 on top, 66,565.68 of it reinvested.)
+    cents(
+      n3Year(250_000),
+      {
+        rmd: 218_340.61,
+        traditional: 218_340.61,
+        roth: 62_034.32,
+        tax: 30_374.93,
+        excess: 0,
+      },
+      1,
+    );
   });
 });

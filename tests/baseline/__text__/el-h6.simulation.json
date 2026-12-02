@@ -2941,17 +2941,17 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
          "category": "401k"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
         },
         {
          "cappedByAccount": false,
@@ -3070,17 +3070,17 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
          "category": "401k"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
         },
         {
          "cappedByAccount": false,
@@ -3199,17 +3199,17 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
          "category": "401k"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
         },
         {
          "cappedByAccount": false,
@@ -6169,17 +6169,17 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
         "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
        },
        {
         "cappedByAccount": false,
@@ -6298,17 +6298,17 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
         "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
        },
        {
         "cappedByAccount": false,
@@ -6427,17 +6427,17 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
         "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
        },
        {
         "cappedByAccount": false,

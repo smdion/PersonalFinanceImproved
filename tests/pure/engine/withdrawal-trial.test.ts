@@ -20,6 +20,7 @@ const accountBalance = makeAccountBalances();
 const input = {
   ...noHeldLedger(accountBalance, 2026),
   pay: NO_WAGES,
+  rmdFloor: [],
   ssSurplus: 0,
   afterTaxNeed: 60_000,
   ssIncome: SS,

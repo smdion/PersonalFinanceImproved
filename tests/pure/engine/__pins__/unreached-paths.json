@@ -983,5 +983,76 @@
     }
    ]
   }
+ ],
+ "rmd-owner-first": [
+  {
+   "year": 2026,
+   "age": 78,
+   "projectedExpenses": 33333.33,
+   "spending": 33333.33,
+   "afterTaxNeed": 33333.33,
+   "targetWithdrawal": 41666.66,
+   "totalWithdrawal": 41666.66,
+   "totalTraditionalWithdrawal": 41666.66,
+   "totalRothWithdrawal": 0,
+   "taxCost": 8333.33,
+   "ssTaxCost": 0,
+   "ssIncome": 0,
+   "taxableSS": 0,
+   "penaltyCost": 0,
+   "rmdAmount": 20746.89,
+   "rmdByPerson": [
+    {
+     "personId": 1,
+     "personName": "Ann",
+     "amount": 20746.89,
+     "divisor": 24.1,
+     "priorYearEndTradBalance": 500000,
+     "age": 78
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "rmdShortfallAmount": 0,
+   "rmdExcessAmount": 0,
+   "qcdAmount": 0,
+   "rothConversionAmount": 0,
+   "rothConversionTaxCost": 0,
+   "niitAmount": 0,
+   "irmaaCost": 0,
+   "accounts": [
+    {
+     "name": "Ann IRA",
+     "balance": 479253.11,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 20746.89,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Bo 401k",
+     "balance": 479080.23,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 20919.77,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    }
+   ]
+  }
  ]
 }

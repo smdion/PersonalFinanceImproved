@@ -14,13 +14,9 @@
  *   - Never over: no need-sized year spends more than its budget. A solver
  *     that over-withdraws (the whole-balance failure) shows here, RMD years
  *     included, since RMD money beyond the need is reinvested, not spent.
- *     It holds for these households, which never pay a penalty in an RMD
- *     year (everyone is 60 or older; the whole-balance household is single
- *     and has no RMD before 59½), not for every household: a per-owner RMD
- *     reshape that moves a draw off a penalized account onto the RMD
- *     owner's spends the penalty the draw was sized for and never pays,
- *     until v0.11.1 EN2 D1 (answer key `engine/RX1-R`, an expected
- *     failure).
+ *     The RMD is drawn first in the solver's trials too, so a penalized
+ *     draw beside it is sized for the penalty it pays (answer key
+ *     `engine/RX1-R`).
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
@@ -90,10 +86,10 @@ describe("the gross-up delivers the need", () => {
     expect(y2058.afterTaxNeed).toBe(59226.9);
     // The RMD exceeds the grossed-up need: the year withdraws the RMD and
     // reinvests what spending and tax don't use.
-    expect(y2058.rmdAmount).toBeCloseTo(105999.55, 2);
-    expect(y2058.totalWithdrawal).toBeCloseTo(105999.55, 2);
+    expect(y2058.rmdAmount).toBeCloseTo(105999.54, 2);
+    expect(y2058.totalWithdrawal).toBeCloseTo(105999.54, 2);
     expect(y2058.taxCost).toBeCloseTo(10412.67, 2);
-    expect(y2058.rmdExcessAmount).toBeCloseTo(36359.98, 2);
+    expect(y2058.rmdExcessAmount).toBeCloseTo(36359.97, 2);
     expect(y2058.spending).toBeCloseTo(y2058.projectedExpenses, 2);
     // Never short once the money unlocks: before 59½ (December 2028) every
     // dollar is in Traditional accounts behind the early-withdrawal penalty.

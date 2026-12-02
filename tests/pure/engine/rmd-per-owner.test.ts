@@ -31,13 +31,14 @@ const person = (y: EngineDecumulationYear, id: number) =>
   y.rmdByPerson?.find((p) => p.personId === id);
 
 describe("per-owner RMDs through the engine", () => {
-  // Routing draws Bo's 401k first; Ann's IRA holds the RMD.
+  // The order puts Bo's 401k first; Ann's IRA holds the RMD, which routing
+  // takes first (decision D1), so the order covers only the rest.
   const accounts = [
     acct("Ann IRA", "ira", 500000, 1),
     acct("Bo 401k", "401k", 500000, 2),
   ];
 
-  it("routing took enough from Bo: Ann's RMD still comes from Ann, and income doesn't rise", () => {
+  it("Ann's RMD comes from Ann first, nothing moves between owners, and income doesn't rise", () => {
     const [first, second] = decumYears(household(accounts));
     const required = person(first!, 1)!.amount;
     // Ann 78, Bo 65 on a joint return: Bo is over 10 years younger, so
@@ -50,7 +51,7 @@ describe("per-owner RMDs through the engine", () => {
       0,
     );
     expect(first!.rmdOverrodeRouting).toBe(false);
-    expect(first!.rmdReassignedAmount).toBeGreaterThan(0);
+    expect(first!.rmdReassignedAmount ?? 0).toBe(0);
     expect(first!.rmdShortfallAmount).toBe(0);
     // The household total is what the need took, not need + RMD.
     expect(first!.totalTraditionalWithdrawal).toBe(first!.targetWithdrawal);

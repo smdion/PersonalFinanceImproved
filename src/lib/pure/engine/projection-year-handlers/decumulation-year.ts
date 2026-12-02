@@ -70,7 +70,7 @@ export function runDecumulationYear(
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
     setup,
   );
-  const { owed, qcd } = yearRmdAndQcd(ctx, state, year, config);
+  const { owed, qcd, rmdFloor } = yearRmdAndQcd(ctx, state, setup, config);
 
   // This year's retirement withdrawals' basis ratio: the Retirement
   // brokerages' own (start of year), for the estimate, ranking and tax.
@@ -117,8 +117,8 @@ export function runDecumulationYear(
     priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
   const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
-  const need = yearNeed(ctx, state, thisYear, { irmaa, saving });
-  const route = routeYearDraw(ctx, state, thisYear, need);
+  const need = yearNeed(ctx, state, thisYear, { irmaa, saving, rmdFloor });
+  const route = routeYearDraw(ctx, state, thisYear, need, rmdFloor);
   const rmd = enforceYearRmd(ctx, state, thisYear, route, owed, qcd);
   const drawn = distributeYearDraws(ctx, state, thisYear, { route, rmd });
   const drawnFlow = { need, route, rmd, drawn };

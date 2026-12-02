@@ -17,7 +17,7 @@ export function yearNeed(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
-  { irmaa, saving }: YearStart,
+  { irmaa, saving, rmdFloor }: YearStart,
 ) {
   const { input, indAccounts, indKey } = ctx;
   const { filingStatus } = input;
@@ -50,8 +50,8 @@ export function yearNeed(
     ssSurplus,
     filingStatus,
     config,
-    // The grown brackets and deduction: the estimate and the year's real
-    // routing and tax must see the same values.
+    // The grown tables and the RMD drawn first, as the real year sees them.
+    rmdFloor,
     taxRates: {
       ...taxRates,
       taxBrackets: grownTaxBrackets,

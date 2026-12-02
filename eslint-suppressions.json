@@ -4055,11 +4055,8 @@
     }
   },
   "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 3
-    },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/engine/projection-year-handlers/state.ts": {
@@ -4099,7 +4096,10 @@
   },
   "src/lib/pure/engine/projection-year-handlers/year-rmd-qcd.ts": {
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 6
+    },
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
     }
   },
   "src/lib/pure/engine/projection.ts": {

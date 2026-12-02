@@ -201,7 +201,9 @@ describe("two owners' RMDs, one short and one met (A2 L3.2)", () => {
   it("pins the year", () => pin("rmd-two-owners-short-and-met", [y]));
 });
 
-describe("routing drew the wrong owner: the RMD is reassigned (A2 L3, rmdReassignedAmount)", () => {
+// The order puts the wrong owner first. The RMD is routed first from its
+// owner's IRA (decision D1), so `rmdReassignedAmount` has nothing to move.
+describe("the order names the other owner first: the RMD is drawn from its owner first (A2 L3)", () => {
   const y = decum(
     household([
       acct("Ann IRA", "ira", 500000, 1),
@@ -209,12 +211,13 @@ describe("routing drew the wrong owner: the RMD is reassigned (A2 L3, rmdReassig
     ]),
   )[0]!;
 
-  it("takes the path: money moved between owners, none added", () => {
-    expect(y.rmdReassignedAmount).toBeGreaterThan(0);
+  it("takes the path: the RMD drawn first, nothing moved between owners, none added", () => {
+    expect(y.rmdAmount).toBeGreaterThan(0);
+    expect(y.rmdReassignedAmount ?? 0).toBe(0);
     expect(y.rmdOverrodeRouting).toBe(false);
   });
 
-  it("pins the year", () => pin("rmd-reassigned", [y]));
+  it("pins the year", () => pin("rmd-owner-first", [y]));
 });
 
 describe("a QCD (A2 L3)", () => {

@@ -1,5 +1,6 @@
-/** The decumulation year's RMD owed by each owner, then each owner's QCD. */
-import type { resolveDecumulationConfig } from "../override-resolution";
+/** The decumulation year's RMD owed by each owner, each owner's QCD, and each
+ *  RMD enforced on a draw: on none before routing, then on the routed draw. */
+import { roundToCents } from "../../../utils/math";
 import {
   isPreTaxType,
   isQcdEligible,
@@ -8,22 +9,30 @@ import {
 import { computeQcdAmounts, totalQcdAmount } from "../qcd";
 import { debitByBalance } from "../individual-accounts/debit-by-balance";
 import { reachesAgeRule } from "@/lib/pure/household/age";
-import { rmdOwnerOf } from "../rmd-enforcement";
+import { enforceOwnerRmds, enforceRmd, rmdOwnerOf } from "../rmd-enforcement";
+import type { resolveDecumulationConfig } from "../override-resolution";
+import type { DecumulationSlot } from "../types/routing";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { settle } from "./settle";
-import type { ProjectionContext, ProjectionLoopState } from "./types";
+import type {
+  DecumulationSetup,
+  ProjectionContext,
+  ProjectionLoopState,
+} from "./types";
 
-/** Each owner's RMD owed this year, then the QCDs debited from their IRAs. */
+/** Each owner's RMD owed this year, then the QCDs debited from their IRAs,
+ *  then what's left of each RMD as the draw routing takes first. */
 export function yearRmdAndQcd(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  year: number,
+  setup: DecumulationSetup,
   config: ReturnType<typeof resolveDecumulationConfig>,
 ) {
-  const owed = rmdIncomeByOwner(ctx, state, year);
-  const qcd = qcdStep(ctx, state, year, config);
+  const owed = rmdIncomeByOwner(ctx, state, setup.year);
+  const qcd = qcdStep(ctx, state, setup.year, config);
   settle(ctx, state, "decumulation.qcd");
-  return { owed, qcd };
+  const rmdFloor = yearRmdFloor(ctx, state, setup, owed, qcd);
+  return { owed, qcd, rmdFloor };
 }
 
 /** Each owner's QCD this year, debited from that owner's own
@@ -97,4 +106,81 @@ export function qcdStep(
   }
 
   return { totalQcd, qcdByPerson };
+}
+
+/** Each RMD enforced on `draw` (rmd-enforcement.ts), its slots mutated. */
+export function enforceYearRmds(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  setup: Pick<DecumulationSetup, "age" | "nonRetirement">,
+  draw: {
+    slots: DecumulationSlot[];
+    totalTraditionalWithdrawal: number;
+    totalWithdrawal: number;
+  },
+  owed: ReturnType<typeof rmdIncomeByOwner>,
+  qcd: ReturnType<typeof qcdStep>,
+) {
+  const { rmdStartAge, indAccounts, indKey } = ctx;
+  const { priorYearEndTradBalance, accountBalance, indBalance } = state;
+  const { age, nonRetirement } = setup;
+  const { slots, totalTraditionalWithdrawal, totalWithdrawal } = draw;
+  const { perOwnerRmd, rmdByPerson } = owed;
+  const { qcdByPerson, totalQcd } = qcd;
+  // Each owner's requirement is reduced by their own QCD only: the QCD'd
+  // part already left the account tax-free, so only the rest is enforced.
+  const ownerRmd = perOwnerRmd
+    ? enforceOwnerRmds({
+        owners: (rmdByPerson ?? []).map(({ personId, personName, amount }) => ({
+          personId,
+          personName,
+          required: roundToCents(
+            Math.max(
+              0,
+              amount -
+                (qcdByPerson.find((q) => q.personId === personId)?.qcdAmount ??
+                  0),
+            ),
+          ),
+        })),
+        primaryPersonId: ctx.primaryPersonId,
+        slots,
+        totalTraditionalWithdrawal,
+        totalWithdrawal,
+        accountBalance,
+        indAccounts,
+        indKey,
+        indBalance,
+        nonRetirement,
+      })
+    : null;
+  const rmdResult =
+    ownerRmd ??
+    enforceRmd({
+      age,
+      rmdStartAge,
+      priorYearEndTradBalance,
+      slots,
+      totalTraditionalWithdrawal,
+      totalWithdrawal,
+      accountBalance,
+      nonRetirement,
+      qcdCredit: totalQcd,
+    });
+  return { ownerRmd, rmdResult };
+}
+
+/** The year's RMDs as Traditional draws by category, before routing: the
+ *  dollars that count toward the year's need first (UD-04). */
+export function yearRmdFloor(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  setup: Pick<DecumulationSetup, "age" | "nonRetirement">,
+  owed: ReturnType<typeof rmdIncomeByOwner>,
+  qcd: ReturnType<typeof qcdStep>,
+): DecumulationSlot[] {
+  const slots: DecumulationSlot[] = [];
+  const none = { slots, totalTraditionalWithdrawal: 0, totalWithdrawal: 0 };
+  enforceYearRmds(ctx, state, setup, none, owed, qcd);
+  return slots;
 }

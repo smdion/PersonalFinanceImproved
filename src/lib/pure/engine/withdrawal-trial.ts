@@ -1,5 +1,5 @@
 /** One solver trial: a withdrawal's cost through the real year's routing and pricing. */
-import type { ResolvedDecumulationConfig } from "./types/decumulation";
+import type { DecumulationSlot, ResolvedDecumulationConfig } from "./types";
 import type {
   AccountBalances,
   TaxBuckets,
@@ -9,7 +9,7 @@ import { stackedDrawCost, type YearWages } from "./draw-cost";
 import { roundToCents } from "../../utils/math";
 import { cloneAccountBalances } from "./balance-utils";
 import { computeTaxFromSlots, type WithholdingBracket } from "./tax-estimation";
-import { routeForMode } from "./withdrawal-routing";
+import { routeRmdFirst } from "./withdrawal-routing/rmd-first";
 import { deriveBasisRankingInputs } from "./withdrawal-cost-ranking";
 import { conversionRoutingInputs } from "./conversion-room";
 import type {
@@ -73,12 +73,14 @@ export interface TaxEstimationInput {
   /** The year's `retirementBrokerageBasisRatio`, the one the real year prices
    *  with, read as the real year reads it (omitted: see that function). */
   brokerageBasisRatio?: number;
-  /** This year's withdrawal eligibility, passed to `routeForMode`. Must be the
+  /** This year's withdrawal eligibility, passed to `routeRmdFirst`. Must be the
    *  record the real year passes, or the estimate's slot mix differs. */
   eligibility?: EligibilityRecord;
-  /** This year's Portfolio-parented exclusion, passed to `routeForMode`. Must be
+  /** This year's Portfolio-parented exclusion, passed to `routeRmdFirst`. Must be
    *  the record the real year passes, like `eligibility`. */
   nonRetirement: NonRetirementExclusion;
+  /** Each RMD's Traditional draw by category, routed first, as the real year's. */
+  rmdFloor: readonly DecumulationSlot[];
   /** The account parts, for Roth growth-vs-basis taxability and the penalty,
    *  drawn as the real year does against cloned maps (never mutated). */
   indAccounts: EnginePart[];
@@ -89,9 +91,8 @@ export interface TaxEstimationInput {
   year: number;
 }
 
-/** Cost (tax + penalty) of withdrawing exactly `trialWithdrawal`, through the same
- *  pipeline as the real year (routeForMode → … → computeTaxFromSlots) on cloned
- *  balances. Every solver trial uses this one function. */
+/** Cost (tax + penalty) of withdrawing exactly `trialWithdrawal`, through the real year's
+ *  pipeline (routeRmdFirst → … → computeTaxFromSlots) on cloned balances; every trial's. */
 function evaluateCost(
   trialWithdrawal: number,
   laggedTaxableSS: number,
@@ -113,8 +114,7 @@ function evaluateCost(
   } = input;
 
   const clonedAccountBalance = cloneAccountBalances(accountBalance);
-  // Same basis-derived ranking inputs as the real year; no magiBeforeThisDraw,
-  // so routeForMode uses its own ordinary-income floor.
+  // The real year's ranking inputs; no magiBeforeThisDraw: routing's own default.
   const rankingInputs = deriveBasisRankingInputs({
     brokerageBasisRatio: input.brokerageBasisRatio,
     indBasis,
@@ -123,14 +123,14 @@ function evaluateCost(
     indBalance,
     year,
   });
-  const routeResult = routeForMode(
+  const routeResult = routeRmdFirst(
+    input.rmdFloor,
     trialWithdrawal,
     config,
     clonedAccountBalance,
     {
       taxBrackets: taxRates.taxBrackets,
-      // The resolved (possibly per-year) value, as the real router reads
-      // it: this estimate and the router apply the same routing rule.
+      // The year's resolved (possibly per-year) value, as the real router reads it.
       rothBracketTarget: config.rothBracketTarget ?? taxRates.rothBracketTarget,
       // Same rule and reason: the conversion's own rate, opt-out and source.
       ...conversionRoutingInputs(config, taxRates, [

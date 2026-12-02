@@ -12,7 +12,7 @@ Portfolio Survival?
 100%
 through 2081
 Lifetime Income Stability?
-50%
+40%
 ⚠vs strategy
 100%
 vs budget
@@ -21,8 +21,8 @@ $2,595,519.39
 Range $2,220,198.92 – $2,806,684.38
 Baseline: $2,107,525.23 (fixed returns)
 End Balance
-$726,212.47
-Range $532,702.18 – $947,487.00 in 2081
+$730,704.05
+Range $533,062.12 – $962,555.32 in 2081
 Baseline: $611,526.53 (fixed returns)
 Coast FIRE?
 2032 (Jordan, 48)
@@ -266,7 +266,7 @@ $0.00
 $323,243.24
 $0.00
 $1,494,278.83
-$1,598,520.80
+$1,599,700.13
 ~$10,589.15 tax (10.8% eff.) + $7,027.31 on Social Security
 2070
 DRAW
@@ -281,7 +281,7 @@ $0.00
 $228,498.68
 $0.00
 $1,234,643.40
-$1,228,331.73
+$1,228,601.44
 ~$10,845.77 tax (10.9% eff.) + $7,092.24 on Social Security
 2075
 DRAW
@@ -296,7 +296,7 @@ $0.00
 $109,990.15
 $0.00
 $916,641.09
-$980,135.12
+$981,819.00
 ~$10,034.62 tax (10.5% eff.) + $6,881.90 on Social Security
 2080
 DRAW
@@ -311,7 +311,7 @@ $0.00
 $86,331.71
 $1,039.49
 $654,712.47
-$772,039.94
+$775,480.85
 ~$5,846.96 tax (8.5% eff.) + $5,523.29 on Social Security
 2081
 DRAW
@@ -326,7 +326,7 @@ $0.00
 $89,684.39
 $5,464.08
 $611,526.53
-$726,212.47
+$730,704.05
 ~$5,756.08 tax (8.4% eff.) + $5,507.98 on Social Security
 Lifetime Tax Paid (Retirement)$511,085.48(15.0% effective)
 How contributions & distributions are projected

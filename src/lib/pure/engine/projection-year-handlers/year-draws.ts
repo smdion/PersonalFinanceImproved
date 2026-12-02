@@ -1,13 +1,14 @@
 /** The decumulation year's draw: routed, then followed to each account. */
 import { cloneAccountBalances } from "../balance-utils";
 import { followDraws } from "../brokerage-basis";
-import { routeForMode } from "../withdrawal-routing";
+import { routeRmdFirst } from "../withdrawal-routing/rmd-first";
 import { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
 import { conversionRoutingInputs } from "../conversion-room";
 import { depleteIndividualBasis } from "../individual-accounts/ledger";
 import { distributeWithdrawals } from "../individual-accounts/withdrawals";
 import type { enforceYearRmd } from "./rmd-step";
 import type { yearNeed } from "./year-need";
+import type { YearStart } from "./year-start";
 import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type {
@@ -23,6 +24,7 @@ export function routeYearDraw(
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
   need: ReturnType<typeof yearNeed>,
+  rmdFloor: YearStart["rmdFloor"],
 ) {
   const { indAccounts, indKey } = ctx;
   const { filingStatus } = ctx.input;
@@ -33,14 +35,11 @@ export function routeYearDraw(
   const { grownTaxBrackets, grownLtcgBrackets, grownStandardDeduction } =
     thisYear.tables;
   const { targetWithdrawal, taxEstimate, pay } = need;
-  // Routing reads the tracked per-account balances; a copy is kept as
-  // the year's pre-withdrawal row.
-  const accountBalances = accountBalance;
+  // A copy of the balances routing reads: the year's pre-withdrawal row.
   const preWithdrawalAcctBal = cloneAccountBalances(accountBalance);
 
-  // routeForMode is the one dispatch the solver's estimate shares, so a
-  // mode's rule can't differ between them; its basis-ranking inputs come from
-  // deriveBasisRankingInputs (bracket filling only), as in the estimate.
+  // routeRmdFirst is the routing the solver's estimate shares, so a mode's
+  // rule can't differ between them; its ranking inputs are derived the same way.
   const rankingInputs = deriveBasisRankingInputs({
     brokerageBasisRatio: retirementBasisRatio,
     indBasis,
@@ -54,14 +53,15 @@ export function routeYearDraw(
   // reservation and the conversion that runs later.
   const conversion = conversionRoutingInputs(config, taxRates, [
     balances,
-    accountBalances,
+    accountBalance,
     nonRetirement,
   ]);
   const resolvedConversionTarget = conversion.conversionTarget;
-  const routeResult = routeForMode(
+  const routeResult = routeRmdFirst(
+    rmdFloor,
     targetWithdrawal,
     config,
-    accountBalances,
+    accountBalance,
     {
       taxBrackets: grownTaxBrackets,
       // The year's override, else the plan's default: a rate, so not grown.

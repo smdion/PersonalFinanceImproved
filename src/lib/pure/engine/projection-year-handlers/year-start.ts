@@ -1,6 +1,6 @@
 /** A decumulation year's start: a split year's work months' saving, credited before any step
  *  reads the year's balances, and what its need reads of the start (`YearStart`). */
-import type { AccumulationSlot } from "../types/routing";
+import type { AccumulationSlot, DecumulationSlot } from "../types/routing";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { scopedBalances } from "../balance-utils";
 import { resolveAccumulationConfig } from "../override-resolution";
@@ -28,6 +28,8 @@ export type WorkMonthsSaving = {
 export type YearStart = {
   irmaa: IrmaaCharge | undefined;
   saving: WorkMonthsSaving;
+  /** Each RMD's Traditional draw by category, routed first (`yearRmdFloor`). */
+  rmdFloor: DecumulationSlot[];
 };
 
 /** The work months' credits (UD-02), before any step reads the year's balances: a split year's

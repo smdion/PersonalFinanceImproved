@@ -166,7 +166,7 @@ function routeWithLastResortAllowance(
  * so they never overlap); a category in one array only carries through.
  * `remainingNeed` is dispatch #2's, the final figure.
  */
-function mergeDecumulationSlots(
+export function mergeDecumulationSlots(
   pass1: DecumulationSlot[],
   pass2: DecumulationSlot[],
 ): DecumulationSlot[] {

@@ -312,17 +312,15 @@ describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", 
   // spending 150,000; 5% return, 3% inflation (2026 is year 0: neither
   // moves its figures); the production 12% Roth bracket target, every
   // category in the draw order (waterfall alone draws 417,999.82). 2026,
-  // both routing modes, each: RMD 6,000,000 / 23.7 = 253,164.56, plus
-  // 100,867.06 from the brokerage (gain 90,780.35): W 354,031.62. Ordinary
-  // TI 253,164.56 − 18,150 (no senior amount: MAGI 343,944.91) =
-  // 235,014.56, tax 51,660.66; gains 15% × 90,780.35 = 13,617.05; NIIT
-  // 3.8% × min(90,780.35, 343,944.91 − 200,000) = 3,449.65 (IRC 1411;
-  // Form 8960); total 68,727.36. Decided: spend the full 150,000 and
-  // reinvest what's left after all tax: 354,031.62 − 150,000 − 68,727.36
-  // = 135,304.26, unmet 0. Before EN6 the NIIT wasn't funded before the
-  // reinvestment: spending 146,550.35 (short by exactly the NIIT),
-  // reinvested 138,753.91, no unmet need shown. Key: W moved +$0.01 with
-  // 5f379577, so ±$1.
+  // both routing modes, each: RMD 6,000,000 / 23.7 = 253,164.56. Ordinary
+  // TI 253,164.56 − 18,150 (no senior amount: MAGI 253,164.56) =
+  // 235,014.56, tax 51,660.66; net 201,503.90 covers the need alone, so
+  // (D1: RMD dollars count toward the need first) nothing is sold from the
+  // brokerage, no gain is realized and the NIIT is 0. Decided: spend the
+  // full 150,000 and reinvest what's left after tax: 253,164.56 − 150,000
+  // − 51,660.66 = 51,503.90, unmet 0. (Before D1, routing also sold
+  // 100,867.06 of brokerage, gain 90,780.35, NIIT 3,449.65, and 135,304.26
+  // was reinvested; before EN6 that NIIT went unfunded.) ±$1.
   const e6 = (routing: "waterfall" | "bracket_filling") =>
     retired(
       household({
@@ -340,7 +338,7 @@ describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", 
     );
 
   describe("engine/E6", () => {
-    it("engine/E6 [TAX-20] NIIT is funded before the RMD excess is reinvested", () => {
+    it("engine/E6 [TAX-20] an RMD that covers the need sells no brokerage: no NIIT, the excess reinvested", () => {
       const out: Record<string, number> = {};
       for (const mode of ["waterfall", "bracket_filling"] as const) {
         const r = e6(mode);
@@ -353,12 +351,12 @@ describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", 
         out,
         {
           "waterfall.spending": 150_000,
-          "waterfall.niit": 3_449.65,
-          "waterfall.reinvested": 135_304.26,
+          "waterfall.niit": 0,
+          "waterfall.reinvested": 51_503.9,
           "waterfall.unmet": 0,
           "bracket_filling.spending": 150_000,
-          "bracket_filling.niit": 3_449.65,
-          "bracket_filling.reinvested": 135_304.26,
+          "bracket_filling.niit": 0,
+          "bracket_filling.reinvested": 51_503.9,
           "bracket_filling.unmet": 0,
         },
         GROSS_UP,
@@ -371,15 +369,12 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
   // MFJ: A born 1950 (76) holds a Traditional IRA of 1,000,000; B born 1975
   // (51) holds an HSA of 1,000,000, first in the waterfall, penalized draws
   // allowed; spending 60,000; no Social Security; 0% return and inflation.
-  // 2026: routing draws B's HSA, grossed up for its tax and the 20%
-  // additional tax on a non-medical draw before 65 (IRC 223(f)(4)). A's RMD
-  // isn't in that draw (Table II, B is over 10 years younger: 1,000,000 /
-  // 35.7 = 28,011.20, Reg. 1.401(a)(9)-9(d)), so it is added on top. D1:
-  // the need is met first, and only what is left after the draw's whole
-  // cost (tax and penalty) is RMD money past the need. Decided: spend the
-  // full 60,000, unmet 0. Before the fix the penalty wasn't in the excess
-  // test, so part of it was reinvested as RMD money and spending fell short
-  // (56,638.65, with no unmet need shown: the same shape as E6's NIIT).
+  // 2026: A's RMD (Table II, B is over 10 years younger: 1,000,000 / 35.7
+  // = 28,011.20, Reg. 1.401(a)(9)-9(d)) counts toward the need first (D1);
+  // B's HSA covers the rest, grossed up for its tax and the 20% additional
+  // tax on a non-medical draw before 65 (IRC 223(f)(4)). Decided: spend the
+  // full 60,000, unmet 0. (Before the penalty entered the excess test, part
+  // of it was reinvested as RMD money and spending fell short: 56,638.65.)
   const penaltyYear = (
     routing: "waterfall" | "bracket_filling",
     penalized: Pick<LedgerAccount, "category" | "tax"> = {
@@ -419,13 +414,9 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
     const out: Record<string, number> = {};
     for (const mode of ["waterfall", "bracket_filling"] as const) {
       const r = penaltyYear(mode);
-      // The path: a penalty paid, and an RMD added on top of the draw.
-      if (!(
-        (r.penaltyCost ?? 0) > 0 &&
-        r.rmdOverrodeRouting &&
-        r.rmdAmount > 0
-      ))
-        throw new Error(`${mode}: not a penalty year with an RMD added`);
+      // The path: a penalty paid beside the RMD drawn first.
+      if (!((r.penaltyCost ?? 0) > 0 && r.rmdAmount > 0))
+        throw new Error(`${mode}: not a penalty year with an RMD`);
       cents(r.rmdAmount, 28_011.2);
       out[`${mode}.spending`] = r.spending;
       out[`${mode}.unmet`] = r.unmetNeed ?? 0;
@@ -444,48 +435,38 @@ describe("answer key: the early-withdrawal penalty is paid before RMD money is r
 
   describe("engine/RX1-R", () => {
     // The same household with B's 1,000,000 in a Traditional 401(k)
-    // instead of the HSA: routing draws it grossed up for its tax and the
-    // 10% additional tax before 59½ (IRC 72(t)). A's RMD (28,011.20, as
-    // above) is then pinned on A's IRA, and the per-owner reshape
-    // (`enforceOwnerRmds`, `rmdReassignedAmount`) moves that much of the
-    // routed Traditional draw off B's 401(k): the same income, so the same
-    // tax, but 10% × 28,011.20 = 2,801.12 of the penalty the draw was sized
-    // for is never charged (penalty 4,306.83 on the 43,068.29 left on the
-    // 401(k) of a 71,079.49 draw), and today the year spends it: 62,801.12,
-    // both routing modes. D1 (DECISIONS § November review decisions;
-    // UD-04): RMD dollars count toward the need first, other sources cover
-    // only what's left, and spending is the need (D6: anything past it
-    // isn't spent). Decided: spending 60,000, unmet 0, the overshoot gone.
-    xfail({
-      id: "engine/RX1-R [WDR-06]",
-      todo: `v0.11.1 EN2 D1 "RMD dollars count toward the year's need first" (decision D1, UD-04)`,
-      run: () => {
-        const out: Record<string, number> = {};
-        for (const mode of ["waterfall", "bracket_filling"] as const) {
-          const r = penaltyYear(mode, { category: "401k", tax: "traditional" });
-          // The path: a penalized draw moved onto the RMD owner's IRA.
-          if (!((r.penaltyCost ?? 0) > 0 && (r.rmdReassignedAmount ?? 0) > 0))
-            throw new Error(
-              `${mode}: no penalized draw moved to the RMD owner`,
-            );
-          out[`${mode}.spending`] = r.spending;
-          out[`${mode}.unmet`] = r.unmetNeed ?? 0;
-        }
-        return out;
-      },
-      expected: {
-        "waterfall.spending": 60_000,
-        "waterfall.unmet": 0,
-        "bracket_filling.spending": 60_000,
-        "bracket_filling.unmet": 0,
-      },
-      today: {
-        "waterfall.spending": 62_801.12,
-        "waterfall.unmet": 0,
-        "bracket_filling.spending": 62_801.12,
-        "bracket_filling.unmet": 0,
-      },
-      tolerance: GROSS_UP,
+    // instead of the HSA: B's draws pay the 10% additional tax before 59½
+    // (IRC 72(t)). D1 (DECISIONS § November review decisions; UD-04): A's
+    // RMD (28,011.20, as above) counts toward the need first, from A's IRA
+    // with no penalty; B's 401(k) covers only what's left, grossed up for
+    // its tax and penalty. So the draw is sized for the penalty it pays, and
+    // spending is the need: 60,000, unmet 0. (Before D1, routing drew all
+    // from B's 401(k) and the RMD reshape moved 28,011.20 of it onto A's
+    // IRA, so 2,801.12 of the penalty sized for was spent: 62,801.12.)
+    it("engine/RX1-R [WDR-06] the RMD is drawn first, and B's penalized 401(k) covers the rest", () => {
+      const out: Record<string, number> = {};
+      for (const mode of ["waterfall", "bracket_filling"] as const) {
+        const r = penaltyYear(mode, { category: "401k", tax: "traditional" });
+        // The path: a penalized draw beside the RMD, nothing moved.
+        if (!((r.penaltyCost ?? 0) > 0 && r.rmdAmount > 0))
+          throw new Error(`${mode}: not a penalty year with an RMD`);
+        cents(r.rmdAmount, 28_011.2);
+        out[`${mode}.spending`] = r.spending;
+        out[`${mode}.unmet`] = r.unmetNeed ?? 0;
+        out[`${mode}.moved`] = r.rmdReassignedAmount ?? 0;
+      }
+      cents(
+        out,
+        {
+          "waterfall.spending": 60_000,
+          "waterfall.unmet": 0,
+          "waterfall.moved": 0,
+          "bracket_filling.spending": 60_000,
+          "bracket_filling.unmet": 0,
+          "bracket_filling.moved": 0,
+        },
+        GROSS_UP,
+      );
     });
   });
 });

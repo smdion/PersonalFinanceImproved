@@ -58,11 +58,15 @@ type Ledger = keyof ReturnType<typeof noHeldLedger>;
 /** The estimate over the parts a run with no account entered holds, in a
  *  year with no wages. */
 const estimate = (
-  input: Omit<Parameters<typeof estimateWithdrawalTaxCost>[0], Ledger | "pay">,
+  input: Omit<
+    Parameters<typeof estimateWithdrawalTaxCost>[0],
+    Ledger | "pay" | "rmdFloor"
+  >,
 ) =>
   estimateWithdrawalTaxCost({
     ...noHeldLedger(input.accountBalance, 2026),
     pay: NO_WAGES,
+    rmdFloor: [],
     ...input,
   });
 
@@ -84,6 +88,7 @@ describe("estimateWithdrawalTaxCost", () => {
         ),
         year: 2026,
         pay: NO_WAGES,
+        rmdFloor: [],
         ssSurplus: 0,
         afterTaxNeed: 200000,
         ssIncome: 0,
