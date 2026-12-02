@@ -18,9 +18,9 @@ export function withdrawalShown(
   return shownTotal(yearRow, personFilter, "withdrawal");
 }
 
-/** The lump sums a row's withdrawal cells net against the shown draw: all
- *  of the year's with no filter, none under a person filter (a lump sum
- *  has no per-person figure). The tooltips list them all. */
+/** The lump sums the withdrawal cells and their tooltips net: the year's
+ *  with no filter, none under a person filter (no per-person figure). The
+ *  total's tooltip lists them all, as the household's. */
 export function lumpSumsShown(
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
   personFilter: ProjectionState["personFilter"],

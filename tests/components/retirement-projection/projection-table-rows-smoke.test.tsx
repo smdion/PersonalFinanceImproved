@@ -13,6 +13,7 @@
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import {
+  cleanup,
   fireEvent,
   render,
   renderHook,
@@ -369,6 +370,37 @@ describe("DecumulationRow withdrawal cells under a person filter", () => {
       state = saved;
     }
   }
+
+  it("a person's tax-type withdrawal tooltip nets no household lump sum its cell leaves out", () => {
+    const saved = projection;
+    projection = calculateProjection(
+      annAndBo({
+        decumulationOverrides: [
+          {
+            year: 2033,
+            lumpSums: [
+              { amount: 50000, targetAccount: "brokerage", label: "Gift" },
+            ],
+          },
+        ],
+      }),
+    );
+    try {
+      const drawn = boDraw();
+      const cell = withdrawalCell(2, "taxType", "afterTax");
+      expect(cell).toHaveTextContent(`-${formatCurrency(drawn)}`);
+      const tip = tooltipOf(cell);
+      expect(tip).not.toContain("Gift");
+      expect(tip).not.toContain("Net");
+      // The brokerage cell's tooltip lists only Bo's draw too.
+      cleanup();
+      const brokerageTip = tooltipOf(withdrawalCell(2, "account", "brokerage"));
+      expect(brokerageTip).not.toContain("Gift");
+      expect(brokerageTip).not.toContain("Activity");
+    } finally {
+      projection = saved;
+    }
+  });
 
   it("the withdrawal total shows Bo's draws under Bo's filter", () => {
     expect(totalCell(2)).toHaveTextContent(`-${formatCurrency(boDraw())}`);

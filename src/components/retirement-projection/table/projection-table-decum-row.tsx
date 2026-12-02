@@ -280,7 +280,7 @@ export function DecumulationRow({
                     yearRow,
                     deflate,
                     noteFor,
-                    yearLumpSums,
+                    cellLumpSums,
                     engineSettings,
                     renderTooltip,
                     catGrowth,
@@ -344,7 +344,7 @@ export function DecumulationRow({
                     parts.length > 0
                       ? taxTypeWithdrawalTooltip(
                           bucket,
-                          yearLumpSums,
+                          cellLumpSums,
                           withdrawingAccounts,
                           deflate,
                           yearRow,
@@ -354,7 +354,7 @@ export function DecumulationRow({
                           bucketWithdrawal,
                         )
                       : taxTypeLumpSumTooltip(
-                          yearLumpSums,
+                          cellLumpSums,
                           bucket,
                           renderTooltip,
                           deflate,
