@@ -2,16 +2,31 @@ import { basisBelowZeroNote } from "@/lib/config/display-labels";
 import { formatCurrency } from "@/lib/utils/format";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
-/** The note naming each saved Roth basis figure below zero, which counts as
- *  $0 (Tax Buckets and Performance). */
+const BASIS_FIELDS = ["contributionBasis", "conversionBasis"] as const;
+type BasisField = (typeof BASIS_FIELDS)[number];
+const FIELD_TEXT: Record<BasisField, string> = {
+  contributionBasis: "contribution basis",
+  conversionBasis: "conversion basis",
+};
+
+/** The note naming saved Roth basis figures below zero, each with its field;
+ *  they count as $0 (Tax Buckets and Performance). */
+export function figuresBelowZeroNote(figures: [BasisField, number][]): string {
+  return basisBelowZeroNote(
+    figures.map(
+      ([field, figure]) => `${FIELD_TEXT[field]} ${formatCurrency(figure)}`,
+    ),
+  );
+}
+
+/** The note for one row's saved figures below zero. */
 export function belowZeroNote(below: BasisBelowZero): string {
-  const figures = [
-    below.contributionBasis != null &&
-      `contribution basis ${formatCurrency(below.contributionBasis)}`,
-    below.conversionBasis != null &&
-      `conversion basis ${formatCurrency(below.conversionBasis)}`,
-  ].filter((figure) => figure !== false);
-  return basisBelowZeroNote(figures);
+  return figuresBelowZeroNote(
+    BASIS_FIELDS.flatMap((field): [BasisField, number][] => {
+      const figure = below[field];
+      return figure == null ? [] : [[field, figure]];
+    }),
+  );
 }
 
 /** A basis form row's note, beside the figures it names; none without one. */

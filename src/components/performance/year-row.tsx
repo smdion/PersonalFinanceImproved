@@ -1,6 +1,6 @@
 "use client";
 
-import { BasisCell } from "./basis-cell";
+import { BasisCell, BasisTotalCell } from "./basis-cell";
 import React from "react";
 import {
   formatCurrency,
@@ -84,14 +84,6 @@ export function YearRow({
   );
   const yearUnrealized = yearCostBasisEnding - yearCostBasis;
   const rothBasisAccountsForYear = accounts.filter(hasRothBasis);
-  const yearContributionBasis = sumBy(
-    rothBasisAccountsForYear,
-    (a) => a.contributionBasis ?? 0,
-  );
-  const yearConversionBasis = sumBy(
-    rothBasisAccountsForYear,
-    (a) => a.conversionBasis ?? 0,
-  );
   // A rollup adds up its categories, and a row built on read (id -1) isn't stored.
   const isEditable = canEdit && !isRollupCategory(row.category) && row.id >= 0;
   const openChecks = accounts.reduce(
@@ -327,16 +319,14 @@ export function YearRow({
                 ? formatCurrency(yearCostBasis)
                 : "—"}
             </td>
-            <td className="text-muted px-4 py-3 text-right">
-              {rothBasisAccountsForYear.length > 0
-                ? formatCurrency(yearContributionBasis)
-                : "—"}
-            </td>
-            <td className="text-muted px-4 py-3 text-right">
-              {rothBasisAccountsForYear.length > 0
-                ? formatCurrency(yearConversionBasis)
-                : "—"}
-            </td>
+            <BasisTotalCell
+              accounts={rothBasisAccountsForYear}
+              field="contributionBasis"
+            />
+            <BasisTotalCell
+              accounts={rothBasisAccountsForYear}
+              field="conversionBasis"
+            />
           </>
         )}
         {showUnrealized && (

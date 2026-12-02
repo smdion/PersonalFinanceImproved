@@ -6,7 +6,8 @@
  */
 import { useEffect, useRef } from "react";
 import { formatCurrency } from "@/lib/utils/format";
-import { belowZeroNote } from "./basis-below-zero";
+import { sumBy } from "@/lib/utils/math";
+import { belowZeroNote, figuresBelowZeroNote } from "./basis-below-zero";
 import type { AccountRow } from "./types";
 
 type Field = "contributionBasis" | "conversionBasis";
@@ -105,6 +106,34 @@ export function BasisCell({
           </div>
         );
       })}
+    </td>
+  );
+}
+
+/** A year's Roth basis total over its accounts ("—" with none). A saved figure
+ *  below zero counts as $0 in it, so the total names each one. */
+export function BasisTotalCell({
+  accounts,
+  field,
+}: {
+  accounts: AccountRow[];
+  field: Field;
+}) {
+  const below = accounts.flatMap((a) =>
+    (a.basisByOwner ?? []).flatMap((o): [Field, number][] => {
+      const stored = o.belowZero?.[field];
+      return stored == null ? [] : [[field, stored]];
+    }),
+  );
+  const note = below.length > 0 ? figuresBelowZeroNote(below) : undefined;
+  return (
+    <td
+      className={`px-4 py-3 text-right ${note ? "text-amber-600" : "text-muted"}`}
+      title={note}
+    >
+      {accounts.length > 0
+        ? formatCurrency(sumBy(accounts, (a) => a[field] ?? 0))
+        : "—"}
     </td>
   );
 }
