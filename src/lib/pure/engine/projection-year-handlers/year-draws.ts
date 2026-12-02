@@ -152,7 +152,7 @@ export function distributeYearDraws(
   });
 
   // The penalty on what was actually drawn: 0 when routing kept penalized
-  // money out (the default), priced whatever the reason otherwise.
+  // money out (the default) outside the year 59½ falls, priced otherwise.
   const earlyWithdrawalPenalty = eligibility
     ? computeEarlyWithdrawalPenalty({
         exposure: eligibility,

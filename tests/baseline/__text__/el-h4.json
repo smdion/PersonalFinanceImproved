@@ -1747,10 +1747,9 @@
      "category": "ira",
      "draw": {
       "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": true,
+      "eligibilityLocked": false,
       "reason": {
-       "gate": "age_59_half",
-       "kind": "locked"
+       "kind": "age_59_half_this_year"
       }
      },
      "name": "Rowan IRA (Index Funds IRA)",
@@ -1762,9 +1761,9 @@
      "category": "ira",
      "draw": {
       "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": true,
+      "eligibilityLocked": false,
       "reason": {
-       "kind": "no_basis"
+       "kind": "age_59_half_this_year"
       }
      },
      "name": "Rowan IRA (Index Funds IRA)",
@@ -1825,7 +1824,7 @@
     },
     {
      "cappedByAccount": false,
-     "cappedByTaxType": false,
+     "cappedByTaxType": true,
      "category": "ira"
     },
     {

@@ -2127,6 +2127,7 @@ describe("one config entry adds an account type", () => {
           earlyAccessSlices(earlyAccessRuleOf(like), {
             balance,
             currentAge,
+            age59HalfMet: false,
             currentYear: 2030,
             isRoth: false,
             ruleOf55Met: false,

@@ -15,6 +15,7 @@ import {
   conversionLayersOf,
   basisByClockOf,
   penaltyFreePrefixAmount,
+  accountAccessSlices,
 } from "@/lib/pure/accounts/early-access";
 import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
 
@@ -191,7 +192,7 @@ describe("computeBrokerageAccess", () => {
 
 describe("computeTraditionalIraAccess", () => {
   it("is penalty-free only at 59½, always taxable", () => {
-    expect(computeTraditionalIraAccess(100000, 56)).toEqual([
+    expect(computeTraditionalIraAccess(100000, false)).toEqual([
       {
         label: "Traditional IRA",
         amount: 100000,
@@ -199,7 +200,7 @@ describe("computeTraditionalIraAccess", () => {
         taxFree: false,
       },
     ]);
-    expect(computeTraditionalIraAccess(100000, 60)).toEqual([
+    expect(computeTraditionalIraAccess(100000, true)).toEqual([
       {
         label: "Traditional IRA",
         amount: 100000,
@@ -210,21 +211,32 @@ describe("computeTraditionalIraAccess", () => {
   });
 });
 
-describe("the 59½ line, by attained age (IRC 72(t)(2)(A)(i))", () => {
+describe("Tax Buckets' 59½ line, by attained age (IRC 72(t)(2)(A)(i))", () => {
   // "On or after the date on which the employee attains age 59½": a
   // fractional age at the line. November's RT49 (penalty-free from 59)
-  // survived every test, which checked 56 and 60 only. How a projection
-  // year counts the birthday is the year model's (E1/E2, v0.11); this is
-  // the rule itself.
+  // survived every test, which checked 56 and 60 only. A plan year judges
+  // 59½ by month (shareOfYearBeforeAge); Tax Buckets by its year age.
   it.each([
     [59, false],
     [59.49, false],
     [59.5, true],
   ])("age %s: penalty-free %s", (age, free) => {
-    expect(computeTraditionalIraAccess(1000, age)[0]!.penaltyFree).toBe(free);
-    expect(
-      computeEmployerPlanPreTaxAccess(1000, age, false)[0]!.penaltyFree,
-    ).toBe(free);
+    const slices = (rule: "ira_59_half" | "employer_plan") =>
+      accountAccessSlices(
+        rule,
+        {
+          balance: 1000,
+          currentAge: age,
+          currentYear: 2026,
+          isRoth: false,
+          ruleOf55Met: false,
+          contributionBasis: 0,
+          conversionLayers: [],
+        },
+        null,
+      );
+    expect(slices("ira_59_half")[0]!.penaltyFree).toBe(free);
+    expect(slices("employer_plan")[0]!.penaltyFree).toBe(free);
   });
 });
 
@@ -232,7 +244,7 @@ describe("computeEmployerPlanPreTaxAccess", () => {
   it("is penalty-free once Rule-of-55-eligible, even under 59½ — the case round 2 caught", () => {
     // A 56-year-old, Rule-of-55-eligible for this account: the household's
     // full preTax 401k balance must show penalty-free, not locked.
-    const slices = computeEmployerPlanPreTaxAccess(200037.65, 56, true);
+    const slices = computeEmployerPlanPreTaxAccess(200037.65, false, true);
     expect(slices).toEqual([
       {
         label: "Traditional",
@@ -244,19 +256,19 @@ describe("computeEmployerPlanPreTaxAccess", () => {
   });
 
   it("is locked pre-59½ when not Rule-of-55-eligible", () => {
-    const slices = computeEmployerPlanPreTaxAccess(200037.65, 50, false);
+    const slices = computeEmployerPlanPreTaxAccess(200037.65, false, false);
     expect(slices[0]!.penaltyFree).toBe(false);
   });
 
   it("is penalty-free at 59½ regardless of Rule of 55", () => {
-    const slices = computeEmployerPlanPreTaxAccess(200037.65, 60, false);
+    const slices = computeEmployerPlanPreTaxAccess(200037.65, true, false);
     expect(slices[0]!.penaltyFree).toBe(true);
   });
 });
 
 describe("computeEmployerPlanRothAccess", () => {
   it("shares the same penalty-free gate as the preTax slice of the same account (Rule of 55 frees the whole plan)", () => {
-    const slices = computeEmployerPlanRothAccess(92992.68, 56, true, 40000);
+    const slices = computeEmployerPlanRothAccess(92992.68, false, true, 40000);
     const basisSlice = slices.find((s) => s.label.startsWith("Basis"))!;
     const growthSlice = slices.find((s) => s.label.startsWith("Growth"))!;
     expect(basisSlice.penaltyFree).toBe(true);
@@ -268,7 +280,7 @@ describe("computeEmployerPlanRothAccess", () => {
   });
 
   it("caps entered basis at the account balance", () => {
-    const slices = computeEmployerPlanRothAccess(1000, 60, true, 5000);
+    const slices = computeEmployerPlanRothAccess(1000, true, true, 5000);
     const basisSlice = slices.find((s) => s.label.startsWith("Basis"))!;
     expect(basisSlice.amount).toBe(1000);
   });
@@ -279,7 +291,7 @@ describe("computeRothIraAccess", () => {
     const slices = (age: number) =>
       computeRothIraAccess({
         balance: 100000,
-        currentAge: age,
+        age59HalfMet: age >= 59.5,
         currentYear: 2050,
         contributionBasis: 20000,
         conversionLayers: [{ year: 2048, amount: 30000 }],
@@ -293,7 +305,7 @@ describe("computeRothIraAccess", () => {
   it("contribution basis is always penalty-free and tax-free, no clock", () => {
     const slices = computeRothIraAccess({
       balance: 188268.24,
-      currentAge: 39,
+      age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 50000,
       conversionLayers: [],
@@ -313,7 +325,7 @@ describe("computeRothIraAccess", () => {
   it("each conversion runs its own 5-year clock: a seasoned 2020 conversion is free beside a 2025 one", () => {
     const slices = computeRothIraAccess({
       balance: 100000,
-      currentAge: 50,
+      age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 0,
       conversionLayers: [
@@ -335,7 +347,7 @@ describe("computeRothIraAccess", () => {
     // 2020 + 2025 ladder is one 2025 layer (understated, never overstated).
     const slices = computeRothIraAccess({
       balance: 100000,
-      currentAge: 50,
+      age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 0,
       conversionLayers: conversionLayersOf({
@@ -352,7 +364,7 @@ describe("computeRothIraAccess", () => {
   it("the balance cap keeps the oldest conversions", () => {
     const slices = computeRothIraAccess({
       balance: 50000,
-      currentAge: 50,
+      age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 0,
       conversionLayers: [
@@ -371,7 +383,7 @@ describe("computeRothIraAccess", () => {
   it("conversion basis becomes penalty-free once 5 years have passed since the latest conversion", () => {
     const slices = computeRothIraAccess({
       balance: 100000,
-      currentAge: 50,
+      age59HalfMet: false,
       currentYear: 2030,
       contributionBasis: 0,
       conversionLayers: [{ year: 2025, amount: 100000 }],
@@ -383,7 +395,7 @@ describe("computeRothIraAccess", () => {
   it("growth needs age 59½ for both penalty-free and tax-free", () => {
     const under = computeRothIraAccess({
       balance: 100000,
-      currentAge: 50,
+      age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 20000,
       conversionLayers: [],
@@ -395,7 +407,7 @@ describe("computeRothIraAccess", () => {
 
     const over = computeRothIraAccess({
       balance: 100000,
-      currentAge: 60,
+      age59HalfMet: true,
       currentYear: 2026,
       contributionBasis: 20000,
       conversionLayers: [],
@@ -408,7 +420,7 @@ describe("computeRothIraAccess", () => {
   it("caps contribution + conversion basis at the total balance", () => {
     const slices = computeRothIraAccess({
       balance: 1000,
-      currentAge: 50,
+      age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 800,
       conversionLayers: [{ year: 2020, amount: 800 }],

@@ -124,8 +124,19 @@ const owned = (
 
 /** A Traditional IRA draw: no basis (Ledgr has no IRA basis input), so
  *  the whole draw is income and the additional tax is 10% of it. */
-const iraPenalty = (birthYear: number, year: number, take: number) =>
-  yearDraw({ account: owned("ira", "preTax", birthYear), year, take }).penalty;
+const iraPenalty = (
+  birthYear: number,
+  year: number,
+  take: number,
+  birthMonth = 1,
+) =>
+  yearDraw({
+    account: owned("ira", "preTax", birthYear, {
+      ownerBirth: { year: birthYear, month: birthMonth },
+    }),
+    year,
+    take,
+  }).penalty;
 
 /** A Traditional 401(k) whose owner left the plan's employer in
  *  `separatedOn` (a job end date already past by the draw). */
@@ -148,6 +159,8 @@ function plan401k(birthYear: number, separatedOn: string, drawOn: string) {
  *  tax. The balance is the three layers and nothing else. */
 function rothYear(opts: {
   birthYear: number;
+  /** 1–12; January unless the case gives one. */
+  birthMonth?: number;
   year: number;
   regular: number;
   conversions: number;
@@ -171,7 +184,9 @@ function rothYear(opts: {
     isSeeded: false,
     stale: false,
   };
-  const account = owned("ira", "taxFree", opts.birthYear);
+  const account = owned("ira", "taxFree", opts.birthYear, {
+    ownerBirth: { year: opts.birthYear, month: opts.birthMonth ?? 1 },
+  });
   const key = indKey(account);
   const { penalty } = yearDraw({
     account,
@@ -194,8 +209,8 @@ function rothYear(opts: {
   return { income: split.taxableGrowth, penalty };
 }
 
-const NO_DATE_59_HALF =
-  'v0.11.1 RR8 "Clocks: 59½ by date" (verdict N3; decision D12.4: split by month)';
+const NO_DATED_DRAW =
+  'v0.11.1 RR8 "Clocks: 59½ by date" judges 59½ by month over evenly spread draws; a single dated draw has no date in a plan year';
 const SKEPTIC_CONFIRMED =
   'v0.11 Retirement rules "Retirement rules the skeptic confirmed"';
 
@@ -210,33 +225,57 @@ describe("answer key: the 10% additional tax and 59½", () => {
     cents(iraPenalty(1990, 2025, 3_000), 300);
   });
 
-  // E1/E2 and the year-model pair (audit RT49): DOB 1967-05-10 reaches 59½
-  // on 2026-11-10 (six months after the 59th birthday; the day itself is
-  // UNSOURCED-1 in the spec). The plan year judges 2026 as age 59, so
-  // every 2026 draw is charged and every 2027 draw is free.
-  it("ret/E1 [RET-19] IRA 20,000 the day before 59½: 2,000", () => {
-    // 2026-11-09 is before 59½: 10% × 20,000 = 2,000. Ledgr gets it by
-    // the year model (2026 − 1967 = 59 < 59½), not by the date.
-    cents(iraPenalty(1967, 2026, 20_000), 2_000);
+  // E1/E2: DOB 1967-05-10 reaches 59½ on 2026-11-10 (six months after the
+  // 59th birthday; the day itself is UNSOURCED-1 in the spec). A plan year
+  // spreads its draws evenly over its months and charges those before
+  // 59½, the 59½ month included (its day isn't read): 2026's
+  // January–November, 11/12.
+  describe("ret/E1 [RET-19]", () => {
+    // 2026-11-09 is before 59½: 10% × 20,000 = 2,000. The year's draws
+    // are spread, so the one dated draw reads 11/12 × 2,000 = 1,833.33.
+    xfail({
+      id: "ret/E1 [RET-19]",
+      todo: NO_DATED_DRAW,
+      run: () => iraPenalty(1967, 2026, 20_000, 5),
+      expected: 2_000,
+      today: 1_833.33,
+    });
   });
 
-  it("ret/E1:60 [RET-19] same IRA owner the next year, at 60: 0 (year model, RT49)", () => {
-    // 2027: 60 ≥ 59½ under any reading: 0. With E1 this pins the year the
-    // gate opens: a gate moved a year either way fails one of the two.
-    cents(iraPenalty(1967, 2027, 20_000), 0);
+  it("ret/E1:60 [RET-19] same IRA owner the next year, at 60: 0 (RT49)", () => {
+    // 2027: 59½ was reached in 2026, so no month of 2027 is before it: 0.
+    cents(iraPenalty(1967, 2027, 20_000, 5), 0);
   });
 
   describe("ret/E2 [RET-19]", () => {
     // Same IRA, drawn on 2026-11-10, the day of 59½: exempt, 0 (IRC
-    // 72(t)(2)(A)(i), "on or after the date"). The plan year can't see the
-    // date and charges the whole 2026 year: 2,000 today.
+    // 72(t)(2)(A)(i), "on or after the date"). Spread over 2026, the year's
+    // draws are 11/12 before 59½: 1,833.33.
     xfail({
       id: "ret/E2 [RET-19]",
-      todo: NO_DATE_59_HALF,
-      run: () => iraPenalty(1967, 2026, 20_000),
+      todo: NO_DATED_DRAW,
+      run: () => iraPenalty(1967, 2026, 20_000, 5),
       expected: 0,
-      today: 2_000,
+      today: 1_833.33,
     });
+  });
+
+  it("ret/E1:spread [RET-19] E1's owner, IRA 20,000 drawn evenly over 2026: 1,833.33", () => {
+    // 59½ in November 2026: January–November before it, the month
+    // included (its day isn't read). 10% × 20,000 × 11/12 = 1,833.33 (IRC
+    // 72(t)(1), (t)(2)(A)(i)).
+    cents(iraPenalty(1967, 2026, 20_000, 5), 1_833.33);
+  });
+
+  it("ret/E1:august [RET-19] born August 1967, IRA 20,000 drawn evenly over 2027: 333.33", () => {
+    // 59½ in February 2027, the year of 60: January and February before
+    // it. 10% × 20,000 × 2/12 = 333.33.
+    cents(iraPenalty(1967, 2027, 20_000, 8), 333.33);
+  });
+
+  it("ret/E1:august59 [RET-19] born August 1967, the year of 59: all 2,000", () => {
+    // 59½ isn't reached in 2026: every month is before it.
+    cents(iraPenalty(1967, 2026, 20_000, 8), 2_000);
   });
 
   it("ret/D7 [RET-19] spouse, 55, treats an inherited IRA as own, takes 10,000: 1,000", () => {

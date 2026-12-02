@@ -17,6 +17,9 @@ export type EligibilityReason =
   /** No age or employer rule (brokerage). */
   | { kind: "always_available" }
   | { kind: "age_reached"; gate: "age_59_half" | "hsa_age_65" }
+  /** 59½ falls this year: drawable, the year's draws spread over its months
+   *  and those before 59½ (`monthsCharged` of 12) charged. */
+  | { kind: "age_59_half_this_year"; monthsCharged: number }
   | { kind: "rule_of_55"; separationYear?: number }
   /** A Roth IRA before 59½ whose whole balance is basis. */
   | { kind: "basis_remaining"; basis: number }

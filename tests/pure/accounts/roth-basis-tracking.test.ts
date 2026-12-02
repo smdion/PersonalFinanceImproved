@@ -166,7 +166,7 @@ describe("drawFromBasis — basis_first (Roth IRA)", () => {
     });
     const slices = computeRothIraAccess({
       balance,
-      currentAge: 40, // under 59½
+      age59HalfMet: false,
       currentYear: 2026,
       contributionBasis,
       conversionLayers: [{ year: 2022, amount: conversionBasis }],
@@ -228,7 +228,7 @@ describe("drawFromBasis — pro_rata (401k/403b Roth sub-election)", () => {
     });
     const slices = computeEmployerPlanRothAccess(
       balance,
-      40, // currentAge, irrelevant to the basis/growth split itself
+      false, // 59½ met, irrelevant to the basis/growth split itself
       false, // ruleOf55Eligible, irrelevant to the basis/growth split
       contributionBasis + conversionBasis,
     );

@@ -1,7 +1,7 @@
 /**
  * Roth distribution taxability: whether each account's already-drawn `growthDrawn` (from
- * roth-basis-tracking.ts) is taxable. "Qualified" is `computeRothIraAccess`'s `age >=
- * PENALTY_FREE_AGE`, not the 5-year rule; Rule of 55 waives only the penalty, so it's not used.
+ * roth-basis-tracking.ts) is taxable. "Qualified" is the year's age `>= PENALTY_FREE_AGE`, not
+ * 59½ by month (TAX-27 Gaps) nor the 5-year rule; Rule of 55 waives only the penalty.
  */
 import type { BasisDraw } from "@/lib/pure/accounts/roth-basis-tracking";
 import { ageInYear } from "@/lib/utils/date";

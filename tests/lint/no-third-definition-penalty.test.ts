@@ -119,7 +119,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
 
     const slices = computeRothIraAccess({
       balance,
-      currentAge,
+      age59HalfMet: currentAge >= 59.5,
       currentYear: year,
       contributionBasis: 30000,
       conversionLayers: [],
@@ -153,7 +153,11 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
     });
     const entry = record.byKey.get(indKey(ia))!;
 
-    const slices = computeEmployerPlanPreTaxAccess(balance, currentAge, false);
+    const slices = computeEmployerPlanPreTaxAccess(
+      balance,
+      currentAge >= 59.5,
+      false,
+    );
     let expectedPenaltyFree = 0;
     for (const s of slices) {
       if (!s.penaltyFree) break;

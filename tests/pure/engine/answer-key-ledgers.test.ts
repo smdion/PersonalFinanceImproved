@@ -55,6 +55,7 @@ import {
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const GAP_YEARS = `v0.11 Engine "Gap years use the one solver and the one deduction function"`;
+const CAUTIOUS_59_HALF_MONTH = `v0.11.1 RR8 "Clocks: 59½ by date": the 59½ month counts as before 59½ while birth day is unknown`;
 
 /** Flow columns of a ledger row the engine reports. */
 const FLOWS = [
@@ -292,8 +293,25 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
     expect(early.flatMap((y) => y.warnings).join()).not.toMatch(/unmet/);
   });
 
-  it("engine/H6 [ENG-01] every ledger row 2026–2053", () => {
-    expectLedger("H6", { from: 2026, to: 2053 }, H6);
+  it("engine/H6 [ENG-01] every ledger row 2026–2036", () => {
+    expectLedger("H6", { from: 2026, to: 2036 }, H6);
+  });
+
+  describe("engine/H6:2037", () => {
+    // 59 1/2 falls on 2037-01-01, so the ledger charges nothing in 2037. A
+    // plan year counts the month of 59 1/2 as before it (the birth day isn't
+    // read), so January's 1/12 of 2037's draw bears the 10%, and every row
+    // from 2037 differs. The ledger's 2054 end row (age 77): 5,627,509.01 −
+    // 91,517.11 spent − 30,664.94 tax + 330,319.62 growth = 5,835,646.58.
+    xfail({
+      id: "engine/H6:2037 [ENG-01]",
+      todo: CAUTIOUS_59_HALF_MONTH,
+      run: () => ({
+        rowsOff: rowsOff("H6", H6),
+        end2054: endBalance(project("H6", H6).result, 2054),
+      }),
+      expected: { rowsOff: 0, end2054: 5_835_646.58 },
+    });
   });
 
   it("engine/H6-2026 [WDR-06] the 10% penalty in the gross-up", () => {
@@ -319,14 +337,6 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
       },
       { row: 0, balanceKeys: ["end"] },
     );
-  });
-
-  it("engine/H6-end [ENG-01] the end year 2054 runs", () => {
-    // The ledger's 2054 row (age 77): 5,627,509.01 − 91,517.11 spent −
-    // 30,664.94 tax + 330,319.62 growth = 5,835,646.58 (`H6.ledger.csv`).
-    // ±$1 a row: row 28.
-    const end = endBalance(project("H6", H6).result, 2054);
-    expect(Math.abs(end - 5_835_646.58)).toBeLessThanOrEqual(29);
   });
 });
 

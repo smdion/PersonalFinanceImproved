@@ -37,10 +37,38 @@ type EarlyWithdrawalPenalty = {
   >;
 };
 
+/** What a draw bears the additional tax on, with the in-clock conversions it takes. In the
+ *  year 59½ falls, the year's draws are spread over its months: the draw is priced as
+ *  before 59½ and charged that share. Absent when no dollar is penalized. */
+export function penalizedDraw(
+  account: AccountEligibility,
+  withdrawn: number,
+): PenalizedDraw | undefined {
+  const before = account.beforeAge59Half;
+  if (!before) return penalizedPart(account, withdrawn);
+  const balance = account.penaltyFreeAmount + account.penaltyExposedAmount;
+  const part = penalizedPart(
+    {
+      ...account,
+      penaltyFreeAmount: before.penaltyFreeAmount,
+      penaltyExposedAmount: roundToCents(balance - before.penaltyFreeAmount),
+    },
+    withdrawn,
+  );
+  if (!part) return undefined;
+  const amount = roundToCents(part.amount * before.share);
+  if (amount <= 0) return undefined;
+  const conversions = part.conversions.map((layer) => ({
+    year: layer.year,
+    taken: roundToCents(layer.taken * before.share),
+  }));
+  return { amount, conversions };
+}
+
 /** What a draw past the penalty-free amount bears the additional tax on: a pro_rata Roth's
  *  income part (IRC § 72(t)(1)) plus its recaptured in-clock conversions, else all of it;
  *  with the in-clock conversions it takes. Absent when no dollar is penalized. */
-export function penalizedDraw(
+function penalizedPart(
   account: AccountEligibility,
   withdrawn: number,
 ): PenalizedDraw | undefined {
@@ -70,8 +98,8 @@ export function penalizedDraw(
 }
 
 /**
- * Per account: `penalizedDraw`'s amount, priced. Normally 0, since the router excludes
- * penalty-exposed money by default; this only prices what was drawn.
+ * Per account: `penalizedDraw`'s amount, priced. The router excludes penalty-exposed money by
+ * default, so it is 0 outside the year 59½ falls and accounts that allow penalized draws.
  */
 export function computeEarlyWithdrawalPenalty(input: {
   exposure: EligibilityRecord;

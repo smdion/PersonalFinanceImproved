@@ -77,6 +77,8 @@ export function describeEligibility(
       return reason.gate === "hsa_age_65"
         ? "Eligible — past the year of age 65"
         : "Eligible — age 59½ or older";
+    case "age_59_half_this_year":
+      return `Eligible from age 59½ this year — ${reason.monthsCharged} of 12 months' draws penalized, through the month of 59½`;
     case "rule_of_55":
       return reason.separationYear != null
         ? `Eligible — Rule of 55 met (separated ${reason.separationYear})`

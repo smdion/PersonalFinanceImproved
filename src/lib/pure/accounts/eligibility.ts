@@ -14,16 +14,14 @@ import {
 import {
   basisByClockOf,
   conversionBasisOf,
-  earlyAccessSlices,
-  penaltyFreePrefixAmount,
   type BasisByClock,
 } from "@/lib/pure/accounts/early-access";
+import { penaltyFreeThisYear } from "@/lib/pure/accounts/penalty-free-this-year";
 import {
   ownedReason,
   type OwnedFacts,
 } from "@/lib/pure/accounts/eligibility-reason-of";
 import { projectRuleOf55 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
-import { ageInYear } from "@/lib/utils/date";
 import type { Birth } from "@/lib/pure/household/age";
 import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
 import { HALF_CENT } from "@/lib/constants";
@@ -78,6 +76,8 @@ export type AccountEligibility = {
   /** A Roth part's start-of-year tracked basis (contribution + conversion), and the same
    *  by this year's clocks. Absent (not zero) when unknown. */
   rothBasis?: { remaining: number; byClock: BasisByClock };
+  /** In the year 59½ falls, what `penalizedDraw` charges the draw by. */
+  beforeAge59Half?: OwnedFacts["thisYear"]["beforeAge59Half"];
   /** From the input's `allowPenalizedWithdrawals`, always present (default `false`):
    *  an internal record, not a cache-hashed payload field. */
   allowPenalizedWithdrawals: boolean;
@@ -142,40 +142,39 @@ export function computeWithdrawalEligibility(input: {
   for (const ia of indAccounts) {
     const key = indKey(ia);
     const balance = indBalance.get(key) ?? 0;
-    const birthYear = ia.ownerBirth?.year;
+    const birth = ia.ownerBirth;
 
     let owned: OwnedFacts | null = null;
     let rothBasis: AccountEligibility["rothBasis"];
-    let penaltyFreeAmount = balance; // default: joint/no-owner accounts are always fully penalty-free
+    let beforeAge59Half: AccountEligibility["beforeAge59Half"];
+    let penaltyFreeAmount = balance; // no owner (joint): no age to gate on, as in Tax Buckets
     const trackedBasis = indBasis.get(key);
     if (isTaxFreeBucket(ia.taxType) && !trackedBasis)
       throw new Error(`Roth part ${key} has no tracked basis`);
     const contributionBasis = trackedBasis?.contributionBasis ?? 0;
     const conversionLayers = trackedBasis?.conversionLayers ?? [];
-    // No owner (joint): no age to gate on, as in computeTaxBucketAnalysis.
-    if (birthYear != null) {
-      const currentAge = ageInYear(birthYear, year);
+    if (birth != null) {
       const rule = earlyAccessRuleOf(ia.category);
       const isRoth = isTaxFreeBucket(ia.taxType);
       // Rule of 55 in `year`: the Tax Buckets "at retirement" resolver.
       const projected =
         rule === "employer_plan"
-          ? projectRuleOf55(ia.ruleOf55 ?? null, year, birthYear, {
+          ? projectRuleOf55(ia.ruleOf55 ?? null, year, birth.year, {
               forceIneligible: ia.ruleOf55ForceIneligible,
               ownerRetirementYear: ia.ownerRetirementYear,
             })
           : null;
       const ruleOf55Met = projected?.eligible ?? false;
-      const slices = earlyAccessSlices(rule, {
+      const free = penaltyFreeThisYear(rule, {
         balance,
-        currentAge,
+        birth,
         currentYear: year,
         isRoth,
         ruleOf55Met,
         contributionBasis,
         conversionLayers,
       });
-      if (slices) penaltyFreeAmount = penaltyFreePrefixAmount(slices);
+      ({ penaltyFreeAmount, beforeAge59Half } = free);
       if (isRoth && (rule === "ira_59_half" || rule === "employer_plan")) {
         const basis = { contributionBasis, conversionLayers };
         rothBasis = {
@@ -186,7 +185,7 @@ export function computeWithdrawalEligibility(input: {
       owned = {
         rule,
         isRoth,
-        currentAge,
+        thisYear: free,
         ruleOf55: projected,
         ruleOf55ForceIneligible: ia.ruleOf55ForceIneligible,
         balance,
@@ -212,6 +211,7 @@ export function computeWithdrawalEligibility(input: {
       locked,
       ...(reason ? { reason } : {}),
       ...(rothBasis ? { rothBasis } : {}),
+      ...(beforeAge59Half ? { beforeAge59Half } : {}),
       allowPenalizedWithdrawals: ia.allowPenalizedWithdrawals ?? false,
     });
 

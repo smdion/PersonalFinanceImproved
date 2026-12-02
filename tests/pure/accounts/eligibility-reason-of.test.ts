@@ -6,10 +6,21 @@ import {
   type OwnedFacts,
 } from "@/lib/pure/accounts/eligibility-reason-of";
 
+/** The year at `currentAge`, 59½ met by it; the partition is passed apart. */
+const yearAt = (
+  currentAge: number,
+  extra: Partial<OwnedFacts["thisYear"]> = {},
+): OwnedFacts["thisYear"] => ({
+  currentAge,
+  age59HalfMet: currentAge >= 59.5,
+  penaltyFreeAmount: 0,
+  ...extra,
+});
+
 const facts = (overrides: Partial<OwnedFacts>): OwnedFacts => ({
   rule: "ira_59_half",
   isRoth: true,
-  currentAge: 50,
+  thisYear: yearAt(50),
   ruleOf55: null,
   balance: 30000,
   basis: {
@@ -37,8 +48,22 @@ describe("ownedReason", () => {
 
   it("at 59½ the gate is reached, whatever the basis", () => {
     expect(
-      ownedReason(facts({ currentAge: 60 }), { ...partly, locked: false }),
+      ownedReason(facts({ thisYear: yearAt(60) }), {
+        ...partly,
+        locked: false,
+      }),
     ).toEqual({ kind: "age_reached", gate: "age_59_half" });
+  });
+
+  it("in the year 59½ falls, the months charged before it are named", () => {
+    const thisYear = yearAt(59, {
+      age59HalfMet: true,
+      beforeAge59Half: { share: 11 / 12, penaltyFreeAmount: 10000 },
+    });
+    for (const rule of ["ira_59_half", "employer_plan"] as const)
+      expect(
+        ownedReason(facts({ rule, thisYear }), { ...partly, locked: false }),
+      ).toEqual({ kind: "age_59_half_this_year", monthsCharged: 11 });
   });
 
   it("a Traditional IRA before 59½ names its gate", () => {

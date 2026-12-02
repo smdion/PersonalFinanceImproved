@@ -2616,8 +2616,7 @@
           "allowPenalizedWithdrawals": false,
           "eligibilityLocked": false,
           "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
+           "kind": "age_59_half_this_year"
           }
          },
          "name": "Riley IRA (Vanguard)",
@@ -12282,8 +12281,7 @@
           "allowPenalizedWithdrawals": false,
           "eligibilityLocked": false,
           "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
+           "kind": "age_59_half_this_year"
           }
          },
          "name": "Riley IRA (Vanguard)",
@@ -21902,8 +21900,7 @@
           "allowPenalizedWithdrawals": false,
           "eligibilityLocked": false,
           "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
+           "kind": "age_59_half_this_year"
           }
          },
          "name": "Riley IRA (Vanguard)",
@@ -31375,8 +31372,7 @@
          "allowPenalizedWithdrawals": false,
          "eligibilityLocked": false,
          "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
+          "kind": "age_59_half_this_year"
          }
         },
         "name": "Riley IRA (Vanguard)",

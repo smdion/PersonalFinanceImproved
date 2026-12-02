@@ -176,13 +176,13 @@ export function computeBrokerageAccess(
  *  for v1) — a flat age-59½ gate, always taxable as ordinary income. */
 export function computeTraditionalIraAccess(
   balance: number,
-  currentAge: number,
+  age59HalfMet: boolean,
 ): EarlyAccessSlice[] {
   return [
     {
       label: "Traditional IRA",
       amount: balance,
-      penaltyFree: currentAge >= PENALTY_FREE_AGE,
+      penaltyFree: age59HalfMet,
       taxFree: false,
     },
   ];
@@ -192,14 +192,14 @@ export function computeTraditionalIraAccess(
  *  applies to this account or at 59½ (same gate as its Roth slice: it frees the whole plan). */
 export function computeEmployerPlanPreTaxAccess(
   balance: number,
-  currentAge: number,
+  age59HalfMet: boolean,
   ruleOf55Eligible: boolean,
 ): EarlyAccessSlice[] {
   return [
     {
       label: "Traditional",
       amount: balance,
-      penaltyFree: ruleOf55Eligible || currentAge >= PENALTY_FREE_AGE,
+      penaltyFree: ruleOf55Eligible || age59HalfMet,
       taxFree: false,
     },
   ];
@@ -210,11 +210,11 @@ export function computeEmployerPlanPreTaxAccess(
  *  fraction is tax-free. */
 export function computeEmployerPlanRothAccess(
   balance: number,
-  currentAge: number,
+  age59HalfMet: boolean,
   ruleOf55Eligible: boolean,
   enteredBasis: number,
 ): EarlyAccessSlice[] {
-  const penaltyFree = ruleOf55Eligible || currentAge >= PENALTY_FREE_AGE;
+  const penaltyFree = ruleOf55Eligible || age59HalfMet;
   const basisFraction = balance > 0 ? Math.min(enteredBasis, balance) : 0;
   const growthFraction = balance - basisFraction;
   return [
@@ -238,15 +238,15 @@ export function computeEmployerPlanRothAccess(
  *  1.408A-6 A-5, A-8); growth needs 59½ for both flags ("qualified" approximated by age alone). */
 export function computeRothIraAccess(input: {
   balance: number;
-  currentAge: number;
+  age59HalfMet: boolean;
   currentYear: number;
   contributionBasis: number;
   /** Conversion basis by conversion, oldest first. */
   conversionLayers: readonly ConversionLayer[];
 }): EarlyAccessSlice[] {
-  const { balance, currentAge, currentYear, contributionBasis } = input;
+  const { balance, currentYear, contributionBasis } = input;
   const cappedContribution = Math.max(0, Math.min(contributionBasis, balance));
-  const qualified = currentAge >= PENALTY_FREE_AGE;
+  const qualified = input.age59HalfMet;
   const slices: EarlyAccessSlice[] = [
     {
       label: "Contribution basis",
@@ -320,32 +320,23 @@ export function computeHsaAccess(
  *  with no age or employer gate, where the whole balance is penalty-free. */
 export function earlyAccessSlices(
   rule: EarlyAccessRule,
-  account: {
-    balance: number;
-    currentAge: number;
-    currentYear: number;
-    isRoth: boolean;
-    /** This account's Rule of 55 result for the year (employer plans). */
-    ruleOf55Met: boolean;
-    contributionBasis: number;
-    conversionLayers: readonly ConversionLayer[];
-  },
+  account: SliceAccount,
 ): EarlyAccessSlice[] | null {
-  const { balance, currentAge, isRoth, ruleOf55Met } = account;
+  const { balance, currentAge, age59HalfMet, isRoth, ruleOf55Met } = account;
   switch (rule) {
     case "ira_59_half":
       return isRoth
         ? computeRothIraAccess(account)
-        : computeTraditionalIraAccess(balance, currentAge);
+        : computeTraditionalIraAccess(balance, age59HalfMet);
     case "employer_plan":
       return isRoth
         ? computeEmployerPlanRothAccess(
             balance,
-            currentAge,
+            age59HalfMet,
             ruleOf55Met,
             account.contributionBasis + conversionBasisOf(account),
           )
-        : computeEmployerPlanPreTaxAccess(balance, currentAge, ruleOf55Met);
+        : computeEmployerPlanPreTaxAccess(balance, age59HalfMet, ruleOf55Met);
     case "hsa_non_medical":
       return computeHsaAccess(balance, currentAge);
     case "none":
@@ -355,14 +346,31 @@ export function earlyAccessSlices(
   }
 }
 
+/** One account's year, as its slices read it. */
+export type SliceAccount = {
+  balance: number;
+  /** Age at Dec 31 (the HSA's 65). */
+  currentAge: number;
+  /** 59½ is met for the year's draws. */
+  age59HalfMet: boolean;
+  currentYear: number;
+  isRoth: boolean;
+  /** This account's Rule of 55 result for the year (employer plans). */
+  ruleOf55Met: boolean;
+  contributionBasis: number;
+  conversionLayers: readonly ConversionLayer[];
+};
+
 /** Tax Buckets' slices for one account: `earlyAccessSlices` under the type's
- *  rule; a type with no rule shows its cost-basis split, if it has one. */
+ *  rule, 59½ by the year's age (its people carry no birth month); a type with
+ *  no rule shows its cost-basis split, if it has one. */
 export function accountAccessSlices(
   rule: EarlyAccessRule,
-  account: Parameters<typeof earlyAccessSlices>[1],
+  account: Omit<SliceAccount, "age59HalfMet">,
   costBasis: number | null,
 ): EarlyAccessSlice[] {
-  const slices = earlyAccessSlices(rule, account);
+  const age59HalfMet = account.currentAge >= PENALTY_FREE_AGE;
+  const slices = earlyAccessSlices(rule, { ...account, age59HalfMet });
   if (slices) return slices;
   return costBasis != null
     ? computeBrokerageAccess(account.balance, costBasis)
@@ -373,8 +381,8 @@ export function accountAccessSlices(
  *  Rule of 55 status instead. */
 export type AgeThresholdStatus = { thresholdAge: number; eligible: boolean };
 
-/** The plain age gate of a type's early-access rule at `age`; null for an
- *  employer plan and a type with no rule. */
+/** The plain age gate of a type's early-access rule at `age`, Tax Buckets'
+ *  year age; null for an employer plan and a type with no rule. */
 export function ageThresholdStatusOf(
   rule: EarlyAccessRule,
   age: number,

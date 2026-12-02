@@ -112,8 +112,8 @@ export const RMD_EXCISE_TAX_RATE = 0.25;
 export const RULE_OF_55_AGE = 55;
 
 /** Age retirement-account withdrawals become penalty-free (and, with the 5-year clock, Roth
- *  "qualified"). Against the engine's whole-year `ageInYear` it holds from the year the person
- *  turns 60, not 59: intended. */
+ *  "qualified"). A plan year reads it by month, through `AGE_RULES.penaltyFree`; Tax Buckets
+ *  reads it by the year's age. */
 export const PENALTY_FREE_AGE = 59.5;
 
 /** Years a Roth conversion must season before it's penalty-free to withdraw

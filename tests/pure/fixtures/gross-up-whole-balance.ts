@@ -15,7 +15,6 @@
  *  it withdrew all $1,643,726.52 and the plan failed in 2059. */
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { makeAccumulationDefaults } from "./engine-fixtures";
-import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "./engine-input";
 
 const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
@@ -35,7 +34,7 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
     },
   }),
   currentAge: 57,
-  people: onePerson(1969),
+  people: [{ personId: 1, birthYear: 1969, birthMonth: 6 }],
   retirementYear: 2025,
   projectionEndYear: 2069,
   payrollTax: {

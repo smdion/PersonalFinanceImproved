@@ -716,9 +716,11 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
       )!;
     // By hand, at 58: delivered = the brokerage's last $170,460.84 drawn −
     // $19,648.70 tax − $0 penalty = $150,812.14; unmet = $174,867.69 need −
-    // $150,812.14 = $24,055.55. At 59 the brokerage is empty and the rest is
-    // locked (the 401(k) until 59½, the HSA until 65, the Roth IRA's basis
-    // spent): $0 delivered, so all $180,113.72 of the need is unmet, locked.
+    // $150,812.14 = $24,055.55. At 59 the brokerage is empty, but 59½ falls
+    // in July (a January birth): the 401(k) is drawable that year, and the
+    // draws in January–July (7/12 of the year's) bear the 10% (IRC
+    // 72(t)(1)). So the whole $180,113.72 need is delivered, nothing is
+    // unmet or locked, and the penalty is 10% × 7/12 of the 401(k) draw.
     const at58 = at(58);
     const at59 = at(59);
     cents(
@@ -729,9 +731,9 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
         delivered58: at58.deliveredAfterTax!,
         unmet58: at58.unmetNeed!,
         need59: at59.afterTaxNeed,
-        delivered59: at59.deliveredAfterTax!,
-        unmet59: at59.unmetNeed!,
-        lockedPart59: at59.penaltyAvoidedShortfall!,
+        unmet59: at59.unmetNeed ?? 0,
+        lockedPart59: at59.penaltyAvoidedShortfall ?? 0,
+        penaltyShare59: at59.penaltyCost! / at59.totalWithdrawal,
       },
       {
         need58: 174867.69,
@@ -740,11 +742,13 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
         delivered58: 150812.14,
         unmet58: 24055.55,
         need59: 180113.72,
-        delivered59: 0,
-        unmet59: 180113.72,
-        lockedPart59: 180113.72,
+        unmet59: 0,
+        lockedPart59: 0,
+        penaltyShare59: 0.1 * (7 / 12),
       },
     );
+    // The gross-up meets the need to within its cent.
+    cents(at59.deliveredAfterTax!, 180113.72, 0.01);
     expect(assessPlan(stopAt40).failureAge).toBe(58);
   });
 

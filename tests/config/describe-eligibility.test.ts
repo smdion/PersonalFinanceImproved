@@ -13,6 +13,10 @@ const CASES: [EligibilityReason, string][] = [
   [{ kind: "no_owner" }, "No individual eligibility rule (joint account)"],
   [{ kind: "age_reached", gate: "age_59_half" }, "Eligible — age 59½ or older"],
   [
+    { kind: "age_59_half_this_year", monthsCharged: 11 },
+    "Eligible from age 59½ this year — 11 of 12 months' draws penalized, through the month of 59½",
+  ],
+  [
     { kind: "basis_remaining", basis: 15000 },
     "Eligible — $15,000.00 basis remaining, always penalty-free",
   ],
@@ -98,6 +102,7 @@ describe("describeEligibility", () => {
     const kinds = new Set(CASES.map(([r]) => r.kind));
     expect([...kinds].sort()).toEqual(
       [
+        "age_59_half_this_year",
         "age_reached",
         "always_available",
         "basis_partial",
