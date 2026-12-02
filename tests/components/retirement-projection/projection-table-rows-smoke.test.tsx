@@ -35,15 +35,21 @@ import type { ProjectionState } from "@/components/retirement-projection/project
 import { AccumulationRow } from "@/components/retirement-projection/table/projection-table-accum-row";
 import { DecumulationRow } from "@/components/retirement-projection/table/projection-table-decum-row";
 import type { RenderSimulationCellOptions } from "@/components/retirement-projection/table/projection-table-mc-cell";
-import { annAndBo, engineDataFor, people } from "../projection-household";
+import {
+  annAndBo,
+  cappedEarners,
+  engineDataFor,
+  people,
+} from "../projection-household";
 
 /** The card's state for one engine result: the real derived-state hook,
  *  plus the view settings the card's form hook would supply. */
 function stateFor(
   result: ProjectionResult,
   personFilter: "all" | number = "all",
+  contributionSpecs: object[] = [],
 ): ProjectionState {
-  const engineData = engineDataFor(result);
+  const engineData = engineDataFor(result, contributionSpecs);
   const queries = {
     engineQuery: { data: engineData, isLoading: false, isFetching: false },
     contributionProfilesQuery: { data: undefined },
@@ -184,6 +190,74 @@ describe("AccumulationRow smoke", () => {
       projection = calculateProjection(annAndBo());
       state = stateFor(projection);
     }
+  });
+});
+
+describe("AccumulationRow tax-type contribution cells", () => {
+  /** A cell's dollars ("---" is none). */
+  const dollarsOf = (text: string | null) => {
+    const found = /\$([\d,]+\.\d\d)/.exec(text ?? "");
+    return found ? Number(found[1]!.replace(/,/g, "")) : 0;
+  };
+  /** 2027's tax-type contribution cells and its Total, in the capped
+   *  earners' run. */
+  function contributionCells(personFilter: "all" | number, boShared = false) {
+    const { input, contributionSpecs } = cappedEarners(boShared);
+    const saved = { projection, state };
+    projection = calculateProjection(input);
+    state = {
+      ...stateFor(projection, personFilter, contributionSpecs),
+      contributionView: "taxType",
+    };
+    try {
+      const { yr, row } = renderAccum(2027);
+      const columns = (["preTax", "taxFree", "hsa", "afterTax"] as const)
+        .filter((t) => state.visibleColumns.contributionTaxTypes.has(t))
+        .map((t) => t as string);
+      const cells = within(row).getAllByRole("cell");
+      const byBucket = new Map(
+        columns.map((c, i) => [c, dollarsOf(cells[4 + i]!.textContent)]),
+      );
+      const bucketSum = [...byBucket.values()].reduce((s, v) => s + v, 0);
+      return {
+        yr,
+        byBucket,
+        bucketSum,
+        total: dollarsOf(cells[4 + columns.length]!.textContent),
+      };
+    } finally {
+      ({ projection, state } = saved);
+    }
+  }
+  /** What a person's part of one tax type took in: saving and match. */
+  const partIn = (yr: EngineAccumulationYear, owner: number, taxType: string) =>
+    yr.individualAccountBalances
+      .filter((ia) => ia.ownerPersonId === owner && ia.taxType === taxType)
+      .reduce((s, ia) => s + ia.contribution + ia.employerMatch, 0);
+
+  it("a person over the IRS limit: their parts' saving and match, adding up to their Total", () => {
+    const { yr, byBucket, bucketSum, total } = contributionCells(1);
+    const annTraditional = yr.individualAccountBalances.find(
+      (ia) => ia.ownerPersonId === 1 && ia.taxType === "preTax",
+    )!;
+    expect(annTraditional.contribution).toBeLessThan(30000);
+    expect(byBucket.get("preTax")).toBeCloseTo(partIn(yr, 1, "preTax"), 2);
+    expect(bucketSum).toBeCloseTo(total, 2);
+  });
+
+  it("a spec listed as paying both owners' parts still counts in the person's cells", () => {
+    const { yr, byBucket, bucketSum, total } = contributionCells(2, true);
+    expect(byBucket.get("preTax")).toBeCloseTo(partIn(yr, 2, "preTax"), 2);
+    expect(byBucket.get("taxFree")).toBeCloseTo(partIn(yr, 2, "taxFree"), 2);
+    expect(bucketSum).toBeCloseTo(total, 2);
+  });
+
+  it("the household's cells add up to its Total, the overflow included", () => {
+    const { yr, bucketSum, total } = contributionCells("all");
+    expect(yr.overflowToBrokerage).toBeGreaterThan(0);
+    expect(bucketSum).toBeCloseTo(total, 2);
+    // The Total, read from the parts, is the year's slot totals.
+    expect(total).toBeCloseTo(yr.totalEmployee + yr.totalEmployer, 2);
   });
 });
 

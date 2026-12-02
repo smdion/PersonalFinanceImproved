@@ -27,7 +27,6 @@ export type TooltipLineItem = {
   percent?: number;
   match?: number;
   matchLabel?: string;
-  associatedMatch?: number;
   color?: TipColor;
   sub?: TooltipLineItem[];
   /** Section eyebrow key for a money tooltip's `items`: items sharing a
@@ -88,7 +87,6 @@ export type TooltipData =
         prefix?: "+" | "-";
         match?: number;
         matchLabel?: string;
-        associatedMatch?: number;
       };
       taxSplit?: { traditional: number; roth: number };
       growth?: { amount: number };

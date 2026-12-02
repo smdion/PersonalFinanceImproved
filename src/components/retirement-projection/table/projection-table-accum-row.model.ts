@@ -6,12 +6,10 @@ import type { ProjectionState } from "../projection-table-types";
 import {
   getAllCategories,
   getAccountTypeConfig,
-  ACCOUNT_TYPE_CONFIG,
-  isPreTaxType,
+  getDisplayConfig,
   isTaxFreeBucket,
   isOverflowTarget,
 } from "@/lib/config/account-types";
-import type { AccountCategory } from "@/lib/config/account-types";
 import { catDisplayLabel } from "../projection-display";
 import { itemTaxType, proRateMonths } from "./projection-columns";
 import { safeDivide } from "@/lib/utils/math";
@@ -22,100 +20,50 @@ import {
 import { annualRaiseLabel } from "@/lib/pure/household/raise-rates";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { buildEligibilityNote, ownerAccountLabel } from "./account-notes";
-import { ownSaving } from "../own-saving";
-import { shownTotal } from "./parts-shown.model";
+import {
+  inTaxBucket,
+  moneyInShown,
+  shownTotal,
+  type ShownPart,
+} from "./parts-shown.model";
 
 type AccountBalances = EngineAccumulationYear["individualAccountBalances"];
 
-/** The contribution total's tax-type lines: the household's buckets, or
- *  the filtered person's own accounts by tax type. */
+/** The contribution total's tax-type lines: the own saving the row shows
+ *  (moneyInShown) on each side of the Roth-split types, by the bucket a
+ *  part books to (inTaxBucket), then each other account type's. */
 export function contributionTaxTypeTotals(
   yearRow: EngineAccumulationYear,
-  pt: ReturnType<ProjectionState["getPersonYearTotals"]>,
-  mine: AccountBalances,
+  personFilter: ProjectionState["personFilter"],
   deflate: ProjectionState["deflate"],
 ): { label: string; amount: number; color: TipColor }[] {
-  if (!pt) {
-    const bucketTotals: {
-      label: string;
-      amount: number;
-      color: TipColor;
-    }[] = [];
-    if (yearRow.totalTraditional > 0)
-      bucketTotals.push({
-        label: taxTypeLabel("preTax"),
-        amount: deflate(yearRow.totalTraditional, yearRow.year),
-        color: "blue",
-      });
-    if (yearRow.totalRoth > 0)
-      bucketTotals.push({
-        label: taxTypeLabel("taxFree"),
-        amount: deflate(yearRow.totalRoth, yearRow.year),
-        color: "violet",
-      });
-    // Single-bucket categories (HSA, brokerage, etc.)
-    for (const sbCat of getAllCategories().filter(
-      (c) => !ACCOUNT_TYPE_CONFIG[c].supportsRothSplit,
-    )) {
-      const isOF = isOverflowTarget(sbCat);
-      const sbSlot = yearRow.slots.find((s) => s.category === sbCat);
-      if (sbSlot && sbSlot.employeeContrib > 0) {
-        bucketTotals.push({
-          label: getAccountTypeConfig(sbCat).displayLabel,
-          amount: deflate(sbSlot.employeeContrib, yearRow.year),
-          color: isOF ? "amber" : "emerald",
-        });
-      }
-    }
-    return bucketTotals;
-  } else {
-    // Person-filtered: build tax-type breakdown from individual accounts
-    const bucketTotals: {
-      label: string;
-      amount: number;
-      color: TipColor;
-    }[] = [];
-    let ptTrad = 0,
-      ptRoth = 0;
-    const ptSingleBucket = new Map<string, number>();
-    for (const ia of mine) {
-      const cfg = ACCOUNT_TYPE_CONFIG[ia.category];
-      if (cfg?.supportsRothSplit) {
-        if (isPreTaxType(ia.taxType)) ptTrad += ownSaving(ia);
-        else ptRoth += ownSaving(ia);
-      } else {
-        ptSingleBucket.set(
-          ia.category,
-          (ptSingleBucket.get(ia.category) ?? 0) + ownSaving(ia),
-        );
-      }
-    }
-    if (ptTrad > 0)
-      bucketTotals.push({
-        label: taxTypeLabel("preTax"),
-        amount: deflate(ptTrad, yearRow.year),
-        color: "blue",
-      });
-    if (ptRoth > 0)
-      bucketTotals.push({
-        label: taxTypeLabel("taxFree"),
-        amount: deflate(ptRoth, yearRow.year),
-        color: "violet",
-      });
-    Array.from(ptSingleBucket.entries()).forEach(
-      ([sbCat, singleBucketAmount]) => {
-        if (singleBucketAmount > 0) {
-          const cfg = getAccountTypeConfig(sbCat as AccountCategory);
-          bucketTotals.push({
-            label: cfg.displayLabel,
-            amount: deflate(singleBucketAmount, yearRow.year),
-            color: cfg.isOverflowTarget ? "amber" : "emerald",
-          });
-        }
-      },
-    );
-    return bucketTotals;
-  }
+  type Line = { keep: (part: ShownPart) => boolean; label: string };
+  const splitSide = (bucket: string): Line["keep"] => {
+    const inBucket = inTaxBucket(bucket);
+    return (p) =>
+      getAccountTypeConfig(p.category).supportsRothSplit && inBucket(p);
+  };
+  const lines: (Line & { color: TipColor })[] = [
+    { keep: splitSide("preTax"), label: taxTypeLabel("preTax"), color: "blue" },
+    {
+      keep: splitSide("taxFree"),
+      label: taxTypeLabel("taxFree"),
+      color: "violet",
+    },
+    ...getAllCategories()
+      .filter((c) => !getAccountTypeConfig(c).supportsRothSplit)
+      .map((c): Line & { color: TipColor } => ({
+        keep: (p) => p.category === c,
+        label: getDisplayConfig(c).displayLabel,
+        color: isOverflowTarget(c) ? "amber" : "emerald",
+      })),
+  ];
+  return lines.flatMap(({ keep, label, color }) => {
+    const { saving } = moneyInShown(yearRow, personFilter, keep);
+    return saving > 0
+      ? [{ label, amount: deflate(saving, yearRow.year), color }]
+      : [];
+  });
 }
 
 /** A gap year's draw from the money the row shows (partsShown). */

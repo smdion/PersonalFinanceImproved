@@ -1,5 +1,5 @@
-/** The accumulation row's contribution columns: each category's, the
- *  overflow account's and each tax type's tooltip. */
+/** The accumulation row's contribution columns: each category's and the
+ *  overflow account's tooltip. */
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   AccumulationSlot,
@@ -20,7 +20,6 @@ import {
 import { safeDivide } from "@/lib/utils/math";
 import { specsShown } from "./parts-shown.model";
 import { annualShown } from "./contribution-total.model";
-import { taxTypeLabel } from "@/lib/config/display-labels";
 
 /** One account category's contribution tooltip, per contributing account. */
 export function categoryContributionTooltip(
@@ -201,48 +200,6 @@ export function overflowContributionTooltip(
             months: proRateMonths(yearRow.proRateFraction),
             annualAmount: deflate(ofAnnual, yearRow.year),
             proRatedAmount: deflate(ofEmp, yearRow.year),
-          }
-        : undefined,
-  });
-}
-
-/** One tax type's contribution tooltip. */
-export function taxTypeContributionTooltip(
-  renderTooltip: ProjectionState["renderTooltip"],
-  bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
-  items: TooltipLineItem[],
-  deflate: ProjectionState["deflate"],
-  bucketTotal: number,
-  yearRow: EngineAccumulationYear,
-  bucketMatch: number,
-  bucketAssocMatch: number,
-  bucketAnnual: number,
-) {
-  return renderTooltip({
-    kind: "money",
-    header: `${taxTypeLabel(bucket)} Contributions`,
-    items,
-    total:
-      items.length > 1
-        ? {
-            label: "Total",
-            amount: deflate(bucketTotal, yearRow.year),
-            match:
-              bucketMatch + bucketAssocMatch > 0
-                ? deflate(bucketMatch + bucketAssocMatch, yearRow.year)
-                : undefined,
-          }
-        : undefined,
-    routingNote:
-      bucketAssocMatch > 0
-        ? `Match flows to ${taxTypeLabel("preTax")}`
-        : undefined,
-    proRate:
-      yearRow.proRateFraction != null && bucketAnnual > 0
-        ? {
-            months: proRateMonths(yearRow.proRateFraction),
-            annualAmount: deflate(bucketAnnual, yearRow.year),
-            proRatedAmount: deflate(bucketTotal, yearRow.year),
           }
         : undefined,
   });

@@ -35,7 +35,6 @@ import {
 } from "@/components/retirement-projection/table/projection-columns";
 import { computeColumnChange } from "@/components/retirement-projection/table/column-year.model";
 import {
-  slotBucketContribution,
   filterSpecsForBucket,
   bucketSlotMap,
 } from "@/components/retirement-projection/table/bucket-slots";
@@ -172,42 +171,6 @@ describe("safeDivide", () => {
 
   it("returns 0 for 0/0", () => {
     expect(safeDivide(0, 0)).toBe(0);
-  });
-});
-
-// ---------------------------------------------------------------------------
-// slotBucketContribution
-// ---------------------------------------------------------------------------
-
-describe("slotBucketContrib", () => {
-  it("returns the traditional contribution for the preTax bucket", () => {
-    const slot = {
-      category: "401k",
-      traditionalContrib: 400,
-      rothContrib: 100,
-      employeeContrib: 500,
-    };
-    expect(slotBucketContribution(slot, "preTax")).toBe(400);
-  });
-
-  it("returns 0 for single-bucket categories on preTax/taxFree buckets", () => {
-    const slot = {
-      category: "hsa",
-      traditionalContrib: 0,
-      rothContrib: 0,
-      employeeContrib: 300,
-    };
-    expect(slotBucketContribution(slot, "preTax")).toBe(0);
-  });
-
-  it("returns the employee contribution for a single-bucket category's own bucket", () => {
-    const slot = {
-      category: "hsa",
-      traditionalContrib: 0,
-      rothContrib: 0,
-      employeeContrib: 300,
-    };
-    expect(slotBucketContribution(slot, "hsa")).toBe(300);
   });
 });
 

@@ -1,4 +1,4 @@
-/** Tax bucket → accumulation slot mapping for the projection table: which slot field holds a bucket's contribution, and which specs belong to a bucket. */
+/** Tax bucket mapping for the projection table: which account types and specs belong to a bucket. */
 import {
   getAllCategories,
   ACCOUNT_TYPE_CONFIG,
@@ -7,24 +7,19 @@ import {
 } from "@/lib/config/account-types";
 import { TAX_TREATMENT_TO_TAX_TYPE } from "@/lib/config/tax-treatment-buckets";
 
-/** Tax bucket → slot field mapping. Data-driven: add a bucket here, everything else follows. */
+/** Tax bucket mapping. Data-driven: add a bucket here, everything else follows. */
 export const bucketSlotMap: Record<
   string,
   {
-    /** Which slot field holds the contribution for this bucket? */
-    contributionField: "traditionalContrib" | "rothContrib" | "employeeContrib";
     /** Only match slots whose category is this value (null = all categories). */
     categoryFilter: string | null;
     /** DB tax treatment values that belong to this bucket (null = all). Derived from TAX_TREATMENT_TO_TAX_TYPE. */
     specTreatments: Set<string> | null;
     /** Tax field string for itemTaxType(). */
     taxField: string | undefined;
-    /** True if employer match for this bucket is "associated" (flows to another tax bucket, e.g. Roth match → Pre-Tax). */
-    matchIsAssociated: boolean;
   }
 > = {
   preTax: {
-    contributionField: "traditionalContrib",
     categoryFilter: null,
     specTreatments: new Set(
       Object.entries(TAX_TREATMENT_TO_TAX_TYPE)
@@ -32,10 +27,8 @@ export const bucketSlotMap: Record<
         .map(([k]) => k),
     ),
     taxField: "traditional",
-    matchIsAssociated: false,
   },
   taxFree: {
-    contributionField: "rothContrib",
     categoryFilter: null,
     specTreatments: new Set(
       Object.entries(TAX_TREATMENT_TO_TAX_TYPE)
@@ -43,7 +36,6 @@ export const bucketSlotMap: Record<
         .map(([k]) => k),
     ),
     taxField: "roth",
-    matchIsAssociated: true,
   },
   ...Object.fromEntries(
     getAllCategories()
@@ -51,11 +43,9 @@ export const bucketSlotMap: Record<
       .map((cat) => [
         ACCOUNT_TYPE_CONFIG[cat].taxBucketKey,
         {
-          contributionField: "employeeContrib" as const,
           categoryFilter: cat,
           specTreatments: null,
           taxField: undefined,
-          matchIsAssociated: false,
         },
       ]),
   ),
@@ -67,25 +57,6 @@ export const _singleBucketCategories = new Set<string>(
     (cat) => !ACCOUNT_TYPE_CONFIG[cat].supportsRothSplit,
   ),
 );
-
-/** Get contribution amount for a tax bucket from a single slot. */
-export function slotBucketContribution(
-  slot: {
-    category: string;
-    traditionalContrib: number;
-    rothContrib: number;
-    employeeContrib: number;
-  },
-  bucket: string,
-): number {
-  const map = bucketSlotMap[bucket];
-  if (!map) return 0;
-  if (map.categoryFilter && slot.category !== map.categoryFilter) return 0;
-  // preTax/taxFree don't apply to single-bucket categories (they have their own tax bucket)
-  if (!map.categoryFilter && _singleBucketCategories.has(slot.category))
-    return 0;
-  return slot[map.contributionField as keyof typeof slot] as number;
-}
 
 /** Filter specs for a tax bucket — data-driven via bucketSlotMap + TAX_TREATMENT_TO_TAX_TYPE. */
 export function filterSpecsForBucket<

@@ -2,9 +2,8 @@
  *  match, its savings rate, and its pro-rate line in a part year. */
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
-import { ownSaving } from "../own-saving";
 import { proRateMonths } from "./projection-columns";
-import { paysSharedPart, rowsShown, specsShown } from "./parts-shown.model";
+import { moneyInShown, paysSharedPart, specsShown } from "./parts-shown.model";
 import {
   salaryShown,
   type SavingsRateShown,
@@ -12,18 +11,13 @@ import {
 import { safeDivide } from "@/lib/utils/math";
 
 /** What a row's contribution total shows: own saving (ownSaving, the ramp
- *  apart) and match, of the filtered person's accounts or the household. */
+ *  apart) and match of every part the row shows (moneyInShown). */
 export function contributionShown(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],
 ): { ownSaving: number; match: number } {
-  if (personFilter === "all")
-    return { ownSaving: yearRow.totalEmployee, match: yearRow.totalEmployer };
-  const mine = rowsShown(yearRow, personFilter);
-  return {
-    ownSaving: mine.reduce((sum, ia) => sum + ownSaving(ia), 0),
-    match: mine.reduce((sum, ia) => sum + ia.employerMatch, 0),
-  };
+  const { saving, match } = moneyInShown(yearRow, personFilter);
+  return { ownSaving: saving, match };
 }
 
 /** A row's savings rate: the shown own saving, with the match when the rate

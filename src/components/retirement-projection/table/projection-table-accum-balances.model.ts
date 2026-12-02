@@ -19,7 +19,6 @@ import { rowsShown, shownTotal } from "./parts-shown.model";
 /** The contribution total's tooltip: what went in, what came out, growth and budget. */
 export function totalContributionTooltip(
   yearRow: EngineAccumulationYear,
-  pt: ReturnType<ProjectionState["getPersonYearTotals"]>,
   personFilter: ProjectionState["personFilter"],
   accumulationBudgetProfileId: number | undefined,
   budgetProfileSummaries: ProjectionState["budgetProfileSummaries"],
@@ -59,7 +58,7 @@ export function totalContributionTooltip(
       amount: matchAmount,
       color: "green",
     });
-  inOutItems.push(...contributionTaxTypeTotals(yearRow, pt, mine, deflate));
+  inOutItems.push(...contributionTaxTypeTotals(yearRow, personFilter, deflate));
   // A year a paycheck is gone: money comes out as well as in. When the shown
   // accounts don't hold the whole draw, the household's figures are left out.
   const gap = yearRow.gapDraw;

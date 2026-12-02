@@ -4,6 +4,7 @@ import type { ProjectionState } from "../projection-table-types";
 import { colKeyParts } from "./projection-columns";
 import { categorySide } from "@/lib/pure/accounts/category-side";
 import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
+import { ownSaving } from "../own-saving";
 
 /** One part of the money a row shows, in slice shape. */
 export type ShownPart = Pick<
@@ -12,6 +13,7 @@ export type ShownPart = Pick<
   | "taxType"
   | "balance"
   | "contribution"
+  | "rampContribution"
   | "employerMatch"
   | "growth"
   | "withdrawal"
@@ -84,6 +86,7 @@ export function partsShown(
     taxType: ia.taxType,
     balance: ia.balance,
     contribution: ia.contribution,
+    rampContribution: ia.rampContribution,
     employerMatch: ia.employerMatch,
     growth: ia.growth,
     withdrawal: ia.draw ? ia.draw.withdrawal : 0,
@@ -110,11 +113,26 @@ export function inTaxBucket(
   return (part) => bookedTaxType(part.category, part.taxType) === bucket;
 }
 
+/** What the parts a row shows took in: own saving (ownSaving, the ramp
+ *  apart) and match. `keep` narrows them to a column (inTaxBucket, a
+ *  category); with none it is the row's Total. */
+export function moneyInShown(
+  yearRow: EngineYearProjection,
+  personFilter: ProjectionState["personFilter"],
+  keep: (part: ShownPart) => boolean = () => true,
+): { saving: number; match: number } {
+  const parts = partsShown(yearRow, personFilter).filter(keep);
+  return {
+    saving: parts.reduce((sum, part) => sum + ownSaving(part), 0),
+    match: parts.reduce((sum, part) => sum + part.employerMatch, 0),
+  };
+}
+
 /** One figure summed over the parts a row shows; `keep` narrows them. */
 export function shownTotal(
   yearRow: EngineYearProjection,
   personFilter: ProjectionState["personFilter"],
-  field: Exclude<keyof ShownPart, "category" | "taxType">,
+  field: Exclude<keyof ShownPart, "category" | "taxType" | "rampContribution">,
   keep: (part: ShownPart) => boolean = () => true,
 ): number {
   return partsShown(yearRow, personFilter)

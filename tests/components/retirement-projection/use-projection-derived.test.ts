@@ -564,12 +564,7 @@ describe("useProjectionDerived", () => {
     const totals = result.current.getPersonYearTotals(years[0]!);
     expect(totals!.byCategoryContribution.brokerage!.employee).toBe(5000);
     // The tooltip's per-type lines agree with that total.
-    const lines = contributionTaxTypeTotals(
-      years[0]!,
-      totals,
-      years[0]!.individualAccountBalances,
-      (v) => v,
-    );
+    const lines = contributionTaxTypeTotals(years[0]!, 1, (v) => v);
     expect(lines.map((l) => l.amount)).toEqual([5000]);
   });
 

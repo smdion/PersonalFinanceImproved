@@ -14,7 +14,10 @@ import type {
   ProjectionResult,
 } from "@/lib/pure/engine/types";
 import { formatCurrency } from "@/lib/utils/format";
-import { getAccountTypeConfig } from "@/lib/config/account-types";
+import {
+  getAccountTypeConfig,
+  getDisplayConfig,
+} from "@/lib/config/account-types";
 import {
   PERF_CATEGORY_RETIREMENT,
   taxTypeLabel,
@@ -39,6 +42,7 @@ import {
   savingsRateShown,
 } from "@/components/retirement-projection/table/contribution-total.model";
 import { salaryShown } from "@/components/retirement-projection/table/projection-table-accum-row.model";
+import { taxTypeContributionShown } from "@/components/retirement-projection/table/tax-type-contribution.model";
 import { totalContributionTooltip } from "@/components/retirement-projection/table/projection-table-accum-balances.model";
 import {
   categoryCellColor,
@@ -105,27 +109,46 @@ describe("accumulation row view model", () => {
     );
   });
 
-  it("contributionTaxTypeTotals lists the household's buckets, deflated", () => {
-    const yr = { ...accum(2027), totalTraditional: 1000, totalRoth: 400 };
-    const lines = contributionTaxTypeTotals(yr, null, [], deflate);
-    expect(lines.slice(0, 2)).toEqual([
-      { label: taxTypeLabel("preTax"), amount: 500, color: "blue" },
-      { label: taxTypeLabel("taxFree"), amount: 200, color: "violet" },
+  it("contributionTaxTypeTotals lists the shown own saving by the bucket each part books to, deflated", () => {
+    const part = (
+      ownerPersonId: number,
+      category: string,
+      taxType: string,
+      contribution: number,
+      rampContribution?: number,
+    ) => ({
+      ownerPersonId,
+      category,
+      taxType,
+      contribution,
+      rampContribution,
+      employerMatch: 0,
+    });
+    // A 401(k) part saved as after-tax books to Pre-Tax.
+    const parts = [
+      part(1, "401k", "preTax", 1000),
+      part(1, "401k", "afterTax", 400),
+      part(1, "401k", "taxFree", 600),
+      part(2, "brokerage", "afterTax", 300, 100),
+    ];
+    const yr = {
+      year: 2027,
+      individualAccountBalances: parts,
+      sliceTotals: parts,
+    } as unknown as EngineAccumulationYear;
+    expect(contributionTaxTypeTotals(yr, 1, deflate)).toEqual([
+      { label: taxTypeLabel("preTax"), amount: 700, color: "blue" },
+      { label: taxTypeLabel("taxFree"), amount: 300, color: "violet" },
     ]);
-  });
-
-  it("contributionTaxTypeTotals lists a filtered person's accounts by tax type", () => {
-    const yr = accum(2027);
-    const mine = (yr.individualAccountBalances ?? []).map((ia) => ({
-      ...ia,
-      contribution: 100,
-    }));
-    const pt = {} as ReturnType<ProjectionState["getPersonYearTotals"]>;
-    const lines = contributionTaxTypeTotals(yr, pt, mine, deflate);
-    expect(lines.map((l) => [l.amount, l.color])).toEqual([
-      [50, "blue"],
-      [50, "violet"],
-      [50, "amber"],
+    expect(
+      contributionTaxTypeTotals(yr, "all", deflate).map((l) => [
+        l.amount,
+        l.color,
+      ]),
+    ).toEqual([
+      [700, "blue"],
+      [300, "violet"],
+      [100, "amber"],
     ]);
   });
 
@@ -150,7 +173,6 @@ describe("accumulation row view model", () => {
     const data = dataOf(
       totalContributionTooltip(
         yr,
-        null,
         "all",
         undefined,
         undefined,
@@ -172,12 +194,11 @@ describe("accumulation row view model", () => {
 
   it("totalContributionTooltip keeps a gap year's household figures when the year has no account rows", () => {
     const yr = { ...accum(2030), individualAccountBalances: [] };
-    const tooltip = (pt: ReturnType<ProjectionState["getPersonYearTotals"]>) =>
+    const tooltip = (personFilter: ProjectionState["personFilter"]) =>
       dataOf(
         totalContributionTooltip(
           yr,
-          pt,
-          pt ? 1 : "all",
+          personFilter,
           undefined,
           undefined,
           deflate,
@@ -185,22 +206,20 @@ describe("accumulation row view model", () => {
           undefined,
           undefined,
           renderTooltip,
-          pt != null,
-          pt ? "Ann" : "",
+          personFilter !== "all",
+          personFilter !== "all" ? "Ann" : "",
           undefined,
           [],
           undefined,
         ),
       ) as { withdrawals?: { amount: number }; meta?: string };
-    const household = tooltip(null);
+    const household = tooltip("all");
     expect(household.withdrawals?.amount).toBeCloseTo(
       yr.gapDraw!.withdrawal / 2,
       6,
     );
     expect(household.meta).toBeDefined();
-    const person = tooltip(
-      {} as ReturnType<ProjectionState["getPersonYearTotals"]>,
-    );
+    const person = tooltip(1);
     expect(person.withdrawals).toBeUndefined();
     expect(person.meta).toBeUndefined();
   });
@@ -286,23 +305,23 @@ describe("the salary and savings rate a row shows", () => {
     { id: 1, name: "Ann" },
     { id: 2, name: "Bo" },
   ] as unknown as ProjectionState["enginePeople"];
+  const parts = [
+    {
+      ownerPersonId: 1,
+      contribution: 10000,
+      rampContribution: 1000,
+      employerMatch: 2000,
+    },
+    { ownerPersonId: 2, contribution: 6000, employerMatch: 1000 },
+  ];
   const year = (proRateFraction: number | null, byPerson = true) =>
     ({
       year: 2026,
       proRateFraction,
       projectedSalary: 200000,
       projectedSalaryByPerson: byPerson ? { 1: 120000, 2: 80000 } : undefined,
-      totalEmployee: 15000,
-      totalEmployer: 3000,
-      individualAccountBalances: [
-        {
-          ownerPersonId: 1,
-          contribution: 10000,
-          rampContribution: 1000,
-          employerMatch: 2000,
-        },
-        { ownerPersonId: 2, contribution: 6000, employerMatch: 1000 },
-      ],
+      individualAccountBalances: parts,
+      sliceTotals: parts,
     }) as unknown as EngineAccumulationYear;
 
   it("is the filtered person's salary, else the household's", () => {
@@ -500,21 +519,21 @@ describe("slotDebugLine", () => {
 });
 
 describe("the contribution total a row shows", () => {
+  const parts = [
+    {
+      ownerPersonId: 1,
+      contribution: 10000,
+      rampContribution: 1000,
+      employerMatch: 2000,
+    },
+    { ownerPersonId: 2, contribution: 6000, employerMatch: 1000 },
+  ];
   const year = (proRateFraction: number | null) =>
     ({
       year: 2026,
       proRateFraction,
-      totalEmployee: 15000,
-      totalEmployer: 3000,
-      individualAccountBalances: [
-        {
-          ownerPersonId: 1,
-          contribution: 10000,
-          rampContribution: 1000,
-          employerMatch: 2000,
-        },
-        { ownerPersonId: 2, contribution: 6000, employerMatch: 1000 },
-      ],
+      individualAccountBalances: parts,
+      sliceTotals: parts,
     }) as unknown as EngineAccumulationYear;
   // Person 1 also pays a joint account and person 2's account.
   const specs = [
@@ -632,6 +651,67 @@ describe("the contribution total a row shows", () => {
       ["Employee", 750],
     ]);
     expect(split.proRate).toBeUndefined();
+  });
+
+  it("a tax type's full year is its shown specs', none for a person whose rows hold part of a shared spec", () => {
+    const spec = (owners: number[]) => ({
+      category: "401k",
+      taxTreatment: "pre_tax",
+      accountOwnerPersonIds: owners,
+      baseAnnual: 1000,
+    });
+    const annual = (specsOf: ReturnType<typeof spec>[]) =>
+      taxTypeContributionShown(
+        year(0.5),
+        1,
+        "preTax",
+        specsOf as unknown as ProjectionState["contribSpecs"],
+        deflate,
+      ).annual;
+    expect(annual([spec([1]), spec([2])])).toBe(1000);
+    expect(annual([spec([1]), spec([1, 2])])).toBeUndefined();
+  });
+
+  it("a tax type's line names employer money by the sub-type of the specs bringing it in", () => {
+    const yr = {
+      year: 2026,
+      proRateFraction: null,
+      individualAccountBalances: [
+        {
+          name: "Ann ESPP",
+          ownerPersonId: 1,
+          category: "brokerage",
+          taxType: "afterTax",
+          contribution: 4000,
+          employerMatch: 600,
+        },
+      ],
+      sliceTotals: [],
+    } as unknown as EngineAccumulationYear;
+    const labelOf = (name: string) =>
+      taxTypeContributionShown(
+        yr,
+        1,
+        "afterTax",
+        [
+          {
+            category: "brokerage",
+            name,
+            matchAnnual: 600,
+            accountOwnerPersonIds: [1],
+          },
+        ] as unknown as ProjectionState["contribSpecs"],
+        deflate,
+      ).items[0]?.matchLabel;
+    expect(labelOf("ESPP")).toBe(
+      getDisplayConfig("brokerage", "ESPP").employerMatchLabel,
+    );
+    expect(labelOf("ESPP")).not.toBe(
+      getDisplayConfig("brokerage").employerMatchLabel,
+    );
+    expect(labelOf("brokerage")).toBe(
+      getDisplayConfig("brokerage").employerMatchLabel,
+    );
   });
 
   it("shows no pro-rate line for a person whose rows hold part of a spec split between owners", () => {

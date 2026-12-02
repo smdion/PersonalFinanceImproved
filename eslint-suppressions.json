@@ -1889,14 +1889,11 @@
     }
   },
   "src/components/retirement-projection/table/bucket-slots.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "ratchet/no-abbreviation": {
       "count": 3
     },
     "ratchet/no-string-closed-set-field": {
-      "count": 3
+      "count": 2
     }
   },
   "src/components/retirement-projection/coast-fire-card.tsx": {
@@ -2188,14 +2185,8 @@
     }
   },
   "src/components/retirement-projection/table/projection-table-accum-row.model.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
-      "count": 4
-    },
-    "ratchet/no-config-reach-through": {
-      "count": 1
+      "count": 2
     }
   },
   "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
@@ -2203,7 +2194,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 16
+      "count": 12
     },
     "ratchet/no-config-reach-through": {
       "count": 1
