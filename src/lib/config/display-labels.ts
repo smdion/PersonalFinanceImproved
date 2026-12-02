@@ -210,6 +210,12 @@ export function isRollupCategory(category: string): boolean {
   return PARENT_CATEGORY_ROLLUPS.some((r) => r === category);
 }
 
+/** A Performance category row holding money no account row of its year counts
+ *  (the summary's `uncountedByAccounts`): its badge and what the badge says. */
+export const UNCOUNTED_ROW_LABEL = "No accounts";
+export const UNCOUNTED_ROW_HELP =
+  "No accounts count in this category this year. If an account changed type, set this row to zero.";
+
 /** HelpTip for the cash-basis annotation (gainLoss + employer contributions) on a
  *  discount-kind account such as ESPP, where the employer amount is a discount, not cash. */
 export const CASH_BASIS_HELP =

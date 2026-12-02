@@ -20,6 +20,7 @@ import {
   tracksRothBasis,
 } from "@/lib/config/account-types";
 import { CheckBadge } from "./check-badge";
+import { UncountedNote } from "./uncounted-note";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import type { AccountRow, YearRowProps } from "./types";
@@ -49,9 +50,8 @@ export function YearRow({
   onOpenNotes,
 }: YearRowProps) {
   const gainColor = row.yearlyGainLoss >= 0 ? "text-green-600" : "text-red-600";
-  // Per-account gate, never by category (Brokerage can mix in after-tax sub-types).
-  // Rollup categories are excluded: they blend discount- and match-type employer
-  // money, which would need a labeled basis toggle rather than a silent figure.
+  // Per account, never by category (Brokerage mixes after-tax sub-types). Not on
+  // rollups: they blend discount and match employer money, needing a labeled toggle.
   const discountAccountsForYear = accounts.filter((a) =>
     isDiscountBasisEmployerContribution(a.accountType ?? "", a.subType),
   );
@@ -69,9 +69,8 @@ export function YearRow({
         )} ${CASH_BASIS_HELP}`}
       />
     ) : undefined;
-  // Year-level basis rollups over this year's real accounts, not AnnualRow's
-  // lifetime fields (which blend account types). Shown on every category tab;
-  // only account type decides whether an account carries a basis figure.
+  // Basis over this year's accounts, not AnnualRow's lifetime (blends account
+  // types); on every tab, and only account type decides who carries a basis.
   const costBasisAccountsForYear = accounts.filter((a) =>
     tracksCostBasis(a.accountType ?? ""),
   );
@@ -147,6 +146,7 @@ export function YearRow({
                 {openChecks} to check
               </Badge>
             )}
+            {!onlyBasis && <UncountedNote row={row} />}
           </span>
         </td>
         {!onlyBasis && (
@@ -633,8 +633,7 @@ export function YearRow({
                   );
                   const basis = Number(master?.costBasis ?? 0);
                   const unrealized = a.endingBalance - basis;
-                  // Roth basis is per person: shown for each person with a
-                  // basis row on this account (see BasisCell).
+                  // Roth basis is per person: shown per person with a basis row (BasisCell).
                   const rothTracked = hasRothBasis(a);
                   return (
                     <>

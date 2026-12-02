@@ -3,8 +3,11 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { PerformanceTable } from "@/components/performance/performance-table";
 import {
   PERF_CATEGORY_DEFAULT,
+  PERF_CATEGORY_HSA,
   PERF_CATEGORY_PORTFOLIO,
   PERF_CATEGORY_RETIREMENT,
+  UNCOUNTED_ROW_HELP,
+  UNCOUNTED_ROW_LABEL,
 } from "@/lib/config/display-labels";
 import type {
   AnnualRow,
@@ -41,6 +44,7 @@ const annualRows: AnnualRow[] = [
     lifetimeMatch: null,
     isCurrentYear: true,
     isFinalized: false,
+    uncountedByAccounts: false,
   },
 ];
 
@@ -173,6 +177,27 @@ describe("PerformanceTable", () => {
       expect(screen.getByText("$10,000.00")).toBeInTheDocument();
     },
   );
+
+  it("names a category row holding money no account counts", () => {
+    const hsa: AnnualRow = {
+      ...annualRows[0]!,
+      category: PERF_CATEGORY_HSA,
+      lifetimeGains: 0,
+      lifetimeContributions: 0,
+      lifetimeMatch: 0,
+      uncountedByAccounts: true,
+    };
+    renderTable({ filtered: [hsa], activeCategory: PERF_CATEGORY_HSA });
+    expect(screen.getByText(UNCOUNTED_ROW_LABEL)).toHaveAttribute(
+      "title",
+      UNCOUNTED_ROW_HELP,
+    );
+  });
+
+  it("names no row whose money its accounts count", () => {
+    renderTable();
+    expect(screen.queryByText(UNCOUNTED_ROW_LABEL)).toBeNull();
+  });
 
   it("omits Cost Basis / Unrealized columns outside the Brokerage category", () => {
     renderTable();

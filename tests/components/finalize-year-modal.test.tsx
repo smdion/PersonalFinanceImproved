@@ -13,6 +13,8 @@ import {
 import {
   PERF_CATEGORY_PORTFOLIO,
   PERF_CATEGORY_RETIREMENT,
+  UNCOUNTED_ROW_HELP,
+  UNCOUNTED_ROW_LABEL,
 } from "@/lib/config/display-labels";
 import type {
   AccountRow,
@@ -44,6 +46,7 @@ function annual(
     lifetimeMatch: 15000,
     isCurrentYear: true,
     isFinalized: false,
+    uncountedByAccounts: false,
   };
 }
 
@@ -106,6 +109,24 @@ describe("FinalizeYearModal", () => {
     expect(
       within(dialog).getByRole("button", { name: "Finalize 2026 anyway" }),
     ).toBeTruthy();
+  });
+
+  it("names a category whose money no account counts, before it is locked in", () => {
+    render(
+      <FinalizeYearModal
+        year={2026}
+        rows={[rows[0]!, { ...rows[1]!, uncountedByAccounts: true }]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+    const header = screen.getByRole("columnheader", { name: /^401k\/IRA/ });
+    expect(within(header).getByText(UNCOUNTED_ROW_LABEL)).toHaveAttribute(
+      "title",
+      UNCOUNTED_ROW_HELP,
+    );
+    expect(screen.getAllByText(UNCOUNTED_ROW_LABEL)).toHaveLength(1);
   });
 
   it("confirms with an edited figure", () => {

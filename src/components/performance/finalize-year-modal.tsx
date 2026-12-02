@@ -11,6 +11,7 @@ import {
   type PerfCategory,
 } from "@/lib/config/display-labels";
 import type { AccountRow, AnnualRow, CategoryAnnualRow } from "./types";
+import { UncountedNote } from "./uncounted-note";
 
 /** The rows finalizing takes: the year's account-type categories. */
 export function finalizableRows(
@@ -91,7 +92,6 @@ export function FinalizeYearModal({
   isPending,
 }: FinalizeYearModalProps) {
   const toLookAt = figuresToLookAt(accounts);
-  // Initialize editable state from computed annual rows
   const [values, setValues] = useState<
     Record<string, Record<FieldKey, string>>
   >(() => {
@@ -203,6 +203,7 @@ export function FinalizeYearModal({
                   className="text-muted px-3 py-2 text-right font-medium"
                 >
                   {cat}
+                  <UncountedNote row={rows.find((r) => r.category === cat)} />
                 </th>
               ))}
             </tr>

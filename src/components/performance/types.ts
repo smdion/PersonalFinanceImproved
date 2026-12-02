@@ -37,6 +37,8 @@ export type CategoryAnnualRow = {
   lifetimeMatch: number;
   isCurrentYear: boolean;
   isFinalized: boolean;
+  /** Holds money that no account row of its year counts (flagUncountedRows). */
+  uncountedByAccounts: boolean;
 };
 
 /** A Retirement rollup row: no lifetime of its own, since its categories'

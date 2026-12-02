@@ -689,8 +689,8 @@
       "YearRangePicker": 158
     },
     "src/components/performance/year-row.tsx": {
-      "YearRow": 726,
-      "YearRow.map()": 388
+      "YearRow": 725,
+      "YearRow.map()": 387
     },
     "src/components/portfolio/account-balance-overview.tsx": {
       "AccountBalanceOverview": 236
