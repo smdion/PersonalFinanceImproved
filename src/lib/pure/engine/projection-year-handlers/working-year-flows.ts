@@ -11,9 +11,8 @@ import {
   creditYearLumpSums,
   distributeYearContributions,
 } from "./contribution-credits";
-import { recordIrmaaTaxYear } from "./irmaa-lookback";
 import { fullYearWages, workingYearIncome } from "./working-year-wages";
-import { wholeTaxYear } from "./whole-tax-year";
+import { recordTaxYear, wholeTaxYear } from "./whole-tax-year";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
 import { shareOfYearReturn } from "./stated-need";
@@ -84,7 +83,7 @@ export function runWorkingYearFlows(
     { share: proRate, rmdAdded: 0 }, // a gap year takes no RMD
     ctx.input.filingStatus,
   );
-  if (income) recordIrmaaTaxYear(state.irmaaTaxYears, year, income);
+  if (income) recordTaxYear(state, year, income);
 
   // The year's growth, pro-rated in year 0 (UD-01).
   const effectiveReturn =

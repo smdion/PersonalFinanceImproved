@@ -1,7 +1,7 @@
 /**
  * OBBBA senior deduction: $6,000/person 65+, 2025-2028, each phased out 6% of MAGI over $75k/$150k MFJ,
  * on top of §63(f). Folded into the standard deduction before routing, with last year's MAGI as
- * the phaseout basis (this year's isn't known yet), so decumulation year 1 gets $0.
+ * the phaseout basis (this year's isn't known yet), so the plan's first year gets $0.
  */
 
 import {
@@ -15,7 +15,7 @@ import { requireLimit } from "@/lib/pure/tax/tax-limits";
 type ObbbaSeniorDeductionInput = {
   /** Household members 65+ in the projection year this deduction applies to. */
   seniorCount: number;
-  /** Prior year's MAGI — the phaseout basis. Unknown in decumulation year 1
+  /** Prior year's MAGI — the phaseout basis. Unknown in the plan's first year
    *  (no MAGI history exists yet) ⇒ $0 deduction that year only. */
   magi: { kind: "known"; value: number } | { kind: "unknown" };
   /** $6,000/person per the statute — from `contribution_limits`

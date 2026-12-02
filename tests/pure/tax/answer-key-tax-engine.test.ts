@@ -46,7 +46,6 @@ const GROSS_UP = 1;
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const ONE_RETURN_DEDUCTIONS = `v0.11 Tax "One returnDeductions()"`;
-const WORKING_YEAR_INCOME = `v0.11.1 Engine "Working years record their income"`;
 
 /** One year's draw, tax and whole deduction. */
 function year(h: KeyHousehold, y: number) {
@@ -263,38 +262,32 @@ describe("answer key: whose deductions an engine year counts", () => {
     // L16 30,600; L17 36,600 > L18 34,000: taxable 34,000. Income 94,000.
     // Decided (spec SD-1, SR-2): 32,200 + 1,650 (A only) + 6,000 (A's
     // senior; MAGI under 150,000 even with the draw) = 39,850; TI 54,150;
-    // tax = 2,480 + 12% × 29,350 = 6,002. Today: the gap year takes the
-    // regular year's deduction, whose senior amount reads last year's MAGI,
-    // and it is $0 until working years record their income:
-    // 32,200 + 1,650 = 33,850; TI 60,150;
-    // 2,480 + 12% × 35,350 = 6,722. Payroll tax on B's 60,000: 6.2% +
-    // 1.45% = 4,590 (IRC 3101(a), (b)(1); under the wage base), so
-    // `taxOnIncome` is 10,592 decided, 11,312 today.
-    xfail({
-      id: "tax/GAP-2028 [TAX-21]",
-      todo: WORKING_YEAR_INCOME,
-      run: () => {
-        const r = gapYear(
-          {
-            status: "MFJ",
-            people: [
-              {
-                birthYear: 1958,
-                socialSecurity: 40_000,
-                job: { salary: 0, lastYear: 2025 },
-              },
-              { birthYear: 1968, job: { salary: 60_000, lastYear: 2028 } },
-            ],
-            traditionalIra: 2_000_000,
-            spending: 100_000,
-            endYear: 2030,
-          },
-          2028,
-        );
-        return { taxOnIncome: r.gapDraw.taxOnIncome };
-      },
-      expected: { taxOnIncome: 6_002 + 4_590 },
-      today: { taxOnIncome: 6_722 + 4_590 },
+    // tax = 2,480 + 12% × 29,350 = 6,002. The gap year's senior amount
+    // reads 2027's recorded tax year, its MAGI under 150,000. Payroll tax
+    // on B's 60,000: 6.2% + 1.45% = 4,590 (IRC 3101(a), (b)(1); under the
+    // wage base), so `taxOnIncome` is 10,592.
+    it("tax/GAP-2028 [TAX-21] a gap year counts A's 65+ add-on and senior deduction: taxOnIncome 10,592", () => {
+      const r = gapYear(
+        {
+          status: "MFJ",
+          people: [
+            {
+              birthYear: 1958,
+              socialSecurity: 40_000,
+              job: { salary: 0, lastYear: 2025 },
+            },
+            { birthYear: 1968, job: { salary: 60_000, lastYear: 2028 } },
+          ],
+          traditionalIra: 2_000_000,
+          spending: 100_000,
+          endYear: 2030,
+        },
+        2028,
+      );
+      cents(
+        { taxOnIncome: r.gapDraw.taxOnIncome },
+        { taxOnIncome: 6_002 + 4_590 },
+      );
     });
   });
 

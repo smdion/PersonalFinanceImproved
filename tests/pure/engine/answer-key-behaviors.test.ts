@@ -393,6 +393,35 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 5_769.6 });
   });
 
+  // The first retirement year after a working year: Ann works through 2026
+  // at 170,000 with no saving, so 2026 records 170,000 of W-2 wages, a
+  // whole year's (`fullYearWages`). 2027, the first retired year (Ann 79,
+  // Bo 66), phases its senior deduction out on that: each 6,000 less 6% ×
+  // (170,000 − 150,000) = 1,200, so 9,600 for both (IRC 151(d)(5)(C)). Its
+  // draw D pays 10% × (D − 9,600) and leaves 40,000: D = (40,000 − 960) ÷
+  // 0.9 = 43,377.78, its tax 3,377.78 (with no MAGI known there is no
+  // deduction: 44,444.44 and 4,444.44).
+  it("engine/D2-first-retired-senior [TAX-22] 2027 reads 2026's 170,000 of wages: a 9,600 senior deduction, tax 3,377.78", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        currentSalary: 170_000,
+        retirementYear: 2027,
+        decumulationAnnualExpenses: 40_000,
+      },
+      BO_IRA(),
+      tenPercent(),
+    );
+    cents(
+      {
+        draw: retiredRow(ys, 2027).totalWithdrawal,
+        tax: retiredRow(ys, 2027).taxCost,
+      },
+      { draw: 43_377.78, tax: 3_377.78 },
+      0.02,
+    );
+  });
+
   // A gap year 0: both jobs ended in 2025, the plan retires in 2028. No pay
   // and no tax: 2026's gap draw is 240,000 × 3/12 = 60,000, a rate of
   // 240,000 a year; 2027's is 240,000. 2028, the first retired year, reads

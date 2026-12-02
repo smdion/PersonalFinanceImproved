@@ -160,19 +160,21 @@ function decumYears(input: ProjectionInput) {
 }
 
 describe("OBBBA senior deduction — end-to-end engine integration", () => {
-  // Pins a bug: the first retired year gets the senior deduction too, on
-  // that year's own MAGI (Schedule 1-A line 1 reads the same return's AGI;
-  // spec ORD-4). Inverted by v0.11 Tax "Senior deduction must use same-year
-  // MAGI in every year"; the answer key's tax/S70-50k and tax/MFJ69-100k
-  // (`answer-key-tax-engine.test.ts`) hold the decided figures.
-  it("decumulation year 1 (2026 — the household's first full decumulation year) gets NO OBBBA addon: no prior-year MAGI exists yet", () => {
+  // The first retired year phases the addon out on the year before's
+  // record (the law reads the same return's AGI, Schedule 1-A line 1; the
+  // answer key's tax/S70-50k and tax/MFJ69-100k in
+  // `answer-key-tax-engine.test.ts` hold those figures). This household
+  // retires in year 0 with no pay. Such a year 0 runs as a working year
+  // with nothing drawn, so it records a MAGI of 0 and 2026 gets the whole
+  // addon, 6,000 for its one senior (the gap TAX-22's note discloses).
+  it("decumulation year 1 (2026, the first full decumulation year) reads year 0's record: the 6,000 addon applies", () => {
     const withObbba = decumYears(makeInput(true));
     const without = decumYears(makeInput(false));
     const yr1With = withObbba[0]!;
     const yr1Without = without[0]!;
     expect(yr1With.year).toBe(yr1Without.year);
-    expect(yr1With.standardDeduction).toBeCloseTo(
-      yr1Without.standardDeduction!,
+    expect(yr1With.standardDeduction!).toBeCloseTo(
+      yr1Without.standardDeduction! + 6000,
       2,
     );
   });

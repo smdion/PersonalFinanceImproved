@@ -138,7 +138,7 @@ describe("computeObbbaSeniorDeduction", () => {
     ).toBe(12000);
   });
 
-  it("is $0 when MAGI is unknown (no prior-year MAGI — decumulation year 1)", () => {
+  it("is $0 when MAGI is unknown (no prior-year MAGI — the plan's first year)", () => {
     expect(
       computeObbbaSeniorDeduction({
         ...BASE,

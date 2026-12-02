@@ -58,7 +58,7 @@ export function buildProjectionState(
   // Spending strategy cross-year state
   const spendingState = initialCrossYearState();
 
-  // Each decumulation year's income, for the senior deduction's lookback
+  // Each recorded year's whole tax year, for the next year's senior deduction
   const incomeHistory: YearIncome[] = [];
 
   // Individual account balances
