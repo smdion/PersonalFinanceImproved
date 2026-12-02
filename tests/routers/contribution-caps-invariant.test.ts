@@ -27,7 +27,6 @@ import { applyContributionAccountEdit } from "@/server/services/contributions/ac
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import type { Db } from "@/lib/db";
 
 const FIXED_NOW = new Date("2026-04-14T12:00:00Z");
 const LIMIT = 24500;
@@ -211,13 +210,9 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
   });
 
   it("the contribution mix", async () => {
-    const mix = (
-      await loadContributionMix(
-        // eslint-disable-next-line no-restricted-syntax -- the test SQLite db stands in for the app Db type (Drizzle dialect cast)
-        t.db as unknown as Db,
-        FIXED_NOW,
-      )
-    ).get(perfAcctId)!;
+    const mix = (await loadContributionMix(t.rawDb, FIXED_NOW)).get(
+      perfAcctId,
+    )!;
     expect(mix.employeePreTax).toBeCloseTo(LIMIT, 2);
   });
 
@@ -337,7 +332,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     it("a budget edit can't push a contribution over its limit", async () => {
       await expect(
         applyContributionAccountEdit(
-          t.db as never,
+          t.rawDb,
           iraId,
           1000, // 12,000 a year against a 7,500 IRA limit
           profileId,
