@@ -23,6 +23,40 @@ function describeWaiting(
   return `${money(waiting.amount)} converted in the last five years, the first frees in ${waiting.freeFromYear}`;
 }
 
+/** A Roth row's draw this year, in `money`'s dollars: its basis and growth,
+ *  the growth flagged taxable when the engine counts it as income (only
+ *  under 59½); `uncertain` marks an estimated basis. */
+export function describeRothDraw(
+  draw: { basisDrawn: number; growthDrawn: number; growthTaxable: boolean },
+  uncertain: boolean,
+  money: (amount: number) => string,
+): string {
+  const flag = uncertain ? " (est.)" : "";
+  const basis = `basis ${money(draw.basisDrawn)}`;
+  if (draw.growthDrawn <= 0.01) return `${basis} drawn${flag}`;
+  const tax = draw.growthTaxable ? ", growth taxable (under 59½)" : "";
+  return `${basis} + growth ${money(draw.growthDrawn)} drawn${tax}${flag}`;
+}
+
+/** A draw's penalized dollars and, as their own clause, the conversions in
+ *  their five-year clocks it took, oldest first. */
+export function describePenalizedDraw(
+  penalized: {
+    amount: number;
+    conversions: readonly { year: number; taken: number }[];
+  },
+  money: (amount: number) => string,
+): string[] {
+  const clauses = [`${money(penalized.amount)} penalized (under 59½)`];
+  if (penalized.conversions.length > 0) {
+    const taken = penalized.conversions
+      .map((layer) => `${money(layer.taken)} (${layer.year})`)
+      .join(", ");
+    clauses.push(`drawn within five years of conversion: ${taken}`);
+  }
+  return clauses;
+}
+
 /** The words for an account's withdrawal eligibility this year, its dollars
  *  written by `money` (the caller's nominal or real dollars). */
 export function describeEligibility(

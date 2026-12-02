@@ -15,7 +15,11 @@ import {
   nonMedicalPenaltyRate,
   tradPreferenceEngineCategories,
 } from "@/lib/config/account-types";
-import { describeEligibility } from "@/lib/config/eligibility-labels";
+import {
+  describeEligibility,
+  describePenalizedDraw,
+  describeRothDraw,
+} from "@/lib/config/eligibility-labels";
 import { formatDiscretionaryTierBreakdown } from "../projection-display";
 
 /** One account's eligibility + tracked-basis tooltip note, every dollar
@@ -28,15 +32,10 @@ export function buildEligibilityNote(
   const parts: string[] = [];
   const reason = ia.draw?.reason;
   const money = (v: number) => formatCurrency(deflate(v, year.year));
-  // Age 59½ reached (IRA or employer plan): Roth growth is tax-free. The
-  // Rule of 55 lifts the penalty, never the tax, so it doesn't count.
-  const isAgeQualified =
-    reason?.kind === "age_reached" && reason.gate === "age_59_half";
   const basisDrawn = ia.roth?.basisDrawn ?? 0;
-  // Basis-first ordering draws basis before growth. Growth without penalty-free access is
-  // drawn only if the household opted out of the penalty exclusion; it's surfaced, never
-  // worded "Eligible", and flagged taxable and penalty-exposed before age 59½.
+  // Growth drawn is never worded "Eligible"; whether it is taxable is the engine's.
   const growthDrawn = ia.roth?.growthDrawn ?? 0;
+  const growthTaxable = (ia.roth?.taxableGrowth ?? 0) > 0.01;
   if (reason?.kind === "basis_remaining") {
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
     const label = growthDrawn > 0.01 ? "Partially eligible" : "Eligible";
@@ -46,22 +45,14 @@ export function buildEligibilityNote(
   } else if (reason) {
     parts.push(describeEligibility(reason, money));
   }
+  // The basis figure is the reason's alone; what is penalized is the engine's.
   if (basisDrawn > 0.01) {
-    const drawn = money(basisDrawn);
-    const remaining = money(ia.roth?.basisRemaining ?? 0);
-    const flag = ia.roth?.basisUncertain ? " (est.)" : "";
-    if (growthDrawn > 0.01) {
-      const growth = money(growthDrawn);
-      const taxNote = !isAgeQualified
-        ? ", taxable + penalized (under 59½)"
-        : "";
-      parts.push(
-        `basis ${drawn} + growth ${growth}${taxNote} drawn, ${remaining} basis left${flag}`,
-      );
-    } else {
-      parts.push(`basis ${drawn} drawn, ${remaining} left${flag}`);
-    }
+    const draw = { basisDrawn, growthDrawn, growthTaxable };
+    parts.push(describeRothDraw(draw, !!ia.roth?.basisUncertain, money));
   }
+  const penalized = ia.draw?.penalized;
+  if (ia.roth && penalized)
+    parts.push(...describePenalizedDraw(penalized, money));
   if (parts.length === 0) return {};
   return { note: parts.join(" · "), noteLocked: !!ia.draw?.eligibilityLocked };
 }

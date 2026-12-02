@@ -181,7 +181,7 @@
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 133,
     "src/components/retirement-projection/spending-stability-chart.tsx": 521,
-    "src/components/retirement-projection/table/account-notes.ts": 212,
+    "src/components/retirement-projection/table/account-notes.ts": 203,
     "src/components/retirement-projection/table/bucket-slots.ts": 108,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
     "src/components/retirement-projection/table/projection-columns.ts": 112,
