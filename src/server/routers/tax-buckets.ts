@@ -12,7 +12,7 @@ import {
 } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
-import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { zNonNegativeDecimal, zYear } from "@/lib/utils/zod-fields";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
 import { selectCurrentRothBasisRow } from "@/lib/pure/accounts/roth-basis-rollover";
 import { taxBucketBreakdown } from "@/server/services/tax/tax-bucket-breakdown";
@@ -43,8 +43,8 @@ export const taxBucketsRouter = createTRPCRouter({
         performanceAccountId: z.number().int(),
         ownerPersonId: z.number().int(),
         year: zYear.optional(),
-        contributionBasis: zDecimal,
-        conversionBasis: zDecimal,
+        contributionBasis: zNonNegativeDecimal,
+        conversionBasis: zNonNegativeDecimal,
         latestConversionYear: zYear.nullable(),
         notes: z.string().nullable().optional(),
       }),
@@ -121,8 +121,8 @@ export const taxBucketsRouter = createTRPCRouter({
             performanceAccountId: z.number().int(),
             ownerPersonId: z.number().int(),
             year: zYear,
-            contributionBasis: zDecimal,
-            conversionBasis: zDecimal,
+            contributionBasis: zNonNegativeDecimal,
+            conversionBasis: zNonNegativeDecimal,
             latestConversionYear: zYear.nullable(),
           }),
         ),

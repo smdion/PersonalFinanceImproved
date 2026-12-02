@@ -25,6 +25,15 @@ const MONEY_LIMIT = 999_999_999_999.99;
  *  For router inputs, never for stored JSON. */
 export const zMoneyNumber = z.number().min(-MONEY_LIMIT).max(MONEY_LIMIT);
 
+/** A dollar amount a request sends as a decimal string for a figure that
+ *  can't be below zero (a balance, a basis), within what a money column
+ *  holds. For router inputs, never for stored JSON. */
+export const zNonNegativeDecimal = zDecimal
+  .refine((v) => Number(v) >= 0, { message: "Must be zero or more" })
+  .refine((v) => Number(v) <= MONEY_LIMIT, {
+    message: "Too large for a dollar amount",
+  });
+
 /** A calendar year a request may name, 1900–2100: one range for every
  *  year field. For router inputs, never for stored JSON. */
 export const zYear = z.number().int().min(1900).max(2100);
