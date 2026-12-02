@@ -7,7 +7,7 @@ import {
 import { cloneAccountBalances } from "../balance-utils";
 import type { EngineDecumulationYear } from "../types/projection-result";
 import type { rmdIncomeByOwner } from "./decumulation-income";
-import type { qcdStep } from "./rmd-step";
+import type { qcdStep } from "./year-rmd-qcd";
 import type { settleYearDraws } from "./tax-year-settlement";
 import type { fundingShortfallForYear } from "./funding-shortfall";
 import type { yearCliffChecks } from "./year-cliffs";
