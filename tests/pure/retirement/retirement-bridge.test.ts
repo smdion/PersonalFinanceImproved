@@ -2,6 +2,7 @@
 import { describe, it, expect } from "vitest";
 import { retirementBridge } from "@/lib/pure/retirement/retirement-bridge";
 import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
+import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 
 type Acct = {
   name: string;
@@ -16,6 +17,9 @@ type Acct = {
   penaltyExposedAmount?: number;
   allowPenalizedWithdrawals?: boolean;
   rothBasisUncertain?: boolean;
+  reason?: EligibilityReason;
+  /** The draw's charged dollars. */
+  penalized?: number;
 };
 
 const acct = (
@@ -39,6 +43,8 @@ const asRow = ({
   penaltyExposedAmount,
   allowPenalizedWithdrawals,
   rothBasisUncertain,
+  reason,
+  penalized,
   ...rest
 }: Acct) => ({
   ...rest,
@@ -47,6 +53,8 @@ const asRow = ({
     penaltyFreeAmount,
     penaltyExposedAmount,
     allowPenalizedWithdrawals,
+    ...(reason ? { reason } : {}),
+    ...(penalized ? { penalized: { amount: penalized, conversions: [] } } : {}),
   },
   ...(rothBasisUncertain !== undefined
     ? { roth: { basisUncertain: rothBasisUncertain } }
@@ -252,5 +260,56 @@ describe("retirementBridge", () => {
     if (b.status !== "bridge") throw new Error(b.status);
     expect(b.lastYear).toBe(2040);
     expect(b.unlocks).toEqual([{ name: "Pat", year: 2041 }]);
+  });
+
+  it("the year 59½ falls in stays on the bridge, its months before 59½ charged", () => {
+    // Drawable that year, so nothing is locked, but the draws through the
+    // month of 59½ bear the 10%: the bridge ends after it, with its cost.
+    const ira59 = acct({
+      name: "IRA",
+      category: "ira",
+      taxType: "preTax",
+      balance: 300_000,
+      penaltyFreeAmount: 300_000,
+      withdrawal: 12_000,
+      penalized: 11_000,
+      reason: { kind: "age_59_half_this_year", monthsCharged: 11 },
+    });
+    const free = acct({
+      name: "IRA",
+      category: "ira",
+      taxType: "preTax",
+      balance: 290_000,
+      penaltyFreeAmount: 290_000,
+    });
+    const b = retirementBridge([
+      year(2040, 58, [brokerage(200_000), ira(300_000)]),
+      year(2041, 59, [brokerage(150_000), ira59], { penaltyCost: 1_100 }),
+      year(2042, 60, [brokerage(100_000), free]),
+    ]);
+    if (b.status !== "bridge") throw new Error(b.status);
+    expect(b.lastYear).toBe(2041);
+    expect(b.penaltyCost).toBe(1_100);
+  });
+
+  it("starting in the year 59½ falls in is a bridge when that year's draw is charged", () => {
+    const ira59 = (withdrawal: number, penalized?: number) =>
+      acct({
+        name: "IRA",
+        category: "ira",
+        taxType: "preTax",
+        balance: 300_000,
+        penaltyFreeAmount: 300_000,
+        withdrawal,
+        ...(penalized ? { penalized } : {}),
+        reason: { kind: "age_59_half_this_year", monthsCharged: 4 },
+      });
+    expect(
+      retirementBridge([year(2041, 59, [ira59(6_000, 2_000)])]).status,
+    ).toBe("bridge");
+    // Nothing drawn from it that year: nothing charged, no bridge.
+    expect(retirementBridge([year(2041, 59, [ira59(0)])]).status).toBe(
+      "nothingLocked",
+    );
   });
 });

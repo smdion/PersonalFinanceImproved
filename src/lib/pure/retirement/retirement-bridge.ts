@@ -1,7 +1,7 @@
 /**
- * The bridge to penalty-free retirement money: the first retirement years while some is locked
- * (59½, Roth ordering, Rule of 55), read entirely from the engine's fixed-return projection
- * (RULES §Single Computation Path); callers label it "at assumed returns".
+ * The bridge to penalty-free money: the first retirement years while some is locked (59½, Roth
+ * ordering, Rule of 55) or the 59½ year is charged, read from the engine's fixed-return
+ * projection (RULES §Single Computation Path); callers label it "at assumed returns".
  */
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import {
@@ -40,7 +40,7 @@ export type RetirementBridge =
   /** Per-account eligibility wasn't in the projection (an older cached
    *  result, or no tracked accounts): nothing to say. */
   | { status: "unknown" }
-  /** Retirement starts with nothing locked. */
+  /** Retirement starts with nothing locked and no 59½-year charge. */
   | { status: "nothingLocked"; year: number; age: number }
   | {
       status: "bridge";
@@ -64,7 +64,8 @@ export type RetirementBridge =
        *  bridge (the budget less what the strategy spent). */
       strategyCut: number;
       /** Early-withdrawal penalties paid during the bridge (accounts the
-       *  household lets take penalized draws). */
+       *  household lets take penalized draws, and the 59½ year's months
+       *  before it). */
       penaltyCost: number;
       /** Roth conversions happen during the bridge — not yet counted
        *  toward penalty-free money. */
@@ -104,6 +105,16 @@ const lockedFor = (a: IndividualAccountYearBalance) =>
   (a.draw?.penaltyExposedAmount ?? 0) > 0 &&
   a.draw?.allowPenalizedWithdrawals !== true;
 
+/** A year still on the bridge: money locked, or a draw in the year 59½ falls
+ *  that is charged for its months before 59½. */
+const onBridge = (y: EngineDecumulationYear) =>
+  (y.penaltyLockedStillExcluded ?? 0) > 0 ||
+  bridgeAccounts(y).some(
+    (a) =>
+      a.draw?.reason?.kind === "age_59_half_this_year" &&
+      a.draw.penalized !== undefined,
+  );
+
 export function retirementBridge(
   projection: readonly EngineYearProjection[],
 ): RetirementBridge {
@@ -111,13 +122,14 @@ export function retirementBridge(
   const first = decum[0];
   if (!first || first.penaltyLockedStillExcluded === undefined)
     return { status: "unknown" };
-  if (first.penaltyLockedStillExcluded <= 0)
+  if (!onBridge(first))
     return { status: "nothingLocked", year: first.year, age: first.age };
 
-  // The bridge: retirement years from the start while money is locked.
+  // The bridge: retirement years from the start while money is locked, or
+  // the year 59½ falls in is charged.
   const bridge: EngineDecumulationYear[] = [];
   for (const y of decum) {
-    if ((y.penaltyLockedStillExcluded ?? 0) <= 0) break;
+    if (!onBridge(y)) break;
     bridge.push(y);
   }
   const last = bridge[bridge.length - 1]!;
