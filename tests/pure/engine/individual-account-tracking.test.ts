@@ -2057,11 +2057,19 @@ describe("buildIndividualYearBalances — tracked basis fields", () => {
       indBal,
       new Map(),
       "decumulation",
-      { withdrawal: new Map([[k, 1500]]), basis: indBasis, draws },
+      {
+        withdrawal: new Map([[k, 1500]]),
+        basis: indBasis,
+        draws,
+        rothTax: new Map([[k, { taxableGrowth: 500 }]]),
+      },
     );
     expect(result[0]!.roth?.basisRemaining).toBe(6000);
-    expect(result[0]!.roth?.basisDrawn).toBe(1000);
-    expect(result[0]!.roth?.growthDrawn).toBe(500);
+    expect(result[0]!.roth?.drawn).toEqual({
+      basis: 1000,
+      growth: 500,
+      taxableGrowth: 500,
+    });
     expect(result[0]!.roth?.basisUncertain).toBe(true);
   });
 

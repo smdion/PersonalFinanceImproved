@@ -23,19 +23,24 @@ function describeWaiting(
   return `${money(waiting.amount)} converted in the last five years, the first frees in ${waiting.freeFromYear}`;
 }
 
+/** Why a Roth draw's growth is taxed or penalized: the engine does either
+ *  only before 59½. */
+const UNDER_59_HALF = "(under 59½)";
+
 /** A Roth row's draw this year, in `money`'s dollars: its basis and growth,
- *  the growth flagged taxable when the engine counts it as income (only
- *  under 59½); `uncertain` marks an estimated basis. */
+ *  the growth flagged taxable when the engine counts it as income;
+ *  `uncertain` marks an estimated basis. */
 export function describeRothDraw(
-  draw: { basisDrawn: number; growthDrawn: number; growthTaxable: boolean },
+  drawn: { basis: number; growth: number; taxableGrowth: number },
   uncertain: boolean,
   money: (amount: number) => string,
 ): string {
   const flag = uncertain ? " (est.)" : "";
-  const basis = `basis ${money(draw.basisDrawn)}`;
-  if (draw.growthDrawn <= 0.01) return `${basis} drawn${flag}`;
-  const tax = draw.growthTaxable ? ", growth taxable (under 59½)" : "";
-  return `${basis} + growth ${money(draw.growthDrawn)} drawn${tax}${flag}`;
+  const basis = `basis ${money(drawn.basis)}`;
+  if (drawn.growth <= 0.01) return `${basis} drawn${flag}`;
+  const tax =
+    drawn.taxableGrowth > 0.01 ? `, growth taxable ${UNDER_59_HALF}` : "";
+  return `${basis} + growth ${money(drawn.growth)} drawn${tax}${flag}`;
 }
 
 /** A draw's penalized dollars and, as their own clause, the conversions in
@@ -47,7 +52,7 @@ export function describePenalizedDraw(
   },
   money: (amount: number) => string,
 ): string[] {
-  const clauses = [`${money(penalized.amount)} penalized (under 59½)`];
+  const clauses = [`${money(penalized.amount)} penalized ${UNDER_59_HALF}`];
   if (penalized.conversions.length > 0) {
     const taken = penalized.conversions
       .map((layer) => `${money(layer.taken)} (${layer.year})`)

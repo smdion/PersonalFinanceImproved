@@ -32,13 +32,12 @@ export function buildEligibilityNote(
   const parts: string[] = [];
   const reason = ia.draw?.reason;
   const money = (v: number) => formatCurrency(deflate(v, year.year));
-  const basisDrawn = ia.roth?.basisDrawn ?? 0;
-  // Growth drawn is never worded "Eligible"; whether it is taxable is the engine's.
-  const growthDrawn = ia.roth?.growthDrawn ?? 0;
-  const growthTaxable = (ia.roth?.taxableGrowth ?? 0) > 0.01;
+  const drawn = ia.roth?.drawn;
   if (reason?.kind === "basis_remaining") {
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
-    const label = growthDrawn > 0.01 ? "Partially eligible" : "Eligible";
+    // Growth drawn is never worded "Eligible".
+    const label =
+      (drawn?.growth ?? 0) > 0.01 ? "Partially eligible" : "Eligible";
     parts.push(
       `${label} — ${money(reason.basis)} basis remaining, always penalty-free${flag}`,
     );
@@ -46,10 +45,8 @@ export function buildEligibilityNote(
     parts.push(describeEligibility(reason, money));
   }
   // The basis figure is the reason's alone; what is penalized is the engine's.
-  if (basisDrawn > 0.01) {
-    const draw = { basisDrawn, growthDrawn, growthTaxable };
-    parts.push(describeRothDraw(draw, !!ia.roth?.basisUncertain, money));
-  }
+  if (drawn && drawn.basis > 0.01)
+    parts.push(describeRothDraw(drawn, !!ia.roth?.basisUncertain, money));
   const penalized = ia.draw?.penalized;
   if (ia.roth && penalized)
     parts.push(...describePenalizedDraw(penalized, money));

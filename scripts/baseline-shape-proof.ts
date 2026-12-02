@@ -60,6 +60,26 @@ function flattenAccountYearGroups(tree: Json): Json {
   });
 }
 
+/** A Roth row's `roth.drawn` group lifts back to the flat fields it holds
+ *  (`basis` → `basisDrawn`, `growth` → `growthDrawn`, `taxableGrowth`). */
+function flattenRothDrawn(tree: Json): Json {
+  return mapAccountRows(tree, (row) => {
+    const { roth } = row;
+    if (!isObject(roth) || !isObject(roth.drawn)) return row;
+    const { drawn, ...rest } = roth;
+    const { basis, growth, ...others } = drawn;
+    return {
+      ...row,
+      roth: {
+        ...rest,
+        ...others,
+        ...(basis !== undefined ? { basisDrawn: basis } : {}),
+        ...(growth !== undefined ? { growthDrawn: growth } : {}),
+      },
+    };
+  });
+}
+
 /** One side of the comparison: a baseline file as that side has it
  *  (`base` is the `--base` side, the old files). */
 type Side = { file: string; base: boolean; read: (file: string) => Json };
@@ -153,6 +173,7 @@ function dropPerPersonWithdrawalRate(tree: Json, side: Side): Json {
 const SHAPES: Record<string, (tree: Json, side: Side) => Json> = {
   "per-person-withdrawal-rate": dropPerPersonWithdrawalRate,
   "account-year-groups": (tree) => flattenAccountYearGroups(tree),
+  "roth-drawn": (tree) => flattenRothDrawn(tree),
   "eligibility-reason": (tree, side) =>
     flattenAccountYearGroups(describeReasons(tree, side)),
 };

@@ -106,7 +106,7 @@ describe("an in-plan conversion's basis and the 10% on a Roth 401(k) draw", () =
       penalized: parts.reduce((s, a) => s + (a.draw?.withdrawal ?? 0), 0),
       income:
         parts.reduce((s, a) => s + (a.draw?.withdrawal ?? 0), 0) -
-        (roth.roth!.basisDrawn ?? 0),
+        (roth.roth!.drawn?.basis ?? 0),
       rothDrawn: roth.draw?.withdrawal ?? 0,
     };
   };

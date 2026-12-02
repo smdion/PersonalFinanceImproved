@@ -88,17 +88,17 @@ export function buildIndividualYearBalances(
     const costBasisFields =
       brokerageBasis != null ? { costBasis: roundToCents(brokerageBasis) } : {};
     const basisDraw = maps.draws?.get(k);
-    const taxable = maps.rothTax?.get(k)?.taxableGrowth;
-    const drawnFields: AccountYearRothBasis =
-      basisDraw != null
+    const rothTax = maps.rothTax?.get(k);
+    const drawn =
+      basisDraw && rothTax
         ? {
-            basisDrawn: roundToCents(
+            basis: roundToCents(
               basisDraw.contributionDrawn + basisDraw.conversionDrawn,
             ),
-            growthDrawn: basisDraw.growthDrawn,
-            ...(taxable != null ? { taxableGrowth: taxable } : {}),
+            growth: basisDraw.growthDrawn,
+            taxableGrowth: rothTax.taxableGrowth,
           }
-        : {};
+        : undefined;
 
     const part = {
       accountKey: accountIdKeyOf(ia),
@@ -129,7 +129,7 @@ export function buildIndividualYearBalances(
         // A year a paycheck is gone draws too (gap-year-draw.ts): the same
         // draw, eligibility and basis fields a retirement year has.
         ...(maps.withdrawal ? { draw: drawFor(k) } : {}),
-        ...rothFields({ ...basisFields, ...drawnFields }),
+        ...rothFields({ ...basisFields, ...(drawn && { drawn }) }),
       };
     }
 
@@ -139,7 +139,7 @@ export function buildIndividualYearBalances(
       employerMatch: 0,
       growth: maps.growth?.get(k) ?? 0,
       draw: drawFor(k),
-      ...rothFields({ ...basisFields, ...drawnFields }),
+      ...rothFields({ ...basisFields, ...(drawn && { drawn }) }),
       ...costBasisFields,
       ...projectedFields,
     };

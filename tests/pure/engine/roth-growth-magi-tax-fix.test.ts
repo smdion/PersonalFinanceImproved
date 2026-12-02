@@ -229,7 +229,7 @@ describe("Roth growth income correctly reaches MAGI/taxCost in a Roth-conversion
       );
       const growthDrawn = Math.max(
         0,
-        (ia?.draw?.withdrawal ?? 0) - (ia?.roth?.basisDrawn ?? 0),
+        (ia?.draw?.withdrawal ?? 0) - (ia?.roth?.drawn?.basis ?? 0),
       );
       // Isolate years where the specific bug-triggering combination fires:
       // a Roth conversion happened AND growth was actually drawn.
@@ -256,13 +256,13 @@ describe("each Roth row states the growth its year's tax counts as income", () =
       .projectionByYear.flatMap((y) =>
         y.phase === "decumulation" ? (y.individualAccountBalances ?? []) : [],
       )
-      .filter((a) => a.name === "Roth IRA" && (a.roth?.growthDrawn ?? 0) > 1);
+      .filter((a) => a.name === "Roth IRA" && (a.roth?.drawn?.growth ?? 0) > 1);
 
   it("under 59½ (age 50 to 58): all growth drawn is taxable", () => {
     const rows = growthRows(makeInput());
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows)
-      expect(row.roth?.taxableGrowth).toBe(row.roth?.growthDrawn);
+      expect(row.roth?.drawn?.taxableGrowth).toBe(row.roth?.drawn?.growth);
   });
 
   it("from 59½ (age 62 on): none is", () => {
@@ -273,6 +273,6 @@ describe("each Roth row states the growth its year's tax counts as income", () =
       }),
     );
     expect(rows.length).toBeGreaterThan(0);
-    for (const row of rows) expect(row.roth?.taxableGrowth).toBe(0);
+    for (const row of rows) expect(row.roth?.drawn?.taxableGrowth).toBe(0);
   });
 });

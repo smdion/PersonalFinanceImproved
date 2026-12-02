@@ -43,9 +43,11 @@ const rothIra = (
     },
     roth: {
       basisRemaining: 59000,
-      basisDrawn,
-      growthDrawn,
-      taxableGrowth: extra.taxableGrowth ?? growthDrawn,
+      drawn: {
+        basis: basisDrawn,
+        growth: growthDrawn,
+        taxableGrowth: extra.taxableGrowth ?? growthDrawn,
+      },
     },
   };
 };

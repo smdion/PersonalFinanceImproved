@@ -204,7 +204,7 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
               year: yr.year,
               locked: acct.draw?.eligibilityLocked,
               basisRemaining: acct.roth?.basisRemaining,
-              basisDrawn: acct.roth?.basisDrawn,
+              basisDrawn: acct.roth?.drawn?.basis,
               withdrawal: acct.draw?.withdrawal ?? 0,
               balance: acct.balance,
             }
@@ -284,11 +284,11 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
       );
       if (!acct) continue;
 
-      if (acct.roth?.basisDrawn !== undefined) {
-        expect(acct.roth?.basisDrawn).toBeLessThanOrEqual(
+      if (acct.roth?.drawn !== undefined) {
+        expect(acct.roth.drawn.basis).toBeLessThanOrEqual(
           (acct.draw?.withdrawal ?? 0) + 0.01,
         );
-        expect(acct.roth?.basisDrawn).toBeGreaterThanOrEqual(0);
+        expect(acct.roth.drawn.basis).toBeGreaterThanOrEqual(0);
       }
 
       // Basis remaining rises only by the year's contribution (the

@@ -80,7 +80,7 @@ export function accrueIndividualBasis(
 
 /**
  * Depletes tracked basis by the basis share of each withdrawal (`rothOrderingRules`). Run after
- * `distributeWithdrawals`. Mutates `indBasis`; returns the `BasisDraw`s (`roth.basisDrawn`).
+ * `distributeWithdrawals`. Mutates `indBasis`; returns the `BasisDraw`s (`roth.drawn`).
  */
 export function depleteIndividualBasis(input: {
   indAccounts: IndividualAccountInput[];

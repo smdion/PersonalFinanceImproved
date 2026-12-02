@@ -177,6 +177,15 @@ export type PenalizedDraw = {
 /** The dollars a draw took from one year's conversion. */
 export type ConversionTaken = { year: number; taken: number };
 
+/** A Roth part's withdrawal this year: `basis` is the contribution and
+ *  conversion basis it took, `growth` the rest, and `taxableGrowth` the part
+ *  of `growth` the year's tax counts as income (`splitRothWithdrawalForTax`). */
+export type AccountYearRothDrawn = {
+  basis: number;
+  growth: number;
+  taxableGrowth: number;
+};
+
 /** One account's tracked Roth basis (`IndividualAccountYearBalance.roth`). */
 export type AccountYearRothBasis = {
   /** Tracked Roth basis remaining at END of this year, both phases.
@@ -185,14 +194,8 @@ export type AccountYearRothBasis = {
   /** `basisRemaining`'s two parts, as the engine tracked them. */
   contributionBasisRemaining?: number;
   conversionBasisRemaining?: number;
-  /** Basis dollars THIS year's withdrawal actually consumed (retirement
-   *  years and gap years) — the portion that was basis, not growth. */
-  basisDrawn?: number;
-  /** The rest of THIS year's withdrawal: growth, not basis. */
-  growthDrawn?: number;
-  /** The part of `growthDrawn` this year's tax counts as income
-   *  (`splitRothWithdrawalForTax`): all of it before 59½, none after. */
-  taxableGrowth?: number;
+  /** THIS year's withdrawal (retirement and gap years), split. */
+  drawn?: AccountYearRothDrawn;
   /** True when `basisRemaining` rests on a stale (pre-projection) or
    *  auto-seeded, never-reviewed `account_basis` row — the figure may
    *  understate real basis, never overstate it. */
