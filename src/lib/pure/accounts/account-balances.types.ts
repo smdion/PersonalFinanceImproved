@@ -190,6 +190,9 @@ export type AccountYearRothBasis = {
   basisDrawn?: number;
   /** The rest of THIS year's withdrawal: growth, not basis. */
   growthDrawn?: number;
+  /** The part of `growthDrawn` this year's tax counts as income
+   *  (`splitRothWithdrawalForTax`): all of it before 59½, none after. */
+  taxableGrowth?: number;
   /** True when `basisRemaining` rests on a stale (pre-projection) or
    *  auto-seeded, never-reviewed `account_basis` row — the figure may
    *  understate real basis, never overstate it. */

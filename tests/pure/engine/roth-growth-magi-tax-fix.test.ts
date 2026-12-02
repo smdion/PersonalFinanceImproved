@@ -248,3 +248,31 @@ describe("Roth growth income correctly reaches MAGI/taxCost in a Roth-conversion
     expect(comparedAtLeastOneYear).toBe(true);
   });
 });
+
+describe("each Roth row states the growth its year's tax counts as income", () => {
+  /** The Roth IRA's rows that drew growth. */
+  const growthRows = (input: ProjectionInput) =>
+    calculateProjection(input)
+      .projectionByYear.flatMap((y) =>
+        y.phase === "decumulation" ? (y.individualAccountBalances ?? []) : [],
+      )
+      .filter((a) => a.name === "Roth IRA" && (a.roth?.growthDrawn ?? 0) > 1);
+
+  it("under 59½ (age 50 to 58): all growth drawn is taxable", () => {
+    const rows = growthRows(makeInput());
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows)
+      expect(row.roth?.taxableGrowth).toBe(row.roth?.growthDrawn);
+  });
+
+  it("from 59½ (age 62 on): none is", () => {
+    const rows = growthRows(
+      makeInput({
+        currentAge: 62,
+        people: onePerson(AS_OF.getFullYear() - 62),
+      }),
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) expect(row.roth?.taxableGrowth).toBe(0);
+  });
+});

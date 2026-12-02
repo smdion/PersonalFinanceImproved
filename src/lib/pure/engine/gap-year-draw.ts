@@ -42,6 +42,8 @@ import { stackedDrawCost } from "./draw-cost";
 export type GapYearAccounts = {
   withdrawal: Map<string, number>;
   draws: Map<string, BasisDraw>;
+  /** Each Roth part's taxable growth (`splitRothWithdrawalForTax`). */
+  rothTax: Map<string, { taxableGrowth: number }>;
   eligibility: EligibilityRecord | undefined;
 };
 
@@ -179,14 +181,14 @@ export function runGapYearDraw(
       byKey: decumulationIndWithdrawal,
       draws,
       warnings,
-      rothGrowth: splitRothWithdrawalForTax({
+      rothTax: splitRothWithdrawalForTax({
         accounts: indAccounts.map((ia) => ({
           indKey: indKey(ia),
           ownerBirthYear: ia.ownerBirthYear,
         })),
         draws,
         year,
-      }).taxableGrowth,
+      }),
       penalty: eligibility
         ? computeEarlyWithdrawalPenalty({
             exposure: eligibility,
@@ -199,7 +201,7 @@ export function runGapYearDraw(
   const rates = { ...taxRates, taxBrackets, standardDeduction, ltcgBrackets };
   const price = (
     slots: DecumulationSlot[],
-    drawn: { rothGrowth: number; penalty: number },
+    drawn: { rothTax: { taxableGrowth: number }; penalty: number },
   ) =>
     stackedDrawCost({
       price: (besideDraw) =>
@@ -209,7 +211,7 @@ export function runGapYearDraw(
           balances,
           taxRates: rates,
           filingStatus,
-          rothTaxableGrowth: drawn.rothGrowth,
+          rothTaxableGrowth: drawn.rothTax.taxableGrowth,
           penaltyCost: drawn.penalty,
           brokerageBasisRatio: retirementBasisRatio,
         }),
@@ -252,6 +254,7 @@ export function runGapYearDraw(
   const accounts: GapYearAccounts = {
     withdrawal: taken.byKey,
     draws: taken.draws,
+    rothTax: taken.rothTax.byKey,
     eligibility,
   };
   const draw: GapYearDraw = {

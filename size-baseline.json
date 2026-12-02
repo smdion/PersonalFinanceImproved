@@ -304,7 +304,7 @@
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 47,
     "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 52,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 169,
-    "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 59,
+    "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/year-end.ts": 46,
     "src/lib/pure/engine/projection-year-handlers/year-need.ts": 78,
     "src/lib/pure/engine/projection-year-handlers/year-tax-tables.ts": 80,
@@ -953,7 +953,7 @@
       "routePercentage": 189
     },
     "src/lib/pure/engine/gap-year-draw.ts": {
-      "runGapYearDraw": 208
+      "runGapYearDraw": 209
     },
     "src/lib/pure/engine/individual-accounts/contributions.ts": {
       "distributeContributions": 213

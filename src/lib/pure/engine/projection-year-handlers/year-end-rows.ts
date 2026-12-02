@@ -44,8 +44,11 @@ export function growYearToRows(
   const { returnRate, planShare } = thisYear.setup;
   const { decumContributionByAccount: contributionByAccount } =
     flow.contributions;
-  const { decumulationIndWithdrawal: individualWithdrawal, basisDraws } =
-    flow.drawn;
+  const {
+    decumulationIndWithdrawal: individualWithdrawal,
+    basisDraws,
+    rothTaxSplit,
+  } = flow.drawn;
   // The Portfolio contributions, reported only, are the last flow before
   // growth: nothing writes between them and here.
   settle(ctx, state, "decumulation.portfolioContributions");
@@ -104,6 +107,7 @@ export function growYearToRows(
       withdrawal: individualWithdrawal,
       basis: individualBasis,
       draws: basisDraws,
+      rothTax: rothTaxSplit.byKey,
       brokerageBasis,
     },
     eligibility,

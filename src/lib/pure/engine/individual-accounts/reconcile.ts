@@ -21,7 +21,7 @@ import {
 } from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** Builds each part's year record, in `indAccounts` order. `eligibility` gives the draw's lock
- *  state, reason and penalized dollars; `maps.basis`/`maps.draws` fill the Roth basis fields. */
+ *  state, reason and penalized dollars; `maps.basis`/`draws`/`rothTax` fill the Roth fields. */
 export function buildIndividualYearBalances(
   indAccounts: IndividualAccountInput[],
   indKey: IndKeyFn,
@@ -38,6 +38,7 @@ export function buildIndividualYearBalances(
     ramp?: Map<string, number>;
     basis?: Map<string, RothBasisState>;
     draws?: Map<string, BasisDraw>;
+    rothTax?: Map<string, { taxableGrowth: number }>;
     /** Brokerage cost basis per account (brokerage-basis.ts). */
     brokerageBasis?: Map<string, number>;
   },
@@ -87,6 +88,7 @@ export function buildIndividualYearBalances(
     const costBasisFields =
       brokerageBasis != null ? { costBasis: roundToCents(brokerageBasis) } : {};
     const basisDraw = maps.draws?.get(k);
+    const taxable = maps.rothTax?.get(k)?.taxableGrowth;
     const drawnFields: AccountYearRothBasis =
       basisDraw != null
         ? {
@@ -94,6 +96,7 @@ export function buildIndividualYearBalances(
               basisDraw.contributionDrawn + basisDraw.conversionDrawn,
             ),
             growthDrawn: basisDraw.growthDrawn,
+            ...(taxable != null ? { taxableGrowth: taxable } : {}),
           }
         : {};
 
@@ -143,10 +146,7 @@ export function buildIndividualYearBalances(
   });
 }
 
-/**
- * Clamp individual account balances to zero (rounding can create small negatives).
- * Mutates `indBalance` in place.
- */
+/** Clamps each part's balance at 0 (rounding can leave a small negative). Mutates `indBalance`. */
 export function clampIndividualBalances(
   indAccounts: IndividualAccountInput[],
   indKey: IndKeyFn,

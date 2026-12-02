@@ -24,6 +24,10 @@ export function closeYearAccounts(
   balances: ProjectionLoopState["balances"],
 ) {
   const { holdsRealAccount } = ctx;
+  // A gap year's draw maps (withdrawal, basis draws, Roth tax) and eligibility.
+  const { eligibility, ...gapMaps } = gapRun?.accounts ?? {
+    eligibility: undefined,
+  };
   const records = buildIndividualYearBalances(
     indAccounts,
     indKey,
@@ -39,14 +43,9 @@ export function closeYearAccounts(
       ramp: indRamp,
       basis: indBasis,
       brokerageBasis: brokBasis,
-      ...(gapRun?.accounts
-        ? {
-            withdrawal: gapRun.accounts.withdrawal,
-            draws: gapRun.accounts.draws,
-          }
-        : {}),
+      ...gapMaps,
     },
-    gapRun?.accounts?.eligibility,
+    eligibility,
   );
 
   const { allAccountsBalance, retirementBalance } = scopedBalances(
