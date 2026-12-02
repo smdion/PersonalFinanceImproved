@@ -26,22 +26,25 @@ type BracketCeilingMathInput = NonNullable<
 };
 
 /**
- * The math behind `bracketRoom.traditionalCap`: the room the target bracket leaves, with the
- * standard deduction, after the year's other taxable income. undefined without
- * `standardDeduction`.
+ * The math behind `bracketRoom.traditionalCap`: the target bracket's ceiling with the standard
+ * deduction, the year's other taxable income and the room left, as routing measured them.
+ * undefined without `standardDeduction`.
  */
 export function describeBracketCeilingMath(
   currentTargetPercent: number,
   input?: BracketCeilingMathInput | null,
 ): string | undefined {
   if (!input || input.standardDeduction == null) return undefined;
-  const lead =
-    "Your other taxable income this year counts first: taxable Social Security, and pay in a year you still work.";
-  const bracket = `After it and your ${formatCurrency(input.standardDeduction)} standard deduction, the ${formatPercent(currentTargetPercent, 0)} bracket`;
+  const percent = formatPercent(currentTargetPercent, 0);
+  const deduction = formatCurrency(input.standardDeduction);
+  const otherIncome = `Your other taxable income this year is ${formatCurrency(input.otherTaxableIncome)}: taxable Social Security, and pay in a year you still work.`;
   if (input.traditionalCap <= 0 && input.otherTaxableIncome > 0) {
-    return `${lead} ${bracket} has no room left for Traditional withdrawals at this target.`;
+    return `${otherIncome} After it and your ${deduction} standard deduction, the ${percent} bracket has no room left for Traditional withdrawals at this target.`;
   }
-  return `${lead} ${bracket} leaves ${formatCurrency(input.traditionalCap)} for Traditional withdrawals.`;
+  const ceiling = `The ${percent} bracket's ceiling sits at about ${formatCurrency(input.incomeCeiling)} in gross income once your ${deduction} standard deduction is factored in.`;
+  return input.otherTaxableIncome > 0
+    ? `${ceiling} ${otherIncome} That leaves ${formatCurrency(input.traditionalCap)} for Traditional withdrawals.`
+    : `${ceiling} With no other taxable income this year, the full ${formatCurrency(input.traditionalCap)} is available for Traditional withdrawals.`;
 }
 
 /** Qualitative-only fallback — the strategy's general rationale, no

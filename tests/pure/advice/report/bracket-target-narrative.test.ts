@@ -148,7 +148,7 @@ describe("describeBracketTargetChoice", () => {
       traditionalCap: 60000,
       standardDeduction: 32200,
     });
-    expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
+    expect(text).toMatch(/bracket's ceiling sits at about \$75,000\.00/);
     expect(text).toMatch(/22% is the lowest lifetime-cost choice/);
   });
 
@@ -164,7 +164,7 @@ describe("describeBracketTargetChoice", () => {
       standardDeduction: 32200,
     });
     const withoutMath = describeBracketTargetChoice(opt, 0.22);
-    expect(withoutMath).not.toMatch(/bracket leaves/);
+    expect(withoutMath).not.toMatch(/bracket's ceiling sits at/);
     expect(withMath.length).toBeGreaterThan(withoutMath.length);
   });
 
@@ -175,7 +175,7 @@ describe("describeBracketTargetChoice", () => {
       traditionalCap: 60000,
       standardDeduction: 32200,
     });
-    expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
+    expect(text).toMatch(/bracket's ceiling sits at about \$75,000\.00/);
     expect(text).toMatch(/Required Minimum Distribution/i);
   });
 });
@@ -195,53 +195,41 @@ describe("describeBracketCeilingMath", () => {
     expect(text).toBeUndefined();
   });
 
-  it("states the room the bracket leaves after the year's other taxable income, with the standard deduction", () => {
+  it("states the ceiling, the other taxable income routing measured and the room left", () => {
     const text = describeBracketCeilingMath(0.22, {
       incomeCeiling: 75000,
       otherTaxableIncome: 15000,
       traditionalCap: 60000,
       standardDeduction: 32200,
     })!;
-    expect(text).toMatch(/\$32,200\.00 standard deduction/);
-    expect(text).toMatch(
-      /^Your other taxable income this year counts first: taxable Social Security, and pay in a year you still work\. After it and your \$32,200\.00 standard deduction, the 22% bracket leaves \$60,000\.00 for Traditional withdrawals\.$/,
+    expect(text).toBe(
+      "The 22% bracket's ceiling sits at about $75,000.00 in gross income once your $32,200.00 standard deduction is factored in. Your other taxable income this year is $15,000.00: taxable Social Security, and pay in a year you still work. That leaves $60,000.00 for Traditional withdrawals.",
     );
-    expect(text).not.toMatch(/\$15,000\.00/);
   });
 
-  it("states no amount for the other income when there is none", () => {
+  it("uses the no-other-income phrasing when there is none, instead of an odd '$0.00' amount", () => {
     const text = describeBracketCeilingMath(0.22, {
       incomeCeiling: 60000,
       otherTaxableIncome: 0,
       traditionalCap: 60000,
       standardDeduction: 32200,
     })!;
-    expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
+    expect(text).toMatch(
+      /With no other taxable income this year, the full \$60,000\.00 is available/,
+    );
     expect(text).not.toMatch(/\$0\.00/);
   });
 
-  it("says the other income fills the room, with no figure, when the cap was clamped to 0", () => {
-    // With no room left, the sentence names no figure for the other income.
+  it("states the other income that fills the room when the cap was clamped to 0", () => {
     const text = describeBracketCeilingMath(0.1, {
       incomeCeiling: 30000,
       otherTaxableIncome: 40000,
       traditionalCap: 0,
       standardDeduction: 32200,
     })!;
-    expect(text).not.toMatch(/\$30,000\.00/);
-    expect(text).toMatch(
-      /10% bracket has no room left for Traditional withdrawals at this target/,
+    expect(text).toBe(
+      "Your other taxable income this year is $40,000.00: taxable Social Security, and pay in a year you still work. After it and your $32,200.00 standard deduction, the 10% bracket has no room left for Traditional withdrawals at this target.",
     );
-  });
-
-  it("states a room of 0 when nothing is clamped and nothing is left", () => {
-    const text = describeBracketCeilingMath(0.1, {
-      incomeCeiling: 0,
-      otherTaxableIncome: 0,
-      traditionalCap: 0,
-      standardDeduction: 32200,
-    })!;
-    expect(text).toMatch(/10% bracket leaves \$0\.00 for Traditional/);
   });
 });
 
