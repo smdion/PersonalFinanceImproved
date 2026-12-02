@@ -28,7 +28,8 @@ export function yearWorkPay(
   thisYear: DecumulationYear,
   saving: WorkMonthsSaving,
 ): WorkPay {
-  const gross = roundToCents(workMonthsPay(ctx, thisYear.setup));
+  const pay = workMonthsPay(ctx, thisYear.setup);
+  const gross = roundToCents(pay.total);
   if (gross <= 0) return { ...NO_WAGES, gross: 0, onRow: {} };
   const pretaxSaved = payrollTaxSkipped(saving.slots);
   const wages = roundToCents(gross - pretaxSaved);
@@ -49,25 +50,46 @@ export function yearWorkPay(
   });
   const { totals } = saving;
   const onRow = {
-    workPay: gross,
+    workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
     ...(totals && { workContributions: totals }),
   };
   return { gross, wages, taxOnWages: alone.taxCost, onRow };
 }
 
-/** The work months' pay: each earner's own salary for their own months (`workMonths`) when the
- *  household tracks each one's pay, else the household's salary for the year's `workShare`. */
+/** The work months' pay: each earner's own salary for their own months (`workMonths`), each
+ *  part kept, when the household tracks each one's pay, else the household's salary for the
+ *  year's `workShare`. */
 function workMonthsPay(
   { hasPerPersonSalary }: Pick<ProjectionContext, "hasPerPersonSalary">,
   setup: DecumulationYear["setup"],
-): number {
+): { total: number; byPerson?: Record<number, number> } {
   const { workMonths, effectiveSalaryByPerson } = setup;
   if (!hasPerPersonSalary || !workMonths)
-    return setup.effectiveSalary * setup.workShare;
-  return sumBy(Object.entries(workMonths), ([id, months]) => {
+    return { total: setup.effectiveSalary * setup.workShare };
+  const parts = Object.entries(workMonths).map(([id, months]) => {
     const salary = effectiveSalaryByPerson.get(Number(id));
     if (salary === undefined)
       throw new Error(`Person ${id} has work months but no salary`);
-    return (salary * months) / MONTHS_PER_YEAR;
+    return [Number(id), (salary * months) / MONTHS_PER_YEAR] as const;
   });
+  const total = sumBy(parts, ([, pay]) => pay);
+  return { total, byPerson: centsSummingTo(roundToCents(total), parts) };
+}
+
+/** Each part in cents, by person id ascending, the last taking what the others leave of
+ *  `total`, so the parts always sum to it. */
+function centsSummingTo(
+  total: number,
+  parts: readonly (readonly [number, number])[],
+): Record<number, number> {
+  const ordered = [...parts].sort(([a], [b]) => a - b);
+  const byPerson: Record<number, number> = {};
+  let left = total;
+  ordered.forEach(([id, pay], index) => {
+    const part =
+      index === ordered.length - 1 ? roundToCents(left) : roundToCents(pay);
+    byPerson[id] = part;
+    left -= part;
+  });
+  return byPerson;
 }

@@ -567,7 +567,7 @@ async function midYearRetirementPay(
   }).projectionByYear.find((r) => r.year === 2027)!;
   const entry = input.contributionSpecs?.[0]?.partYear?.[2027];
   return {
-    workPay: "workPay" in y ? (y.workPay ?? 0) : 0,
+    workPay: "workPay" in y ? (y.workPay?.total ?? 0) : 0,
     workMonths: input.retirementYearWorkMonths?.[id] ?? 0,
     share: entry?.share ?? Number.NaN,
     left: entry?.left ?? Number.NaN,

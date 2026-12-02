@@ -317,7 +317,7 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     );
     cents(
       {
-        pay: y.workPay ?? 0,
+        pay: y.workPay?.total ?? 0,
         draw: y.totalTraditionalWithdrawal,
         tax: y.taxCost,
       },
@@ -653,9 +653,10 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
   it("engine/D3-two-earners [ENG-05] June and March: the year spends 20,000; Ann is paid 30,000 and Bo 30,000", () => {
     const y = twoEarners();
     cents(
-      { spending: y.projectedExpenses, pay: y.workPay ?? 0 },
+      { spending: y.projectedExpenses, pay: y.workPay?.total ?? 0 },
       { spending: 20_000, pay: 60_000 },
     );
+    expect(y.workPay?.byPerson).toEqual({ 1: 30_000, 2: 30_000 });
   });
 
   // Each is paid Social Security for their own retired months: Ann's 12,000

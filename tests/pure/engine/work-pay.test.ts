@@ -4,14 +4,27 @@ import { yearWorkPay } from "@/lib/pure/engine/projection-year-handlers/work-pay
 import type { WorkMonthsSaving } from "@/lib/pure/engine/projection-year-handlers/year-start";
 import { makeAccumulationSlot } from "../fixtures/engine-fixtures";
 
+/** Each earner's salary and work months, for a household that tracks each one's pay. */
+type PerPerson = {
+  workMonths: Record<number, number>;
+  effectiveSalaryByPerson: Map<number, number>;
+};
+
 /** A retirement year whose salary is 100,000, with `workShare` of it work
  *  months; a flat 10% with no brackets. */
-const run = (workShare: number, saving: WorkMonthsSaving = { slots: [] }) =>
+const run = (
+  workShare: number,
+  saving: WorkMonthsSaving = { slots: [] },
+  perPerson?: PerPerson,
+) =>
   yearWorkPay(
-    { input: { filingStatus: "MFJ" } } as never,
+    {
+      input: { filingStatus: "MFJ" },
+      hasPerPersonSalary: perPerson !== undefined,
+    } as never,
     { balances: { afterTax: 0, afterTaxBasis: 0 } } as never,
     {
-      setup: { workShare, effectiveSalary: 100_000 },
+      setup: { workShare, effectiveSalary: 100_000, ...perPerson },
       taxRates: {
         traditionalFallbackRate: 0.1,
         roth: 0,
@@ -35,7 +48,23 @@ describe("yearWorkPay", () => {
       gross: 50_000,
       wages: 50_000,
       taxOnWages: 5_000,
-      onRow: { workPay: 50_000 },
+      onRow: { workPay: { total: 50_000 } },
+    });
+  });
+
+  // Ann's 60,000 for 6 months is 30,000 and Bo's 40,000 for 3 is 10,000:
+  // 40,000 of pay, and the row keeps each earner's part.
+  it("each earner's own months are paid their own salary, and the row keeps each part", () => {
+    const pay = run(0.5, undefined, {
+      workMonths: { 1: 6, 2: 3 },
+      effectiveSalaryByPerson: new Map([
+        [1, 60_000],
+        [2, 40_000],
+      ]),
+    });
+    expect(pay.gross).toBe(40_000);
+    expect(pay.onRow).toEqual({
+      workPay: { total: 40_000, byPerson: { 1: 30_000, 2: 10_000 } },
     });
   });
 
@@ -54,8 +83,28 @@ describe("yearWorkPay", () => {
       gross: 50_000,
       wages: 40_000,
       taxOnWages: 4_000,
-      onRow: { workPay: 50_000, workContributions: saved },
+      onRow: { workPay: { total: 50_000 }, workContributions: saved },
     });
+  });
+
+  // 3 months each of 33,333.33 and 33,333.34: 8,333.3325 + 8,333.335 =
+  // 16,666.6675 of pay; the parts are cents that add to the row's total.
+  it("each earner's part is in cents, and the parts add to the total", () => {
+    const pay = run(0.25, undefined, {
+      workMonths: { 1: 3, 2: 3 },
+      effectiveSalaryByPerson: new Map([
+        [1, 33_333.33],
+        [2, 33_333.34],
+      ]),
+    });
+    const workPay = pay.onRow.workPay!;
+    expect(workPay.total).toBe(pay.gross);
+    const cents = (amount: number) => Math.round(amount * 100);
+    const parts = Object.values(workPay.byPerson!);
+    expect(parts.every((part) => cents(part) / 100 === part)).toBe(true);
+    expect(parts.reduce((sum, part) => sum + cents(part), 0)).toBe(
+      cents(workPay.total),
+    );
   });
 
   // A whole retired year has no work months: no pay, no wages, no tax.
