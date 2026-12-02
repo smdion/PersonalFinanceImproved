@@ -969,10 +969,13 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
 
 describe("answer key: retiring this year with no earner (EN3)", () => {
   // Retirement year 2026 = year 0, nobody earns (no salary). The year is a
-  // retirement year: it takes its draw and its RMD, which is a whole year's
-  // (the law sizes it from last Dec 31's balance and never prorates it):
+  // retirement year, as a household retired before it has (engine/D2-retired):
+  // it spends its 10 months left, 40,000 × 10/12 = 33,333.33, a draw of
+  // 33,333.33 ÷ 0.8 = 41,666.66 (the solver's cent, as D2-retired), taxed
+  // at the flat 20%: 8,333.33. The draw covers the RMD, a whole year's (the
+  // law sizes it from last Dec 31's balance and never prorates it):
   // 1,000,000 ÷ 24.1 = 41,493.78 (Pub 590-B Table II, owner 78, spouse 65).
-  // Today year 0 runs as a working year: no draw and no RMD.
+  // Today year 0 runs as a working year: no draw, no RMD and no tax.
   xfail({
     id: "engine/EN3 [ENG-04]",
     todo: EN3,
@@ -981,13 +984,23 @@ describe("answer key: retiring this year with no earner (EN3)", () => {
         decumulationAnnualExpenses: 40_000,
         retirementYear: 2026,
       })[0]!;
+      const retired = y0.phase === "decumulation";
       return {
-        retired: y0.phase === "decumulation" ? 1 : 0,
-        rmd: y0.phase === "decumulation" ? y0.rmdAmount : 0,
+        retired: retired ? 1 : 0,
+        spending: retired ? y0.projectedExpenses : 0,
+        draw: retired ? y0.totalWithdrawal : 0,
+        rmd: retired ? y0.rmdAmount : 0,
+        tax: retired ? y0.taxCost : 0,
       };
     },
-    expected: { retired: 1, rmd: 41_493.78 },
-    today: { retired: 0, rmd: 0 },
+    expected: {
+      retired: 1,
+      spending: 33_333.33,
+      draw: 41_666.66,
+      rmd: 41_493.78,
+      tax: 8_333.33,
+    },
+    today: { retired: 0, spending: 0, draw: 0, rmd: 0, tax: 0 },
   });
 });
 
