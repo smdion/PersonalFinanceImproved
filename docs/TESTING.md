@@ -139,7 +139,7 @@ When the behavior baseline is rewritten on purpose (`LEDGR_BASELINE_WRITE=1`, v0
 - Balance manipulation without using `balance-utils.ts` / `balance-deduction.ts` utilities
 - `parentCategory === "Retirement"` / `=== "Portfolio"` instead of `isRetirementMoney()` / `isRetirementParent()` / `isPortfolioParent()`
 - `taxType === "preTax"` or `=== "roth"` instead of config predicates (`isTaxFree()`, etc.)
-- Hardcoded performance category strings (`"401k/IRA"`, `"HSA"`, `"Brokerage"`) instead of constants from `display-labels.ts`
+- Hardcoded performance category strings (`"401k/IRA"`, `"HSA"`, `"Brokerage"`) instead of constants from display-labels (`display-labels/performance.ts`)
 - A hardcoded category sort order in a component instead of importing from config
 - `useState("401k")` or other hardcoded account type defaults in form components
 - Inline `.toFixed(N) + '%'` or `'$${n/1000}k'` instead of `formatPercent()` / `compactCurrency()`

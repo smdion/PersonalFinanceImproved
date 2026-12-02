@@ -177,7 +177,7 @@ Helpers: `accountColor()`, `accountMatchColor()`, `accountBorderColor()`, `accou
 | HSA         | hsa      | emerald-500 | green-600     | HSA         |
 | After-tax   | afterTax | orange-500  | orange-600    | After-tax   |
 
-Helpers: `taxTypeTextColor()`, `taxTypeLabel()` (reads `TAX_TYPE_LABELS` in `lib/config/display-labels.ts`); bar fills read `TAX_TYPE_COLORS[key].bg`
+Helpers: `taxTypeTextColor()`, `taxTypeLabel()` (reads `TAX_TYPE_LABELS` in `lib/config/display-labels/tax-treatments.ts`); bar fills read `TAX_TYPE_COLORS[key].bg`
 
 **Label convention:** The DB stores IRS bucket keys (`preTax`/`taxFree`/`hsa`/`afterTax`) — these are the correct data model. The UI displays user-friendly labels via `taxTypeLabel()`: `preTax → "Traditional"`, `taxFree → "Roth"`. These are the terms on Vanguard statements, 401k enrollment, and finance articles. IRS-level context is available in `TAX_BUCKET_DESCRIPTIONS` tooltips (e.g. "Traditional (pre-tax) contributions..."). Payroll terms like "Pre-Tax Deductions" on pay stubs are a different concept (payroll section headers) and are not changed.
 
@@ -623,7 +623,7 @@ The rules are RULES.md § Data-Driven Architecture.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `src/lib/config/account-types.ts`                   | `ACCOUNT_TYPE_CONFIG`, `AccountCategory` (its keys) + every derived helper and predicate         |
 | `src/lib/pure/accounts/account-balance.ts`          | Balance-structure helpers (Traditional, Roth, basis)                                             |
-| `src/lib/config/display-labels.ts`                  | Label maps and performance-category constants                                                    |
+| `src/lib/config/display-labels/`                    | Label maps and performance-category constants, one file per area; `index.ts` re-exports them     |
 | `src/lib/config/account-types.types.ts`             | `AccountTypeConfig` (the entry shape), `AccountBalance` union                                    |
 | `src/lib/constants.ts`                              | App-wide defaults and thresholds                                                                 |
 | `src/lib/config/filing-status.ts`                   | Return and W-4 filing statuses (types, order) and the per-status rules table; no Zod             |
@@ -1113,7 +1113,7 @@ The Performance page uses a **separate grouping** based on `accountType` from th
 | **Retirement**   | 401k, 403b, IRA                                              | Everything else             |
 | **Portfolio**    | All accounts combined (a display label, not Portfolio money) | Sum of all categories       |
 
-This mapping is `accountTypeToPerformanceCategory()` (`lib/config/display-labels.ts`). Annual rollup rows (`annual_performance.category`) and account filtering both use this grouping. Every `account_performance` row reads its account through `performanceAccountId` (`resolveMaster`, `lib/pure/investments/annual-rollups.ts`); a row with none, or naming a missing account, throws. A row's stored `parentCategory` is its account's: the stored-JSON migration copied it, and every writer keeps the two equal.
+This mapping is `accountTypeToPerformanceCategory()` (`lib/config/display-labels/performance.ts`). Annual rollup rows (`annual_performance.category`) and account filtering both use this grouping. Every `account_performance` row reads its account through `performanceAccountId` (`resolveMaster`, `lib/pure/investments/annual-rollups.ts`); a row with none, or naming a missing account, throws. A row's stored `parentCategory` is its account's: the stored-JSON migration copied it, and every writer keeps the two equal.
 
 **Where numbers appear:**
 
