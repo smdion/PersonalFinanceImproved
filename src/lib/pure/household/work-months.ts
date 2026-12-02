@@ -43,17 +43,9 @@ function lastDayIn(
   return ends.length === inYear.length ? ends.sort().at(-1) : undefined;
 }
 
-/** Each earner's work months in the split year (the engine's `retirementYearWorkMonths`): whole
- *  months through their last day's month. */
-const retirementYearWorkMonths = (split: SplitYear | undefined) =>
-  split &&
-  Object.fromEntries(
-    Object.entries(split.lastDays).map(([id, day]) => [id, calendarMonth(day)]),
-  );
-
 /** Each projection job's whole working years, and the split of a retirement year after `asOf`'s
  *  calendar year (the engine's year 0) for each person whose working years end in it, read from
- *  all the household's `jobs`. Each is absent, not empty, with no entry. */
+ *  all the household's `jobs`, with their work months (whole months, a first job's from its start). */
 export function jobYears(
   activeJobs: readonly ScheduledJob[],
   jobs: readonly JobLike[],
@@ -67,22 +59,31 @@ export function jobYears(
     }),
   );
   const later = retirementYear > asOf.getFullYear();
-  const lastDays = Object.fromEntries(
-    Object.entries(working).flatMap(([id, w]) => {
-      const day =
-        later && w.end === retirementYear
-          ? lastDayIn(jobs, Number(id), retirementYear)
-          : undefined;
-      return day ? [[id, day] as const] : [];
-    }),
-  );
+  const split = activeJobs.flatMap((j) => {
+    const w = working[j.personId];
+    const day =
+      later && w?.end === retirementYear
+        ? lastDayIn(jobs, j.personId, retirementYear)
+        : undefined;
+    if (!day) return [];
+    // A first job starting in the year is worked from its start month.
+    const before =
+      w?.start === retirementYear ? calendarMonth(j.startDate) - 1 : 0;
+    return [{ id: j.personId, day, months: calendarMonth(day) - before }];
+  });
+  const byPerson = <T>(value: (s: (typeof split)[number]) => T) =>
+    Object.fromEntries(split.map((s) => [s.id, value(s)]));
   const splitYear: SplitYear | undefined =
-    Object.keys(lastDays).length > 0
-      ? { year: retirementYear, lastDays, jobs: activeJobs }
+    split.length > 0
+      ? {
+          year: retirementYear,
+          lastDays: byPerson((s) => s.day),
+          jobs: activeJobs,
+        }
       : undefined;
   return {
     workingYearsByPerson: Object.keys(working).length > 0 ? working : undefined,
     splitYear,
-    workMonths: retirementYearWorkMonths(splitYear),
+    workMonths: split.length > 0 ? byPerson((s) => s.months) : undefined,
   };
 }

@@ -70,6 +70,18 @@ describe("jobYears: the retirement year's last days at work", () => {
     expect(split([first, next], [first]).workMonths).toEqual({ 1: 9 });
   });
 
+  it("a first job starting and ending in the year counts from its start month: April–June, 3 months", () => {
+    const { workMonths } = split([
+      job({
+        id: 1,
+        personId: 1,
+        startDate: "2027-04-01",
+        endDate: "2027-06-30",
+      }),
+    ]);
+    expect(workMonths).toEqual({ 1: 3 });
+  });
+
   it("a job change to a job with no end: no entry", () => {
     const first = job({ id: 1, personId: 1, endDate: "2027-03-31" });
     const next = job({ id: 2, personId: 1, startDate: "2027-04-01" });
