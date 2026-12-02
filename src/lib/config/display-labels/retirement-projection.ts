@@ -1,6 +1,6 @@
 // Retirement projection labels: the projected brokerage, the projection
 // table's unmet-need and household-draw notes and retirement salary cell,
-// and the bridge's sources.
+// the bridge's sources, and the note on a lump sum that picks no account.
 
 /** The projection-only retirement brokerage the engine declares when the
  *  household has no Retirement brokerage (engine/opening-state.ts). */
@@ -34,6 +34,41 @@ export const RETIREMENT_SALARY_TOOLTIP = {
   workPay: "Pay for the work months, not drawn for spending",
   notByPerson: "This year's work pay isn't split by person",
 } as const;
+
+/** Why a lump sum picks no single account, by the engine's reason. */
+const UNRESOLVED_LUMP_SUM_REASON = {
+  accountGone: (name?: string) =>
+    name ? `its saved account "${name}" is gone` : "its saved account is gone",
+  nameMatchesNone: (name?: string) => `no account is named "${name}"`,
+  nameMatchesSeveral: (name?: string) => `several accounts are named "${name}"`,
+} as const;
+
+/** The Retirement page's note on a lump sum that picks no single account:
+ *  the lump sum, why, and the accounts that share it by balance. `shown`
+ *  holds the formatted amount and the accounts' labels (tax side: two-sided types). */
+export function unresolvedLumpSumNote(
+  lumpSum: {
+    year: number;
+    reason: keyof typeof UNRESOLVED_LUMP_SUM_REASON;
+    targetAccountName?: string;
+    label?: string;
+  },
+  shown: {
+    amount: string;
+    typeLabel: string;
+    sideLabel: string | null;
+    parentLabel: string;
+  },
+): string {
+  const named = lumpSum.label ? `Lump sum "${lumpSum.label}"` : "A lump sum";
+  const why = UNRESOLVED_LUMP_SUM_REASON[lumpSum.reason](
+    lumpSum.targetAccountName,
+  );
+  const type = shown.sideLabel
+    ? `${shown.sideLabel} ${shown.typeLabel}`
+    : shown.typeLabel;
+  return `${named} of ${shown.amount} in ${lumpSum.year} matches no single account: ${why}. It is shared by balance among the ${type} accounts in ${shown.parentLabel}.`;
+}
 
 /** Where penalty-free money sits at the start of the retirement bridge
  *  (lib/pure/retirement/retirement-bridge.ts). */
