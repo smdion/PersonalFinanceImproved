@@ -258,7 +258,9 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
   const nameMap = new Map(people.map((p) => [p.id, p.name] as const));
 
   return {
-    /** Job start/end dates the projection counts in whole years. */
+    /** Job start/end dates the projection counts in whole years, except a job
+     *  ending in the retirement year, when that is after this year, which
+     *  counts its months. */
     jobYearsNote: jobYearsNote(
       baseEngineInput.workingYearsByPerson ?? {},
       (id) => nameMap.get(id) ?? "",

@@ -189,8 +189,8 @@ afterAll(() => vi.useRealTimers());
  * Wages 219,999.94: SS 6.2% × 184,500 = 11,439.00; Medicare 1.45% =
  * 3,190.00; Additional Medicare 0.9% × 19,999.94 = 180.00. Take-home
  * 219,999.94 − 26 × 1,320.54 − 6,600 − 11,439 − 3,190 − 180 = 164,256.90;
- * by checks, rounding each line, 164,256.87 (March: the bonus on check 6,
- * March 13), 164,256.86 (December, check 25) and 164,256.86 (undated, on
+ * by checks, rounding each line, 164,256.87 (March: the bonus on check 7,
+ * March 27), 164,256.86 (December, check 25) and 164,256.86 (undated, on
  * the last check). The verdict's worked figures are kept, all inside
  * ±$0.26.
  */
@@ -618,7 +618,7 @@ describe("paycheck/Y1, Y2: year to date", () => {
   });
 
   // $100,000 biweekly from January 2 (3,846.15 a check), a $10,000 bonus
-  // March 15 (check 6), Single, as of July 2 (13 checks). The key doesn't
+  // March 15 (paid on check 7, March 27), Single, as of July 2 (13 checks). The key doesn't
   // state the status or the day; any March day and Single give the same
   // figures. Federal a check: 1c 99,999.90; 2a 91,399.90; T26 Single row
   // A 57,900, C 5,800, D 22%: 2g 13,169.98; 2h 506.54; 13 × = 6,585.02,

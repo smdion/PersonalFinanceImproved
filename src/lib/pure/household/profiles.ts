@@ -244,8 +244,9 @@ export function workingYears(
   return start === null && end === null ? null : { start, end };
 }
 
-/** The projection's note on job dates it rounds to whole years (null when
- *  every job runs throughout). */
+/** The projection's note on job dates: whole years, except a job ending in
+ *  the retirement year, when that is after this year, which counts its
+ *  months (null when every job runs throughout). */
 export function jobYearsNote(
   working: Readonly<
     Record<number, { start: number | null; end: number | null }>

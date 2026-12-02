@@ -16,7 +16,7 @@ export type IrmaaBracket = {
 };
 
 /** The lowest the top tier's threshold can be, by table row: $500,000,
- *  $750,000 jointly (20 CFR 418.1115(b)(5), (c)(5)), held through 2027 and
+ *  $750,000 jointly (20 CFR 418.1115(b)(3)(v), (c)(3)(v)), held through 2027 and
  *  indexed upward after. No ordinary tier is near it. */
 const IRMAA_TOP_TIER_FLOOR: Readonly<Record<string, number>> = {
   Single: 500_000,

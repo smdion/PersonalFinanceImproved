@@ -300,8 +300,9 @@ describe("answer key: whose deductions an engine year counts", () => {
 
   describe("tax/TWO-65 [TAX-21]", () => {
     // 2026 Single return, two household people born 1950 (76). One
-    // return, one filer: one add-on (i1040 p.35 chart; IRC
-    // 151(d)(5)(C)(ii)): line 12e 16,100 + 2,050 = 18,150 (key). A's IRA
+    // return, one filer: one add-on (i1040 p.35 chart; IRC 63(f)(1)): line
+    // 12e 16,100 + 2,050 = 18,150 (key); and one senior amount (IRC
+    // 151(d)(5)(C)(ii)). A's IRA
     // 2,000,000: the RMD, 2,000,000 / 23.7 (Pub 590-B Table III, age 76)
     // = 84,388.19, is more than spending 60,000 + tax, so W = RMD and the
     // rest is reinvested. Same-year MAGI 84,388.19: senior 6,000 − 6% ×

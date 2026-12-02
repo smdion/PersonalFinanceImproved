@@ -3,8 +3,9 @@
  * the effective rate on a year's ordinary income (TAX-13), and the
  * marginal rate and the income cap for a target rate (TAX-14). Both read
  * the Pub 15-T standard withholding table and take the return's whole
- * deduction ([^tax-c]: the table is the 1040 schedule moved by the
- * standard deduction), so on the same year and income they must give the
+ * deduction ([^tax-c]: the table is the 1040 schedule moved by its first
+ * taxed threshold, the standard deduction less Worksheet 1A line 1g), so
+ * on the same year and income they must give the
  * Form 1040 figure. Every expected figure is worked by hand on the 1040
  * rate schedule first, never on the withholding table or from `src/`.
  * Invented households only.

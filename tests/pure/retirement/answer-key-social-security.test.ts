@@ -236,7 +236,7 @@ describe("answer key: spousal benefits", () => {
   it("ret/P15 [RET-31] Ashley: unreduced spousal 412.40, 28 months early: 332.21 (CFR 404.410(b) prints 332.20)", () => {
     // No own benefit; worker's PIA 824.80, half 412.40. Born 1960 (FRA
     // 804), claims at 776: 28 × 25/36% = 19.4444%; reduction 80.19 (the
-    // regulation: up to 80.20), so 332.21.
+    // regulation prints 80.18, rounded up to 80.20), so 332.21.
     cents(computeSpousalBenefit(0, 824.8 * 12, 1960, 776) / 12, 332.21);
   });
 

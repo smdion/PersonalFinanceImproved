@@ -82,7 +82,7 @@ const nextCliff = (magi: number, status: ReturnFilingStatus) =>
 
 describe("answer key: IRMAA tiers, Single, 2026 (CMS26)", () => {
   it("ret/I1 [RET-14] MAGI exactly 109,000: 0 (the first tier is greater than 109,000)", () => {
-    // 418.1115(b)(1): no adjustment at "less than or equal to" 109,000.
+    // 418.1115(b)(3)(i): the first tier is "greater than" 109,000, so none at it.
     // Audit RT30 (`>` → `>=` on the lower tiers) fails here.
     cents(irmaa(109_000, "Single"), 0);
   });
@@ -152,7 +152,7 @@ describe("answer key: IRMAA tiers, Single, 2026 (CMS26)", () => {
 
 describe("answer key: IRMAA tiers, married filing jointly, 2026 (CMS26)", () => {
   it("ret/I9 [RET-14] MAGI exactly 218,000: 0 (the first joint tier is greater than 218,000)", () => {
-    // 418.1115(c)(1). RT30 fails here too.
+    // 418.1115(c)(3)(i). RT30 fails here too.
     cents(irmaa(218_000, "MFJ"), 0);
   });
 
@@ -238,8 +238,8 @@ describe("answer key: the top tier's threshold before indexing starts", () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: a table without the top tier", () => {
-  // The top tier is the $500,000 / $750,000 row (20 CFR 418.1115(b)(5),
-  // (c)(5)); a table a user stored without it (or an older year's) has only
+  // The top tier is the $500,000 / $750,000 row (20 CFR 418.1115(b)(3)(v),
+  // (c)(3)(v)); a table a user stored without it (or an older year's) has only
   // "greater than" tiers that index each year (42 USC 1395r(i)(5)(A)).
   const fourTiers = () => {
     const shipped = shippedTaxTables(2026).irmaaBrackets;
