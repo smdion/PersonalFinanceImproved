@@ -467,6 +467,29 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
     );
   });
 
+  it("ret/E15:spread [RET-21] E13's Roth with earnings, owner reaching 59½ in November 2026: income 2,750, additional tax 3,025", () => {
+    // Born May 1967: 59½ in November 2026, so 11/12 of the year's draws
+    // come before it (the month included: its day isn't read). Regular
+    // 5,000; 2022 conversion 30,000 (in its clock to 12/31/2026); earnings
+    // 3,000; takes 38,000. The conversion and earnings are charged on their
+    // 11/12: 10% × 33,000 × 11/12 = 3,025. Earnings drawn before 59½ are
+    // not a qualified distribution (IRC 408A(d)(2)(A)(i)): 3,000 × 11/12 =
+    // 2,750 is income.
+    cents(
+      rothYear({
+        birthYear: 1967,
+        birthMonth: 5,
+        year: 2026,
+        regular: 5_000,
+        conversions: 30_000,
+        latestConversionYear: 2022,
+        earnings: 3_000,
+        take: 38_000,
+      }),
+      { income: 2_750, penalty: 3_025 },
+    );
+  });
+
   it("ret/E17 [RET-21] 52, ordering reaches earnings: income 3,000, additional tax 1,300", () => {
     // 2026, born 1974. Regular 5,000; 2024 conversion 10,000; earnings
     // 3,000; takes all 18,000: 5,000 free; 10,000 conversion in its clock,

@@ -140,8 +140,8 @@ export function distributeYearDraws(
     withdrawals: decumulationIndWithdrawal,
   });
 
-  // The Roth growth's taxable share from this year's basis draws (owner
-  // under 59 1/2; a joint account counts as qualified).
+  // The Roth growth's taxable share from this year's basis draws (its share
+  // drawn before the owner's 59 1/2; a joint account counts as qualified).
   const rothTaxSplit = splitRothWithdrawalForTax({
     accounts: indAccounts.map((ia) => ({
       indKey: indKey(ia),
