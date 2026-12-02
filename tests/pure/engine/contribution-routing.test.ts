@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { cents } from "../../fixtures/answer-key";
 import {
   routeWaterfall,
   routePercentage,
@@ -14,6 +15,7 @@ import {
 } from "@/lib/pure/engine/individual-accounts/ledger";
 import { decumulationPortfolioContributions } from "@/lib/pure/engine/projection-year-handlers/portfolio-contributions";
 import { contributionGrowth } from "@/lib/pure/engine";
+import { decumulationSpecContributions } from "@/lib/pure/engine/projection-year-handlers/decumulation-spec-contributions";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   makeAccumulationConfig,
@@ -653,5 +655,82 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
 
   it("fixed_amount grows with limits: 6,000 × 1.02^5", () => {
     expect(reported("fixed_amount")).toBe(6624.48);
+  });
+
+  // Decision C4: a Portfolio IRA row configured at 10,000 a year, capped at
+  // its 7,000 limit, keeps its dollars: 7,000 to the IRA, and the
+  // 10,000 − 7,000 = 3,000 over the limit to the Portfolio brokerage.
+  it("engine/C4-decum [ENG-12] a row over its limit reports 7,000 to the IRA and 3,000 to the Portfolio brokerage", () => {
+    const indKey = makeIndKey();
+    const part = (
+      category: "ira" | "brokerage",
+      taxType: "taxFree" | "afterTax",
+    ) =>
+      makeIndividualAccount({
+        name: `Portfolio ${category}`,
+        category,
+        taxType,
+        parentCategory: "Portfolio",
+        startingBalance: 1000,
+      });
+    const ira = part("ira", "taxFree");
+    const brokerage = part("brokerage", "afterTax");
+    const spec = makeContributionSpec({
+      contributionAccountId: 1,
+      account: paysInto(ira),
+      category: "ira",
+      method: "fixed_annual",
+      value: 7000,
+      baseAnnual: 7000,
+      configured: { value: 10_000, baseAnnual: 10_000 },
+      taxTreatment: "tax_free",
+      parentCategory: "Portfolio",
+      retirementBehavior: "continues_after_retirement",
+      contributionScaling: "fixed_dollars",
+    });
+    const accounts = [ira, brokerage];
+    const context = {
+      input: { brokerageContributionRamp: 0, limitGrowthRate: 0.02 },
+      indKey,
+      indAccounts: accounts,
+      indParentCat: new Map(accounts.map((a) => [indKey(a), "Portfolio"])),
+    };
+    const state = {
+      contributionSpecs: [spec],
+      specToAccount: new Map([[specKeyOf(spec), [indKey(ira)]]]),
+      indBalance: new Map(accounts.map((a) => [indKey(a), 1000])),
+    };
+    type Step = typeof decumulationPortfolioContributions;
+    const out = decumulationPortfolioContributions(
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      context as unknown as Parameters<Step>[0],
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      state as unknown as Parameters<Step>[1],
+      5,
+    );
+    cents(
+      {
+        total: out.decumBrokerageContribution,
+        ira: out.decumContributionByAccount.get(indKey(ira)) ?? 0,
+        brokerage: out.decumContributionByAccount.get(indKey(brokerage)) ?? 0,
+        balance: state.indBalance.get(indKey(brokerage)) ?? 0,
+      },
+      { total: 10_000, ira: 7_000, brokerage: 3_000, balance: 1_000 },
+    );
+    // The specs' own step reports the same, its ramp left out.
+    type Specs = typeof decumulationSpecContributions;
+    const reported = new Map<string, number>();
+    const total = decumulationSpecContributions(
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      context as unknown as Parameters<Specs>[0],
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      state as unknown as Parameters<Specs>[1],
+      1,
+      reported,
+    );
+    cents(
+      { total, brokerage: reported.get(indKey(brokerage)) ?? 0 },
+      { total: 10_000, brokerage: 3_000 },
+    );
   });
 });

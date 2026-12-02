@@ -1,16 +1,13 @@
 /** The decumulation year's Portfolio contributions, reported only. */
 import { roundToCents } from "../../../utils/math";
-import { isRetirementMoney } from "../../../config/account-types";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { rampBrokerages } from "../../accounts/brokerage-ramp";
-import { specLimitGrowth } from "../contribution-projection";
-import { specKeyOf } from "../individual-accounts/ledger";
 import {
   creditWhole,
   equalShares,
   inflowShares,
 } from "../individual-accounts/part-weights";
-import { creditSpecParts } from "../individual-accounts/spec-accounts";
+import { decumulationSpecContributions } from "./decumulation-spec-contributions";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** Contributions that continue into retirement and the brokerage ramp, per
@@ -20,33 +17,18 @@ export function decumulationPortfolioContributions(
   state: ProjectionLoopState,
   yearIndex: number,
 ) {
-  const { input, indKey, indAccounts } = ctx;
-  const { indBalance } = state;
+  const { input } = ctx;
   // Never added to balances: Portfolio accounts are read-only inputs here
   // (parentCategory sets the boundary).
   const { brokerageContributionRamp, limitGrowthRate } = input;
   const lgf = Math.pow(1 + limitGrowthRate, yearIndex);
-  let decumBrokerageContribution = 0;
   const decumContributionByAccount = new Map<string, number>();
-  if (state.contributionSpecs) {
-    const portfolioSpecs = state.contributionSpecs.filter(
-      (s) =>
-        !isRetirementMoney(s.parentCategory) &&
-        s.retirementBehavior === "continues_after_retirement" &&
-        s.method !== "percent_of_salary",
-    );
-    for (const spec of portfolioSpecs) {
-      const amount = roundToCents(spec.baseAnnual * specLimitGrowth(spec, lgf));
-      if (amount <= 0) continue;
-      decumBrokerageContribution += amount;
-      // The spec's parts, as accumulation pays them.
-      const parts = state.specToAccount.get(specKeyOf(spec));
-      if (parts)
-        creditSpecParts({ indAccounts, indKey, indBalance }, parts, amount, [
-          decumContributionByAccount,
-        ]);
-    }
-  }
+  let decumBrokerageContribution = decumulationSpecContributions(
+    ctx,
+    state,
+    lgf,
+    decumContributionByAccount,
+  );
   // Portfolio contribution ramp (report-only — not applied to balances)
   const rampYear = Math.min(yearIndex, MAX_BROKERAGE_RAMP_YEARS);
   const decumRampAmount =
@@ -57,13 +39,13 @@ export function decumulationPortfolioContributions(
     decumBrokerageContribution += decumRampAmount;
     // The ramp spread over the Portfolio brokerages by balance, as
     // accumulation does.
-    const rampAccounts = rampBrokerages(indAccounts);
+    const rampAccounts = rampBrokerages(ctx.indAccounts);
     const shares = inflowShares(
-      rampAccounts.map((ia) => indBalance.get(indKey(ia)) ?? 0),
+      rampAccounts.map((ia) => state.indBalance.get(ctx.indKey(ia)) ?? 0),
       equalShares(rampAccounts.length),
     );
     const raw = shares.map((s) => decumRampAmount * s);
-    creditWhole(rampAccounts.map(indKey), decumRampAmount, raw, [
+    creditWhole(rampAccounts.map(ctx.indKey), decumRampAmount, raw, [
       decumContributionByAccount,
     ]);
   }
