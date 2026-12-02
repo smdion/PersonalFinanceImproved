@@ -3213,7 +3213,7 @@
       "count": 1
     }
   },
-  "src/lib/config/display-labels.ts": {
+  "src/lib/config/display-labels/performance.ts": {
     "ratchet/no-abbreviation": {
       "count": 9
     }

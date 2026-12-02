@@ -176,7 +176,7 @@ function categoryAlternation(): string {
 }
 
 // Canonical performance-category display strings — these should always be
-// referenced via the PERF_CATEGORY_* constants from display-labels.ts,
+// referenced via the PERF_CATEGORY_* constants from display-labels/performance.ts,
 // never hardcoded as literals in logic or data-access code.
 const CANONICAL_PERF_CATEGORIES = [
   "401k/IRA",
@@ -578,7 +578,7 @@ function findDirectAccountLabelReadViolations(): Violation[] {
 
 // Rule 7: hardcoded performance-category strings used in logic — bracket-index
 // access OR equality/inequality comparisons. Both forms should import the
-// PERF_CATEGORY_* constants from display-labels.ts so a rename in one place
+// PERF_CATEGORY_* constants from display-labels/performance.ts so a rename in one place
 // propagates everywhere.
 //
 // Catches:
@@ -598,7 +598,7 @@ function findHardcodedPerfCategoryViolations(): Violation[] {
   const equalitySrc = `(?:===|!==)\\s*["'](?:${cats})["']`;
   const combined = new RegExp(`(?:${bracketSrc}|${equalitySrc})`);
   return findPatternViolations(combined, "no-hardcoded-perf-category", {
-    additionalExempt: new Set(["src/lib/config/display-labels.ts"]),
+    additionalExempt: new Set(["src/lib/config/display-labels/performance.ts"]),
   });
 }
 

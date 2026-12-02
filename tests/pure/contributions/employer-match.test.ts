@@ -105,7 +105,7 @@ describe("computeEmployerMatch", () => {
     ).toBe(3000);
   });
 
-  // Guard for src/lib/config/display-labels.ts's EMPLOYER_MATCH_VALUE_UNIT
+  // Guard for src/lib/config/display-labels/contributions.ts's EMPLOYER_MATCH_VALUE_UNIT
   // table (unit-glyph-only, no cap concept for dollar_match/fixed_annual):
   // if this ever goes false, that table's "no cap" assumption has silently
   // drifted from the calculator, and the UI would start hiding a cap field

@@ -1,7 +1,7 @@
 "use client";
 
 /** Tax Location YTD: side-by-side Retirement and Portfolio tax-type tables.
- *  Labels come from taxTypeLabel() (lib/config/display-labels.ts), the source
+ *  Labels come from taxTypeLabel() (lib/config/display-labels/tax-treatments.ts), the source
  *  tax-location-pie.tsx uses, so both show the same text. */
 
 import { Card } from "@/components/ui/card";
