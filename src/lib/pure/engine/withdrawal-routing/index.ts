@@ -13,11 +13,8 @@ import type {
 } from "@/lib/pure/accounts/eligibility";
 import { routeWithdrawalsWaterfall } from "./waterfall";
 import { routeWithdrawalsPercentage } from "./percentage";
-import {
-  capsLeftAfter,
-  computeBracketTraditionalCap,
-  pastTargetWarning,
-} from "./caps";
+import { capsLeftAfter, pastTargetWarning } from "./caps";
+import { bracketRoomFor } from "./bracket-room";
 import { routeWithdrawalsBracketFilling } from "./bracket-filling";
 import type { RouteBracketInfo, RouteResult } from "./types";
 import { applyRothBracketOverlay } from "./roth-bracket-overlay";
@@ -71,10 +68,10 @@ function dispatchOnce(
     };
   }
   // The overlay caps waterfall withdrawals at the same bracket ceiling, so report
-  // it as `traditionalCap` too. `routeConfig !== config` iff the overlay applied,
+  // it as `bracketRoom` too. `routeConfig !== config` iff the overlay applied,
   // which happens only when this figure is finite.
   if (routeConfig !== config) {
-    result.traditionalCap = computeBracketTraditionalCap(bracketInfo);
+    result.bracketRoom = bracketRoomFor(bracketInfo);
   }
   return result;
 }
@@ -149,7 +146,7 @@ function routeWithLastResortAllowance(
     unmetNeed: finalUnmetNeed,
     // Dispatch #2's value — it always ran to reach this line, and it's the
     // one computed against the TRUE final routing (allowed money included).
-    traditionalCap: pass2.traditionalCap,
+    bracketRoom: pass2.bracketRoom,
     tierBreakdown: [
       ...(pass1.tierBreakdown ?? []),
       ...(pass2.tierBreakdown ?? []),

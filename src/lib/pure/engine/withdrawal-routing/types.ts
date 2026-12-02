@@ -1,5 +1,6 @@
 /** Routing's bracket input and the result every mode returns. */
 import type { DecumulationSlot } from "../types/routing";
+import type { BracketRoom } from "./bracket-room";
 import type { WithholdingBracket } from "../tax-estimation";
 import type { WithdrawalSourceKind } from "../draw-position";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -10,9 +11,8 @@ type BasisRankingInputs = ReturnType<typeof deriveBasisRankingInputs>;
 export interface RouteBracketInfo {
   taxBrackets?: WithholdingBracket[];
   rothBracketTarget?: number;
-  /** The rate this year's Roth conversion targets when it differs from
-   *  rothBracketTarget (plan-level or per-year override; decumulation-year.ts's
-   *  resolvedConversionTarget). Omitted ⇒ rothBracketTarget. */
+  /** The rate this year's Roth conversion targets when it differs from rothBracketTarget (a
+   *  plan or per-year override: `resolvedConversionTarget`). Omitted ⇒ rothBracketTarget. */
   conversionTarget?: number;
   taxableSS: number;
   /** Inputs to the bracket_filling cost ranking below. Omitted ⇒ fixed
@@ -46,7 +46,7 @@ export interface RouteBracketInfo {
 export type RouteResult = {
   slots: DecumulationSlot[];
   warnings: string[];
-  traditionalCap?: number;
+  bracketRoom?: BracketRoom;
   unmetNeed?: number;
   /** What the penalty-exposed money left out of the draw could cover of
    *  `unmetNeed`: `min(unmetNeed, still-excluded exposure)`. It overlaps

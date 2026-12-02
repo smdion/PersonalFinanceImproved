@@ -86,9 +86,10 @@ describe("routeRmdFirst", () => {
     const r = route(rmd(["ira", room + 20_000]), 150_000);
     expect(sum(r, "traditionalWithdrawal")).toBeCloseTo(room + 20_000, 2);
     expect(sum(r, "rothWithdrawal")).toBeCloseTo(150_000 - room - 20_000, 2);
-    // The cap reported is the year's room, with the RMD inside it.
-    expect(alone.traditionalCap).toBeGreaterThan(0);
-    expect(r.traditionalCap).toBe(alone.traditionalCap);
+    // The room reported is the year's, with the RMD inside it, not in the
+    // other taxable income.
+    expect(alone.bracketRoom!.traditionalCap).toBeGreaterThan(0);
+    expect(r.bracketRoom).toEqual(alone.bracketRoom);
   });
 
   it("an RMD above the target is drawn to the target only, by category share, to the cent", () => {

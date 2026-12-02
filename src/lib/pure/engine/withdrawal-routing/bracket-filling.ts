@@ -24,10 +24,10 @@ import {
 import type { DrawPart, DrawSources } from "../draw-position";
 import { routeWithdrawalsWaterfall } from "./waterfall";
 import { computeBracketTraditionalCap, pastTargetWarning } from "./caps";
+import { bracketRoomFor } from "./bracket-room";
 import type { RouteBracketInfo, RouteResult } from "./types";
 
-/** A category's Roth money is drawn `pro_rata` (a designated Roth 401(k)/403(b))
- *  or `basis_first` (a Roth IRA). */
+/** A category's Roth money is drawn `pro_rata` (a designated Roth 401(k)/403(b)) or `basis_first` (a Roth IRA). */
 type RothRule = "basis_first" | "pro_rata";
 const rothRuleOf = (category: AccountCategory): RothRule =>
   getAccountTypeConfig(category).rothOrderingRules === "pro_rata"
@@ -48,7 +48,7 @@ export function routeWithdrawalsBracketFilling(
   RouteResult,
   | "slots"
   | "warnings"
-  | "traditionalCap"
+  | "bracketRoom"
   | "unmetNeed"
   | "tierBreakdown"
   | "rothBasisCapacity"
@@ -65,9 +65,9 @@ export function routeWithdrawalsBracketFilling(
     return routeWithdrawalsWaterfall(targetWithdrawal, config, balances);
   }
 
-  // Max Traditional withdrawals before exceeding the target bracket, net of SS
-  // already in it; shared with applyRothBracketOverlay.
-  const traditionalCap = computeBracketTraditionalCap(bracketInfo);
+  // The target bracket's Traditional cap (as applyRothBracketOverlay's), with its ceiling.
+  const bracketRoom = bracketRoomFor(bracketInfo);
+  const { traditionalCap } = bracketRoom;
 
   let remaining = targetWithdrawal;
   const slots: DecumulationSlot[] = [];
@@ -435,7 +435,7 @@ export function routeWithdrawalsBracketFilling(
   return {
     slots,
     warnings,
-    traditionalCap,
+    bracketRoom,
     unmetNeed: remaining > 0 ? remaining : undefined,
     tierBreakdown,
     rothBasisCapacity: free.rothBasisCapacity,

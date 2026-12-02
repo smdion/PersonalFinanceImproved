@@ -245,7 +245,9 @@ describe("R59 — age-65+ additional standard deduction (decumulation)", () => {
     const b = without.find((v) => v.age === 70)!;
     // More deduction ⇒ the Traditional bracket-fill ceiling (gross-income
     // terms) is at least as high, and it's strictly higher here.
-    expect(y.bracketTraditionalCap!).toBeGreaterThan(b.bracketTraditionalCap!);
+    expect(y.bracketRoom!.traditionalCap).toBeGreaterThan(
+      b.bracketRoom!.traditionalCap,
+    );
   });
 
   it("undefined additionalStdDeduction65PerSenior is byte-identical to pre-R59 (no accidental default)", () => {

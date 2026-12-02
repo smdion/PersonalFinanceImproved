@@ -509,7 +509,11 @@ describe("answer key: Bracket filling", () => {
     );
     const d = drawn(r.slots);
     cents(
-      { room: r.traditionalCap!, traditional: d.traditional, roth: d.roth },
+      {
+        room: r.bracketRoom!.traditionalCap,
+        traditional: d.traditional,
+        roth: d.roth,
+      },
       { room: 93_000, traditional: 93_000, roth: 27_000 },
     );
   });
@@ -540,7 +544,7 @@ describe("answer key: Bracket filling", () => {
     const d = drawn(r.slots);
     cents(
       {
-        room: r.traditionalCap!,
+        room: r.bracketRoom!.traditionalCap,
         roth: d.roth,
         brokerage: d.brokerage,
         hsa: d.hsa,

@@ -420,7 +420,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     // Should produce valid slots (waterfall fallback)
     expect(result.slots.length).toBeGreaterThan(0);
-    expect(result.traditionalCap).toBeUndefined();
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("falls back to waterfall when no rothBracketTarget", () => {
@@ -433,7 +433,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       rothBracketTarget: undefined,
       taxableSS: 0,
     });
-    expect(result.traditionalCap).toBeUndefined();
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("caps traditional withdrawals at bracket target", () => {
@@ -451,13 +451,15 @@ describe("routeWithdrawalsBracketFilling", () => {
       rothBracketTarget: 0.12,
       taxableSS: 5000,
     });
-    expect(result.traditionalCap).toBeDefined();
+    expect(result.bracketRoom).toBeDefined();
     // Traditional cap should be bracket threshold minus taxable SS
     const totalTrad = result.slots.reduce(
       (s, sl) => s + sl.traditionalWithdrawal,
       0,
     );
-    expect(totalTrad).toBeLessThanOrEqual(result.traditionalCap! + 1); // +1 for rounding
+    expect(totalTrad).toBeLessThanOrEqual(
+      result.bracketRoom!.traditionalCap + 1,
+    ); // +1 for rounding
   });
 
   it("with Roth, brokerage and HSA empty, Traditional pays the rest above the bracket target", () => {
@@ -480,7 +482,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       (s, sl) => s + sl.traditionalWithdrawal,
       0,
     );
-    expect(result.traditionalCap!).toBeLessThan(150000);
+    expect(result.bracketRoom!.traditionalCap).toBeLessThan(150000);
     expect(totalTrad).toBeCloseTo(150000, 2);
     expect(result.unmetNeed).toBeUndefined();
     // The bracket target didn't cap it in the end.
@@ -576,7 +578,9 @@ describe("routeWithdrawalsBracketFilling", () => {
       taxableSS: 20000,
     });
     // More SS means less traditional cap room
-    expect(withSS.traditionalCap!).toBeLessThan(noSS.traditionalCap!);
+    expect(withSS.bracketRoom!.traditionalCap).toBeLessThan(
+      noSS.bracketRoom!.traditionalCap,
+    );
   });
 
   it("returns an unmet need as a number, with no sentence about it", () => {
@@ -744,12 +748,14 @@ describe("routeWithdrawalsBracketFilling", () => {
     // withdrawals at bracket target" test already checks -- confirms nothing
     // about the CAP computation itself moved, only which account (if there
     // were a choice) supplies it.
-    expect(result.traditionalCap).toBeDefined();
+    expect(result.bracketRoom).toBeDefined();
     const totalTrad = result.slots.reduce(
       (s, sl) => s + sl.traditionalWithdrawal,
       0,
     );
-    expect(totalTrad).toBeLessThanOrEqual(result.traditionalCap! + 1);
+    expect(totalTrad).toBeLessThanOrEqual(
+      result.bracketRoom!.traditionalCap + 1,
+    );
   });
 
   it("drawRothTierCapped (Phase 2's Roth tier) respects the same reordered account priority as Phase 1's Traditional tier", () => {
@@ -1652,11 +1658,11 @@ describe("routeForMode (nonRetirement exclusion, R49)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Waterfall + Roth-bracket-overlay: bracketTraditionalCap surfaced
+// Waterfall + Roth-bracket-overlay: bracketRoom.traditionalCap surfaced
 // (deliberately NOT mode-gated).
 // ---------------------------------------------------------------------------
 
-describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditionalCap)", () => {
+describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketRoom.traditionalCap)", () => {
   const SD = 30000;
   const bracketInfo = {
     taxBrackets: TEST_BRACKETS,
@@ -1666,7 +1672,7 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
     standardDeduction: SD,
   };
 
-  it("populates traditionalCap for waterfall once the overlay applies, matching computeBracketTraditionalCap directly", () => {
+  it("populates bracketRoom for waterfall once the overlay applies, matching computeBracketTraditionalCap directly", () => {
     const config = makeDecumulationConfig({
       withdrawalRoutingMode: "waterfall",
       withdrawalOrder: ["brokerage", "401k", "ira", "403b", "hsa"], // deliberately NOT trad-first
@@ -1685,8 +1691,10 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       undefined,
       noPortfolioMoney(),
     );
-    expect(result.traditionalCap).toBe(computeBracketTraditionalCap(info));
-    expect(result.traditionalCap).toBeGreaterThan(0);
+    expect(result.bracketRoom?.traditionalCap).toBe(
+      computeBracketTraditionalCap(info),
+    );
+    expect(result.bracketRoom?.traditionalCap).toBeGreaterThan(0);
   });
 
   it("stays undefined when no rothBracketTarget is set (overlay never applies — byte-identical to pre-fix)", () => {
@@ -1706,7 +1714,7 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       undefined,
       noPortfolioMoney(),
     );
-    expect(result.traditionalCap).toBeUndefined();
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("stays undefined when there's no tax bracket data (overlay never applies)", () => {
@@ -1727,7 +1735,7 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       undefined,
       noPortfolioMoney(),
     );
-    expect(result.traditionalCap).toBeUndefined();
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("reports the SAME cap value as bracket_filling mode for identical bracket inputs (same underlying computeBracketTraditionalCap call)", () => {
@@ -1752,8 +1760,8 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       undefined,
       noPortfolioMoney(),
     );
-    expect(waterfallResult.traditionalCap).toBe(
-      bracketFillingResult.traditionalCap,
+    expect(waterfallResult.bracketRoom).toEqual(
+      bracketFillingResult.bracketRoom,
     );
   });
 });

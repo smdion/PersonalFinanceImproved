@@ -9,7 +9,8 @@ import type {
 import { placeWhole } from "@/lib/pure/accounts/place-whole";
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
 import { applySlotsToBalances } from "../balance-utils";
-import { capsLeftAfter, computeBracketTraditionalCap } from "./caps";
+import { capsLeftAfter } from "./caps";
+import { bracketRoomFor } from "./bracket-room";
 import { mergeDecumulationSlots, routeForMode } from "./index";
 import type { RouteBracketInfo, RouteResult } from "./types";
 
@@ -49,9 +50,10 @@ export function routeRmdFirst(
   return {
     ...rest,
     slots: mergeDecumulationSlots(first, rest.slots),
-    // The year's bracket room before the RMD: the RMD counts inside it.
-    ...(rest.traditionalCap !== undefined && {
-      traditionalCap: computeBracketTraditionalCap(bracketInfo),
+    // The year's bracket room before the RMD: the RMD counts inside it, not in
+    // the other taxable income.
+    ...(rest.bracketRoom !== undefined && {
+      bracketRoom: bracketRoomFor(bracketInfo),
     }),
   };
 }

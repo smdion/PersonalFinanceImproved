@@ -144,15 +144,15 @@ describe("rothBracketTarget as a per-year decumulationOverride", () => {
   it("with no override, uses the plan default every year (unchanged behavior)", () => {
     const result = calculateProjection(makeInput());
     const firstDecumYear = result.projectionByYear.find(isDecumulationYear)!;
-    // bracketTraditionalCap reflects the 12% bracket target (plan default).
+    // bracketRoom.traditionalCap reflects the 12% bracket target (plan default).
     // incomeCapForMarginalRate(0.12, MFJ_BRACKETS) returns the threshold
     // of the first bracket whose rate EXCEEDS 0.12 -- the 22% bracket's
     // own start, $206,700 -- confirming the plan default (not some other
     // value) actually governed this year's routing.
-    expect(firstDecumYear.bracketTraditionalCap).toBeCloseTo(206700, 0);
+    expect(firstDecumYear.bracketRoom?.traditionalCap).toBeCloseTo(206700, 0);
   });
 
-  it("a per-year override changes bracketTraditionalCap in the overridden year, and reverts after", () => {
+  it("a per-year override changes bracketRoom.traditionalCap in the overridden year, and reverts after", () => {
     const base = calculateProjection(makeInput());
     const firstDecumYear = base.projectionByYear.find(
       (y) => y.phase === "decumulation",
@@ -176,8 +176,8 @@ describe("rothBracketTarget as a per-year decumulationOverride", () => {
     // incomeCapForMarginalRate(0.22, ...) returns the 24% bracket's own
     // start, $394,600 -- a real, hand-verifiable jump from the 12%
     // default's $206,700.
-    expect(overriddenYear.bracketTraditionalCap).toBeCloseTo(394600, 0);
-    expect(revertedYear.bracketTraditionalCap).toBeCloseTo(206700, 0);
+    expect(overriddenYear.bracketRoom?.traditionalCap).toBeCloseTo(394600, 0);
+    expect(revertedYear.bracketRoom?.traditionalCap).toBeCloseTo(206700, 0);
   });
 
   it("is sticky-forward: an override with no later reset applies to every subsequent year", () => {
@@ -198,7 +198,7 @@ describe("rothBracketTarget as a per-year decumulationOverride", () => {
     );
     expect(laterYears.length).toBeGreaterThan(0);
     for (const y of laterYears.slice(0, 3)) {
-      expect(y.bracketTraditionalCap).toBeCloseTo(394600, 0);
+      expect(y.bracketRoom?.traditionalCap).toBeCloseTo(394600, 0);
     }
   });
 
@@ -206,7 +206,7 @@ describe("rothBracketTarget as a per-year decumulationOverride", () => {
   // separate test): reverting decumulation-year.ts's
   // `config.rothBracketTarget ?? taxRates.rothBracketTarget` back to
   // reading `taxRates.rothBracketTarget` alone makes the "a per-year
-  // override changes bracketTraditionalCap" test above fail (the override
+  // override changes bracketRoom.traditionalCap" test above fail (the override
   // would be silently ignored) -- confirms this test file actually
   // discriminates the fix, not just exercises the code path.
 });
@@ -244,7 +244,7 @@ describe("the Roth bracket overlay switch in a projection", () => {
     const traditional = (r: ReturnType<typeof calculateProjection>) =>
       r.projectionByYear
         .filter(isDecumulationYear)
-        .map((y) => y.bracketTraditionalCap ?? null);
+        .map((y) => y.bracketRoom?.traditionalCap ?? null);
     expect(traditional(on).some((c) => c != null)).toBe(true);
     expect(traditional(off).every((c) => c == null)).toBe(true);
   });

@@ -99,7 +99,7 @@ export function decumulationYearRow(
     afterTaxNeed,
     grossUpFactor,
     estTraditionalPortion,
-    bracketTraditionalCap: routeResult.traditionalCap,
+    bracketRoom: routeResult.bracketRoom,
     standardDeduction: grownStandardDeduction,
     discretionaryTierBreakdown: routeResult.tierBreakdown,
     rothBasisCapacity: routeResult.rothBasisCapacity,

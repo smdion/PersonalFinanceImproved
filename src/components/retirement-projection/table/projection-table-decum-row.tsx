@@ -651,9 +651,9 @@ export function DecumulationRow({
               `Gross-up: ×${(dyr.grossUpFactor ?? 1).toFixed(3)}`,
               `Target withdrawal: ${formatCurrency(deflate(dyr.targetWithdrawal, yearRow.year))}`,
               `Actual withdrawal: ${formatCurrency(deflate(dyr.totalWithdrawal, yearRow.year))}`,
-              ...(dyr.bracketTraditionalCap != null
+              ...(dyr.bracketRoom != null
                 ? [
-                    `Bracket trad cap: ${formatCurrency(deflate(dyr.bracketTraditionalCap, yearRow.year))}`,
+                    `Bracket trad cap: ${formatCurrency(deflate(dyr.bracketRoom.traditionalCap, yearRow.year))}`,
                   ]
                 : []),
               ...(dyr.unmetNeed != null && dyr.unmetNeed > 0

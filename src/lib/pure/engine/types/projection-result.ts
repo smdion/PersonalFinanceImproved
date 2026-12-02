@@ -19,6 +19,7 @@ import type {
   ResolvedAccumulationConfig,
 } from "./accumulation";
 import type { AccumulationSlot, DecumulationSlot } from "./routing";
+import type { BracketRoom } from "../withdrawal-routing/bracket-room";
 import type { ContributionSpec, ProfileSwitch } from "./contribution-spec";
 import type {
   DecumulationDefaults,
@@ -338,9 +339,7 @@ export type EngineAccumulationYear = YearRowBase & {
   warnings: string[];
 };
 
-/**
- * Year projection for the decumulation phase (post-retirement).
- */
+/** Year projection for the decumulation phase (post-retirement). */
 export type EngineDecumulationYear = YearRowBase & {
   year: number;
   age: number;
@@ -403,10 +402,10 @@ export type EngineDecumulationYear = YearRowBase & {
   grossUpFactor: number;
   /** Fraction of portfolio in pre-tax accounts (drives tax rate weighting). */
   estTraditionalPortion: number;
-  /** Debug: bracket-filling traditional cap (income cap - taxable SS). */
-  bracketTraditionalCap?: number;
+  /** Bracket filling's target bracket: ceiling, other taxable income and Traditional room. */
+  bracketRoom?: BracketRoom;
   /** This year's standard deduction grown from its vintage (`growAmount`), matching
-   *  `bracketTraditionalCap`; read this, not the ungrown `engineSettings.standardDeduction`. */
+   *  `bracketRoom`; read this, not the ungrown `engineSettings.standardDeduction`. */
   standardDeduction?: number;
   /** How the need beyond Traditional's bracket-fill target was sourced, in draw order, at each
    *  tier's cost (`RouteResult.tierBreakdown`). bracket_filling only; else undefined/empty. */

@@ -200,20 +200,24 @@ export function buildWithdrawalStrategyNarrative(
       ? describeBracketTargetChoice(
           bracketOptimizerResult,
           bracketTarget,
-          bracketTargetYear?.bracketTraditionalCap != null
+          bracketTargetYear?.bracketRoom != null
             ? {
                 // Deflated to today's dollars like every other figure here
                 // (these are grown by bracket-growth.ts).
-                bracketTraditionalCap: deflate(
-                  bracketTargetYear.bracketTraditionalCap,
+                incomeCeiling: deflate(
+                  bracketTargetYear.bracketRoom.incomeCeiling,
                   bracketTargetYear.year,
                 ),
-                taxableSS: deflate(
-                  bracketTargetYear.taxableSS,
+                otherTaxableIncome: deflate(
+                  bracketTargetYear.bracketRoom.otherTaxableIncome,
+                  bracketTargetYear.year,
+                ),
+                traditionalCap: deflate(
+                  bracketTargetYear.bracketRoom.traditionalCap,
                   bracketTargetYear.year,
                 ),
                 // The grown per-year deduction, matching the grown
-                // bracketTraditionalCap (not the ungrown plan-level echo).
+                // bracketRoom (not the ungrown plan-level echo).
                 standardDeduction:
                   bracketTargetYear.standardDeduction != null
                     ? deflate(

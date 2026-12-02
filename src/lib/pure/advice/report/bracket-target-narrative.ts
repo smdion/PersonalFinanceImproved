@@ -6,6 +6,7 @@ import type {
   BracketOptimizerCandidate,
 } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 
 const RATE_EPSILON = 0.0005;
 
@@ -16,17 +17,16 @@ function findCandidate(
   return candidates.find((c) => Math.abs(c.target - target) < RATE_EPSILON);
 }
 
-/** This year's `bracketTraditionalCap` (dollar room left for Traditional withdrawals after
- *  the year's other taxable income), the year's `taxableSS` (its taxable Social Security),
- *  and the year's grown `standardDeduction`. */
-type BracketCeilingMathInput = {
-  bracketTraditionalCap: number;
-  taxableSS: number;
+/** This year's `bracketRoom` (the bracket's ceiling in gross income, the year's other taxable
+ *  income and the Traditional room left) and its grown `standardDeduction`. */
+type BracketCeilingMathInput = NonNullable<
+  EngineDecumulationYear["bracketRoom"]
+> & {
   standardDeduction?: number | null;
 };
 
 /**
- * The math behind `bracketTraditionalCap`: the room the target bracket leaves, with the
+ * The math behind `bracketRoom.traditionalCap`: the room the target bracket leaves, with the
  * standard deduction, after the year's other taxable income. undefined without
  * `standardDeduction`.
  */
@@ -38,12 +38,10 @@ export function describeBracketCeilingMath(
   const lead =
     "Your other taxable income this year counts first: taxable Social Security, and pay in a year you still work.";
   const bracket = `After it and your ${formatCurrency(input.standardDeduction)} standard deduction, the ${formatPercent(currentTargetPercent, 0)} bracket`;
-  // The cap is clamped to >= 0 upstream, so how far the other income went over the
-  // bracket can't be recovered; state that fact instead of a number.
-  if (input.bracketTraditionalCap <= 0 && input.taxableSS > 0) {
+  if (input.traditionalCap <= 0 && input.otherTaxableIncome > 0) {
     return `${lead} ${bracket} has no room left for Traditional withdrawals at this target.`;
   }
-  return `${lead} ${bracket} leaves ${formatCurrency(input.bracketTraditionalCap)} for Traditional withdrawals.`;
+  return `${lead} ${bracket} leaves ${formatCurrency(input.traditionalCap)} for Traditional withdrawals.`;
 }
 
 /** Qualitative-only fallback — the strategy's general rationale, no

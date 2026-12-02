@@ -143,8 +143,9 @@ describe("describeBracketTargetChoice", () => {
       { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
     ]);
     const text = describeBracketTargetChoice(opt, 0.22, {
-      bracketTraditionalCap: 60000,
-      taxableSS: 15000,
+      incomeCeiling: 75000,
+      otherTaxableIncome: 15000,
+      traditionalCap: 60000,
       standardDeduction: 32200,
     });
     expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
@@ -157,8 +158,9 @@ describe("describeBracketTargetChoice", () => {
       { target: 0.22, netCost: 3000, shortfallScore: 0, depleted: false },
     ]);
     const withMath = describeBracketTargetChoice(opt, 0.22, {
-      bracketTraditionalCap: 60000,
-      taxableSS: 15000,
+      incomeCeiling: 75000,
+      otherTaxableIncome: 15000,
+      traditionalCap: 60000,
       standardDeduction: 32200,
     });
     const withoutMath = describeBracketTargetChoice(opt, 0.22);
@@ -168,8 +170,9 @@ describe("describeBracketTargetChoice", () => {
 
   it("folds the ceiling-math sentence into the qualitative fallback path too", () => {
     const text = describeBracketTargetChoice(null, 0.22, {
-      bracketTraditionalCap: 60000,
-      taxableSS: 15000,
+      incomeCeiling: 75000,
+      otherTaxableIncome: 15000,
+      traditionalCap: 60000,
       standardDeduction: 32200,
     });
     expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
@@ -185,16 +188,18 @@ describe("describeBracketCeilingMath", () => {
 
   it("returns undefined when standardDeduction is missing — a bare number would be unexplained", () => {
     const text = describeBracketCeilingMath(0.22, {
-      bracketTraditionalCap: 60000,
-      taxableSS: 15000,
+      incomeCeiling: 75000,
+      otherTaxableIncome: 15000,
+      traditionalCap: 60000,
     });
     expect(text).toBeUndefined();
   });
 
   it("states the room the bracket leaves after the year's other taxable income, with the standard deduction", () => {
     const text = describeBracketCeilingMath(0.22, {
-      bracketTraditionalCap: 60000,
-      taxableSS: 15000,
+      incomeCeiling: 75000,
+      otherTaxableIncome: 15000,
+      traditionalCap: 60000,
       standardDeduction: 32200,
     })!;
     expect(text).toMatch(/\$32,200\.00 standard deduction/);
@@ -204,10 +209,11 @@ describe("describeBracketCeilingMath", () => {
     expect(text).not.toMatch(/\$15,000\.00/);
   });
 
-  it("states no amount for the other income, whatever Social Security the year has", () => {
+  it("states no amount for the other income when there is none", () => {
     const text = describeBracketCeilingMath(0.22, {
-      bracketTraditionalCap: 60000,
-      taxableSS: 0,
+      incomeCeiling: 60000,
+      otherTaxableIncome: 0,
+      traditionalCap: 60000,
       standardDeduction: 32200,
     })!;
     expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
@@ -215,14 +221,14 @@ describe("describeBracketCeilingMath", () => {
   });
 
   it("says the other income fills the room, with no figure, when the cap was clamped to 0", () => {
-    // computeBracketTraditionalCap (withdrawal-routing/caps.ts) clamps the
-    // cap to 0, so how far the other income went over can't be recovered.
+    // With no room left, the sentence names no figure for the other income.
     const text = describeBracketCeilingMath(0.1, {
-      bracketTraditionalCap: 0,
-      taxableSS: 40000,
+      incomeCeiling: 30000,
+      otherTaxableIncome: 40000,
+      traditionalCap: 0,
       standardDeduction: 32200,
     })!;
-    expect(text).not.toMatch(/\$40,000\.00/);
+    expect(text).not.toMatch(/\$30,000\.00/);
     expect(text).toMatch(
       /10% bracket has no room left for Traditional withdrawals at this target/,
     );
@@ -230,8 +236,9 @@ describe("describeBracketCeilingMath", () => {
 
   it("states a room of 0 when nothing is clamped and nothing is left", () => {
     const text = describeBracketCeilingMath(0.1, {
-      bracketTraditionalCap: 0,
-      taxableSS: 0,
+      incomeCeiling: 0,
+      otherTaxableIncome: 0,
+      traditionalCap: 0,
       standardDeduction: 32200,
     })!;
     expect(text).toMatch(/10% bracket leaves \$0\.00 for Traditional/);

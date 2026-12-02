@@ -68,14 +68,14 @@ function buildRoutingReasonClause(
   onCapacityNoteUsed?: () => void,
 ): string | undefined {
   const catCfg = ACCOUNT_TYPE_CONFIG[ia.category];
-  // Traditional portion of a split-capable account: bracket_filling's Phase 1, filled to a
-  // configured bracket target, not the cost-ranked tier below. bracketTraditionalCap is that
-  // resolved income cap (see routeWithdrawalsBracketFilling).
+  // Traditional portion of a split-capable account: bracket_filling's Phase 1, filled to the
+  // bracket target's cap (`bracketRoom`), not the cost-ranked tier below.
+  const room = yearRow.bracketRoom;
   if (
     catCfg?.supportsRothSplit &&
     !isTaxFreeBucket(ia.taxType) &&
     yearRow.config.withdrawalRoutingMode === "bracket_filling" &&
-    yearRow.bracketTraditionalCap != null
+    room != null
   ) {
     const targetPercent = yearRow.config.rothBracketTarget;
     // "Why THIS bracket": shares describeBracketTargetChoice with the advisor
@@ -83,24 +83,24 @@ function buildRoutingReasonClause(
     // available, else the qualitative version.
     const targetClause =
       targetPercent != null
-        ? `Filled up to ${formatCurrency(deflate(yearRow.bracketTraditionalCap, yearRow.year))} of ordinary income this year (a required minimum distribution counts inside this amount; one larger than it is drawn in full). ${describeBracketTargetChoice(
+        ? `Filled up to ${formatCurrency(deflate(room.traditionalCap, yearRow.year))} of ordinary income this year (a required minimum distribution counts inside this amount; one larger than it is drawn in full). ${describeBracketTargetChoice(
             bracketOptimizerResult,
             targetPercent,
             {
-              bracketTraditionalCap: deflate(
-                yearRow.bracketTraditionalCap,
+              incomeCeiling: deflate(room.incomeCeiling, yearRow.year),
+              otherTaxableIncome: deflate(
+                room.otherTaxableIncome,
                 yearRow.year,
               ),
-              taxableSS: deflate(yearRow.taxableSS, yearRow.year),
-              // The grown per-year deduction (bracket-growth.ts), matching the
-              // grown bracketTraditionalCap, not the plan-level engineSettings echo.
+              traditionalCap: deflate(room.traditionalCap, yearRow.year),
+              // The grown per-year deduction (bracket-growth.ts), as bracketRoom is grown.
               standardDeduction:
                 yearRow.standardDeduction != null
                   ? deflate(yearRow.standardDeduction, yearRow.year)
                   : yearRow.standardDeduction,
             },
           )}`
-        : `Filled to your configured bracket target — up to ${formatCurrency(deflate(yearRow.bracketTraditionalCap, yearRow.year))} of ordinary income`;
+        : `Filled to your configured bracket target — up to ${formatCurrency(deflate(room.traditionalCap, yearRow.year))} of ordinary income`;
     // "Why this account over another": the configured Traditional Account Order,
     // restricted to the Traditional-preference categories Phase 1 consults (as
     // the order editor does).

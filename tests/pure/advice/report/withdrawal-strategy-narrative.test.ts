@@ -234,17 +234,20 @@ describe("buildWithdrawalStrategyNarrative", () => {
     expect(section.narrative).not.toMatch(/avoids paying a higher rate today/i);
   });
 
-  it("folds the bracket-ceiling math into the narrative when the bracket-target year has a standardDeduction, using that SAME year's own bracketTraditionalCap/taxableSS/standardDeduction", () => {
-    // standardDeduction now comes off the per-year engine field (the
-    // grown value, bracket-growth.ts) rather than a function parameter: a
-    // plan-level ungrown parameter here paired with a grown
-    // bracketTraditionalCap was internally inconsistent for any year
-    // beyond the tax data's own vintage.
+  it("folds the bracket-ceiling math into the narrative when the bracket-target year has a standardDeduction, using that SAME year's own bracketRoom/standardDeduction", () => {
+    // standardDeduction comes off the per-year engine field (the grown
+    // value, bracket-growth.ts): a plan-level ungrown value paired with a
+    // grown bracketRoom would disagree in any year past the tax data's own
+    // vintage.
     const years = [
       decumYear({
         year: 2040,
         config: { rothBracketTarget: 0.22 },
-        bracketTraditionalCap: 60000,
+        bracketRoom: {
+          incomeCeiling: 75000,
+          otherTaxableIncome: 15000,
+          traditionalCap: 60000,
+        },
         taxableSS: 15000,
         standardDeduction: 32200,
       }),
@@ -256,21 +259,21 @@ describe("buildWithdrawalStrategyNarrative", () => {
     expect(section.narrative).toMatch(/\$32,200\.00 standard deduction/);
   });
 
-  it("deflates bracketTraditionalCap/taxableSS/standardDeduction before handing them to the math sentence, not just standardDeduction alone (advisor-caught 2026-09-01)", () => {
+  it("deflates bracketRoom and standardDeduction before handing them to the math sentence", () => {
     // Every other figure in this narrative is deflated (the discretionary
-    // tier detail below, RMD divisor balances) — these three were the only
-    // ones passed raw/nominal, so a bracket-target year 15-25 years into
-    // decumulation (typical) printed a nominal dollar figure next to
-    // today's-dollar figures everywhere else in the report. A halving
-    // deflate makes the bug unmissable: the buggy version prints the raw
-    // $60,000/$15,000/$32,200 nominal inputs; the fixed version must print
-    // half of each.
+    // tier detail below, RMD divisor balances), so a bracket-target year
+    // 15-25 years into decumulation must print today's dollars too. A
+    // halving deflate shows it: the sentence prints half of each input.
     const halvingDeflate = (v: number) => v / 2;
     const years = [
       decumYear({
         year: 2040,
         config: { rothBracketTarget: 0.22 },
-        bracketTraditionalCap: 60000,
+        bracketRoom: {
+          incomeCeiling: 75000,
+          otherTaxableIncome: 15000,
+          traditionalCap: 60000,
+        },
         taxableSS: 15000,
         standardDeduction: 32200,
       }),
@@ -291,7 +294,11 @@ describe("buildWithdrawalStrategyNarrative", () => {
       decumYear({
         year: 2040,
         config: { rothBracketTarget: 0.22 },
-        bracketTraditionalCap: 60000,
+        bracketRoom: {
+          incomeCeiling: 75000,
+          otherTaxableIncome: 15000,
+          traditionalCap: 60000,
+        },
         taxableSS: 15000,
       }),
     ];

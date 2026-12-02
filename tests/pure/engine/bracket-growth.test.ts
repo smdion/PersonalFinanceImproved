@@ -384,7 +384,7 @@ function makeInput(
   );
 }
 
-describe("end-to-end: bracketTraditionalCap actually grows through the real engine", () => {
+describe("end-to-end: bracketRoom.traditionalCap actually grows through the real engine", () => {
   it("equals the base cap unchanged when taxDataYear is undefined (pre-fix behavior preserved)", () => {
     const result = calculateProjection(makeInput({ taxDataYear: undefined }));
     const firstDecumYear = result.projectionByYear.find(
@@ -399,20 +399,20 @@ describe("end-to-end: bracketTraditionalCap actually grows through the real engi
       (y): y is EngineDecumulationYear =>
         y.phase === "decumulation" && y.year === firstDecumYear.year + 10,
     )!;
-    expect(laterYear.bracketTraditionalCap).toBeCloseTo(
-      firstDecumYear.bracketTraditionalCap!,
+    expect(laterYear.bracketRoom?.traditionalCap).toBeCloseTo(
+      firstDecumYear.bracketRoom!.traditionalCap,
       2,
     );
   });
 
-  it("grows bracketTraditionalCap by (1+inflationRate)^(year - taxDataYear) when taxDataYear is set — the actual regression this test exists to catch", () => {
+  it("grows bracketRoom.traditionalCap by (1+inflationRate)^(year - taxDataYear) when taxDataYear is set — the actual regression this test exists to catch", () => {
     const inflationRate = 0.03;
     const baseResult = calculateProjection(
       makeInput({ taxDataYear: undefined, inflationRate }),
     );
     const baseCap = baseResult.projectionByYear.find(
       (y) => y.phase === "decumulation",
-    )!.bracketTraditionalCap!;
+    )!.bracketRoom!.traditionalCap;
 
     const firstDecumYearCalendarYear = baseResult.projectionByYear.find(
       (y) => y.phase === "decumulation",
@@ -425,20 +425,20 @@ describe("end-to-end: bracketTraditionalCap actually grows through the real engi
       (y) => y.phase === "decumulation",
     )!;
     const expectedCap = baseCap * Math.pow(1 + inflationRate, 10);
-    expect(grownYear.bracketTraditionalCap).toBeCloseTo(expectedCap, 0);
+    expect(grownYear.bracketRoom?.traditionalCap).toBeCloseTo(expectedCap, 0);
     // And it keeps growing further into the projection, not just a one-time bump.
     const laterGrownYear = grownResult.projectionByYear.find(
       (y): y is EngineDecumulationYear =>
         y.phase === "decumulation" && y.year === grownYear.year + 5,
     )!;
-    expect(laterGrownYear.bracketTraditionalCap!).toBeGreaterThan(
-      grownYear.bracketTraditionalCap!,
+    expect(laterGrownYear.bracketRoom!.traditionalCap).toBeGreaterThan(
+      grownYear.bracketRoom!.traditionalCap,
     );
   });
 });
 
 // Phase 2 end-to-end wiring guard (2026-08-31) — same reasoning as the
-// bracketTraditionalCap guard above, for LTCG brackets specifically.
+// bracketRoom.traditionalCap guard above, for LTCG brackets specifically.
 // Verified live against real production data first (a small-Traditional,
 // large-brokerage household): growing the LTCG threshold moved
 // discretionary brokerage draws that used to spill into the 15% bracket
@@ -1234,8 +1234,8 @@ describe("end-to-end: withholding brackets grow from their own year", () => {
       makeInput({ taxDataYear: year, taxBracketsYear: year - 1 }),
     );
     const cap = (r: typeof sameYear) =>
-      r.projectionByYear.find((y) => y.phase === "decumulation")!
-        .bracketTraditionalCap!;
+      r.projectionByYear.find((y) => y.phase === "decumulation")!.bracketRoom!
+        .traditionalCap;
     expect(cap(olderBrackets)).toBeGreaterThan(cap(sameYear));
   });
 });
