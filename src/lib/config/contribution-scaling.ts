@@ -16,6 +16,14 @@ const CONTRIBUTION_SCALING_GROWTH: Record<ContributionScaling, ScalingGrowth> =
     fixed_dollars: "none",
   };
 
+/** Each value's label, in the order the account's scaling select lists them. */
+export const CONTRIBUTION_SCALING_LABELS: Record<ContributionScaling, string> =
+  {
+    scales_with_salary: "Scales with salary",
+    fixed_amount: "Grows with limits",
+    fixed_dollars: "Fixed dollars",
+  };
+
 /** The growth of a row's stored scaling. Absent, or a value this version doesn't know (a
  *  downgrade), reads as the column's default, `scales_with_salary`. */
 export function scalingGrowth(stored: string | undefined): ScalingGrowth {

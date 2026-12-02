@@ -6,6 +6,7 @@
  */
 
 import type {
+  ContributionScaling,
   EmployerMatchType,
   RothIraRoute,
   TaxTreatment,
@@ -164,7 +165,7 @@ export function useContributionAccountsMutations({
         | "continues_after_retirement",
       contributionScaling: (updates.contributionScaling !== undefined
         ? updates.contributionScaling
-        : pa.contributionScaling) as "scales_with_salary" | "fixed_amount",
+        : pa.contributionScaling) as ContributionScaling,
       allowPenalizedWithdrawals:
         updates.allowPenalizedWithdrawals !== undefined
           ? updates.allowPenalizedWithdrawals

@@ -9,7 +9,22 @@ vi.mock("@/components/ui/help-tip", () => ({
 
 vi.mock("@/components/contributions/contribution-accounts-inline", () => ({
   InlineText: ({ value }: { value: string }) => <span>{value}</span>,
-  InlineSelect: ({ value }: { value: string }) => <span>{value}</span>,
+  InlineSelect: ({
+    label,
+    value,
+    options,
+  }: {
+    label: string;
+    value: string;
+    options: { label: string }[];
+  }) => (
+    <span
+      data-testid={`select-${label}`}
+      data-options={options.map((o) => o.label).join("|")}
+    >
+      {value}
+    </span>
+  ),
 }));
 
 vi.mock("@/components/contributions/contribution-accounts-sub-account", () => ({
@@ -133,6 +148,22 @@ describe("AccountCard", () => {
     expect(screen.getByText("Account Settings")).toBeInTheDocument();
     // Sub-Accounts section header should appear
     expect(screen.getByText(/Sub-Accounts/)).toBeInTheDocument();
+  });
+
+  it("offers three contribution scalings, a fixed-dollar one included", () => {
+    render(
+      <AccountCard
+        {...defaultProps}
+        account={{ ...baseAccount, contributionScaling: "fixed_dollars" }}
+        isExpanded={true}
+        onPerfUpdate={vi.fn()}
+      />,
+    );
+    const select = screen.getByTestId("select-Contribution scaling");
+    expect(select.dataset.options).toBe(
+      "Scales with salary|Grows with limits|Fixed dollars",
+    );
+    expect(select).toHaveTextContent("fixed_dollars");
   });
 
   it("shows dash for null balance", () => {
