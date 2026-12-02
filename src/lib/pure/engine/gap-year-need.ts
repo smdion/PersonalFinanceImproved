@@ -1,14 +1,11 @@
 /** What a gap year's pay leaves short of spending: pay, Social Security, contributions and tax. */
 import { roundToCents, sumBy } from "../../utils/math";
 import { additionalMedicareOwed } from "../paycheck/additional-medicare";
-import {
-  growLtcgBrackets,
-  growWithholdingBrackets,
-  taxTableYears,
-} from "./bracket-growth";
+import { taxTableYears } from "./bracket-growth";
 import { socialSecurityForYear } from "./social-security-income";
 import { computeTaxableSS, estimateEffectiveTaxRate } from "./tax-estimation";
 import type { ProjectionContext } from "./projection-year-handlers/types";
+import type { growYearTaxTables } from "./projection-year-handlers/year-tax-tables";
 
 /** The year's need before any draw, and the income and tax tables the draw is priced on. */
 export function gapYearNeed(
@@ -25,6 +22,8 @@ export function gapYearNeed(
      *  (`payrollTaxSkipped`: pre-tax and HSA payroll money). */
     employeeContributions: number;
     pretaxContributions: number;
+    /** The year's tax tables, as a retired year's (65+ deductions included). */
+    tables: ReturnType<typeof growYearTaxTables>;
   },
 ) {
   const { input } = ctx;
@@ -34,22 +33,11 @@ export function gapYearNeed(
   const { decumulationDefaults, filingStatus } = input;
   const taxRates = decumulationDefaults.distributionTaxRates;
 
-  const tableYears = taxTableYears(taxRates);
-  const taxBrackets = taxRates.taxBrackets
-    ? growWithholdingBrackets(
-        taxRates.taxBrackets,
-        ctx.inflation.growthSinceVintage(year, tableYears.brackets),
-      )
-    : undefined;
-  const standardDeduction =
-    taxRates.standardDeduction != null
-      ? taxRates.standardDeduction *
-        ctx.inflation.growthSinceVintage(year, tableYears.standardDeduction)
-      : undefined;
-  const ltcgBrackets = growLtcgBrackets(
-    taxRates.ltcgBrackets,
-    ctx.inflation.growthSinceVintage(year, tableYears.ltcg),
-  );
+  const {
+    grownTaxBrackets: taxBrackets,
+    grownStandardDeduction: standardDeduction,
+    grownLtcgBrackets: ltcgBrackets,
+  } = args.tables;
 
   const { ssIncome } = socialSecurityForYear(
     input,
@@ -77,7 +65,10 @@ export function gapYearNeed(
   const wageBase =
     payrollTax &&
     payrollTax.socialSecurityWageBase *
-      ctx.inflation.growthSinceVintage(year, tableYears.standardDeduction);
+      ctx.inflation.growthSinceVintage(
+        year,
+        taxTableYears(taxRates).standardDeduction,
+      );
   // Additional Medicare is the return's, on the household's combined
   // Medicare wages; its threshold is scaled to the year's part as the wage base.
   const surtax = payrollTax?.additionalMedicare;

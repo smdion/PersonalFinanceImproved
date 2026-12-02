@@ -46,7 +46,7 @@ const GROSS_UP = 1;
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const ONE_RETURN_DEDUCTIONS = `v0.11 Tax "One returnDeductions()"`;
-const GAP_YEARS = `v0.11 Tax "Gap years have no 65+ deductions"`;
+const WORKING_YEAR_INCOME = `v0.11.1 Engine "Working years record their income"`;
 
 /** One year's draw, tax and whole deduction. */
 function year(h: KeyHousehold, y: number) {
@@ -263,13 +263,16 @@ describe("answer key: whose deductions an engine year counts", () => {
     // L16 30,600; L17 36,600 > L18 34,000: taxable 34,000. Income 94,000.
     // Decided (spec SD-1, SR-2): 32,200 + 1,650 (A only) + 6,000 (A's
     // senior; MAGI under 150,000 even with the draw) = 39,850; TI 54,150;
-    // tax = 2,480 + 12% × 29,350 = 6,002. Today (key): 32,200 only; TI
-    // 61,800; 2,480 + 12% × 37,000 = 6,920. Payroll tax on B's 60,000:
-    // 6.2% + 1.45% = 4,590 (IRC 3101(a), (b)(1); under the wage base), so
-    // `taxOnIncome` is 10,592 decided, 11,510 today.
+    // tax = 2,480 + 12% × 29,350 = 6,002. Today: the gap year takes the
+    // regular year's deduction, whose senior amount reads last year's MAGI,
+    // and it is $0 until working years record their income:
+    // 32,200 + 1,650 = 33,850; TI 60,150;
+    // 2,480 + 12% × 35,350 = 6,722. Payroll tax on B's 60,000: 6.2% +
+    // 1.45% = 4,590 (IRC 3101(a), (b)(1); under the wage base), so
+    // `taxOnIncome` is 10,592 decided, 11,312 today.
     xfail({
       id: "tax/GAP-2028 [TAX-21]",
-      todo: GAP_YEARS,
+      todo: WORKING_YEAR_INCOME,
       run: () => {
         const r = gapYear(
           {
@@ -291,7 +294,7 @@ describe("answer key: whose deductions an engine year counts", () => {
         return { taxOnIncome: r.gapDraw.taxOnIncome };
       },
       expected: { taxOnIncome: 6_002 + 4_590 },
-      today: { taxOnIncome: 6_920 + 4_590 },
+      today: { taxOnIncome: 6_722 + 4_590 },
     });
   });
 
@@ -309,7 +312,7 @@ describe("answer key: whose deductions an engine year counts", () => {
     // MAGI as well as one return's add-ons.
     xfail({
       id: "tax/TWO-65 [TAX-21]",
-      todo: `${ONE_RETURN_DEDUCTIONS} (with "Gap years have no 65+ deductions": two people 65+ on a Single return; and same-year MAGI)`,
+      todo: `${ONE_RETURN_DEDUCTIONS} (two people 65+ on a Single return; and same-year MAGI)`,
       run: year(
         {
           status: "Single",
@@ -341,7 +344,7 @@ describe("answer key: whose deductions an engine year counts", () => {
     // 0.12W − 2,180; W = 37,820 / 0.88 = 42,977.27, tax 2,977.27.
     xfail({
       id: "tax/D6 [TAX-21]",
-      todo: `${ONE_RETURN_DEDUCTIONS} (with "Gap years have no 65+ deductions": January 1 birthday; and same-year MAGI)`,
+      todo: `${ONE_RETURN_DEDUCTIONS} (January 1 birthday; and same-year MAGI)`,
       run: year(
         retirees("Single", 1962, 40_000, {
           traditionalIra: 1_000_000,

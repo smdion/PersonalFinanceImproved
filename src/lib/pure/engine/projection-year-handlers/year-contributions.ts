@@ -8,6 +8,7 @@ import type { AccumulationSlot } from "../types/routing";
 import { fundGapYearSaving } from "./gap-year-saving";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
+import { growYearTaxTables } from "./year-tax-tables";
 import { payrollTaxSkipped } from "./working-year-wages";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
@@ -59,6 +60,7 @@ export function sizeYearContributions(
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
       pretaxContributions: payrollTaxSkipped(slots),
+      tables: growYearTaxTables(ctx, state, year, age),
     });
   const firstRamp = yearRampAmount(
     yearIndex,

@@ -1,4 +1,4 @@
-/** The decumulation year's tax tables, grown to the year. */
+/** A retired or gap year's tax tables, grown to the year. */
 import {
   growIrmaaBrackets,
   growLtcgBrackets,
@@ -38,7 +38,7 @@ export function growYearTaxTables(
     year,
     age,
     taxRates,
-    state.incomeHistory.at(-1), // last year's; none in the first year
+    state.incomeHistory,
     taxGrowth,
   );
   // LTCG brackets, grown from their own year.

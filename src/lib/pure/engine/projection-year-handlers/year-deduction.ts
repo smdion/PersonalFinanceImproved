@@ -1,9 +1,9 @@
-/** The decumulation year's standard deduction, grown to the year. */
+/** A retired or gap year's standard deduction, grown to the year. */
 import { countReachingAgeRule } from "@/lib/pure/household/age";
 import { returnDeductions } from "@/lib/pure/tax/return-deductions";
-import { yearMagi, type MagiIncome } from "@/lib/pure/tax/year-income";
+import { yearMagi } from "@/lib/pure/tax/year-income";
 import { growAmount } from "../bracket-growth";
-import type { ProjectionContext } from "./types";
+import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The base deduction plus the §63(f) senior add-on, grown from the limits
  *  year, then the OBBBA senior deduction (not indexed) on top. */
@@ -12,7 +12,7 @@ export function yearStandardDeduction(
   year: number,
   age: number,
   taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
-  phaseoutIncome: MagiIncome<"seniorDeduction"> | undefined,
+  incomeHistory: ProjectionLoopState["incomeHistory"],
   taxGrowth: number,
 ) {
   const seniorCount = countReachingAgeRule(
@@ -21,8 +21,9 @@ export function yearStandardDeduction(
     "taxAge65",
     year,
   );
-  // The senior deduction phases out on the MAGI of `phaseoutIncome`, from
-  // any year; with none, the MAGI is unknown and the deduction is $0.
+  // The senior deduction phases out on last year's recorded MAGI; with
+  // none, the MAGI is unknown and the deduction is $0.
+  const phaseoutIncome = incomeHistory.at(-1);
   const { standardDeduction, seniorDeduction } = returnDeductions({
     terms: {
       basic: taxRates.standardDeduction,
@@ -40,8 +41,7 @@ export function yearStandardDeduction(
       : { kind: "unknown" },
     year,
   });
-  // The senior deduction is a fixed statutory figure, not CPI-indexed:
-  // added after the base and §63(f) add-on are grown, never grown with them.
+  // The senior deduction isn't CPI-indexed: added after the rest is grown.
   const grownBaseAndAddOn = growAmount(standardDeduction, taxGrowth);
   const grownStandardDeduction =
     grownBaseAndAddOn != null
