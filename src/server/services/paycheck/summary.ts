@@ -1,21 +1,10 @@
 /** The paycheck summary (paycheck.computeSummary), priced on a profile pair, tax year and What-If. */
-import { z } from "zod/v4";
-import {
-  zSandboxSalaryEntries,
-  zSandboxDeductionEdits,
-  zSandboxDeductionAdditions,
-  zSandboxContribActiveFields,
-  zSandboxContribAdditions,
-} from "@/lib/pure/household/what-if.schema";
+import type { z } from "zod/v4";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { loadCapHousehold } from "@/server/services/contributions/caps";
-import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
-import { loadPageContributionAccounts } from "@/server/services/contributions/unknown-type-notes";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import * as schema from "@/lib/db/schema";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import {
@@ -27,24 +16,25 @@ import {
   getRegularPeriodsPerMonth,
   getBudgetFrequencyNote,
 } from "@/lib/pure/paycheck/budget-periods";
-import {
-  buildPaycheckInputForJob,
-  jobScheduleDates,
-  jobCheckBasis,
-} from "@/lib/pure/paycheck/paycheck-input";
+import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import { salaryDivisor } from "@/lib/pure/paycheck/year-paydays";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
-import { loadAndApplyContribProfile } from "@/server/services/contributions/profile";
-import { applyContribActiveFields } from "@/server/services/contributions/profile";
-import { buildSandboxContribRow } from "@/server/services/contributions/profile";
-import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import { jointRows } from "@/lib/pure/contributions/row-amounts";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
 import { toNumber } from "@/lib/utils/numbers";
-import { getPeriodsPerYear } from "@/lib/config/pay-periods";
-import { getAllPeople } from "@/server/data/people";
 import {
-  applySandboxSalaryEntries,
+  computeAnnualEarnings,
+  sumHouseholdIncome,
+} from "@/lib/pure/household/household-income";
+import { findActiveJob, otherCurrentJobs } from "@/lib/pure/household/profiles";
+import { householdTotals } from "@/server/services/paycheck/household-totals";
+import { loadPaycheckData } from "@/server/services/paycheck/paycheck-setup";
+import {
+  buildPaycheckInputForJob,
+  jobCheckBasis,
+} from "@/lib/pure/paycheck/paycheck-input";
+import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
+import { getPeriodsPerYear } from "@/lib/config/pay-periods";
+import {
   resolveCompensation,
   applyActiveSalary,
   applyActiveBonusTerms,
@@ -52,159 +42,44 @@ import {
 } from "@/lib/pure/household/compensation";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import {
-  computeAnnualEarnings,
-  sumHouseholdIncome,
-} from "@/lib/pure/household/household-income";
-import {
   deductionLine,
   earningLines,
 } from "@/lib/pure/paycheck/paycheck-lines";
-import { findActiveJob, otherCurrentJobs } from "@/lib/pure/household/profiles";
-import {
-  readWithholdingTables,
-  resolveTaxParams,
-} from "@/lib/pure/tax/resolve-tax-params";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
-import { householdTotals } from "@/server/services/paycheck/household-totals";
 import {
   checkPaychecks,
   yearEarnings,
 } from "@/lib/pure/paycheck/person-paycheck";
-
-export const zPaycheckSummaryInput = z
-  .object({
-    taxYearOverride: z.number().int().min(2000).max(2100).optional(),
-    contributionProfileId: z.number().int().optional(),
-    salaryProfileId: z.number().int().optional(),
-    /** The What-If tab's hand-edited salary/bonus entries — highest
-     *  precedence tier, above the Salary Profile. See applySandboxSalaryEntries. */
-    sandboxSalaryEntries: zSandboxSalaryEntries,
-    /** The What-If tab's hand-edited amount for an existing deduction. */
-    sandboxDeductionEdits: zSandboxDeductionEdits,
-    /** The What-If tab's hand-added hypothetical deductions. */
-    sandboxDeductionAdditions: zSandboxDeductionAdditions,
-    /** The What-If tab's hand-edited contribution account values —
-     *  one more layer on top of the picked Contribution Profile's own
-     *  overrides, via the SAME applyContribActiveFields merge. */
-    sandboxContribActiveFields: zSandboxContribActiveFields,
-    /** The What-If tab's hand-added hypothetical contribution
-     *  accounts — no DB row, personId-keyed. */
-    sandboxContribAdditions: zSandboxContribAdditions,
-  })
-  .optional();
+import type { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup";
 
 export async function computePaycheckSummary(
   ctx: { db: Db; scope: RequestScope },
   input: z.output<typeof zPaycheckSummaryInput>,
 ) {
-  const deductionEditMap = new Map(
-    (input?.sandboxDeductionEdits ?? []).map((e) => [e.id, e.amountPerPeriod]),
-  );
-  const [
+  const {
+    deductionEditMap,
     people,
     allJobs,
-    allDeductions,
     contributionAccounts,
-    allLimitRows,
-    allBracketRows,
-    allTaxParams,
     allEarnings,
-  ] = await Promise.all([
-    ctx.scope.load(getAllPeople),
-    ctx.db.select().from(schema.jobs),
-    ctx.db.select().from(schema.paycheckDeductions),
-    loadPageContributionAccounts(ctx.db),
-    ctx.db.select().from(schema.contributionLimits),
-    ctx.db.select().from(schema.taxBrackets),
-    ctx.db.select().from(schema.taxParams),
-    ctx.db.select().from(schema.paycheckEarnings),
-  ]);
-  const allContribs = contributionAccounts.known;
-
-  // Same resolver as the retirement engine, but "null" on a missing year: the
-  // year selector can pick a year with no seeded tables, which shows empty, never
-  // another year's figures. `taxYearOverride` undefined => newest enacted year.
-  const resolvedTax = resolveTaxParams(
-    {
-      vintage: allTaxParams,
-      contributionLimits: allLimitRows,
-      withholdingBrackets: allBracketRows,
-      ltcgBrackets: [],
-      irmaaBrackets: [],
-      fpl: [],
-    },
-    input?.taxYearOverride,
-    { onMissing: "null" },
-  );
-  const taxYear =
-    resolvedTax?.resolvedYear ??
-    input?.taxYearOverride ??
-    ctx.scope.asOf.getFullYear();
-  const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
-    allBracketRows.filter((b) => b.taxYear === resolvedTax?.resolvedYear),
-  );
-  const priced = new Set<(typeof allBrackets)[number]>(); // the tables read
-
-  const limitsRecord: Record<string, number> = resolvedTax?.limits ?? {};
-  const limitsMap = new Map<string, number>(Object.entries(limitsRecord));
-
-  // Salaries: the What-If sandbox first, then the Salary Profile (no
-  // salaryProfileId = the active one). The Contribution Profile sets no salary,
-  // only account/job fields.
-  const effectiveSalaryMap = applySandboxSalaryEntries(
-    input?.sandboxSalaryEntries,
-    new Map(),
-  );
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
-    ctx.db,
-    input?.salaryProfileId,
-  );
-  const profileResult = await loadAndApplyContribProfile(
-    ctx.db,
-    input?.contributionProfileId,
-    allContribs,
-    allJobs,
-    salaryProfileActiveMap,
-    allDeductions,
-  );
-  // Accounts with no active value under this profile (applyContribActiveFields
-  // excludes them) are surfaced per person, so a card never shows a quietly
-  // shrunk total.
-  const accountActiveFields = profileResult.contribActiveFields;
-  // The What-If tab's sandbox edits apply last, through the same merge
-  // function: one more layer, never a second resolution path.
-  const sandboxed = applyContribActiveFields(
-    profileResult.contribs,
-    input?.sandboxContribActiveFields ?? {},
-    true,
-  );
-  // Hypothetical additions have no DB row — appended for the duration
-  // of this request only, never written anywhere. Negative ids can
-  // never collide with a real autoincrement id.
-  for (const [i, addition] of (
-    input?.sandboxContribAdditions ?? []
-  ).entries()) {
-    sandboxed.push(buildSandboxContribRow(addition, -(i + 1)));
-  }
-  const effectiveJobs = profileResult.jobs;
-  const asOfDate = ctx.scope.asOf;
-  // The IRS-limit cap pass: every figure below reads the capped value.
-  const capHousehold = await loadCapHousehold(
-    ctx.db,
-    people,
-    limitsRecord,
-    asOfDate,
+    allContributions,
+    resolvedTax,
     taxYear,
-    salaryProfileActiveMap,
-  );
-  const effectiveContribs = capForRequest(
-    sandboxed,
-    capHousehold,
-    effectiveJobs,
-    salaryProfileActiveMap,
+    allBrackets,
+    rateNotesOf,
+    priced,
+    limitsRecord,
+    limitsMap,
     effectiveSalaryMap,
-  );
+    salaryProfileActiveMap,
+    profileResult,
+    accountActiveFields,
+    effectiveJobs,
+    asOfDate,
+    capHousehold,
+    effectiveContributions,
+  } = await loadPaycheckData(ctx, input);
 
   /**
    * One job's paycheck inputs (W-4, Salary Profile salary/bonus, deductions, other pay,
@@ -272,11 +147,11 @@ export async function computePaycheckSummary(
     // The current job: its active contributions plus the person's own. An ended
     // job: every contribution it carried (it can't tell when one was switched
     // off), never the person's own.
-    const jobContribs = effectiveContribs.filter(
+    const jobContribs = effectiveContributions.filter(
       (c) => c.jobId === job.id && (opts.sandbox ? c.isActive : true),
     );
     const personalContribs = opts.sandbox
-      ? effectiveContribs.filter(
+      ? effectiveContributions.filter(
           (c) =>
             c.jobId === null &&
             c.personId === person.id &&
@@ -409,7 +284,7 @@ export async function computePaycheckSummary(
     people.map(async (person) => {
       // Personal (jobless) contributions show with or without a job: before the early returns.
       const incompleteAccountIds = getIncompleteContribAccountIds(
-        allContribs.filter(
+        allContributions.filter(
           (c) =>
             c.personId === person.id &&
             (c.jobId === null || allJobs.some((j) => j.id === c.jobId)),
@@ -608,7 +483,11 @@ export async function computePaycheckSummary(
     }),
   );
 
-  const jointContribs = jointRows(effectiveContribs, effectiveJobs, asOfDate);
+  const jointContribs = jointRows(
+    effectiveContributions,
+    effectiveJobs,
+    asOfDate,
+  );
   const {
     householdIncome,
     householdFilingStatus,

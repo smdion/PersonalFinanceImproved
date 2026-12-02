@@ -5246,12 +5246,17 @@
       "count": 7
     }
   },
+  "src/server/services/paycheck/paycheck-setup.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 2
+    }
+  },
   "src/server/services/paycheck/summary.ts": {
     "max-lines-per-function": {
       "count": 2
     },
     "ratchet/no-abbreviation": {
-      "count": 10
+      "count": 6
     },
     "ratchet/no-unregistered-fallback": {
       "count": 2
