@@ -8,7 +8,11 @@ import {
   formatDate,
 } from "@/lib/utils/format";
 import type { AccountRow } from "./types";
-import { belowZeroNote, BelowZeroNote } from "./basis-below-zero";
+import {
+  belowZeroNote,
+  BelowZeroNote,
+  type BasisField,
+} from "./basis-below-zero";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   basisEntryOf,
@@ -129,7 +133,7 @@ export function UpdateBasisForm({
         }
         record.baselines[s.accountBasisId] = s.baseline;
         Object.assign(record.counted, s.counted);
-        const untouched = (field: "contributionBasis" | "conversionBasis") =>
+        const untouched = (field: BasisField) =>
           (parseFloat(r[field]) || 0) === (parseFloat(r.original[field]) || 0);
         const kept =
           !untouched("contributionBasis") || !untouched("conversionBasis");

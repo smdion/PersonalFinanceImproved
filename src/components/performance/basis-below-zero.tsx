@@ -3,7 +3,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 const BASIS_FIELDS = ["contributionBasis", "conversionBasis"] as const;
-type BasisField = (typeof BASIS_FIELDS)[number];
+export type BasisField = (typeof BASIS_FIELDS)[number];
 const FIELD_TEXT: Record<BasisField, string> = {
   contributionBasis: "contribution basis",
   conversionBasis: "conversion basis",
@@ -19,13 +19,19 @@ export function figuresBelowZeroNote(figures: [BasisField, number][]): string {
   );
 }
 
+/** A field's saved figure below zero, paired with its field for a note; none when it isn't. */
+export function belowZeroFigure(
+  below: BasisBelowZero | undefined,
+  field: BasisField,
+): [BasisField, number][] {
+  const figure = below?.[field];
+  return figure == null ? [] : [[field, figure]];
+}
+
 /** The note for one row's saved figures below zero. */
 export function belowZeroNote(below: BasisBelowZero): string {
   return figuresBelowZeroNote(
-    BASIS_FIELDS.flatMap((field): [BasisField, number][] => {
-      const figure = below[field];
-      return figure == null ? [] : [[field, figure]];
-    }),
+    BASIS_FIELDS.flatMap((field) => belowZeroFigure(below, field)),
   );
 }
 

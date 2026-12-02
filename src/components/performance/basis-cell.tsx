@@ -7,17 +7,19 @@
 import { useEffect, useRef } from "react";
 import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
-import { belowZeroNote, figuresBelowZeroNote } from "./basis-below-zero";
+import {
+  belowZeroFigure,
+  figuresBelowZeroNote,
+  type BasisField,
+} from "./basis-below-zero";
 import type { AccountRow } from "./types";
 
-type Field = "contributionBasis" | "conversionBasis";
-
-const basisEditField = (field: Field, ownerPersonId: number) =>
+const basisEditField = (field: BasisField, ownerPersonId: number) =>
   `${field}:${ownerPersonId}`;
 
 export function parseBasisEditField(
   value: string,
-): { field: Field; ownerPersonId: number } | null {
+): { field: BasisField; ownerPersonId: number } | null {
   const [field, owner] = value.split(":");
   if (field !== "contributionBasis" && field !== "conversionBasis") return null;
   const ownerPersonId = Number(owner);
@@ -36,7 +38,7 @@ export function BasisCell({
   onKeyDown,
 }: {
   row: AccountRow;
-  field: Field;
+  field: BasisField;
   editable: boolean;
   /** The basis field being edited on this row, if any. */
   editingField: string | null;
@@ -60,13 +62,7 @@ export function BasisCell({
         // A saved figure below zero shows as stored, named; it counts as $0.
         const stored = o.belowZero?.[field];
         const value = stored ?? o[field];
-        const note =
-          stored != null &&
-          belowZeroNote(
-            field === "contributionBasis"
-              ? { contributionBasis: stored }
-              : { conversionBasis: stored },
-          );
+        const note = stored != null && figuresBelowZeroNote([[field, stored]]);
         const tone =
           o.recorded === false ? "text-faint" : note ? "text-amber-600" : "";
         return (
@@ -117,13 +113,10 @@ export function BasisTotalCell({
   field,
 }: {
   accounts: AccountRow[];
-  field: Field;
+  field: BasisField;
 }) {
   const below = accounts.flatMap((a) =>
-    (a.basisByOwner ?? []).flatMap((o): [Field, number][] => {
-      const stored = o.belowZero?.[field];
-      return stored == null ? [] : [[field, stored]];
-    }),
+    (a.basisByOwner ?? []).flatMap((o) => belowZeroFigure(o.belowZero, field)),
   );
   const note = below.length > 0 ? figuresBelowZeroNote(below) : undefined;
   return (
