@@ -245,6 +245,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
       // RMD-forced excess reinvested into brokerage; unlike `_rmdStart` it can
       // be nonzero in any decumulation year, so it shows on hover when it occurs.
       datum._rmdExcessAmount = deflate(yearRow.rmdExcessAmount, yearRow.year);
+      datum._rmdExcessReinvested = yearRow.reinvested.rmd > 0 ? 1 : 0;
       // QCD — sent directly to charity, satisfying part of the RMD without
       // taxable income. It bypasses withdrawal routing, so no line item
       // would show it otherwise.
@@ -695,21 +696,19 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                           </div>
                         )}
                         {/* RMD-forced excess beyond what the strategy needed;
-                            can recur every RMD year. Wording follows
-                            rmdExcessHandling (nothing is reinvested on "spend"). */}
+                            can recur every RMD year. Wording follows what the
+                            year reinvested (nothing on "spend"). */}
                         {Number(d._rmdExcessAmount) > 0 && (
                           <div
                             className={`flex justify-between gap-4 ${tipColorClass.amber}/70 text-caption`}
                           >
                             <span>
-                              {engineSettings.rmdExcessHandling === "spend"
-                                ? "RMD excess spent"
-                                : "RMD excess reinvested"}
+                              {Number(d._rmdExcessReinvested) === 1
+                                ? "RMD excess reinvested"
+                                : "RMD excess spent"}
                             </span>
                             <span className="tabular-nums">
-                              {engineSettings.rmdExcessHandling === "spend"
-                                ? ""
-                                : "+"}
+                              {Number(d._rmdExcessReinvested) === 1 ? "+" : ""}
                               {formatCurrency(Number(d._rmdExcessAmount))}
                             </span>
                           </div>

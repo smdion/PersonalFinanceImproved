@@ -765,7 +765,7 @@ describe("answer key: Social Security above the need (decision D6)", () => {
     ]);
     const [y0, y1] = [ys[0]!, retiredRow(ys, 2027)];
     cents(y1.spending, 60_000);
-    cents(y1.socialSecurityExcessAmount ?? 0, 37_780);
+    cents(y1.reinvested.socialSecurity, 37_780);
     cents(y1.balanceByTaxType.afterTax - y0.balanceByTaxType.afterTax, 37_780);
   });
 
@@ -786,7 +786,8 @@ describe("answer key: Social Security above the need (decision D6)", () => {
     cents(y0.rmdAmount, 41_493.78);
     cents(y0.taxCost, 16_156.04);
     cents(y0.rmdExcessAmount, 41_493.78);
-    cents(y0.socialSecurityExcessAmount ?? 0, 17_177.29);
+    cents(y0.reinvested.rmd, 41_493.78);
+    cents(y0.reinvested.socialSecurity, 17_177.29);
     cents(y0.spending, 50_000);
     cents(y0.balanceByTaxType.afterTax, 58_671.07);
   });
@@ -800,7 +801,8 @@ describe("answer key: Social Security above the need (decision D6)", () => {
       2026,
     );
     cents(y0.rmdExcessAmount, 41_493.78);
-    cents(y0.socialSecurityExcessAmount ?? 0, 17_177.29);
+    cents(y0.reinvested.rmd, 0);
+    cents(y0.reinvested.socialSecurity, 17_177.29);
     cents(y0.spending, 91_493.78);
     cents(y0.balanceByTaxType.afterTax, 17_177.29);
   });

@@ -10,7 +10,6 @@ import {
 import { repriceConversionYear } from "./conversion-year-reprice";
 import { settle as settleAt } from "./settle";
 import { reinvestExcess } from "../balance-deduction";
-import { roundToCents } from "../../../utils/math";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -45,7 +44,7 @@ export function settleYearTax(
 
 /** Social Security's excess, reinvested once the year's charges are final:
  *  less what an on-top IRMAA charge the need left out took of it. The row's
- *  `reinvested` is the RMD's part and this one. */
+ *  `reinvested` holds the RMD's part and this one. */
 export function reinvestYearSurplus(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -54,7 +53,7 @@ export function reinvestYearSurplus(
 ) {
   // A withdrawal-sized year's charge is also "outside the need" (yearExcess took
   // it already), but such a year has no Social Security surplus to take it from.
-  const socialSecurityExcessAmount = reinvestExcess(
+  const socialSecurity = reinvestExcess(
     Math.max(0, settled.socialSecurity - irmaaPayment.paidOutsideNeed),
     ctx.indAccounts,
     state.indBalance,
@@ -63,11 +62,7 @@ export function reinvestYearSurplus(
   );
   settleAt(ctx, state, "decumulation.surplus");
   return {
-    reinvested: roundToCents(
-      settled.rmdReinvested + socialSecurityExcessAmount,
-    ),
-    // The row's fields; Social Security's only when it has one.
     rmdExcessAmount: settled.rmd,
-    ...(socialSecurityExcessAmount > 0 ? { socialSecurityExcessAmount } : {}),
+    reinvested: { rmd: settled.rmdReinvested, socialSecurity },
   };
 }

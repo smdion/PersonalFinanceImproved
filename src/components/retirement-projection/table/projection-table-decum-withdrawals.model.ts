@@ -43,7 +43,6 @@ export function categoryWithdrawalTooltip(
     noteLocked?: boolean;
   },
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  engineSettings: ProjectionState["engineSettings"],
   renderTooltip: ProjectionState["renderTooltip"],
   catGrowth: number,
   catBalance: number,
@@ -69,13 +68,12 @@ export function categoryWithdrawalTooltip(
       color: "emerald",
     });
   }
-  // RMD-forced excess beyond the spending need. Under "reinvest" (default) it
-  // credits the overflow target (brokerage) as a "+" line; under "spend" no
-  // account is credited, so it shows as an informational note.
-  const rmdExcess = yearRow.rmdExcessAmount ?? 0;
-  const rmdMode = engineSettings?.rmdExcessHandling;
+  // RMD-forced excess beyond the spending need. Reinvested, it credits the
+  // overflow target (brokerage) as a "+" line; spent, no account is credited,
+  // so it shows as an informational note.
+  const rmdExcess = yearRow.rmdExcessAmount;
   if (rmdExcess > 0.01 && isOverflowTarget(cat)) {
-    if (rmdMode === "spend") {
+    if (yearRow.reinvested.rmd === 0) {
       items.push({
         label: "RMD excess spent (not reinvested)",
         amount: deflate(rmdExcess, yearRow.year),

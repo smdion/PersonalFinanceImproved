@@ -353,7 +353,7 @@ export type EngineDecumulationYear = YearRowBase & {
    *  (use `spending`). */
   projectedExpenses: number;
   /** What the household spends this year: what the withdrawal delivered
-   *  after tax and penalty, less RMD and Social Security money reinvested,
+   *  after tax and penalty, less what it reinvested (`reinvested`),
    *  plus Social Security. Every "spending" / "expenses" reader reads this. */
   spending: number;
   /** The strategy sized the gross portfolio withdrawal and Social Security
@@ -494,8 +494,8 @@ export type EngineDecumulationYear = YearRowBase & {
   rmdShortfallAmount: number;
   /** RMD-forced money past need + tax, the amount reinvested or spent per `rmdExcessHandling`. */
   rmdExcessAmount: number;
-  /** Social Security past need + tax, reinvested whatever `rmdExcessHandling` says; absent if none. */
-  socialSecurityExcessAmount?: number;
+  /** What the year reinvested in Retirement brokerages: the RMD's excess (0 on "spend") and Social Security past need + tax. */
+  reinvested: { rmd: number; socialSecurity: number };
   /** Part of the household RMD-smoothing target not converted (`rmd-smoothing.ts`); undefined
    *  when smoothing is off or had nothing to convert. */
   rmdSmoothingShortfall?: number;

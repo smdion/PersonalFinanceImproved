@@ -109,10 +109,7 @@ export function totalWithdrawalTooltip(
           satisfiedNotably: rmdSatisfied,
           shortfallAmount: deflate(rmdShortfallAmount, yearRow.year),
           excessAmount: deflate(rmdExcessAmount, yearRow.year),
-          excessMode:
-            engineSettings?.rmdExcessHandling === "spend"
-              ? "spend"
-              : "reinvest",
+          excessMode: dyr.reinvested.rmd === 0 ? "spend" : "reinvest",
           qcdAmount:
             (dyr.qcdAmount ?? 0) > 0
               ? deflate(dyr.qcdAmount!, yearRow.year)
@@ -165,7 +162,6 @@ export function taxTypeBalanceTooltip(
   deflate: ProjectionState["deflate"],
   yearRow: EngineDecumulationYear,
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  engineSettings: ProjectionState["engineSettings"],
   renderTooltip: ProjectionState["renderTooltip"],
   pct: number,
   bucketGrowth: number,
@@ -206,10 +202,9 @@ export function taxTypeBalanceTooltip(
   // RMD-excess / QCD lines so the balance tooltip explains its own number:
   // afterTax is where reinvested excess lands (or would, under "spend");
   // preTax is where QCD money left from.
-  const bucketRmdExcess = yearRow.rmdExcessAmount ?? 0;
-  const bucketRmdMode = engineSettings?.rmdExcessHandling;
+  const bucketRmdExcess = yearRow.rmdExcessAmount;
   if (isAfterTaxType(bucket) && bucketRmdExcess > 0.01) {
-    if (bucketRmdMode === "spend") {
+    if (yearRow.reinvested.rmd === 0) {
       withdrawalLineItems.push({
         label: "RMD excess spent (not reinvested)",
         amount: deflate(bucketRmdExcess, yearRow.year),

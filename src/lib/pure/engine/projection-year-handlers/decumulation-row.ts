@@ -59,13 +59,13 @@ export function decumulationYearRow(
   const { rothConversionAmount, rothConversionTaxCost } = flow.conversion;
   const { rmdSmoothingShortfall, rothConversionIrmaaCapped } = flow.conversion;
   const { taxCost, postConversionLtcgRate, niitAmount } = flow.repriced;
-  const { rmdByPerson } = parts.owed;
   const { totalQcd, qcdByPerson } = parts.qcd;
-  const { reinvested, ...excess } = parts.settle;
+  const { reinvested } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
   const { unmetNeedRaw, unmetNeedMaterial } = parts.shortfall;
   const { penaltyAvoidedShortfall, nonRetirementShortfall } = parts.shortfall;
   const { paid } = parts.shortfall.irmaaPayment;
+  const leftAfterRmd = deliveredAfterTax - paid - reinvested.rmd;
   const { irmaa, acaStatus, acaMagiHeadroom } = parts.cliffs;
   const { yearEnd } = parts.closed;
 
@@ -76,7 +76,7 @@ export function decumulationYearRow(
     phase: "decumulation",
     proRateFraction: spendingShare < 1 ? spendingShare : null,
     projectedExpenses: roundToCents(state.projectedExpenses * spendingShare),
-    spending: roundToCents(deliveredAfterTax - paid - reinvested + ssIncome),
+    spending: roundToCents(leftAfterRmd - reinvested.socialSecurity + ssIncome),
     withdrawalSized: state.portfolioWithdrawal !== null,
     budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
     hasBudgetOverride: ctx.budgetOverrideMap.has(year),
@@ -129,7 +129,7 @@ export function decumulationYearRow(
     returnRate: shareOfYearReturn(returnRate, thisYear.setup.planShare),
     annualizedReturnRate: returnRate,
     rmdAmount,
-    rmdByPerson,
+    rmdByPerson: parts.owed.rmdByPerson,
     rmdDivisor,
     priorYearEndTradBalance,
     rmdOverrodeRouting,
@@ -137,7 +137,7 @@ export function decumulationYearRow(
     ...(ownerRmd && ownerRmd.rmdReassignedAmount > 0
       ? { rmdReassignedAmount: ownerRmd.rmdReassignedAmount }
       : {}),
-    ...excess,
+    ...parts.settle,
     rmdSmoothingShortfall,
     qcdAmount: totalQcd,
     qcdByPerson: qcdByPerson.length > 0 ? qcdByPerson : undefined,

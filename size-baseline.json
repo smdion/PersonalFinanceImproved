@@ -159,7 +159,7 @@
     "src/components/retirement-projection/projection-card/slide-panels.tsx": 124,
     "src/components/retirement-projection/projection-card/table-area.tsx": 42,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
-    "src/components/retirement-projection/projection-chart.tsx": 1066,
+    "src/components/retirement-projection/projection-chart.tsx": 1065,
     "src/components/retirement-projection/projection-display.ts": 144,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 464,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 315,
@@ -188,9 +188,9 @@
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 184,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": 690,
-    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 248,
-    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 747,
-    "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 226,
+    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 243,
+    "src/components/retirement-projection/table/projection-table-decum-row.tsx": 744,
+    "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 224,
     "src/components/retirement-projection/table/projection-table.tsx": 429,
     "src/components/retirement-projection/tooltip-renderer.tsx": 394,
     "src/components/retirement-projection/use-projection-derived.ts": 559,
@@ -739,8 +739,8 @@
       "OverridesPanel.renderFields": 168
     },
     "src/components/retirement-projection/projection-chart.tsx": {
-      "ProjectionChart": 1011,
-      "ProjectionChart.content": 334
+      "ProjectionChart": 1010,
+      "ProjectionChart.content": 332
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
       "ProjectionHeroKpis": 374
@@ -755,7 +755,7 @@
       "AccumulationRow": 558
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
-      "DecumulationRow": 609
+      "DecumulationRow": 606
     },
     "src/components/retirement-projection/table/projection-table.tsx": {
       "ProjectionTable": 391

@@ -48,7 +48,7 @@ export type TooltipData =
       meta2?: string;
       /** RMD status, matching the chart tooltip: `satisfiedNotably` adds a
        *  checkmark when met; `shortfallAmount > 0` earns a red IRS excise-tax
-       *  line. `excessAmount` wording follows `excessMode` (rmdExcessHandling). */
+       *  line. `excessAmount` wording follows `excessMode` (whether the year reinvested it). */
       rmd?: {
         amount: number;
         isStartYear: boolean;

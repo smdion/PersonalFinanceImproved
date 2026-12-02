@@ -99,8 +99,8 @@ describe("IRMAA on top of the budget", () => {
     expect(paid.irmaaPaid).toBeGreaterThan(0);
     expect(paid.unmetNeed ?? 0).toBe(0);
     expect(paid.spending).toBeCloseTo(paid.projectedExpenses, 1);
-    expect(paid.socialSecurityExcessAmount).toBeCloseTo(
-      kept.socialSecurityExcessAmount! - paid.irmaaPaid!,
+    expect(paid.reinvested.socialSecurity).toBeCloseTo(
+      kept.reinvested.socialSecurity - paid.irmaaPaid!,
       1,
     );
   });

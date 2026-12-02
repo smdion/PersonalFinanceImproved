@@ -281,7 +281,6 @@ export function DecumulationRow({
                     deflate,
                     noteFor,
                     cellLumpSums,
-                    engineSettings,
                     renderTooltip,
                     catGrowth,
                     catBalance,
@@ -435,7 +434,6 @@ export function DecumulationRow({
                   deflate,
                   yearRow,
                   yearLumpSums,
-                  engineSettings,
                   renderTooltip,
                   pct,
                   bucketGrowth,
@@ -512,13 +510,12 @@ export function DecumulationRow({
               }
               // RMD-excess / QCD lines, gated on this column's own category so
               // they fire whichever overflow/IRA column the segment maps to.
-              const colRmdExcess = yearRow.rmdExcessAmount ?? 0;
-              const colRmdMode = engineSettings?.rmdExcessHandling;
+              const colRmdExcess = yearRow.rmdExcessAmount;
               if (
                 colRmdExcess > 0.01 &&
                 isOverflowTarget(catKey as AccountCategory)
               ) {
-                if (colRmdMode === "spend") {
+                if (yearRow.reinvested.rmd === 0) {
                   decumulationAccountItems.push({
                     label: "RMD excess spent (not reinvested)",
                     amount: deflate(colRmdExcess, yearRow.year),

@@ -112,14 +112,9 @@ function conservationMisses(input: ProjectionInput): ConservationMiss[] {
   for (const y of calculateProjection(input).projectionByYear) {
     const retired = y.phase === "decumulation";
     const conversion = retired ? y.rothConversionAmount : 0;
-    const rmdReinvested =
-      retired &&
-      (input.decumulationDefaults.rmdExcessHandling ?? "reinvest") ===
-        "reinvest"
-        ? y.rmdExcessAmount
-        : 0;
-    const reinvested =
-      rmdReinvested + (retired ? (y.socialSecurityExcessAmount ?? 0) : 0);
+    const reinvested = retired
+      ? y.reinvested.rmd + y.reinvested.socialSecurity
+      : 0;
     const conversionTax = retired ? y.rothConversionTaxCost : 0;
     const movedInto: Record<string, number> = {
       preTax: -conversion,
@@ -2878,9 +2873,7 @@ describe("Social Security switch on portfolio-sized strategies", () => {
           y.totalWithdrawal -
             y.taxCost -
             (y.penaltyCost ?? 0) -
-            (y.config.rmdExcessHandling === "reinvest"
-              ? y.rmdExcessAmount
-              : 0) +
+            y.reinvested.rmd +
             y.ssIncome,
           1,
         );
