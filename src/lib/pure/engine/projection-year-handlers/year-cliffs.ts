@@ -22,12 +22,12 @@ export function yearCliffChecks(
   const { input } = ctx;
   const { personsUnder65 } = thisYear;
   const { routeWarnings } = flow.route;
-  const { income } = flow.repriced;
-  const taxYear = recordRetiredTaxYear(ctx, state, thisYear, flow);
+  const { income, taxYear } = recordRetiredTaxYear(ctx, state, thisYear, flow);
   const irmaa = yearStartIrmaa ?? settleIrmaaCharge(ctx, thisYear, taxYear);
   routeWarnings.push(...irmaa.warnings);
 
-  // ACA: checked while anyone is under 65 (AGE_RULES.medicare, as IRMAA).
+  // ACA: checked while anyone is under 65 (AGE_RULES.medicare, as IRMAA), on
+  // the whole tax year, as the IRMAA tiers are.
   const acaResult = checkAca({
     enableAcaAwareness: input.enableAcaAwareness,
     anyPersonUnder65: personsUnder65 > 0,

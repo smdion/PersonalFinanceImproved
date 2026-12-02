@@ -52,7 +52,7 @@ describe("wholeTaxYear", () => {
     // Routed 5,000 + RMD top-up 45,000: max(20,000, 50,000) = 50,000.
     const drawn = income({ traditionalDraws: 50_000 });
     const read = (rmdAdded: number) =>
-      wholeTaxYear(drawn, { share: 0.25, rmdAdded }, "MFJ").traditionalDraws;
+      wholeTaxYear(drawn, { share: 0.25, rmdAdded }, "MFJ")?.traditionalDraws;
     expect([read(30_000), read(45_000)]).toEqual([80_000, 50_000]);
   });
 
@@ -68,7 +68,7 @@ describe("wholeTaxYear", () => {
       QUARTER,
       "MFJ",
     );
-    expect(whole.socialSecurity).toEqual({ gross: 24_000, taxable: 2_000 });
+    expect(whole?.socialSecurity).toEqual({ gross: 24_000, taxable: 2_000 });
   });
 
   it("with no filing status, taxable Social Security is a rate a year too", () => {
@@ -77,6 +77,18 @@ describe("wholeTaxYear", () => {
       QUARTER,
       undefined,
     );
-    expect(whole.socialSecurity).toEqual({ gross: 24_000, taxable: 4_000 });
+    expect(whole?.socialSecurity).toEqual({ gross: 24_000, taxable: 4_000 });
+  });
+
+  it("a year with no months in the plan has no whole year: none", () => {
+    const year = income({ traditionalDraws: 41_493.78 });
+    expect(
+      wholeTaxYear(year, { share: 0, rmdAdded: 0 }, "MFJ"),
+    ).toBeUndefined();
+  });
+
+  it("a worked year with no months in the plan is its wages, a whole year's already", () => {
+    const year = income({ wages: 300_000 });
+    expect(wholeTaxYear(year, { share: 0, rmdAdded: 0 }, "MFJ")).toBe(year);
   });
 });

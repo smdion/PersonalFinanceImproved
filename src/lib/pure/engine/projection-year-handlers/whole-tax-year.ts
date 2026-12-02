@@ -6,7 +6,7 @@ import type { ConversionYear } from "../conversion-income";
 import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
-import { recordIrmaaTaxYear, type IrmaaTaxYear } from "./irmaa-lookback";
+import { irmaaTaxYear, recordIrmaaTaxYear } from "./irmaa-lookback";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -54,33 +54,43 @@ export function pricedYearIncome(
   };
 }
 
-/** Records a retirement year's whole tax year, what later years read: its
- *  income history row (the next year's senior deduction) and its IRMAA tax
- *  year, which it returns. */
+/** A retirement year's part: its `planShare` (a split year's is 1, so its
+ *  income passes as it is) and its RMD's top-up. */
+const retiredPart = (
+  thisYear: Pick<DecumulationYear, "setup">,
+  rmd: { rmdAdded: number },
+): YearPart => ({ share: thisYear.setup.planShare, rmdAdded: rmd.rmdAdded });
+
+/** A retirement year's whole tax year (`income`, its own cliff checks read it) and its IRMAA tax
+ *  year, both recorded for later years. A year with no whole year records none, and its own
+ *  checks read its months left. */
 export function recordRetiredTaxYear(
   ctx: Pick<ProjectionContext, "input">,
   state: Pick<ProjectionLoopState, "incomeHistory" | "irmaaTaxYears">,
-  thisYear: Pick<DecumulationYear, "year" | "setup" | "ssIncome">,
-  flow: PricedFlow & { conversion: Converted },
-): IrmaaTaxYear {
-  const recorded = retiredTaxYear(ctx, thisYear, flow, flow.conversion);
-  state.incomeHistory.push(recorded);
-  return recordIrmaaTaxYear(state.irmaaTaxYears, thisYear.year, recorded);
+  thisYear: Pick<DecumulationYear, "year" | "setup">,
+  flow: { rmd: { rmdAdded: number }; repriced: { income: YearIncome } },
+) {
+  const { income } = flow.repriced;
+  const part = retiredPart(thisYear, flow.rmd);
+  const whole = wholeTaxYear(income, part, ctx.input.filingStatus);
+  const { year } = thisYear;
+  if (!whole) return { income, taxYear: irmaaTaxYear(year, income) };
+  state.incomeHistory.push(whole);
+  const taxYear = recordIrmaaTaxYear(state.irmaaTaxYears, year, whole);
+  return { income: whole, taxYear };
 }
 
-/** A retirement year's priced income with `conversion` as a whole tax year,
- *  by its `planShare` (a split year's is 1): what the year records. */
-export function retiredTaxYear(
+/** A retirement year's priced income with `conversion` as a whole tax year;
+ *  with none, its months left. */
+function retiredTaxYear(
   { input }: Pick<ProjectionContext, "input">,
   thisYear: Pick<DecumulationYear, "setup" | "ssIncome">,
   flow: PricedFlow,
   conversion: Converted,
 ): YearIncome {
-  return wholeTaxYear(
-    pricedYearIncome(thisYear, flow, conversion),
-    { share: thisYear.setup.planShare, rmdAdded: flow.rmd.rmdAdded },
-    input.filingStatus,
-  );
+  const priced = pricedYearIncome(thisYear, flow, conversion);
+  const part = retiredPart(thisYear, flow.rmd);
+  return wholeTaxYear(priced, part, input.filingStatus) ?? priced;
 }
 
 /** The conversion's IRMAA cap terms, when on and someone is on Medicare in the premium year two
@@ -126,15 +136,16 @@ function irmaaCapYear(
   };
 }
 
-/** `income` as a whole tax year, the months before the plan run at its rate:
- *  draws, gains and Social Security ÷ `share`; an RMD, a conversion and wages
- *  (already a year's) as they are. Taxable Social Security re-derived (Pub 915). */
+/** `income` as a whole tax year, the months before the plan run at its rate: draws, gains and
+ *  Social Security ÷ `share`; an RMD, a conversion and wages (already a year's) as they are;
+ *  taxable Social Security re-derived (Pub 915). With no months: a worked year's wages, else none. */
 export function wholeTaxYear(
   income: YearIncome,
   { share, rmdAdded }: YearPart,
   filingStatus: ReturnFilingStatus | null | undefined,
-): YearIncome {
+): YearIncome | undefined {
   if (share >= 1) return income;
+  if (share <= 0) return income.wages > 0 ? income : undefined;
   const rate = (amount: number) => roundToCents(yearlyRate(amount, share));
   const traditionalDraws = roundToCents(
     yearlyDraw({

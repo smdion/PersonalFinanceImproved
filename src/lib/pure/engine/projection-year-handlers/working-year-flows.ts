@@ -84,7 +84,7 @@ export function runWorkingYearFlows(
     { share: proRate, rmdAdded: 0 }, // a gap year takes no RMD
     ctx.input.filingStatus,
   );
-  recordIrmaaTaxYear(state.irmaaTaxYears, year, income);
+  if (income) recordIrmaaTaxYear(state.irmaaTaxYears, year, income);
 
   // The year's growth, pro-rated in year 0 (UD-01).
   const effectiveReturn =

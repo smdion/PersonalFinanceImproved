@@ -27,18 +27,21 @@ export function irmaaLookbackYear(
   return first?.worked ? first : undefined;
 }
 
+/** A year's income as the tax year IRMAA reads. */
+export const irmaaTaxYear = (year: number, income: YearIncome) => ({
+  year,
+  magi: yearMagi(income, "irmaa"),
+  rothConversion: income.rothConversions,
+  worked: income.wages > 0,
+});
+
 /** Records a year's income as the tax year it is. */
 export function recordIrmaaTaxYear(
   taxYears: IrmaaTaxYears,
   year: number,
   income: YearIncome,
 ): IrmaaTaxYear {
-  const own = {
-    year,
-    magi: yearMagi(income, "irmaa"),
-    rothConversion: income.rothConversions,
-    worked: income.wages > 0,
-  };
+  const own = irmaaTaxYear(year, income);
   taxYears.set(year, own);
   return own;
 }

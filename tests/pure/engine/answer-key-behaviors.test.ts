@@ -305,6 +305,94 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     );
   });
 
+  // As of December 20 year 0 has no months left (engine/D2-retired-december): it
+  // spends nothing and draws only Ann's whole RMD, so it has no year's rate
+  // to read. It records no tax year, and 2028's premium reads its own MAGI:
+  // 240,000, over 218,000, 2,296.80 (an RMD-only record of 2,000,000 ÷
+  // 24.1 = 82,987.55 would read as no tier, 0).
+  it("engine/D2-december-no-record [RET-16] a year 0 with no months left records no tax year: 2028 reads its own 240,000, 2,296.80", () => {
+    const ys = years(
+      { decumulationAnnualExpenses: 240_000, asOfDate: new Date(2026, 11, 20) },
+      [acct("Traditional IRA", "ira", 2_000_000, 1)],
+      noTax,
+    );
+    cents({ y2: retiredRow(ys, 2028).irmaaCost }, { y2: 2_296.8 });
+  });
+
+  // Both 60 (born 1966), on the ACA, no tax: need 100,000, so year 0 draws
+  // 100,000 × 3/12 = 25,000, a rate of 100,000 a year. The ACA credit's
+  // cliff reads the coverage year's whole MAGI against 400% of the
+  // two-person poverty line, 4 × 21,150 = 84,600 (IRC 36B(c)(1)(A)):
+  // 100,000 is over it, so year 0's credit is lost, as 2027's is (the
+  // months left's 25,000 would keep it).
+  it("engine/D2-retired-aca-whole-year [RET-16] year 0's ACA cliff reads its whole year, 100,000 over 84,600: lost", () => {
+    const under65 = [1966, 1966];
+    const ys = years(
+      {
+        decumulationAnnualExpenses: 100_000,
+        asOfDate: OCTOBER,
+        currentAge: 60,
+        birthYear: 1966,
+        perPersonBirthYears: under65,
+        socialSecurityEntries: under65.map((birthYear, i) => ({
+          personId: i + 1,
+          personName: i === 0 ? "Ann" : "Bo",
+          birthYear,
+          startAge: 70,
+          annualAmount: 0,
+        })),
+        enableAcaAwareness: true,
+      },
+      BO_IRA(),
+      noTax,
+    );
+    expect([
+      retiredRow(ys, 2026).acaStatus,
+      retiredRow(ys, 2027).acaStatus,
+    ]).toEqual(["lost", "lost"]);
+  });
+
+  // A gap year 0 as of December 20 has no months left either: it records
+  // no tax year, so 2028 (both jobs ended in 2025, retired from 2028) reads
+  // its own 240,000: 2,296.80 (a record of the empty year 0 would read 0).
+  it("engine/D2-gap-december-no-record [RET-16] a gap year 0 with no months left records no tax year: 2028 reads its own 240,000, 2,296.80", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        retirementYear: 2028,
+        decumulationAnnualExpenses: 240_000,
+        annualExpenses: 240_000,
+        asOfDate: new Date(2026, 11, 20),
+        workingYearsByPerson: {
+          1: { start: null, end: 2025 },
+          2: { start: null, end: 2025 },
+        },
+      },
+      BO_IRA(),
+      noTax,
+    );
+    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 2_296.8 });
+  });
+
+  // A working year 0 as of December 20 has no months left, but its wages
+  // are a whole year's already: 300,000, recorded as they are. 2028, the
+  // first retired year, reads that worked 2026: over 274,000, the second
+  // MFJ tier, 2,884.80 a person (CMS26), 5,769.60 for both.
+  it("engine/D2-working-december-record [RET-16] a working year 0 with no months left records its wages: 2028 reads 300,000, 5,769.60", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        currentSalary: 300_000,
+        retirementYear: 2028,
+        decumulationAnnualExpenses: 40_000,
+        asOfDate: new Date(2026, 11, 20),
+      },
+      BO_IRA(),
+      noTax,
+    );
+    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 5_769.6 });
+  });
+
   // A gap year 0: both jobs ended in 2025, the plan retires in 2028. No pay
   // and no tax: 2026's gap draw is 240,000 × 3/12 = 60,000, a rate of
   // 240,000 a year; 2027's is 240,000. 2028, the first retired year, reads
