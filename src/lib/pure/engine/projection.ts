@@ -97,9 +97,10 @@ export function calculateProjection(
   }
 
   // Build immutable context (with each lump sum's target) and mutable state
+  const lumpSums = resolveLumpSums(input);
   const ctx = {
     ...buildProjectionContext(input, validated),
-    lumpSumTargets: resolveLumpSums(input).targets,
+    lumpSumTargets: lumpSums.targets,
   };
   const state = buildProjectionState(input, ctx);
 
@@ -149,5 +150,6 @@ export function calculateProjection(
     ...(undrawn.length > 0 ? { undrawnBrokerageWithdrawals: undrawn } : {}),
     warnings,
     holdsRealAccount: ctx.holdsRealAccount,
+    unresolvedLumpSums: lumpSums.unresolved,
   };
 }

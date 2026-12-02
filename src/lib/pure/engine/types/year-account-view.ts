@@ -1,5 +1,6 @@
 /** What a projection states each year and once a run: its account parts, and each year's price level. */
 import type { IndividualAccountYearBalance } from "../../accounts/account-balances.types";
+import type { UnresolvedLumpSum } from "./year-overrides";
 
 /** A year's money in one slice (parent, account type, tax type): the sum of
  *  its parts' year records, over the parts the year lists and the synthetic
@@ -40,4 +41,7 @@ export type RunAccountFacts = {
   /** Some part is an entered account (a performance account, a snapshot row
    *  or a contribution account). Simple tax mode runs on synthetic parts. */
   holdsRealAccount: boolean;
+  /** The lump sums that pick no single part, each year's (none without an
+   *  entered account). */
+  unresolvedLumpSums: UnresolvedLumpSum[];
 };

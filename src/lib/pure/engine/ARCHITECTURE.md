@@ -185,4 +185,4 @@ Four behaviours the engine spec leaves undecided have one named home each, with 
 
 ## Types
 
-Projection types live in `./types/` (the public ones through `./types/index.ts`): `ProjectionInput` / `ProjectionResult`, the resolved configs, `TaxBuckets` (aggregate by tax treatment), `AccountBalances` (per category; structure varies by account type), `IndividualAccountInput`, `EngineYearProjection` (accumulation | decumulation), and the account view each year and run states (`types/year-account-view.ts`: `sliceTotals`, `holdsRealAccount`). Module-specific input/result types stay in their module.
+Projection types live in `./types/` (the public ones through `./types/index.ts`): `ProjectionInput` / `ProjectionResult`, the resolved configs, `TaxBuckets` (aggregate by tax treatment), `AccountBalances` (per category; structure varies by account type), `IndividualAccountInput`, `EngineYearProjection` (accumulation | decumulation), and the account view each year and run states (`types/year-account-view.ts`: `sliceTotals`, `holdsRealAccount`, `unresolvedLumpSums`). Module-specific input/result types stay in their module.

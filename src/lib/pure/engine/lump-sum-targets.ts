@@ -129,17 +129,30 @@ export function resolveLumpSums(input: ProjectionInput): ResolvedLumpSums {
   const unresolved = years.flatMap(({ year, ls }) => {
     const target = targets.get(ls)!;
     return target.kind === "unresolved" && parts.length > 0
-      ? [
-          {
-            year,
-            category: ls.targetAccount,
-            amount: ls.amount,
-            reason: target.reason,
-          },
-        ]
+      ? [unresolvedLumpSum(year, ls, target.reason)]
       : [];
   });
   return { parts, targets, unresolved };
+}
+
+/** The fact a lump sum that picks no single part states: where it is shared
+ *  (`partsOf`) and the name and label it was saved with. */
+function unresolvedLumpSum(
+  year: number,
+  ls: LumpSum,
+  reason: UnresolvedLumpSumReason,
+): UnresolvedLumpSum {
+  const { targetAccountName, label } = ls;
+  return {
+    year,
+    category: ls.targetAccount,
+    taxType: taxTypeOnSide(ls.targetAccount, ls.taxType),
+    parentCategory: moneyParent(ls.targetParentCategory),
+    amount: ls.amount,
+    reason,
+    ...(targetAccountName ? { targetAccountName } : {}),
+    ...(label ? { label } : {}),
+  };
 }
 
 /** The year's lump sums as the year logic reads them: each with its target

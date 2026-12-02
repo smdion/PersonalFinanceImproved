@@ -496,14 +496,19 @@ describe("answer key: a saved lump sum's account by id (LS1)", () => {
         },
       ],
     });
-    expect(resolveLumpSums(input).unresolved).toEqual([
+    const reported = [
       {
         year: 2027,
         category: "ira",
+        taxType: "preTax",
+        parentCategory: "Retirement",
         amount: 2_000,
         reason: "nameMatchesNone",
+        targetAccountName: "Gone IRA",
       },
-    ]);
+    ];
+    expect(resolveLumpSums(input).unresolved).toEqual(reported);
+    expect(calculateProjection(input).unresolvedLumpSums).toEqual(reported);
     // Both land on Ann's only Traditional IRA part (the unresolved one by
     // J15, as its parent's only part): 12,000 more than without them.
     const balanceIn = (run: typeof input) =>

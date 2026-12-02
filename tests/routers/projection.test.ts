@@ -430,6 +430,47 @@ describe("projection router — computeProjection", () => {
     expect(response.result!.projectionByYear.length).toBeGreaterThan(0);
   });
 
+  it("the response carries each lump sum that picks no single account, as data", async () => {
+    // One lump sum names an account no part carries; one names no account
+    // (it lands in the first part) and is not reported.
+    const year = new Date().getFullYear() + 40;
+    const response = await caller.projection.computeProjection({
+      accumulationOverrides: [],
+      decumulationOverrides: [
+        {
+          year,
+          lumpSums: [
+            {
+              amount: 5_000,
+              targetAccount: "401k",
+              taxType: "traditional",
+              targetAccountName: "Closed 401k",
+              label: "Old plan rollover",
+            },
+            { amount: 1_000, targetAccount: "401k" },
+          ],
+        },
+      ],
+    });
+    expect(response.result!.unresolvedLumpSums).toEqual([
+      {
+        year,
+        category: "401k",
+        taxType: "preTax",
+        parentCategory: "Retirement",
+        amount: 5_000,
+        reason: "nameMatchesNone",
+        targetAccountName: "Closed 401k",
+        label: "Old plan rollover",
+      },
+    ]);
+    const none = await caller.projection.computeProjection({
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+    });
+    expect(none.result!.unresolvedLumpSums).toEqual([]);
+  });
+
   it("omitted Changes by year = the saved rows; an explicit list replaces them", async () => {
     const endOf = async (input: Record<string, unknown>) =>
       (

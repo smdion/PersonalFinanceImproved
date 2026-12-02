@@ -1,7 +1,11 @@
 /** Inputs the projection applies in one calendar year: lump sums, planned
  *  brokerage withdrawals and salary or budget overrides. */
 
-import type { AccountCategory } from "@/lib/config/account-types";
+import type {
+  AccountCategory,
+  ParentCategory,
+} from "@/lib/config/account-types";
+import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { RothSplitSide } from "@/lib/config/tax-treatment-buckets";
 
 /**
@@ -77,11 +81,16 @@ export type RetirementYearOverride = {
 export type UnresolvedLumpSumReason =
   "accountGone" | "nameMatchesNone" | "nameMatchesSeveral";
 
-/** A lump sum shared by balance within its parent because it picks no
- *  single part (J15): the fact a view words (`resolveLumpSums`). */
+/** A lump sum that picks no single part, so its parent's parts of its
+ *  category and tax type share it by balance: the fact a view words
+ *  (`resolveLumpSums`), with the name and label it was saved with. */
 export type UnresolvedLumpSum = {
   year: number;
   category: AccountCategory;
+  taxType: PortfolioTaxType;
+  parentCategory: ParentCategory;
   amount: number;
   reason: UnresolvedLumpSumReason;
+  targetAccountName?: string;
+  label?: string;
 };
