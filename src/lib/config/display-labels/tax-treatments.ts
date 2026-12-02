@@ -45,3 +45,11 @@ const TAX_TREATMENT_SHORT_LABELS: Record<string, string> = {
 export function taxTreatmentToShortLabel(taxTreatment: string): string {
   return TAX_TREATMENT_SHORT_LABELS[taxTreatment] ?? taxTreatment;
 }
+
+/** The note for saved Roth basis figures below zero (each one "contribution
+ *  basis -$500.00"), which count as $0. */
+export function basisBelowZeroNote(figures: string[]): string {
+  const [verb, counts] =
+    figures.length > 1 ? ["are", "they count"] : ["is", "it counts"];
+  return `Saved ${figures.join(" and ")} ${verb} below zero, so ${counts} as $0 and the projection marks this basis estimated. Enter the real figure and save.`;
+}

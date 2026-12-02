@@ -80,8 +80,7 @@ export const CASH_BASIS_HELP =
   "vs. cash paid — ESPP shares are purchased at a discount, so this figure measures against what was actually paid rather than full market value.";
 
 /** Combine a Gain/Loss figure with the discount-only portion of employer
- *  contributions to get the cash-basis Gain/Loss. Single source of truth so
- *  this formula can't silently diverge between the pages that show it. */
+ *  contributions to get the cash-basis Gain/Loss. */
 export function combineCashBasisGainLoss(
   gainLoss: number,
   discountEmployerSum: number,

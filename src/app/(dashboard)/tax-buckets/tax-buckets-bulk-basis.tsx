@@ -31,7 +31,6 @@ export function BulkRothBasisForm({
   error: string | null;
 }) {
   const currentCalendarYear = new Date().getFullYear();
-
   const [rows, setRows] = useState<FormRow[]>(() =>
     accounts
       .filter(
@@ -55,6 +54,7 @@ export function BulkRothBasisForm({
         taxTypeLabel: bucketTaxTypeLabel(a.category, a.taxType),
         ...basisEntryOf(a.rothBasisMeta),
         loaded: a.rothBasisMeta && basisEntryOf(a.rothBasisMeta),
+        belowZero: a.rothBasisMeta?.belowZero,
       })),
   );
 

@@ -8,6 +8,8 @@ import {
   formatDate,
 } from "@/lib/utils/format";
 import type { AccountRow } from "./types";
+import { belowZeroNote, BelowZeroNote } from "./basis-below-zero";
+import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   basisEntryOf,
   enteredBasis,
@@ -24,6 +26,7 @@ type BasisFormRow = {
   original: BasisEntry;
   /** False when no basis row is stored yet: a save sends every field. */
   recorded: boolean;
+  belowZero?: BasisBelowZero;
 } & BasisEntry;
 
 /** Bulk Roth basis entry: UpdatePerformanceForm's batch-save shape for the 3
@@ -66,8 +69,7 @@ export function UpdateBasisForm({
       a.contributionBasis !== null,
   );
 
-  // One form row per person: basis is per person, and one account row can
-  // cover two people's Roth (see AccountRow.basisByOwner).
+  // One form row per person: an account row can hold two people's Roth.
   const [rows, setRows] = useState<BasisFormRow[]>(() =>
     basisEligible.flatMap((a) =>
       (a.basisByOwner ?? []).map((o) => ({
@@ -91,6 +93,7 @@ export function UpdateBasisForm({
         ...basisEntryOf(o),
         original: basisEntryOf(o),
         recorded: o.recorded !== false,
+        belowZero: o.belowZero,
       })),
     ),
   );
@@ -101,10 +104,8 @@ export function UpdateBasisForm({
     );
   }
 
-  /**
-   * Prefill from SimpleFIN: stored basis plus Roth money no saved fill has
-   * counted yet. Fields already edited in this form keep the edit.
-   */
+  /** Prefill from SimpleFIN: stored basis plus Roth money no saved fill has
+   *  counted yet. Fields already edited in this form keep the edit. */
   function fillFromSimplefin() {
     if (!suggestions) return;
     const byKey = new Map(suggestions.accounts.map((a) => [rowKey(a), a]));
@@ -147,6 +148,7 @@ export function UpdateBasisForm({
             s.leftOut &&
               `Left out ${formatCurrency(s.leftOut.amount)} of deposits that look like money from ${s.leftOut.from} already recorded in Performance under Rollovers.`,
             kept && "Kept the figures you'd already edited.",
+            s.belowZero && belowZeroNote(s.belowZero),
           ]
             .filter(Boolean)
             .join(" "),
@@ -225,6 +227,7 @@ export function UpdateBasisForm({
             <div className="text-primary text-sm font-medium">
               {row.displayName}
             </div>
+            <BelowZeroNote below={row.belowZero} />
             {fillNotes?.get(rowKey(row)) && (
               <p className="text-caption text-muted">
                 {fillNotes.get(rowKey(row))}

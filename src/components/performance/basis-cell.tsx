@@ -6,6 +6,7 @@
  */
 import { useEffect, useRef } from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { belowZeroNote } from "./basis-below-zero";
 import type { AccountRow } from "./types";
 
 type Field = "contributionBasis" | "conversionBasis";
@@ -55,7 +56,18 @@ export function BasisCell({
     <td className="text-muted px-4 py-2 text-right whitespace-nowrap">
       {owners.map((o) => {
         const key = basisEditField(field, o.ownerPersonId);
-        const value = o[field];
+        // A saved figure below zero shows as stored, named; it counts as $0.
+        const stored = o.belowZero?.[field];
+        const value = stored ?? o[field];
+        const note =
+          stored != null &&
+          belowZeroNote(
+            field === "contributionBasis"
+              ? { contributionBasis: stored }
+              : { conversionBasis: stored },
+          );
+        const tone =
+          o.recorded === false ? "text-faint" : note ? "text-amber-600" : "";
         return (
           <div key={o.ownerPersonId}>
             {named && (
@@ -75,18 +87,18 @@ export function BasisCell({
             ) : editable ? (
               <button
                 type="button"
-                className={`rounded px-1 hover:bg-blue-50 ${o.recorded === false ? "text-faint" : ""}`}
+                className={`rounded px-1 hover:bg-blue-50 ${tone}`}
                 title={
                   o.recorded === false
                     ? "No basis recorded for this year — click to enter it"
-                    : undefined
+                    : note || undefined
                 }
                 onClick={() => onStartEdit(key, value)}
               >
                 {o.recorded === false ? "not recorded" : formatCurrency(value)}
               </button>
             ) : (
-              <span className={o.recorded === false ? "text-faint" : ""}>
+              <span className={tone} title={note || undefined}>
                 {o.recorded === false ? "not recorded" : formatCurrency(value)}
               </span>
             )}

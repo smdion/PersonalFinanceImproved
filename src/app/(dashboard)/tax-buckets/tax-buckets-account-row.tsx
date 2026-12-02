@@ -14,6 +14,7 @@ import {
   getDisplayConfig,
 } from "@/lib/config/account-types";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
+import { RothBasisStatus } from "./roth-basis-status";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 // The pure type, not the tRPC-inferred one: `rothBasisMeta.updatedAt` arrives
@@ -30,12 +31,6 @@ export function bucketTaxTypeLabel(category: string, taxType: string): string {
   if (isAfterTaxType(taxType)) return "Brokerage";
   if (isHsaTaxType(taxType)) return "HSA";
   return taxType;
-}
-
-export function isoDateOnly(d: string | Date | null): string {
-  if (!d) return "";
-  const s = typeof d === "string" ? d : d.toISOString();
-  return s.slice(0, 10);
 }
 
 export function AccountDetailRow({
@@ -232,13 +227,7 @@ export function RothBasisForm({
       >
         Save
       </button>
-      {rothBasisMeta && (
-        <span className="text-faint">
-          {rothBasisMeta.isSeeded
-            ? `carried forward from ${rothBasisMeta.year - 1}, not yet reviewed for ${rothBasisMeta.year}`
-            : `updated ${isoDateOnly(rothBasisMeta.updatedAt)} for ${rothBasisMeta.year}`}
-        </span>
-      )}
+      {rothBasisMeta && <RothBasisStatus meta={rothBasisMeta} />}
     </div>
   );
 }

@@ -58,6 +58,45 @@ describe("BasisCell", () => {
     expect(onStartEdit).toHaveBeenCalledWith("conversionBasis:2", 0);
   });
 
+  it("shows a saved figure below zero as stored, names it, and edits from it", () => {
+    const onStartEdit = vi.fn();
+    const below = {
+      basisByOwner: [
+        {
+          ownerPersonId: 1,
+          ownerName: "Alice",
+          contributionBasis: 0,
+          conversionBasis: 10,
+          latestConversionYear: 2024,
+          belowZero: { contributionBasis: -500 },
+        },
+      ],
+    } as Pick<AccountRow, "basisByOwner"> as AccountRow;
+    render(
+      <table>
+        <tbody>
+          <tr>
+            <BasisCell
+              row={below}
+              field="contributionBasis"
+              editable
+              editingField={null}
+              onStartEdit={onStartEdit}
+              {...props}
+            />
+          </tr>
+        </tbody>
+      </table>,
+    );
+    const cell = screen.getByRole("button");
+    expect(cell.textContent).toBe("-$500.00");
+    expect(cell.getAttribute("title")).toBe(
+      "Saved contribution basis -$500.00 is below zero, so it counts as $0 and the projection marks this basis estimated. Enter the real figure and save.",
+    );
+    fireEvent.click(cell);
+    expect(onStartEdit).toHaveBeenCalledWith("contributionBasis:1", -500);
+  });
+
   it("parses the edit field back to the person", () => {
     expect(parseBasisEditField("contributionBasis:7")).toEqual({
       field: "contributionBasis",
