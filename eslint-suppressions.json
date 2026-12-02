@@ -2202,7 +2202,7 @@
   },
   "src/components/retirement-projection/table/projection-table-contrib-methodology.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
+      "count": 1
     },
     "max-lines-per-function": {
       "count": 1

@@ -250,21 +250,17 @@ export function ContributionMethodologySection({
   );
 }
 
-/** How a contribution spec grows: with salary, with IRS limits, both, or fixed. */
+/** How a contribution spec grows, as the engine grows it (`growth`): with salary (under an IRS
+ *  cap where its type has one), with IRS limits, or fixed. */
 function specScalingLabel(
   spec: NonNullable<ProjectionState["contribSpecs"]>[number],
 ) {
-  const scalesWithSalary =
-    spec.method === "percent_of_salary" ||
-    (spec.category in ACCOUNT_TYPE_CONFIG &&
-      ACCOUNT_TYPE_CONFIG[spec.category as AccountCategory]
-        .fixedContribScalesWithSalary);
   const hasIrsLimit =
     spec.category in ACCOUNT_TYPE_CONFIG &&
     ACCOUNT_TYPE_CONFIG[spec.category as AccountCategory].hasIrsLimit;
-  if (scalesWithSalary && hasIrsLimit) return "Salary + IRS cap";
-  if (scalesWithSalary) return "Scales w/ salary";
-  if (hasIrsLimit) return "Scales w/ IRS limits";
+  if (spec.growth === "pay")
+    return hasIrsLimit ? "Salary + IRS cap" : "Scales w/ salary";
+  if (spec.growth === "irs_limits") return "Scales w/ IRS limits";
   return "Fixed";
 }
 
