@@ -1043,7 +1043,7 @@
       "computeCoastFireSimulation": 227
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 725
+      "buildEnginePayload": 724
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 275

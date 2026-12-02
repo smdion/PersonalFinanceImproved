@@ -2,6 +2,8 @@
 import type { PaycheckInput } from "./paycheck.types";
 import { countPeriodsElapsed, periodsBeforeStart } from "./pay-periods-in-year";
 import { yearPaydays } from "./year-paydays";
+import { getPeriodsPerYear } from "../../config/pay-periods";
+import { type JobForPaycheckInput, jobScheduleDates } from "./paycheck-input";
 
 type JobEnd = Pick<
   PaycheckInput,
@@ -52,3 +54,17 @@ export function jobChecksThisYear(
 }
 
 export type JobChecks = ReturnType<typeof jobChecksThisYear>;
+
+/** A job's checks in `asOfDate`'s year (through `lastDay` when given, else its own end) on its pay
+ *  schedule's periods, where an extra payday (a 27th or 53rd) adds no money: their share of them. */
+export function jobCheckShare(
+  job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate">,
+  payPeriod: PaycheckInput["payPeriod"],
+  asOfDate: Date,
+  lastDay?: string,
+) {
+  const periods = getPeriodsPerYear(payPeriod);
+  const dates = jobScheduleDates(lastDay ? { ...job, endDate: lastDay } : job);
+  const checks = jobChecksThisYear({ asOfDate, payPeriod, ...dates }, periods);
+  return { ...checks, dates, periods, share: checks.total / periods };
+}

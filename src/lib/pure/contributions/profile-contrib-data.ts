@@ -29,6 +29,7 @@ type ProfileContributionContext = {
   perfRetirementBehaviorMap: Map<number, string>;
   perfContributionScalingMap: Map<number, string>;
   personNameById: Map<number, string>;
+  splitYear?: Parameters<typeof partYearFields>[1];
 };
 
 /** Result of building engine contribution data from a resolved profile. */
@@ -253,7 +254,7 @@ export function buildProfileContribData(
           ? ctx.perfContributionScalingMap.get(c.performanceAccountId)
           : undefined) as ContributionSpec["contributionScaling"],
         hsaCoverageType: c.hsaCoverageType ?? null,
-        ...partYearFields(c),
+        ...partYearFields(c, ctx.splitYear),
         employerShare: safeDivide(
           employerMatchById.get(c.id) ?? 0,
           employerMatchByCategory[cat],

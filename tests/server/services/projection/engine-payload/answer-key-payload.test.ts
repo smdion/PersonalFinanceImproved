@@ -439,36 +439,96 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // the retirement year, so 2027 runs January–June as work months (pay
   // 120,000 × 6/12 = 60,000) and July–December as retired months. Only
   // the work months' pay is pinned: how the split year's row reports its
-  // retired half is the fix's design. Today 2027 is a whole retirement
-  // year with no pay.
-  xfail({
-    id: "engine/D3 [ENG-05]",
-    todo: `v0.11.1 EN2 D3 "Split a mid-year retirement by month" (decision D3, UD-02; J26 (a))`,
-    run: async () => {
+  // retired half is the engine's (answer-key-behaviors' engine/D3-* cases).
+  it("engine/D3 [ENG-05] a job ending 2027-06-30 pays 2027's six work months: 60,000", async () => {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const { workPay, workMonths } = await midYearRetirementPay(db, appDb);
+      cents({ workPay, workMonths }, { workPay: 60_000, workMonths: 6 });
+    } finally {
+      cleanup();
+    }
+  });
+
+  // The same job paid every other Thursday from 2027-01-14, with a 401(k)
+  // of 13,000 a year (500 a check): Jan 14, 28 … Jun 3, 17 are paid by
+  // June 30, 12 of the schedule's 26 checks, so 2027's 401(k) entry is
+  // 12/26 of its year, 13,000 × 12/26 = 6,000 in year-0 money.
+  it("payload/D3-work-checks [ENG-05] biweekly checks to 2027-06-30: 12 of 26, 6,000 of the 401(k)", async () => {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const { share, left } = await midYearRetirementPay(db, appDb, {
+        biweekly401k: 13_000,
+      });
+      cents({ share, left }, { share: 12 / 26, left: 6_000 });
+    } finally {
+      cleanup();
+    }
+  });
+
+  // The payload and the engine read the as-of year from the same day: a
+  // snapshot dated Dec 31, 2026 makes 2027 a later year (split, 60,000 of
+  // pay); one dated Jan 1, 2027 makes it year 0, which is never split (a
+  // pro-rated year, UD-01): no work months sent, none paid. In any zone.
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  it.each([
+    ["America/Chicago", "2026-12-31", 6, 60_000],
+    ["America/Chicago", "2027-01-01", 0, 0],
+    ["Europe/Berlin", "2026-12-31", 6, 60_000],
+    ["Europe/Berlin", "2027-01-01", 0, 0],
+    ["Pacific/Auckland", "2026-12-31", 6, 60_000],
+    ["Pacific/Auckland", "2027-01-01", 0, 0],
+  ])(
+    "payload/D3-year-key [ENG-05] %s, a snapshot dated %s: %i work months, 2027's work pay %i",
+    async (tz, snapshotDate, months, pay) => {
+      process.env.TZ = tz;
       const { db, appDb, cleanup } = await freshDb();
       try {
-        return { pay2027: await midYearRetirementPay(db, appDb) };
+        const { workMonths, workPay } = await midYearRetirementPay(db, appDb, {
+          snapshotDate,
+        });
+        cents({ workMonths, workPay }, { workMonths: months, workPay: pay });
       } finally {
         cleanup();
       }
     },
-    expected: { pay2027: 60_000 },
-    today: { pay2027: 0 },
-  });
+  );
 });
 
-/** engine/D3's household, run through the payload: 2027's pay. */
-async function midYearRetirementPay(db: SqliteDb, appDb: Db) {
+/** engine/D3's household, run through the payload: 2027's pay, the work months the payload sends
+ *  and, with a biweekly 401(k), its 2027 entry. */
+async function midYearRetirementPay(
+  db: SqliteDb,
+  appDb: Db,
+  opts: { snapshotDate?: string; biweekly401k?: number } = {},
+) {
   const id = person(db, "Alex", "1962-08-15", true);
   db.update(sqliteSchema.retirementSettings)
     .set({ salaryAnnualIncrease: "0", annualInflation: "0" })
     .where(eq(sqliteSchema.retirementSettings.personId, id))
     .run();
-  seedJob(db, id, {
+  if (opts.snapshotDate)
+    db.insert(sqliteSchema.portfolioSnapshots)
+      .values({ snapshotDate: opts.snapshotDate })
+      .run();
+  const jobId = seedJob(db, id, {
     annualSalary: "120000",
     startDate: "2010-01-01",
     endDate: "2027-06-30",
+    ...(opts.biweekly401k && {
+      payPeriod: "biweekly",
+      anchorPayDate: "2027-01-14",
+    }),
   });
+  const contributionProfileId = opts.biweekly401k
+    ? fixedContributions(db, {
+        [seedContributionAccount(db, { personId: id, jobId })]:
+          opts.biweekly401k,
+      })
+    : undefined;
   holding(db, {
     ownerPersonId: id,
     accountType: "401k",
@@ -489,12 +549,14 @@ async function midYearRetirementPay(db: SqliteDb, appDb: Db) {
     subcategory: "Everything",
     amounts: [5_000],
   });
-  const data = await fetchRetirementData(appDb, {});
+  const data = await fetchRetirementData(appDb, { contributionProfileId });
   const payload = (await buildEnginePayload(appDb, data, {
     asOf: new Date(),
+    contributionProfileId,
   }))!;
+  const input = payload.baseEngineInput;
   const y = calculateProjection({
-    ...payload.baseEngineInput,
+    ...input,
     decumulationDefaults: buildDecumulationDefaults(
       payload.settings,
       { withdrawalTaxPreference: {} },
@@ -503,7 +565,13 @@ async function midYearRetirementPay(db: SqliteDb, appDb: Db) {
     accumulationOverrides: [],
     decumulationOverrides: [],
   }).projectionByYear.find((r) => r.year === 2027)!;
-  return "projectedSalary" in y ? y.projectedSalary : 0;
+  const entry = input.contributionSpecs?.[0]?.partYear?.[2027];
+  return {
+    workPay: "workPay" in y ? (y.workPay ?? 0) : 0,
+    workMonths: input.retirementYearWorkMonths?.[id] ?? 0,
+    share: entry?.share ?? Number.NaN,
+    left: entry?.left ?? Number.NaN,
+  };
 }
 
 describe("answer key: the plan's as-of date is the snapshot's calendar day", () => {

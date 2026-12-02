@@ -68,7 +68,8 @@ import { budgetSummaries } from "./display";
 import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
-import { projectionJobs, workingYears } from "@/lib/pure/household/profiles";
+import { projectionJobs } from "@/lib/pure/household/profiles";
+import { jobYears } from "@/lib/pure/household/work-months";
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_IRS_LIMIT_GROWTH_RATE,
@@ -228,11 +229,11 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
-  const workingYearsByPerson = Object.fromEntries(
-    activeJobs.flatMap((j) => {
-      const w = workingYears(j, asOfDate);
-      return w ? [[j.personId, w] as const] : [];
-    }),
+  const { workingYearsByPerson, splitYear, workMonths } = jobYears(
+    activeJobs,
+    patchedJobs,
+    timeline.retirementYear,
+    asOfDate,
   );
   // Each job's totalComp. A Salary Profile entry is complete, so
   // currentYearBonusAdjustment stays empty in the payload shape the engine reads.
@@ -462,6 +463,7 @@ export async function buildEnginePayload(
     perfRetirementBehaviorMap,
     perfContributionScalingMap,
     personNameById,
+    splitYear,
   };
 
   // The row as the profile's contribution data reads it: its type narrowed, no label as null.
@@ -652,10 +654,8 @@ export async function buildEnginePayload(
     salaryCap: settings.salaryCap ? toNumber(settings.salaryCap) : null,
     salaryOverrides: dbSalaryOverrides,
     salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
-    workingYearsByPerson:
-      Object.keys(workingYearsByPerson).length > 0
-        ? workingYearsByPerson
-        : undefined,
+    workingYearsByPerson,
+    ...(workMonths && { retirementYearWorkMonths: workMonths }),
     perPersonSalaryOverrides: hasMultiplePeople
       ? perPersonSalaryOverrides
       : undefined,

@@ -12,7 +12,6 @@ import {
   categoriesWithIrsLimit,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
-import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { safeDivide } from "@/lib/utils/math";
 import {
@@ -29,12 +28,13 @@ import {
   type JobForPaycheckInput,
   jobScheduleDates,
 } from "@/lib/pure/paycheck/paycheck-input";
-import { jobChecksThisYear } from "@/lib/pure/paycheck/job-last-check";
+import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
 import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
 import { payCalendarDay } from "@/lib/utils/date";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { rowPaySchedule } from "./row-pay";
+import type { SplitYear } from "@/lib/pure/household/work-months";
 
 /** A job as the request's cap pass reads it: its dates, pay schedule and bonus date. */
 export type CapJob = JobRef &
@@ -116,12 +116,9 @@ function thisYearInput(
       bonusDayOfMonth: job.bonusDayOfMonth ?? null,
       ...jobScheduleDates(job),
     };
-    const periods = getPeriodsPerYear(job.payPeriod);
-    // On the pay schedule's periods: an extra payday (a 27th or 53rd) adds no contribution money.
-    const checks = jobChecksThisYear(input, periods);
+    const { share } = jobCheckShare(job, job.payPeriod, asOf);
     const check = bonusCheckNumber(input, pay.bonusGross);
     const bonusGross = check !== null ? pay.bonusGross : 0;
-    const share = checks.total / periods;
     return {
       ...pay,
       bonusGross,
@@ -244,12 +241,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   return rows.map((r, k) => {
     const { job } = rowPaySchedule(r, jobs);
     if (!job?.payPeriod) return r;
-    const periods = getPeriodsPerYear(job.payPeriod);
-    const dates = jobScheduleDates(job);
-    const { total } = jobChecksThisYear(
-      { asOfDate: asOf, payPeriod: job.payPeriod, ...dates },
-      periods,
-    );
+    const { total, periods, dates } = jobCheckShare(job, job.payPeriod, asOf);
     const paid = Math.min(
       total,
       checksPaidYtd(
@@ -268,13 +260,40 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   });
 }
 
-/** A spec's year-0 fields: its job's checks left (withLeftThisYear), which year 0 reads; with no
- *  job's schedule, an over-limit row's configured yearly money (the late-year rule, by months). */
+/** A row with the split year's `partYear` entry, by its job's checks through its earner's last day
+ *  (none: share 0); a limited row's money min(capped, configured × share) in `baseAnnual`'s money.
+ *  A row with no job's schedule (rowPaySchedule) gets none: it runs on the year's work months. */
+export function withWorkMonths<
+  R extends Parameters<typeof rowPaySchedule>[0] &
+    Pick<CappedRowFields, "cap"> & { partYear?: ContributionSpec["partYear"] },
+>(
+  row: R,
+  split: SplitYear | undefined,
+): R & { partYear?: ContributionSpec["partYear"] } {
+  const job = split && rowPaySchedule(row, split.jobs).job;
+  if (!split || !job?.payPeriod) return row;
+  const lastDay = split.lastDays[job.personId];
+  const yearEnd = new Date(Date.UTC(split.year, 11, 31, 12));
+  const share = lastDay
+    ? jobCheckShare(job, job.payPeriod, yearEnd, lastDay).share
+    : 0;
+  const entry = row.cap
+    ? { share, left: Math.min(row.cap.cappedAnnual, row.cap.annual * share) }
+    : { share };
+  return { ...row, partYear: { ...row.partYear, [split.year]: entry } };
+}
+
+/** A spec's part-year fields: its job's checks left (withLeftThisYear), which year 0 reads, and a
+ *  split retirement year's checks (withWorkMonths); with no job's schedule, an over-limit row's
+ *  configured yearly money (the late-year rule, by months). */
 export const partYearFields = (
-  c: Pick<CappedRowFields, "cap"> & { partYear?: ContributionSpec["partYear"] },
-) =>
-  c.partYear
+  row: Parameters<typeof withWorkMonths>[0],
+  split: SplitYear | undefined,
+) => {
+  const c = withWorkMonths(row, split);
+  return c.partYear
     ? { partYear: c.partYear }
     : c.cap && c.cap.overBy > 0
       ? { configuredAnnual: c.cap.annual }
       : {};
+};
