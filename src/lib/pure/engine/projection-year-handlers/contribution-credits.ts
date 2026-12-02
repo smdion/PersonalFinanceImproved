@@ -36,13 +36,11 @@ export function yearContributionTotals(
   const totalTraditional = roundToCents(
     sumBy(slots, (s) => s.traditionalContrib),
   );
-  // Overflow is only what spilled past the IRS caps to brokerage: none in
-  // year 0 (its brokerage is intentional), the specs' cap spillover, or the
-  // blended rate's brokerage less the base year's intentional amount.
+  // Overflow is only what spilled past the caps to brokerage: the specs'
+  // (year 0's from the paycheck too, whose own brokerage is intentional),
+  // or the blended rate's brokerage less the base year's intentional amount.
   let overflow = retirementOverflow(0);
-  if (useRealContributions) {
-    // Year 0's brokerage is intentional: no overflow.
-  } else if (contributionSpecs && contributionSpecs.length > 0) {
+  if (useRealContributions || contributionSpecs?.length) {
     overflow = countedOverflow(specOverflow);
   } else {
     const brokerageContribution =

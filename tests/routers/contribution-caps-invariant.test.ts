@@ -151,12 +151,19 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     // less the configured amount's paid checks (LM3Y), not the configured
     // amount sent to the engine. As of the 2025-01-15 snapshot, the job
     // (biweekly from its 2020-01-01 start) pays Jan 8, 22, … Dec 31: 26
-    // checks, 1 paid. 24,500 − 36,000 × 1/26 = 23,115.38.
-    expect(spec.configuredAnnual).toBeUndefined();
+    // checks, 1 paid. 24,500 − 36,000 × 1/26 = 23,115.38. The configured
+    // 30% (36,000) rides along: the engine caps it each year and the rest
+    // overflows (decision C4).
+    expect(spec.configured).toEqual({
+      value: expect.closeTo(0.3, 6),
+      baseAnnual: expect.closeTo(CONFIGURED, 2),
+    });
     expect(spec.partYear).toEqual({
       2025: {
         share: expect.closeTo(25 / 26, 6),
         left: expect.closeTo(23115.38, 2),
+        // 36,000 × 25/26 = 34,615.38 still to come less 23,115.38 = 11,500.
+        over: expect.closeTo(11500, 2),
       },
     });
   });

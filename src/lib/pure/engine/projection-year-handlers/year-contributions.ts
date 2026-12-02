@@ -2,6 +2,11 @@
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { yearContributionTarget, partYearBasis } from "./contribution-target";
 import { routeYearSlots, yearContributionLimits } from "./contribution-slots";
+import {
+  asConfigured,
+  heldThisPart,
+  partOverLimit,
+} from "../contribution-projection";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
 import type { AccumulationSlot } from "../types/routing";
@@ -196,7 +201,25 @@ export function routeYearContributions(
     target.employerWeight,
   );
   const cappedAmounts = capped?.capped.map((c) => c.cappedAnnual) ?? [];
-  const { lateYearCut, specCuts } = basis.inYearMoney(cappedAmounts);
+  const { lateYearCut, specCuts } = basis.inYearMoney(capped?.capped ?? []);
+  // Year 0 from the paycheck sizes each spec on its own capped and configured money.
+  const specs = contributionSpecs ?? [];
+  const overLimit = partOverLimit(
+    specs,
+    { year, proRate },
+    specs.map((s, i) =>
+      useRealContributions
+        ? asConfigured(s).baseAnnual
+        : capped!.capped[i]!.annual,
+    ),
+    specs.map((s, i) =>
+      heldThisPart(
+        useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
+        proRate,
+        specCuts[i]!,
+      ),
+    ),
+  );
   const { slots, routeWarnings, specOverflow, rateCeilingScale } =
     routeYearSlots(
       useRealContributions,
@@ -211,6 +234,7 @@ export function routeYearContributions(
       contribution,
       projectedSalary,
       targetContribution,
+      overLimit,
     );
 
   return {

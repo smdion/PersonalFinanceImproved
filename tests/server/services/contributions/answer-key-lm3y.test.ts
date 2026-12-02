@@ -46,7 +46,7 @@ const jobOf = (
   personId: 1,
   payPeriod,
   startDate,
-  endDate: null,
+  endDate: null as string | null,
   isSpeculative: false,
   anchorPayDate,
   bonusMonth: null,
@@ -239,6 +239,50 @@ describe("answer key: LM3Y, year 0 by each job's checks left", () => {
       },
       { total: 13, paid: 7, left: 9500 },
     );
+  });
+
+  // Decision C4: year 0's money over the limit is this year's configured
+  // money on the checks left less what they hold.
+  it("limits/LM3Y-over [ENG-12] over the limit in year 0: 6,500 on Mar 1, 4,615.38 on Nov 1, 2,500 for the July job", () => {
+    // 30,000 × 21/26 = 24,230.77 still to come less 17,730.77 left = 6,500;
+    // Nov 1: 30,000 × 4/26 = 4,615.38, none left. The July job: 6 checks of
+    // 2,000 = 12,000 to come less 9,500 left = 2,500.
+    const job = jobOf("biweekly", "2026-01-02");
+    const over = [rowOf({ contributionValue: "30000" })];
+    const overOn = (asOf: Date) =>
+      yearZeroOf(job, over, asOf)[0]!.partYear?.[2026]?.over;
+    const july = yearZeroOf(
+      jobOf("biweekly", "2026-07-03", "2026-07-01"),
+      [
+        rowOf({
+          contributionMethod: "fixed_per_period",
+          contributionValue: "2000",
+        }),
+      ],
+      new Date(2026, 9, 1),
+    )[0]!.partYear?.[2026]?.over;
+    cents(
+      {
+        mar1: overOn(MAR_1) ?? Number.NaN,
+        nov1: overOn(new Date(2026, 10, 1)) ?? Number.NaN,
+        july: july ?? Number.NaN,
+      },
+      { mar1: 6500, nov1: 4615.38, july: 2500 },
+    );
+  });
+
+  it("limits/LM3Y-over-job-ends [ENG-12] a 36,000-a-year row on a job ending Jun 30: 13 checks this year, 18,000, under the limit, so nothing over", () => {
+    // Biweekly from Jan 2: Jan 2 … Jun 26 is 13 checks of 1,384.62 =
+    // 18,000 this year, under 23,500. Configured 36,000 for a whole year is
+    // over, but this year's checks are not.
+    const job = { ...jobOf("biweekly", "2026-01-02"), endDate: "2026-06-30" };
+    const [row] = yearZeroOf(job, [
+      rowOf({
+        contributionMethod: "fixed_per_period",
+        contributionValue: "1384.62",
+      }),
+    ]);
+    cents(row!.partYear?.[2026]?.over ?? Number.NaN, 0);
   });
 
   it("limits/LM3Y-person-row [ENG-05] a row with no job of its own takes its person's job's checks: 21/26", () => {

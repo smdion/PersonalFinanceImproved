@@ -5,7 +5,7 @@ import type { ResolvedAccumulationConfig } from "./types/accumulation";
 import type { AccumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
 import { overflowByParent, type OverflowByParent } from "./overflow-by-parent";
-import { roundToCents, sumBy } from "../../utils/math";
+import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
   getRothFraction,
   getAllCategories,
@@ -30,7 +30,7 @@ import type {
   CapRow,
 } from "../contributions/contribution-caps.types";
 import { OVERFLOW_TOLERANCE } from "../../constants";
-import { projectSpecAmount } from "./contribution-projection";
+import { asConfigured, projectSpecAmount } from "./contribution-projection";
 import { remainingRoom } from "./contribution-routing";
 
 /** What the IRS-limit caps run on for one projected year. */
@@ -76,7 +76,8 @@ export function capSpecs(
     personId: spec.personId ?? null,
     accountType: spec.category,
     hsaCoverageType: spec.hsaCoverageType ?? null,
-    regularAnnual: roundToCents(projectSpecAmount(spec, amounts)),
+    // As configured: the limits cut it here, and what they cut overflows.
+    regularAnnual: roundToCents(projectSpecAmount(asConfigured(spec), amounts)),
     bonusAnnual: 0,
     employerAnnual:
       (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
@@ -130,8 +131,73 @@ export function slotLimits(
 }
 
 /**
- * Routes a year's contributions from per-person IRS-capped specs (capSpecs); over-limit money
- * and money over the household's account caps overflow to brokerage, by parent. Splits use capped amounts.
+ * Each IRS-limited category's money over its limits (`over`, per spec in spec order), its
+ * Portfolio-parented part (still Portfolio money) and the warning naming its owners, for a
+ * dollar or more: what every year's overflow to brokerage starts from.
+ */
+export function overLimitSpills(
+  specs: readonly ContributionSpec[],
+  over: readonly number[],
+) {
+  const amount = buildCategoryRecord(() => 0);
+  const portfolioPart = buildCategoryRecord(() => 0);
+  const names = buildCategoryRecord(() => new Set<string>());
+  specs.forEach((spec, i) => {
+    if (over[i]! <= 0) return;
+    amount[spec.category] += over[i]!;
+    if (!isRetirementMoney(spec.parentCategory))
+      portfolioPart[spec.category] += over[i]!;
+    names[spec.category].add(spec.ownerName ?? "joint");
+  });
+  return categoriesWithIrsLimit()
+    .filter((category) => amount[category] > 0)
+    .map((category) => {
+      const total = roundToCents(amount[category]);
+      return {
+        category,
+        amount: amount[category],
+        portfolioPart: portfolioPart[category],
+        warning:
+          total < OVERFLOW_TOLERANCE
+            ? null
+            : `${getAccountTypeConfig(category).displayLabel.toUpperCase()} contributions over the IRS limit ` +
+              `(${[...names[category]].join(", ")}) — $${total.toLocaleString()} overflow → brokerage`,
+      };
+    });
+}
+
+/** Year 0 from the paycheck: the specs' money over their limits (`over`, the part's) as the
+ *  overflow target's employee money, each category's overflow amount, by parent, and warnings. */
+export function paycheckYearSpill(
+  specs: readonly ContributionSpec[],
+  over: readonly number[],
+) {
+  const spills = overLimitSpills(specs, over);
+  const total = sumBy(spills, (s) => s.amount);
+  return {
+    employee: (category: AccountCategory) =>
+      isOverflowTarget(category) ? total : 0,
+    overflowAmount: (category: AccountCategory) =>
+      roundToCents(
+        sumBy(
+          spills.filter((s) => s.category === category),
+          (s) => s.amount,
+        ),
+      ),
+    overflow: overflowByParent((parent) =>
+      sumBy(spills, (s) =>
+        isRetirementParent(parent)
+          ? s.amount - s.portfolioPart
+          : s.portfolioPart,
+      ),
+    ),
+    warnings: spills.flatMap((s) => (s.warning ? [s.warning] : [])),
+  };
+}
+
+/**
+ * Routes a year's IRS-capped specs (capSpecs); money over the limits (`over`, the part's of
+ * `proRate`, as its full-year rate) and the account caps overflows to brokerage, by parent.
  */
 export function routeFromSpecs(
   specs: readonly ContributionSpec[],
@@ -139,6 +205,10 @@ export function routeFromSpecs(
   yearLimits: Record<AccountCategory, number>,
   employerMatch: Record<AccountCategory, number>,
   config: ResolvedAccumulationConfig,
+  { over, proRate }: { over: readonly number[]; proRate: number } = {
+    over: capped.capped.map((c) => c.overBy),
+    proRate: 1,
+  },
 ): {
   slots: AccumulationSlot[];
   warnings: string[];
@@ -150,8 +220,6 @@ export function routeFromSpecs(
   const portfolio = buildCategoryRecord(() => 0);
   const portfolioRoth = buildCategoryRecord(() => 0);
   const overflow = buildCategoryRecord(() => 0);
-  const portfolioOver = buildCategoryRecord(() => 0);
-  const overNames = buildCategoryRecord(() => new Set<string>());
 
   specs.forEach((spec, i) => {
     const c = capped.capped[i]!;
@@ -161,12 +229,6 @@ export function routeFromSpecs(
       portfolio[spec.category] += c.cappedAnnual;
       if (isTaxFree(spec.taxTreatment))
         portfolioRoth[spec.category] += c.cappedAnnual;
-    }
-    if (c.overBy > 0) {
-      overflow[spec.category] += c.overBy;
-      if (!isRetirementMoney(spec.parentCategory))
-        portfolioOver[spec.category] += c.overBy;
-      overNames[spec.category].add(spec.ownerName ?? "joint");
     }
   });
   // A category's Roth share is fixed before any cut below.
@@ -204,14 +266,11 @@ export function routeFromSpecs(
   };
   // IRS limits, per person (already capped): every cut cent goes to
   // brokerage; only a cut of a dollar or more is worth a warning.
-  for (const cat of categoriesWithIrsLimit()) {
-    if (overflow[cat] <= 0) continue;
-    const amount = spill(overflow[cat], portfolioOver[cat]);
-    if (amount < OVERFLOW_TOLERANCE) continue;
-    warnings.push(
-      `${getAccountTypeConfig(cat).displayLabel.toUpperCase()} contributions over the IRS limit ` +
-        `(${[...overNames[cat]].join(", ")}) — $${amount.toLocaleString()} overflow → brokerage`,
-    );
+  const fullYear = over.map((amount) => safeDivide(amount, proRate, 0));
+  for (const s of overLimitSpills(specs, fullYear)) {
+    overflow[s.category] += s.amount;
+    spill(s.amount, s.portfolioPart);
+    if (s.warning) warnings.push(s.warning);
   }
   // The household's own account caps.
   for (const cat of categoriesWithIrsLimit()) {

@@ -3,7 +3,7 @@
  * a part year's share, cuts and match shares (year 0's, a split retirement year's).
  */
 import type { ContributionSpec } from "./types/contribution-spec";
-import { safeDivide, sumBy } from "../../utils/math";
+import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
   type AccountCategory,
   buildCategoryRecord,
@@ -54,12 +54,13 @@ export function contributionPart(
  *  entry's left or checks share; with no schedule, an over-limit row at its configured rate from
  *  the year's start until its capped money runs out); negative when the part holds more. */
 export function partYearCut(
-  spec: Pick<ContributionSpec, "baseAnnual" | "partYear" | "configuredAnnual">,
+  spec: Pick<ContributionSpec, "baseAnnual" | "partYear" | "configured">,
   proRate: number,
   { year, before }: PartYear,
 ): number {
   const part = partYearOf(spec, year);
-  const configured = spec.configuredAnnual;
+  // The late-year rule by months is a row's with no job's schedule (no part entries at all).
+  const configured = spec.partYear ? undefined : spec.configured?.baseAnnual;
   const capped = spec.baseAnnual;
   const left =
     part?.left ??
@@ -73,6 +74,28 @@ export function partYearCut(
               configured * before,
           ));
   return capped * proRate - left;
+}
+
+/** A spec's money the year's part holds: its capped full-year money pro-rated, less its cut. */
+export const heldThisPart = (capped: number, proRate: number, cut: number) =>
+  roundToCents(Math.max(0, capped * proRate - cut));
+
+/** Each spec's money over its IRS limits in the year's part, in the year's money, which overflows:
+ *  its configured full-year money over the part (its checks' share, else the months') less what
+ *  the part holds (`held`). A whole year's is the configured money less the capped. */
+export function partOverLimit(
+  specs: readonly Pick<ContributionSpec, "partYear">[],
+  { year, proRate }: { year: number; proRate: number },
+  configured: readonly number[],
+  held: readonly number[],
+): number[] {
+  return specs.map((spec, i) => {
+    const part = partYearOf(spec, year);
+    // Year 0 by checks: measured on this year's checks, as its `left` is.
+    if (part?.over !== undefined) return roundToCents(part.over);
+    const money = configured[i]! * (part?.share ?? proRate) - held[i]!;
+    return Math.max(0, roundToCents(money));
+  });
 }
 
 /** Each spec's cut (`partYearCut`) in spec order, as the year's slots and its account parts both
@@ -96,33 +119,39 @@ export function yearCuts(
   return { lateYearCut, totalLateYearCut, specCuts };
 }
 
-/** A later part year's cuts in its own money: each spec's cut, sized on its year-0 money
- *  (`baseAnnual`), as the same share of the year's capped money (`cappedAmounts`). */
+/** A later part year's cuts in its own money: each spec's part holds its configured money over the
+ *  part (its checks' share, else the months'), at most the year's capped money (`capped`, capSpecs). */
 export const cutsInYearMoney = (
-  specs: readonly Pick<ContributionSpec, "baseAnnual">[],
-  specCuts: readonly number[],
-  cappedAmounts: readonly number[],
+  specs: readonly Pick<ContributionSpec, "partYear">[],
+  { year, proRate }: { year: number; proRate: number },
+  capped: readonly { cappedAnnual: number; annual: number }[],
 ) =>
-  specCuts.map(
-    (cut, i) => cappedAmounts[i]! * safeDivide(cut, specs[i]!.baseAnnual, 0),
-  );
+  specs.map((spec, i) => {
+    const { cappedAnnual, annual } = capped[i]!;
+    const share = partYearOf(spec, year)?.share ?? proRate;
+    return cappedAnnual * proRate - Math.min(cappedAnnual, annual * share);
+  });
 
 /** A part year's cuts (`yearCuts`), and `inYearMoney`: them in the money of the year's capped
- *  amounts. Year 0's are sized in it; a later part year's, sized on year 0's (`baseAnnual`), are
- *  restated (`cutsInYearMoney`). */
+ *  amounts. Year 0's are sized in it; a later part year's are sized on the year's own capped and
+ *  configured money (`cutsInYearMoney`). */
 export function basisCuts(
   specs: readonly Pick<
     ContributionSpec,
-    "category" | "baseAnnual" | "partYear" | "configuredAnnual"
+    "category" | "baseAnnual" | "partYear" | "configured"
   >[],
   yearIndex: number,
   { proRate, part }: { proRate: number; part: PartYear | null },
 ) {
   const cuts = yearCuts(specs, partYearCuts(specs, proRate, part));
-  const restated = yearIndex > 0 && part !== null;
-  const inYearMoney = (cappedAmounts: readonly number[]) =>
-    restated
-      ? yearCuts(specs, cutsInYearMoney(specs, cuts.specCuts, cappedAmounts))
+  const inYearMoney = (
+    capped: Parameters<typeof cutsInYearMoney>[2],
+  ): typeof cuts =>
+    yearIndex > 0 && part !== null
+      ? yearCuts(
+          specs,
+          cutsInYearMoney(specs, { year: part.year, proRate }, capped),
+        )
       : cuts;
   return { ...cuts, inYearMoney };
 }
@@ -195,6 +224,12 @@ export function contributionGrowth(
     ? "pay"
     : "irs_limits";
 }
+
+/** The spec as configured: an over-limit row's own value and yearly money in place of its capped
+ *  ones (the IRS limits cap the configured money each year, the rest overflows). */
+export const asConfigured = <S extends Pick<ContributionSpec, "configured">>(
+  spec: S,
+): S => (spec.configured ? { ...spec, ...spec.configured } : spec);
 
 /**
  * A contribution spec's full-year dollar amount, unrounded (spec-routing.ts's capSpecs rounds

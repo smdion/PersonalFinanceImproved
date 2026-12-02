@@ -23,7 +23,7 @@ import { creditSpecParts, type SpecParts } from "./spec-accounts";
 import { unclaimedRest, unclaimedSlot } from "./own-part-credits";
 import { creditOverflow } from "./overflow-credits";
 import { overflowTotal, trimOverflow } from "../overflow-by-parent";
-import { setsItsDollars } from "../contribution-projection";
+import { heldThisPart, setsItsDollars } from "../contribution-projection";
 import type { OverflowByParent } from "../overflow-by-parent";
 import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 
@@ -101,13 +101,10 @@ export function distributeContributions(
     const accountName = specToAccount.get(sk);
     if (!accountName) continue;
     // Year 0 from the paycheck: the slot's own basis, each spec's money left.
-    const projected = roundToCents(
-      Math.max(
-        0,
-        (input.useRealContributions
-          ? spec.baseAnnual * proRate
-          : input.cappedAmounts[i]! * proRate) - specCuts[i]!,
-      ),
+    const projected = heldThisPart(
+      input.useRealContributions ? spec.baseAnnual : input.cappedAmounts[i]!,
+      proRate,
+      specCuts[i]!,
     );
     specRaw.set(sk, projected);
     specAccount.set(sk, accountName);

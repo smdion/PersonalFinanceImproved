@@ -54,7 +54,6 @@ import type { Db } from "@/lib/db";
 type SqliteDb = BetterSQLite3Database<typeof sqliteSchema>;
 
 const ONE_RESOLVER = `v0.11 Engine "One server resolver for the Retirement budget" (decision: one server-side resolver every screen uses)`;
-const OVER_LIMIT = `v0.11 Engine "Plan 'to 95' stops at 94" (its over-limit part, decision C4: overflow to a Retirement brokerage in every year)`;
 
 /** The household's Projection, from the payload as a router runs it (the
  *  saved decumulation settings, no client overrides, no changes by year). */
@@ -303,55 +302,62 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
   // 401(k) employee limit is 24,500 (`401k_employee_limit`, IRS Notice
   // 2025-67). Decided (C4, DESIGN § Account Categories, retirement scope: "contribution
   // overflow … go to Retirement brokerages"): 24,500 to the 401(k) and
-  // 36,000 − 24,500 = 11,500 to a Retirement brokerage, every year. Today
-  // the server's cap pass (`cap-pass.ts:173`) sends the spec as
-  // 24,500, so 2026 overflow is 0 and the 11,500 is neither saved nor
-  // overflowed (verdict E8; key § Re-run).
+  // 36,000 − 24,500 = 11,500 to a Retirement brokerage, every year. Until
+  // C4 the server's cap pass sent the spec as 24,500 alone, so 2026
+  // overflow was 0 and the 11,500 was neither saved nor overflowed
+  // (verdict E8; key § Re-run); the spec now carries the configured
+  // 36,000 (`configured`), which the engine caps itself.
+  //
+  // 2027: a fixed 401(k) amount grows with the IRS limits (2%, the
+  // `irs_limit_growth_rate` default), so the limit is 24,500 × 1.02 =
+  // 24,990 and the 36,000 is 36,720: 11,730 overflows.
+  async function e8Year(year: number) {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", "1979-06-15", true);
+      const jobId = seedJob(db, id, {
+        annualSalary: "130000",
+        startDate: "2010-01-01",
+      });
+      const perf = holding(db, {
+        ownerPersonId: id,
+        accountType: "401k",
+        parentCategory: "Retirement",
+        taxType: "taxFree",
+        amount: 100_000,
+        label: "Alex Roth 401k",
+      });
+      const acct = seedContributionAccount(db, {
+        personId: id,
+        jobId,
+        accountType: "401k",
+        parentCategory: "Retirement",
+        taxTreatment: "tax_free",
+        performanceAccountId: perf,
+      });
+      const contributionProfileId = fixedContributions(db, {
+        [acct]: 36_000,
+      });
+      const y = (await projectFromPayload(appDb, contributionProfileId)).find(
+        (r) => r.year === year,
+      )!;
+      if (y.phase !== "accumulation") throw new Error(`${year} isn't working`);
+      // The 401(k)'s own slot: the year's employee total counts the overflow too.
+      const the401k = y.slots.find((s) => s.category === "401k");
+      return {
+        toThe401k: the401k?.employeeContrib ?? 0,
+        overflow: y.overflowToBrokerage,
+      };
+    } finally {
+      cleanup();
+    }
+  }
   describe("engine/E8", () => {
-    xfail({
-      id: "engine/E8 [ENG-12]",
-      todo: OVER_LIMIT,
-      run: async () => {
-        const { db, appDb, cleanup } = await freshDb();
-        try {
-          const id = person(db, "Alex", "1979-06-15", true);
-          const jobId = seedJob(db, id, {
-            annualSalary: "130000",
-            startDate: "2010-01-01",
-          });
-          const perf = holding(db, {
-            ownerPersonId: id,
-            accountType: "401k",
-            parentCategory: "Retirement",
-            taxType: "taxFree",
-            amount: 100_000,
-            label: "Alex Roth 401k",
-          });
-          const acct = seedContributionAccount(db, {
-            personId: id,
-            jobId,
-            accountType: "401k",
-            parentCategory: "Retirement",
-            taxTreatment: "tax_free",
-            performanceAccountId: perf,
-          });
-          const contributionProfileId = fixedContributions(db, {
-            [acct]: 36_000,
-          });
-          const y = (
-            await projectFromPayload(appDb, contributionProfileId)
-          ).find((r) => r.year === 2026)!;
-          if (y.phase !== "accumulation") throw new Error("2026 isn't working");
-          return {
-            toThe401k: y.totalEmployee,
-            overflow: y.overflowToBrokerage,
-          };
-        } finally {
-          cleanup();
-        }
-      },
-      expected: { toThe401k: 24_500, overflow: 11_500 },
-      today: { toThe401k: 24_500, overflow: 0 },
+    it("engine/E8 [ENG-12]: year 0 overflows 36,000 − 24,500 = 11,500", async () => {
+      cents(await e8Year(2026), { toThe401k: 24_500, overflow: 11_500 });
+    });
+    it("engine/E8b [ENG-12]: a later year overflows the grown amount", async () => {
+      cents(await e8Year(2027), { toThe401k: 24_990, overflow: 11_730 });
     });
   });
 });

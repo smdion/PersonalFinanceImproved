@@ -30,7 +30,7 @@ const NO_MONEY_THIS_YEAR = {
   value: 0,
   baseAnnual: 0,
   salaryFraction: 0,
-  configuredAnnual: undefined,
+  configured: undefined,
   partYear: undefined,
 } satisfies Partial<ContributionSpec>;
 

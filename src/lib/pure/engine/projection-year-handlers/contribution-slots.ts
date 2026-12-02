@@ -13,7 +13,12 @@ import {
   routePercentage,
   remainingRoom,
 } from "../contribution-routing";
-import { routeFromSpecs, capSpecs, slotLimits } from "../spec-routing";
+import {
+  routeFromSpecs,
+  capSpecs,
+  slotLimits,
+  paycheckYearSpill,
+} from "../spec-routing";
 import { noOverflow, scaleOverflow } from "../overflow-by-parent";
 import { proRatedPortfolioParts } from "../slot-portfolio-part";
 import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
@@ -115,6 +120,7 @@ export function routeYearSlots(
   contribution: ContributionState,
   projectedSalary: number,
   targetContribution: number,
+  overLimit: readonly number[], // each spec's money over its limits in the part (partOverLimit)
 ) {
   let slots: AccumulationSlot[];
   let routeWarnings: string[];
@@ -122,47 +128,43 @@ export function routeYearSlots(
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 
   if (useRealContributions) {
-    // Build slots from per-account annual projections, pro-rated for partial year 0
-    const categories: AccountCategory[] = getAllCategories();
-    slots = categories
+    // Slots from per-account annual projections, pro-rated for year 0, plus the over-limit spill.
+    const spill = paycheckYearSpill(contributionSpecs ?? [], overLimit);
+    slots = getAllCategories()
       .filter(
         (cat) =>
-          activeBaseYearContributions![cat] > 0 || yearEmployerMatch[cat] > 0,
+          activeBaseYearContributions![cat] > 0 ||
+          yearEmployerMatch[cat] > 0 ||
+          spill.employee(cat) > 0,
       )
       .map((cat) => {
         const employeeContrib = roundToCents(
           Math.max(
             0,
             activeBaseYearContributions![cat] * proRate - lateYearCut[cat],
-          ),
+          ) + spill.employee(cat),
         );
         const irsLimit = yearLimits[cat];
         const rothFrac = configGetRothFraction(cat, config.taxSplits);
         const rothContrib = roundToCents(employeeContrib * rothFrac);
-        const tradContrib = roundToCents(employeeContrib - rothContrib);
-        return {
+        const limits = {
           category: cat,
           irsLimit,
           effectiveLimit: isOverflowTarget(cat) ? 0 : irsLimit,
           employerMatch: yearEmployerMatch[cat],
+        };
+        return {
+          ...limits,
           employeeContrib,
           rothContrib,
-          traditionalContrib: tradContrib,
-          remainingSpace: remainingRoom(
-            {
-              category: cat,
-              irsLimit,
-              effectiveLimit: isOverflowTarget(cat) ? 0 : irsLimit,
-              employerMatch: yearEmployerMatch[cat],
-            },
-            employeeContrib,
-          ),
+          traditionalContrib: roundToCents(employeeContrib - rothContrib),
+          remainingSpace: remainingRoom(limits, employeeContrib),
           cappedByAccount: false,
           cappedByTaxType: false,
-          overflowAmount: 0,
+          overflowAmount: spill.overflowAmount(cat),
         };
       });
-    routeWarnings = [];
+    ({ warnings: routeWarnings, overflow: specOverflow } = spill);
   } else if (contributionSpecs && contributionSpecs.length > 0) {
     // Per-account routing from DB specs, capped per person above.
     const routed = routeFromSpecs(
@@ -171,6 +173,7 @@ export function routeYearSlots(
       yearLimits,
       yearEmployerMatch,
       config,
+      { over: overLimit, proRate },
     );
     slots = routed.slots;
     routeWarnings = routed.warnings;

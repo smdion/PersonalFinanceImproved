@@ -54,11 +54,13 @@ export type ContributionSpec = {
   contributionScaling?: ContributionScaling;
   /** HSA coverage type (sizes the HSA limit); null/absent = none given. */
   hsaCoverageType?: string | null;
-  /** Over its IRS limit with no job's schedule: its configured yearly money (`baseAnnual` is
-   *  capped); year 0 counts what it has put in at the configured rate (late-year rule). */
-  configuredAnnual?: number;
-  /** Part years by calendar year: the share of the job's checks counted; a limited row's `left`, in `baseAnnual`'s money. */
-  partYear?: Partial<Record<number, { share: number; left?: number }>>;
+  /** Over its IRS limit: `value` and `baseAnnual` as configured (the spec's are capped), capped each
+   *  year, the rest overflowing; with no `partYear`, year 0's late-year rule reads it. */
+  configured?: { value: number; baseAnnual: number };
+  /** Part years: the checks' share; a limited row's `left` and year 0's `over`, in `baseAnnual`'s money. */
+  partYear?: Partial<
+    Record<number, { share: number; left?: number; over?: number }>
+  >;
   /** This row's share of its category's base-year employer money: the year's employer money held
    *  against the IRS limit is this share of what the engine credits (yearEmployerMatch). Absent = 0. */
   employerShare?: number;

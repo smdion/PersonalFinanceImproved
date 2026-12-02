@@ -243,7 +243,14 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
       personId: 1,
       contributionAccountId: 1,
       account: ON_THE_POT,
-      ...(configuredAnnual !== undefined ? { configuredAnnual } : {}),
+      ...(configuredAnnual !== undefined
+        ? {
+            configured: {
+              value: configuredAnnual / 12,
+              baseAnnual: configuredAnnual,
+            },
+          }
+        : {}),
     });
     const zero = { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 };
     const run = (s: ContributionSpec) => {
@@ -274,6 +281,27 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
     });
     expect(run({ ...spec(), ...left(15000) })).toBeCloseTo(15000, 1);
     expect(run({ ...spec(30000), ...left(1000) })).toBeCloseTo(1000, 1);
+
+    // Decision C4: what the configured rate puts in over the months left,
+    // less what the 401(k) still holds, overflows to brokerage.
+    const overflow = (s: ContributionSpec) => {
+      const year0 = calculateProjection(
+        makeInput({
+          asOfDate: new Date("2025-10-01"),
+          contributionSpecs: [s],
+          baseYearContributions: { ...zero, "401k": 23500 },
+          baseYearEmployerMatch: zero,
+        }),
+      ).projectionByYear[0]!;
+      if (year0.phase !== "accumulation") throw new Error("accumulation");
+      return year0.overflowToBrokerage;
+    };
+    expect(overflow(spec())).toBe(0);
+    expect(overflow(spec(30000))).toBeCloseTo(
+      30000 * proRate - Math.max(0, 23500 - 30000 * (1 - proRate)),
+      1,
+    );
+    expect(overflow(spec(200000))).toBeCloseTo(200000 * proRate, 1);
   });
 
   it("saving stopped in a gap year: a spec keeps nothing, whatever it had left", () => {

@@ -20,7 +20,7 @@ import {
 } from "./contribution-rows";
 import { rowPaySchedule } from "./row-pay";
 import { aggregateContributionsByCategory } from "./category-totals";
-import { partYearFields } from "./cap-request";
+import { configuredFields, partYearFields } from "./cap-request";
 import { specAccountOf } from "./spec-account";
 
 /** Context needed from the main buildEnginePayload for spec building. */
@@ -255,6 +255,7 @@ export function buildProfileContribData(
           : undefined) as ContributionSpec["contributionScaling"],
         hsaCoverageType: c.hsaCoverageType ?? null,
         ...partYearFields(c, ctx.splitYear),
+        ...configuredFields(c, method),
         employerShare: safeDivide(
           employerMatchById.get(c.id) ?? 0,
           employerMatchByCategory[cat],

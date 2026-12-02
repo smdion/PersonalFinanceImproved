@@ -34,6 +34,8 @@ import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
 import { payCalendarDay } from "@/lib/utils/date";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import { rowPaySchedule } from "./row-pay";
+import { fractionFromPercent } from "./contribution-amount";
+import { toNumber } from "@/lib/utils/numbers";
 import type { SplitYear } from "@/lib/pure/household/work-months";
 
 /** A job as the request's cap pass reads it: its dates, pay schedule and bonus date. */
@@ -255,8 +257,13 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
     const share = safeDivide(total - paid, total, 0);
     const cap = thisYear[k]!.cap;
     if (!cap) return { ...r, partYear: { [year]: { share } } };
-    const left = cap.cappedAnnual - cap.annual * safeDivide(paid, total, 0);
-    return { ...r, partYear: { [year]: { share, left: Math.max(0, left) } } };
+    const left = Math.max(
+      0,
+      cap.cappedAnnual - cap.annual * safeDivide(paid, total, 0),
+    );
+    // Over its limit: this year's configured money on the checks left, less what they hold.
+    const over = Math.max(0, cap.annual * share - left);
+    return { ...r, partYear: { [year]: { share, left, over } } };
   });
 }
 
@@ -284,16 +291,30 @@ export function withWorkMonths<
 }
 
 /** A spec's part-year fields: its job's checks left (withLeftThisYear), which year 0 reads, and a
- *  split retirement year's checks (withWorkMonths); with no job's schedule, an over-limit row's
- *  configured yearly money (the late-year rule, by months). */
+ *  split retirement year's checks (withWorkMonths). With none, its part years run by months. */
 export const partYearFields = (
   row: Parameters<typeof withWorkMonths>[0],
   split: SplitYear | undefined,
 ) => {
   const c = withWorkMonths(row, split);
-  return c.partYear
-    ? { partYear: c.partYear }
-    : c.cap && c.cap.overBy > 0
-      ? { configuredAnnual: c.cap.annual }
-      : {};
+  return c.partYear ? { partYear: c.partYear } : {};
 };
+
+/** An over-limit row's value and yearly money as configured (the cap pass cut it): the engine
+ *  caps the configured money each year and overflows the rest. */
+export function configuredFields(
+  row: Pick<CappedRowFields, "cap"> & {
+    contributionValue: string | number | null;
+  },
+  method: ContributionSpec["method"],
+): Pick<ContributionSpec, "configured"> {
+  if (!row.cap || row.cap.overBy <= 0) return {};
+  const value = toNumber(String(row.contributionValue ?? "0"));
+  return {
+    configured: {
+      value:
+        method === "percent_of_salary" ? fractionFromPercent(value) : value,
+      baseAnnual: row.cap.annual,
+    },
+  };
+}
