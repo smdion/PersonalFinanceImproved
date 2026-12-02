@@ -1,7 +1,7 @@
 {
   "$schema": "../schema/year.schema.json",
   "revision": 1,
-  "source": "IRS Notice 2026-66; IRS Rev. Proc. 2026-24; IRC 223(b)(3); IRC 3101(a); IRC 3101(b)(1); IRC 3101(b)(2); IRC 3102(f)(1); IRS Rev. Proc. 2026-35; OBBBA §70103; CMS 2027 Medicare Parts A & B Premiums and Deductibles; HHS 2026 Poverty Guidelines; SSA 2027 COLA Fact Sheet",
+  "source": "IRS Notice 2026-66; IRS Rev. Proc. 2026-24; IRC 223(b)(3); IRC 3101(a); IRC 3101(b)(1); IRC 3101(b)(2); IRC 3102(f)(1); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2026-35; OBBBA §70103; CMS 2027 Medicare Parts A & B Premiums and Deductibles; HHS 2026 Poverty Guidelines; SSA 2027 COLA Fact Sheet",
   "sources": {
     "IRS Notice 2026-66": "https://www.irs.gov/pub/irs-drop/n-26-66.pdf",
     "IRS Rev. Proc. 2026-24": "https://www.irs.gov/pub/irs-drop/rp-26-24.pdf",
@@ -14,7 +14,9 @@
     "OBBBA §70103": "https://www.govinfo.gov/app/details/PLAW-119publ21",
     "CMS 2027 Medicare Parts A & B Premiums and Deductibles": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles",
     "HHS 2026 Poverty Guidelines": "https://www.govinfo.gov/content/pkg/FR-2026-01-15/pdf/2026-00755.pdf",
-    "SSA 2027 COLA Fact Sheet": "https://www.ssa.gov/news/en/cola/factsheets/2027.html"
+    "SSA 2027 COLA Fact Sheet": "https://www.ssa.gov/news/en/cola/factsheets/2027.html",
+    "Treas. Reg. 31.3402(g)-1": "https://www.law.cornell.edu/cfr/text/26/31.3402(g)-1",
+    "IRC 1(j)": "https://www.law.cornell.edu/uscode/text/26/1"
   },
   "limits": {
     "401k_employee_limit": {
@@ -88,9 +90,9 @@
       "notes": "Employers withhold Additional Medicare Tax on an employee's wages above this (IRC 3102(f)); what's owed uses the liability thresholds"
     },
     "supplemental_tax_rate": {
-      "value": null,
-      "source": "",
-      "notes": "Optional flat withholding rate on supplemental wages (bonuses)"
+      "value": 0.22,
+      "source": "Treas. Reg. 31.3402(g)-1; IRC 1(j)",
+      "notes": "Optional flat withholding rate on supplemental wages (bonuses): Treas. Reg. 31.3402(g)-1(a)(7)(iii)(F) sets 28% or the corresponding rate in effect; under the IRC 1(j)(2) rate tables (no end date since OBBBA) that rate is 22%, as IRS Publication 15 (2026) § 7 applies it. Not yet checked against IRS Publication 15 (2027), whose final edition isn't out."
     },
     "standard_deduction_mfj": {
       "value": 33200,
@@ -521,67 +523,97 @@
       "MFJ": [
         {
           "magiThreshold": 224000,
-          "annualSurcharge": 1189.2
+          "annualSurcharge": 1189.2,
+          "partB": 1004.4,
+          "partD": 184.8
         },
         {
           "magiThreshold": 282000,
-          "annualSurcharge": 2989.2
+          "annualSurcharge": 2989.2,
+          "partB": 2512.8,
+          "partD": 476.4
         },
         {
           "magiThreshold": 354000,
-          "annualSurcharge": 4788.0
+          "annualSurcharge": 4788.0,
+          "partB": 4020.0,
+          "partD": 768.0
         },
         {
           "magiThreshold": 424000,
-          "annualSurcharge": 6586.8
+          "annualSurcharge": 6586.8,
+          "partB": 5527.2,
+          "partD": 1059.6
         },
         {
           "magiThreshold": 750000,
-          "annualSurcharge": 7185.6
+          "annualSurcharge": 7185.6,
+          "partB": 6028.8,
+          "partD": 1156.8
         }
       ],
       "Single": [
         {
           "magiThreshold": 112000,
-          "annualSurcharge": 1189.2
+          "annualSurcharge": 1189.2,
+          "partB": 1004.4,
+          "partD": 184.8
         },
         {
           "magiThreshold": 141000,
-          "annualSurcharge": 2989.2
+          "annualSurcharge": 2989.2,
+          "partB": 2512.8,
+          "partD": 476.4
         },
         {
           "magiThreshold": 177000,
-          "annualSurcharge": 4788.0
+          "annualSurcharge": 4788.0,
+          "partB": 4020.0,
+          "partD": 768.0
         },
         {
           "magiThreshold": 212000,
-          "annualSurcharge": 6586.8
+          "annualSurcharge": 6586.8,
+          "partB": 5527.2,
+          "partD": 1059.6
         },
         {
           "magiThreshold": 500000,
-          "annualSurcharge": 7185.6
+          "annualSurcharge": 7185.6,
+          "partB": 6028.8,
+          "partD": 1156.8
         }
       ],
       "HOH": [
         {
           "magiThreshold": 112000,
-          "annualSurcharge": 1189.2
+          "annualSurcharge": 1189.2,
+          "partB": 1004.4,
+          "partD": 184.8
         },
         {
           "magiThreshold": 141000,
-          "annualSurcharge": 2989.2
+          "annualSurcharge": 2989.2,
+          "partB": 2512.8,
+          "partD": 476.4
         },
         {
           "magiThreshold": 177000,
-          "annualSurcharge": 4788.0
+          "annualSurcharge": 4788.0,
+          "partB": 4020.0,
+          "partD": 768.0
         },
         {
           "magiThreshold": 212000,
-          "annualSurcharge": 6586.8
+          "annualSurcharge": 6586.8,
+          "partB": 5527.2,
+          "partD": 1059.6
         },
         {
           "magiThreshold": 500000,
-          "annualSurcharge": 7185.6
+          "annualSurcharge": 7185.6,
+          "partB": 6028.8,
+          "partD": 1156.8
         }
       ]
     }
