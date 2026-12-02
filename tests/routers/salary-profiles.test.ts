@@ -964,30 +964,23 @@ describe("salary profile merge helpers", () => {
   });
 
   it("treats null/undefined as 'no profile selected', a missing id as not found", async () => {
-    const { db, cleanup } = await createTestCaller(adminSession);
+    const { rawDb, cleanup } = await createTestCaller(adminSession);
     try {
-      // Drizzle ORM: the helper is typed against the Postgres db instance,
-      // but the test harness's SQLite instance is structurally compatible
-      // for the simple select/insert calls these helpers make.
-      // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM dual-driver test harness
-      const dbAny = db as unknown as Parameters<typeof fetchSalaryProfile>[0];
-      expect(await fetchSalaryProfile(dbAny, null)).toBeNull();
-      expect(await fetchSalaryProfile(dbAny, undefined)).toBeNull();
+      expect(await fetchSalaryProfile(rawDb, null)).toBeNull();
+      expect(await fetchSalaryProfile(rawDb, undefined)).toBeNull();
       // 0 is no longer a sentinel — it's just an id that doesn't exist.
-      expect(await fetchSalaryProfile(dbAny, 0)).toBeNull();
+      expect(await fetchSalaryProfile(rawDb, 0)).toBeNull();
 
-      expect((await loadAndApplySalaryProfile(dbAny, null)).size).toBe(0);
-      expect((await loadAndApplySalaryProfile(dbAny, 9999)).size).toBe(0);
+      expect((await loadAndApplySalaryProfile(rawDb, null)).size).toBe(0);
+      expect((await loadAndApplySalaryProfile(rawDb, 9999)).size).toBe(0);
     } finally {
       cleanup();
     }
   });
 
   it("loads a stored profile into a jobId-keyed map", async () => {
-    const { db, cleanup } = await createTestCaller(adminSession);
+    const { db, rawDb, cleanup } = await createTestCaller(adminSession);
     try {
-      // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM dual-driver test harness
-      const dbAny = db as unknown as Parameters<typeof fetchSalaryProfile>[0];
       const profileId = seedSalaryProfile(db, {
         name: "Loaded",
         salaries: {
@@ -995,7 +988,7 @@ describe("salary profile merge helpers", () => {
           "202": entry({ salary: 90000 }),
         },
       });
-      const map = await loadAndApplySalaryProfile(dbAny, profileId);
+      const map = await loadAndApplySalaryProfile(rawDb, profileId);
       expect(map.get(201)?.salary).toBe(200000);
       expect(map.get(202)?.salary).toBe(90000);
       expect(map.has(203)).toBe(false);

@@ -65,6 +65,7 @@ async function linkSavingsGoal(
 describe("sync names router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let rawDb: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
   let budgetItemId: number;
   let goalId: number;
@@ -73,6 +74,7 @@ describe("sync names router", () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     db = ctx.db;
+    rawDb = ctx.rawDb;
     cleanup = ctx.cleanup;
 
     const schema = await import("@/lib/db/schema-sqlite");
@@ -199,8 +201,6 @@ describe("sync names router", () => {
       // The Actual link's own category name must be untouched.
       const { loadBudgetItemLinks } =
         await import("@/server/data/category-links");
-      // eslint-disable-next-line no-restricted-syntax -- test-only cast to the pg Db type the helper expects
-      const rawDb = db as unknown as Parameters<typeof loadBudgetItemLinks>[0];
       const actualLinks = await loadBudgetItemLinks(
         rawDb,
         [dualItem.id],
@@ -760,7 +760,8 @@ describe("sync-names coverage", () => {
 
   describe("syncAllNames cross-service isolation", () => {
     it("renaming via YNAB does not touch the SAME item's Actual link", async () => {
-      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      const { caller, db, rawDb, cleanup } =
+        await createTestCaller(adminSession);
       try {
         const profileId = await seedBudgetProfile(db);
 
@@ -796,10 +797,6 @@ describe("sync-names coverage", () => {
 
         const { loadBudgetItemLinks } =
           await import("@/server/data/category-links");
-        // eslint-disable-next-line no-restricted-syntax -- test-only cast to the pg Db type the helper expects
-        const rawDb = db as unknown as Parameters<
-          typeof loadBudgetItemLinks
-        >[0];
         const actualLinks = await loadBudgetItemLinks(rawDb, [item], "actual");
         expect(actualLinks.get(item)?.categoryName).toBe("Actual Name");
       } finally {

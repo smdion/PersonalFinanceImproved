@@ -1,10 +1,9 @@
-/* eslint-disable no-restricted-syntax -- as unknown as casts required for Drizzle ORM test type coercion */
 /**
  * Additional savings router coverage tests.
  *
  * Targets uncovered lines in src/server/routers/savings/ and
  * src/server/services/savings/summary.ts:
- *   - computeSummary (db.execute for SQLite, budget API integration)
+ *   - computeSummary (its raw balance query, budget API integration)
  *   - listApiBalances (with/without budget API)
  *   - pushContributionsToApi (with/without client)
  *   - listEfundReimbursements (note parsing, skipped lines)
@@ -12,11 +11,9 @@
  *   - allocationOverrides.upsertMonth / upsertMonthRange / batchUpsert
  */
 import "./setup-mocks";
-import type Database from "better-sqlite3";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
-import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
-import { and, eq, type SQL } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import * as sqliteSchemaTables from "@/lib/db/schema-sqlite";
 import {
   createTestCaller,
@@ -74,19 +71,6 @@ function linkGoal(
     .run();
 }
 
-/** Patch rawDb.execute so computeSummary's raw balance query works in SQLite. */
-function patchExecute(
-  rawDb: Record<string, unknown>,
-  sqliteClient: Database.Database,
-): void {
-  const dialect = new SQLiteSyncDialect();
-  rawDb["execute"] = (sqlObj: SQL) => {
-    const { sql: queryStr, params } = dialect.sqlToQuery(sqlObj);
-    const rows = sqliteClient.prepare(queryStr).all(...params);
-    return { rows };
-  };
-}
-
 // ══════════════════════════════════════════════════════════════════════════════
 // computeSummary
 // ══════════════════════════════════════════════════════════════════════════════
@@ -101,7 +85,6 @@ describe("savings.computeSummary", () => {
     caller = ctx.caller;
     db = ctx.db;
     cleanup = ctx.cleanup;
-    patchExecute(ctx.rawDb as unknown as Record<string, unknown>, ctx.sqlite);
     seedStandardDataset(db);
   });
 
@@ -127,10 +110,6 @@ describe("savings.computeSummary", () => {
   it("returns summary with no active goals", async () => {
     const freshCtx = await createTestCaller();
     try {
-      patchExecute(
-        freshCtx.rawDb as unknown as Record<string, unknown>,
-        freshCtx.sqlite,
-      );
       const result = await freshCtx.caller.savings.computeSummary();
       expect(result.goals).toHaveLength(0);
       expect(result.efund).toBeNull();
@@ -142,10 +121,6 @@ describe("savings.computeSummary", () => {
   it("returns summary with an efund goal using budget tiers", async () => {
     const freshCtx = await createTestCaller();
     try {
-      patchExecute(
-        freshCtx.rawDb as unknown as Record<string, unknown>,
-        freshCtx.sqlite,
-      );
       const profileId = await seedBudgetProfile(
         freshCtx.db,
         "EFund Budget",
@@ -178,10 +153,6 @@ describe("savings.computeSummary", () => {
   it("handles API-linked goals when budget API is active", async () => {
     const freshCtx = await createTestCaller();
     try {
-      patchExecute(
-        freshCtx.rawDb as unknown as Record<string, unknown>,
-        freshCtx.sqlite,
-      );
       const _goalId = seedSavingsGoal(freshCtx.db, {
         name: "API Goal",
         targetAmount: "5000",

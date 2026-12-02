@@ -1773,13 +1773,13 @@ describe("projection router — computeProjection edge cases", () => {
 
 describe("projection router — MC edge cases", () => {
   it("every shipped preset can run", async () => {
-    const { db, cleanup } = await createTestCaller(adminSession);
+    const { rawDb, cleanup } = await createTestCaller(adminSession);
     try {
       const { buildSimulationInputs } =
         await import("@/server/services/simulation/mc-inputs");
       for (const key of ["aggressive", "default", "conservative"] as const)
         expect(
-          (await buildSimulationInputs(db as never, key)).notConfigured,
+          (await buildSimulationInputs(rawDb, key)).notConfigured,
           key,
         ).toBeNull();
     } finally {

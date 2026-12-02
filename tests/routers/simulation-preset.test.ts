@@ -80,7 +80,7 @@ describe("simulation presets", () => {
   afterAll(() => ctx.cleanup());
 
   it("a named preset: its glide path, return overrides, multiplier for the rest, volatility", async () => {
-    const p = await loadSimulationPreset(ctx.db as never, "default");
+    const p = await loadSimulationPreset(ctx.rawDb, "default");
     expect(p.found).toBe(true);
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.6);
     const [s, b] = presetAssetClasses(classes(), p);
@@ -90,19 +90,19 @@ describe("simulation presets", () => {
   });
 
   it("Custom: the household's table, unadjusted", async () => {
-    const p = await loadSimulationPreset(ctx.db as never, "custom");
+    const p = await loadSimulationPreset(ctx.rawDb, "custom");
     expect(p.found).toBe(true);
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.3);
     expect(presetAssetClasses(classes(), p)[0]!.meanReturn).toBe(0.1);
   });
 
   it("a named preset without a glide path falls back to Custom's", async () => {
-    const p = await loadSimulationPreset(ctx.db as never, "conservative");
+    const p = await loadSimulationPreset(ctx.rawDb, "conservative");
     expect(p.glidePath[0]!.allocations[stocks]).toBeCloseTo(0.3);
   });
 
   it("a preset with no row isn't found", async () => {
-    const p = await loadSimulationPreset(ctx.db as never, "aggressive");
+    const p = await loadSimulationPreset(ctx.rawDb, "aggressive");
     expect(p.found).toBe(false);
   });
 
@@ -117,7 +117,7 @@ describe("simulation presets", () => {
         ],
       })
       .run();
-    const p = await loadSimulationPreset(ctx.db as never, "default");
+    const p = await loadSimulationPreset(ctx.rawDb, "default");
     const [s, b] = presetAssetClasses(classes(), p, [
       { id: stocks, meanReturn: 0.09 },
     ]);
@@ -130,7 +130,7 @@ describe("simulation presets", () => {
     // 1.0 mutant, survived): under a preset whose multiplier is 0 with
     // return overrides, a class without one takes 0.5 × its table mean
     // (Conservative's International Bonds, answer key K16).
-    const p = await loadSimulationPreset(ctx.db as never, "default");
+    const p = await loadSimulationPreset(ctx.rawDb, "default");
     const [s, b] = presetAssetClasses(classes(), {
       ...p,
       returnMultiplier: 0,
@@ -144,7 +144,7 @@ describe("simulation presets", () => {
   it("the glide-path check reads the Default preset, not Custom's table", async () => {
     expect(
       computeCurrentStockAllocationPercent(
-        await fetchRetirementData(ctx.db as never),
+        await fetchRetirementData(ctx.rawDb),
         60,
       ),
     ).toBeCloseTo(60, 1);

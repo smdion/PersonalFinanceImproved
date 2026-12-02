@@ -49,7 +49,7 @@ describe("paycheck: the household's filing status", () => {
     expect(
       (
         await loadCapHousehold(
-          ctx.db as never,
+          ctx.rawDb,
           people,
           {},
           TEST_NOW,
@@ -89,7 +89,7 @@ describe("paycheck: the household's filing status", () => {
     expect(
       (
         await loadCapHousehold(
-          ctx.db as never,
+          ctx.rawDb,
           people,
           {},
           TEST_NOW,
@@ -130,7 +130,7 @@ describe("loadCapHousehold: no setting and no job", () => {
     expect(
       (
         await loadCapHousehold(
-          ctx.db as never,
+          ctx.rawDb,
           people,
           {},
           TEST_NOW,
@@ -158,8 +158,8 @@ describe("a Retirement Profile's filing status: Auto, saves, the fallback", () =
       .where(eq(schema.retirementSettings.personId, personId))
       .get()?.f;
   const engineStatus = async () => {
-    const data = await fetchRetirementData(ctx.db as never, {});
-    return (await buildEnginePayload(ctx.db as never, data, { asOf: TEST_NOW }))
+    const data = await fetchRetirementData(ctx.rawDb, {});
+    return (await buildEnginePayload(ctx.rawDb, data, { asOf: TEST_NOW }))
       ?.filingStatus;
   };
 
@@ -241,14 +241,14 @@ describe("w4FilingStatusOf: the request's Salary Profile", () => {
   afterAll(() => ctx.cleanup());
 
   it("reads a What-If's W-4 when given its map, else the active profile's", async () => {
-    expect(await w4FilingStatusOf(ctx.db as never, [personId], TEST_NOW)).toBe(
+    expect(await w4FilingStatusOf(ctx.rawDb, [personId], TEST_NOW)).toBe(
       "Single",
     );
     const whatIf = new Map([
       [jobId, { w4FilingStatus: "HOH" } as never],
     ]) as SalaryProfileActiveMap;
     expect(
-      await w4FilingStatusOf(ctx.db as never, [personId], TEST_NOW, whatIf),
+      await w4FilingStatusOf(ctx.rawDb, [personId], TEST_NOW, whatIf),
     ).toBe("HOH");
   });
 });

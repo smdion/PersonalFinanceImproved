@@ -192,7 +192,7 @@ describe("Plans", () => {
       "contributionProfile",
     ]).user;
     await expect(
-      applyPlan(ctx.db as never, viewer, plan!.id, "Viewer"),
+      applyPlan(ctx.rawDb, viewer, plan!.id, "Viewer"),
     ).rejects.toThrow(/retirement/);
     expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).not.toBe(
       ids.salaryProfileId,
@@ -225,7 +225,7 @@ describe("Plans", () => {
       "budget",
       "contributionProfile",
     ]).user;
-    await applyPlan(ctx.db as never, viewer, plan!.id, "Viewer");
+    await applyPlan(ctx.rawDb, viewer, plan!.id, "Viewer");
     expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).toBe(
       ids.salaryProfileId,
     );

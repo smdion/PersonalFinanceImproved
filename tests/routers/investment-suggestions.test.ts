@@ -567,9 +567,9 @@ describe("investment suggestions", () => {
       const row = perf.accounts.find(
         (a) => a.accountPerformanceId === ap.brokerage,
       )!;
-      const live = (
-        await loadLiveContributions(ctx.db as never, new Date())
-      ).find((c) => c.performanceAccountId === row.performanceAccountId)!;
+      const live = (await loadLiveContributions(ctx.rawDb, new Date())).find(
+        (c) => c.performanceAccountId === row.performanceAccountId,
+      )!;
       // Performance's figures split employee / employer, plus exactly what
       // the Performance fill would add now (the same loader).
       expect(live.recorded.employer).toBeGreaterThan(0);
