@@ -8,8 +8,10 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanupDust,
+  reinvestExcess,
   reinvestRmdExcess,
   trackDepletions,
+  yearExcess,
 } from "@/lib/pure/engine/balance-deduction";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import type {
@@ -75,16 +77,34 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
   ];
   const indBalOf = (accts: IndividualAccountInput[]) =>
     new Map(accts.map((ia) => [indKey(ia), ia.startingBalance]));
-  /** The excess with these accounts, their balances and basis. */
+  /** The RMD's excess with these accounts, their balances and basis (no
+   *  Social Security surplus), reinvested or spent. */
   const reinvest = (
     mode: "reinvest" | "spend",
     rmdAdded: number,
-    drawn: [withdrawal: number, need: number, tax: number],
+    [totalWithdrawal, afterTaxNeed, tax]: [
+      withdrawal: number,
+      need: number,
+      tax: number,
+    ],
     accts: IndividualAccountInput[],
     indBal: Map<string, number>,
     basis = new Map<string, number>(),
   ) =>
-    reinvestRmdExcess(mode, rmdAdded, ...drawn, accts, indBal, indKey, basis);
+    reinvestRmdExcess(
+      mode,
+      {
+        rmdAdded,
+        totalWithdrawal,
+        afterTaxNeed,
+        ssSurplus: 0,
+        cost: { netCost: tax, taxCost: tax },
+      },
+      accts,
+      indBal,
+      indKey,
+      basis,
+    ).rmd;
 
   it("returns 0 and changes nothing when the RMD added nothing to the draw", () => {
     const accts = accounts();
@@ -281,6 +301,56 @@ describe("reinvestRmdExcess: what the RMD added past the draw's cost (D1), reinv
     expect(
       reinvest("spend", 20000, [90000, 50000, 10000], accts, indBalOf(accts)),
     ).toBe(20000);
+  });
+
+  // Social Security 40,000 past the need pays the year's 10,000 tax first;
+  // the 30,000 left is the surplus's excess, and the draw's net cost is 0.
+  const surplusYear = (rmdAdded: number, totalWithdrawal: number) => ({
+    rmdAdded,
+    totalWithdrawal,
+    afterTaxNeed: 0,
+    ssSurplus: 40000,
+    cost: { netCost: 0, taxCost: 10000 },
+  });
+
+  it("Social Security's surplus past the tax it pays is its own part", () => {
+    expect(yearExcess(surplusYear(0, 0))).toEqual({
+      rmd: 0,
+      socialSecurity: 30000,
+    });
+  });
+
+  it("a surplus smaller than the tax leaves no Social Security part", () => {
+    expect(
+      yearExcess({
+        rmdAdded: 0,
+        totalWithdrawal: 60000,
+        afterTaxNeed: 52000,
+        ssSurplus: 2000,
+        cost: { netCost: 8000, taxCost: 10000 },
+      }),
+    ).toEqual({ rmd: 0, socialSecurity: 0 });
+  });
+
+  it("an RMD drawn past the need beside the surplus: both parts, each whole", () => {
+    // The RMD's 20,000 is all past the need (net cost 0); the surplus
+    // still pays the 10,000 tax: 30,000 left.
+    expect(yearExcess(surplusYear(20000, 20000))).toEqual({
+      rmd: 20000,
+      socialSecurity: 30000,
+    });
+  });
+
+  it("reinvestExcess credits the amount by balance and returns it; 0 changes nothing", () => {
+    const accts = accounts();
+    const indBal = indBalOf(accts);
+    // 30,000 by 30k:10k -> 22,500 and 7,500.
+    expect(reinvestExcess(30000, accts, indBal, indKey, new Map())).toBe(30000);
+    expect(indBal.get(indKey(accts[0]!))).toBe(52500);
+    expect(indBal.get(indKey(accts[1]!))).toBe(17500);
+    const untouched = indBalOf(accts);
+    expect(reinvestExcess(0, accts, untouched, indKey, new Map())).toBe(0);
+    expect(untouched).toEqual(indBalOf(accts));
   });
 });
 

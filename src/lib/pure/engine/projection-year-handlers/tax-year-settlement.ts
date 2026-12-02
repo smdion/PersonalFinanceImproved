@@ -151,9 +151,9 @@ export function pricedYearParts(
   };
 }
 
-/** The year's draws settled: landed on the accounts, lump sums in, the RMD
- *  excess reinvested or spent (UD-04: at most what the RMD added), the
- *  accounts floored, the categories refreshed, depletions tracked. */
+/** The year's draws settled: landed on the accounts, lump sums in, the year's
+ *  excess found and the RMD's part reinvested (at most what it added),
+ *  the accounts floored, the categories refreshed, depletions tracked. */
 export function settleYearDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -164,9 +164,7 @@ export function settleYearDraws(
   const { accountBalance, indBalance, brokBasis } = state;
   const { depletionTracked, accountDepletions } = state;
   const { config, year, age } = thisYear;
-  const { cost } = flow.priced;
-  const { rmdAdded, totalWithdrawal } = flow.rmd;
-  const { afterTaxNeed, irmaa } = flow.need;
+  const { afterTaxNeed, irmaa, ssSurplus } = flow.need;
   // Each account's draw (distributeYearDraws, on copies) lands.
   for (const [k, v] of flow.drawn.ledger.indBalance) state.indBalance.set(k, v);
   for (const [k, v] of flow.drawn.ledger.brokBasis) state.brokBasis.set(k, v);
@@ -177,15 +175,17 @@ export function settleYearDraws(
     applyLumpSums(config.lumpSums, ctx, state),
   );
 
-  // RMD money past the need and the year-start charge, reinvested or spent,
-  // after the draw's whole cost: tax, NIIT and penalty, less the SS surplus
-  // (the row's NIIT is charged in the re-price).
-  const rmdExcessAmount = reinvestRmdExcess(
+  // What is left past the need, the year-start charge and the draw's whole
+  // cost (tax, NIIT and penalty; the row's NIIT is charged in the re-price).
+  const excess = reinvestRmdExcess(
     config.rmdExcessHandling,
-    rmdAdded,
-    totalWithdrawal,
-    afterTaxNeed + irmaaOutsideNeed(irmaa, state),
-    cost.netCost,
+    {
+      // The RMD step's rmdAdded and totalWithdrawal.
+      ...flow.rmd,
+      afterTaxNeed: afterTaxNeed + irmaaOutsideNeed(irmaa, state),
+      ssSurplus,
+      cost: flow.priced.cost,
+    },
     indAccounts,
     indBalance,
     indKey,
@@ -205,7 +205,7 @@ export function settleYearDraws(
     age,
   );
 
-  return { rmdExcessAmount };
+  return excess;
 }
 
 /** RMD smoothing's target, then the Roth conversion of Retirement money as it

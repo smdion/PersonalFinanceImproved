@@ -353,8 +353,8 @@ export type EngineDecumulationYear = YearRowBase & {
    *  (use `spending`). */
   projectedExpenses: number;
   /** What the household spends this year: what the withdrawal delivered
-   *  after tax and penalty, less RMD money reinvested, plus Social
-   *  Security. Every "spending" / "expenses" reader reads this. */
+   *  after tax and penalty, less RMD and Social Security money reinvested,
+   *  plus Social Security. Every "spending" / "expenses" reader reads this. */
   spending: number;
   /** The strategy sized the gross portfolio withdrawal and Social Security
    *  comes on top (the household's switch off). */
@@ -485,17 +485,17 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Household-level Uniform Lifetime divisor when `rmdByPerson` isn't populated:
    *  `rmdAmount = priorYearEndTradBalance / rmdDivisor`. */
   rmdDivisor?: number;
-  /** Prior-year-end Traditional balance the household-level RMD divided.
-   *  Pairs with `rmdDivisor`. */
+  /** Prior-year-end Traditional balance the household-level RMD divided (with `rmdDivisor`). */
   priorYearEndTradBalance?: number;
   /** True if the RMD forced additional Traditional withdrawals beyond what routing chose. */
   rmdOverrodeRouting: boolean;
   /** Part of `rmdAmount` that couldn't be distributed (25% excise exposure); Portfolio-parented
    *  balances don't count toward capacity (`RmdEnforcementResult.rmdShortfallAmount`). */
   rmdShortfallAmount: number;
-  /** RMD-forced money beyond stated need + tax; reinvested or spent per `rmdExcessHandling`
-   *  (this is the amount either way). */
+  /** RMD-forced money past need + tax, the amount reinvested or spent per `rmdExcessHandling`. */
   rmdExcessAmount: number;
+  /** Social Security past need + tax, reinvested whatever `rmdExcessHandling` says; absent if none. */
+  socialSecurityExcessAmount?: number;
   /** Part of the household RMD-smoothing target not converted (`rmd-smoothing.ts`); undefined
    *  when smoothing is off or had nothing to convert. */
   rmdSmoothingShortfall?: number;

@@ -35,7 +35,6 @@ describe("resolveRmdExcessTarget", () => {
       resolveRmdExcessTarget({
         ...household,
         targetPerformanceAccountId: null,
-        reinvest: true,
       }),
     ).toEqual({
       targetPerformanceAccountId: null,
@@ -48,7 +47,6 @@ describe("resolveRmdExcessTarget", () => {
       resolveRmdExcessTarget({
         ...household,
         targetPerformanceAccountId: 1,
-        reinvest: true,
       }).targetPerformanceAccountId,
     ).toBe(1);
   });
@@ -64,7 +62,6 @@ describe("resolveRmdExcessTarget", () => {
         entries: household.entries,
         perfAccounts,
         targetPerformanceAccountId: id,
-        reinvest: true,
       });
       expect(r.targetPerformanceAccountId, `pick ${id}`).toBeNull();
       expect(r.warning, `pick ${id}`).toMatch(
@@ -78,7 +75,6 @@ describe("resolveRmdExcessTarget", () => {
       entries: [entry(2, "Portfolio")],
       perfAccounts: [perf(2, "Portfolio")],
       targetPerformanceAccountId: 2,
-      reinvest: true,
     });
     expect(r.warning).toMatch(/projected retirement brokerage/);
   });
@@ -90,7 +86,6 @@ describe("resolveRmdExcessTarget", () => {
       entries: [entry(2, "Retirement")],
       perfAccounts: [perf(2, "Retirement")],
       targetPerformanceAccountId: 2,
-      reinvest: true,
     });
     expect(r.warning).toBeNull();
     expect(r.targetPerformanceAccountId).toBe(2);

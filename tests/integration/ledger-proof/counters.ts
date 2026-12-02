@@ -35,6 +35,7 @@ const PARTS_ONLY = new Set([
   "decumulation.growth",
   "decumulation.qcd",
   "decumulation.conversion",
+  "decumulation.surplus",
   "decumulation.beforeReconcile",
 ]);
 

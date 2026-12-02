@@ -10,7 +10,7 @@ import { shortfallPartsInUnmet } from "./shortfall-parts";
 export function fundingShortfallForYear(
   state: { portfolioWithdrawal: number | null },
   thisYear: DecumulationYear,
-  flow: RepricedFlow & { settle: { rmdExcessAmount: number } },
+  flow: RepricedFlow & { settle: { rmdReinvested: number } },
   { irmaa }: { irmaa: IrmaaCharge },
 ) {
   const { totalWithdrawal } = flow.rmd;
@@ -23,7 +23,7 @@ export function fundingShortfallForYear(
   );
   const irmaaPayment = payIrmaaCharge(irmaa, state, thisYear, {
     deliveredAfterTax,
-    rmdExcessAmount: flow.settle.rmdExcessAmount,
+    rmdReinvested: flow.settle.rmdReinvested,
   });
   // A withdrawal-sized year's gap: what couldn't leave the portfolio; else
   // the need less what was delivered and Social Security's surplus credit.

@@ -1966,6 +1966,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2006,6 +2020,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -2145,6 +2164,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2185,6 +2218,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -2324,6 +2362,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2364,6 +2416,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -2503,6 +2560,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2543,6 +2614,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -2682,6 +2758,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2722,6 +2812,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -2861,6 +2956,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2901,6 +3010,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -5698,6 +5812,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5738,6 +5866,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -5877,6 +6010,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5917,6 +6064,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -6056,6 +6208,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6096,6 +6262,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -6235,6 +6406,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6275,6 +6460,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -6414,6 +6604,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6454,6 +6658,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -6593,6 +6802,20 @@
          "ownerName": "Dana",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "no_owner"
+          }
+         },
+         "name": "Retirement brokerage (projected)",
+         "parentCategory": "Retirement",
+         "projectedOnly": true,
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6633,6 +6856,11 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9379,6 +9607,20 @@
         "ownerName": "Dana",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9419,6 +9661,11 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -9558,6 +9805,20 @@
         "ownerName": "Dana",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9598,6 +9859,11 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -9737,6 +10003,20 @@
         "ownerName": "Dana",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9777,6 +10057,11 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -9916,6 +10201,20 @@
         "ownerName": "Dana",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9956,6 +10255,11 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -10095,6 +10399,20 @@
         "ownerName": "Dana",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -10135,6 +10453,11 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -10274,6 +10597,20 @@
         "ownerName": "Dana",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "no_owner"
+         }
+        },
+        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Retirement",
+        "projectedOnly": true,
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -10314,6 +10651,11 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],

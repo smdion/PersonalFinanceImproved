@@ -95,20 +95,19 @@ export function irmaaOutsideNeed(
     : 0;
 }
 
-/** What the year pays of its on-top charge from what it has to spend (what
- *  it delivered, less RMD money reinvested, plus Social Security), and the
- *  unpaid rest: unmet need, unless the need already holds it. */
+/** What the year pays of its on-top charge from what it has to spend (delivered, less RMD
+ *  money reinvested, plus Social Security), `paidOutsideNeed` of it a charge the need left
+ *  out, and the unpaid rest: unmet need, unless the need already holds it. */
 export function payIrmaaCharge(
   charge: IrmaaCharge,
   state: { portfolioWithdrawal: number | null },
-  thisYear: Pick<DecumulationYear, "config" | "ssIncome">,
-  year: { deliveredAfterTax: number; rmdExcessAmount: number },
+  thisYear: Pick<DecumulationYear, "ssIncome">,
+  year: { deliveredAfterTax: number; rmdReinvested: number },
 ) {
-  const reinvested =
-    thisYear.config.rmdExcessHandling === "reinvest" ? year.rmdExcessAmount : 0;
-  const spendable = year.deliveredAfterTax - reinvested + thisYear.ssIncome;
+  const spendable =
+    year.deliveredAfterTax - year.rmdReinvested + thisYear.ssIncome;
   const paid = Math.min(charge.onTop, Math.max(0, spendable));
   const inNeed = irmaaInNeed(charge, state) > 0;
   const unpaid = inNeed ? 0 : roundToCents(charge.onTop - paid);
-  return { paid, unpaid, reinvested };
+  return { paid, unpaid, paidOutsideNeed: inNeed ? 0 : paid };
 }

@@ -174,6 +174,7 @@ const DECUMULATION = [
   "decumulation.qcd",
   "decumulation.draws",
   "decumulation.conversion",
+  "decumulation.surplus",
   "decumulation.portfolioContributions",
   "decumulation.growth",
   "decumulation.beforeReconcile",

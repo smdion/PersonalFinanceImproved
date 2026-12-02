@@ -83,6 +83,28 @@ describe("IRMAA on top of the budget", () => {
     expect(y.spending).toBeCloseTo(inBudget[0]!.spending - y.irmaaCost, 0);
   });
 
+  it("with no lookback, Social Security past the need pays the charge before it is reinvested", () => {
+    // Both claimed at 150,000 a year against a 20,000 budget: year 0's
+    // surplus is far past its tax and the charge read from its own MAGI.
+    const rich = {
+      annualExpenses: 20000,
+      decumulationAnnualExpenses: 20000,
+      socialSecurityEntries: annAndBo.map((p) => ({
+        ...p,
+        annualAmount: 150000,
+      })),
+    };
+    const kept = years(input(rich))[0]!;
+    const paid = years(input({ ...rich, irmaaOnTopOfBudget: true }))[0]!;
+    expect(paid.irmaaPaid).toBeGreaterThan(0);
+    expect(paid.unmetNeed ?? 0).toBe(0);
+    expect(paid.spending).toBeCloseTo(paid.projectedExpenses, 1);
+    expect(paid.socialSecurityExcessAmount).toBeCloseTo(
+      kept.socialSecurityExcessAmount! - paid.irmaaPaid!,
+      1,
+    );
+  });
+
   it("stays out of taxCost: the optimizer's netCost can't count it twice", () => {
     const y = onTop[3]!;
     const rate = inBudget[3]!.taxCost / inBudget[3]!.totalWithdrawal;

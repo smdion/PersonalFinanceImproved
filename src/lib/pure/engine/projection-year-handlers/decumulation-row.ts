@@ -8,7 +8,7 @@ import { cloneAccountBalances } from "../balance-utils";
 import type { EngineDecumulationYear } from "../types/projection-result";
 import type { rmdIncomeByOwner } from "./decumulation-income";
 import type { qcdStep } from "./year-rmd-qcd";
-import type { settleYearDraws } from "./tax-year-settlement";
+import type { reinvestYearSurplus } from "./tax-settlement";
 import type { fundingShortfallForYear } from "./funding-shortfall";
 import type { yearCliffChecks } from "./year-cliffs";
 import type { closeDecumulationYear } from "./year-end";
@@ -25,7 +25,7 @@ import type {
 export type DecumulationRowParts = {
   owed: ReturnType<typeof rmdIncomeByOwner>;
   qcd: ReturnType<typeof qcdStep>;
-  settle: ReturnType<typeof settleYearDraws>;
+  settle: ReturnType<typeof reinvestYearSurplus>;
   shortfall: ReturnType<typeof fundingShortfallForYear>;
   cliffs: ReturnType<typeof yearCliffChecks>;
   closed: ReturnType<typeof closeDecumulationYear>;
@@ -61,11 +61,11 @@ export function decumulationYearRow(
   const { taxCost, postConversionLtcgRate, niitAmount } = flow.repriced;
   const { rmdByPerson } = parts.owed;
   const { totalQcd, qcdByPerson } = parts.qcd;
-  const { rmdExcessAmount } = parts.settle;
+  const { reinvested, ...excess } = parts.settle;
   const { deliveredAfterTax, shortfallMaterialityFloor } = parts.shortfall;
   const { unmetNeedRaw, unmetNeedMaterial } = parts.shortfall;
   const { penaltyAvoidedShortfall, nonRetirementShortfall } = parts.shortfall;
-  const { paid, reinvested } = parts.shortfall.irmaaPayment;
+  const { paid } = parts.shortfall.irmaaPayment;
   const { irmaa, acaStatus, acaMagiHeadroom } = parts.cliffs;
   const { yearEnd } = parts.closed;
 
@@ -137,7 +137,7 @@ export function decumulationYearRow(
     ...(ownerRmd && ownerRmd.rmdReassignedAmount > 0
       ? { rmdReassignedAmount: ownerRmd.rmdReassignedAmount }
       : {}),
-    rmdExcessAmount,
+    ...excess,
     rmdSmoothingShortfall,
     qcdAmount: totalQcd,
     qcdByPerson: qcdByPerson.length > 0 ? qcdByPerson : undefined,

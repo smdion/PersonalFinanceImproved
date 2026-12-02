@@ -97,8 +97,8 @@ type ConservationMiss = {
 /** Every account's year checked against its own flows: end = start +
  *  contributions + employer match + growth − withdrawals (the early-
  *  withdrawal penalty is paid out of the gross withdrawal) ± money moved
- *  between accounts: an RMD past the need reinvested in the retirement
- *  brokerage, a Roth conversion out of Traditional into Roth and its tax
+ *  between accounts: an RMD or Social Security past the need reinvested in
+ *  the retirement brokerage, a Roth conversion out of Traditional into Roth and its tax
  *  out of the brokerage, and the dust cleared when the money runs out.
  *  Moves are year totals, so each tax type's
  *  accounts are checked together where a move spreads over several. */
@@ -112,12 +112,14 @@ function conservationMisses(input: ProjectionInput): ConservationMiss[] {
   for (const y of calculateProjection(input).projectionByYear) {
     const retired = y.phase === "decumulation";
     const conversion = retired ? y.rothConversionAmount : 0;
-    const reinvested =
+    const rmdReinvested =
       retired &&
       (input.decumulationDefaults.rmdExcessHandling ?? "reinvest") ===
         "reinvest"
         ? y.rmdExcessAmount
         : 0;
+    const reinvested =
+      rmdReinvested + (retired ? (y.socialSecurityExcessAmount ?? 0) : 0);
     const conversionTax = retired ? y.rothConversionTaxCost : 0;
     const movedInto: Record<string, number> = {
       preTax: -conversion,

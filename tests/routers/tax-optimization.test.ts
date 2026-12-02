@@ -167,7 +167,9 @@ describe("projection router — computeTaxProjection", () => {
       expect(res.rows[0]!.federalTax).toBe(198.47);
       expect(res.rows[0]!.income.rothConversion).toBe(235557.06);
       expect(res.rows.at(-1)!.cumulativeTax).toBe(62678.119999999995);
-      expect(res.rows.at(-1)!.retirementBalance).toBe(14084438.99);
+      // It holds 2079-2080's Social Security past the budget (511.26 and
+      // 1,264.16), reinvested and grown at 5% to the end.
+      expect(res.rows.at(-1)!.retirementBalance).toBe(14086330.02);
       // What holds on every row.
       for (const r of res.rows) {
         expect(r).toMatchObject({
@@ -233,8 +235,8 @@ describe("projection router — computeTaxProjection", () => {
         [2076, 86, 0, 62678.119999999995, 0, 0, 0, 0, 135462.7, 26171.65, 0, 1538679.37, 11588373.37, []],
         [2077, 87, 0, 62678.119999999995, 0, 0, 0, 0, 139526.58, 27898.8, 0, 1614691.51, 12166870.21, []],
         [2078, 88, 0, 62678.119999999995, 0, 0, 0, 0, 143712.37, 29677.76, 0, 1695213.72, 12775001.35, []],
-        [2079, 89, 0, 62678.119999999995, 0, 0, 0, 0, 148023.75, 31510.09, 0, 1779974.41, 13413751.42, []],
-        [2080, 90, 0, 62678.119999999995, 0, 0, 0, 0, 152464.46, 33397.4, 0, 1868973.13, 14084438.99, []],
+        [2079, 89, 0, 62678.119999999995, 0, 0, 0, 0, 148023.75, 31510.09, 0, 1779974.41, 13414288.24, []],
+        [2080, 90, 0, 62678.119999999995, 0, 0, 0, 0, 152464.46, 33397.4, 0, 1868973.13, 14086330.02, []],
         ],
       );
     } finally {

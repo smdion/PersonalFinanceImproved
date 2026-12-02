@@ -103,13 +103,12 @@ export function startingAccounts(
     accountBreakdownByCategory,
   } = taxBucketBreakdown;
 
-  // Where reinvested RMD money goes: the chosen Retirement brokerage, else
-  // every one, never a Portfolio account. With none, a projection-only one
-  // holds that money and contribution overflow.
+  // Where reinvested RMD and Social Security money goes: the chosen Retirement
+  // brokerage, else every one, never a Portfolio account. With none, a
+  // projection-only one holds that money and contribution overflow.
   const rmdTarget = resolveRmdExcessTarget({
     targetPerformanceAccountId:
       settings.rmdExcessTargetPerformanceAccountId ?? null,
-    reinvest: settings.rmdExcessHandling !== "spend",
     entries: Object.entries(accountBreakdownByCategory).flatMap(
       ([category, accounts]) => accounts.map((a) => ({ ...a, category })),
     ),

@@ -38,7 +38,6 @@ import { withAccountId } from "../fixtures/engine-input";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 
 const EN3 = `v0.11.1 EN3 "Retirement year = this year with no earner runs year 0 as accumulation"`;
-const D6 = `v0.11.1 EN2 D6 "Income above spending is reinvested in a taxable brokerage" (decision D6, UD-03)`;
 const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
 const D12_3 = `v0.11.1 EN2 D12.3 "Social Security starts in the claim month" (decision D12.3, UD-13)`;
 const D12_8 = `v0.11.1 EN2 D12.8 "A goal draw is grossed up for its tax from the same brokerage" (decision D12.8, UD-20)`;
@@ -739,43 +738,71 @@ describe("answer key: Social Security above the need (decision D6)", () => {
   // 11,100. Its tax at the flat 20%: 2,220. D6: spending is the need,
   // 60,000, and the rest, 100,000 − 60,000 − 2,220 = 37,780, is reinvested
   // in a taxable brokerage. Read in 2027 (year 1), clear of year 0's share.
-  // Today the whole 97,780 after tax counts as spent and nothing is kept.
-  xfail({
-    id: "engine/D6 [ENG-25]",
-    todo: D6,
-    run: () => {
-      const ys = years(
-        {
-          annualExpenses: 60_000,
-          decumulationAnnualExpenses: 60_000,
-          socialSecurityEntries: [
-            {
-              personId: 1,
-              personName: "Ann",
-              birthYear: 1948,
-              startAge: 70,
-              annualAmount: 100_000,
-            },
-            {
-              personId: 2,
-              personName: "Bo",
-              birthYear: 1961,
-              startAge: 70,
-              annualAmount: 0,
-            },
-          ],
-        },
-        [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-      );
-      const [y0, y1] = [ys[0]!, ys[1]!];
-      if (y1.phase !== "decumulation") throw new Error("2027 isn't retired");
-      return {
-        spending: y1.spending,
-        reinvested: y1.balanceByTaxType.afterTax - y0.balanceByTaxType.afterTax,
-      };
-    },
-    expected: { spending: 60_000, reinvested: 37_780 },
-    today: { spending: 97_780, reinvested: 0 },
+  const benefits = (annualAmount: number) => ({
+    annualExpenses: 60_000,
+    decumulationAnnualExpenses: 60_000,
+    socialSecurityEntries: [
+      {
+        personId: 1,
+        personName: "Ann",
+        birthYear: 1948,
+        startAge: 70,
+        annualAmount,
+      },
+      {
+        personId: 2,
+        personName: "Bo",
+        birthYear: 1961,
+        startAge: 70,
+        annualAmount: 0,
+      },
+    ],
+  });
+
+  it("engine/D6 [ENG-25] Social Security past the need and its tax is reinvested, not spent", () => {
+    const ys = years(benefits(100_000), [
+      acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"),
+    ]);
+    const [y0, y1] = [ys[0]!, retiredRow(ys, 2027)];
+    cents(y1.spending, 60_000);
+    cents(y1.socialSecurityExcessAmount ?? 0, 37_780);
+    cents(y1.balanceByTaxType.afterTax - y0.balanceByTaxType.afterTax, 37_780);
+  });
+
+  // The same household with a Traditional IRA 1,000,000 instead, read in
+  // year 0 (10/12 of the year). Ann's RMD, 1,000,000 ÷ 24.1 = 41,493.78
+  // (Table II, Bo more than 10 years younger), covers the need first (D1).
+  // Need 60,000 × 10/12 = 50,000; Social Security 100,000 × 10/12 =
+  // 83,333.33, so its surplus is 33,333.33 and nothing else is drawn.
+  // Taxable Social Security: provisional income 41,493.78 + 41,666.67 =
+  // 83,160.45; 0.85 × (83,160.45 − 44,000) + 6,000 = 39,286.38. Tax at 20%,
+  // each stream in cents: 8,298.76 on the RMD + 7,857.28 on Social Security
+  // = 16,156.04, all paid by the surplus. The RMD's excess is all of it,
+  // 41,493.78; the surplus left, 33,333.33 − 16,156.04 = 17,177.29, is
+  // reinvested beside it: 58,671.07. Spending: 41,493.78 − 16,156.04 −
+  // 58,671.07 + 83,333.33 = 50,000.
+  it("engine/D6-RMD [RET-06] an RMD and Social Security past the need share one reinvestment", () => {
+    const y0 = retiredRow(years(benefits(100_000), IRA()), 2026);
+    cents(y0.rmdAmount, 41_493.78);
+    cents(y0.taxCost, 16_156.04);
+    cents(y0.rmdExcessAmount, 41_493.78);
+    cents(y0.socialSecurityExcessAmount ?? 0, 17_177.29);
+    cents(y0.spending, 50_000);
+    cents(y0.balanceByTaxType.afterTax, 58_671.07);
+  });
+
+  // With RMD money set to be spent, the RMD's 41,493.78 is spent; Social
+  // Security's 17,177.29 past the need is still reinvested (the setting
+  // names RMD money only). Spending: 50,000 + 41,493.78 = 91,493.78.
+  it("engine/D6-spend [RET-06] spent RMD money leaves Social Security's surplus reinvested", () => {
+    const y0 = retiredRow(
+      years(benefits(100_000), IRA(), { rmdExcessHandling: "spend" }),
+      2026,
+    );
+    cents(y0.rmdExcessAmount, 41_493.78);
+    cents(y0.socialSecurityExcessAmount ?? 0, 17_177.29);
+    cents(y0.spending, 91_493.78);
+    cents(y0.balanceByTaxType.afterTax, 17_177.29);
   });
 });
 

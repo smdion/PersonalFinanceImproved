@@ -1,6 +1,6 @@
 /**
- * Where reinvested RMD money goes: the chosen Retirement brokerage, else every Retirement brokerage
- * by balance, never Portfolio; with none, the projection-only one the engine declares.
+ * Where reinvested RMD and Social Security money goes, under either RMD setting: the chosen Retirement
+ * brokerage, else every one by balance, never Portfolio; with none, the engine's projection-only one.
  * An entry's parent is the snapshot loader's (the performance account's first).
  */
 import {
@@ -31,18 +31,16 @@ type RmdExcessTargetResolution = {
 
 export function resolveRmdExcessTarget(input: {
   targetPerformanceAccountId: number | null;
-  reinvest: boolean;
   /** The engine's individual accounts (breakdown entries). */
   entries: readonly RmdTargetEntry[];
   perfAccounts: readonly RmdTargetPerfAccount[];
 }): RmdExcessTargetResolution {
-  const { targetPerformanceAccountId: id, reinvest, entries } = input;
+  const { targetPerformanceAccountId: id, entries } = input;
   const perfById = new Map(input.perfAccounts.map((p) => [p.id, p]));
   const retirementBrokerages = entries.filter((e) =>
     isRetirementBrokerage(e.category, e.parentCategory),
   );
-  if (id == null || !reinvest)
-    return { targetPerformanceAccountId: null, warning: null };
+  if (id == null) return { targetPerformanceAccountId: null, warning: null };
   // The performance account is canonical for the parent category.
   const perf = perfById.get(id);
   const qualifies =

@@ -69,7 +69,10 @@ import {
   enforceOwnerRmds,
   enforceRmd,
 } from "@/lib/pure/engine/rmd-enforcement";
-import { reinvestRmdExcess } from "@/lib/pure/engine/balance-deduction";
+import {
+  reinvestExcess,
+  yearExcess,
+} from "@/lib/pure/engine/balance-deduction";
 import {
   makeAccountBalances,
   makeIndividualAccount,
@@ -732,18 +735,15 @@ describe("answer key: the RMD excess is what the RMD added (D1)", () => {
     });
     const indKey = makeIndKey();
     const indBalance = new Map([[indKey(brokerage), 0]]);
-    const excess = reinvestRmdExcess(
-      "reinvest",
-      rmd.rmdAdded,
-      rmd.totalWithdrawal,
-      50_000,
-      10_000,
-      [brokerage],
-      indBalance,
-      indKey,
-      new Map(),
-    );
-    cents(excess, 0.01);
+    const excess = yearExcess({
+      rmdAdded: rmd.rmdAdded,
+      totalWithdrawal: rmd.totalWithdrawal,
+      afterTaxNeed: 50_000,
+      ssSurplus: 0,
+      cost: { netCost: 10_000, taxCost: 10_000 },
+    });
+    cents(excess.rmd, 0.01);
+    reinvestExcess(excess.rmd, [brokerage], indBalance, indKey, new Map());
     cents(indBalance.get(indKey(brokerage))!, 0.01);
   });
 });

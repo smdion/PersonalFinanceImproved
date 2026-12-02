@@ -13,7 +13,7 @@ import type {
 } from "./types";
 import { yearRmdAndQcd } from "./year-rmd-qcd";
 import { enforceYearRmd } from "./rmd-step";
-import { settleYearTax } from "./tax-settlement";
+import { reinvestYearSurplus, settleYearTax } from "./tax-settlement";
 import { fundingShortfallForYear } from "./funding-shortfall";
 import { distributeYearDraws, routeYearDraw } from "./year-draws";
 import { yearNeed } from "./year-need";
@@ -126,7 +126,7 @@ export function runDecumulationYear(
   const flow = { ...drawnFlow, ...taxed };
   const cliffs = yearCliffChecks(ctx, state, thisYear, flow, irmaa);
   const shortfall = fundingShortfallForYear(state, thisYear, flow, cliffs);
-
+  const settle = reinvestYearSurplus(ctx, state, flow.settle, shortfall);
   const contributions = decumulationPortfolioContributions(
     ctx,
     state,
@@ -139,7 +139,7 @@ export function runDecumulationYear(
     decumulationYearRow(ctx, state, thisYear, yearFlow, {
       owed,
       qcd,
-      settle: flow.settle,
+      settle,
       shortfall,
       cliffs,
       closed,
