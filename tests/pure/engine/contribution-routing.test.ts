@@ -13,6 +13,7 @@ import {
   specKeyOf,
 } from "@/lib/pure/engine/individual-accounts/ledger";
 import { decumulationPortfolioContributions } from "@/lib/pure/engine/projection-year-handlers/portfolio-contributions";
+import { contributionGrowth } from "@/lib/pure/engine";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   makeAccumulationConfig,
@@ -404,6 +405,36 @@ describe("routeFromSpecs", () => {
     const s403b = slotFor(slots, "403b")!;
     // 5000 * 1.03 = 5150, unaffected by projectedSalary/baseSalary
     expect(s403b.employeeContrib).toBe(5150);
+  });
+});
+
+// What each routeFromSpecs case above grows with.
+describe("contributionGrowth", () => {
+  const row = (
+    category: ContributionSpec["category"],
+    contributionScaling?: ContributionSpec["contributionScaling"],
+  ) => ({ method: "fixed_monthly", category, contributionScaling });
+
+  it("a percent-of-pay row follows pay", () => {
+    const spec = { method: "percent_of_salary", category: "ira" } as const;
+    expect(contributionGrowth(spec)).toBe("pay");
+  });
+
+  it("a dollar row follows its account's scaling", () => {
+    expect(contributionGrowth(row("hsa", "fixed_amount"))).toBe("irs_limits");
+    expect(contributionGrowth(row("hsa", "fixed_dollars"))).toBe("none");
+    expect(contributionGrowth(row("brokerage", "fixed_dollars"))).toBe("none");
+    expect(contributionGrowth(row("brokerage", "fixed_amount"))).toBe(
+      "irs_limits",
+    );
+  });
+
+  it("scales_with_salary, or none stored: the account type decides", () => {
+    expect(contributionGrowth(row("brokerage"))).toBe("pay");
+    expect(contributionGrowth(row("403b"))).toBe("irs_limits");
+    expect(contributionGrowth(row("403b", "scales_with_salary"))).toBe(
+      "irs_limits",
+    );
   });
 });
 

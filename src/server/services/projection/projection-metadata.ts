@@ -18,7 +18,7 @@ import {
 } from "@/lib/config/withdrawal-strategies";
 import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-specs";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import { specOwners } from "@/lib/pure/engine";
+import { contributionGrowth, specOwners } from "@/lib/pure/engine";
 import {
   knownSavedRouting,
   type prepareProjectionRun,
@@ -115,6 +115,11 @@ export function projectionContributionSpecs(
       parentCategory,
       // Prefer perf account name, fall back to portfolio match name
       accountDisplayName: perfFallback ?? matchedAccount?.name,
+      // What the engine grows the row's yearly amount with (its account's scaling).
+      growth: contributionGrowth({
+        ...rest,
+        contributionScaling: perfAccount?.contributionScaling,
+      }),
     };
   });
 }

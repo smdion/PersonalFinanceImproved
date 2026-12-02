@@ -180,6 +180,22 @@ export function setsItsDollars(
   return scalingGrowth(spec.contributionScaling) !== "account_type";
 }
 
+/** What a row's yearly amount follows: pay, IRS limit growth, or nothing (the same dollars). A
+ *  percent-of-pay row follows pay; a dollar row its account's scaling, where `account_type` is
+ *  its type's `fixedContribScalesWithSalary`. The display specs carry it too. */
+export function contributionGrowth(
+  spec: Pick<ContributionSpec, "contributionScaling" | "category"> & {
+    method: string;
+  },
+): "pay" | "irs_limits" | "none" {
+  if (spec.method === "percent_of_salary") return "pay";
+  const growth = scalingGrowth(spec.contributionScaling);
+  if (growth !== "account_type") return growth;
+  return getAccountTypeConfig(spec.category).fixedContribScalesWithSalary
+    ? "pay"
+    : "irs_limits";
+}
+
 /**
  * A contribution spec's full-year dollar amount, unrounded (spec-routing.ts's capSpecs rounds
  * each spec's amount to the cent).
@@ -200,9 +216,7 @@ export function projectSpecAmount(
   if (spec.method === "percent_of_salary") {
     return params.projectedSalary * spec.salaryFraction * spec.value;
   }
-  if (setsItsDollars(spec))
-    return spec.baseAnnual * specLimitGrowth(spec, params.limitGrowthFactor);
-  if (getAccountTypeConfig(spec.category).fixedContribScalesWithSalary) {
+  if (contributionGrowth(spec) === "pay") {
     const ownBase =
       spec.personId != null ? params.personPay?.base[spec.personId] : undefined;
     const salaryGrowthFactor = ownBase
@@ -214,5 +228,5 @@ export function projectSpecAmount(
       : safeDivide(params.projectedSalary, params.salaryBase, 1);
     return spec.baseAnnual * salaryGrowthFactor;
   }
-  return spec.baseAnnual * params.limitGrowthFactor;
+  return spec.baseAnnual * specLimitGrowth(spec, params.limitGrowthFactor);
 }

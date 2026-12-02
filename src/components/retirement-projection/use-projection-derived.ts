@@ -177,6 +177,7 @@ export function useProjectionDerived(
             matchAnnual?: number;
             parentCategory?: string;
             accountDisplayName?: string;
+            growth: "pay" | "irs_limits" | "none";
           }[])
         : undefined;
     if (!raw || !parentCategoryFilter) return raw;
