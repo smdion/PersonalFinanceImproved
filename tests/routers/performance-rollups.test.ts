@@ -335,6 +335,15 @@ describe("an account changing type in an open year leaves its old category", () 
     });
   });
 
+  it("the summary flags a stored row no account counts, and not the emptied one", async () => {
+    annual(2032, "401k/IRA", { endingBalance: "7000" });
+    const { annualRows } = await t.caller.performance.computeSummary();
+    const flagged = annualRows
+      .filter((r) => r.uncountedByAccounts)
+      .map((r) => `${r.year} ${r.category}`);
+    expect(flagged).toEqual(["2032 401k/IRA"]);
+  });
+
   it("finalizing then stores the money once", async () => {
     await t.caller.performance.finalizeYear({ year: 2032 });
     expect(row(2032, "HSA")).toMatchObject({

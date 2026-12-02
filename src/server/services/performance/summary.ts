@@ -13,6 +13,7 @@ import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
 import { buildPerfAccountLookups } from "@/lib/pure/investments/annual-rollups";
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import { withRetirementRollup } from "@/lib/pure/investments/retirement-rollup";
+import { flagUncountedRows } from "@/lib/pure/investments/uncounted-rows";
 import {
   performanceAnnualRows,
   performanceCategories,
@@ -78,7 +79,6 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
   // Reconciliation checks (one path: also what "accept this gap" reads).
   const checksByRow = await loadPerformanceChecks(ctx.db, accounts);
 
-  // Transform account rows — enrich with master account data + compute missing return %
   const { accountRows } = performanceAccountRows(
     accounts,
     perfLookups,
@@ -135,7 +135,7 @@ export async function computePerformanceSummary(ctx: { db: Db }) {
     accountTypeCategories,
     parentCategories,
     currentYear,
-    annualRows,
+    annualRows: flagUncountedRows(annualRows, accounts, perfLookups),
     retirementUnsplitYears: unsplitYears,
     accountRows,
     masterAccounts,
