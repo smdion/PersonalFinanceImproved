@@ -1,13 +1,13 @@
 import type { AccountCategory } from "@/lib/config/account-types";
-import type { ContributionMethod } from "@/lib/config/enum-values";
+import type {
+  ContributionMethod,
+  ContributionScaling,
+} from "@/lib/config/enum-values";
 import type { ContributionSpecAccount } from "./contribution-spec-account";
 import type { RetirementContributionSlice } from "./retirement-contribution-slice";
 
-/**
- * Per-account contribution spec derived from paycheck/contributions DB data.
- * The engine uses these to project contributions per-account for years 1+,
- * respecting each account's contribution method and IRS limits.
- */
+/** One contribution row from the paycheck data, as the engine projects it per account for
+ *  years 1+, under its method and IRS limits. */
 export type ContributionSpec = {
   /** Waterfall category this account maps to. */
   category: AccountCategory;
@@ -50,8 +50,8 @@ export type ContributionSpec = {
     | "stops_at_owner_retirement"
     | "stops_when_last_retires"
     | "continues_after_retirement";
-  /** How this contribution scales during accumulation (from performance_accounts). */
-  contributionScaling?: "scales_with_salary" | "fixed_amount";
+  /** How a dollar row's yearly amount grows (from performance_accounts; contribution-scaling.ts). */
+  contributionScaling?: ContributionScaling;
   /** HSA coverage type (sizes the HSA limit); null/absent = none given. */
   hsaCoverageType?: string | null;
   /** Over its IRS limit with no job's schedule: its configured yearly money (`baseAnnual` is

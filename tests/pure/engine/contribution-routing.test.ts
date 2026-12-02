@@ -8,13 +8,20 @@ import {
   capSpecs,
   slotLimits,
 } from "@/lib/pure/engine/spec-routing";
+import {
+  makeIndKey,
+  specKeyOf,
+} from "@/lib/pure/engine/individual-accounts/ledger";
+import { decumulationPortfolioContributions } from "@/lib/pure/engine/projection-year-handlers/portfolio-contributions";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   makeAccumulationConfig,
   makeYearLimits,
   makeEmployerMatch,
   makeContributionSpec,
+  makeIndividualAccount,
   ON_THE_POT,
+  paysInto,
 } from "../fixtures/engine-fixtures";
 
 function slotFor<T extends { category: string }>(slots: T[], cat: string) {
@@ -344,6 +351,33 @@ describe("routeFromSpecs", () => {
     expect(hsa.employeeContrib).toBe(4120);
   });
 
+  it("contributionScaling fixed_dollars: baseAnnual, with no limit growth", () => {
+    const spec = makeContributionSpec({
+      ...unaccounted(1),
+      category: "hsa",
+      method: "fixed_monthly",
+      contributionScaling: "fixed_dollars",
+      baseAnnual: 4000,
+      taxTreatment: "hsa",
+    });
+    const { slots } = route([spec], config);
+    // Limits grown 3% and pay 130,000 on 120,000: the row stays 4,000.
+    expect(slotFor(slots, "hsa")!.employeeContrib).toBe(4000);
+  });
+
+  it("contributionScaling fixed_dollars: baseAnnual on a category whose fixed rows follow pay", () => {
+    const spec = makeContributionSpec({
+      ...unaccounted(1),
+      category: "brokerage",
+      method: "fixed_monthly",
+      contributionScaling: "fixed_dollars",
+      baseAnnual: 10000,
+      taxTreatment: "after_tax",
+    });
+    const { slots } = route([spec], config);
+    expect(slotFor(slots, "brokerage")!.employeeContrib).toBe(10000);
+  });
+
   it("fixedContribScalesWithSalary category: baseAnnual × (projectedSalary / baseSalary)", () => {
     const spec = makeContributionSpec({
       ...unaccounted(1),
@@ -536,5 +570,57 @@ describe("routeFromSpecs — HSA with no coverage type", () => {
     expect(hsa.employeeContrib).toBe(4000);
     expect(hsa.irsLimit).toBe(4000);
     expect(overflow).toEqual({ Retirement: 2000, Portfolio: 0 });
+  });
+});
+
+describe("decumulationPortfolioContributions — a fixed row after retirement", () => {
+  /** Year 5 of a plan with limits growing 2%: a 6,000 Portfolio row that
+   *  continues after retirement, with the given scaling. */
+  function reported(scaling: ContributionSpec["contributionScaling"]) {
+    const indKey = makeIndKey();
+    const brokerage = makeIndividualAccount({
+      name: "Portfolio brokerage",
+      category: "brokerage",
+      taxType: "afterTax",
+      parentCategory: "Portfolio",
+      startingBalance: 1000,
+    });
+    const spec = makeContributionSpec({
+      contributionAccountId: 1,
+      account: paysInto(brokerage),
+      category: "brokerage",
+      method: "fixed_monthly",
+      baseAnnual: 6000,
+      taxTreatment: "after_tax",
+      parentCategory: "Portfolio",
+      retirementBehavior: "continues_after_retirement",
+      contributionScaling: scaling,
+    });
+    const context = {
+      input: { brokerageContributionRamp: 0, limitGrowthRate: 0.02 },
+      indKey,
+      indAccounts: [brokerage],
+    };
+    const state = {
+      contributionSpecs: [spec],
+      specToAccount: new Map([[specKeyOf(spec), [indKey(brokerage)]]]),
+      indBalance: new Map([[indKey(brokerage), 1000]]),
+    };
+    type Step = typeof decumulationPortfolioContributions;
+    return decumulationPortfolioContributions(
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      context as unknown as Parameters<Step>[0],
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      state as unknown as Parameters<Step>[1],
+      5,
+    ).decumBrokerageContribution;
+  }
+
+  it("fixed_dollars reports its base dollars", () => {
+    expect(reported("fixed_dollars")).toBe(6000);
+  });
+
+  it("fixed_amount grows with limits: 6,000 × 1.02^5", () => {
+    expect(reported("fixed_amount")).toBe(6624.48);
   });
 });

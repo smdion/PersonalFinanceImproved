@@ -282,7 +282,7 @@
     "src/lib/pure/debts/mortgage.ts": 387,
     "src/lib/pure/engine/aca-check.ts": 72,
     "src/lib/pure/engine/contribution-routing.ts": 401,
-    "src/lib/pure/engine/individual-accounts/contributions.ts": 274,
+    "src/lib/pure/engine/individual-accounts/contributions.ts": 271,
     "src/lib/pure/engine/individual-accounts/ledger.ts": 113,
     "src/lib/pure/engine/individual-accounts/reconcile.ts": 179,
     "src/lib/pure/engine/individual-accounts/withdrawals.ts": 319,
@@ -956,7 +956,7 @@
       "runGapYearDraw": 209
     },
     "src/lib/pure/engine/individual-accounts/contributions.ts": {
-      "distributeContributions": 213
+      "distributeContributions": 209
     },
     "src/lib/pure/engine/projection-year-handlers/context.ts": {
       "buildProjectionContext": 180

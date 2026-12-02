@@ -9,6 +9,7 @@ import {
   basisCuts,
   contributionPart,
   partYearMatchShares,
+  specLimitGrowth,
 } from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { contributionStateForYear } from "@/lib/pure/contributions/contribution-state";
@@ -76,10 +77,9 @@ export function yearContributionTarget(
     // Sum projected per-account contributions (before IRS capping)
     targetContribution = roundToCents(
       contributionSpecs.reduce((sum, spec) => {
-        if (spec.method === "percent_of_salary") {
+        if (spec.method === "percent_of_salary")
           return sum + projectedSalary * spec.salaryFraction * spec.value;
-        }
-        return sum + spec.baseAnnual * lgf;
+        return sum + spec.baseAnnual * specLimitGrowth(spec, lgf);
       }, 0) * proRate,
     );
   } else {

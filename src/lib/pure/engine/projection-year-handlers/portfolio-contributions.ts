@@ -3,6 +3,7 @@ import { roundToCents } from "../../../utils/math";
 import { isRetirementMoney } from "../../../config/account-types";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { rampBrokerages } from "../../accounts/brokerage-ramp";
+import { specLimitGrowth } from "../contribution-projection";
 import { specKeyOf } from "../individual-accounts/ledger";
 import {
   creditWhole,
@@ -21,9 +22,8 @@ export function decumulationPortfolioContributions(
 ) {
   const { input, indKey, indAccounts } = ctx;
   const { indBalance } = state;
-  // Portfolio contributions after retirement, for the Portfolio page only:
-  // never added to balances (Portfolio accounts are read-only inputs here;
-  // parentCategory sets the boundary).
+  // Never added to balances: Portfolio accounts are read-only inputs here
+  // (parentCategory sets the boundary).
   const { brokerageContributionRamp, limitGrowthRate } = input;
   const lgf = Math.pow(1 + limitGrowthRate, yearIndex);
   let decumBrokerageContribution = 0;
@@ -36,7 +36,7 @@ export function decumulationPortfolioContributions(
         s.method !== "percent_of_salary",
     );
     for (const spec of portfolioSpecs) {
-      const amount = roundToCents(spec.baseAnnual * lgf);
+      const amount = roundToCents(spec.baseAnnual * specLimitGrowth(spec, lgf));
       if (amount <= 0) continue;
       decumBrokerageContribution += amount;
       // The spec's parts, as accumulation pays them.

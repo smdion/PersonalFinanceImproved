@@ -9,6 +9,7 @@ import {
   buildCategoryRecord,
   getAccountTypeConfig,
 } from "../../config/account-types";
+import { scalingGrowth } from "../../config/contribution-scaling";
 
 interface ProjectSpecAmountParams {
   projectedSalary: number;
@@ -161,6 +162,24 @@ export function partYearMatchShares(
   return { share, factor, weight };
 }
 
+/** A dollar row's growth by IRS limits over its base year: 1 for a row that keeps its dollars. */
+export function specLimitGrowth(
+  spec: Pick<ContributionSpec, "contributionScaling">,
+  limitGrowthFactor: number,
+): number {
+  return scalingGrowth(spec.contributionScaling) === "none"
+    ? 1
+    : limitGrowthFactor;
+}
+
+/** A row whose account's scaling sets its money (with limits, or none), whatever its method:
+ *  it takes that ahead of the rows that share a slot by weight. */
+export function setsItsDollars(
+  spec: Pick<ContributionSpec, "contributionScaling">,
+): boolean {
+  return scalingGrowth(spec.contributionScaling) !== "account_type";
+}
+
 /**
  * A contribution spec's full-year dollar amount, unrounded (spec-routing.ts's capSpecs rounds
  * each spec's amount to the cent).
@@ -181,10 +200,8 @@ export function projectSpecAmount(
   if (spec.method === "percent_of_salary") {
     return params.projectedSalary * spec.salaryFraction * spec.value;
   }
-  if (spec.contributionScaling === "fixed_amount") {
-    // Fixed-amount specs use limit growth only — independent of salary changes
-    return spec.baseAnnual * params.limitGrowthFactor;
-  }
+  if (setsItsDollars(spec))
+    return spec.baseAnnual * specLimitGrowth(spec, params.limitGrowthFactor);
   if (getAccountTypeConfig(spec.category).fixedContribScalesWithSalary) {
     const ownBase =
       spec.personId != null ? params.personPay?.base[spec.personId] : undefined;

@@ -1507,6 +1507,57 @@ describe("distributeContributions", () => {
     expect(result.indIntentional.get(indKey(brokA))).toBe(5416.67);
   });
 
+  it("a fixed_dollars row takes its dollars from a short slot first; the scaling row gets the rest", () => {
+    const [hsaA, hsaB] = ["HSA A", "HSA B"].map((name) =>
+      makeIndividualAccount({
+        name,
+        category: "hsa",
+        taxType: "hsa",
+        startingBalance: 0,
+      }),
+    );
+    const specs: ContributionSpec[] = [hsaA!, hsaB!].map((a, i) =>
+      makeContributionSpec({
+        category: "hsa",
+        name: a.name,
+        contributionAccountId: i + 1,
+        account: paysInto(a),
+        method: "fixed_monthly",
+        baseAnnual: 3000,
+        taxTreatment: "hsa",
+        ...(i === 0 ? { contributionScaling: "fixed_dollars" as const } : {}),
+      }),
+    );
+    // Listed scaling row first: the fixed row still claims first.
+    specs.reverse();
+    const specToAccount = new Map<string, readonly string[]>(
+      specs.map((s, i) => [specKeyOf(s), [indKey([hsaB!, hsaA!][i]!)]]),
+    );
+
+    const result = distributeContributions({
+      slots: [makeAccumulationSlot("hsa", { employeeContrib: 5000 })],
+      contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      indAccounts: [hsaA!, hsaB!],
+      indKey,
+      indBalance: new Map([
+        [indKey(hsaA!), 0],
+        [indKey(hsaB!), 0],
+      ]),
+      indParentCat: new Map(),
+      specToAccount,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
+      proRate: 1,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
+      rampAmount: 0,
+    });
+
+    expect(result.indContributions.get(indKey(hsaA!))).toBe(3000);
+    expect(result.indContributions.get(indKey(hsaB!))).toBe(2000);
+  });
+
   it("returns empty maps when no specs or slots", () => {
     const result = distributeContributions({
       slots: [],

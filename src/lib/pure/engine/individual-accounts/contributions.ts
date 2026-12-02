@@ -23,6 +23,7 @@ import { creditSpecParts, type SpecParts } from "./spec-accounts";
 import { unclaimedRest, unclaimedSlot } from "./own-part-credits";
 import { creditOverflow } from "./overflow-credits";
 import { overflowTotal, trimOverflow } from "../overflow-by-parent";
+import { setsItsDollars } from "../contribution-projection";
 import type { OverflowByParent } from "../overflow-by-parent";
 import { PERF_CATEGORY_RETIREMENT } from "../../../config/display-labels";
 
@@ -113,7 +114,7 @@ export function distributeContributions(
   }
 
   // --- Step 2: Distribute slot totals to individual accounts using spec weights ---
-  // Fixed-amount specs first (capped at the slot), the rest by scaling specs' weights, else unclaimedRest.
+  // Specs that set their money first (capped at the slot), the rest by scaling specs' weights, else unclaimedRest.
   const toOtherPart = otherParts(input, specAccount, specRaw, indContributions);
   for (const slot of slots) {
     const bs = getAccountTypeConfig(slot.category).balanceStructure;
@@ -139,12 +140,8 @@ export function distributeContributions(
       const specs = allSpecs.filter((sp) =>
         isRetirementMoney(sp.parentCategory),
       );
-      const fixedSpecs = specs.filter(
-        (s) => s.contributionScaling === "fixed_amount",
-      );
-      const scalingSpecs = specs.filter(
-        (s) => s.contributionScaling !== "fixed_amount",
-      );
+      const fixedSpecs = specs.filter(setsItsDollars);
+      const scalingSpecs = specs.filter((s) => !setsItsDollars(s));
 
       for (const sp of fixedSpecs) {
         const sk = specKeyOf(sp);

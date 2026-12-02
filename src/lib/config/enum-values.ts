@@ -204,6 +204,7 @@ export type RetirementBehavior = (typeof RETIREMENT_BEHAVIOR_VALUES)[number];
 export const CONTRIBUTION_SCALING_VALUES = [
   "scales_with_salary",
   "fixed_amount",
+  "fixed_dollars",
 ] as const;
 export type ContributionScaling = (typeof CONTRIBUTION_SCALING_VALUES)[number];
 
