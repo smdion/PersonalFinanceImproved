@@ -291,9 +291,12 @@ jobs:
         if: env.RUN == 'true'
         run: pnpm test:coverage --merge-reports
 
-  # By file, from the times measured on the test VM; the slowest file's
-  # 30-year case (sim/K14) has a shard of its own. A new benchmark file
-  # goes in a group (tests/scripts/ci-test-files.test.ts checks).
+  # By file, from the times measured on the test VM and on GitHub runners.
+  # Two slow tests have a shard of their own, split out by name: the
+  # 30-year case of answer-key-simulation-reference (sim/K14), and
+  # cfiresim-comparison's default-preset test (about 180 s alone, under a
+  # 180 s per-test limit that stays as it is). A new benchmark file goes in
+  # a group (tests/scripts/ci-test-files.test.ts checks).
   benchmarks:
     runs-on: ubuntu-latest
     needs: changes
@@ -310,9 +313,12 @@ jobs:
           - group: sim-rest
             files: tests/benchmarks/answer-key-simulation-reference.test.ts
             filter: "^(?!.*sim/K14 )"
+          - group: cfiresim-default
+            files: tests/benchmarks/cfiresim-comparison.test.ts
+            filter: "Default preset tracks close to Ibbotson"
           - group: cfiresim
             files: tests/benchmarks/cfiresim-comparison.test.ts tests/benchmarks/monte-carlo-properties.test.ts tests/benchmarks/accumulation-sanity.test.ts tests/benchmarks/glide-path.test.ts tests/benchmarks/asset-assumptions.test.ts tests/benchmarks/tax-accuracy.test.ts tests/benchmarks/withdrawal-sensitivity.test.ts
-            filter: ""
+            filter: "^(?!.*Default preset tracks close to Ibbotson)"
           - group: scenarios
             files: tests/benchmarks/trinity-study.test.ts
             filter: ""
@@ -333,7 +339,7 @@ jobs:
 
       - name: Benchmark tests, one group
         if: env.RUN == 'true'
-        # Only the split file passes a name filter; an empty one is rejected.
+        # Only the split groups pass a name filter; an empty one is rejected.
         run: pnpm test:benchmarks ${{ matrix.files }} ${FILTER:+"--testNamePattern=$FILTER"} --reporter=default --reporter=json --outputFile.json=.vitest-reports/benchmarks.json
         env:
           FILTER: ${{ matrix.filter }}
