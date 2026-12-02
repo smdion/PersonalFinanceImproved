@@ -1,6 +1,7 @@
 /**
  * A Roth basis figure below zero that an install already holds (saves refuse
- * one now) stays as stored when a save doesn't enter it.
+ * one now): a restore keeps it as stored, Tax Buckets reads it as 0 and
+ * names it, and a save that doesn't enter it leaves it as stored.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
@@ -10,9 +11,64 @@ import {
   createTestCaller,
   seedPerformanceAccount,
   seedPerson,
+  seedSnapshot,
 } from "./setup";
 
 describe("a stored Roth basis below zero", () => {
+  it("a restore keeps it, and Tax Buckets reads it as 0 with the stored figure named", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const personId = await seedPerson(db, "Sam", "1976-04-02");
+      const acctId = seedPerformanceAccount(db, {
+        institution: "Vanguard",
+        accountType: "ira",
+        ownerPersonId: personId,
+        ownershipType: "individual",
+      });
+      seedSnapshot(db, "2026-01-03", [
+        {
+          performanceAccountId: acctId,
+          amount: "20000",
+          taxType: "taxFree",
+          accountType: "ira",
+          ownerPersonId: personId,
+        },
+      ]);
+      // As an older version saved it.
+      db.insert(sqliteSchema.accountBasis)
+        .values({
+          performanceAccountId: acctId,
+          ownerPersonId: personId,
+          year: 2026,
+          contributionBasis: "-500",
+          conversionBasis: "3000",
+          latestConversionYear: 2024,
+        })
+        .run();
+      const version = await caller.version.create({ name: "older install" });
+      db.delete(sqliteSchema.accountBasis).run();
+
+      await caller.version.restore({ id: version.id });
+
+      const breakdown = await caller.taxBuckets.computeBreakdown();
+      const entry = breakdown.accounts.find(
+        (a) => a.performanceAccountId === acctId,
+      )!;
+      expect(entry.rothBasisMeta).toMatchObject({
+        contributionBasis: 0,
+        conversionBasis: 3000,
+        belowZero: { contributionBasis: -500 },
+      });
+      expect(entry.slices.map((s) => [s.label, s.amount])).toEqual([
+        ["Contribution basis", 0],
+        ["Conversion basis", 3000],
+        ["Growth", 17_000],
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   // A save writes only the figures the user entered: a stored figure below
   // zero the user didn't touch stays as stored.
   describe("a save", () => {

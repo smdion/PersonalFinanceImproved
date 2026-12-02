@@ -21,7 +21,7 @@ export type ConversionLayer = { year: number; amount: number };
 
 /** A stored conversion total as one layer at its latest conversion year, or with none on
  *  record at its row's year (the latest it can be, so its clock runs no earlier than the
- *  real one). A negative stored total stays, as the layer the slices skip. */
+ *  real one). */
 export function conversionLayersOf(stored: {
   year: number;
   conversionBasis: number;

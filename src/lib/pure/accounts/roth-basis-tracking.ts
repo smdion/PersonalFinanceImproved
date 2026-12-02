@@ -14,6 +14,7 @@ import {
   type BasisByClock,
   type ConversionLayer,
 } from "@/lib/pure/accounts/early-access";
+import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 /** Running per-account Roth basis state for one projected year. */
 export type RothBasisState = {
@@ -32,7 +33,15 @@ export type RothBasisState = {
   /** `sourceYear < projectionStartYear`: years before the projection aren't modeled,
    *  so tracked basis understates real basis; surfaced as `roth.basisUncertain`. */
   stale: boolean;
+  /** The seed row's figures below zero, read as 0 (`readStoredRothBasis`). */
+  belowZero?: BasisBelowZero;
 };
+
+/** Whether tracked basis may understate real basis: its seed row is stale,
+ *  auto-seeded, or held a figure below zero. */
+export function isBasisUncertain(state: RothBasisState): boolean {
+  return state.stale || state.isSeeded || state.belowZero != null;
+}
 
 /** How much of one account's withdrawal this year came from each basis
  *  source vs. growth. Always sums to the withdrawal amount it was sliced
@@ -88,6 +97,7 @@ export function initRothBasisState(
     sourceYear: meta.year,
     isSeeded: meta.isSeeded,
     stale: meta.year < projectionStartYear,
+    ...(meta.belowZero ? { belowZero: meta.belowZero } : {}),
   };
 }
 
@@ -107,8 +117,7 @@ export function accrueContributionBasis(
 }
 
 /** How `amount` of a Roth's basis comes out: contribution basis first, then
- *  conversions oldest first (Reg. 1.408A-6 A-8; Notice 2010-84 Q&A-13). A
- *  negative stored amount is read as it is stored. */
+ *  conversions oldest first (Reg. 1.408A-6 A-8; Notice 2010-84 Q&A-13). */
 export function takeInOrder<L extends ConversionLayer>(
   amount: number,
   basis: { contributionBasis: number; layers: readonly L[] },

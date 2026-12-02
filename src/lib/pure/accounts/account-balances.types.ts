@@ -6,6 +6,7 @@ import type { AccountBalance } from "@/lib/config/account-types.types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 import type { SeparationSource } from "@/lib/pure/accounts/early-access";
+import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 /** One account part's identity in the engine's ledger and on its per-account
  *  rows. Opaque: compared only for equality, built only by `account-part.ts`. */
@@ -17,6 +18,8 @@ export type RothBasisMeta = {
   conversionBasis: number;
   latestConversionYear: number | null;
   isSeeded: boolean;
+  /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */
+  belowZero?: BasisBelowZero;
   /** `Date` server-side, ISO `string` once serialized to the client (no superjson);
    *  nothing in this module or the projection reads it. */
   updatedAt: Date | string;
@@ -196,8 +199,8 @@ export type AccountYearRothBasis = {
   conversionBasisRemaining?: number;
   /** THIS year's withdrawal (retirement and gap years), split. */
   drawn?: AccountYearRothDrawn;
-  /** True when `basisRemaining` rests on a stale (pre-projection) or
-   *  auto-seeded, never-reviewed `account_basis` row — the figure may
-   *  understate real basis, never overstate it. */
+  /** True when `basisRemaining` rests on a stale, auto-seeded or below-zero
+   *  `account_basis` row (`isBasisUncertain`) — the figure may understate
+   *  real basis, never overstate it. */
   basisUncertain?: boolean;
 };

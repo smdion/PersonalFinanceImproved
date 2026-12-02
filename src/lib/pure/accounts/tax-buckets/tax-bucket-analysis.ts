@@ -7,6 +7,7 @@ import type { StoredAccountType } from "@/lib/config/account-types.types";
 import { isTaxFreeBucket, earlyAccessRuleOf } from "@/lib/config/account-types";
 import { ageInYear } from "@/lib/utils/date";
 import type { TaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
+import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   resolveSeparationYear,
   isRuleOf55Eligible,
@@ -56,7 +57,21 @@ type RothBasisRow = {
    *  reviewed/confirmed by the user for its own year. */
   isSeeded: boolean;
   updatedAt: Date;
+  belowZero?: BasisBelowZero;
 };
+
+/** The basis an entry carries: its row without the (account, owner) key. */
+function rothBasisMetaOf(row: RothBasisRow): RothBasisMeta {
+  return {
+    year: row.year,
+    contributionBasis: row.contributionBasis,
+    conversionBasis: row.conversionBasis,
+    latestConversionYear: row.latestConversionYear,
+    isSeeded: row.isSeeded,
+    updatedAt: row.updatedAt,
+    ...(row.belowZero ? { belowZero: row.belowZero } : {}),
+  };
+}
 
 export type AccountAnalysisEntry = {
   performanceAccountId: number | null;
@@ -265,16 +280,7 @@ export function computeTaxBucketAnalysis(input: {
       balance: entry.amount,
       slices,
       ruleOf55,
-      rothBasisMeta: rothBasis
-        ? {
-            year: rothBasis.year,
-            contributionBasis: rothBasis.contributionBasis,
-            conversionBasis: rothBasis.conversionBasis,
-            latestConversionYear: rothBasis.latestConversionYear,
-            isSeeded: rothBasis.isSeeded,
-            updatedAt: rothBasis.updatedAt,
-          }
-        : null,
+      rothBasisMeta: rothBasis ? rothBasisMetaOf(rothBasis) : null,
       costBasis,
       ageThresholdStatus,
     };

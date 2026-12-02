@@ -74,10 +74,9 @@ export type AccountEligibility = {
   /** Which early-access rule decided the verdict above, with the age, year
    *  or basis that drove it; absent only where `ownedReason` gives none. */
   reason?: EligibilityReason;
-  /** A Roth part's start-of-year tracked basis (contribution + conversion), the same by
-   *  this year's clocks, and `uncertain` when its `account_basis` row is stale or seeded,
-   *  unreviewed (it may understate basis, never overstate). Absent (not zero) when unknown. */
-  rothBasis?: { remaining: number; byClock: BasisByClock; uncertain: boolean };
+  /** A Roth part's start-of-year tracked basis (contribution + conversion), and the same
+   *  by this year's clocks. Absent (not zero) when unknown. */
+  rothBasis?: { remaining: number; byClock: BasisByClock };
   /** From the input's `allowPenalizedWithdrawals`, always present (default `false`):
    *  an internal record, not a cache-hashed payload field. */
   allowPenalizedWithdrawals: boolean;
@@ -182,7 +181,6 @@ export function computeWithdrawalEligibility(input: {
         rothBasis = {
           remaining: roundToCents(contributionBasis + conversionBasisOf(basis)),
           byClock: basisByClockOf(basis, year),
-          uncertain: !!(trackedBasis?.stale || trackedBasis?.isSeeded),
         };
       }
       owned = {

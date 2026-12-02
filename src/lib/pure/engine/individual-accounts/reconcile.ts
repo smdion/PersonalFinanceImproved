@@ -15,6 +15,7 @@ import { conversionBasisOf } from "@/lib/pure/accounts/early-access";
 import { penalizedDraw } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import {
   clampBasisToBalance,
+  isBasisUncertain,
   trackedBasisOf,
   type RothBasisState,
   type BasisDraw,
@@ -64,7 +65,6 @@ export function buildIndividualYearBalances(
       ...(penalized ? { penalized } : {}),
     };
   };
-  // The roth group, when this account has any of its fields.
   const rothFields = (roth: AccountYearRothBasis) =>
     Object.keys(roth).length > 0 ? { roth } : {};
   return indAccounts.map((ia): IndividualAccountYearBalance => {
@@ -81,7 +81,7 @@ export function buildIndividualYearBalances(
             basisState.contributionBasis,
           ),
           conversionBasisRemaining: conversionBasisOf(basisState),
-          basisUncertain: basisState.stale || basisState.isSeeded,
+          basisUncertain: isBasisUncertain(basisState),
         }
       : {};
     const brokerageBasis = maps.brokerageBasis?.get(k);

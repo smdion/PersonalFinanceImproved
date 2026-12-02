@@ -3,6 +3,7 @@
  * fields the user changed, so a stored figure they didn't touch (one below
  * zero included) stays as stored.
  */
+import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 
 /** A basis row's three fields as form text. */
 export type BasisEntry = {
@@ -11,12 +12,14 @@ export type BasisEntry = {
   latestConversionYear: string;
 };
 
-/** A read basis row as form text; no row reads as zeros and no year. */
+/** A read basis row as form text, a figure below zero as it is stored;
+ *  no row reads as zeros and no year. */
 export function basisEntryOf(
   row: {
     contributionBasis: number;
     conversionBasis: number;
     latestConversionYear: number | null;
+    belowZero?: BasisBelowZero;
   } | null,
 ): BasisEntry {
   if (!row)
@@ -26,8 +29,12 @@ export function basisEntryOf(
       latestConversionYear: "",
     };
   return {
-    contributionBasis: String(row.contributionBasis),
-    conversionBasis: String(row.conversionBasis),
+    contributionBasis: String(
+      row.belowZero?.contributionBasis ?? row.contributionBasis,
+    ),
+    conversionBasis: String(
+      row.belowZero?.conversionBasis ?? row.conversionBasis,
+    ),
     latestConversionYear:
       row.latestConversionYear != null ? String(row.latestConversionYear) : "",
   };

@@ -402,34 +402,6 @@ describe("conversion layers", () => {
     expect(initRothBasisState(null, 2026).conversionLayers).toEqual([]);
   });
 
-  // The stored row's parser takes a negative total; it reads as it is
-  // stored, a layer the slices skip, and a draw or cap takes it to 0.
-  it("a negative stored total stays one layer, summed as it is", () => {
-    const negative = initRothBasisState(
-      {
-        year: 2026,
-        contributionBasis: 1000,
-        conversionBasis: -50,
-        latestConversionYear: 2024,
-        isSeeded: false,
-        updatedAt: new Date(),
-      },
-      2026,
-    );
-    expect(negative.conversionLayers).toEqual([{ year: 2024, amount: -50 }]);
-    expect(conversionBasisOf(negative)).toBe(-50);
-    const draw = drawFromBasis({
-      state: negative,
-      orderingRule: "basis_first",
-      balanceBeforeWithdrawal: 2000,
-      withdrawal: 500,
-    });
-    expect(draw.conversionDrawn).toBe(-50);
-    expect(applyBasisDraw(negative, draw).conversionLayers).toEqual([]);
-    expect(clampBasisToBalance(negative, 2000)).toBe(negative);
-    expect(clampBasisToBalance(negative, 500).conversionLayers).toEqual([]);
-  });
-
   it("a draw takes the oldest conversion first (Reg. 1.408A-6 A-8)", () => {
     const next = applyBasisDraw(ladder, {
       contributionDrawn: 0,

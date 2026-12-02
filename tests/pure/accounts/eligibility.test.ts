@@ -689,7 +689,6 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
     expect(entry.penaltyFreeAmount).toBe(15000);
     expect(entry.penaltyExposedAmount).toBe(5000);
     expect(entry.rothBasis?.remaining).toBe(15000);
-    expect(entry.rothBasis?.uncertain).toBe(true); // stale source year disclosed
     expect(words(entry.reason)).toContain("$15,000.00 basis penalty-free");
   });
 

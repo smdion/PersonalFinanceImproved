@@ -7,13 +7,14 @@ import { describe, it, expect } from "vitest";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 const read = {
-  contributionBasis: -500,
+  contributionBasis: 0,
   conversionBasis: 3000,
   latestConversionYear: 2024,
+  belowZero: { contributionBasis: -500 },
 };
 
 describe("basisEntryOf", () => {
-  it("shows a read row as form text, a figure below zero as read", () => {
+  it("shows a figure below zero as it is stored", () => {
     expect(basisEntryOf(read)).toEqual({
       contributionBasis: "-500",
       conversionBasis: "3000",
