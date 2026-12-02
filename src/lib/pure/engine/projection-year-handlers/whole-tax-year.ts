@@ -1,0 +1,166 @@
+/** A year's income as the whole tax year later years read, and its record. */
+import { roundToCents } from "../../../utils/math";
+import { taxableSSFor } from "../tax-estimation";
+import { yearlyDraw, yearlyRate } from "../yearly-rate";
+import type { ConversionYear } from "../conversion-income";
+import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
+import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type { YearIncome } from "@/lib/pure/tax/year-income";
+import { recordIrmaaTaxYear, type IrmaaTaxYear } from "./irmaa-lookback";
+import type {
+  DecumulationYear,
+  ProjectionContext,
+  ProjectionLoopState,
+} from "./types";
+
+/** The plan's part of the year (year 0's months left; else 1), and
+ *  the Traditional money an RMD drew beyond the routed draw. */
+export type YearPart = { share: number; rmdAdded: number };
+
+/** The priced retirement year's streams the income reads (DecumulationFlow's). */
+type PricedFlow = {
+  rmd: { totalTraditionalWithdrawal: number; rmdAdded: number };
+  priced: {
+    cost: { pay: { wages: number } };
+    taxFromSlots: { rothTaxableGrowth: number };
+    taxableSS: number;
+  };
+  parts: { brokerageGainsPortion: number };
+};
+
+/** A conversion and the year's taxable benefits with it (performRothConversion's). */
+type Converted = {
+  rothConversionAmount: number;
+  taxableSSWithConversion: number;
+};
+
+/** The year's income as priced, by stream, with its conversion and the
+ *  benefits it makes taxable: what its MAGI readings and the year's history read. */
+export function pricedYearIncome(
+  thisYear: Pick<DecumulationYear, "ssIncome">,
+  flow: PricedFlow,
+  conversion: Converted,
+): YearIncome {
+  return {
+    wages: flow.priced.cost.pay.wages,
+    traditionalDraws: flow.rmd.totalTraditionalWithdrawal,
+    rothTaxableGrowth: flow.priced.taxFromSlots.rothTaxableGrowth,
+    rothConversions: conversion.rothConversionAmount,
+    realizedGains: flow.parts.brokerageGainsPortion,
+    socialSecurity: {
+      gross: thisYear.ssIncome,
+      taxable: conversion.taxableSSWithConversion,
+    },
+  };
+}
+
+/** Records a retirement year's whole tax year, what later years read: its
+ *  income history row (the next year's senior deduction) and its IRMAA tax
+ *  year, which it returns. */
+export function recordRetiredTaxYear(
+  ctx: Pick<ProjectionContext, "input">,
+  state: Pick<ProjectionLoopState, "incomeHistory" | "irmaaTaxYears">,
+  thisYear: Pick<DecumulationYear, "year" | "setup" | "ssIncome">,
+  flow: PricedFlow & { conversion: Converted },
+): IrmaaTaxYear {
+  const recorded = retiredTaxYear(ctx, thisYear, flow, flow.conversion);
+  state.incomeHistory.push(recorded);
+  return recordIrmaaTaxYear(state.irmaaTaxYears, thisYear.year, recorded);
+}
+
+/** A retirement year's priced income with `conversion` as a whole tax year,
+ *  by its `planShare` (a split year's is 1): what the year records. */
+export function retiredTaxYear(
+  { input }: Pick<ProjectionContext, "input">,
+  thisYear: Pick<DecumulationYear, "setup" | "ssIncome">,
+  flow: PricedFlow,
+  conversion: Converted,
+): YearIncome {
+  return wholeTaxYear(
+    pricedYearIncome(thisYear, flow, conversion),
+    { share: thisYear.setup.planShare, rmdAdded: flow.rmd.rmdAdded },
+    input.filingStatus,
+  );
+}
+
+/** The conversion's IRMAA cap terms, when on and someone is on Medicare in the premium year two
+ *  years on (the only one that reads this year): its brackets and this year's record before the
+ *  conversion, its whole tax year. */
+export function irmaaCapTerms(
+  ctx: Pick<ProjectionContext, "input">,
+  thisYear: Pick<
+    DecumulationYear,
+    "setup" | "ssIncome" | "age" | "year" | "tables"
+  >,
+  flow: PricedFlow,
+) {
+  const { input } = ctx;
+  const { age, year } = thisYear;
+  const on =
+    (input.irmaaAwareRothConversions ?? input.enableIrmaaAwareness) &&
+    premiumYearHasEnrollee(input.perPersonBirthYears, age, year);
+  if (!on) return undefined;
+  const brackets = thisYear.tables.grownIrmaaBracketsForCap;
+  return { brackets, year: irmaaCapYear(ctx, thisYear, flow) };
+}
+
+/** The year before its conversion as the conversion's IRMAA cap reads it:
+ *  its whole tax year, the premium two years on reads that year's record. */
+function irmaaCapYear(
+  ctx: Pick<ProjectionContext, "input">,
+  thisYear: Pick<DecumulationYear, "setup" | "ssIncome">,
+  flow: PricedFlow,
+): ConversionYear {
+  const none = {
+    rothConversionAmount: 0,
+    taxableSSWithConversion: flow.priced.taxableSS,
+  };
+  const whole = retiredTaxYear(ctx, thisYear, flow, none);
+  return {
+    wages: whole.wages,
+    totalTraditionalWithdrawal: whole.traditionalDraws,
+    rothTaxableGrowth: whole.rothTaxableGrowth,
+    brokerageGainsPortion: whole.realizedGains,
+    socialSecurity: whole.socialSecurity,
+    filingStatus: ctx.input.filingStatus,
+  };
+}
+
+/** `income` as a whole tax year, the months before the plan run at its rate:
+ *  draws, gains and Social Security ÷ `share`; an RMD, a conversion and wages
+ *  (already a year's) as they are. Taxable Social Security re-derived (Pub 915). */
+export function wholeTaxYear(
+  income: YearIncome,
+  { share, rmdAdded }: YearPart,
+  filingStatus: ReturnFilingStatus | null | undefined,
+): YearIncome {
+  if (share >= 1) return income;
+  const rate = (amount: number) => roundToCents(yearlyRate(amount, share));
+  const traditionalDraws = roundToCents(
+    yearlyDraw({
+      totalWithdrawal: income.traditionalDraws,
+      targetWithdrawal: income.traditionalDraws - rmdAdded,
+      proRateFraction: share,
+    }),
+  );
+  const rothTaxableGrowth = rate(income.rothTaxableGrowth);
+  const realizedGains = rate(income.realizedGains);
+  const gross = rate(income.socialSecurity.gross);
+  const priced = {
+    totalTraditionalWithdrawal: traditionalDraws,
+    rothTaxableGrowth,
+    brokerageGainsPortion: realizedGains,
+  };
+  const { rothConversions } = income;
+  const taxable = filingStatus
+    ? taxableSSFor(gross, income.wages, priced, filingStatus, rothConversions)
+    : rate(income.socialSecurity.taxable);
+  return {
+    wages: income.wages,
+    traditionalDraws,
+    rothConversions,
+    rothTaxableGrowth,
+    realizedGains,
+    socialSecurity: { gross, taxable },
+  };
+}

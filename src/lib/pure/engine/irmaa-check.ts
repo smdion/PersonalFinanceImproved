@@ -17,7 +17,7 @@ export interface IrmaaInput {
   /** The Roth conversion inside `projectedMagi`'s year (the cliff warning's). */
   rothConversionAmount: number;
   /** IRMAA brackets grown to year N's vintage (this year's surcharge schedule); a different
-   *  vintage than `RothConversionInput.irmaaBrackets`, see that docblock. */
+   *  vintage than `RothConversionInput.irmaa`'s, see that docblock. */
   irmaaBrackets: Record<string, IrmaaBracket[]>;
 }
 

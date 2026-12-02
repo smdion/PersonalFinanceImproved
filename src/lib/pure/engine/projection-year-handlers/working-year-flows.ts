@@ -13,6 +13,7 @@ import {
 } from "./contribution-credits";
 import { recordIrmaaTaxYear } from "./irmaa-lookback";
 import { fullYearWages, workingYearIncome } from "./working-year-wages";
+import { wholeTaxYear } from "./whole-tax-year";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
 import { shareOfYearReturn } from "./stated-need";
@@ -78,7 +79,11 @@ export function runWorkingYearFlows(
   const { gapRun, gapDraw } = yearGapDraw(ctx, state, gapNeed, routeWarnings);
   settle(ctx, state, "accumulation.gapDraw");
   const wages = fullYearWages(projectedSalary, slots, proRate, lateYearCut);
-  const income = workingYearIncome(wages, gapRun?.income);
+  const income = wholeTaxYear(
+    workingYearIncome(wages, gapRun?.income),
+    { share: proRate, rmdAdded: 0 }, // a gap year takes no RMD
+    ctx.input.filingStatus,
+  );
   recordIrmaaTaxYear(state.irmaaTaxYears, year, income);
 
   // The year's growth, pro-rated in year 0 (UD-01).

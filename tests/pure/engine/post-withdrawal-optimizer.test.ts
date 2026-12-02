@@ -23,6 +23,7 @@ import {
   conversionParts,
   partsExclusion,
   settleConversion,
+  withIrmaaCap,
 } from "../fixtures/conversion-parts";
 
 /** No lump sums or other flows reach a slice the parts don't cover. */
@@ -51,14 +52,18 @@ const fullyTaxedBenefits = (taxable: number) => ({
 });
 
 /** A conversion's input; with no `parts` given, one Retirement-parented
- *  account per bucket's money (`conversionParts`). */
-function makeRothInput(
-  overrides: Partial<RothConversionInput> = {},
-): RothConversionInput {
+ *  account per bucket's money (`conversionParts`). `irmaaCap` turns the IRMAA
+ *  cap on under the shipped brackets, reading the input's own streams. */
+function makeRothInput({
+  irmaaCap = false,
+  ...overrides
+}: Partial<RothConversionInput> & {
+  irmaaCap?: boolean;
+} = {}): RothConversionInput {
   const balances = overrides.balances ?? makeTaxBuckets();
   const accountBalance = overrides.accountBalance ?? makeAccountBalances();
   const parts = overrides.parts ?? conversionParts(balances, accountBalance);
-  return {
+  const input: RothConversionInput = {
     parts,
     nonRetirement: partsExclusion(parts),
     enableRothConversions: true,
@@ -72,11 +77,13 @@ function makeRothInput(
     rothTaxableGrowth: 0,
     brokerageGainsPortion: 5000,
     filingStatus: "MFJ",
-    irmaaBrackets: shippedTaxTables().irmaaBrackets,
     ...overrides,
     balances,
     accountBalance,
   };
+  return irmaaCap
+    ? withIrmaaCap(input, shippedTaxTables().irmaaBrackets)
+    : input;
 }
 
 describe("performRothConversion", () => {
@@ -276,7 +283,7 @@ describe("performRothConversion", () => {
     const accountBalance = makeAccountBalances();
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: true,
+        irmaaCap: true,
         totalTraditionalWithdrawal: 162000,
         socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000,
@@ -301,7 +308,7 @@ describe("performRothConversion", () => {
   it("flags rothConversionIrmaaCapped when the IRMAA clamp actually bites", () => {
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: true,
+        irmaaCap: true,
         totalTraditionalWithdrawal: 162000,
         socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000, // MAGI w/o conversion = 212000
@@ -320,7 +327,7 @@ describe("performRothConversion", () => {
     // MFJ tier's edge, with no room above it, so the conversion is $0.
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: true,
+        irmaaCap: true,
         totalTraditionalWithdrawal: 50944.48,
         brokerageGainsPortion: 49494.23,
         socialSecurity: fullyTaxedBenefits(105244.31),
@@ -334,11 +341,11 @@ describe("performRothConversion", () => {
 
   it("leaves rothConversionIrmaaCapped unset when IRMAA awareness is off", () => {
     // Same capping-scale inputs as the test above, but the
-    // irmaaAwareRothConversions clamp is disabled — the flag must not
+    // IRMAA cap is off — the flag must not
     // appear (and the conversion is free to fill the bracket).
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: false,
+        irmaaCap: false,
         totalTraditionalWithdrawal: 150000,
         socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000,

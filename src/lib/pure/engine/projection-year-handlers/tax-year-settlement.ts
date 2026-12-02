@@ -7,7 +7,6 @@ import { followInflows } from "../brokerage-basis";
 import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
 import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
-import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
 import { conversionRate } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
@@ -17,6 +16,7 @@ import { stackedDrawCost, surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
+import { irmaaCapTerms } from "./whole-tax-year";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearNeed } from "./year-need";
@@ -217,7 +217,7 @@ export function yearRothConversion(
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
 ) {
   const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
-  const { enableIrmaaAwareness, filingStatus } = input;
+  const { filingStatus } = input;
   const { indBalance, balances, brokBasis, accountBalance } = state;
   const { config, year, taxRates } = thisYear;
   const nonRetirement = computeNonRetirementExclusion(
@@ -225,7 +225,7 @@ export function yearRothConversion(
     indBalance,
     indKey,
   );
-  const { grownTaxBrackets, grownIrmaaBracketsForCap } = thisYear.tables;
+  const { grownTaxBrackets } = thisYear.tables;
   const { totalTraditionalWithdrawal } = flow.rmd;
   const { targetWithdrawal, pay } = flow.need;
   const { resolvedConversionTarget } = flow.route;
@@ -291,11 +291,7 @@ export function yearRothConversion(
     wages: pay.wages,
     rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
     brokerageGainsPortion,
-    irmaaAwareRothConversions:
-      (input.irmaaAwareRothConversions ??
-        (enableIrmaaAwareness ? true : undefined)) &&
-      premiumYearHasEnrollee(input.perPersonBirthYears, thisYear.age, year),
-    irmaaBrackets: grownIrmaaBracketsForCap,
+    irmaa: irmaaCapTerms(ctx, thisYear, flow),
     filingStatus,
     balances,
     accountBalance,

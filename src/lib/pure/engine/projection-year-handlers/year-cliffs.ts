@@ -7,11 +7,11 @@ import type {
   ProjectionLoopState,
 } from "./types";
 import type { RepricedFlow } from "./conversion-year-reprice";
-import { recordIrmaaTaxYear } from "./irmaa-lookback";
 import { settleIrmaaCharge, type IrmaaCharge } from "./irmaa-charge";
+import { recordRetiredTaxYear } from "./whole-tax-year";
 
-/** Records this year's income; the year's IRMAA charge (the year-start one,
- *  else settled from this year's own MAGI) and the ACA cliff. */
+/** The year's IRMAA charge (the year-start one, else settled from the tax
+ *  year it records) and the ACA cliff. */
 export function yearCliffChecks(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -20,12 +20,10 @@ export function yearCliffChecks(
   yearStartIrmaa: IrmaaCharge | undefined,
 ) {
   const { input } = ctx;
-  const { incomeHistory, irmaaTaxYears } = state;
-  const { year, personsUnder65 } = thisYear;
+  const { personsUnder65 } = thisYear;
   const { routeWarnings } = flow.route;
   const { income } = flow.repriced;
-  incomeHistory.push(income);
-  const taxYear = recordIrmaaTaxYear(irmaaTaxYears, year, income);
+  const taxYear = recordRetiredTaxYear(ctx, state, thisYear, flow);
   const irmaa = yearStartIrmaa ?? settleIrmaaCharge(ctx, thisYear, taxYear);
   routeWarnings.push(...irmaa.warnings);
 

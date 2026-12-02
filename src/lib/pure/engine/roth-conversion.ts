@@ -23,7 +23,7 @@ import {
   convertiblePreTax,
 } from "./conversion-room";
 import { conversionTaxPaid } from "./conversion-tax";
-import { conversionIncome } from "./conversion-income";
+import { conversionIncome, type ConversionYear } from "./conversion-income";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
@@ -46,11 +46,9 @@ export interface RothConversionInput {
   /** Non-qualified Roth growth income (taxFromSlots.rothTaxableGrowth): ordinary income, counted
    *  in this year's taxable income and MAGI before sizing the conversion. */
   rothTaxableGrowth: number;
-  /** Cap conversions to stay below next IRMAA cliff. */
-  irmaaAwareRothConversions?: boolean;
-  /** IRMAA brackets grown to year N+2's vintage (year-N MAGI sets year N+2's premium), unlike
-   *  `checkIrmaa`'s; see `decumulation-year.ts` `grownIrmaaBracketsForCap`. */
-  irmaaBrackets: Record<string, IrmaaBracket[]>;
+  /** The IRMAA cap, when on: brackets grown to year N+2's vintage (`grownIrmaaBracketsForCap`), and
+   *  the year before the conversion as its record reads it, a whole tax year (`irmaaCapYear`). */
+  irmaa?: { brackets: Record<string, IrmaaBracket[]>; year: ConversionYear };
   filingStatus?: ReturnFilingStatus | null;
   /** Current tax buckets (read only). */
   balances: TaxBuckets;
@@ -78,7 +76,7 @@ interface RothConversionResult {
   /** Part of a positive `rmdSmoothingTarget` not converted this year (ceiling, IRMAA cap or
    *  balance ran out). Set only when a target was supplied. */
   rmdSmoothingShortfall?: number;
-  /** True when the `irmaaAwareRothConversions` clamp reduced this year's conversion; absent
+  /** True when the IRMAA cap (`irmaa`) reduced this year's conversion; absent
    *  otherwise. Reporting only, no numeric effect. */
   rothConversionIrmaaCapped?: boolean;
 }
@@ -164,12 +162,13 @@ export function performRothConversion(
   );
 
   // IRMAA-aware cap: the conversion's MAGI, its benefits included, stays below the next cliff.
-  if (input.irmaaAwareRothConversions && input.filingStatus && conversion > 0) {
+  const { irmaa } = input;
+  if (irmaa && input.filingStatus && conversion > 0) {
     const maxConversionForCliff = irmaaConversionCap(
-      input,
+      irmaa.year,
       input.filingStatus,
-      input.irmaaBrackets,
-      income,
+      irmaa.brackets,
+      conversionIncome(irmaa.year),
     );
     if (maxConversionForCliff != null && maxConversionForCliff < conversion) {
       conversion = maxConversionForCliff;

@@ -7,6 +7,7 @@ import type {
 } from "@/lib/pure/accounts/account-balances.types";
 import type { ConversionParts } from "@/lib/pure/engine/individual-accounts/conversion";
 import type { RothConversionInput } from "@/lib/pure/engine/roth-conversion";
+import type { IrmaaBracket } from "@/lib/config/irmaa-tables";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
@@ -76,6 +77,15 @@ export function partsExclusion(parts: ConversionParts) {
     parts.balances,
     parts.keyOf,
   );
+}
+
+/** `input` with the IRMAA cap on under `brackets`, reading its own streams:
+ *  a whole year's, before the conversion. */
+export function withIrmaaCap<T extends Omit<RothConversionInput, "irmaa">>(
+  input: T,
+  brackets: Record<string, IrmaaBracket[]>,
+): T & Pick<RothConversionInput, "irmaa"> {
+  return { ...input, irmaa: { brackets, year: input } };
 }
 
 /** The settled point after the conversion: the input's categories and tax

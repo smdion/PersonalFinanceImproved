@@ -7,34 +7,16 @@ import {
 } from "@/lib/pure/tax/ltcg";
 import { estimateEffectiveTaxRate } from "../tax-estimation";
 import { taxAboveWages } from "../draw-cost";
-import { yearMagi, type YearIncome } from "@/lib/pure/tax/year-income";
+import { yearMagi } from "@/lib/pure/tax/year-income";
 import type { DecumulationYear, ProjectionContext } from "./types";
 import type { DecumulationFlow } from "./tax-year-settlement";
+import { pricedYearIncome } from "./whole-tax-year";
 
 /** The flow once the conversion year is re-priced: what the shortfall and
  *  the cliff checks read. */
 export type RepricedFlow = DecumulationFlow & {
   repriced: ReturnType<typeof repriceConversionYear>;
 };
-
-/** The year's income as priced, by stream, with its conversion and the
- *  benefits it makes taxable: what its MAGI readings and the year's history read. */
-function pricedYearIncome(
-  thisYear: Pick<DecumulationYear, "ssIncome">,
-  flow: Pick<DecumulationFlow, "rmd" | "priced" | "parts" | "conversion">,
-): YearIncome {
-  return {
-    wages: flow.priced.cost.pay.wages,
-    traditionalDraws: flow.rmd.totalTraditionalWithdrawal,
-    rothTaxableGrowth: flow.priced.taxFromSlots.rothTaxableGrowth,
-    rothConversions: flow.conversion.rothConversionAmount,
-    realizedGains: flow.parts.brokerageGainsPortion,
-    socialSecurity: {
-      gross: thisYear.ssIncome,
-      taxable: flow.conversion.taxableSSWithConversion,
-    },
-  };
-}
 
 /** The conversion year's gains re-priced, then NIIT, after the RMD excess is
  *  reinvested: today's order (funding NIIT first is v0.11). */
@@ -110,7 +92,7 @@ export function repriceConversionYear(
 
   // The work months' pay pays its own tax: the row's is what the draws and conversion add.
   taxCost = taxAboveWages(taxCost, flow.priced.cost.pay.taxOnWages);
-  const income = pricedYearIncome(thisYear, flow);
+  const income = pricedYearIncome(thisYear, flow, flow.conversion);
   // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   // Applies to lesser of net investment income or MAGI exceeding threshold.
   // Roth conversions raise MAGI but are NOT net investment income.

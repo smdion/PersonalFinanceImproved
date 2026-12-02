@@ -193,6 +193,149 @@ describe("answer key: year 0 of a retired household (decision D2)", () => {
   });
 });
 
+describe("answer key: year 0 read by later years as a whole tax year (decision D2)", () => {
+  // As of October 1, year 0 has 3 of 12 months left (context.ts: Oct 1 is
+  // before mid-month, so October counts). Bo's IRA only (66 in 2027, no RMD
+  // until 75), so every draw is the need's. Both are on Medicare from 2026.
+  // The months before October had draws too: the tax year later years read
+  // (IRMAA two years on, 42 USC 1395r(i)(4)(B)(i); the next year's senior
+  // deduction) is year 0's draw at its rate a year, draw ÷ 3/12.
+  const OCTOBER = new Date(2026, 9, 1);
+  const BO_IRA = () => [acct("Bo IRA", "ira", 2_000_000, 2)];
+  const noTax = taxRates({
+    taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+    standardDeduction: undefined,
+  });
+  /** A flat 10% with no deduction but the senior one: 6,000 a person 65+,
+   *  less 6% of MAGI over 150,000 (MFJ), through 2028. */
+  const tenPercent = (changes: Parameters<typeof taxRates>[0] = {}) =>
+    taxRates({
+      taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0.1 }],
+      standardDeduction: 0,
+      additionalStdDeduction65PerSenior: 0,
+      obbbaSeniorDeductionPerPerson: 6_000,
+      obbbaSeniorPhaseoutStart: 150_000,
+      obbbaSeniorPhaseoutRate: 0.06,
+      obbbaSeniorSunsetYear: 2028,
+      ...changes,
+    });
+
+  // Need 240,000, no tax: year 0 draws 240,000 × 3/12 = 60,000, a rate of
+  // 60,000 ÷ 3/12 = 240,000 a year. MFJ's first tier is MAGI over 218,000:
+  // 1,148.40 a person (CMS26), 2,296.80 for both. 2026 has no earlier year
+  // (a plan that starts retired), so it reads its own whole year, 240,000,
+  // and pays its share: 2,296.80 × 3/12 = 574.20. 2027 reads its own
+  // 240,000: 2,296.80. 2028 reads 2026 as a whole year: 2,296.80 (not the
+  // 60,000 of the months left, which is under every tier).
+  it("engine/D2-retired-irmaa-lookback [RET-16] 2028 reads year 0's 60,000 as 240,000 a year: 2,296.80; year 0 pays its share, 574.20", () => {
+    const ys = years(
+      { decumulationAnnualExpenses: 240_000, asOfDate: OCTOBER },
+      BO_IRA(),
+      noTax,
+    );
+    cents(
+      {
+        draw0: retiredRow(ys, 2026).totalWithdrawal,
+        y0: retiredRow(ys, 2026).irmaaCost,
+        y1: retiredRow(ys, 2027).irmaaCost,
+        y2: retiredRow(ys, 2028).irmaaCost,
+      },
+      { draw0: 60_000, y0: 574.2, y1: 2_296.8, y2: 2_296.8 },
+    );
+  });
+
+  // Need 180,000 at a flat 10%. Year 0 needs 45,000 and has no senior
+  // deduction (no earlier year's MAGI): its draw is 45,000 ÷ 0.9 = 50,000,
+  // a rate of 200,000 a year. 2027's senior deduction phases out on that:
+  // each 6,000 less 6% × (200,000 − 150,000) = 3,000, so 6,000 for both
+  // (IRC 151(d)(5)(C); 2027 is before the 2029 sunset). 2027's draw D pays
+  // 10% × (D − 6,000) and leaves 180,000: D = (180,000 − 600) ÷ 0.9 =
+  // 199,333.33, its tax 19,333.33 (the 50,000 of the months left would
+  // keep the whole 12,000: tax 18,666.67).
+  it("engine/D2-retired-senior-phaseout [TAX-22] 2027's senior deduction phases out on year 0's rate, 200,000: 6,000; 2027's tax 19,333.33", () => {
+    const ys = years(
+      { decumulationAnnualExpenses: 180_000, asOfDate: OCTOBER },
+      BO_IRA(),
+      tenPercent(),
+    );
+    cents(
+      {
+        draw0: retiredRow(ys, 2026).totalWithdrawal,
+        draw1: retiredRow(ys, 2027).totalWithdrawal,
+        tax1: retiredRow(ys, 2027).taxCost,
+      },
+      { draw0: 50_000, draw1: 199_333.33, tax1: 19_333.33 },
+      0.02,
+    );
+  });
+
+  // Need 180,000 at a flat 10% (as above): year 0 draws 50,000, a rate of
+  // 200,000. Conversions fill 10% up to 1,000,000, capped under the next
+  // IRMAA cliff, 218,000, which 2028's premium reads off 2026. On the whole
+  // year's 200,000 the room is 218,000 − 200,000 = 18,000 (the months
+  // left's 50,000 would leave 168,000, and 2028 would read 218,000 + …).
+  // So 2026 converts 18,000, its tax 1,800 from the brokerage, and 2028
+  // reads 200,000 + 18,000 = 218,000: no tier, 0.
+  it("engine/D2-retired-conversion-cap [RET-16] year 0's conversion stops at the cliff its whole year meets: 18,000; 2028 pays 0", () => {
+    const ys = years(
+      {
+        decumulationAnnualExpenses: 180_000,
+        asOfDate: OCTOBER,
+        irmaaAwareRothConversions: true,
+      },
+      [
+        ...BO_IRA(),
+        acct("Bo brokerage", "brokerage", 1_000_000, 2, "afterTax"),
+      ],
+      tenPercent({
+        taxBrackets: [
+          { threshold: 0, baseWithholding: 0, rate: 0.1 },
+          { threshold: 1_000_000, baseWithholding: 100_000, rate: 0.3 },
+        ],
+        enableRothConversions: true,
+        rothConversionTarget: 0.1,
+      }),
+    );
+    cents(
+      {
+        converted: retiredRow(ys, 2026).rothConversionAmount,
+        y2: retiredRow(ys, 2028).irmaaCost,
+      },
+      { converted: 18_000, y2: 0 },
+    );
+  });
+
+  // A gap year 0: both jobs ended in 2025, the plan retires in 2028. No pay
+  // and no tax: 2026's gap draw is 240,000 × 3/12 = 60,000, a rate of
+  // 240,000 a year; 2027's is 240,000. 2028, the first retired year, reads
+  // 2026 as a whole year: 2,296.80 (as 2029 reads 2027).
+  it("engine/D2-gap-irmaa-lookback [RET-16] 2028 reads a gap year 0's 60,000 draw as 240,000 a year: 2,296.80", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        retirementYear: 2028,
+        decumulationAnnualExpenses: 240_000,
+        annualExpenses: 240_000,
+        asOfDate: OCTOBER,
+        workingYearsByPerson: {
+          1: { start: null, end: 2025 },
+          2: { start: null, end: 2025 },
+        },
+      },
+      BO_IRA(),
+      noTax,
+    );
+    cents(
+      {
+        gap0: workingRow(ys, 2026).gapDraw?.withdrawal ?? Number.NaN,
+        y2028: retiredRow(ys, 2028).irmaaCost,
+        y2029: retiredRow(ys, 2029).irmaaCost,
+      },
+      { gap0: 60_000, y2028: 2_296.8, y2029: 2_296.8 },
+    );
+  });
+});
+
 describe("answer key: a retirement year split by month (decision D3, J26)", () => {
   // Ann retires in 2027 (year 1) after six work months: her job ends June
   // 30 (J26 (a): the last earner's end date in the retirement year; the

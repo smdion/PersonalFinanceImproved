@@ -842,8 +842,8 @@ describe("growIrmaaBrackets", () => {
 // household's MAGI no longer clears the still-frozen cliff) while leaving
 // every rothConversionAmount byte-identical to the fixed run (this
 // mutation is fully isolated to the check side). Omitting
-// `irmaaBrackets: grownIrmaaBracketsForCap` from the performRothConversion
-// call site instead leaves year 2026's rothConversionAmount at $42,821.79
+// `brackets: thisYear.tables.grownIrmaaBracketsForCap` from the cap's
+// terms (`irmaaCapTerms`, performRothConversion's `irmaa.brackets`) instead leaves year 2026's rothConversionAmount at $42,821.79
 // (vs. $3,367.19 fixed) -- and this one is NOT isolated: the much larger
 // conversion raises MAGI, which (via the module's own documented
 // Roth-conversions-affect-MAGI-affects-IRMAA feedback chain) ALSO flips

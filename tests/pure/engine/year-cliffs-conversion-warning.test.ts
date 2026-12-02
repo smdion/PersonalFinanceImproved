@@ -42,7 +42,8 @@ function run2028(
     year: 2028,
     personsAge65Plus: 1,
     personsUnder65: 0,
-    setup: { spendingShare: 1 },
+    ssIncome: 0,
+    setup: { spendingShare: 1, planShare: 1 },
     tables: {
       grownIrmaaBracketsForCheck: shippedTaxTables(2026).irmaaBrackets,
       fplGrowthFactor: 1,
@@ -55,8 +56,18 @@ function run2028(
     thisYear,
     {
       route: { routeWarnings },
+      rmd: { rmdAdded: 0, totalTraditionalWithdrawal: 50_000 },
+      priced: {
+        cost: { pay: { wages: 0 } },
+        taxFromSlots: { rothTaxableGrowth: 0 },
+        taxableSS: 0,
+      },
+      parts: { brokerageGainsPortion: 0 },
       repriced: { income: income(thisYearsConversion) },
-      conversion: { rothConversionAmount: thisYearsConversion },
+      conversion: {
+        rothConversionAmount: thisYearsConversion,
+        taxableSSWithConversion: 0,
+      },
     } as never,
     yearStartIrmaaCharge(ctx, state, thisYear),
   );

@@ -47,6 +47,7 @@ import {
   conversionParts,
   partsExclusion,
   settleConversion,
+  withIrmaaCap,
 } from "../fixtures/conversion-parts";
 
 const y2026 = readTaxData().years["2026"]!;
@@ -80,7 +81,6 @@ function convert(c: { traditional: number; preTax: number; afterTax: number }) {
     wages: 0,
     brokerageGainsPortion: 0,
     rothTaxableGrowth: 0,
-    irmaaBrackets: {},
     filingStatus: "MFJ" as const,
     balances,
     accountBalance,
@@ -191,26 +191,29 @@ describe("answer key: the conversion amount and its tax", () => {
     };
     const accountBalance = accountBalancesFromTaxBuckets(balances);
     const parts = conversionParts(balances, accountBalance);
-    const r = performRothConversion({
-      enableRothConversions: true,
-      taxBrackets: mfjTable,
-      taxMultiplier: 1,
-      standardDeduction: 32_200,
-      rothConversionTarget: 0.24,
-      rothBracketTarget: undefined,
-      totalTraditionalWithdrawal: 180_000,
-      socialSecurity: { gross: 0, taxable: 0 },
-      wages: 0,
-      brokerageGainsPortion: 0,
-      rothTaxableGrowth: 0,
-      irmaaAwareRothConversions: true,
-      irmaaBrackets: { MFJ: tiers },
-      filingStatus: "MFJ",
-      balances,
-      accountBalance,
-      nonRetirement: partsExclusion(parts),
-      parts,
-    });
+    const r = performRothConversion(
+      withIrmaaCap(
+        {
+          enableRothConversions: true,
+          taxBrackets: mfjTable,
+          taxMultiplier: 1,
+          standardDeduction: 32_200,
+          rothConversionTarget: 0.24,
+          rothBracketTarget: undefined,
+          totalTraditionalWithdrawal: 180_000,
+          socialSecurity: { gross: 0, taxable: 0 },
+          wages: 0,
+          brokerageGainsPortion: 0,
+          rothTaxableGrowth: 0,
+          filingStatus: "MFJ" as const,
+          balances,
+          accountBalance,
+          nonRetirement: partsExclusion(parts),
+          parts,
+        },
+        { MFJ: tiers },
+      ),
+    );
     const magi = 180_000 + r.rothConversionAmount;
     cents(
       {
@@ -340,7 +343,6 @@ describe("answer key: the conversion's tax from a Retirement brokerage part", ()
       wages: 0,
       brokerageGainsPortion: 0,
       rothTaxableGrowth: 0,
-      irmaaBrackets: {},
       filingStatus: "MFJ" as const,
       balances,
       accountBalance,
@@ -612,26 +614,29 @@ describe("answer key: the IRMAA cap and the benefits a conversion makes taxable"
     };
     const accountBalance = accountBalancesFromTaxBuckets(balances);
     const parts = conversionParts(balances, accountBalance);
-    const r = performRothConversion({
-      enableRothConversions: true,
-      taxBrackets: singleTable,
-      taxMultiplier: 1,
-      standardDeduction: 16_100,
-      rothConversionTarget: 0.22,
-      rothBracketTarget: undefined,
-      totalTraditionalWithdrawal: 20_000,
-      socialSecurity: { gross: 20_000, taxable: 2_500 },
-      wages: 0,
-      brokerageGainsPortion: 0,
-      rothTaxableGrowth: 0,
-      irmaaAwareRothConversions: true,
-      irmaaBrackets: { Single: tiers },
-      filingStatus: "Single",
-      balances,
-      accountBalance,
-      nonRetirement: partsExclusion(parts),
-      parts,
-    });
+    const r = performRothConversion(
+      withIrmaaCap(
+        {
+          enableRothConversions: true,
+          taxBrackets: singleTable,
+          taxMultiplier: 1,
+          standardDeduction: 16_100,
+          rothConversionTarget: 0.22,
+          rothBracketTarget: undefined,
+          totalTraditionalWithdrawal: 20_000,
+          socialSecurity: { gross: 20_000, taxable: 2_500 },
+          wages: 0,
+          brokerageGainsPortion: 0,
+          rothTaxableGrowth: 0,
+          filingStatus: "Single" as const,
+          balances,
+          accountBalance,
+          nonRetirement: partsExclusion(parts),
+          parts,
+        },
+        { Single: tiers },
+      ),
+    );
     cents(
       {
         amount: r.rothConversionAmount,
