@@ -179,12 +179,7 @@ export function AccumulationRow({
   const pt = getPersonYearTotals(yr);
   const gapOut = gapDrawnShown(yr, personFilter);
   const saved = contributionShown(yr, personFilter);
-  const rate = savingsRateShown(
-    yr,
-    personFilter,
-    enginePeople,
-    rateIncludesMatch,
-  );
+  const rate = savingsRateShown(yr, personFilter, rateIncludesMatch);
   return (
     <tr
       ref={rowRef}
@@ -236,7 +231,7 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-muted px-2 py-1.5 text-right">
-          {displaySalary(yr, enginePeople, personFilter, deflate)}
+          {displaySalary(yr, personFilter, deflate)}
         </td>
       </Tooltip>
       <Tooltip

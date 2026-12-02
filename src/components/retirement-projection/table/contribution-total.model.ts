@@ -22,15 +22,14 @@ export function contributionShown(
 
 /** A row's savings rate: the shown own saving, with the match when the rate
  *  counts it, against the shown salary (salaryShown), pro-rated in a part
- *  year. */
+ *  year. A salary the year doesn't attribute rates nothing (the cell: ---). */
 export function savingsRateShown(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],
-  enginePeople: ProjectionState["enginePeople"],
   rateIncludesMatch: boolean,
 ): SavingsRateShown {
   const saved = contributionShown(yearRow, personFilter);
-  const fullSalary = salaryShown(yearRow, personFilter, enginePeople);
+  const fullSalary = salaryShown(yearRow, personFilter) ?? 0;
   const fraction = yearRow.proRateFraction;
   const salary =
     fraction != null && fraction > 0 ? fullSalary * fraction : fullSalary;

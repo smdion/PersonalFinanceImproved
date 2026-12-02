@@ -1172,6 +1172,8 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
         .map(Number)
         .sort(),
     ).toEqual([personAId, personBId].sort());
+    // Two earners: each one's salary is their own, none the household's.
+    expect(bei.salaryPersonId).toBeUndefined();
     expect(payload.contributionSpecs.map((s) => s.personId).sort()).toEqual(
       [personAId, personBId].sort(),
     );

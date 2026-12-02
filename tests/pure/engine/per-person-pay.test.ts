@@ -108,3 +108,33 @@ describe("pay that moves apart", () => {
     expect(matchOn(years[5]!)).toBeCloseTo(6000 * 1.03 ** 5, 0);
   });
 });
+
+describe("whose salary a working year's is", () => {
+  /** One earner, Bo: the salary runs for the household, as Bo's. */
+  const boAlone = (overrides: Partial<ProjectionInput> = {}) =>
+    twoEarners({
+      currentSalary: 60000,
+      salaryByPerson: undefined,
+      salaryGrowthRateByPerson: undefined,
+      ...overrides,
+    });
+
+  it("a household salary is all its named earner's; others have none", () => {
+    const years = accumulation(boAlone({ salaryPersonId: 2 }));
+    for (const y of years.slice(0, 3))
+      expect(y.projectedSalaryByPerson).toEqual({ 2: y.projectedSalary });
+    expect(years[2]!.projectedSalary).toBeGreaterThan(60000);
+  });
+
+  it("names no one when the input doesn't, and moves no figure", () => {
+    const named = accumulation(boAlone({ salaryPersonId: 2 }));
+    const unnamed = accumulation(boAlone());
+    expect(unnamed[0]!.projectedSalaryByPerson).toBeUndefined();
+    expect(unnamed.map((y) => y.projectedSalary)).toEqual(
+      named.map((y) => y.projectedSalary),
+    );
+    expect(unnamed.map((y) => y.totalEmployee)).toEqual(
+      named.map((y) => y.totalEmployee),
+    );
+  });
+});

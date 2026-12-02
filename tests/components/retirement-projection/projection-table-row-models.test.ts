@@ -104,7 +104,7 @@ describe("accumulation row view model", () => {
 
   it("displaySalary is the household salary, deflated and formatted", () => {
     const yr = accum(2027);
-    expect(displaySalary(yr, undefined, "all", deflate)).toBe(
+    expect(displaySalary(yr, "all", deflate)).toBe(
       formatCurrency(yr.projectedSalary / 2),
     );
   });
@@ -301,10 +301,6 @@ describe("decumulation row view model", () => {
 });
 
 describe("the salary and savings rate a row shows", () => {
-  const enginePeople = [
-    { id: 1, name: "Ann" },
-    { id: 2, name: "Bo" },
-  ] as unknown as ProjectionState["enginePeople"];
   const parts = [
     {
       ownerPersonId: 1,
@@ -324,34 +320,47 @@ describe("the salary and savings rate a row shows", () => {
       sliceTotals: parts,
     }) as unknown as EngineAccumulationYear;
 
-  it("is the filtered person's salary, else the household's", () => {
-    expect(salaryShown(year(null), 1, enginePeople)).toBe(120000);
-    expect(salaryShown(year(null), "all", enginePeople)).toBe(200000);
-    expect(salaryShown(year(null), 3, enginePeople)).toBe(200000);
-    expect(salaryShown(year(null, false), 1, enginePeople)).toBe(200000);
+  /** One earner, Ann: the year names the household salary as hers. */
+  const annAlone = {
+    ...year(null),
+    projectedSalaryByPerson: { 1: 200000 },
+  } as unknown as EngineAccumulationYear;
+
+  it("is the household's, or the filtered person's own, never the household's for a person", () => {
+    expect(salaryShown(year(null), 1)).toBe(120000);
+    expect(salaryShown(year(null), "all")).toBe(200000);
+    // Bo has no job: no salary, not Ann's.
+    expect(salaryShown(annAlone, 2)).toBe(0);
+    expect(salaryShown(annAlone, 1)).toBe(200000);
+    // A year that doesn't say whose salary it is shows none for a person.
+    expect(salaryShown(year(null, false), 1)).toBeUndefined();
+    expect(displaySalary(year(null, false), 1, deflate)).toBe("---");
+  });
+
+  it("rates a non-earner against no salary, not the earner's", () => {
+    const rate = savingsRateShown(annAlone, 2, false);
+    expect(rate.amount).toBe(6000);
+    expect(rate.fullSalary).toBe(0);
+    expect(savingsRateShown(year(null, false), 2, false).fullSalary).toBe(0);
   });
 
   it("rates the household's own saving (and match when counted) as before", () => {
-    const rate = savingsRateShown(year(null), "all", enginePeople, false);
+    const rate = savingsRateShown(year(null), "all", false);
     expect(rate.amount).toBe(15000);
     expect(rate.salary).toBe(200000);
     expect(rate.rate).toBeCloseTo(0.075, 9);
-    expect(savingsRateShown(year(null), "all", enginePeople, true).amount).toBe(
-      18000,
-    );
+    expect(savingsRateShown(year(null), "all", true).amount).toBe(18000);
   });
 
   it("rates a person's own saving and match against that person's salary, pro-rated", () => {
-    const rate = savingsRateShown(year(0.5), 1, enginePeople, true);
+    const rate = savingsRateShown(year(0.5), 1, true);
     expect(rate.amount).toBe(11000);
     expect(rate.fullSalary).toBe(120000);
     expect(rate.salary).toBe(60000);
     expect(rate.rate).toBeCloseTo(11000 / 60000, 9);
     expect(rate.employeeRate).toBeCloseTo(9000 / 60000, 9);
     expect(rate.ofHousehold).toBe(false);
-    expect(
-      savingsRateShown(year(null), "all", enginePeople, false).ofHousehold,
-    ).toBe(true);
+    expect(savingsRateShown(year(null), "all", false).ofHousehold).toBe(true);
   });
 
   it("compares only the household's rate with the household's target", () => {
@@ -363,7 +372,7 @@ describe("the salary and savings rate a row shows", () => {
       const data = dataOf(
         savingsRateTooltip(
           targetYear,
-          savingsRateShown(targetYear, personFilter, enginePeople, false),
+          savingsRateShown(targetYear, personFilter, false),
           false,
           deflate,
           PERF_CATEGORY_RETIREMENT,

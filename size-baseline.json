@@ -187,7 +187,7 @@
     "src/components/retirement-projection/table/projection-columns.ts": 112,
     "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 184,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
-    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 695,
+    "src/components/retirement-projection/table/projection-table-accum-row.tsx": 690,
     "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 248,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 747,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 226,
@@ -287,7 +287,7 @@
     "src/lib/pure/engine/individual-accounts/reconcile.ts": 179,
     "src/lib/pure/engine/individual-accounts/withdrawals.ts": 319,
     "src/lib/pure/engine/irmaa-check.ts": 83,
-    "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 144,
+    "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 141,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 142,
     "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 234,
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 176,
@@ -752,7 +752,7 @@
       "SpendingStabilityChart": 486
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
-      "AccumulationRow": 563
+      "AccumulationRow": 558
     },
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
       "DecumulationRow": 609

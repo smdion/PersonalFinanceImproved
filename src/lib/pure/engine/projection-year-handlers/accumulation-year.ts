@@ -13,6 +13,7 @@ import { sizeYearContributions } from "./year-contributions";
 import { overflowTotal } from "../overflow-by-parent";
 import { runWorkingYearFlows } from "./working-year-flows";
 import { closeYearAccounts } from "./year-end-accounts";
+import { salaryByPersonOf } from "./salary-by-person";
 
 /**
  * Runs a single working year: mutates state in place and pushes the year's
@@ -40,7 +41,6 @@ export function runAccumulationYear(
     indAccounts,
     indKey,
     indParentCat,
-    hasPerPersonSalary,
     firstYearFraction,
   } = ctx;
   const { balances, accountBalance, accumulationDefaults } = state;
@@ -95,14 +95,11 @@ export function runAccumulationYear(
     priceLevel: ctx.inflation.growth(yearIndex),
     phase: "accumulation",
     projectedSalary: roundToCents(projectedSalary),
-    projectedSalaryByPerson: hasPerPersonSalary
-      ? Object.fromEntries(
-          Array.from(projectedSalaryByPerson.entries()).map(([pid, salary]) => [
-            pid,
-            roundToCents(salary),
-          ]),
-        )
-      : undefined,
+    projectedSalaryByPerson: salaryByPersonOf(
+      ctx,
+      projectedSalary,
+      projectedSalaryByPerson,
+    ),
     projectedExpenses: roundToCents(state.projectedExpenses),
     hasSalaryOverride:
       salaryOverrideMap.has(year) || perPersonSalaryOverrides.has(year),

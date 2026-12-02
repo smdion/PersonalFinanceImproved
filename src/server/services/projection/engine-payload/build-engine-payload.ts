@@ -353,8 +353,7 @@ export async function buildEnginePayload(
       (salaryByPerson[js.job.personId] ?? 0) + js.totalCompFullFormula;
   }
   const hasMultiplePeople = Object.keys(salaryByPerson).length > 1;
-  // With one earner, salary runs at the household level on that person's
-  // terms — who may not be the primary person.
+  // One earner: the household salary is theirs (maybe not the primary's).
   const earnerIds = Object.keys(salaryByPerson).map(Number);
   const soleEarnerId =
     earnerIds.length === 1 ? earnerIds[0]! : primaryPerson.id;
@@ -654,6 +653,7 @@ export async function buildEnginePayload(
     salaryCap: settings.salaryCap ? toNumber(settings.salaryCap) : null,
     salaryOverrides: dbSalaryOverrides,
     salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
+    salaryPersonId: hasMultiplePeople ? undefined : soleEarnerId,
     workingYearsByPerson,
     ...(workMonths && { retirementYearWorkMonths: workMonths }),
     perPersonSalaryOverrides: hasMultiplePeople

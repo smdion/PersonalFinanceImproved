@@ -142,10 +142,13 @@ export function salaryTooltip(
   );
   const personId =
     isPersonFiltered && enginePeople?.find((p) => p.id === personFilter)?.id;
-  const currentSalary = salaryShown(yearRow, personFilter, enginePeople);
+  const currentSalary = salaryShown(yearRow, personFilter);
+  // A person with no salary, or one the year doesn't attribute, has none to explain.
+  if (currentSalary === undefined || (isPersonFiltered && currentSalary === 0))
+    return undefined;
   const prevSalary =
     previousYear && previousYear.phase === "accumulation"
-      ? salaryShown(previousYear, personFilter, enginePeople)
+      ? salaryShown(previousYear, personFilter)
       : null;
   const percentChange =
     prevSalary && prevSalary > 0
@@ -214,31 +217,28 @@ export type SavingsRateShown = {
   employeeRate: number;
 };
 
-/** The salary a row shows: the filtered person's, when the year states it
- *  (projectedSalaryByPerson), else the household's. */
+/** The salary a row shows: the household's, or the filtered person's from
+ *  projectedSalaryByPerson (none when not in it). Never the household's for
+ *  a person: undefined when the year doesn't say whose salary it is. */
 export function salaryShown(
   yearRow: EngineAccumulationYear,
   personFilter: ProjectionState["personFilter"],
-  enginePeople: ProjectionState["enginePeople"],
-): number {
-  const person =
-    personFilter === "all"
-      ? undefined
-      : enginePeople?.find((p) => p.id === personFilter);
-  const own = person && yearRow.projectedSalaryByPerson?.[person.id];
-  return own != null ? own : yearRow.projectedSalary;
+): number | undefined {
+  if (personFilter === "all") return yearRow.projectedSalary;
+  const byPerson = yearRow.projectedSalaryByPerson;
+  return byPerson ? (byPerson[personFilter] ?? 0) : undefined;
 }
 
-/** The salary cell: the salary the row shows. */
+/** The salary cell: the salary the row shows, "---" when not known. */
 export function displaySalary(
   yearRow: EngineAccumulationYear,
-  enginePeople: ProjectionState["enginePeople"],
   personFilter: ProjectionState["personFilter"],
   deflate: ProjectionState["deflate"],
 ) {
-  return formatCurrency(
-    deflate(salaryShown(yearRow, personFilter, enginePeople), yearRow.year),
-  );
+  const salary = salaryShown(yearRow, personFilter);
+  return salary === undefined
+    ? "---"
+    : formatCurrency(deflate(salary, yearRow.year));
 }
 
 /** The savings-rate cell's tooltip: the rate's math, the target and the ceiling. */

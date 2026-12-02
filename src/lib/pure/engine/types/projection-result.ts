@@ -93,6 +93,8 @@ export type ProjectionInput = {
   /** Per-person starting salaries (personId → annual), summing to currentSalary; lets per-person
    *  salary overrides affect only that person's specs. */
   salaryByPerson?: Record<number, number>;
+  /** Whose pay the salary is with no `salaryByPerson`: one earner's, or the primary's. */
+  salaryPersonId?: number;
   /** Per-person salary overrides. Each entry overrides a specific person's
    *  salary for a given year. Takes precedence over salaryOverrides (which
    *  are household-level). Sticky-forward per person. */
@@ -103,10 +105,8 @@ export type ProjectionInput = {
   }[];
   /** Per-year budget overrides (monthly budget in dollars). Sticky-forward. */
   budgetOverrides: RetirementYearOverride[];
-  /**
-   * Year-0-only salary delta per person (pinned actual bonus vs the formula bonus); applied to
-   * that year's `effectiveSalary` only, never compounded into later growth.
-   */
+  /** Year-0-only salary delta per person (pinned actual bonus vs the formula bonus); applied
+   *  to that year's `effectiveSalary` only, never compounded into later growth. */
   currentYearBonusAdjustment?: Record<number, number>;
   /**
    * Each person's whole years at work (`start` null = working now, `end` null = no end). Outside
@@ -277,7 +277,7 @@ export type EngineAccumulationYear = YearRowBase & {
   age: number;
   phase: "accumulation";
   projectedSalary: number;
-  /** Per-person salary breakdown (personId → projected salary). Only present when per-person tracking is active. */
+  /** Each earner's salary by person id (not in it: none; absent: whose isn't said). */
   projectedSalaryByPerson?: Record<number, number>;
   /** Projected annual expenses (inflated or budget-overridden). */
   projectedExpenses: number;

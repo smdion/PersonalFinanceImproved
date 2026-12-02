@@ -205,6 +205,7 @@ describe("engine input snapshot guard", () => {
         "salaryGrowthRate",
         "salaryGrowthRateByPerson",
         "salaryOverrides",
+        "salaryPersonId",
         "socialSecurityAnnual",
         "socialSecurityEntries",
         "ssStartAge",
@@ -217,6 +218,9 @@ describe("engine input snapshot guard", () => {
     expect(bei.people.map((p) => [p.birthYear, p.birthMonth])).toEqual([
       [1990, 6],
     ]);
+    // One earner: the household salary is that person's.
+    expect(bei.salaryByPerson).toBeUndefined();
+    expect(bei.salaryPersonId).toBe(bei.people[0]!.personId);
 
     // Shape-only invariants — field types, not values. The `currentAge`
     // field was originally in this snapshot but it's not a good drift
