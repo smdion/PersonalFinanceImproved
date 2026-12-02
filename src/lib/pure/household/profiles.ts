@@ -262,7 +262,7 @@ export function jobYearsNote(
   });
   return parts.length === 0
     ? null
-    : `${parts.join("; ")} — counted in whole years.`;
+    : `${parts.join("; ")} — counted in whole years, except a job ending in the retirement year, when that is after this year, which counts its months.`;
 }
 
 // --- Contribution account per-profile active-field resolution (concept 4) ---

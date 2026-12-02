@@ -381,7 +381,7 @@ describe("jobYearsNote", () => {
         (id) => names[id]!,
       ),
     ).toBe(
-      "Alex's job ends in 2027; Sam's job starts in 2028 — counted in whole years.",
+      "Alex's job ends in 2027; Sam's job starts in 2028 — counted in whole years, except a job ending in the retirement year, when that is after this year, which counts its months.",
     );
     expect(jobYearsNote({}, () => "")).toBeNull();
   });
