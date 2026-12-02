@@ -25,6 +25,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import fc from "fast-check";
 import { calculateProjection } from "@/lib/pure/engine";
+import { RESIDUAL_TOLERANCE } from "@/lib/pure/engine/gross-up-search";
 import type {
   EngineDecumulationYear,
   ProjectionInput,
@@ -37,9 +38,10 @@ import {
 } from "../fixtures/gross-up-households";
 
 const NUM_RUNS = parseInt(process.env.FAST_CHECK_NUM_RUNS ?? "20", 10);
-// Spending sums four cent-rounded figures (withdrawal, tax, penalty,
-// reinvested RMD money) on a solve accurate to a cent.
-const EPSILON = 0.025;
+// Spending sums whole-cent figures, which adds no rounding; routing draws the
+// target to the cent, and the solve stops within RESIDUAL_TOLERANCE (a cent)
+// of the need. The half cent is float slack.
+const EPSILON = RESIDUAL_TOLERANCE + 0.005;
 
 function decumulationYears(input: ProjectionInput): EngineDecumulationYear[] {
   return calculateProjection(input).projectionByYear.filter(
@@ -157,6 +159,37 @@ describe("the gross-up delivers the need", () => {
       },
     ],
   ];
+  it("a percentage split's rounding doesn't spend over the budget (single, RMD years)", () => {
+    // 2027's brokerage holds only the RMD money 2026 reinvested: its cut-off
+    // share is placed on the 401k and the IRA.
+    const years = decumulationYears(
+      buildHousehold({
+        twoPeople: false,
+        singleFiling: "Single",
+        routing: "percentage",
+        annAge: 77,
+        boAge: 60,
+        annSs: 44995,
+        boSs: 0,
+        annSsStart: 62,
+        boSsStart: 62,
+        annTraditional: 233141,
+        annRoth: 11681,
+        brokerage: 2,
+        boTraditional: 0,
+        iraPreference: "roth",
+        bracketCeiling: 0.1,
+        expenses: 59740,
+        inflation: 0,
+        returnRate: 0,
+      }),
+    );
+    const y2027 = years.find((y) => y.year === 2027)!;
+    expect(y2027.totalWithdrawal).toBe(y2027.targetWithdrawal);
+    expectExact(years);
+    expectNeverOver(years);
+  });
+
   it.each(runaways)(
     "%s: spends its budget every year, never more",
     (_, shape) => {

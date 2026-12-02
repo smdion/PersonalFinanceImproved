@@ -50,7 +50,6 @@ const UNTESTED_KNOWN = [
   "engine/conversion-room.ts",
   "engine/gap-year-draw.ts",
   "engine/gap-year-need.ts",
-  "engine/gross-up-search.ts",
   "engine/input-validation.ts",
   "engine/projection-year-handlers/accumulation-year.ts",
   "engine/projection-year-handlers/context.ts",

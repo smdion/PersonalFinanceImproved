@@ -28,6 +28,16 @@ describe("placeWhole", () => {
     expect(placed[2]).toBeGreaterThanOrEqual(0);
   });
 
+  it("no member goes below $0 when many near-equal shares round up: the cents go back one each, largest first", () => {
+    // 2¢ over four 0.005 shares rounds to 4¢: two members give back a cent each.
+    expect(placeWhole(0.02, [0.005, 0.005, 0.005, 0.005])).toEqual([
+      0, 0, 0.01, 0.01,
+    ]);
+    expect(placeWhole(0.03, Array<number>(5).fill(0.006))).toEqual([
+      0, 0, 0.01, 0.01, 0.01,
+    ]);
+  });
+
   it("places the whole amount for any split", () => {
     for (const [amount, weights] of [
       [1234.57, [0.123, 0.456, 0.421]],

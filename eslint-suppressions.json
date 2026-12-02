@@ -4226,7 +4226,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 4
+      "count": 2
     }
   },
   "src/lib/pure/engine/withdrawal-routing/roth-bracket-overlay.ts": {

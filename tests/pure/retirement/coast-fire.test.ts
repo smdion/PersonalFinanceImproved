@@ -714,9 +714,9 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
         (y): y is EngineDecumulationYear =>
           y.phase === "decumulation" && y.age === age,
       )!;
-    // By hand, at 58: delivered = the brokerage's last $170,460.83 drawn −
-    // $19,648.70 tax − $0 penalty = $150,812.13; unmet = $174,867.69 need −
-    // $150,812.13 = $24,055.56. At 59 the brokerage is empty and the rest is
+    // By hand, at 58: delivered = the brokerage's last $170,460.84 drawn −
+    // $19,648.70 tax − $0 penalty = $150,812.14; unmet = $174,867.69 need −
+    // $150,812.14 = $24,055.55. At 59 the brokerage is empty and the rest is
     // locked (the 401(k) until 59½, the HSA until 65, the Roth IRA's basis
     // spent): $0 delivered, so all $180,113.72 of the need is unmet, locked.
     const at58 = at(58);
@@ -735,10 +735,10 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
       },
       {
         need58: 174867.69,
-        drawn58: 170460.83,
+        drawn58: 170460.84,
         tax58: 19648.7,
-        delivered58: 150812.13,
-        unmet58: 24055.56,
+        delivered58: 150812.14,
+        unmet58: 24055.55,
         need59: 180113.72,
         delivered59: 0,
         unmet59: 180113.72,
@@ -758,12 +758,12 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
       (y): y is EngineDecumulationYear =>
         y.phase === "decumulation" && y.age === 58,
     )!;
-    // ret/UN1 works the year's $24,055.56 unmet need by hand. Every dollar
+    // ret/UN1 works the year's $24,055.55 unmet need by hand. Every dollar
     // left is locked before 59½ (no Rule of 55, Roth basis spent, HSA before
     // 65), so all of it is the locked part, and the plan fails for it.
     cents(
       { lockedPart: at58.penaltyAvoidedShortfall! },
-      { lockedPart: 24055.56 },
+      { lockedPart: 24055.55 },
     );
     const outcome = assessPlan(stopAt40);
     expect(outcome.failureReason).toBe("penaltyGap");

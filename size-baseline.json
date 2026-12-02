@@ -971,7 +971,7 @@
       "routeWithdrawalsBracketFilling": 403
     },
     "src/lib/pure/engine/withdrawal-routing/percentage.ts": {
-      "routeWithdrawalsPercentage": 178
+      "routeWithdrawalsPercentage": 177
     },
     "src/lib/pure/investments/performance-annual-rows.ts": {
       "performanceAnnualRows": 280

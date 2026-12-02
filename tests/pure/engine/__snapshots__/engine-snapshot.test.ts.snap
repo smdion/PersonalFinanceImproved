@@ -574,11 +574,11 @@ exports[`engine snapshot parity > fixture 12: percentage withdrawal mode 1`] = `
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 7541540.89,
+    "allAccountsBalance": 7541540.88,
     "projectedExpenses": 151024.87,
-    "totalWithdrawal": 188641.9,
+    "totalWithdrawal": 188641.91,
   },
-  "sustainableWithdrawal": 188641.9,
+  "sustainableWithdrawal": 188641.91,
   "totalYears": 56,
   "warningCount": 0,
   "year0": {

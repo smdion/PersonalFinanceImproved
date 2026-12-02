@@ -371,6 +371,36 @@ describe("routeWithdrawalsPercentage", () => {
     expect(total).toBeCloseTo(100000, 2);
     expect(result.unmetNeed).toBeUndefined();
   });
+
+  it("draws the target to the cent: the split and the brokerage's cut-off share don't round up", () => {
+    // 17,644.03 at .5/.3/.2 is 8,822.015 + 5,293.209 + 3,528.806, and the
+    // brokerage's cut-off 2,680.84 at .625/.375 is 1,675.525 + 1,005.315.
+    const config = makeDecumulationConfig({
+      withdrawalSplits: {
+        "401k": 0.5,
+        "403b": 0,
+        hsa: 0,
+        ira: 0.3,
+        brokerage: 0.2,
+      },
+    });
+    const balances = makeAccountBalances({
+      afterTax: 847.97,
+      afterTaxBasis: 847.97,
+    });
+    const { slots, unmetNeed } = routeWithdrawalsPercentage(
+      17644.03,
+      config,
+      balances,
+    );
+    const cents = slots.reduce(
+      (t, sl) => t + Math.round(sl.withdrawal * 100),
+      0,
+    );
+    expect(cents).toBe(1764403);
+    expect(slotFor(slots, "brokerage")!.withdrawal).toBe(847.97);
+    expect(unmetNeed).toBeUndefined();
+  });
 });
 
 // ---------------------------------------------------------------------------
