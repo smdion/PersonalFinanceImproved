@@ -142,7 +142,7 @@ function unknownOwnerNotes(input: ProjectionInput): string[] {
     .filter((ia) => ia.ownerPersonId != null && !ids.has(ia.ownerPersonId))
     .map(
       (ia) =>
-        `Account "${ia.name}" names owner ${ia.ownerPersonId}, who isn't among the household's people`,
+        `Account "${ia.name}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`,
     );
   return [...new Set(notes)];
 }
