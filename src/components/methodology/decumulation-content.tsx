@@ -70,21 +70,20 @@ export function DecumulationMethodologyContent() {
             only before the RMD age (73, or 75 if born 1960 or later).
           </li>
           <li>
+            <strong>RMDs first</strong> — the IRS Required Minimum Distribution
+            is drawn from Traditional money first and counts toward the
+            year&apos;s spending (see Required Minimum Distributions below).
+          </li>
+          <li>
             <strong>Tax estimation</strong> — the engine estimates the tax cost
             of withdrawals using your W-4 brackets (from DB) or a fallback flat
             rate, then grosses up the withdrawal amount so you net your full
             expense need after taxes.
           </li>
           <li>
-            <strong>Withdrawal routing</strong> — your expense need (grossed up
-            for taxes) is distributed across accounts using one of three routing
-            modes (see below).
-          </li>
-          <li>
-            <strong>RMD enforcement</strong> — after routing, the engine checks
-            whether Traditional withdrawals meet the IRS Required Minimum
-            Distribution. If not, it forces additional Traditional withdrawals
-            to satisfy the RMD floor.
+            <strong>Withdrawal routing</strong> — what the RMD leaves of your
+            expense need (grossed up for taxes) is distributed across accounts
+            using one of three routing modes (see below).
           </li>
           <li>
             <strong>Roth conversions</strong> — if enabled, the engine converts
@@ -760,14 +759,15 @@ export function DecumulationMethodologyContent() {
           Required Minimum Distributions
         </h4>
         <p>
-          RMDs are enforced after withdrawal routing completes, not during. The
-          engine divides the prior year-end Traditional balance by the IRS
+          The engine divides the prior year-end Traditional balance by the IRS
           Uniform Lifetime Table factor for your age (Joint Life Table: a spouse
           on a joint return over 10 years younger). RMD start age follows SECURE
           2.0 rules: age 73 for those born 1951-1959, age 75 for those born
-          1960+. If your routed Traditional withdrawals already meet or exceed
-          the RMD, no adjustment is needed. If they fall short, the shortfall is
-          distributed proportionally across your Traditional accounts.
+          1960+. Each person&apos;s RMD comes from their own Traditional
+          accounts, by balance, before routing. It counts toward the year&apos;s
+          spending first, so routing draws only what the RMD leaves. When the
+          RMD alone is more than the year needs, it is drawn in full and what is
+          left after tax is reinvested (or spent, by your setting).
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Roth conversions</h4>

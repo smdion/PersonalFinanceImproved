@@ -83,7 +83,7 @@ function buildRoutingReasonClause(
     // available, else the qualitative version.
     const targetClause =
       targetPercent != null
-        ? `Filled up to ${formatCurrency(deflate(yearRow.bracketTraditionalCap, yearRow.year))} of ordinary income this year (RMDs still apply on top when required). ${describeBracketTargetChoice(
+        ? `Filled up to ${formatCurrency(deflate(yearRow.bracketTraditionalCap, yearRow.year))} of ordinary income this year (a required minimum distribution counts inside this amount; one larger than it is drawn in full). ${describeBracketTargetChoice(
             bracketOptimizerResult,
             targetPercent,
             {
