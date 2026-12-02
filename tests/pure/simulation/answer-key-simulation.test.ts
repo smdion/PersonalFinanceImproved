@@ -25,6 +25,7 @@ import {
   BONDS,
   STOCK_BOND_CORRELATION,
   MIX_60_40,
+  p2,
   retiree,
   type Retiree,
 } from "../../fixtures/answer-key-simulation";
@@ -38,6 +39,7 @@ import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { percentile } from "@/lib/pure/simulation/trial-summary";
 import { calculateProjection } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { buildRiskNarrative } from "@/lib/pure/advice/report/risk-narrative";
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 
@@ -309,6 +311,59 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       }).toEqual({ year: 2026, age: 65, count: 30 });
     });
   });
+
+  describe("sim/SS [SIM-11] Social Security outgrows the budget: no year is cut", () => {
+    // Invented retiree, 65 in 2026: Fixed strategy, Roth 1,000,000,
+    // Retirement budget 40,000, 0% return, no volatility, inflation 3%
+    // before retirement and 2% after, Social Security 39,000 a year from
+    // 65 (today's dollars, grown at the general 3%). Single: provisional
+    // income is half the benefit, 19,500 in 2026, under 25,000 (IRC
+    // 86(c)(1)), and Roth draws aren't income, so the year's tax is 0.
+    // Draws (budget − SS, each the year's target):
+    //   2026: 40,000 − 39,000 = 1,000
+    //   2027: 40,000 × 1.02 − 39,000 × 1.03 = 40,800 − 40,170 = 630
+    //   2028: 41,616 − 41,375.10 = 240.90
+    //   2029: 42,448.32 − 42,616.35 < 0, so the target and the draw are 0
+    // and Social Security stays above the budget (1.03 > 1.02). The
+    // balance stays near 998,000: nothing runs out and no year draws less
+    // than its target, so every trial is stable: "vs strategy" 100%.
+    // Today a year after the first with target 0 and draw 0 reads as a
+    // depleted portfolio (`runTrials`), so no trial is stable: 0%.
+    xfail({
+      id: "sim/SS [SIM-11]",
+      todo: 'v0.11.2 Simulation "Spending stability collapses when the post-retirement inflation rate is below general inflation"',
+      run: () => {
+        const h = {
+          start: 1_000_000,
+          spend: 40_000,
+          years: 30,
+          inflation: 0.03,
+        };
+        const r = calculateMonteCarlo({
+          ...flatSimulation(h, 0),
+          engineInput: {
+            ...retiree(h),
+            postRetirementInflationRate: 0.02,
+            socialSecurityEntries: [
+              {
+                personId: 1,
+                personName: "Ann",
+                birthYear: 1961,
+                startAge: 65,
+                annualAmount: 39_000,
+              },
+            ],
+          },
+        });
+        return {
+          success: r.successRate,
+          vsStrategy: r.spendingStabilityRate,
+        };
+      },
+      expected: { success: 1, vsStrategy: 1 },
+      today: { success: 1, vsStrategy: 0 },
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -353,6 +408,128 @@ describe("answer key: the shipped presets", () => {
   it(`sim/K16:today [SIM-16] — today's figure, wrong until ${PRESET_OVERRIDE}`, () => {
     expect(zeroMultiplier).toEqual(["conservative"]);
     expect(missingOverrides("conservative")).toEqual(["International Bonds"]);
+  });
+
+  describe("sim/SM5 [SIM-06] US Equities from one published series", () => {
+    // Damodaran, "Historical Returns on Stocks, Bonds and Bills: 1928-2025"
+    // (NYU Stern, histretSP), S&P 500 with dividends, nominal, 98 years:
+    // arithmetic mean 11.8547%, sample (n − 1) standard deviation
+    // 19.4034%, stored to 6 decimals as 0.118547 and 0.194034. The presets
+    // scale the row (Conservative's deviation 0.194034 × 1.15 = 0.223139).
+    // Today the row is 0.10 / 0.16, which fits no published window.
+    xfail({
+      id: "sim/SM5 [SIM-06]",
+      todo: 'v0.11.2 Simulation "Re-source mean and volatility from one published series" (decision F1)',
+      run: () => {
+        const row = presets.asset_class_params.find(
+          (c) => c.name === "US Equities",
+        )!;
+        return {
+          mean: Number(row.mean_return),
+          stdDev: Number(row.std_dev),
+        };
+      },
+      expected: { mean: 0.118547, stdDev: 0.194034 },
+      today: { mean: 0.1, stdDev: 0.16 },
+      tolerance: 0.0000005,
+    });
+  });
+
+  describe("sim/SM10 [SIM-16] Aggressive's stock share is never below Default's", () => {
+    // Decision F6: at every glide-path age, Aggressive holds at least
+    // Default's stock share (US plus International Equities). The figure
+    // is the largest shortfall, 0 once it holds. Today, from the shipped
+    // glide paths: 65: .60 − .58 = .02; 75: .55 − .43 = .12;
+    // 85: .50 − .35 = .15, so the largest is .15.
+    const STOCK_CLASSES = new Set(["US Equities", "International Equities"]);
+    const stockShare = (preset: string) => {
+      const byAge = new Map<number, number>();
+      for (const g of presets.mc_preset_glide_paths)
+        if (g.preset === preset && STOCK_CLASSES.has(g.asset_class))
+          byAge.set(g.age, (byAge.get(g.age) ?? 0) + Number(g.allocation));
+      return byAge;
+    };
+    xfail({
+      id: "sim/SM10 [SIM-16]",
+      todo: "v0.11.2 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
+      run: () => {
+        const aggressive = stockShare("aggressive");
+        const defaults = stockShare("default");
+        expect([...aggressive.keys()]).toEqual([...defaults.keys()]);
+        const shortfalls = [...defaults].map(
+          ([age, share]) => share - aggressive.get(age)!,
+        );
+        return { largestShortfall: Math.max(0, ...shortfalls) };
+      },
+      expected: { largestShortfall: 0 },
+      today: { largestShortfall: 0.15 },
+      tolerance: 1e-9,
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The report's worst-case sentence (risk-narrative.ts)
+// ---------------------------------------------------------------------------
+
+describe("answer key: the worst 5% sentence", () => {
+  // Decision: name a failure age only when 5% or more of trials fail, as a
+  // whole age; otherwise the sentence gives the worst 5%'s end balance.
+  // Seeded runs of the spec's P2 household (60/40, 3% inflation, 30
+  // years, 200 trials, seed 7) at two budgets; each case checks the run's
+  // failure share first, so only the rule decides the figure.
+  const run = (spend: number) =>
+    calculateMonteCarlo({
+      ...p2(200, 7),
+      engineInput: retiree({
+        start: 1_000_000,
+        spend,
+        years: 30,
+        inflation: 0.03,
+      }),
+    });
+  const namedAge = (text: string) => {
+    const m = /falls short by age (\d+(?:\.\d+)?)/.exec(text);
+    return m ? Number(m[1]) : null;
+  };
+
+  describe("sim/F1 [SIM-21] under 5% of trials fail: no age is named", () => {
+    // 30,000 a year: 3 of 200 trials (1.5%) run out, under 5%, so the
+    // sentence names no age. Today the age is the 5th percentile of the
+    // failing trials alone, named after one failure: 92.1.
+    xfail({
+      id: "sim/F1 [SIM-21]",
+      todo: 'v0.11.2 Simulation "Worst 5% text reads a failures-only percentile"',
+      run: () => {
+        const r = run(30_000);
+        expect(r.successRate).toBe(0.985);
+        return {
+          namesAge:
+            namedAge(buildRiskNarrative(r).worstCaseNarrative) === null ? 0 : 1,
+        };
+      },
+      expected: { namesAge: 0 },
+      today: { namesAge: 1 },
+    });
+  });
+
+  describe("sim/F1:whole [SIM-21] 5% or more fail: the age is whole", () => {
+    // 39,000 a year: 14 of 200 trials (7%) run out, so an age is named,
+    // and it is a whole age. Today it prints 84.3.
+    xfail({
+      id: "sim/F1:whole [SIM-21]",
+      todo: 'v0.11.2 Simulation "Worst 5% text reads a failures-only percentile"',
+      run: () => {
+        const r = run(39_000);
+        expect(r.successRate).toBe(0.93);
+        const age = namedAge(buildRiskNarrative(r).worstCaseNarrative);
+        expect(age).not.toBeNull();
+        return { fraction: age! - Math.trunc(age!) };
+      },
+      expected: { fraction: 0 },
+      today: { fraction: 0.3 },
+      tolerance: 1e-9,
+    });
   });
 });
 

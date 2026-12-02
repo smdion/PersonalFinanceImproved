@@ -61,6 +61,12 @@ import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import { getAccountTypeConfig } from "@/lib/config/account-types";
+import { earlyAccessInputs } from "@/server/services/tax/early-access-inputs";
+import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
+import {
+  computeTaxBucketBreakdown,
+  type TaxBucketSnapshotAccount,
+} from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 import type {
   IndividualAccountInput,
   RuleOf55Status,
@@ -576,6 +582,100 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
       }),
       { income: 0, penalty: 500 },
     );
+  });
+
+  describe("ret/J33 [RET-21]", () => {
+    // ret/E19's household, with its two conversions stored instead of
+    // typed: one Roth basis row a year, 2022-2027 (2027 is the current
+    // one), conversion basis 10,000 from 2022 and 20,000 from 2025, the
+    // latest conversion year 2022 then 2025. Each year's growth in the
+    // stored figure is that year's conversion: 10,000 in 2022 and
+    // 20,000 − 10,000 = 10,000 in 2025, so the read gives E19's two layers
+    // and the same additional tax, 10% × 5,000 = 500 (IRC 408A(d)(3)(F):
+    // each conversion's own five-year clock). Today the read keeps only
+    // the current row, one 20,000 layer dated 2025, all in its clock:
+    // 10% × 15,000 = 1,500.
+    const stored = (year: number, conversionBasis: number) => ({
+      id: year,
+      performanceAccountId: 7,
+      ownerPersonId: 1,
+      year,
+      contributionBasis: "0",
+      conversionBasis: String(conversionBasis),
+      latestConversionYear: year < 2025 ? 2022 : 2025,
+      isFinalized: year < 2027,
+      isSeeded: false,
+      updatedAt: new Date("2027-03-01T12:00:00Z"),
+    });
+    const storedLayers = () => {
+      const people = [{ id: 1, name: "Sam", birthYear: 1975 }];
+      const account: TaxBucketSnapshotAccount = {
+        portfolioAccountId: 1,
+        institution: "Vanguard",
+        taxType: "taxFree",
+        accountType: "ira",
+        subType: null,
+        label: null,
+        parentCategory: "Retirement",
+        amount: 20_000,
+        ownerPersonId: 1,
+        performanceAccountId: 7,
+        displayName: null,
+        accountLabel: "Sam Roth IRA",
+      };
+      const [entry] = computeTaxBucketAnalysis({
+        breakdown: computeTaxBucketBreakdown(
+          { accounts: [account] },
+          people,
+          [],
+        ),
+        ...earlyAccessInputs({
+          jobs: [],
+          jobLinkRows: [],
+          accountBasisRows: [
+            stored(2022, 10_000),
+            stored(2023, 10_000),
+            stored(2024, 10_000),
+            stored(2025, 20_000),
+            stored(2026, 20_000),
+            stored(2027, 20_000),
+          ],
+          perfAccounts: [
+            {
+              id: 7,
+              accountType: "ira",
+              ownerPersonId: 1,
+              isActive: true,
+              separationDate: null,
+              accountLabel: "Sam Roth IRA",
+              displayName: null,
+              institution: "Vanguard",
+            },
+          ],
+        }),
+        people,
+        currentDate: new Date(2027, 5, 1),
+      });
+      return [
+        ...initRothBasisState(entry!.rothBasisMeta, 2027).conversionLayers,
+      ];
+    };
+    xfail({
+      id: "ret/J33 [RET-21]",
+      todo: 'v0.11.2 Data "The stored conversion ladder read conversion by conversion"',
+      run: () =>
+        rothYear({
+          birthYear: 1975,
+          year: 2027,
+          regular: 0,
+          conversions: 20_000,
+          latestConversionYear: 2025,
+          conversionLayers: storedLayers(),
+          take: 15_000,
+        }),
+      expected: { income: 0, penalty: 500 },
+      today: { income: 0, penalty: 1_500 },
+    });
   });
 
   it("ret/W4 [RET-18] Roth 401(k), 57, no Rule of 55, 150,000 with 90,000 basis, takes 60,000: additional tax 2,400", () => {
