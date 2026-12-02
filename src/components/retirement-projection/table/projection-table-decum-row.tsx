@@ -41,6 +41,7 @@ import {
 import { buildFullAccountNote } from "./account-notes";
 import { yearNotices } from "./year-notices.model";
 import { YearNoticesBadge } from "./year-notices-badge";
+import { RetirementSalaryCell } from "./retirement-salary-cell";
 import {
   CATEGORY_ORDER,
   decumYearAgesTooltip,
@@ -246,9 +247,7 @@ export function DecumulationRow({
       <td className="px-2 py-1.5">
         <span className="text-caption font-medium text-amber-600">DRAW</span>
       </td>
-      <Tooltip content="No salary income during retirement" side="top">
-        <td className="text-faint px-2 py-1.5 text-right">---</td>
-      </Tooltip>
+      <RetirementSalaryCell />
       <Tooltip content="No contribution rate during retirement" side="top">
         <td className="text-faint px-2 py-1.5 text-right">---</td>
       </Tooltip>
