@@ -161,7 +161,21 @@ export type AccountYearDraw = {
   penaltyExposedAmount?: number;
   /** The household lets this account take penalized draws. */
   allowPenalizedWithdrawals?: boolean;
+  /** The part of this draw the early-withdrawal penalty is on; absent when
+   *  none is (`penalizedDraw`). */
+  penalized?: PenalizedDraw;
 };
+
+/** A draw's penalized dollars: `amount` is what the penalty is on, and
+ *  `conversions` the Roth conversions in their five-year clocks it took,
+ *  oldest first. */
+export type PenalizedDraw = {
+  amount: number;
+  conversions: ConversionTaken[];
+};
+
+/** The dollars a draw took from one year's conversion. */
+export type ConversionTaken = { year: number; taken: number };
 
 /** One account's tracked Roth basis (`IndividualAccountYearBalance.roth`). */
 export type AccountYearRothBasis = {
@@ -174,6 +188,8 @@ export type AccountYearRothBasis = {
   /** Basis dollars THIS year's withdrawal actually consumed (retirement
    *  years and gap years) — the portion that was basis, not growth. */
   basisDrawn?: number;
+  /** The rest of THIS year's withdrawal: growth, not basis. */
+  growthDrawn?: number;
   /** True when `basisRemaining` rests on a stale (pre-projection) or
    *  auto-seeded, never-reviewed `account_basis` row — the figure may
    *  understate real basis, never overstate it. */

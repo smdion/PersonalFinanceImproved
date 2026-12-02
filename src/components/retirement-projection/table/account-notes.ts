@@ -1,6 +1,5 @@
 /** The per-account notes and labels the projection table's tooltips show. */
 import { formatCurrency } from "@/lib/utils/format";
-import { roundToCents } from "@/lib/utils/math";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
@@ -34,11 +33,10 @@ export function buildEligibilityNote(
   const isAgeQualified =
     reason?.kind === "age_reached" && reason.gate === "age_59_half";
   const basisDrawn = ia.roth?.basisDrawn ?? 0;
-  const totalWithdrawn = ia.draw?.withdrawal ?? 0;
   // Basis-first ordering draws basis before growth. Growth without penalty-free access is
   // drawn only if the household opted out of the penalty exclusion; it's surfaced, never
   // worded "Eligible", and flagged taxable and penalty-exposed before age 59½.
-  const growthDrawn = Math.max(0, roundToCents(totalWithdrawn - basisDrawn));
+  const growthDrawn = ia.roth?.growthDrawn ?? 0;
   if (reason?.kind === "basis_remaining") {
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
     const label = growthDrawn > 0.01 ? "Partially eligible" : "Eligible";

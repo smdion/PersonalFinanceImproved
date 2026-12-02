@@ -13,7 +13,12 @@ import {
   isTaxFreeBucket,
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
+import type {
+  ConversionTaken,
+  PenalizedDraw,
+} from "@/lib/pure/accounts/account-balances.types";
 import {
+  conversionsInClockTaken,
   proRataBasisShare,
   recapturedConversions,
 } from "@/lib/pure/accounts/roth-basis-tracking";
@@ -32,27 +37,41 @@ type EarlyWithdrawalPenalty = {
   >;
 };
 
-/** The dollars of a penalized draw the additional tax is on: the part included in income
- *  (IRC § 72(t)(1)) and, for a pro_rata Roth, the part of its basis portion recaptured
- *  from conversions in their clocks; all of it for every other account or an unknown basis. */
-function penaltyBase(account: AccountEligibility, drawn: number): number {
-  const { category, taxType, rothBasis } = account;
-  if (getAccountTypeConfig(category).rothOrderingRules !== "pro_rata")
-    return drawn;
-  if (!isTaxFreeBucket(taxType) || !rothBasis) return drawn;
-  const balance = account.penaltyFreeAmount + account.penaltyExposedAmount;
-  // The basis share as its draws are taxed (`drawFromBasis`); Notice 2010-84 Q&A-13.
-  const basisPortion = drawn * proRataBasisShare(rothBasis.remaining, balance);
-  return (
-    drawn -
-    basisPortion +
-    recapturedConversions(basisPortion, rothBasis.byClock)
-  );
+/** What a draw past the penalty-free amount bears the additional tax on: a pro_rata Roth's
+ *  income part (IRC § 72(t)(1)) plus its recaptured in-clock conversions, else all of it;
+ *  with the in-clock conversions it takes. Absent when no dollar is penalized. */
+export function penalizedDraw(
+  account: AccountEligibility,
+  withdrawn: number,
+): PenalizedDraw | undefined {
+  const { category, taxType } = account;
+  const drawn = Math.max(0, withdrawn - account.penaltyFreeAmount);
+  const rothBasis = isTaxFreeBucket(taxType) ? account.rothBasis : undefined;
+  let amount = drawn;
+  let conversions: ConversionTaken[] = [];
+  if (rothBasis && drawn > 0) {
+    if (getAccountTypeConfig(category).rothOrderingRules === "pro_rata") {
+      const balance = account.penaltyFreeAmount + account.penaltyExposedAmount;
+      // The basis share as its draws are taxed (`drawFromBasis`); Notice 2010-84 Q&A-13.
+      const basisPortion =
+        drawn * proRataBasisShare(rothBasis.remaining, balance);
+      amount =
+        drawn -
+        basisPortion +
+        recapturedConversions(basisPortion, rothBasis.byClock);
+      conversions = conversionsInClockTaken(basisPortion, rothBasis.byClock);
+    } else {
+      // Walks the whole draw: it agrees with `drawn` since the free amount stops at the first in-clock layer.
+      conversions = conversionsInClockTaken(withdrawn, rothBasis.byClock);
+    }
+  }
+  const penalized = roundToCents(amount);
+  return penalized > 0 ? { amount: penalized, conversions } : undefined;
 }
 
 /**
- * Per account: `penalized = penaltyBase(max(0, withdrawn − penaltyFreeAmount))`. Normally
- * 0, since the router excludes penalty-exposed money by default; this only prices what was drawn.
+ * Per account: `penalizedDraw`'s amount, priced. Normally 0, since the router excludes
+ * penalty-exposed money by default; this only prices what was drawn.
  */
 export function computeEarlyWithdrawalPenalty(input: {
   exposure: EligibilityRecord;
@@ -66,13 +85,8 @@ export function computeEarlyWithdrawalPenalty(input: {
   for (const [key, accountExposure] of exposure.byKey) {
     const withdrawn = withdrawnByKey.get(key) ?? 0;
     if (withdrawn <= 0) continue;
-    const penalized = roundToCents(
-      penaltyBase(
-        accountExposure,
-        Math.max(0, withdrawn - accountExposure.penaltyFreeAmount),
-      ),
-    );
-    if (penalized <= 0) continue;
+    const penalized = penalizedDraw(accountExposure, withdrawn)?.amount;
+    if (penalized == null) continue;
     const rate =
       nonMedicalPenaltyRate(accountExposure.category) ??
       EARLY_WITHDRAWAL_PENALTY_RATE;

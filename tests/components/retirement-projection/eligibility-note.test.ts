@@ -24,7 +24,11 @@ const rothIra = (
   employerMatch: 0,
   growth: 0,
   draw: { withdrawal, eligibilityLocked, reason },
-  roth: { basisRemaining: 9000, basisDrawn: 1000 },
+  roth: {
+    basisRemaining: 9000,
+    basisDrawn: 1000,
+    growthDrawn: Math.max(0, withdrawal - 1000),
+  },
 });
 const note = (ia: IndividualAccountYearBalance) =>
   buildEligibilityNote(ia, { year: 2040 }, (v) => v);

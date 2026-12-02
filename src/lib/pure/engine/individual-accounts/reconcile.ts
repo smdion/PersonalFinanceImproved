@@ -12,6 +12,7 @@ import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { conversionBasisOf } from "@/lib/pure/accounts/early-access";
+import { penalizedDraw } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import {
   clampBasisToBalance,
   trackedBasisOf,
@@ -19,10 +20,8 @@ import {
   type BasisDraw,
 } from "@/lib/pure/accounts/roth-basis-tracking";
 
-/**
- * Builds each part's year record, in `indAccounts` order. `eligibility` (decumulation) passes
- * through lock state and reason; `maps.basis`/`maps.draws` fill the Roth basis fields.
- */
+/** Builds each part's year record, in `indAccounts` order. `eligibility` gives the draw's lock
+ *  state, reason and penalized dollars; `maps.basis`/`maps.draws` fill the Roth basis fields. */
 export function buildIndividualYearBalances(
   indAccounts: IndividualAccountInput[],
   indKey: IndKeyFn,
@@ -45,23 +44,23 @@ export function buildIndividualYearBalances(
   eligibility?: EligibilityRecord,
 ): IndividualAccountYearBalance[] {
   const drawFor = (k: string): AccountYearDraw => {
-    const accountEligibility = eligibility?.byKey.get(k);
+    const exposure = eligibility?.byKey.get(k);
+    const withdrawal = maps.withdrawal?.get(k) ?? 0;
+    const penalized = exposure && penalizedDraw(exposure, withdrawal);
     return {
-      withdrawal: maps.withdrawal?.get(k) ?? 0,
-      ...(accountEligibility
+      withdrawal,
+      ...(exposure
         ? {
-            eligibilityLocked: accountEligibility.locked,
-            ...(accountEligibility.reason
-              ? { reason: accountEligibility.reason }
-              : {}),
+            eligibilityLocked: exposure.locked,
+            ...(exposure.reason ? { reason: exposure.reason } : {}),
             // Start-of-year capacity (before this year's withdrawals and
             // growth) — the same numbers routing used.
-            penaltyFreeAmount: accountEligibility.penaltyFreeAmount,
-            penaltyExposedAmount: accountEligibility.penaltyExposedAmount,
-            allowPenalizedWithdrawals:
-              accountEligibility.allowPenalizedWithdrawals,
+            penaltyFreeAmount: exposure.penaltyFreeAmount,
+            penaltyExposedAmount: exposure.penaltyExposedAmount,
+            allowPenalizedWithdrawals: exposure.allowPenalizedWithdrawals,
           }
         : {}),
+      ...(penalized ? { penalized } : {}),
     };
   };
   // The roth group, when this account has any of its fields.
@@ -94,6 +93,7 @@ export function buildIndividualYearBalances(
             basisDrawn: roundToCents(
               basisDraw.contributionDrawn + basisDraw.conversionDrawn,
             ),
+            growthDrawn: basisDraw.growthDrawn,
           }
         : {};
 
@@ -126,9 +126,7 @@ export function buildIndividualYearBalances(
         // A year a paycheck is gone draws too (gap-year-draw.ts): the same
         // draw, eligibility and basis fields a retirement year has.
         ...(maps.withdrawal ? { draw: drawFor(k) } : {}),
-        ...rothFields(
-          maps.withdrawal ? { ...basisFields, ...drawnFields } : basisFields,
-        ),
+        ...rothFields({ ...basisFields, ...drawnFields }),
       };
     }
 

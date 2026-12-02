@@ -13,6 +13,7 @@ import {
   accrueContributionBasis,
   addConversionBasis,
   recapturedConversions,
+  conversionsInClockTaken,
   drawFromBasis,
   applyBasisDraw,
   clampBasisToBalance,
@@ -492,6 +493,18 @@ describe("recapturedConversions", () => {
 
   it("at most the conversions in their clocks", () => {
     expect(recapturedConversions(9000, basis)).toBe(500);
+  });
+
+  it("conversionsInClockTaken names each in-clock conversion taken, oldest first", () => {
+    const two = {
+      contributionBasis: 1000,
+      layers: [...basis.layers, { year: 2025, amount: 700, seasoned: false }],
+    };
+    expect(conversionsInClockTaken(3000, two)).toEqual([]);
+    expect(conversionsInClockTaken(3700.004, two)).toEqual([
+      { year: 2024, taken: 500 },
+      { year: 2025, taken: 200 },
+    ]);
   });
 });
 

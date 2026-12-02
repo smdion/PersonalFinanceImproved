@@ -35,7 +35,10 @@ import {
   retirementOverflow,
   uncappedAmounts,
 } from "../fixtures/engine-fixtures";
-import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
+import {
+  computeWithdrawalEligibility,
+  type EligibilityRecord,
+} from "@/lib/pure/accounts/eligibility";
 import {
   initRothBasisState,
   trackedBasisOf,
@@ -2058,7 +2061,58 @@ describe("buildIndividualYearBalances — tracked basis fields", () => {
     );
     expect(result[0]!.roth?.basisRemaining).toBe(6000);
     expect(result[0]!.roth?.basisDrawn).toBe(1000);
+    expect(result[0]!.roth?.growthDrawn).toBe(500);
     expect(result[0]!.roth?.basisUncertain).toBe(true);
+  });
+
+  it("a draw from a conversion in its clock: the row states what is penalized, by conversion", () => {
+    // Owner 50 in 2026. 50,000 held: contributions 5,000 and 2018's 10,000
+    // are penalty-free; 25,000 drawn takes 10,000 of 2024's conversion.
+    const roth = makeIndividualAccount({
+      name: "Roth IRA",
+      category: "ira",
+      taxType: "taxFree",
+      ownerPersonId: 1,
+    });
+    const k = indKey(roth);
+    const basis: RothBasisState = {
+      contributionBasis: 5000,
+      conversionLayers: [
+        { year: 2018, amount: 10000 },
+        { year: 2024, amount: 20000 },
+      ],
+      sourceYear: 2026,
+      isSeeded: false,
+      stale: false,
+    };
+    const eligibility = computeWithdrawalEligibility({
+      year: 2026,
+      indAccounts: [{ ...roth, ownerBirthYear: 1976 }],
+      indBalance: new Map([[k, 50000]]),
+      indKey,
+      indBasis: new Map([[k, basis]]),
+    });
+    const result = buildIndividualYearBalances(
+      [roth],
+      indKey,
+      new Map([[k, 25000]]),
+      new Map(),
+      "decumulation",
+      {
+        withdrawal: new Map([[k, 25000]]),
+        draws: new Map([
+          [
+            k,
+            { contributionDrawn: 5000, conversionDrawn: 20000, growthDrawn: 0 },
+          ],
+        ]),
+      },
+      eligibility,
+    );
+    expect(result[0]!.draw?.penalized).toEqual({
+      amount: 10000,
+      conversions: [{ year: 2024, taken: 10000 }],
+    });
   });
 
   it("leaves basis fields absent when no basis map is supplied (byte-identity for non-Roth callers)", () => {

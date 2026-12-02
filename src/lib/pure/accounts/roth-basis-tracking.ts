@@ -4,7 +4,10 @@
  * flow, not a balance).
  */
 import { roundToCents } from "@/lib/utils/math";
-import type { RothBasisMeta } from "@/lib/pure/accounts/account-balances.types";
+import type {
+  ConversionTaken,
+  RothBasisMeta,
+} from "@/lib/pure/accounts/account-balances.types";
 import {
   conversionBasisOf,
   conversionLayersOf,
@@ -120,6 +123,14 @@ export function takeInOrder<L extends ConversionLayer>(
   return { contribution, layers };
 }
 
+/** The conversions in their clocks that `basisOut` dollars of a Roth's
+ *  basis take (`takeInOrder`), oldest first, unrounded. */
+function inClockTaken(basisOut: number, basis: BasisByClock) {
+  return takeInOrder(basisOut, basis).layers.filter(
+    (layer) => !layer.seasoned && layer.taken > 0,
+  );
+}
+
 /** The part of a designated Roth draw's basis portion that comes from
  *  conversions in their clocks (`takeInOrder`). */
 export function recapturedConversions(
@@ -127,10 +138,23 @@ export function recapturedConversions(
   basis: BasisByClock,
 ): number {
   return roundToCents(
-    takeInOrder(basisPortion, basis)
-      .layers.filter((layer) => !layer.seasoned)
-      .reduce((sum, layer) => sum + layer.taken, 0),
+    inClockTaken(basisPortion, basis).reduce(
+      (sum, layer) => sum + layer.taken,
+      0,
+    ),
   );
+}
+
+/** Each conversion in its clock that `basisOut` dollars of a Roth's basis
+ *  take, with the dollars taken, oldest first. */
+export function conversionsInClockTaken(
+  basisOut: number,
+  basis: BasisByClock,
+): ConversionTaken[] {
+  return inClockTaken(basisOut, basis).map((layer) => ({
+    year: layer.year,
+    taken: roundToCents(layer.taken),
+  }));
 }
 
 /** Adds one year's conversion to conversion basis as that year's layer (a
