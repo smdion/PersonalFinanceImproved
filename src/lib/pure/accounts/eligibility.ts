@@ -24,6 +24,7 @@ import {
 } from "@/lib/pure/accounts/eligibility-reason-of";
 import { projectRuleOf55 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
 import { ageInYear } from "@/lib/utils/date";
+import type { Birth } from "@/lib/pure/household/age";
 import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
 import { HALF_CENT } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
@@ -40,8 +41,8 @@ export type EligibilityAccountInput = {
   taxType: string;
   ownerPersonId?: number;
   ruleOf55?: RuleOf55Status | null;
-  /** `ownerPersonId`'s birth year; in a projection, the owner's in `people`. */
-  ownerBirthYear?: number;
+  /** `ownerPersonId`'s birth; in a projection, the owner's in `people`. */
+  ownerBirth?: Birth;
   /** Passed straight to `projectRuleOf55` (`opts.forceIneligible`); never checked here,
    *  since Rule-of-55-ineligible is not locked (pro_rata is "Rule of 55 OR 59½"). */
   ruleOf55ForceIneligible?: boolean;
@@ -141,7 +142,7 @@ export function computeWithdrawalEligibility(input: {
   for (const ia of indAccounts) {
     const key = indKey(ia);
     const balance = indBalance.get(key) ?? 0;
-    const birthYear = ia.ownerBirthYear;
+    const birthYear = ia.ownerBirth?.year;
 
     let owned: OwnedFacts | null = null;
     let rothBasis: AccountEligibility["rothBasis"];
@@ -151,8 +152,7 @@ export function computeWithdrawalEligibility(input: {
       throw new Error(`Roth part ${key} has no tracked basis`);
     const contributionBasis = trackedBasis?.contributionBasis ?? 0;
     const conversionLayers = trackedBasis?.conversionLayers ?? [];
-    // No resolvable owner (joint, or no birth year): no age to gate on, so no
-    // early-access exposure; same as computeTaxBucketAnalysis.
+    // No owner (joint): no age to gate on, as in computeTaxBucketAnalysis.
     if (birthYear != null) {
       const currentAge = ageInYear(birthYear, year);
       const rule = earlyAccessRuleOf(ia.category);

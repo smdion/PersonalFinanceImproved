@@ -2146,7 +2146,7 @@ describe("buildIndividualYearBalances — tracked basis fields", () => {
     };
     const eligibility = computeWithdrawalEligibility({
       year: 2026,
-      indAccounts: [{ ...roth, ownerBirthYear: 1976 }],
+      indAccounts: [{ ...roth, ownerBirth: { year: 1976, month: 1 } }],
       indBalance: new Map([[k, 50000]]),
       indKey,
       indBasis: new Map([[k, basis]]),

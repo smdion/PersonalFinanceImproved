@@ -145,7 +145,7 @@ export function distributeYearDraws(
   const rothTaxSplit = splitRothWithdrawalForTax({
     accounts: indAccounts.map((ia) => ({
       indKey: indKey(ia),
-      ownerBirthYear: ia.ownerBirthYear,
+      ownerBirth: ia.ownerBirth,
     })),
     draws: basisDraws,
     year,

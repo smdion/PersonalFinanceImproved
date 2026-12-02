@@ -91,7 +91,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       category: "ira",
       taxType: "taxFree",
       ownerPersonId: 1,
-      ownerBirthYear: 1995,
+      ownerBirth: { year: 1995, month: 1 },
     };
     const balance = 120000;
     const year = 2026;
@@ -138,7 +138,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       category: "401k",
       taxType: "preTax",
       ownerPersonId: 1,
-      ownerBirthYear: 1990,
+      ownerBirth: { year: 1990, month: 1 },
     };
     const balance = 400000;
     const year = 2026;
@@ -168,7 +168,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       category: "hsa",
       taxType: "preTax",
       ownerPersonId: 1,
-      ownerBirthYear: 1985,
+      ownerBirth: { year: 1985, month: 1 },
     };
     const balance = 60000;
     const year = 2026;

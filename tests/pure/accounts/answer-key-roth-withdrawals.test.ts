@@ -96,7 +96,7 @@ describe("answer key: which part of a Roth draw is taxed", () => {
     // Owner born 1976, 50 in 2026: not qualified. Taxable 5,000 (72(a));
     // tax-free 15,000 (408A(d)(4) basis).
     const r = splitRothWithdrawalForTax({
-      accounts: [{ indKey: "a", ownerBirthYear: 1976 }],
+      accounts: [{ indKey: "a", ownerBirth: { year: 1976, month: 1 } }],
       draws,
       year: 2026,
     });
@@ -110,7 +110,7 @@ describe("answer key: which part of a Roth draw is taxed", () => {
     // Owner born 1960, 66 in 2026: a qualified distribution, 408A(d)(1):
     // taxable 0, tax-free 20,000.
     const r = splitRothWithdrawalForTax({
-      accounts: [{ indKey: "a", ownerBirthYear: 1960 }],
+      accounts: [{ indKey: "a", ownerBirth: { year: 1960, month: 1 } }],
       draws,
       year: 2026,
     });

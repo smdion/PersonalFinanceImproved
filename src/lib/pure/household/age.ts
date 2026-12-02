@@ -8,6 +8,10 @@ import {
   parseLocalDateOnly,
 } from "@/lib/utils/date";
 
+/** A person's birth year and month (1–12), as `people` holds them; the day
+ *  isn't read. */
+export type Birth = { year: number; month: number };
+
 /** Whether someone born in `birthYear` (and `birthMonth`, 1–12, when
  *  known) meets `rule` by Dec 31 of `year`. */
 export function reachesAgeRule(

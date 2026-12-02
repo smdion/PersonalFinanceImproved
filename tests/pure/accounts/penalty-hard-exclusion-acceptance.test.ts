@@ -37,7 +37,7 @@ function account(
     category: "ira",
     taxType: "taxFree",
     ownerPersonId: 1,
-    ownerBirthYear: 1990,
+    ownerBirth: { year: 1990, month: 1 },
     ...overrides,
   };
 }
@@ -68,7 +68,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   it("criterion 3 (the reported case): a pre-59½ Roth IRA's penalty-free capacity is exactly its basis, not its whole balance", () => {
     const ia = account({
       name: "Roth IRA",
-      ownerBirthYear: 2000, // well under 59.5
+      ownerBirth: { year: 2000, month: 1 }, // well under 59.5
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
@@ -107,7 +107,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   it("criterion 4 (prefix rule): an unseasoned conversion sitting behind contribution basis blocks penalty-free access to itself and to growth behind it", () => {
     const ia = account({
       name: "Roth IRA",
-      ownerBirthYear: 2000,
+      ownerBirth: { year: 2000, month: 1 },
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
@@ -137,7 +137,10 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   // Criterion 9: conservation. penaltyFreeAmount + penaltyExposedAmount ===
   // balance, for every account shape this gate handles.
   it("criterion 9 (conservation): penaltyFreeAmount + penaltyExposedAmount === balance across every branch", () => {
-    const oldRoth = account({ name: "Old Roth IRA", ownerBirthYear: 1950 });
+    const oldRoth = account({
+      name: "Old Roth IRA",
+      ownerBirth: { year: 1950, month: 1 },
+    });
     const fixtures: { ia: EligibilityAccountInput; balance: number }[] = [
       {
         ia: account({
@@ -153,7 +156,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
           name: "HSA",
           category: "hsa",
           taxType: "preTax",
-          ownerBirthYear: 1995,
+          ownerBirth: { year: 1995, month: 1 },
         }),
         balance: 40000,
       },
@@ -171,7 +174,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
           category: "brokerage",
           taxType: "afterTax",
           ownerPersonId: undefined,
-          ownerBirthYear: undefined,
+          ownerBirth: undefined,
         }),
         balance: 50000,
       },
@@ -210,7 +213,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   it("criterion 2 (set containment): an account with zero penalty-free capacity is exposed on its entire balance, matching the old whole-account-locked verdict", () => {
     const ia = account({
       name: "All-growth Roth IRA",
-      ownerBirthYear: 2000,
+      ownerBirth: { year: 2000, month: 1 },
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
@@ -234,7 +237,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
     expect(entry.penaltyExposedAmount).toBe(80000);
   });
 
-  // Criterion 13: joint accounts. No ownerBirthYear ⇒ no age to gate on ⇒
+  // Criterion 13: joint accounts. No ownerBirth ⇒ no age to gate on ⇒
   // fully penalty-free, and the reason string says so plainly rather than
   // silently defaulting.
   it("criterion 13 (joint accounts): an account with no resolvable owner is fully penalty-free", () => {
@@ -243,7 +246,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       category: "brokerage",
       taxType: "afterTax",
       ownerPersonId: undefined,
-      ownerBirthYear: undefined,
+      ownerBirth: undefined,
     });
     const record = computeWithdrawalEligibility({
       year: 2026,

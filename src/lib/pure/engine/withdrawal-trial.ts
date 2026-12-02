@@ -172,7 +172,7 @@ function evaluateCost(
   const rothTaxableGrowth = splitRothWithdrawalForTax({
     accounts: indAccounts.map((ia) => ({
       indKey: indKey(ia),
-      ownerBirthYear: ia.ownerBirthYear,
+      ownerBirth: ia.ownerBirth,
     })),
     draws: basisDraws,
     year,

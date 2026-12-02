@@ -111,14 +111,14 @@ function yearDraw(opts: {
 const owned = (
   category: EligibilityAccountInput["category"],
   taxType: string,
-  ownerBirthYear: number,
+  birthYear: number,
   extra: Partial<EligibilityAccountInput> = {},
 ): EligibilityAccountInput => ({
   name: `${category} ${taxType}`,
   category,
   taxType,
   ownerPersonId: 1,
-  ownerBirthYear,
+  ownerBirth: { year: birthYear, month: 1 },
   ...extra,
 });
 
@@ -187,7 +187,7 @@ function rothYear(opts: {
     withdrawal: opts.take,
   });
   const split = splitRothWithdrawalForTax({
-    accounts: [{ indKey: key, ownerBirthYear: opts.birthYear }],
+    accounts: [{ indKey: key, ownerBirth: account.ownerBirth }],
     draws: new Map([[key, draw]]),
     year: opts.year,
   });
@@ -642,7 +642,7 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
     // ROTH-7). 2030's is in its clock to 12/31/2034: tax-free (basis) but
     // 10% × 119,100 = 11,910 if drawn (408A(d)(3)(F)). Balance 605,500.
     const keyOf = makeIndKey();
-    const owner = { ownerPersonId: 1, ownerBirthYear: 1976 };
+    const owner = { ownerPersonId: 1, ownerBirth: { year: 1976, month: 1 } };
     const traditional = makeIndividualAccount({
       name: "IRA",
       category: "ira",
@@ -694,7 +694,7 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
         withdrawnByKey: new Map([[rothKey, take]]),
       }).penaltyCost;
       const split = splitRothWithdrawalForTax({
-        accounts: [{ indKey: rothKey, ownerBirthYear: 1976 }],
+        accounts: [{ indKey: rothKey, ownerBirth: owner.ownerBirth }],
         draws: new Map([
           [
             rothKey,

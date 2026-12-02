@@ -226,7 +226,7 @@ describe("a penalized Roth draw names the conversions in their clocks it takes",
       category: opts.category,
       taxType: "taxFree",
       ownerPersonId: 1,
-      ownerBirthYear: 1976,
+      ownerBirth: { year: 1976, month: 1 },
     };
     const exposure = computeWithdrawalEligibility({
       year: 2026,

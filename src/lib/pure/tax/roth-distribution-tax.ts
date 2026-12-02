@@ -5,6 +5,7 @@
  */
 import type { BasisDraw } from "@/lib/pure/accounts/roth-basis-tracking";
 import { ageInYear } from "@/lib/utils/date";
+import type { Birth } from "@/lib/pure/household/age";
 import { PENALTY_FREE_AGE } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
 
@@ -21,21 +22,20 @@ type RothTaxSplit = {
 
 /** A Roth distribution's growth is tax-free for this owner this year. */
 export function isQualifiedRothOwner(
-  ownerBirthYear: number | undefined,
+  ownerBirth: Birth | undefined,
   year: number,
 ): boolean {
   return (
-    ownerBirthYear == null ||
-    ageInYear(ownerBirthYear, year) >= PENALTY_FREE_AGE
+    ownerBirth == null || ageInYear(ownerBirth.year, year) >= PENALTY_FREE_AGE
   );
 }
 
 /**
  * Splits this year's Roth withdrawals (BasisDraws) into taxable growth vs tax-free, per account
- * and in total. No `ownerBirthYear` (joint) counts as qualified, as in `eligibility.ts`.
+ * and in total. No `ownerBirth` (joint) counts as qualified, as in `eligibility.ts`.
  */
 export function splitRothWithdrawalForTax(input: {
-  accounts: { indKey: string; ownerBirthYear?: number }[];
+  accounts: { indKey: string; ownerBirth?: Birth }[];
   draws: Map<string, BasisDraw>;
   year: number;
 }): RothTaxSplit {
@@ -50,7 +50,7 @@ export function splitRothWithdrawalForTax(input: {
   for (const account of accounts) {
     const draw = draws.get(account.indKey);
     if (!draw) continue;
-    const qualified = isQualifiedRothOwner(account.ownerBirthYear, year);
+    const qualified = isQualifiedRothOwner(account.ownerBirth, year);
     const accountTaxableGrowth = qualified ? 0 : draw.growthDrawn;
     const accountTaxFree =
       draw.contributionDrawn +

@@ -1863,7 +1863,7 @@ describe("one config entry adds an account type", () => {
         name: "Synthetic",
         category: "hsa" as const,
         taxType: "hsa",
-        ownerBirthYear: 1980,
+        ownerBirth: { year: 1980, month: 1 },
       };
       Reflect.set(account, "category", SYNTHETIC_CATEGORY);
       const exposure = computeWithdrawalEligibility({

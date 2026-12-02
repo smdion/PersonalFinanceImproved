@@ -7,6 +7,7 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 import type { SeparationSource } from "@/lib/pure/accounts/early-access";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
+import type { Birth } from "@/lib/pure/household/age";
 
 /** One account part's identity in the engine's ledger and on its per-account
  *  rows. Opaque: compared only for equality, built only by `account-part.ts`. */
@@ -107,9 +108,9 @@ export type IndividualAccountInput = {
   allowPenalizedWithdrawals?: boolean;
 };
 
-/** A part as the engine runs it: its owner's birth year comes from the
- *  input's `people` by `ownerPersonId` (absent with no owner). */
-export type EnginePart = IndividualAccountInput & { ownerBirthYear?: number };
+/** A part as the engine runs it: its owner's birth comes from the input's
+ *  `people` by `ownerPersonId` (absent with no owner). */
+export type EnginePart = IndividualAccountInput & { ownerBirth?: Birth };
 
 /** Per-account balance tracked through the engine projection. */
 export type IndividualAccountYearBalance = {

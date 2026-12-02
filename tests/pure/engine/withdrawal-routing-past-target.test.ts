@@ -199,18 +199,18 @@ describe("the last-resort pass and the household's caps", () => {
 });
 
 describe("Roth growth past 59½ ranks as free", () => {
-  const account = (ownerBirthYear: number) => ({
+  const account = (birthYear: number) => ({
     name: "Roth",
     category: "ira" as const,
     taxType: "taxFree",
     parentCategory: "Retirement",
-    ownerBirthYear,
+    ownerBirth: { year: birthYear, month: 1 },
   });
-  const run = (ownerBirthYear: number, year: number) =>
+  const run = (birthYear: number, year: number) =>
     deriveBasisRankingInputs({
       brokerageBasisRatio: undefined,
       indBasis: new Map(),
-      indAccounts: [account(ownerBirthYear)],
+      indAccounts: [account(birthYear)],
       indKey: () => "roth",
       indBalance: new Map([["roth", 800000]]),
       year,

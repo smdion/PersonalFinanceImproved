@@ -45,7 +45,9 @@ describe("one birth year per person", () => {
     const stated = {
       ...input,
       individualAccounts: input.individualAccounts.map((ia) =>
-        ia.ownerPersonId === 1 ? { ...ia, ownerBirthYear: 1940 } : ia,
+        ia.ownerPersonId === 1
+          ? { ...ia, ownerBirth: { year: 1940, month: 1 } }
+          : ia,
       ),
     };
     const first = (i: ProjectionInput) =>

@@ -531,7 +531,7 @@ describe("freeDrawCapacities", () => {
 // a household whose basis happens to sit in an excluded account.
 describe("deriveBasisRankingInputs", () => {
   // Owners under 59½ in 2026, so basis (not the balance) is what counts.
-  const unqualified = { ownerBirthYear: 1980 };
+  const unqualified = { ownerBirth: { year: 1980, month: 1 } };
   const held = (names: string[]) => ({
     indBalance: new Map(names.map((n) => [n, 100000])),
     year: 2026,
@@ -623,7 +623,7 @@ describe("deriveBasisRankingInputs", () => {
       category,
       taxType: "taxFree",
       parentCategory: "Retirement",
-      ownerBirthYear: born,
+      ownerBirth: { year: born, month: 1 },
     });
     const result = deriveBasisRankingInputs({
       brokerageBasisRatio: undefined,

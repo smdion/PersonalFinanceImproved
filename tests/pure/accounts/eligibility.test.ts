@@ -36,7 +36,7 @@ function account(
     category: "401k",
     taxType: "preTax",
     ownerPersonId: 1,
-    ownerBirthYear: 1990,
+    ownerBirth: { year: 1990, month: 1 },
     ...overrides,
   };
 }
@@ -45,7 +45,7 @@ describe("computeWithdrawalEligibility", () => {
   it("locks a 401k when Rule of 55 hasn't been met and the owner is under 59.5", () => {
     const ia = account({
       name: "Old Employer 401k",
-      ownerBirthYear: 1990, // age 36 in 2026
+      ownerBirth: { year: 1990, month: 1 }, // age 36 in 2026
       ruleOf55: {
         eligible: false,
         separationYear: 2020,
@@ -73,7 +73,7 @@ describe("computeWithdrawalEligibility", () => {
   it("does not lock a 401k once Rule of 55 was already met (separated at/after 55)", () => {
     const ia = account({
       name: "Rule of 55 401k",
-      ownerBirthYear: 1971, // age 55 in 2026
+      ownerBirth: { year: 1971, month: 1 }, // age 55 in 2026
       ruleOf55: {
         eligible: true,
         separationYear: 2026,
@@ -100,7 +100,7 @@ describe("computeWithdrawalEligibility", () => {
   it("does not lock a 401k once the owner turns 59.5 regardless of Rule of 55", () => {
     const ia = account({
       name: "Still Employed 401k",
-      ownerBirthYear: 1966, // age 60 in 2026 (>= 59.5 threshold)
+      ownerBirth: { year: 1966, month: 1 }, // age 60 in 2026 (>= 59.5 threshold)
       ruleOf55: {
         eligible: false,
         separationYear: null,
@@ -132,7 +132,7 @@ describe("computeWithdrawalEligibility", () => {
     // evaluate as if they separate in the projected year itself.
     const ia = account({
       name: "Future Rule of 55",
-      ownerBirthYear: 1985,
+      ownerBirth: { year: 1985, month: 1 },
       ruleOf55: {
         eligible: false,
         separationYear: null,
@@ -170,7 +170,7 @@ describe("computeWithdrawalEligibility", () => {
       // "active" and discards whatever was passed in.
       const ia = account({
         name: "Future Rule of 55",
-        ownerBirthYear: 1985,
+        ownerBirth: { year: 1985, month: 1 },
         ruleOf55: {
           eligible: false,
           separationYear: null,
@@ -198,7 +198,7 @@ describe("computeWithdrawalEligibility", () => {
       // Rule of 55 leg.
       const ia = account({
         name: "Older Worker 401k",
-        ownerBirthYear: 1963, // age 63 in 2026 -- well past 59.5
+        ownerBirth: { year: 1963, month: 1 }, // age 63 in 2026 -- well past 59.5
         ruleOf55: {
           eligible: false,
           separationYear: null,
@@ -222,7 +222,7 @@ describe("computeWithdrawalEligibility", () => {
     it("omitted (default) leaves Rule of 55 projection unaffected -- byte-identical to no override", () => {
       const withoutOverride = account({
         name: "Future Rule of 55",
-        ownerBirthYear: 1985,
+        ownerBirth: { year: 1985, month: 1 },
         ruleOf55: {
           eligible: false,
           separationYear: null,
@@ -258,7 +258,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "Trad IRA",
       category: "ira",
       taxType: "preTax",
-      ownerBirthYear: 2000, // age 26
+      ownerBirth: { year: 2000, month: 1 }, // age 26
     });
     const lockedResult = computeWithdrawalEligibility({
       year: 2026,
@@ -273,7 +273,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "Trad IRA",
       category: "ira",
       taxType: "preTax",
-      ownerBirthYear: 1960, // age 66
+      ownerBirth: { year: 1960, month: 1 }, // age 66
     });
     const eligibleResult = computeWithdrawalEligibility({
       year: 2026,
@@ -290,7 +290,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "Roth IRA",
       category: "ira",
       taxType: "taxFree",
-      ownerBirthYear: 2000, // age 26 — not 59.5
+      ownerBirth: { year: 2000, month: 1 }, // age 26 — not 59.5
     });
     const basis = initRothBasisState(
       {
@@ -330,7 +330,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "Roth IRA (all growth)",
       category: "ira",
       taxType: "taxFree",
-      ownerBirthYear: 2000, // age 26
+      ownerBirth: { year: 2000, month: 1 }, // age 26
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
@@ -355,7 +355,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "Roth IRA (loss)",
       category: "ira",
       taxType: "taxFree",
-      ownerBirthYear: 1976, // age 50
+      ownerBirth: { year: 1976, month: 1 }, // age 50
     });
     const basis = initRothBasisState(
       {
@@ -386,7 +386,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "Roth IRA (dust)",
       category: "ira",
       taxType: "taxFree",
-      ownerBirthYear: 1976,
+      ownerBirth: { year: 1976, month: 1 },
     });
     const entry = computeWithdrawalEligibility({
       year: 2026,
@@ -411,7 +411,7 @@ describe("computeWithdrawalEligibility", () => {
         name: "Roth IRA (converted)",
         category: "ira",
         taxType: "taxFree",
-        ownerBirthYear: 1976,
+        ownerBirth: { year: 1976, month: 1 },
       });
       const basis = initRothBasisState(
         {
@@ -497,7 +497,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "HSA",
       category: "hsa",
       taxType: "hsa",
-      ownerBirthYear: 1980, // age 46
+      ownerBirth: { year: 1980, month: 1 }, // age 46
     });
     const lockedResult = computeWithdrawalEligibility({
       year: 2026,
@@ -515,7 +515,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "HSA",
       category: "hsa",
       taxType: "hsa",
-      ownerBirthYear: 1955, // age 71
+      ownerBirth: { year: 1955, month: 1 }, // age 71
     });
     const eligibleResult = computeWithdrawalEligibility({
       year: 2026,
@@ -535,7 +535,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "HSA",
       category: "hsa",
       taxType: "hsa",
-      ownerBirthYear: 1980,
+      ownerBirth: { year: 1980, month: 1 },
     });
     const entry = computeWithdrawalEligibility({
       year: 2026,
@@ -553,7 +553,7 @@ describe("computeWithdrawalEligibility", () => {
       name: "Brokerage",
       category: "brokerage",
       taxType: "afterTax",
-      ownerBirthYear: 2005, // age 21
+      ownerBirth: { year: 2005, month: 1 }, // age 21
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
@@ -573,7 +573,7 @@ describe("computeWithdrawalEligibility", () => {
     const ia = account({
       name: "Joint 401k",
       ownerPersonId: undefined,
-      ownerBirthYear: undefined,
+      ownerBirth: undefined,
       ruleOf55: null,
     });
     const record = computeWithdrawalEligibility({
@@ -592,7 +592,7 @@ describe("computeWithdrawalEligibility", () => {
   it("totalPenaltyExposed is 0 when nothing is locked — the byte-identity no-op signal", () => {
     const ia = account({
       name: "Eligible 401k",
-      ownerBirthYear: 1960,
+      ownerBirth: { year: 1960, month: 1 },
       ruleOf55: {
         eligible: true,
         separationYear: 2020,
@@ -623,7 +623,7 @@ describe("computeWithdrawalEligibility", () => {
       category: "401k",
       taxType: "preTax",
       ownerPersonId: 1,
-      ownerBirthYear: 1995, // age 31
+      ownerBirth: { year: 1995, month: 1 }, // age 31
       ruleOf55: {
         eligible: false,
         separationYear: null,
@@ -636,7 +636,7 @@ describe("computeWithdrawalEligibility", () => {
       category: "hsa",
       taxType: "hsa",
       ownerPersonId: 1,
-      ownerBirthYear: 1995,
+      ownerBirth: { year: 1995, month: 1 },
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
@@ -660,7 +660,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
       name: "Roth IRA",
       category: "ira",
       taxType: "taxFree",
-      ownerBirthYear: 2000, // age 26
+      ownerBirth: { year: 2000, month: 1 }, // age 26
     });
     const key = indKey(ia);
     // Tracked state has since grown to real basis via modeled contributions.
@@ -697,7 +697,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
       name: "Roth IRA",
       category: "ira",
       taxType: "taxFree",
-      ownerBirthYear: 2000,
+      ownerBirth: { year: 2000, month: 1 },
     });
     const key = indKey(ia);
     expect(() =>
@@ -716,7 +716,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
       name: "Roth IRA",
       category: "ira",
       taxType: "taxFree",
-      ownerBirthYear: 2000, // age 26 — under 59½
+      ownerBirth: { year: 2000, month: 1 }, // age 26 — under 59½
     });
     const key = indKey(ia);
     const withBasis = computeWithdrawalEligibility({
@@ -764,7 +764,7 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
     it("defaults to false and leaves the *StillExcluded aggregates identical to the plain ones when no account opts in", () => {
       const ia = account({
         name: "Old Employer 401k",
-        ownerBirthYear: 1990, // age 36 in 2026
+        ownerBirth: { year: 1990, month: 1 }, // age 36 in 2026
         ruleOf55: {
           eligible: false,
           separationYear: 2020,
@@ -801,13 +801,13 @@ describe("computeWithdrawalEligibility — tracked basis (indBasis)", () => {
       };
       const allowedAcct = account({
         name: "Allowed 401k",
-        ownerBirthYear: 1990,
+        ownerBirth: { year: 1990, month: 1 },
         ruleOf55: lockedRuleOf55,
         allowPenalizedWithdrawals: true,
       });
       const disallowedAcct = account({
         name: "Disallowed 401k",
-        ownerBirthYear: 1990,
+        ownerBirth: { year: 1990, month: 1 },
         ruleOf55: lockedRuleOf55,
       });
       const record = computeWithdrawalEligibility({
@@ -846,7 +846,7 @@ describe("computeNonRetirementExclusion", () => {
       category: "brokerage",
       taxType: "afterTax",
       parentCategory: "Portfolio",
-      ownerBirthYear: 1990, // young, would be penalty-exposed if it mattered
+      ownerBirth: { year: 1990, month: 1 }, // young, would be penalty-exposed if it mattered
     });
     const result = computeNonRetirementExclusion(
       [portfolioBrokerage],
@@ -923,7 +923,7 @@ describe("computeWithdrawalEligibility — Portfolio-parented double-count guard
       category: "401k",
       taxType: "preTax",
       parentCategory: "Portfolio",
-      ownerBirthYear: 1990, // pre-59½, would be locked if this were Retirement
+      ownerBirth: { year: 1990, month: 1 }, // pre-59½, would be locked if this were Retirement
       ruleOf55: {
         eligible: false,
         separationYear: null,
@@ -951,7 +951,7 @@ describe("computeWithdrawalEligibility — Portfolio-parented double-count guard
       category: "401k",
       taxType: "preTax",
       parentCategory: "Portfolio",
-      ownerBirthYear: 1990,
+      ownerBirth: { year: 1990, month: 1 },
       ruleOf55: {
         eligible: false,
         separationYear: null,

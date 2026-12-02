@@ -216,15 +216,18 @@ function rmdStartAges(
   );
 }
 
-/** The opening parts, each owner's birth year their one in `people`
- *  (input validation checked every owner is there). */
+/** The opening parts, each owner's birth their one in `people` (input
+ *  validation checked every owner is there). */
 function openingParts(input: ProjectionInput): EnginePart[] {
-  const birthYearOf = new Map(
-    input.people.map((p) => [p.personId, p.birthYear]),
+  const birthOf = new Map(
+    input.people.map((p) => [
+      p.personId,
+      { year: p.birthYear, month: p.birthMonth },
+    ]),
   );
   return declareOpeningParts(input.individualAccounts, input).map((ia) =>
     ia.ownerPersonId == null
       ? ia
-      : { ...ia, ownerBirthYear: birthYearOf.get(ia.ownerPersonId) },
+      : { ...ia, ownerBirth: birthOf.get(ia.ownerPersonId) },
   );
 }

@@ -53,7 +53,7 @@ export function deriveBasisRankingInputs(params: {
     category: AccountCategory;
     taxType: string;
     ownerPersonId?: number;
-    ownerBirthYear?: number;
+    ownerBirth?: Parameters<typeof isQualifiedRothOwner>[0];
     parentCategory?: string;
   }[];
   indKey: IndKeyFn;
@@ -74,7 +74,7 @@ export function deriveBasisRankingInputs(params: {
     if (!isRetirementMoney(account.parentCategory)) return s;
     const balance = Math.max(0, indBalance.get(indKey(account)) ?? 0);
     const state = indBasis.get(indKey(account));
-    const qualified = isQualifiedRothOwner(account.ownerBirthYear, year);
+    const qualified = isQualifiedRothOwner(account.ownerBirth, year);
     const { rothOrderingRules } = getAccountTypeConfig(account.category);
     if (rothOrderingRules !== "pro_rata") {
       if (qualified) return s + balance;
