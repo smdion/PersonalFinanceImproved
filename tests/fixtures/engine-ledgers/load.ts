@@ -319,7 +319,8 @@ export function ledgerInput(
       parentCategory: a.parent,
       ownership: "individual",
       retirementBehavior: "stops_at_owner_retirement",
-      contributionScaling: percent ? "scales_with_salary" : "fixed_amount",
+      // A ledger's flat dollars stay the same every year (README, UD-32).
+      contributionScaling: percent ? "scales_with_salary" : "fixed_dollars",
       hsaCoverageType:
         a.category === "hsa"
           ? h.filingStatus === "MFJ"

@@ -31,8 +31,8 @@
  * Each ledger includes its end year, and the engine runs it (`-end`, or
  * the whole-ledger case).
  *
- * Blocked (it.todo): H1, H5 need decision D11's true fixed-dollar
- * contribution (today a "fixed amount" grows with limits, E9).
+ * A ledger's flat-dollar contribution is a `fixed_dollars` row (D11): it
+ * keeps its dollars every year (H1, H5).
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -477,11 +477,37 @@ describe("answer key: engine ledger H2 (two earners, gap years)", () => {
   });
 });
 
-describe("answer key: engine ledgers blocked", () => {
-  it.todo(
-    `engine/H1: blocked on v0.11 Engine "Tests: NIIT in the gross-up and the 10% penalty survive mutation" (D11's true fixed-dollar option; the HSA "fixed" amount grows with limits from 2027, E9)`,
-  );
-  it.todo(
-    `engine/H5: blocked on v0.11 Engine "Tests: NIIT in the gross-up and the 10% penalty survive mutation" (D11's true fixed-dollar option; its $36,000 fixed Roth is the E8 case)`,
-  );
+describe("answer key: engine ledger H1 (one earner, Portfolio saving alongside)", () => {
+  // MFJ. A born 1971-01-15, 120,000 pay (3% raises), works to 2035: 15% to
+  // a Traditional 401(k) with a 50% match to 6%, 5,000 a year to an HSA and
+  // 6,000 to a Portfolio brokerage, both flat dollars (fixed_dollars). B
+  // born 1973, no job. 6%, 3% inflation; spending 70,000; SS 36,000 and
+  // 18,000 from 67; waterfall 401(k) → Roth IRA → HSA.
+  it("engine/H1 [ENG-01] every ledger row 2026–2047", () => {
+    expectLedger("H1", { from: 2026, to: 2047 });
+  });
+
+  it("engine/H1-2027 [ENG-43] the HSA's flat dollars don't grow with limits", () => {
+    // 2027 limits grow 2% (limitGrowth); the HSA row stays 5,000 and the
+    // Portfolio row 6,000 (`H1.accounts.csv`).
+    const r = runOneYear(ledgerInput(readHousehold("H1")), 2027);
+    const contribution = (name: string) =>
+      r.individualAccountBalances.find((a) => a.name === name)?.contribution ??
+      NaN;
+    cents(
+      { hsa: contribution("A-hsa"), portfolio: contribution("P-brokerage") },
+      { hsa: 5_000, portfolio: 6_000 },
+    );
+  });
+});
+
+describe("answer key: engine ledger H5 (single, retires at 60)", () => {
+  // Single, born 1979-01-15, 130,000 pay (3% raises), works to 2038: a flat
+  // 36,000 a year to a Roth 401(k), above the deferral limit on purpose, so
+  // the excess overflows to the Retirement brokerage; 100% match to 3% into
+  // the Traditional 401(k); 6,000 flat to a Portfolio brokerage. Catch-up
+  // from 50, a 50,000 lump sum in 2031, 7% then 5% from 60.
+  it("engine/H5 [ENG-01] every ledger row 2026–2056", () => {
+    expectLedger("H5", { from: 2026, to: 2056 });
+  });
 });
