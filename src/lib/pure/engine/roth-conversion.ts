@@ -1,6 +1,6 @@
 /**
- * Roth conversions fill remaining bracket room, tax paid from brokerage. Runs after routing and
- * RMD enforcement, before growth; the conversion feeds the MAGI the IRMAA and ACA checks read.
+ * Roth conversions fill remaining bracket room, tax paid from brokerage. Runs after the year's draw
+ * (RMD first), before growth; the conversion feeds the MAGI the IRMAA and ACA checks read.
  */
 import type {
   TaxBuckets,

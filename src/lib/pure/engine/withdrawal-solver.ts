@@ -1,7 +1,7 @@
 /**
  * Withdrawal tax gross-up: sizes the year's withdrawal against its own tax cost via
- * the real routeForMode + computeTaxFromSlots. Its own file to avoid an import
- * cycle; RMDs and conversions are applied after routing (decumulation-year.ts).
+ * the real routeRmdFirst (the RMD drawn first) + computeTaxFromSlots. Its own file to avoid
+ * an import cycle; conversions are applied after the draw (decumulation-year.ts).
  */
 import { roundToCents } from "../../utils/math";
 import { evaluateAtOwnSS, type TaxEstimationInput } from "./withdrawal-trial";

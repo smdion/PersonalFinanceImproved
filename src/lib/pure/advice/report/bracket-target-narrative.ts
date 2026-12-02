@@ -143,8 +143,8 @@ type DiscretionaryCapacityInput = {
 
 /**
  * This year's room, use and unused room in both zero-cost discretionary tiers, plus the order
- * setting. Numbers only, never a cause. undefined with no discretionary draw, or in an RMD
- * override year (capacities predate RMD enforcement and would overstate the room).
+ * setting. Numbers only, never a cause. undefined with no discretionary draw, or in a year the
+ * RMD drew past the target (the RMD covered the need, so no room was passed over by choice).
  */
 export function describeDiscretionaryCapacityMath(
   capacities: DiscretionaryCapacityInput | undefined | null,

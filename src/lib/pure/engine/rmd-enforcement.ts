@@ -1,6 +1,6 @@
 /**
- * RMD enforcement for every routing mode: when routed Traditional withdrawals fall below the RMD,
- * the shortfall is spread proportionally across Traditional accounts.
+ * RMD enforcement for every routing mode, spread over Traditional accounts: on an empty draw, the
+ * RMD routing draws first (`yearRmdFloor`); on the routed draw, only an RMD past the year's target.
  */
 import type { DecumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
