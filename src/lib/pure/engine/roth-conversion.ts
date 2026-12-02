@@ -10,7 +10,7 @@ import { roundToCents } from "../../utils/math";
 import { getAllCategories, isOverflowTarget } from "../../config/account-types";
 import { conversionCategoryShares } from "./conversion-categories";
 import type { IrmaaBracket } from "../../config/irmaa-tables";
-import { irmaaConversionHeadroom } from "./conversion-irmaa-cap";
+import { irmaaConversionCap } from "./conversion-irmaa-cap";
 import {
   debitConvertedParts,
   payConversionTaxFromParts,
@@ -23,6 +23,7 @@ import {
   convertiblePreTax,
 } from "./conversion-room";
 import { conversionTaxPaid } from "./conversion-tax";
+import { conversionIncome } from "./conversion-income";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
@@ -71,6 +72,7 @@ export interface RothConversionInput {
 
 interface RothConversionResult {
   rothConversionAmount: number;
+  /** The year's tax on the income the conversion adds, the benefits it makes taxable included. */
   rothConversionTaxCost: number;
   taxableSSWithConversion: number;
   /** Part of a positive `rmdSmoothingTarget` not converted this year (ceiling, IRMAA cap or
@@ -110,6 +112,8 @@ export function performRothConversion(
   // Set at the IRMAA-cliff clamp below; `zero()` carries it on every later early
   // return (a conversion clamped to exactly $0 of headroom exits through it).
   let irmaaCapped = false;
+  // A conversion raises provisional income: the benefits it makes taxable are its income too.
+  const income = conversionIncome(input);
   const zero = (): RothConversionResult => ({
     rothConversionAmount: 0,
     rothConversionTaxCost: 0,
@@ -141,6 +145,7 @@ export function performRothConversion(
     configTarget,
     rothBracketTarget: input.rothBracketTarget,
     yearTaxableIncome,
+    income,
     taxBrackets,
     standardDeduction,
     rmdSmoothingTarget,
@@ -158,19 +163,13 @@ export function performRothConversion(
     Math.min(conversionRoom, Math.max(0, retirementOnlyPreTax)),
   );
 
-  // IRMAA-aware cap: the conversion stays below the next IRMAA cliff.
+  // IRMAA-aware cap: the conversion's MAGI, its benefits included, stays below the next cliff.
   if (input.irmaaAwareRothConversions && input.filingStatus && conversion > 0) {
-    const maxConversionForCliff = irmaaConversionHeadroom(
-      {
-        wages: input.wages,
-        traditionalDraws: totalTraditionalWithdrawal,
-        rothConversions: 0,
-        rothTaxableGrowth,
-        realizedGains: input.brokerageGainsPortion,
-        socialSecurity: { taxable: taxableSS },
-      },
+    const maxConversionForCliff = irmaaConversionCap(
+      input,
       input.filingStatus,
       input.irmaaBrackets,
+      income,
     );
     if (maxConversionForCliff != null && maxConversionForCliff < conversion) {
       conversion = maxConversionForCliff;
@@ -192,6 +191,7 @@ export function performRothConversion(
     conversion,
     retirementOnlyAfterTax,
     { taxBrackets, taxMultiplier, standardDeduction },
+    income,
   );
   if (paid.conversion <= 0) return zero();
   conversion = paid.conversion;
@@ -209,7 +209,7 @@ export function performRothConversion(
   return {
     rothConversionAmount: conversion,
     rothConversionTaxCost: taxCostOfConversion,
-    taxableSSWithConversion: taxableSS,
+    taxableSSWithConversion: income.taxableSS(conversion),
     ...(smoothingActive
       ? {
           rmdSmoothingShortfall: roundToCents(

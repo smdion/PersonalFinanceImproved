@@ -1678,7 +1678,7 @@ describe("engine snapshot parity", () => {
     // too.
     // v0.11.1 CV1: a brokerage short of the conversion tax shrinks the
     // conversion instead of skipping it.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4343214.71);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4211375.84);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2310,7 +2310,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(60000);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2306021.96);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2291569.67);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2921,7 +2921,7 @@ describe("engine snapshot parity", () => {
     // alone used to grow from a built-in 2026; v0.9.0). v0.9.2: the
     // corrected 2026 IRMAA table, as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2567548.05);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2444374.85);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3005,7 +3005,7 @@ describe("engine snapshot parity", () => {
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2566764.82);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2440306.95);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3375,7 +3375,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(75645);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4164602.96);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4164602.77);
     expect(metrics).toMatchSnapshot();
   });
 

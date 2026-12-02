@@ -4,6 +4,7 @@ import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
 import { deductionResidual } from "./deduction-residual";
 import type { WithholdingBracket } from "./tax-estimation";
+import type { ConversionIncome } from "./conversion-income";
 
 /** The year's tables a conversion's tax is priced on. */
 export interface ConversionTaxTables {
@@ -55,27 +56,28 @@ function incomeForTax(tax: number, t: ConversionTaxTables): number {
   return Math.max(scheduleIncome + residual, tax / MAX_EFFECTIVE_TAX_RATE);
 }
 
-/** The conversion `cash` (the Retirement brokerage) pays the tax of, and that tax: the whole
- *  conversion when it covers it, else the largest whole-cent conversion whose tax, rounded as
- *  the engine rounds it, it can pay (0 when none), so a cent short never cancels the conversion. */
+/** The conversion `cash` (the Retirement brokerage) pays the tax of, and that tax (on the income it
+ *  adds, `income`): the whole conversion when it covers it, else the largest whole-cent conversion
+ *  whose rounded tax it can pay (0 when none), so a cent short never cancels the conversion. */
 export function conversionTaxPaid(
   yearTaxableIncome: number,
   conversion: number,
   cash: number,
   t: ConversionTaxTables,
+  income: Pick<ConversionIncome, "added" | "within">,
 ): { conversion: number; tax: number } {
-  const tax = conversionTaxCost(yearTaxableIncome, conversion, t);
+  const taxOf = (c: number) =>
+    conversionTaxCost(yearTaxableIncome, income.added(c), t);
+  const tax = taxOf(conversion);
   if (cash >= tax) return { conversion, tax };
   const shrunk = largestConversionTaxPaid(
     yearTaxableIncome,
     conversion,
     cash,
     t,
+    income,
   );
-  return {
-    conversion: shrunk,
-    tax: shrunk > 0 ? conversionTaxCost(yearTaxableIncome, shrunk, t) : 0,
-  };
+  return { conversion: shrunk, tax: shrunk > 0 ? taxOf(shrunk) : 0 };
 }
 
 /** The largest whole-cent conversion, at most `conversion`, whose rounded tax `cash` pays. */
@@ -84,6 +86,7 @@ function largestConversionTaxPaid(
   conversion: number,
   cash: number,
   t: ConversionTaxTables,
+  income: Pick<ConversionIncome, "added" | "within">,
 ): number {
   const paid = Math.max(0, cash);
   // Solved on the unrounded tax without it, so the conversion's own tax is the cash.
@@ -100,11 +103,14 @@ function largestConversionTaxPaid(
   const solved = incomeForTax(taxWithout + paid, t);
   // In cents from here; `fits` is the engine's own rounded tax.
   const fits = (cents: number) =>
-    conversionTaxCost(yearTaxableIncome, cents / 100, t) <= paid;
+    conversionTaxCost(yearTaxableIncome, income.added(cents / 100), t) <= paid;
   const maxCents = Math.round(conversion * 100);
   let cents = Math.max(
     0,
-    Math.min(maxCents, Math.floor((solved - yearTaxableIncome) * 100 + 1e-6)),
+    Math.min(
+      maxCents,
+      Math.floor(income.within(solved - yearTaxableIncome) * 100 + 1e-6),
+    ),
   );
   // The solve is exact on the unrounded tax: step down past float residue,
   // then up while the rounded tax still fits (doubling, then halving).
@@ -122,17 +128,17 @@ function largestConversionTaxPaid(
   return cents / 100;
 }
 
-/** The incremental tax of converting `conversion` on top of `yearTaxableIncome`:
- *  tax(income + conversion) − tax(income), not effective_rate × conversion. */
+/** The incremental tax of a conversion adding `addedIncome` on top of `yearTaxableIncome`:
+ *  tax(income + added) − tax(income), not effective_rate × conversion. */
 export function conversionTaxCost(
   yearTaxableIncome: number,
-  conversion: number,
+  addedIncome: number,
   t: ConversionTaxTables,
 ): number {
   return roundToCents(
     Math.max(
       0,
-      yearTax(yearTaxableIncome + conversion, t) -
+      yearTax(yearTaxableIncome + addedIncome, t) -
         yearTax(yearTaxableIncome, t),
     ),
   );

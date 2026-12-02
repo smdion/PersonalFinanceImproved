@@ -92,7 +92,8 @@ export function repriceConversionYear(
       filingStatus,
       grownLtcgBrackets,
     );
-    // Re-priced through the same computeTaxFromSlots call, never a hand copy.
+    // Re-priced through the same computeTaxFromSlots call, never a hand copy; the
+    // benefits the conversion makes taxable are taxed in the conversion's tax.
     taxCost = priceTax(taxableSS, brokerageTaxCost).taxCost;
   } else {
     // Display-only: marginal bracket at the ceiling of the gains stack.

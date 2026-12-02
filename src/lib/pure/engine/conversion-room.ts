@@ -8,6 +8,7 @@ import type {
   TaxBuckets,
 } from "../accounts/account-balances.types";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
+import type { ConversionIncome } from "./conversion-income";
 
 /** The Traditional money a conversion can draw on: the pre-tax balance less Portfolio-parented
  *  Traditional, which isn't retirement money. */
@@ -63,6 +64,8 @@ interface ConversionRoomInput {
   configTarget: number | undefined;
   rothBracketTarget: number | undefined;
   yearTaxableIncome: number;
+  /** The income a conversion adds, the benefits it makes taxable included. */
+  income: Pick<ConversionIncome, "added" | "within">;
   taxBrackets: WithholdingBracket[];
   standardDeduction?: number;
   /** This year's RMD-smoothing minimum; positive raises the target up to the ceiling. */
@@ -70,11 +73,13 @@ interface ConversionRoomInput {
   rmdSmoothingMaxBracketTarget?: number;
 }
 
-/** The target's room, rounded to cents (≥ 0); with smoothing, the smoothing target within that
- *  room, or the household's own room when larger. Null when there is no target at all. */
+/** The conversion that fills the target's room, in cents (≥ 0); with smoothing, the smoothing
+ *  target within that room, or the household's own room when larger. Null when there is no
+ *  target at all. */
 export function conversionRoomFor(input: ConversionRoomInput): number | null {
   const {
     yearTaxableIncome,
+    income,
     taxBrackets,
     standardDeduction,
     rmdSmoothingTarget,
@@ -86,7 +91,7 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
     // The lowest marginal rate whose cap fits this year's income plus the
     // smoothing target (incomeCapForMarginalRate over each bracket, in
     // order). The top bracket's cap is Infinity, so some rate always fits.
-    const neededIncome = yearTaxableIncome + rmdSmoothingTarget;
+    const neededIncome = yearTaxableIncome + income.added(rmdSmoothingTarget);
     let minimumRateNeeded: number | undefined;
     for (const b of taxBrackets) {
       if (
@@ -114,11 +119,13 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
   if (conversionTarget == null) return null;
 
   const roomUnder = (target: number) =>
-    roundToCents(
-      Math.max(
-        0,
-        incomeCapForMarginalRate(target, taxBrackets, standardDeduction) -
-          yearTaxableIncome,
+    income.within(
+      roundToCents(
+        Math.max(
+          0,
+          incomeCapForMarginalRate(target, taxBrackets, standardDeduction) -
+            yearTaxableIncome,
+        ),
       ),
     );
   const room = roomUnder(conversionTarget);

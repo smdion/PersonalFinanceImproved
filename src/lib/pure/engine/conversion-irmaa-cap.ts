@@ -5,7 +5,8 @@ import {
   type IrmaaBracket,
 } from "../../config/irmaa-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
-import { yearMagi, type MagiIncome } from "@/lib/pure/tax/year-income";
+import { yearMagi } from "@/lib/pure/tax/year-income";
+import type { ConversionIncome, ConversionYear } from "./conversion-income";
 import { countReachingAgeRule } from "@/lib/pure/household/age";
 
 /** Whether anyone is on Medicare in the premium year that reads `year`'s
@@ -21,14 +22,26 @@ export function premiumYearHasEnrollee(
   );
 }
 
-/** The most a conversion can add, in cents, with the year's IRMAA MAGI at
- *  or under the next cliff above it; null when no cliff lies above. */
-export function irmaaConversionHeadroom(
-  incomeBeforeConversion: MagiIncome<"irmaa">,
+/** The largest conversion, in cents, whose MAGI (itself and the benefits it
+ *  makes taxable, `income`) keeps the year's IRMAA MAGI at or under the next
+ *  cliff above it; null when no cliff lies above. */
+export function irmaaConversionCap(
+  year: ConversionYear,
   filingStatus: ReturnFilingStatus,
   irmaaBrackets: Record<string, IrmaaBracket[]>,
+  income: Pick<ConversionIncome, "within">,
 ): number | null {
-  const magiWithoutConversion = yearMagi(incomeBeforeConversion, "irmaa");
+  const magiWithoutConversion = yearMagi(
+    {
+      wages: year.wages,
+      traditionalDraws: year.totalTraditionalWithdrawal,
+      rothConversions: 0,
+      rothTaxableGrowth: year.rothTaxableGrowth,
+      realizedGains: year.brokerageGainsPortion,
+      socialSecurity: { taxable: year.socialSecurity.taxable },
+    },
+    "irmaa",
+  );
   const nextCliff = getNextIrmaaCliff(
     magiWithoutConversion,
     filingStatus,
@@ -38,7 +51,9 @@ export function irmaaConversionHeadroom(
   // A grown cliff keeps its fractions, so the nearest cent can land MAGI up
   // to half a cent over it and charge the whole tier: take a cent off then.
   const headroom = roundToCents(Math.max(0, nextCliff - magiWithoutConversion));
-  return roundToCents(magiWithoutConversion + headroom) > nextCliff
-    ? roundToCents(Math.max(0, headroom - 0.01))
-    : headroom;
+  return income.within(
+    roundToCents(magiWithoutConversion + headroom) > nextCliff
+      ? roundToCents(Math.max(0, headroom - 0.01))
+      : headroom,
+  );
 }

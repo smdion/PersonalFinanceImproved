@@ -77,7 +77,6 @@ const UNTESTED_KNOWN = [
   "engine/projection-year-handlers/year-rmd-qcd.ts",
   "engine/projection-year-handlers/year-tax-tables.ts",
   "engine/types/overrides.schema.ts",
-  "engine/withdrawal-routing/draw-start.ts",
   "engine/withdrawal-routing/roth-bracket-overlay.ts",
   "engine/withdrawal-routing/split-shares.ts",
   "household/what-if.schema.ts",

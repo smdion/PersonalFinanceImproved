@@ -17,8 +17,10 @@
  * gross-income top, `incomeCapForMarginalRate`, from the Traditional
  * balance); its tax is law.
  */
-import { describe, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { describe, expect, it } from "vitest";
+import { cents } from "../../fixtures/answer-key";
+import { yearMagi } from "@/lib/pure/tax/year-income";
+import { describeBracketCeilingMath } from "@/lib/pure/advice/report/bracket-target-narrative";
 import {
   engineHousehold,
   type KeyHousehold,
@@ -459,21 +461,17 @@ describe("answer key: a conversion year's gains, line 25", () => {
 // Single, born 1963 (63 in 2026: no 65+ deduction), $20,000 Social
 // Security claimed at 63, spending $20,000 (Social Security covers it:
 // no draw), a $60,000 Traditional IRA, $20,000 brokerage all basis (pays
-// the conversion's tax), conversions on at 12%.
-// Size (owner design): the 12% band's gross top is 50,400 + 16,100 =
-// 66,500; nothing else is income before it, so the whole 60,000 converts.
+// the conversion's tax), conversions on.
 // Law: Pub 915 Worksheet 1 with the conversion in line 3 (it is gross
-// income, 408A(d)(3)): L1 20,000; L2 10,000; L3 60,000; L8 70,000; L9
-// 25,000; L10 45,000; L11 9,000; L12 36,000; L13 9,000; L14 4,500; L15
-// min(10,000, 4,500) = 4,500; L16 85% × 36,000 = 30,600; L17 35,100;
-// L18 85% × 20,000 = 17,000; taxable 17,000.
-// TI 60,000 + 17,000 − 16,100 = 60,900: RP25 Single 5,800 + 22% × 10,500
-// = 8,110.00 for the year, all of it the conversion's (without it the
-// year has no taxable income).
-// Today the year's taxable Social Security is figured before the
-// conversion (L8 10,000, under the base: 0), so the year is taxed on
-// 43,900: 1,240 + 12% × 31,500 = 5,020.00, $3,090 short (the 17,000 of
-// benefits the conversion makes taxable: 12% × 6,500 + 22% × 10,500).
+// income, 408A(d)(3)). Before it: L2 10,000, under the 25,000 base, so
+// none of the benefits is taxable. With 60,000: L1 20,000; L2 10,000; L3
+// 60,000; L8 70,000; L9 25,000; L10 45,000; L11 9,000; L12 36,000; L13
+// 9,000; L14 4,500; L15 min(10,000, 4,500) = 4,500; L16 85% × 36,000 =
+// 30,600; L17 35,100; L18 85% × 20,000 = 17,000; taxable 17,000. L17
+// reaches L18 at L8 = 34,000 + (17,000 − 4,500) / 0.85 = 48,705.88, so
+// any conversion over 38,705.88 makes the whole 17,000 taxable.
+// Size (owner design): the conversion fills the target band's gross top
+// with its own income, the benefits it makes taxable included.
 
 const torpedo: KeyHousehold = {
   status: "Single",
@@ -484,7 +482,9 @@ const torpedo: KeyHousehold = {
   endYear: 2027,
 };
 
-function torpedoYear() {
+/** The torpedo household's 2026, converting at `rothConversionTarget`; with
+ *  `bracketFilling`, routed by bracket filling to the same target. */
+function torpedoYear(rothConversionTarget: number, bracketFilling = false) {
   const base = engineHousehold(torpedo);
   const input: ProjectionInput = {
     ...base,
@@ -492,10 +492,12 @@ function torpedoYear() {
     ssStartAge: 63,
     decumulationDefaults: {
       ...base.decumulationDefaults,
+      ...(bracketFilling && { withdrawalRoutingMode: "bracket_filling" }),
       distributionTaxRates: {
         ...base.decumulationDefaults.distributionTaxRates,
         enableRothConversions: true,
-        rothConversionTarget: 0.12,
+        rothConversionTarget,
+        ...(bracketFilling && { rothBracketTarget: rothConversionTarget }),
       },
     },
   };
@@ -505,22 +507,140 @@ function torpedoYear() {
 }
 
 describe("answer key through the engine: a conversion and Social Security", () => {
-  it("ret/RET10-3 [RET-10] the whole Traditional balance fits under the band", () => {
-    cents(torpedoYear().rothConversionAmount, 60_000);
-  });
-
-  xfail({
-    id: "ret/RET11-3 [RET-11]",
-    todo: "v0.11 Tax \"A Roth conversion's Social Security torpedo isn't priced\"",
-    run: () => {
-      const r = torpedoYear();
-      return {
+  it("ret/RET10-3 [RET-10] at 12%, the conversion and the benefits it makes taxable fill the band: 49,500", () => {
+    // The 12% band's gross top is 50,400 + 16,100 = 66,500. A conversion
+    // over 38,705.88 adds itself and 17,000 of benefits: 66,500 − 17,000 =
+    // 49,500. TI 49,500 + 17,000 − 16,100 = 50,400, the band's top: RP25
+    // Single 1,240 + 12% × 38,000 = 5,800.00, all of it the conversion's.
+    const r = torpedoYear(0.12);
+    cents(
+      {
+        amount: r.rothConversionAmount,
         taxableSS: r.taxableSS,
         tax: r.taxCost + r.rothConversionTaxCost,
-      };
-    },
-    expected: { taxableSS: 17_000, tax: 8_110 },
-    today: { taxableSS: 0, tax: 5_020 },
+      },
+      { amount: 49_500, taxableSS: 17_000, tax: 5_800 },
+    );
+  });
+
+  it("ret/RET10-3:ceiling [RET-10] routed by bracket filling, the year's bracket sentence states the 66,500 ceiling, not 66,500 + 17,000", () => {
+    // Social Security covers the spending, so nothing is drawn: the year
+    // converts as RET10-3 and its taxable benefits are 17,000.
+    const r = torpedoYear(0.12, true);
+    expect(r.taxableSS).toBeCloseTo(17_000, 2);
+    const text = describeBracketCeilingMath(0.12, {
+      ...r.bracketRoom!,
+      standardDeduction: r.standardDeduction,
+    });
+    expect(text).toMatch(/ceiling sits at about \$66,500\.00 in gross income/);
+  });
+
+  it("ret/RET11-3 [RET-11] at 22%, the whole 60,000 converts and is taxed with the 17,000 it makes taxable: 8,110", () => {
+    // The 22% band's gross top is 105,700 + 16,100 = 121,800, over 60,000 +
+    // 17,000. TI 60,000 + 17,000 − 16,100 = 60,900: RP25 Single 5,800 +
+    // 22% × 10,500 = 8,110.00, all of it the conversion's (without it the
+    // year has no taxable income). The benefits left out would give 5,020.
+    const r = torpedoYear(0.22);
+    cents(
+      {
+        amount: r.rothConversionAmount,
+        taxableSS: r.taxableSS,
+        tax: r.taxCost + r.rothConversionTaxCost,
+      },
+      { amount: 60_000, taxableSS: 17_000, tax: 8_110 },
+    );
+  });
+
+  it("ret/RET11-5 [RET-11] the year's income, which the IRMAA lookback and NIIT read, holds the benefits the conversion made taxable", () => {
+    // RET11-3's year: MAGI (20 CFR 418.1010; IRC 1411(d)) = 60,000 +
+    // 17,000 = 77,000.
+    const r = repriceConversionYear(
+      { input: { filingStatus: "Single" } } as never,
+      {
+        ssIncome: 20_000,
+        taxRates: {},
+        tables: { grownLtcgBrackets: ltcg2026, grownTaxBrackets: singleTable },
+      } as never,
+      {
+        priced: {
+          taxFromSlots: {
+            taxCost: 0,
+            brokerageTaxCost: 0,
+            rothTaxableGrowth: 0,
+          },
+          priceTax: () => ({ taxCost: 0 }),
+          taxableSS: 0,
+          standardDeduction: 16_100,
+          cost: { pay: NO_WAGES },
+        },
+        parts: { actualTaxableIncome: 0, brokerageGainsPortion: 0 },
+        rmd: { totalTraditionalWithdrawal: 0 },
+        conversion: {
+          rothConversionAmount: 60_000,
+          taxableSSWithConversion: 17_000,
+        },
+      } as never,
+    );
+    cents(
+      {
+        taxable: r.income.socialSecurity.taxable,
+        magi: yearMagi(r.income, "irmaa"),
+      },
+      { taxable: 17_000, magi: 77_000 },
+    );
+  });
+});
+
+describe("answer key: the IRMAA cap and the benefits a conversion makes taxable", () => {
+  it("ret/RET10-9 [RET-10] the conversion stops where its MAGI, its benefits included, meets the tier: 72,000", () => {
+    // Single 2026, $20,000 of benefits, Traditional draws 20,000. Before:
+    // Pub 915 L8 30,000, 5,000 over the 25,000 base: taxable 2,500, MAGI
+    // 22,500 (20 CFR 418.1010). The first tier starts above 109,000
+    // (invented surcharge). Past a 38,705.88 conversion (L8 48,705.88)
+    // the whole 17,000 is taxable, so MAGI is 20,000 + C + 17,000 ≤
+    // 109,000: C = 72,000. The 22% band's room (121,800 − 22,500 =
+    // 99,300, 84,800 of conversion) is larger, so the tier caps it.
+    // Tax: without, TI 22,500 − 16,100 = 6,400, 640; with, TI 109,000 −
+    // 16,100 = 92,900, 5,800 + 22% × 42,500 = 15,150: 14,510.00.
+    const tiers = [{ magiThreshold: 109_000, annualSurcharge: 1_000 }];
+    const balances: TaxBuckets = {
+      preTax: 500_000,
+      taxFree: 0,
+      hsa: 0,
+      afterTax: 50_000,
+      afterTaxBasis: 50_000,
+    };
+    const accountBalance = accountBalancesFromTaxBuckets(balances);
+    const parts = conversionParts(balances, accountBalance);
+    const r = performRothConversion({
+      enableRothConversions: true,
+      taxBrackets: singleTable,
+      taxMultiplier: 1,
+      standardDeduction: 16_100,
+      rothConversionTarget: 0.22,
+      rothBracketTarget: undefined,
+      totalTraditionalWithdrawal: 20_000,
+      socialSecurity: { gross: 20_000, taxable: 2_500 },
+      wages: 0,
+      brokerageGainsPortion: 0,
+      rothTaxableGrowth: 0,
+      irmaaAwareRothConversions: true,
+      irmaaBrackets: { Single: tiers },
+      filingStatus: "Single",
+      balances,
+      accountBalance,
+      nonRetirement: partsExclusion(parts),
+      parts,
+    });
+    cents(
+      {
+        amount: r.rothConversionAmount,
+        taxableSS: r.taxableSSWithConversion,
+        tax: r.rothConversionTaxCost,
+        capped: r.rothConversionIrmaaCapped ? 1 : 0,
+      },
+      { amount: 72_000, taxableSS: 17_000, tax: 14_510, capped: 1 },
+    );
   });
 });
 

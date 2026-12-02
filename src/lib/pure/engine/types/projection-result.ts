@@ -504,7 +504,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Per-person QCD breakdown, when nonzero. */
   qcdByPerson?: { personId: number; qcdAmount: number }[];
   // --- SS Tax fields ---
-  /** Taxable portion of Social Security income (IRS provisional income formula). */
+  /** Taxable Social Security (IRS provisional income formula), the year's conversion counted. */
   taxableSS: number;
   // --- LTCG fields ---
   /** Effective LTCG tax rate used for brokerage withdrawals this year (0%, 15%, or 20%). */

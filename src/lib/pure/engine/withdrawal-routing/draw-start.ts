@@ -1,17 +1,22 @@
 /** Where bracket filling's discretionary draw starts, from routing's bracket input. */
-import { safeDivide } from "../../../utils/math";
+import { roundToCents, safeDivide } from "../../../utils/math";
 import { SS_TAX_TIER1_INCLUSION_RATE } from "../../../config/ss-tax";
-import { computeTaxableSS } from "../tax-estimation";
+import { taxableSSFor } from "../tax-estimation";
+import { conversionIncome } from "../conversion-income";
 import type { DrawState } from "../draw-position";
 import type { RouteBracketInfo } from "./types";
 
-/** The base floor (taxable SS, Traditional, reserved conversion room), with the
- *  year's benefits taxed at the provisional income before the draw and before
- *  the year's conversion. */
+/** The conversion bracket filling reserves room for: its target bracket's
+ *  gross-income ceiling, and the Traditional it can still convert. */
+type ConversionReservation = { incomeCeiling: number; sourceLeft: number };
+
+/** The base floor (taxable SS, Traditional, the reserved conversion), with the
+ *  year's benefits taxed at the provisional income before the draw, the
+ *  reserved conversion in it (`taxableSSFor`'s rule). */
 export function drawStart(
   bracketInfo: RouteBracketInfo,
   traditionalDrawn: number,
-  reservedRoom: number,
+  reservation: ConversionReservation | undefined,
 ): Omit<DrawState, "brokerageBasisRatio"> {
   const { ssIncome, filingStatus } = bracketInfo;
   const proRata = bracketInfo.ranking.rothProRata;
@@ -19,14 +24,55 @@ export function drawStart(
     filingStatus && ssIncome && ssIncome.gross > 0
       ? { ...ssIncome, filingStatus }
       : undefined;
-  const otherIncome = benefits && benefits.otherIncome + traditionalDrawn;
+  const priced = {
+    totalTraditionalWithdrawal: traditionalDrawn,
+    rothTaxableGrowth: 0,
+    brokerageGainsPortion: 0,
+  };
+  // With no benefits taxed, routing's taxable share stands and a conversion adds only itself.
+  const income = conversionIncome(
+    benefits
+      ? {
+          socialSecurity: {
+            gross: benefits.gross,
+            taxable: taxableSSFor(
+              benefits.gross,
+              benefits.otherIncome,
+              priced,
+              benefits.filingStatus,
+              0,
+            ),
+          },
+          wages: benefits.otherIncome,
+          ...priced,
+          filingStatus,
+        }
+      : {
+          socialSecurity: { gross: 0, taxable: bracketInfo.taxableSS },
+          wages: 0,
+          ...priced,
+          filingStatus,
+        },
+  );
+  const wages = benefits ? benefits.otherIncome : 0;
+  // The conversion fills the ceiling above the year's income before it, the
+  // benefits it makes taxable included.
+  const before = wages + income.taxableSS(0) + traditionalDrawn;
+  const converted = reservation
+    ? Math.max(
+        0,
+        roundToCents(
+          Math.min(
+            income.within(reservation.incomeCeiling - before),
+            reservation.sourceLeft,
+          ),
+        ),
+      )
+    : 0;
+  const otherIncome =
+    benefits && benefits.otherIncome + traditionalDrawn + converted;
   const ordinaryIncome =
-    (benefits && otherIncome !== undefined
-      ? benefits.otherIncome +
-        computeTaxableSS(benefits.gross, otherIncome, benefits.filingStatus)
-      : bracketInfo.taxableSS) +
-    traditionalDrawn +
-    reservedRoom;
+    wages + income.taxableSS(converted) + traditionalDrawn + converted;
   return {
     filingStatus,
     ordinaryIncome,

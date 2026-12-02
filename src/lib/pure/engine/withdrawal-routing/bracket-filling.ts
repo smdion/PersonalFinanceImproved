@@ -23,7 +23,7 @@ import {
 } from "../withdrawal-cost-ranking";
 import type { DrawPart, DrawSources } from "../draw-position";
 import { routeWithdrawalsWaterfall } from "./waterfall";
-import { computeBracketTraditionalCap, pastTargetWarning } from "./caps";
+import { pastTargetWarning } from "./caps";
 import { bracketRoomFor } from "./bracket-room";
 import type { RouteBracketInfo, RouteResult } from "./types";
 
@@ -303,23 +303,23 @@ export function routeWithdrawalsBracketFilling(
     0,
   );
 
-  // Reserve room up to the conversion's own target (`conversionTarget`, else
-  // `traditionalCap`), at most the Traditional left to convert.
-  const conversionCap =
+  // Reserve room up to the conversion's own target's ceiling (`conversionTarget`, else
+  // the bracket target's), at most the Traditional left to convert.
+  const incomeCeiling =
     bracketInfo.conversionTarget != null &&
     bracketInfo.conversionTarget !== bracketInfo.rothBracketTarget
-      ? computeBracketTraditionalCap({
+      ? bracketRoomFor({
           ...bracketInfo,
           rothBracketTarget: bracketInfo.conversionTarget,
-        })
-      : traditionalCap;
+        }).incomeCeiling
+      : bracketRoom.incomeCeiling;
   const { conversionSource = Infinity } = bracketInfo;
-  const room = Math.min(conversionCap, conversionSource) - totalTradWithdrawn;
-  const conversionReservedRoom = bracketInfo.conversionsEnabled
-    ? Math.max(0, roundToCents(room))
-    : 0;
+  const sourceLeft = conversionSource - totalTradWithdrawn;
+  const reservation = bracketInfo.conversionsEnabled
+    ? { incomeCeiling, sourceLeft }
+    : undefined;
   const drawState = {
-    ...drawStart(bracketInfo, totalTradWithdrawn, conversionReservedRoom),
+    ...drawStart(bracketInfo, totalTradWithdrawn, reservation),
     brokerageBasisRatio: ranking.brokerageBasisRatio,
   };
   const rothBasis = Math.max(

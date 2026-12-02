@@ -3,15 +3,31 @@ import {
   conversionTaxCost,
   conversionTaxPaid,
 } from "@/lib/pure/engine/conversion-tax";
+import {
+  conversionIncome,
+  type ConversionIncome,
+} from "@/lib/pure/engine/conversion-income";
 import { TEST_BRACKETS } from "../fixtures/engine-fixtures";
 
 const tables = { taxBrackets: TEST_BRACKETS, taxMultiplier: 1 };
+/** The conversion's income given `benefits` beside `traditional` (MFJ). */
+const incomeWith = (benefits: number, traditional: number) =>
+  conversionIncome({
+    socialSecurity: { gross: benefits, taxable: 0 },
+    wages: 0,
+    totalTraditionalWithdrawal: traditional,
+    rothTaxableGrowth: 0,
+    brokerageGainsPortion: 0,
+    filingStatus: "MFJ",
+  });
+const noBenefits = incomeWith(0, 0);
 const paidFor = (
   income: number,
   conversion: number,
   cash: number,
   t: Parameters<typeof conversionTaxPaid>[3] = tables,
-) => conversionTaxPaid(income, conversion, cash, t);
+  rule: ConversionIncome = noBenefits,
+) => conversionTaxPaid(income, conversion, cash, t, rule);
 
 /** The paid conversion is the largest whole cent: its tax fits the cash and
  *  one cent more doesn't (or the conversion is whole). */
@@ -20,13 +36,15 @@ function expectLargest(
   conversion: number,
   cash: number,
   t: Parameters<typeof conversionTaxPaid>[3] = tables,
+  rule: ConversionIncome = noBenefits,
 ) {
-  const r = paidFor(income, conversion, cash, t);
+  const r = paidFor(income, conversion, cash, t, rule);
+  const taxOf = (c: number) => conversionTaxCost(income, rule.added(c), t);
   expect(r.tax).toBeLessThanOrEqual(cash);
-  expect(r.tax).toBe(conversionTaxCost(income, r.conversion, t));
+  expect(r.tax).toBe(taxOf(r.conversion));
   const oneCentMore = Math.round(r.conversion * 100 + 1) / 100;
   if (oneCentMore <= conversion)
-    expect(conversionTaxCost(income, oneCentMore, t)).toBeGreaterThan(cash);
+    expect(taxOf(oneCentMore)).toBeGreaterThan(cash);
   return r;
 }
 
@@ -95,5 +113,19 @@ describe("conversionTaxPaid (CV1)", () => {
         }
       }
     }
+  });
+
+  it("taxes the benefits a conversion makes taxable, and shrinks to the largest cent the cash pays with them", () => {
+    // MFJ, $40,000 of benefits beside $20,000 of Traditional (4,000
+    // taxable): each converted dollar past provisional 44,000 adds 1.85 of
+    // income, so a short brokerage converts less than without benefits.
+    const rule = incomeWith(40_000, 20_000);
+    const income = 24_000;
+    const whole = paidFor(income, 20_000, 1e9, tables, rule);
+    expect(whole.tax).toBe(conversionTaxCost(income, 35_600, tables));
+    const r = expectLargest(income, 20_000, 1_000, tables, rule);
+    expect(r.conversion).toBeLessThan(
+      paidFor(income, 20_000, 1_000).conversion,
+    );
   });
 });

@@ -1683,14 +1683,14 @@ exports[`engine snapshot parity > fixture 31: RMD + Roth conversion + IRMAA — 
     },
     {
       "category": "401k",
-      "depletionAge": 84,
-      "depletionYear": 2037,
+      "depletionAge": 88,
+      "depletionYear": 2041,
       "subType": "traditional",
     },
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 4343214.71,
+    "allAccountsBalance": 4211375.84,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2220,7 +2220,7 @@ exports[`engine snapshot parity > fixture 41: rothConversionTarget override via 
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 2306021.96,
+    "allAccountsBalance": 2291569.67,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2902,14 +2902,14 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
     },
     {
       "category": "401k",
-      "depletionAge": 72,
-      "depletionYear": 2031,
+      "depletionAge": 74,
+      "depletionYear": 2033,
       "subType": "traditional",
     },
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 2567548.05,
+    "allAccountsBalance": 2444374.85,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2918,7 +2918,7 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 66,
-    "allAccountsBalance": 1340837.31,
+    "allAccountsBalance": 1340837.29,
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
   },
@@ -2926,7 +2926,7 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
   "totalYears": 25,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 1340837.31,
+    "allAccountsBalance": 1340837.29,
     "phase": "decumulation",
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
@@ -2957,14 +2957,14 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
     },
     {
       "category": "401k",
-      "depletionAge": 71,
-      "depletionYear": 2030,
+      "depletionAge": 74,
+      "depletionYear": 2033,
       "subType": "traditional",
     },
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 2566764.82,
+    "allAccountsBalance": 2440306.95,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2973,7 +2973,7 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 66,
-    "allAccountsBalance": 1340837.31,
+    "allAccountsBalance": 1340837.29,
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
   },
@@ -2981,7 +2981,7 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
   "totalYears": 25,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 1340837.31,
+    "allAccountsBalance": 1340837.29,
     "phase": "decumulation",
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
@@ -3310,7 +3310,7 @@ exports[`engine snapshot parity > fixture 61: Two-person household with age gap 
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 4164602.96,
+    "allAccountsBalance": 4164602.77,
   },
   "firstOverflowAge": 64,
   "firstOverflowAmount": 11464,
