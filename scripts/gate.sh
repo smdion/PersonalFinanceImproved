@@ -45,6 +45,8 @@ fi
 step "prettier (staged files)" npx prettier --check --ignore-unknown "${staged[@]}"
 step "type-check" npx tsc --noEmit -p tsconfig.json
 step "type-check tests" pnpm -s check:types-tests
+# scripts/ type-checks apart from src and tests: a src signature change breaks a script only here.
+step "type-check scripts" pnpm -s check:types-scripts
 step "tests/lint" npx vitest run tests/lint
 if [[ ${#testable[@]} -gt 0 ]]; then
   step "tests related to the staged files" npx vitest related --run --project='!benchmarks' --passWithNoTests "${testable[@]}"
