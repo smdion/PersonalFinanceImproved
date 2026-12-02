@@ -216,8 +216,8 @@ function rmdStartAges(
   );
 }
 
-/** The opening parts, each owner's birth their one in `people` (input
- *  validation checked every owner is there). */
+/** The opening parts, each owner's birth their one in `people`; a part whose
+ *  owner isn't there has none (input validation notes it). */
 function openingParts(input: ProjectionInput): EnginePart[] {
   const birthOf = new Map(
     input.people.map((p) => [

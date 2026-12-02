@@ -43,6 +43,7 @@ export function validateEngineInputs(
   const ages = [input.currentAge, ...(input.perPersonBirthYears ?? [])];
   if (!ages.every(Number.isFinite))
     throw new Error("A person's age or birth year is not a number");
+  warnings.push(...unknownOwnerNotes(input));
   validateOneBirthYearPerPerson(input);
   validateWorkMonths(input);
   let { salaryGrowthRate, inflationRate } = input;
@@ -132,17 +133,25 @@ function validateSocialSecurityEntry(
     );
 }
 
-/** A person's birth year is the one in `people`: every account owner and
- *  Social Security entry is one of them, `currentAge` is the primary's (`primaryPersonId`, else the first) in
- *  the as-of year, and `perPersonBirthYears`, when sent, holds the same years. */
+/** One note per account (its tax parts share it) whose stored owner isn't among
+ *  `people`. Its parts run with no owner's birth (`context.ts`), so no person's
+ *  figures count them. */
+function unknownOwnerNotes(input: ProjectionInput): string[] {
+  const ids = new Set(input.people.map((p) => p.personId));
+  const notes = input.individualAccounts
+    .filter((ia) => ia.ownerPersonId != null && !ids.has(ia.ownerPersonId))
+    .map(
+      (ia) =>
+        `Account "${ia.name}" names owner ${ia.ownerPersonId}, who isn't among the household's people`,
+    );
+  return [...new Set(notes)];
+}
+
+/** A person's birth year is the one in `people`: each Social Security entry
+ *  has one, `currentAge` is the primary's in the as-of year, and
+ *  `perPersonBirthYears`, when sent, holds the same years. */
 function validateOneBirthYearPerPerson(input: ProjectionInput): void {
   const { people } = input;
-  const ids = new Set(people.map((p) => p.personId));
-  for (const ia of input.individualAccounts)
-    if (ia.ownerPersonId != null && !ids.has(ia.ownerPersonId))
-      throw new Error(
-        `Account "${ia.name}" names owner ${ia.ownerPersonId}, who isn't among the household's people`,
-      );
   for (const entry of input.socialSecurityEntries ?? [])
     validateSocialSecurityEntry(entry, people);
   const primary = primaryPerson(input);

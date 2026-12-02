@@ -1,7 +1,8 @@
 /**
  * A person's birth year is the one in `people`: the engine gates each
- * account on its owner's, and refuses an input whose other copies of a
- * person's age disagree with it (`input-validation.ts`, `context.ts`).
+ * account on its owner's, notes an account whose owner isn't there, and
+ * refuses an input whose other copies of a person's age disagree with it
+ * (`input-validation.ts`, `context.ts`).
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -62,12 +63,70 @@ describe("one birth year per person", () => {
     expect(first(stated)).toEqual(first(input));
   });
 
+  it("an account whose owner isn't among the people runs with no owner's age, and a note names it", () => {
+    // Bo alone: Ann's Roth IRA still names Ann (person 1) as its owner.
+    const input = couple({
+      people: [{ personId: 2, birthYear: 1976, birthMonth: 1 }],
+      perPersonBirthYears: [1976],
+      primaryPersonId: 2,
+      socialSecurityEntries: couple().socialSecurityEntries?.slice(1),
+    });
+    const result = calculateProjection(input);
+    expect(result.warnings.filter((w) => w.includes("Ann Roth IRA"))).toEqual([
+      expect.stringContaining("owner 1"),
+    ]);
+    const firstRetired = result.projectionByYear.find(
+      (y): y is EngineDecumulationYear => y.phase === "decumulation",
+    )!;
+    const roth = firstRetired.individualAccountBalances.find(
+      (a) => a.name === "Ann Roth IRA",
+    );
+    // Its money stays in the household's figures; no owner's age locks it.
+    expect(roth?.balance).toBeGreaterThan(0);
+    expect(roth?.draw?.eligibilityLocked).not.toBe(true);
+  });
+
+  it("no person's RMD counts an account whose owner isn't among the people, and its parts share one note", () => {
+    // Ann alone, 78: her IRA is due an RMD; Cy (person 3) isn't a person.
+    const input = household(
+      [
+        acct("Ann IRA", "ira", 300000, 1),
+        acct("Cy IRA", "ira", 200000, 3),
+        acct("Cy IRA", "ira", 50000, 3, "taxFree"),
+      ],
+      {
+        people: [{ personId: 1, birthYear: 1948, birthMonth: 1 }],
+        perPersonBirthYears: [1948],
+        socialSecurityEntries: [
+          {
+            personId: 1,
+            personName: "Ann",
+            birthYear: 1948,
+            startAge: 70,
+            annualAmount: 0,
+          },
+        ],
+      },
+    );
+    const result = calculateProjection(input);
+    expect(result.warnings.filter((w) => w.includes("Cy IRA"))).toHaveLength(1);
+    const firstYear = result.projectionByYear.find(
+      (y): y is EngineDecumulationYear => y.phase === "decumulation",
+    )!;
+    expect(
+      firstYear.rmdByPerson?.map((p) => [
+        p.personId,
+        p.priorYearEndTradBalance,
+      ]),
+    ).toEqual([[1, 300000]]);
+    expect(
+      firstYear.individualAccountBalances
+        .filter((a) => a.name === "Cy IRA")
+        .map((a) => a.balance > 0),
+    ).toEqual([true, true]);
+  });
+
   it.each([
-    [
-      "an owner who isn't among the people",
-      { people: [{ personId: 2, birthYear: 1976, birthMonth: 1 }] },
-      `Account "Ann Roth IRA" names owner 1, who isn't among the household's people`,
-    ],
     [
       "a Social Security entry whose birth year isn't its person's",
       {
