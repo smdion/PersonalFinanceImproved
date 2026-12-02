@@ -147,7 +147,7 @@ describe("describeBracketTargetChoice", () => {
       taxableSS: 15000,
       standardDeduction: 32200,
     });
-    expect(text).toMatch(/bracket's ceiling sits at about \$75,000\.00/);
+    expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
     expect(text).toMatch(/22% is the lowest lifetime-cost choice/);
   });
 
@@ -162,7 +162,7 @@ describe("describeBracketTargetChoice", () => {
       standardDeduction: 32200,
     });
     const withoutMath = describeBracketTargetChoice(opt, 0.22);
-    expect(withoutMath).not.toMatch(/bracket's ceiling sits at/);
+    expect(withoutMath).not.toMatch(/bracket leaves/);
     expect(withMath.length).toBeGreaterThan(withoutMath.length);
   });
 
@@ -172,7 +172,7 @@ describe("describeBracketTargetChoice", () => {
       taxableSS: 15000,
       standardDeduction: 32200,
     });
-    expect(text).toMatch(/bracket's ceiling sits at about \$75,000\.00/);
+    expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
     expect(text).toMatch(/Required Minimum Distribution/i);
   });
 });
@@ -191,62 +191,50 @@ describe("describeBracketCeilingMath", () => {
     expect(text).toBeUndefined();
   });
 
-  it("states the gross-income ceiling as bracketTraditionalCap + taxableSS, adjusted for the standard deduction", () => {
+  it("states the room the bracket leaves after the year's other taxable income, with the standard deduction", () => {
     const text = describeBracketCeilingMath(0.22, {
       bracketTraditionalCap: 60000,
       taxableSS: 15000,
       standardDeduction: 32200,
     })!;
-    expect(text).toMatch(
-      /22% bracket's ceiling sits at about \$75,000\.00 in gross income/,
-    );
     expect(text).toMatch(/\$32,200\.00 standard deduction/);
     expect(text).toMatch(
-      /\$15,000\.00 of that room is already used by taxable Social Security this year, leaving \$60,000\.00 available/,
+      /^Your other taxable income this year counts first: taxable Social Security, and pay in a year you still work\. After it and your \$32,200\.00 standard deduction, the 22% bracket leaves \$60,000\.00 for Traditional withdrawals\.$/,
     );
+    expect(text).not.toMatch(/\$15,000\.00/);
   });
 
-  it("uses the no-Social-Security phrasing when taxableSS is zero, instead of an odd '$0.00 is already used' claim", () => {
+  it("states no amount for the other income, whatever Social Security the year has", () => {
     const text = describeBracketCeilingMath(0.22, {
       bracketTraditionalCap: 60000,
       taxableSS: 0,
       standardDeduction: 32200,
     })!;
-    expect(text).toMatch(
-      /With no taxable Social Security this year, the full \$60,000\.00 is available/,
-    );
-    expect(text).not.toMatch(/\$0\.00 of that room/);
+    expect(text).toMatch(/22% bracket leaves \$60,000\.00 for Traditional/);
+    expect(text).not.toMatch(/\$0\.00/);
   });
 
-  it("does NOT reconstruct incomeCap as bracketTraditionalCap + taxableSS when the cap was clamped to 0 by SS alone (advisor-caught 2026-09-01)", () => {
-    // A household with high taxable SS and a low bracket target: the real
-    // income cap for a 10% bracket might be, say, $30,000, but taxable SS
-    // alone is $40,000 — computeBracketTraditionalCap
-    // (withdrawal-routing/caps.ts) clamps bracketTraditionalCap to 0 in this
-    // case, discarding how far over the real cap SS actually pushed
-    // things. Reconstructing incomeCap as 0 + 40,000 = $40,000 would
-    // UNDER-state the true (higher) ceiling as exactly equal to taxable
-    // SS — this must not happen.
+  it("says the other income fills the room, with no figure, when the cap was clamped to 0", () => {
+    // computeBracketTraditionalCap (withdrawal-routing/caps.ts) clamps the
+    // cap to 0, so how far the other income went over can't be recovered.
     const text = describeBracketCeilingMath(0.1, {
       bracketTraditionalCap: 0,
       taxableSS: 40000,
       standardDeduction: 32200,
     })!;
-    expect(text).toBeDefined();
-    expect(text).not.toMatch(/\$40,000\.00 in gross income/);
+    expect(text).not.toMatch(/\$40,000\.00/);
     expect(text).toMatch(
-      /taxable Social Security income alone \(\$40,000\.00\) already fills the 10% bracket's room/,
+      /10% bracket has no room left for Traditional withdrawals at this target/,
     );
-    expect(text).toMatch(/no room for Traditional withdrawals/);
   });
 
-  it("still uses the normal ceiling-math sentence when bracketTraditionalCap is 0 but taxableSS is also 0 (nothing clamped, just no room)", () => {
+  it("states a room of 0 when nothing is clamped and nothing is left", () => {
     const text = describeBracketCeilingMath(0.1, {
       bracketTraditionalCap: 0,
       taxableSS: 0,
       standardDeduction: 32200,
     })!;
-    expect(text).toMatch(/bracket's ceiling sits at about \$0\.00/);
+    expect(text).toMatch(/10% bracket leaves \$0\.00 for Traditional/);
   });
 });
 

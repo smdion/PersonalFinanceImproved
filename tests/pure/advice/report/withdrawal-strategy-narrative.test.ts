@@ -251,7 +251,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
     ];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
     expect(section.narrative).toMatch(
-      /bracket's ceiling sits at about \$75,000\.00 in gross income/,
+      /22% bracket leaves \$60,000\.00 for Traditional withdrawals/,
     );
     expect(section.narrative).toMatch(/\$32,200\.00 standard deduction/);
   });
@@ -276,14 +276,13 @@ describe("buildWithdrawalStrategyNarrative", () => {
       }),
     ];
     const section = buildWithdrawalStrategyNarrative(years, halvingDeflate);
-    // ceiling math = bracketTraditionalCap + taxableSS, each halved:
-    // 30,000 + 7,500 = 37,500
+    // The room, halved: 60,000 / 2 = 30,000.
     expect(section.narrative).toMatch(
-      /bracket's ceiling sits at about \$37,500\.00 in gross income/,
+      /22% bracket leaves \$30,000\.00 for Traditional withdrawals/,
     );
     expect(section.narrative).toMatch(/\$16,100\.00 standard deduction/);
     // Never the raw nominal figures.
-    expect(section.narrative).not.toMatch(/\$75,000\.00/);
+    expect(section.narrative).not.toMatch(/\$60,000\.00/);
     expect(section.narrative).not.toMatch(/\$32,200\.00/);
   });
 
@@ -297,7 +296,7 @@ describe("buildWithdrawalStrategyNarrative", () => {
       }),
     ];
     const section = buildWithdrawalStrategyNarrative(years, noopDeflate);
-    expect(section.narrative).not.toMatch(/bracket's ceiling sits at/);
+    expect(section.narrative).not.toMatch(/bracket leaves/);
   });
 
   it("folds the discretionary-capacity math into the first discretionary-year highlight, reproducing the live crowd-out scenario", () => {

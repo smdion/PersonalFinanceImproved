@@ -16,9 +16,9 @@ function findCandidate(
   return candidates.find((c) => Math.abs(c.target - target) < RATE_EPSILON);
 }
 
-/** This year's `bracketTraditionalCap` (dollar room left for Traditional withdrawals) and
- *  `taxableSS` (taxable Social Security in that bracket), plus the household's
- *  `standardDeduction`, which the engine output doesn't store per year. */
+/** This year's `bracketTraditionalCap` (dollar room left for Traditional withdrawals after
+ *  the year's other taxable income), the year's `taxableSS` (its taxable Social Security),
+ *  and the year's grown `standardDeduction`. */
 type BracketCeilingMathInput = {
   bracketTraditionalCap: number;
   taxableSS: number;
@@ -26,25 +26,24 @@ type BracketCeilingMathInput = {
 };
 
 /**
- * The math behind `bracketTraditionalCap`: the bracket ceiling in gross-income terms (plus
- * the standard deduction) minus taxable Social Security. undefined without `standardDeduction`.
+ * The math behind `bracketTraditionalCap`: the room the target bracket leaves, with the
+ * standard deduction, after the year's other taxable income. undefined without
+ * `standardDeduction`.
  */
 export function describeBracketCeilingMath(
   currentTargetPercent: number,
   input?: BracketCeilingMathInput | null,
 ): string | undefined {
   if (!input || input.standardDeduction == null) return undefined;
-  // The cap is clamped to >= 0 upstream, so when taxable SS alone exceeds the bracket
-  // the true ceiling can't be recovered; state that fact instead of a number.
+  const lead =
+    "Your other taxable income this year counts first: taxable Social Security, and pay in a year you still work.";
+  const bracket = `After it and your ${formatCurrency(input.standardDeduction)} standard deduction, the ${formatPercent(currentTargetPercent, 0)} bracket`;
+  // The cap is clamped to >= 0 upstream, so how far the other income went over the
+  // bracket can't be recovered; state that fact instead of a number.
   if (input.bracketTraditionalCap <= 0 && input.taxableSS > 0) {
-    return `Your taxable Social Security income alone (${formatCurrency(input.taxableSS)}) already fills the ${formatPercent(currentTargetPercent, 0)} bracket's room once your ${formatCurrency(input.standardDeduction)} standard deduction is factored in, leaving no room for Traditional withdrawals at this target.`;
+    return `${lead} ${bracket} has no room left for Traditional withdrawals at this target.`;
   }
-  const incomeCap = input.bracketTraditionalCap + input.taxableSS;
-  const ssClause =
-    input.taxableSS > 0
-      ? ` ${formatCurrency(input.taxableSS)} of that room is already used by taxable Social Security this year, leaving ${formatCurrency(input.bracketTraditionalCap)} available for Traditional withdrawals.`
-      : ` With no taxable Social Security this year, the full ${formatCurrency(input.bracketTraditionalCap)} is available for Traditional withdrawals.`;
-  return `The ${formatPercent(currentTargetPercent, 0)} bracket's ceiling sits at about ${formatCurrency(incomeCap)} in gross income once your ${formatCurrency(input.standardDeduction)} standard deduction is factored in.${ssClause}`;
+  return `${lead} ${bracket} leaves ${formatCurrency(input.bracketTraditionalCap)} for Traditional withdrawals.`;
 }
 
 /** Qualitative-only fallback — the strategy's general rationale, no
