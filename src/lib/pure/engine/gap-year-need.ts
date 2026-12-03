@@ -63,9 +63,9 @@ export function gapYearNeed(
   // The paychecks withheld the wages' tax; Social Security's own is stacked on the wages.
   // Only a gap year brings its paychecks home: any other year's pay covers its spending.
   const ssTax = args.gapYear ? taxOnIncome - taxOn(wages) : 0;
-  const { takeHome, withheld, warnings } = args.gapYear
+  const { takeHome, withheld, deductions, warnings } = args.gapYear
     ? paycheckTakeHome(ctx, year, payByPerson, args.saving)
-    : { takeHome: 0, withheld: 0, warnings: [] };
+    : { takeHome: 0, withheld: 0, deductions: 0, warnings: [] };
   const brought = takeHome * fraction;
   // Contribution lines inflate with the budget and aren't in a typed figure.
   const typedFigure = [...ctx.budgetOverrideMap.keys()].some((y) => y <= year);
@@ -85,7 +85,7 @@ export function gapYearNeed(
     // The paychecks' withholding and payroll tax, and Social Security's own tax.
     taxOnIncome: roundToCents(withheld * fraction + ssTax),
     // What else the paychecks keep: their deductions, less their other pay.
-    paycheckDeductions: roundToCents(pay - brought - withheld * fraction),
+    paycheckDeductions: roundToCents(deductions * fraction),
     spending: roundToCents(spending),
   };
 
@@ -150,6 +150,7 @@ function paycheckTakeHome(
   return {
     takeHome: sumBy(years, (y) => y.takeHome),
     withheld: sumBy(years, (y) => y.withheld),
+    deductions: sumBy(years, (y) => y.deductions),
     warnings,
   };
 }

@@ -66,11 +66,9 @@ export function paycheckAtPay(
   };
 }
 
-/**
- * A year of the paycheck, times the checks the salary is divided into and its bonus check:
- * `takeHome`, each check's net plus what it paid into contribution accounts (the caller takes
- * the year's own), and `withheld`, its federal tax, Social Security and Medicare.
- */
+/** A year of the paycheck (its checks and bonus check): `takeHome`, net plus its contributions
+ *  (the caller takes the year's own); `withheld`, federal tax, Social Security and Medicare;
+ *  `deductions`, its other deductions less its other cash pay. */
 export function yearTakeHome(input: PaycheckInput) {
   const paycheck = calculatePaycheck(input);
   const checks = salaryDivisor(input);
@@ -90,6 +88,14 @@ export function yearTakeHome(input: PaycheckInput) {
       (federalWithholding + ficaSS + ficaMedicare) * checks +
         bonus.bonusFederalWithholding +
         bonus.bonusFica,
+    ),
+    deductions: roundToCents(
+      (sumBy(input.deductions, (d) => d.amount) -
+        sumBy(
+          input.earnings.filter((e) => e.isCash),
+          (e) => e.amount,
+        )) *
+        checks,
     ),
   };
 }
