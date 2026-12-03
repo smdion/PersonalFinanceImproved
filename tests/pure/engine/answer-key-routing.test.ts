@@ -31,7 +31,7 @@ import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
-import { NO_WAGES } from "@/lib/pure/engine/draw-cost";
+import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { getAllCategories, zeroBalance } from "@/lib/config/account-types";
 import {
   setBalance,
@@ -155,7 +155,7 @@ function grossUp(
   const { accountBalance, buckets, total } = holdings(h);
   const config = o.config ?? bracketConfig();
   const est = estimateWithdrawalTaxCost({
-    pay: NO_WAGES,
+    pay: NO_INCOME_BESIDE,
     ssSurplus: 0,
     afterTaxNeed: need,
     ssIncome: 0,

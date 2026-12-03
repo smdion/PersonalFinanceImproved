@@ -4,7 +4,7 @@
  * worked by hand beside each case.
  */
 import { describe, expect, it } from "vitest";
-import { NO_WAGES, stackedDrawCost } from "@/lib/pure/engine/draw-cost";
+import { NO_INCOME_BESIDE, stackedDrawCost } from "@/lib/pure/engine/draw-cost";
 import {
   computeTaxFromSlots,
   type WithholdingBracket,
@@ -44,7 +44,7 @@ describe("stackedDrawCost", () => {
     ];
     const cost = stackedDrawCost({
       price: priceDraw(43_103.45, brackets),
-      pay: { wages: 50_000, taxOnWages: 5_000 },
+      pay: { wages: 50_000, taxAlone: 5_000 },
       ssIncome: 0,
       firstTaxableSS: 0,
       filingStatus: "MFJ",
@@ -61,7 +61,7 @@ describe("stackedDrawCost", () => {
   // above it, 5,100, so 11,100 is taxable. The year owes 10% × (10,000 +
   // 30,000 + 11,100) = 5,110, less the wages' own 3,000: 2,110.
   it("the wages under the draw count in the benefits' provisional income", () => {
-    const run = (pay: typeof NO_WAGES) =>
+    const run = (pay: typeof NO_INCOME_BESIDE) =>
       stackedDrawCost({
         price: priceDraw(10_000),
         pay,
@@ -70,10 +70,10 @@ describe("stackedDrawCost", () => {
         filingStatus: "MFJ",
         ssSurplus: 400,
       });
-    const stacked = run({ wages: 30_000, taxOnWages: 3_000 });
+    const stacked = run({ wages: 30_000, taxAlone: 3_000 });
     expect([stacked.taxableSS, stacked.taxCost]).toEqual([11_100, 2_110]);
     // No wages: the draw's own 1,000, the 400 surplus credited against it.
-    const alone = run(NO_WAGES);
+    const alone = run(NO_INCOME_BESIDE);
     expect([alone.taxableSS, alone.taxCost, alone.netCost]).toEqual([
       0, 1_000, 600,
     ]);

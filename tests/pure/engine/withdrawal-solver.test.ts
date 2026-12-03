@@ -14,7 +14,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
-import { NO_WAGES } from "@/lib/pure/engine/draw-cost";
+import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
 import { getAllCategories, zeroBalance } from "@/lib/config/account-types";
@@ -65,7 +65,7 @@ const estimate = (
 ) =>
   estimateWithdrawalTaxCost({
     ...noHeldLedger(input.accountBalance, 2026),
-    pay: NO_WAGES,
+    pay: NO_INCOME_BESIDE,
     rmdFloor: [],
     ...input,
   });
@@ -87,7 +87,7 @@ describe("estimateWithdrawalTaxCost", () => {
           (ia) => ia.name,
         ),
         year: 2026,
-        pay: NO_WAGES,
+        pay: NO_INCOME_BESIDE,
         rmdFloor: [],
         ssSurplus: 0,
         afterTaxNeed: 200000,

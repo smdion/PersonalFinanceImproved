@@ -6,7 +6,7 @@ import {
   ltcgStackBase,
 } from "@/lib/pure/tax/ltcg";
 import { estimateEffectiveTaxRate } from "../tax-estimation";
-import { taxAboveWages } from "../draw-cost";
+import { taxAboveIncomeBeside } from "../draw-cost";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import type { DecumulationYear, ProjectionContext } from "./types";
 import type { DecumulationFlow } from "./tax-year-settlement";
@@ -91,7 +91,7 @@ export function repriceConversionYear(
   }
 
   // The work months' pay pays its own tax: the row's is what the draws and conversion add.
-  taxCost = taxAboveWages(taxCost, flow.priced.cost.pay.taxOnWages);
+  taxCost = taxAboveIncomeBeside(taxCost, flow.priced.cost.pay.taxAlone);
   const income = pricedYearIncome(thisYear, flow, flow.conversion);
   // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   // Applies to lesser of net investment income or MAGI exceeding threshold.

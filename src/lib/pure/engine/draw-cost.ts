@@ -6,14 +6,14 @@ import { taxableSSFor, type ComputeTaxFromSlotsResult } from "./tax-estimation";
 
 /** The year's wages beside its draw (pay less the payroll money income tax
  *  skips), and the tax they owe alone, which the pay itself pays. */
-export type YearWages = { wages: number; taxOnWages: number };
+export type IncomeBeside = { wages: number; taxAlone: number };
 
 /** A year with no wages: every retirement year but one with work months. */
-export const NO_WAGES: YearWages = { wages: 0, taxOnWages: 0 };
+export const NO_INCOME_BESIDE: IncomeBeside = { wages: 0, taxAlone: 0 };
 
 /** The year's tax above what its wages owe alone: the part its draw adds. */
-export function taxAboveWages(tax: number, taxOnWages: number): number {
-  return roundToCents(Math.max(0, tax - taxOnWages));
+export function taxAboveIncomeBeside(tax: number, taxAlone: number): number {
+  return roundToCents(Math.max(0, tax - taxAlone));
 }
 
 /** Social Security's surplus credited against a tax: never more than the tax
@@ -28,7 +28,7 @@ export function surplusCreditFor(ssSurplus: number, tax: number): number {
 export function stackedDrawCost(args: {
   /** The year's draw priced with this ordinary income beside it. */
   price: (besideDraw: number) => ComputeTaxFromSlotsResult;
-  pay: YearWages;
+  pay: IncomeBeside;
   /** The year's gross Social Security, and the taxable share the first
    *  pricing reads; the share is then re-derived from that pricing's draw. */
   ssIncome: number;
@@ -48,7 +48,7 @@ export function stackedDrawCost(args: {
   }
   // The NIIT's MAGI counts the wages beside the draw (IRC § 1411(d)).
   const niit = drawNiit(priced, wages + taxableSS, filingStatus);
-  const incomeTax = taxAboveWages(priced.taxCost, pay.taxOnWages);
+  const incomeTax = taxAboveIncomeBeside(priced.taxCost, pay.taxAlone);
   const taxCost = roundToCents(incomeTax + niit);
   const totalCost = roundToCents(taxCost + priced.penaltyCost);
   return {

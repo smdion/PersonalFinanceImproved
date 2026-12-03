@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { evaluateAtOwnSS } from "@/lib/pure/engine/withdrawal-trial";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
-import { NO_WAGES } from "@/lib/pure/engine/draw-cost";
+import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import {
   makeDecumulationConfig,
   makeAccountBalances,
@@ -19,7 +19,7 @@ const SS = 30_000;
 const accountBalance = makeAccountBalances();
 const input = {
   ...noHeldLedger(accountBalance, 2026),
-  pay: NO_WAGES,
+  pay: NO_INCOME_BESIDE,
   rmdFloor: [],
   ssSurplus: 0,
   afterTaxNeed: 60_000,

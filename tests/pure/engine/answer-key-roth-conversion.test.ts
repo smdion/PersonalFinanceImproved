@@ -28,7 +28,7 @@ import {
 import { runOneYear } from "../../fixtures/answer-key";
 import { readTaxData } from "../../helpers/tax-data";
 import { performRothConversion } from "@/lib/pure/engine/roth-conversion";
-import { NO_WAGES } from "@/lib/pure/engine/draw-cost";
+import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { repriceConversionYear } from "@/lib/pure/engine/projection-year-handlers/conversion-year-reprice";
 import { accountBalancesFromTaxBuckets } from "../fixtures/tax-bucket-split";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
@@ -276,7 +276,7 @@ describe("answer key: the conversion amount and its tax", () => {
           },
           taxableSS: 0,
           standardDeduction: 32_200,
-          cost: { pay: NO_WAGES },
+          cost: { pay: NO_INCOME_BESIDE },
         },
         parts: { actualTaxableIncome: 50_000, brokerageGainsPortion: 40_000 },
         rmd: { totalTraditionalWithdrawal: 50_000 },
@@ -433,7 +433,7 @@ describe("answer key: a conversion year's gains, line 25", () => {
           },
           taxableSS: 0,
           standardDeduction: 16_100,
-          cost: { pay: NO_WAGES },
+          cost: { pay: NO_INCOME_BESIDE },
         },
         parts: { actualTaxableIncome: 55_550, brokerageGainsPortion: 950 },
         rmd: { totalTraditionalWithdrawal: 55_550 },
@@ -573,7 +573,7 @@ describe("answer key through the engine: a conversion and Social Security", () =
           priceTax: () => ({ taxCost: 0 }),
           taxableSS: 0,
           standardDeduction: 16_100,
-          cost: { pay: NO_WAGES },
+          cost: { pay: NO_INCOME_BESIDE },
         },
         parts: { actualTaxableIncome: 0, brokerageGainsPortion: 0 },
         rmd: { totalTraditionalWithdrawal: 0 },

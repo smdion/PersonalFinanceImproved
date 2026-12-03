@@ -2,7 +2,7 @@
 import { roundToCents, sumBy } from "../../../utils/math";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import { computeTaxFromSlots } from "../tax-estimation";
-import { NO_WAGES, type YearWages } from "../draw-cost";
+import { NO_INCOME_BESIDE, type IncomeBeside } from "../draw-cost";
 import { payrollTaxSkipped } from "./working-year-wages";
 import type { WorkMonthsSaving } from "./year-start";
 import type { EngineDecumulationYear } from "../types/projection-result";
@@ -14,7 +14,7 @@ import type {
 
 /** The work months' pay (`gross`), not drawn for spending: the year's spending is its retired
  *  months'. Its wages sit under the year's draw; `onRow` is what the row reports of the months. */
-export type WorkPay = YearWages & {
+export type WorkPay = IncomeBeside & {
   gross: number;
   onRow: Pick<EngineDecumulationYear, "workPay" | "workContributions">;
 };
@@ -30,7 +30,7 @@ export function yearWorkPay(
 ): WorkPay {
   const pay = workMonthsPay(ctx, thisYear.setup);
   const gross = roundToCents(pay.total);
-  if (gross <= 0) return { ...NO_WAGES, gross: 0, onRow: {} };
+  if (gross <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow: {} };
   const pretaxSaved = payrollTaxSkipped(saving.slots);
   const wages = roundToCents(gross - pretaxSaved);
   const { tables } = thisYear;
@@ -53,7 +53,7 @@ export function yearWorkPay(
     workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
     ...(totals && { workContributions: totals }),
   };
-  return { gross, wages, taxOnWages: alone.taxCost, onRow };
+  return { gross, wages, taxAlone: alone.taxCost, onRow };
 }
 
 /** The work months' pay: each earner's own salary for their own months (`workMonths`), each
