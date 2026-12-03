@@ -129,13 +129,13 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
   const input = engineInput(engineHouseholdFixture(h));
   const limits = limits2026();
   // Each earner's paycheck, with the 2026 Social Security and Medicare.
-  const paycheckByPerson = fixturePaychecks(input, {
+  const paychecks = fixturePaychecks(input, {
     socialSecurityRate: limits.fica_ss_rate!,
     medicareRate: limits.fica_medicare_rate!,
     socialSecurityWageBase: limits.ss_wage_base!,
   });
-  return Object.keys(paycheckByPerson).length > 0
-    ? { ...input, paycheckByPerson }
+  return Object.keys(paychecks.byPerson).length > 0
+    ? { ...input, paychecks }
     : input;
 }
 

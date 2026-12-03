@@ -72,8 +72,7 @@ export function couple(
   });
   return {
     ...input,
-    paycheckByPerson:
-      overrides.paycheckByPerson ?? fixturePaychecks(input, payroll),
+    paychecks: overrides.paychecks ?? fixturePaychecks(input, payroll),
   };
 }
 

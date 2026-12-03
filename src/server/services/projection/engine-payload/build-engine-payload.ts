@@ -631,7 +631,7 @@ export async function buildEnginePayload(
       ? timeline.retirementYearByPerson
       : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    paycheckByPerson: await earnerPaychecks(db, asOfDate, opts, activeJobs),
+    paychecks: await earnerPaychecks(db, asOfDate, opts, activeJobs),
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensationFullFormula,
     salaryGrowthRate: toNumber(

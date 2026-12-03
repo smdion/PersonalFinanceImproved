@@ -68,7 +68,35 @@ const paycheck = (
   asOfDate: new Date("2026-01-01"),
 });
 
+/** No growth: the table as it is. */
+const SAME_TABLE = 1;
+
 describe("a year of a paycheck's take-home", () => {
+  it("grows its withholding table's dollar amounts by one factor, its rates and Additional Medicare's threshold kept", () => {
+    // × 1.1: 10,000 → 11,000; 1g 500 → 550; deduction 1,000 → 1,100;
+    // wage base 184,500 → 202,950.
+    const base = paycheck([]);
+    const table = {
+      ...base.taxBrackets,
+      w4Adjustment: 500,
+      standardDeduction: 1_000,
+    };
+    const grown = paycheckAtPay(
+      { ...base, taxBrackets: table },
+      1,
+      { preTax: 0, hsa: 0 },
+      1.1,
+    ).taxBrackets;
+    expect(grown.brackets[1]!.min).toBeCloseTo(11_000, 6);
+    expect(grown.brackets[0]!.max).toBeCloseTo(11_000, 6);
+    expect(grown.brackets[1]!.max).toBeNull();
+    expect(grown.brackets[1]!.rate).toBe(0.1);
+    expect(grown.w4Adjustment).toBeCloseTo(550, 6);
+    expect(grown.standardDeduction).toBeCloseTo(1_100, 6);
+    expect(grown.socialSecurityWageBase).toBeCloseTo(202_950, 6);
+    expect(grown.medicareAdditionalThreshold).toBe(200_000);
+  });
+
   it("adds its contributions back, check by check to the cent", () => {
     // No rows: withheld 416.666… a check, net 4,583.33, the year 54,999.96.
     // 500 pre-tax and 100 Roth a check: withheld (4,500 × 12 − 10,000) ×
@@ -93,10 +121,12 @@ describe("a year of a paycheck's take-home", () => {
       row("401k", 6_000, "pre_tax"),
       row("Roth", 1_200, "tax_free"),
     ];
-    const atPay = paycheckAtPay(paycheck(rows), 1.03, {
-      preTax: 3_000,
-      hsa: 0,
-    });
+    const atPay = paycheckAtPay(
+      paycheck(rows),
+      1.03,
+      { preTax: 3_000, hsa: 0 },
+      SAME_TABLE,
+    );
     const saved = atPay.contributionAccounts.map((a) => a.annualContribution);
     expect(saved).toEqual([3_000, 0]);
     expect(yearTakeHome(atPay).takeHome).toBeCloseTo(56_919.96, 2);
@@ -111,10 +141,12 @@ describe("a year of a paycheck's take-home", () => {
       row("Roth", 1_200, "tax_free"),
       row("401k", 0, "pre_tax", 0.1),
     ];
-    const atPay = paycheckAtPay(paycheck(rows, 0.1), 1, {
-      preTax: 6_000,
-      hsa: 0,
-    });
+    const atPay = paycheckAtPay(
+      paycheck(rows, 0.1),
+      1,
+      { preTax: 6_000, hsa: 0 },
+      SAME_TABLE,
+    );
     expect(yearTakeHome(atPay).takeHome).toBeCloseTo(60_279.96, 2);
   });
 });

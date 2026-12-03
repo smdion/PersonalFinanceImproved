@@ -5,6 +5,7 @@ import type {
   PaycheckInput,
 } from "@/lib/pure/paycheck/paycheck.types";
 import { deductionResidual } from "@/lib/pure/engine/deduction-residual";
+import { taxTableYears } from "@/lib/pure/engine/bracket-growth";
 
 type PaycheckSource = Pick<
   ProjectionInput,
@@ -36,7 +37,7 @@ export type FixturePayroll = {
 export function fixturePaychecks(
   input: PaycheckSource,
   payroll?: FixturePayroll,
-): Record<number, PaycheckInput> {
+): NonNullable<ProjectionInput["paychecks"]> {
   const rates = input.decumulationDefaults.distributionTaxRates;
   const table = rates.taxBrackets ?? [];
   const brackets =
@@ -117,10 +118,14 @@ export function fixturePaychecks(
     bonusDayOfMonth: null,
     asOfDate: input.asOfDate,
   });
-  return Object.fromEntries(
-    earners.map(([personId, salary]) => [
-      personId,
-      paycheckOf(personId, salary),
-    ]),
-  );
+  // The table is the fixture's brackets, so it grows from their year.
+  return {
+    taxYear: taxTableYears(rates).brackets,
+    byPerson: Object.fromEntries(
+      earners.map(([personId, salary]) => [
+        personId,
+        paycheckOf(personId, salary),
+      ]),
+    ),
+  };
 }

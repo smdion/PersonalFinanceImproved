@@ -100,10 +100,13 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
       asOf: new Date(),
       contributionProfileId: profileId,
     });
-    const paycheck = payload!.baseEngineInput.paycheckByPerson?.[personId];
+    const paychecks = payload!.baseEngineInput.paychecks;
+    const paycheck = paychecks?.byPerson[personId];
     const page = await testCaller.caller.paycheck.computeSummary({
       contributionProfileId: profileId,
     });
+    // The tables' year is the Paycheck page's.
+    expect(paychecks?.taxYear).toBe(page.taxYear);
     const shown = page.people.find((p) => p.person.id === personId)?.paycheck;
     expect(paycheck).toBeDefined();
     expect(shown).toBeDefined();

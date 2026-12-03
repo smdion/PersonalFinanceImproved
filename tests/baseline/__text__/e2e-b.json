@@ -9310,6 +9310,20 @@
      "name": "Joint Brokerage (Schwab)",
      "parentCategory": "Portfolio",
      "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "decumulation",
@@ -9338,7 +9352,7 @@
      "personName": "Riley"
     }
    ],
-   "rmdOverrodeRouting": false,
+   "rmdOverrodeRouting": true,
    "sliceTotals": [
     {
      "category": "401k",
@@ -9358,6 +9372,11 @@
     {
      "category": "brokerage",
      "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
      "taxType": "afterTax"
     }
    ],

@@ -1,8 +1,9 @@
 /**
  * Answer key, a gap year's take-home (decision D7, UD-11): the earner's
  * paycheck net, from the Paycheck page's own calculation at the year's
- * pay, on today's withholding table (its indexing, D12.9, comes later);
- * the draw's tax stacked on the wages. Worked by hand from the paycheck
+ * pay, its withholding table grown as the year's return tables are
+ * (owner Q-D7-INDEX); the draw's tax stacked on the wages. Worked by
+ * hand from the paycheck
  * below, never read from `src/`. Invented household only.
  *
  * MFJ, Ann and Bo born 1966 (60 in 2026: past 59½, under 65). As of
@@ -22,10 +23,10 @@
  * year 12 × 4,036.13 = 48,433.56. Need 100,000 − 48,433.56 = 51,566.44.
  *
  * 2027, pay 61,800, a check 5,150: federal wages 4,950, × 12 = 59,400; on
- * today's table, not grown, (59,400 − 10,000) × 10% = 4,940, 411.666… a
- * check; Social Security 306.90, Medicare 71.775. Net 5,150 − 200 −
- * 411.666… − 306.90 − 71.775 = 4,159.658…, 4,159.66; the year 49,915.92.
- * Spending 103,000; need 103,000 − 49,915.92 = 53,084.08.
+ * the table grown 3%, (59,400 − 10,300) × 10% = 4,910, 409.166… a check;
+ * Social Security 306.90, Medicare 71.775. Net 5,150 − 200 − 409.166… −
+ * 306.90 − 71.775 = 4,162.158…, 4,162.16; the year 49,945.92. Spending
+ * 103,000; need 103,000 − 49,945.92 = 53,054.08.
  */
 import { assert, describe, expect, it } from "vitest";
 import { cents } from "../../fixtures/answer-key";
@@ -100,7 +101,9 @@ function gapYear(
     2,
     "afterTax",
   ),
-  paycheckByPerson: Record<number, PaycheckInput> = { 2: BO_PAYCHECK },
+  byPerson: Record<number, PaycheckInput> = { 2: BO_PAYCHECK },
+  /** The paycheck tables' year: 2026's, as the return tables'. */
+  taxYear: number | undefined = 2026,
 ) {
   const rates = household([]).decumulationDefaults.distributionTaxRates;
   const input = household(
@@ -113,20 +116,22 @@ function gapYear(
       socialSecurityEntries: people,
       retirementYear: 2036,
       retirementYearByPerson: { 1: 2026, 2: 2036 },
-      projectionEndYear: 2028,
+      projectionEndYear: 2036,
       salaryByPerson: { 1: 50_000, 2: 60_000 },
       currentSalary: 110_000,
       salaryGrowthRate: 0.03,
       annualExpenses: 100_000,
       decumulationAnnualExpenses: 100_000,
       inflationRate: 0.03,
-      paycheckByPerson,
+      paychecks: { taxYear, byPerson },
     },
     {
       distributionTaxRates: {
         ...rates,
         taxBrackets: returnTable,
         standardDeduction: undefined,
+        // Tax tables of 2026, grown with inflation from there.
+        taxDataYear: 2026,
       },
     },
   );
@@ -156,8 +161,27 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
     );
   });
 
-  it("engine/D7-later [ENG-15] 2027 at 61,800 on today's table: 12 checks of 4,159.66, the need 53,084.08", () => {
-    cents({ need: gapDraw(2027).need }, { need: 53_084.08 });
+  it("engine/D7-later [ENG-15] 2027 at 61,800 on the grown table: 12 checks of 4,162.16, the need 53,054.08", () => {
+    cents({ need: gapDraw(2027).need }, { need: 53_054.08 });
+  });
+
+  it("engine/D7-indexed [ENG-15] 2035's withholding grows with the year's tax tables: 12 checks of 5,316.44, the need 66,680.04", () => {
+    // Nine years of 3%: g = 1.03^9 = 1.3047732. Pay 60,000g, a check
+    // 6,523.87; federal wages 6,323.87 × 12 = 75,886.44; the table's
+    // 10,000 grown to 13,047.73, as the return's: tax 6,283.87 a year,
+    // 523.66 a check; Social Security 392.08, Medicare 91.70. Net
+    // 5,316.44, the year 63,797.28. Spending 100,000g = 130,477.32; need
+    // 66,680.04 (on today's table it would be 66,984.84).
+    cents({ need: gapDraw(2035).need }, { need: 66_680.04 });
+  });
+
+  it("engine/D7-own-year [ENG-15] a 2027 paycheck table grows from 2027, not the return tables' 2026: the need 66,718.08", () => {
+    // 1.03^8 = 1.2667701: the 10,000 grown to 12,667.70; tax (75,886.44 −
+    // 12,667.70) × 10% / 12 = 526.82 a check; net 5,313.27, the year
+    // 63,759.24; need 130,477.32 − 63,759.24 = 66,718.08.
+    const account = acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax");
+    const gap = gapDraw(2035, account, { 2: BO_PAYCHECK }, 2027);
+    cents({ need: gap.need }, { need: 66_718.08 });
   });
 
   it("engine/D7-stacked [ENG-15] the draw's tax stacks on 60,000 of wages: 62,237.77 drawn, 10,671.33 of tax", () => {

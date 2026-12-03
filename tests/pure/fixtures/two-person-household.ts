@@ -167,8 +167,8 @@ export function household(
   };
   const engine = withConsistentStart(withCapsAge(input), input);
   // Each earner's paycheck, unless the case gives its own: a gap year's take-home.
-  const paychecks = engine.paycheckByPerson ?? fixturePaychecks(engine);
-  return Object.keys(paychecks).length > 0
-    ? { ...engine, paycheckByPerson: paychecks }
+  const paychecks = engine.paychecks ?? fixturePaychecks(engine);
+  return Object.keys(paychecks.byPerson).length > 0
+    ? { ...engine, paychecks }
     : engine;
 }

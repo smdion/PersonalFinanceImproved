@@ -29,19 +29,31 @@ function savingLine(
   };
 }
 
-/**
- * The paycheck at `scale` times its pay, a whole year (no start or end date), the formula bonus,
- * its saving the year's own: `saving.preTax` and `saving.hsa` a year from the regular checks, in
- * place of its contribution rows. Its withholding tables, other pay and deductions stay.
- */
+/** The paycheck at `scale` times its pay for a whole year (formula bonus), saving the year's own
+ *  `saving` from regular checks in place of its rows; its table's dollar amounts × `growth` (one
+ *  table year). Its rates, other pay and deductions stay. */
 export function paycheckAtPay(
   input: PaycheckInput,
   scale: number,
   saving: { preTax: number; hsa: number },
+  growth: number,
 ): PaycheckInput {
   const checks = salaryDivisor(input);
+  const table = input.taxBrackets;
   return {
     ...input,
+    // Additional Medicare's threshold is set in law, not indexed.
+    taxBrackets: {
+      ...table,
+      brackets: table.brackets.map((b) => ({
+        min: b.min * growth,
+        max: b.max === null ? null : b.max * growth,
+        rate: b.rate,
+      })),
+      standardDeduction: table.standardDeduction * growth,
+      w4Adjustment: table.w4Adjustment * growth,
+      socialSecurityWageBase: table.socialSecurityWageBase * growth,
+    },
     annualSalary: input.annualSalary * scale,
     bonusOverride: null,
     startDate: null,

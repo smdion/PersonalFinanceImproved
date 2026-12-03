@@ -115,10 +115,13 @@ function paycheckTakeHome(
 ) {
   const { input } = ctx;
   const warnings: string[] = [];
+  // The paychecks' tables grow from their own year, as each return table does from its.
+  const tableYear = input.paychecks?.taxYear;
+  const growth = ctx.inflation.growthSinceVintage(year, tableYear);
   const paid = [...payByPerson].flatMap(([personId, pay]) => {
     if (pay <= 0) return [];
     const paycheck =
-      personId === undefined ? undefined : input.paycheckByPerson?.[personId];
+      personId === undefined ? undefined : input.paychecks?.byPerson[personId];
     // Today's pay: the paycheck's year is scaled by the year's pay over it.
     const today =
       ctx.hasPerPersonSalary && personId !== undefined
@@ -136,10 +139,12 @@ function paycheckTakeHome(
   const years = paid.map(({ paycheck, pay, scale }) => {
     const share = safeDivide(pay, total, 0);
     return yearTakeHome(
-      paycheckAtPay(paycheck, scale, {
-        preTax: saving.preTax * share,
-        hsa: saving.hsa * share,
-      }),
+      paycheckAtPay(
+        paycheck,
+        scale,
+        { preTax: saving.preTax * share, hsa: saving.hsa * share },
+        growth,
+      ),
     );
   });
   return {

@@ -583,7 +583,7 @@ export function ledgerInput(
     asOfDate: new Date(Date.UTC(YEAR, 0, 1, 12)),
   });
   // Each earner's paycheck, with the 2026 payroll taxes an employer withholds.
-  const paycheckByPerson = fixturePaychecks(input, {
+  const paychecks = fixturePaychecks(input, {
     socialSecurityRate: limits.fica_ss_rate!,
     medicareRate: limits.fica_medicare_rate!,
     socialSecurityWageBase: limits.ss_wage_base!,
@@ -592,5 +592,5 @@ export function ledgerInput(
       threshold: limits.fica_medicare_surtax_threshold!,
     },
   });
-  return { ...input, paycheckByPerson };
+  return { ...input, paychecks };
 }

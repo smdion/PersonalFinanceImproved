@@ -7,17 +7,15 @@ import {
   loadPaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
 
-/**
- * The paycheck input of each projection job (one per person), under the same profile pair, with
- * no What-If. The bonus is the formula's, as the projection's pay is. A job whose Salary Profile
- * entry matches no withholding table is left out: the engine names it.
- */
+/** Each projection job's paycheck input (one per person; same profiles, no What-If, the formula
+ *  bonus) and their tables' year, which later withholding grows from. A job matching no
+ *  withholding table is left out: the engine names it. */
 export async function earnerPaychecks(
   db: Db,
   asOf: Date,
   profiles: { contributionProfileId?: number; salaryProfileId?: number },
   jobs: readonly { id: number; personId: number }[],
-): Promise<Record<number, PaycheckInput>> {
+): Promise<{ taxYear: number; byPerson: Record<number, PaycheckInput> }> {
   const data = await loadPaycheckData(
     { db, scope: createRequestScope(db, asOf, null) },
     {
@@ -35,5 +33,5 @@ export async function earnerPaychecks(
     if (setup)
       byPerson[person.id] = { ...setup.paycheckInput, bonusOverride: null };
   }
-  return byPerson;
+  return { taxYear: data.taxYear, byPerson };
 }

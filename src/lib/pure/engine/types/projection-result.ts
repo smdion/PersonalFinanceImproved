@@ -74,8 +74,8 @@ export type ProjectionInput = {
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */
   retirementYearByPerson?: Record<number, number>;
-  /** Each earner's Paycheck page input, by person id: a gap year's take-home is its net. */
-  paycheckByPerson?: Record<number, PaycheckInput>;
+  /** Each earner's Paycheck page input by person id, its tables' year (none: no growth). */
+  paychecks?: { taxYear?: number; byPerson: Record<number, PaycheckInput> };
   /** The working budget's contribution lines, a year, in today's dollars. */
   budgetContributionLines: number;
   /** The projection's last year, its last row (the last person's end age). */

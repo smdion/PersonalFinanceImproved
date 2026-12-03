@@ -189,7 +189,7 @@ describe("engine input snapshot guard", () => {
         "irmaaOnTopOfBudget",
         "irsLimitCaps",
         "limitGrowthRate",
-        "paycheckByPerson",
+        "paychecks",
         "people",
         "perPersonBirthYears",
         "perPersonSalaryOverrides",
