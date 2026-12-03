@@ -125,7 +125,7 @@ export function trailerScopes(
     }
     scopes.push(
       ...match[1]!
-        .split(",")
+        .split(/,(?![^{]*\})/)
         .map((s) => s.trim())
         .filter(Boolean),
     );
