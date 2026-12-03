@@ -94,8 +94,8 @@ export type IndividualAccountInput = {
   /** Companion to `ruleOf55` — Roth contribution/conversion basis "now",
    *  same scope/caveats; seeds tracked Roth basis. */
   rothBasisMeta?: RothBasisMeta | null;
-  /** The owner's planned retirement year (birth year + retirement age) —
-   *  when a still-active job is assumed to end, for Rule of 55. */
+  /** The owner's planned retirement year (birth year + retirement age) — when a still-active
+   *  job is assumed to end, for Rule of 55 (`projectedSeparationYear`). */
   ownerRetirementYear?: number;
   /** Forces the projected Rule of 55 verdict to ineligible for this owner (the 59½
    *  path still applies; see `projectRuleOf55`'s `opts.forceIneligible`). Only ever

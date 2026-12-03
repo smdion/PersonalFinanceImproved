@@ -1,4 +1,4 @@
-/** The decumulation year's tax: priced from its draws, then settled. */
+/** The decumulation year's tax, priced from its draws (`priceYearTax`), then settled. */
 import { roundToCents } from "../../../utils/math";
 import { ageInYear } from "../../../utils/date";
 import { isOverflowTarget } from "../../../config/account-types";
@@ -11,8 +11,7 @@ import { conversionRate } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
 import { yearlyRate } from "../yearly-rate";
-import { computeTaxFromSlots } from "../tax-estimation";
-import { stackedDrawCost, surplusCreditFor } from "../draw-cost";
+import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
 import { isRetirementTraditional, perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
@@ -20,79 +19,21 @@ import { irmaaCapTerms } from "./whole-tax-year";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearNeed } from "./year-need";
-import type { distributeYearDraws, routeYearDraw } from "./year-draws";
-import type { enforceYearRmd } from "./rmd-step";
+import type { priceYearTax, takeYearDraw } from "./draw-flow";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** What a decumulation year's stages have settled so far, by stage; each
- *  later stage takes the ones it reads (`Pick`). */
-export type DecumulationFlow = {
+/** What a decumulation year's stages have settled so far, by stage (the draw's route,
+ *  RMD and accounts, `takeYearDraw`); each later stage takes the ones it reads (`Pick`). */
+export type DecumulationFlow = ReturnType<typeof takeYearDraw> & {
   need: ReturnType<typeof yearNeed>;
-  route: ReturnType<typeof routeYearDraw>;
-  rmd: ReturnType<typeof enforceYearRmd>;
-  drawn: ReturnType<typeof distributeYearDraws>;
   priced: ReturnType<typeof priceYearTax>;
   parts: ReturnType<typeof pricedYearParts>;
   conversion: ReturnType<typeof yearRothConversion>;
 };
-
-/** The year's tax from its routed (post-RMD) draws, with Social Security's
- *  taxable share re-derived from that income; priceTax re-prices it later. */
-export function priceYearTax(
-  ctx: ProjectionContext,
-  state: ProjectionLoopState,
-  thisYear: DecumulationYear,
-  flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "drawn">,
-) {
-  const { filingStatus } = ctx.input;
-  const { balances } = state;
-  const { taxRates, ssIncome } = thisYear;
-  const { grownTaxBrackets, grownLtcgBrackets } = thisYear.tables;
-  const standardDeduction = thisYear.tables.grownStandardDeduction; // all year
-  const { slots } = flow.route;
-  const { totalTraditionalWithdrawal, totalRothWithdrawal } = flow.rmd;
-  const { rothTaxSplit, earlyWithdrawalPenalty } = flow.drawn;
-  const { taxEstimate, ssSurplus, pay } = flow.need;
-  // One pricing call, as withdrawal-solver.ts's estimate prices, used again after the conversion.
-  const priceAt = (besideDraw: number, brokerageTaxCostOverride?: number) =>
-    computeTaxFromSlots({
-      slots,
-      taxableSS: besideDraw,
-      balances,
-      taxRates: {
-        ...taxRates,
-        taxBrackets: grownTaxBrackets,
-        standardDeduction,
-        ltcgBrackets: grownLtcgBrackets,
-      },
-      filingStatus,
-      // The post-RMD totals (RMD enforcement rounds as it adds; a sum of slots wouldn't match).
-      totalTraditionalWithdrawal,
-      totalRothWithdrawal,
-      rothTaxableGrowth: rothTaxSplit.taxableGrowth,
-      penaltyCost: earlyWithdrawalPenalty.penaltyCost,
-      brokerageBasisRatio: thisYear.retirementBasisRatio,
-      brokerageTaxCostOverride,
-    });
-  // Taxable Social Security from this year's post-RMD income, the year priced with it on the
-  // wages: what the draw was sized to pay (as withdrawal-solver.ts). Muni interest isn't tracked.
-  const cost = stackedDrawCost({
-    price: priceAt,
-    pay,
-    ssIncome,
-    firstTaxableSS: taxEstimate.taxableSS,
-    filingStatus,
-    ssSurplus,
-  });
-  const { taxableSS, priced: taxFromSlots } = cost;
-  const priceTax = (ss: number, brokerageTaxCostOverride?: number) =>
-    priceAt(cost.beside + ss, brokerageTaxCostOverride);
-  return { priceTax, taxableSS, taxFromSlots, standardDeduction, cost };
-}
 
 /** The priced year's parts the settlement reads (the brokerage slot's basis
  *  and gains, penalty and SS tax, the surplus credit), and the post-RMD gross-up. */

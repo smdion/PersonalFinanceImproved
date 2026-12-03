@@ -6,11 +6,7 @@ import { getRmdFactor } from "../../../config/rmd-tables";
 import type { routeRmdFirst } from "../withdrawal-routing/rmd-first";
 import type { rmdIncomeByOwner } from "./decumulation-income";
 import { enforceYearRmds, type qcdStep } from "./year-rmd-qcd";
-import type {
-  DecumulationYear,
-  ProjectionContext,
-  ProjectionLoopState,
-} from "./types";
+import type { DrawYear, ProjectionContext, ProjectionLoopState } from "./types";
 
 /** The routed draw's totals with each RMD enforced (UD-04): routing drew the
  *  RMD first, up to the target; an RMD past the target adds Traditional on
@@ -18,7 +14,7 @@ import type {
 export function enforceYearRmd(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  thisYear: DecumulationYear,
+  thisYear: DrawYear,
   route: {
     slots: ReturnType<typeof routeRmdFirst>["slots"];
     routeWarnings: string[];

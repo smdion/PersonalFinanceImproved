@@ -15,6 +15,7 @@ import {
 } from "@/lib/config/account-types";
 import {
   isRuleOf55Eligible,
+  projectedSeparationYear,
   computeBrokerageAccess,
   accountAccessSlices,
   ageThresholdStatusOf,
@@ -126,8 +127,8 @@ function projectCostBasis(
 }
 
 /** Rule of 55 for an assumed future year: a still-active job ("active") separates at
- *  `assumedYear`, capped by a known end date; any other source is reused unchanged.
- *  The engine's withdrawal eligibility reuses this too. */
+ *  `assumedYear`, capped by its projected separation year; any other source is reused
+ *  unchanged. The engine's withdrawal eligibility reuses this too. */
 export function projectRuleOf55(
   now: RuleOf55Status | null,
   assumedYear: number,
@@ -145,8 +146,7 @@ export function projectRuleOf55(
   let projected: RuleOf55Status | null = now;
   if (now && now.source === "active") {
     const separationYear = Math.min(
-      now.knownFutureSeparationYear ?? Infinity,
-      opts?.ownerRetirementYear ?? Infinity,
+      projectedSeparationYear(now, opts?.ownerRetirementYear) ?? Infinity,
       assumedYear,
     );
     projected = {

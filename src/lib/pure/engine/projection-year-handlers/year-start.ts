@@ -69,24 +69,45 @@ function rescoped(
 }
 
 /** What the year's income beside its draw is priced on. */
-type BesideDrawPricing = Pick<DecumulationYear, "taxRates" | "tables"> & {
-  setup: DecumulationSetup;
-  ssIncome: number;
-};
+type BesideDrawPricing = Pick<
+  DecumulationYear,
+  "taxRates" | "tables" | "ssIncome"
+>;
 
 /** The year's income beside its draw, at its start: the work months' pay (`yearWorkPay`), then
- *  each owner's Portfolio-parented Traditional parts pay their share of the owner's RMD
- *  (`portfolioRmdShare`), by balance, its tax (`portfolioRmdTax`) and the rest to Portfolio. */
+ *  each owner's Portfolio-parented RMD share (`withPortfolioRmd`); the setup is re-scoped to
+ *  the balances after it. */
 export function yearIncomeBesideDraw(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  start: BesideDrawPricing & { saving: WorkMonthsSaving },
+  start: BesideDrawPricing & {
+    setup: DecumulationSetup;
+    saving: WorkMonthsSaving;
+  },
   rmd: {
     owed: ReturnType<typeof rmdIncomeByOwner>;
     rmdFloor: DecumulationSlot[];
   },
 ): { setup: DecumulationSetup; pay: WorkPay } {
   const workPay = yearWorkPay(ctx, state, start, start.saving);
+  const priced = { ...start, pay: workPay };
+  const pay = withPortfolioRmd(ctx, state, priced, rmd);
+  if (pay.portfolioRmd <= 0) return { setup: start.setup, pay };
+  return { setup: rescoped(ctx, state, start.setup), pay };
+}
+
+/** `priced.pay` with each owner's Portfolio-parented Traditional parts' share of their RMD
+ *  (`portfolioRmdShare`) taken by balance, its tax (`portfolioRmdTax`) in `taxAlone`, and the
+ *  rest credited to Portfolio brokerages. */
+function withPortfolioRmd<Pay extends IncomeBeside>(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  priced: BesideDrawPricing & { pay: Pay },
+  rmd: {
+    owed: ReturnType<typeof rmdIncomeByOwner>;
+    rmdFloor: DecumulationSlot[];
+  },
+): Pay {
   const parts = { balances: state.indBalance, keyOf: ctx.indKey };
   let taken = 0;
   for (const owner of rmd.owed.rmdByPerson ?? []) {
@@ -100,9 +121,8 @@ export function yearIncomeBesideDraw(
     debitByBalance(parts, portfolioTraditional, amount);
     taken = roundToCents(taken + amount);
   }
-  if (taken <= 0) return { setup: start.setup, pay: workPay };
+  if (taken <= 0) return priced.pay;
   const retirementRmd = sumBy(rmd.rmdFloor, (s) => s.traditionalWithdrawal);
-  const priced = { ...start, pay: workPay };
   const tax = portfolioRmdTax(ctx, state, priced, taken, retirementRmd);
   const ledger = { ...ctx, ...state };
   const brokerages = rampBrokerages(ctx.indAccounts);
@@ -114,9 +134,8 @@ export function yearIncomeBesideDraw(
     () => creditByWeight(ledger, brokerages, taken - tax, [parts.balances]),
   );
   refreshViews(ctx, state);
-  const taxAlone = roundToCents(workPay.taxAlone + tax);
-  const pay = { ...workPay, portfolioRmd: taken, taxAlone };
-  return { setup: rescoped(ctx, state, start.setup), pay };
+  const taxAlone = roundToCents(priced.pay.taxAlone + tax);
+  return { ...priced.pay, portfolioRmd: taken, taxAlone };
 }
 
 /** The Portfolio RMD's tax: its dollar share of what the year's whole taxable RMD adds to the tax

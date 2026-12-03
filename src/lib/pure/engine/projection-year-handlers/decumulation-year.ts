@@ -12,10 +12,9 @@ import type {
   ProjectionLoopState,
 } from "./types";
 import { yearRmdAndQcd } from "./year-rmd-qcd";
-import { enforceYearRmd } from "./rmd-step";
 import { reinvestYearSurplus, settleYearTax } from "./tax-settlement";
 import { fundingShortfallForYear } from "./funding-shortfall";
-import { distributeYearDraws, routeYearDraw } from "./year-draws";
+import { takeYearDraw } from "./draw-flow";
 import { yearNeed } from "./year-need";
 import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
@@ -120,10 +119,7 @@ export function runDecumulationYear(
   };
   const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
   const need = yearNeed(ctx, state, thisYear, { irmaa, pay, rmdFloor });
-  const route = routeYearDraw(ctx, state, thisYear, need, rmdFloor);
-  const rmd = enforceYearRmd(ctx, state, thisYear, route, owed, qcd);
-  const drawn = distributeYearDraws(ctx, state, thisYear, { route, rmd });
-  const drawnFlow = { need, route, rmd, drawn };
+  const drawnFlow = { need, ...takeYearDraw(ctx, state, thisYear, need, rmds) };
   const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
   const flow = { ...drawnFlow, ...taxed };
   const cliffs = yearCliffChecks(ctx, state, thisYear, flow, irmaa);

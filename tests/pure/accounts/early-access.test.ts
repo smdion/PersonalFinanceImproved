@@ -6,6 +6,7 @@ import { describe, it, expect } from "vitest";
 import {
   resolveSeparationYear,
   isRuleOf55Eligible,
+  projectedSeparationYear,
   computeBrokerageAccess,
   computeTraditionalIraAccess,
   computeEmployerPlanPreTaxAccess,
@@ -15,6 +16,7 @@ import {
   basisByClockOf,
   penaltyFreePrefixAmount,
 } from "@/lib/pure/accounts/early-access";
+import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
 
 describe("basisByClockOf", () => {
   it("keeps the conversions oldest first, each marked by its clock", () => {
@@ -124,6 +126,46 @@ describe("isRuleOf55Eligible", () => {
 
   it("is not eligible when separation happens before 55", () => {
     expect(isRuleOf55Eligible(2032, 1987)).toBe(false); // age 45
+  });
+});
+
+describe("projectedSeparationYear", () => {
+  const active: RuleOf55Status = {
+    eligible: false,
+    separationYear: null,
+    source: "active",
+    knownFutureSeparationYear: null,
+  };
+
+  it("is the owner's retirement year with no known job end", () => {
+    expect(projectedSeparationYear(active, 2040)).toBe(2040);
+  });
+
+  it("is a linked job's known end when it falls by the retirement year", () => {
+    const known = { ...active, knownFutureSeparationYear: 2038 };
+    expect(projectedSeparationYear(known, 2040)).toBe(2038);
+  });
+
+  it("is the retirement year when the known end falls after it", () => {
+    const known = { ...active, knownFutureSeparationYear: 2045 };
+    expect(projectedSeparationYear(known, 2040)).toBe(2040);
+  });
+
+  it("is the known end, or none, with no retirement year", () => {
+    expect(projectedSeparationYear(active, undefined)).toBeNull();
+    const known = { ...active, knownFutureSeparationYear: 2045 };
+    expect(projectedSeparationYear(known, undefined)).toBe(2045);
+  });
+
+  it("is none once separated, or with no Rule of 55 status", () => {
+    const separated: RuleOf55Status = {
+      eligible: true,
+      separationYear: 2020,
+      source: "derived",
+      knownFutureSeparationYear: null,
+    };
+    expect(projectedSeparationYear(separated, 2040)).toBeNull();
+    expect(projectedSeparationYear(null, 2040)).toBeNull();
   });
 });
 

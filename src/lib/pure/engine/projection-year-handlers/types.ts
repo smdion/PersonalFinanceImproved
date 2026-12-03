@@ -293,13 +293,16 @@ export type DecumulationYear = {
 export type DrawYear = Pick<
   DecumulationYear,
   | "year"
+  | "age"
   | "config"
   | "eligibility"
   | "taxRates"
   | "tables"
   | "ssIncome"
   | "retirementBasisRatio"
-> & { setup: Pick<DecumulationSetup, "nonRetirement" | "totalBalance"> };
+> & {
+  setup: Pick<DecumulationSetup, "age" | "nonRetirement" | "totalBalance">;
+};
 
 /** What the year's routing reads of its sized draw. */
 export type DrawNeed = {

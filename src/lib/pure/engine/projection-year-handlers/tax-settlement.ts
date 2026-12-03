@@ -1,12 +1,12 @@
 /** The tax-settlement stage: the year's tax priced, its draws settled, its
  *  conversion, then the year re-priced, in today's order (UD-04, UD-08). */
 import {
-  priceYearTax,
   pricedYearParts,
   settleYearDraws,
   yearRothConversion,
   type DecumulationFlow,
 } from "./tax-year-settlement";
+import { priceYearTax } from "./draw-flow";
 import { repriceConversionYear } from "./conversion-year-reprice";
 import { settle as settleAt } from "./settle";
 import { reinvestExcess, takeBackExcess } from "../balance-deduction";

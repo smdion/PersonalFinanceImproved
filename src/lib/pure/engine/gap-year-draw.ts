@@ -9,7 +9,7 @@ import { roundToCents, sumBy } from "../../utils/math";
 import { SHORTFALL_MATERIALITY } from "../../constants";
 import { resolveDecumulationConfig } from "./override-resolution";
 import { scopedBalances } from "./balance-utils";
-import { computeTaxFromSlots } from "./tax-estimation";
+import type { computeTaxFromSlots } from "./tax-estimation";
 import { floorParts } from "./category-slices";
 import { retirementBrokerageBasisRatio } from "./brokerage-basis";
 import {
@@ -24,12 +24,11 @@ import type {
   ProjectionLoopState,
 } from "./projection-year-handlers/types";
 import type { IncomeBesideWages } from "@/lib/pure/tax/year-income";
-import { stackedDrawCost } from "./draw-cost";
 import { estimateYearDraw } from "./projection-year-handlers/draw-estimate";
 import {
-  distributeYearDraws,
-  routeYearDraw,
-} from "./projection-year-handlers/year-draws";
+  priceYearTax,
+  takeYearDraw,
+} from "./projection-year-handlers/draw-flow";
 
 /** Each account's part of the draw, for the year's account rows. Not on
  *  the year row itself (Maps don't serialize). */
@@ -70,7 +69,6 @@ export function runGapYearDraw(
   sized: GapYearNeed,
 ): GapYearRun {
   const { year, need, figures, wages, taxOnIncome } = sized;
-  const { filingStatus } = ctx.input;
   const noDraw = {
     need,
     withdrawal: 0,
@@ -97,42 +95,12 @@ export function runGapYearDraw(
     rmdFloor: [],
   });
   const { targetWithdrawal } = taxEstimate;
-  const route = routeYearDraw(
-    ctx,
-    state,
-    drawYear,
-    { targetWithdrawal, taxEstimate, pay },
-    [],
-  );
-  const { slots, routeWarnings } = route;
-  const drawn = distributeYearDraws(ctx, state, drawYear, {
-    route,
-    rmd: { ownerRmd: null },
-  });
-  const { tables, taxRates } = drawYear;
-  const settled = stackedDrawCost({
-    price: (besideDraw) =>
-      computeTaxFromSlots({
-        slots,
-        taxableSS: besideDraw,
-        balances: state.balances,
-        taxRates: {
-          ...taxRates,
-          taxBrackets: tables.grownTaxBrackets,
-          standardDeduction: tables.grownStandardDeduction,
-          ltcgBrackets: tables.grownLtcgBrackets,
-        },
-        filingStatus,
-        rothTaxableGrowth: drawn.rothTaxSplit.taxableGrowth,
-        penaltyCost: drawn.earlyWithdrawalPenalty.penaltyCost,
-        brokerageBasisRatio: drawYear.retirementBasisRatio,
-      }),
-    pay,
-    ssIncome: figures.ssIncome,
-    firstTaxableSS: taxEstimate.taxableSS,
-    filingStatus,
-    ssSurplus: 0,
-  });
+  const drawNeed = { targetWithdrawal, taxEstimate, pay, ssSurplus: 0 };
+  const taken = takeYearDraw(ctx, state, drawYear, drawNeed, null);
+  const { slots, routeWarnings } = taken.route;
+  const { drawn } = taken;
+  const flow = { ...taken, need: drawNeed };
+  const settled = priceYearTax(ctx, state, drawYear, flow).cost;
   // Each account's draw (on copies) lands.
   for (const [k, v] of drawn.ledger.indBalance) state.indBalance.set(k, v);
   for (const [k, v] of drawn.ledger.brokBasis) state.brokBasis.set(k, v);
@@ -178,7 +146,7 @@ function gapDrawYear(
 ): DrawYear {
   const { input, indAccounts, indKey } = ctx;
   const { indBalance, indBasis, brokBasis } = state;
-  const { year } = sized;
+  const { year, age } = sized;
   const { decumulationDefaults } = input;
   const nonRetirement = computeNonRetirementExclusion(
     indAccounts,
@@ -188,6 +156,7 @@ function gapDrawYear(
   const pool = scopedBalances(state.balances, nonRetirement);
   return {
     year,
+    age,
     config: resolveDecumulationConfig(
       year,
       decumulationDefaults,
@@ -216,7 +185,7 @@ function gapDrawYear(
       indBalance,
       brokBasis,
     ),
-    setup: { nonRetirement, totalBalance: pool.allAccountsBalance },
+    setup: { age, nonRetirement, totalBalance: pool.allAccountsBalance },
   };
 }
 

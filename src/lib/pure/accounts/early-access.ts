@@ -122,6 +122,22 @@ export function isRuleOf55Eligible(
   return separationYear - birthYear >= RULE_OF_55_AGE;
 }
 
+/** The calendar year a still-employed owner leaves this plan's employer, for Rule of 55: the
+ *  linked job's known end, capped at their retirement year. Null when neither is known: the
+ *  rule then takes the year it asks about. */
+export function projectedSeparationYear(
+  now: {
+    source: SeparationSource;
+    knownFutureSeparationYear: number | null;
+  } | null,
+  ownerRetirementYear: number | undefined,
+): number | null {
+  if (now?.source !== "active") return null;
+  const known = now.knownFutureSeparationYear;
+  if (ownerRetirementYear === undefined) return known;
+  return Math.min(known ?? ownerRetirementYear, ownerRetirementYear);
+}
+
 export type EarlyAccessSlice = {
   label: string;
   amount: number;
