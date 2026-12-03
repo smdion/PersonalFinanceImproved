@@ -2118,7 +2118,7 @@ exports[`engine snapshot parity > fixture 39: Individual account tracking throug
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 30456087.83,
+    "allAccountsBalance": 30046955.88,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,
@@ -2785,7 +2785,7 @@ exports[`engine snapshot parity > fixture 52: 3+ individual accounts with unequa
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 34171551.93,
+    "allAccountsBalance": 33261237.83,
   },
   "firstOverflowAge": 36,
   "firstOverflowAmount": 3129,

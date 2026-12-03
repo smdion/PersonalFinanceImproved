@@ -182,7 +182,7 @@ export type ProjectionContext = {
   // Engine config
   firstYearFraction: number;
   rmdStartAge: number | null;
-  /** Per person: RMD start age, birth year and stored spouse (the entries' `spousePersonId`). */
+  /** Each of `people`: RMD start age, birth year and stored spouse (their Social Security entry's). */
   rmdStartAgeByPerson: Map<
     number,
     { startAge: number; birthYear: number; spousePersonId?: number }

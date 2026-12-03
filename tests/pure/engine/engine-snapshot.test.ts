@@ -2213,7 +2213,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.83);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30046955.88);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2769,7 +2769,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(34171551.93);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(33261237.83);
     expect(metrics).toMatchSnapshot();
   });
 

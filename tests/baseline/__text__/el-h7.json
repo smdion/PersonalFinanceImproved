@@ -435,6 +435,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Marlow"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -545,6 +550,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Marlow"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -655,6 +665,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Marlow"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -765,6 +780,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Marlow"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -875,6 +895,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Marlow"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -985,6 +1010,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Marlow"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {

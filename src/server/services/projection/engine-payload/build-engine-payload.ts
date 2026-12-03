@@ -709,8 +709,8 @@ export async function buildEnginePayload(
       perPersonSettings.length === 1
         ? perPersonSettings[0]!.ssStartAge
         : settings.ssStartAge,
-    // Multi-person households only: they feed rmdStartAgeByPerson (per-person RMDs), so
-    // one person's SS goes through socialSecurityAnnual. No start-age shift: the real plan.
+    // Multi-person households only: one person's SS goes through socialSecurityAnnual.
+    // No start-age shift: the real plan.
     socialSecurityEntries:
       perPersonSettings.length > 1
         ? buildSocialSecurityEntries(perPersonSettings, filingStatus)

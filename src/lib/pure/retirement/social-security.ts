@@ -135,8 +135,7 @@ function buildDefaultCandidateInput(
       "sweepClaimingAges: a multi-person household (socialSecurityEntries present) requires an explicit buildCandidateInput — the default builder only patches one entry and would leave a spouse's spousal top-up frozen.",
     );
   }
-  // Single person: the scalar path, as build-engine-payload.ts does. A synthesized
-  // socialSecurityEntries array would switch on per-person RMD tracking production never uses.
+  // Single person: the scalar path, as build-engine-payload.ts does.
   return {
     ...input,
     socialSecurityAnnual: adjustedAnnualBenefit,

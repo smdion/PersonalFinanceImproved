@@ -140,18 +140,7 @@ export function buildProjectionContext(
   const rmdStartAge =
     input.birthYear != null ? getRmdStartAge(input.birthYear) : null;
 
-  // Per-person RMD start ages, from the Social Security entries.
-  const rmdStartAgeByPerson: ProjectionContext["rmdStartAgeByPerson"] =
-    new Map();
-  if (input.socialSecurityEntries) {
-    for (const entry of input.socialSecurityEntries) {
-      rmdStartAgeByPerson.set(entry.personId, {
-        startAge: getRmdStartAge(entry.birthYear),
-        birthYear: entry.birthYear,
-        spousePersonId: entry.spousePersonId,
-      });
-    }
-  }
+  const rmdStartAgeByPerson = rmdStartAges(input);
 
   const declared = openingParts(input);
   const holdsRealAccount = declared.some(hasRealAccount);
@@ -196,15 +185,35 @@ export function buildProjectionContext(
     firstYearFraction,
     rmdStartAge,
     rmdStartAgeByPerson,
-    primaryPersonId:
-      input.primaryPersonId ??
-      input.socialSecurityEntries?.[0]?.personId ??
-      null,
+    primaryPersonId: input.primaryPersonId ?? input.people[0]?.personId ?? null,
     yearsToProject,
     ACCOUNT_CATEGORIES,
     OVERFLOW_CATEGORY,
     TAX_ADVANTAGED,
   };
+}
+
+/** Each person's RMD start age, from their birth year in `people`; the spouse
+ *  link from their Social Security entry (two or more people send one each). */
+function rmdStartAges(
+  input: ProjectionInput,
+): ProjectionContext["rmdStartAgeByPerson"] {
+  const spouseOf = new Map(
+    (input.socialSecurityEntries ?? []).map((e) => [
+      e.personId,
+      e.spousePersonId,
+    ]),
+  );
+  return new Map(
+    input.people.map((p) => [
+      p.personId,
+      {
+        startAge: getRmdStartAge(p.birthYear),
+        birthYear: p.birthYear,
+        spousePersonId: spouseOf.get(p.personId),
+      },
+    ]),
+  );
 }
 
 /** The opening parts, each owner's birth year their one in `people`

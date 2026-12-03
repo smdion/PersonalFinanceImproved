@@ -8667,6 +8667,11 @@
         "structure": "roth_traditional"
        }
       },
+      "rmdByPerson": [
+       {
+        "personName": "Rowan"
+       }
+      ],
       "rmdOverrodeRouting": false,
       "sliceTotals": [
        {
@@ -8819,6 +8824,11 @@
         "structure": "roth_traditional"
        }
       },
+      "rmdByPerson": [
+       {
+        "personName": "Rowan"
+       }
+      ],
       "rmdOverrodeRouting": false,
       "sliceTotals": [
        {

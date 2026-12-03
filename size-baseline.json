@@ -958,7 +958,7 @@
       "distributeContributions": 206
     },
     "src/lib/pure/engine/projection-year-handlers/context.ts": {
-      "buildProjectionContext": 180
+      "buildProjectionContext": 166
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
       "runPreYearSetup": 282

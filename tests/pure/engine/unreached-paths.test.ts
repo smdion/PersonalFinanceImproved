@@ -549,11 +549,10 @@ describe("a gap year in year 0, drawn from a 401k with no owner", () => {
   it("pins the year", () => pin("gap-year-0-unowned", [y]));
 });
 
-describe("household path: an RMD with no Traditional money in reach adds nothing (RX1)", () => {
-  // No Social Security entries means no per-person RMD start ages, so the
-  // held parts take the household RMD path. Ann's IRA is Portfolio money:
-  // its balance sets the RMD, but none of it can be drawn, so the RMD adds
-  // $0. The year's draw is brokerage money with gains (basis 1,000,000 of
+describe("an RMD with no Traditional money in reach adds nothing (RX1)", () => {
+  // One person, no Social Security entries: the RMD is still Ann's own.
+  // Ann's IRA is Portfolio money: its balance sets the RMD, but none of it
+  // can be drawn, so the RMD adds $0. The year's draw is brokerage money with gains (basis 1,000,000 of
   // 5,000,000) large enough to owe NIIT, so a post-RMD gross-up recomputed
   // without the NIIT would differ from the estimate's.
   const base = household(
@@ -581,7 +580,7 @@ describe("household path: an RMD with no Traditional money in reach adds nothing
   const y = decum(input)[0]!;
 
   it("takes the path: an RMD is due, none of it is distributed, the shortfall warns", () => {
-    expect(y.rmdByPerson).toBeUndefined();
+    expect(y.rmdByPerson?.[0]?.shortfall).toBe(y.rmdAmount);
     expect(y.rmdAmount).toBeGreaterThan(0);
     expect(y.rmdShortfallAmount).toBe(y.rmdAmount);
     expect(y.totalTraditionalWithdrawal).toBe(0);

@@ -3973,6 +3973,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Emery"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -4142,6 +4147,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Emery"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {
@@ -4311,6 +4321,11 @@
      "structure": "roth_traditional"
     }
    },
+   "rmdByPerson": [
+    {
+     "personName": "Emery"
+    }
+   ],
    "rmdOverrodeRouting": false,
    "sliceTotals": [
     {

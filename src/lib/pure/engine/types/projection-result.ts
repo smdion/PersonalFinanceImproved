@@ -481,8 +481,8 @@ export type EngineDecumulationYear = YearRowBase & {
    *  moved to fall on the right owner's for their RMD. No change in income.
    *  Absent when nothing moved. */
   rmdReassignedAmount?: number;
-  /** Household-level Uniform Lifetime divisor when `rmdByPerson` isn't populated:
-   *  `rmdAmount = priorYearEndTradBalance / rmdDivisor`. */
+  /** Household-level Uniform Lifetime divisor when `rmdByPerson` isn't populated (a run with no
+   *  real account): `rmdAmount = priorYearEndTradBalance / rmdDivisor`. */
   rmdDivisor?: number;
   /** Prior-year-end Traditional balance the household-level RMD divided (with `rmdDivisor`). */
   priorYearEndTradBalance?: number;

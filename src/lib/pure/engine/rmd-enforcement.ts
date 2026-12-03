@@ -33,7 +33,7 @@ export interface RmdEnforcementInput {
   totalWithdrawal: number;
   accountBalance: AccountBalances;
   /** When provided, overrides the internal RMD calculation. Tests only:
-   *  multi-person households go through `enforceOwnerRmds`. */
+   *  a run with real accounts goes through `enforceOwnerRmds`. */
   overrideRmdRequired?: number;
   /** The year's QCDs, which meet that much of the RMD (IRC 408(d)(8)). */
   qcdCredit: number;

@@ -17,8 +17,8 @@
  * projected one when there is none), so Portfolio money is never spent.
  * Money never crosses parents: each parent pays its own balance's share.
  */
-import { describe } from "vitest";
-import { xfail, runOneYear } from "../../fixtures/answer-key";
+import { describe, it } from "vitest";
+import { cents, xfail, runOneYear } from "../../fixtures/answer-key";
 import {
   engineHousehold,
   type KeyHousehold,
@@ -82,17 +82,13 @@ describe("answer key: a Portfolio-parented Traditional account's RMD", () => {
   // The same one-person household: its RMD is the owner's own, as a
   // two-person household's is (IRC 401(a)(9) applies per employee and IRA
   // owner). Owner 1, 75: (246,000 + 123,000) / 24.6 = 15,000.00 on a
-  // divisor of 24.6. Today a one-person household has no per-owner row.
-  xfail({
-    id: "ret/RR10-S1 [RET-03]",
-    todo: 'v0.11.1 RR10 "each person\'s RMD age from people" (decision D12.7)',
-    run: () => {
-      const r = runOneYear(engineHousehold(household), 2026);
-      const owner = "rmdByPerson" in r ? r.rmdByPerson?.[0] : undefined;
-      return { amount: owner?.amount ?? 0, divisor: owner?.divisor ?? 0 };
-    },
-    expected: { amount: 15_000, divisor: 24.6 },
-    today: { amount: 0, divisor: 0 },
-    tolerance: 0.01,
+  // divisor of 24.6.
+  it("ret/RR10-S1 [RET-03] a one-person household's RMD is its owner's own", () => {
+    const r = runOneYear(engineHousehold(household), 2026);
+    const owner = "rmdByPerson" in r ? r.rmdByPerson?.[0] : undefined;
+    cents(
+      { amount: owner?.amount ?? 0, divisor: owner?.divisor ?? 0 },
+      { amount: 15_000, divisor: 24.6 },
+    );
   });
 });
