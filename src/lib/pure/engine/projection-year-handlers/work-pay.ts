@@ -27,7 +27,10 @@ export type WorkMonthsSaving = {
  *  months. */
 export type WorkPay = IncomeBeside & {
   gross: number;
-  onRow: Pick<EngineDecumulationYear, "workPay" | "workContributions">;
+  onRow: Pick<
+    EngineDecumulationYear,
+    "workPay" | "workContributions" | "payLeftOut"
+  >;
 };
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
@@ -41,7 +44,12 @@ export function yearWorkPay(
 ): WorkPay {
   const pay = workMonthsPay(ctx, thisYear.setup);
   const gross = roundToCents(pay.total);
-  if (gross <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow: {} };
+  if (gross <= 0) {
+    const onRow = payLeftOut(ctx.input, thisYear.setup)
+      ? { payLeftOut: true as const }
+      : {};
+    return { ...NO_INCOME_BESIDE, gross: 0, onRow };
+  }
   const pretaxSaved = payrollTaxSkipped(saving.slots);
   const monthsWages = roundToCents(gross - pretaxSaved);
   const earned = { ...pay, total: gross };
@@ -54,6 +62,17 @@ export function yearWorkPay(
   };
   return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
 }
+
+/** Whether the year is year 0 as the retirement year, the household paid, but with no job ending
+ *  in it (no work months): it is then retired all year, and its pay is left out. */
+const payLeftOut = (
+  input: Pick<ProjectionInput, "asOfDate" | "retirementYear" | "currentSalary">,
+  setup: Pick<DecumulationYear["setup"], "year" | "workMonths">,
+) =>
+  input.currentSalary > 0 &&
+  Object.keys(setup.workMonths ?? {}).length === 0 &&
+  setup.year === input.retirementYear &&
+  setup.year === input.asOfDate.getFullYear();
 
 /** The work months' `wages` as their tax year reads them. In a split year 0, each earner's part
  *  (by `pay`) runs at their own work months' rate over the months before the plan they worked:

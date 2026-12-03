@@ -375,9 +375,8 @@ export type EngineDecumulationYear = YearRowBase & {
   totalTraditionalWithdrawal: number;
   /** Estimated tax cost on this year's withdrawals (traditional × trad rate + brokerage × brokerage rate). */
   taxCost: number;
-  /** Tax on the taxable share of Social Security (part of `taxCost`) —
-   *  owed whether or not anything is withdrawn, so it's left out of
-   *  `effectiveTaxRate` and shown on its own line. */
+  /** Tax on the taxable share of Social Security (part of `taxCost`) — owed whether or not anything
+   *  is withdrawn, so it's left out of `effectiveTaxRate` and shown on its own line. */
   ssTaxCost: number;
   /** Bracket-estimated effective tax rate on this year's withdrawals (0–1). */
   effectiveTaxRate: number;
@@ -388,10 +387,11 @@ export type EngineDecumulationYear = YearRowBase & {
   ssIncomeByPerson?: { personId: number; personName: string; amount: number }[];
   /** A split year's work-months pay (UD-02), never drawn for spending; `byPerson` (by person id) when each one's pay is tracked. */
   workPay?: { total: number; byPerson?: Record<number, number> };
+  /** Year 0 as the retirement year, paid, but with no job ending in it: retired all year, pay left out. */
+  payLeftOut?: true;
   /** What a split year's work months put in (UD-02), credited at its start; absent with none. */
   workContributions?: { employee: number; employer: number };
-  /** After-tax expense need (projectedExpenses - ssIncome; with
-   *  `withdrawalSized`, what the fixed withdrawal delivers after tax). */
+  /** After-tax expense need (projectedExpenses - ssIncome; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;
   /** Gross-up multiplier: 1 / (1 - effectiveTaxRate). */
   grossUpFactor: number;

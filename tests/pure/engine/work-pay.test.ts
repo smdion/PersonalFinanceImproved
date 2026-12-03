@@ -150,6 +150,42 @@ describe("yearWorkPay", () => {
     expect(run(8 / 12, undefined, one, year0).wages).toBe(250_000);
   });
 
+  // Year 0 (2026) is the retirement year and the household is paid
+  // 100,000, but no job ends in it (no work months): the year is retired,
+  // its pay left out, and the row says so. A job ending in it (work months,
+  // 0 included), a later retirement year or no pay says nothing.
+  it("year 0 as the retirement year, paid, with no job ending in it, has its pay left out", () => {
+    const leftOut = (
+      changes: { workMonths?: Record<number, number> },
+      input: { retirementYear?: number; currentSalary?: number } = {},
+    ) =>
+      yearWorkPay(
+        {
+          input: {
+            asOfDate: new Date(2026, 2, 7),
+            retirementYear: 2026,
+            currentSalary: 100_000,
+            ...input,
+          },
+          hasPerPersonSalary: false,
+        } as never,
+        { balances: {} } as never,
+        {
+          setup: {
+            year: 2026,
+            workShare: 0,
+            effectiveSalary: 100_000,
+            ...changes,
+          },
+        } as never,
+        { slots: [] },
+      ).onRow;
+    expect(leftOut({})).toEqual({ payLeftOut: true });
+    expect(leftOut({ workMonths: { 1: 0 } })).toEqual({});
+    expect(leftOut({}, { retirementYear: 2025 })).toEqual({});
+    expect(leftOut({}, { currentSalary: 0 })).toEqual({});
+  });
+
   // A whole retired year has no work months: no pay, no wages, no tax.
   it("a whole retired year has no pay", () => {
     expect(run(0)).toEqual({
