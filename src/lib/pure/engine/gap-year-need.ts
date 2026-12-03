@@ -3,8 +3,12 @@ import { roundToCents, sumBy } from "../../utils/math";
 import { additionalMedicareOwed } from "../paycheck/additional-medicare";
 import { taxTableYears } from "./bracket-growth";
 import { socialSecurityForYear } from "./social-security-income";
-import { computeTaxableSS, estimateEffectiveTaxRate } from "./tax-estimation";
-import type { ProjectionContext } from "./projection-year-handlers/types";
+import { computeTaxableSS } from "./tax-estimation";
+import { taxAloneOn } from "./projection-year-handlers/work-pay";
+import type {
+  ProjectionContext,
+  ProjectionLoopState,
+} from "./projection-year-handlers/types";
 import type { growYearTaxTables } from "./projection-year-handlers/year-tax-tables";
 
 /** The year's need before any draw, and the income and tax tables the draw is priced on. */
@@ -12,6 +16,7 @@ export function gapYearNeed(
   ctx: ProjectionContext,
   args: {
     year: number;
+    age: number;
     /** The part of the year the plan covers (year 0 is partial). */
     fraction: number;
     /** The year's pay, per person, and budget: scaled to `fraction`. */
@@ -23,20 +28,15 @@ export function gapYearNeed(
     pretaxContributions: number;
     /** The year's tax tables, as a retired year's (65+ deductions included). */
     tables: ReturnType<typeof growYearTaxTables>;
+    balances: ProjectionLoopState["balances"];
   },
 ) {
   const { input } = ctx;
-  const { year, fraction, payByPerson, budget } = args;
+  const { year, age, fraction, payByPerson, budget, tables } = args;
   const { employeeContributions, pretaxContributions } = args;
   const pay = sumBy(payByPerson, (p) => p);
   const { decumulationDefaults, filingStatus } = input;
   const taxRates = decumulationDefaults.distributionTaxRates;
-
-  const {
-    grownTaxBrackets: taxBrackets,
-    grownStandardDeduction: standardDeduction,
-    grownLtcgBrackets: ltcgBrackets,
-  } = args.tables;
 
   const { ssIncome } = socialSecurityForYear(
     input,
@@ -47,18 +47,13 @@ export function gapYearNeed(
   const wages = Math.max(0, pay - pretaxContributions);
   const taxableSsOn = (otherIncome: number) =>
     filingStatus ? computeTaxableSS(ssIncome, otherIncome, filingStatus) : 0;
-  const incomeTaxOn = (income: number) =>
-    income *
-    (taxBrackets && taxBrackets.length > 0
-      ? estimateEffectiveTaxRate(
-          income,
-          taxBrackets,
-          taxRates.taxMultiplier,
-          standardDeduction,
-        )
-      : taxRates.traditionalFallbackRate);
-  const incomeAlone = wages + taxableSsOn(wages);
-  const taxOnIncome = incomeTaxOn(incomeAlone);
+  // The pay's tax with its taxable Social Security, as a retirement year's work months are priced.
+  const taxOnIncome = taxAloneOn(
+    ctx,
+    args.balances,
+    { taxRates, tables },
+    wages + taxableSsOn(wages),
+  );
   const { payrollTax } = input;
   const wageBase =
     payrollTax &&
@@ -109,15 +104,13 @@ export function gapYearNeed(
 
   return {
     year,
+    age,
     need,
     figures,
     wages,
-    incomeAlone,
     taxOnIncome,
     taxableSsOn,
-    taxBrackets,
-    standardDeduction,
-    ltcgBrackets,
+    tables,
   };
 }
 

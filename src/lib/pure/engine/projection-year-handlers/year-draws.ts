@@ -8,12 +8,12 @@ import { ordinaryOf } from "../draw-cost";
 import { depleteIndividualBasis } from "../individual-accounts/ledger";
 import { distributeWithdrawals } from "../individual-accounts/withdrawals";
 import type { enforceYearRmd } from "./rmd-step";
-import type { yearNeed } from "./year-need";
-import type { YearStart } from "./year-start";
+import type { DecumulationSlot } from "../types/routing";
 import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type {
-  DecumulationYear,
+  DrawNeed,
+  DrawYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
@@ -23,9 +23,9 @@ import type {
 export function routeYearDraw(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  thisYear: DecumulationYear,
-  need: ReturnType<typeof yearNeed>,
-  rmdFloor: YearStart["rmdFloor"],
+  thisYear: DrawYear,
+  need: DrawNeed,
+  rmdFloor: readonly DecumulationSlot[],
 ) {
   const { indAccounts, indKey } = ctx;
   const { filingStatus } = ctx.input;
@@ -106,10 +106,10 @@ export function routeYearDraw(
 export function distributeYearDraws(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  thisYear: DecumulationYear,
+  thisYear: DrawYear,
   flow: {
     route: ReturnType<typeof routeYearDraw>;
-    rmd: ReturnType<typeof enforceYearRmd>;
+    rmd: Pick<ReturnType<typeof enforceYearRmd>, "ownerRmd">;
   },
 ) {
   const { indAccounts, indKey } = ctx;

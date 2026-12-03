@@ -40,6 +40,7 @@ import type {
   growWithholdingBrackets,
 } from "../bracket-growth";
 import type { socialSecurityForYear } from "../social-security-income";
+import type { IncomeBeside } from "../draw-cost";
 
 // ---------------------------------------------------------------------------
 // Local type used by brokerage goals (defined locally in projection.ts)
@@ -285,4 +286,24 @@ export type DecumulationYear = {
   estTraditionalPortion: number;
   /** Last year-end's Traditional balance, read before the close resets it. */
   priorYearEndTradBalance: number;
+};
+
+/** What a year's draw reads, sized, routed and followed to each account: a
+ *  retirement year's facts, or a gap year's. */
+export type DrawYear = Pick<
+  DecumulationYear,
+  | "year"
+  | "config"
+  | "eligibility"
+  | "taxRates"
+  | "tables"
+  | "ssIncome"
+  | "retirementBasisRatio"
+> & { setup: Pick<DecumulationSetup, "nonRetirement" | "totalBalance"> };
+
+/** What the year's routing reads of its sized draw. */
+export type DrawNeed = {
+  targetWithdrawal: number;
+  taxEstimate: { taxableSS: number };
+  pay: IncomeBeside;
 };

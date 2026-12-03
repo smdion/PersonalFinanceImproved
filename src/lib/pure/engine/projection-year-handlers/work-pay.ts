@@ -40,11 +40,28 @@ export function yearWorkPay(
   if (gross <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow: {} };
   const pretaxSaved = payrollTaxSkipped(saving.slots);
   const wages = roundToCents(gross - pretaxSaved);
+  const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
+  const { totals } = saving;
+  const onRow = {
+    workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
+    ...(totals && { workContributions: totals }),
+  };
+  return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
+}
+
+/** The tax ordinary income owes alone, with no draw: the year's grown brackets and deduction
+ *  on it. A retirement year's work months and a gap year's pay are priced here. */
+export function taxAloneOn(
+  ctx: Pick<ProjectionContext, "input">,
+  balances: ProjectionLoopState["balances"],
+  thisYear: Pick<DecumulationYear, "taxRates" | "tables">,
+  income: number,
+): number {
   const { tables } = thisYear;
-  const alone = computeTaxFromSlots({
+  return computeTaxFromSlots({
     slots: [],
-    taxableSS: wages,
-    balances: state.balances,
+    taxableSS: income,
+    balances,
     taxRates: {
       ...thisYear.taxRates,
       taxBrackets: tables.grownTaxBrackets,
@@ -54,13 +71,7 @@ export function yearWorkPay(
     filingStatus: ctx.input.filingStatus,
     rothTaxableGrowth: 0,
     penaltyCost: 0,
-  });
-  const { totals } = saving;
-  const onRow = {
-    workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
-    ...(totals && { workContributions: totals }),
-  };
-  return { gross, wages, portfolioRmd: 0, taxAlone: alone.taxCost, onRow };
+  }).taxCost;
 }
 
 /** The work months' pay: each earner's own salary for their own months (`workMonths`), each

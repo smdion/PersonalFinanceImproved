@@ -1,41 +1,35 @@
 /**
  * Withdrawals in a year a job-holder isn't working: spending − (pay + SS − contributions − tax),
- * through the retirement year's routing, eligibility, penalty and tax pricing. RMDs before the
+ * sized, routed and followed to each account by the retirement year's draw. RMDs before the
  * plan's withdrawal year are not modelled; a year with one due says so.
  */
-import type { DecumulationSlot } from "./types/routing";
 import type { GapYearDraw } from "./types/gap-year-draw";
 import type { GapYearNeed } from "./gap-year-need";
 import { roundToCents, sumBy } from "../../utils/math";
 import { SHORTFALL_MATERIALITY } from "../../constants";
 import { resolveDecumulationConfig } from "./override-resolution";
-import { routeForMode } from "./withdrawal-routing";
-import { conversionRoutingInputs } from "./conversion-room";
-import { searchGrossUp } from "./gross-up-search";
 import { scopedBalances } from "./balance-utils";
-import { deriveBasisRankingInputs } from "./withdrawal-cost-ranking";
 import { computeTaxFromSlots } from "./tax-estimation";
 import { floorParts } from "./category-slices";
-import { depleteIndividualBasis } from "./individual-accounts/ledger";
-import { distributeWithdrawals } from "./individual-accounts/withdrawals";
-import {
-  followDrawsOnCopies,
-  retirementBrokerageBasisRatio,
-} from "./brokerage-basis";
+import { retirementBrokerageBasisRatio } from "./brokerage-basis";
 import {
   computeNonRetirementExclusion,
   computeWithdrawalEligibility,
 } from "@/lib/pure/accounts/eligibility";
-import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import type { BasisDraw } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
-import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
 import type {
+  DrawYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./projection-year-handlers/types";
 import type { IncomeBesideWages } from "@/lib/pure/tax/year-income";
 import { stackedDrawCost } from "./draw-cost";
+import { estimateYearDraw } from "./projection-year-handlers/draw-estimate";
+import {
+  distributeYearDraws,
+  routeYearDraw,
+} from "./projection-year-handlers/year-draws";
 
 /** Each account's part of the draw, for the year's account rows. Not on
  *  the year row itself (Maps don't serialize). */
@@ -75,12 +69,8 @@ export function runGapYearDraw(
   state: ProjectionLoopState,
   sized: GapYearNeed,
 ): GapYearRun {
-  const { input, indAccounts, indKey } = ctx;
-  const { balances, accountBalance, indBalance, indBasis, brokBasis } = state;
-  const { year, need, figures, wages, incomeAlone, taxOnIncome } = sized;
-  const { taxableSsOn, taxBrackets, standardDeduction, ltcgBrackets } = sized;
-  const { decumulationDefaults, filingStatus } = input;
-  const taxRates = decumulationDefaults.distributionTaxRates;
+  const { year, need, figures, wages, taxOnIncome } = sized;
+  const { filingStatus } = ctx.input;
   const noDraw = {
     need,
     withdrawal: 0,
@@ -94,168 +84,68 @@ export function runGapYearDraw(
   const undrawn = { accounts: null, income: besideWages(sized) };
   if (need < shortfallFloor(need))
     return { draw: { ...noDraw, need: 0 }, ...undrawn };
-  if (input.gapYearDraws === false)
+  if (ctx.input.gapYearDraws === false)
     return { draw: { ...noDraw, spendingCut: need }, ...undrawn };
 
-  const config = resolveDecumulationConfig(
-    year,
-    decumulationDefaults,
-    ctx.sortedDecumulationOverrides,
-  );
-  const eligibility = ctx.holdsRealAccount
-    ? computeWithdrawalEligibility({
-        year,
-        indAccounts,
-        indBalance,
-        indKey,
-        indBasis,
-      })
-    : undefined;
-  const nonRetirement = computeNonRetirementExclusion(
-    indAccounts,
-    indBalance,
-    indKey,
-  );
-  const retirementBasisRatio = retirementBrokerageBasisRatio(
-    indAccounts,
-    indKey,
-    indBalance,
-    brokBasis,
-  );
-  const rankingInputs = deriveBasisRankingInputs({
-    brokerageBasisRatio: retirementBasisRatio,
-    indBasis,
-    indAccounts,
-    indKey,
-    indBalance,
-    year,
+  // The pay's tax is its own; the draw pays the tax it adds.
+  const pay = { wages, portfolioRmd: 0, taxAlone: taxOnIncome };
+  const drawYear = gapDrawYear(ctx, state, sized);
+  const taxEstimate = estimateYearDraw(ctx, state, drawYear, {
+    afterTaxNeed: need,
+    pay,
+    ssSurplus: 0,
+    rmdFloor: [],
   });
-  const conversionSource = [balances, accountBalance, nonRetirement] as const;
-
-  const route = (target: number) =>
-    routeForMode(
-      target,
-      config,
-      accountBalance,
-      {
-        taxBrackets,
-        rothBracketTarget:
-          config.rothBracketTarget ?? taxRates.rothBracketTarget,
-        ...conversionRoutingInputs(config, taxRates, conversionSource),
-        // Income already in the year, under the draw.
-        taxableSS: incomeAlone,
-        ssIncome: { gross: figures.ssIncome, otherIncome: wages },
-        filingStatus,
-        ltcgBrackets,
-        ranking: rankingInputs,
-        conversionsEnabled: false, // a gap year doesn't convert
-        standardDeduction,
-        discretionaryWithdrawalOrder: config.discretionaryWithdrawalOrder,
-        taxMultiplier: taxRates.taxMultiplier,
-      },
-      eligibility,
-      nonRetirement,
-    );
-  // Each account's share of a routed draw: sizes the draw (on copies), takes it.
-  const shareOut = (
-    slots: DecumulationSlot[],
-    balance: typeof indBalance,
-    basis: typeof indBasis,
-  ) => {
-    const before = new Map(balance);
-    const { decumulationIndWithdrawal, warnings } = distributeWithdrawals(
-      slots,
-      indAccounts,
-      indKey,
-      balance,
-      eligibility,
-    );
-    const draws = depleteIndividualBasis({
-      indAccounts,
-      indKey,
-      indBasis: basis,
-      preWithdrawalBalance: before,
-      withdrawals: decumulationIndWithdrawal,
-    });
-    return {
-      byKey: decumulationIndWithdrawal,
-      draws,
-      warnings,
-      rothTax: splitRothWithdrawalForTax({
-        accounts: indAccounts.map((ia) => ({
-          indKey: indKey(ia),
-          ownerBirthYear: ia.ownerBirthYear,
-        })),
-        draws,
-        year,
-      }),
-      penalty: eligibility
-        ? computeEarlyWithdrawalPenalty({
-            exposure: eligibility,
-            withdrawnByKey: decumulationIndWithdrawal,
-          }).penaltyCost
-        : 0,
-    };
-  };
-  // The draw's added tax and penalty, stacked on the pay and the Social Security it makes taxable.
-  const rates = { ...taxRates, taxBrackets, standardDeduction, ltcgBrackets };
-  const price = (
-    slots: DecumulationSlot[],
-    drawn: { rothTax: { taxableGrowth: number }; penalty: number },
-  ) =>
-    stackedDrawCost({
-      price: (besideDraw) =>
-        computeTaxFromSlots({
-          slots,
-          taxableSS: besideDraw,
-          balances,
-          taxRates: rates,
-          filingStatus,
-          rothTaxableGrowth: drawn.rothTax.taxableGrowth,
-          penaltyCost: drawn.penalty,
-          brokerageBasisRatio: retirementBasisRatio,
-        }),
-      pay: { wages, portfolioRmd: 0, taxAlone: taxOnIncome },
-      ssIncome: figures.ssIncome,
-      firstTaxableSS: taxableSsOn(wages),
-      filingStatus,
-      ssSurplus: 0,
-    });
-
-  // The draw pays its own tax, sized by the retirement year's search.
-  const evaluate = (W: number) => {
-    const routed = route(W);
-    const copyBasis = [...indBasis].map(([k, v]) => [k, { ...v }] as const);
-    const trial = shareOut(
-      routed.slots,
-      new Map(indBalance),
-      new Map(copyBasis),
-    );
-    const netCost = price(routed.slots, trial).totalCost;
-    const delivered = sumBy(routed.slots, (s) => s.withdrawal);
-    return { ...routed, routedUnmet: roundToCents(W - delivered), netCost };
-  };
-  const first = { W: need, e: evaluate(need) };
-  const pool = scopedBalances(balances, nonRetirement).allAccountsBalance;
-  const { slots, warnings } = searchGrossUp(need, pool, first, evaluate).e;
-
-  const { result: taken, land } = followDrawsOnCopies(
-    indAccounts,
-    indKey,
-    indBalance,
-    brokBasis,
-    (parts) => shareOut(slots, parts, indBasis),
+  const { targetWithdrawal } = taxEstimate;
+  const route = routeYearDraw(
+    ctx,
+    state,
+    drawYear,
+    { targetWithdrawal, taxEstimate, pay },
+    [],
   );
-  const settled = price(slots, taken);
-  const cost = settled.totalCost;
-  land();
+  const { slots, routeWarnings } = route;
+  const drawn = distributeYearDraws(ctx, state, drawYear, {
+    route,
+    rmd: { ownerRmd: null },
+  });
+  const { tables, taxRates } = drawYear;
+  const settled = stackedDrawCost({
+    price: (besideDraw) =>
+      computeTaxFromSlots({
+        slots,
+        taxableSS: besideDraw,
+        balances: state.balances,
+        taxRates: {
+          ...taxRates,
+          taxBrackets: tables.grownTaxBrackets,
+          standardDeduction: tables.grownStandardDeduction,
+          ltcgBrackets: tables.grownLtcgBrackets,
+        },
+        filingStatus,
+        rothTaxableGrowth: drawn.rothTaxSplit.taxableGrowth,
+        penaltyCost: drawn.earlyWithdrawalPenalty.penaltyCost,
+        brokerageBasisRatio: drawYear.retirementBasisRatio,
+      }),
+    pay,
+    ssIncome: figures.ssIncome,
+    firstTaxableSS: taxEstimate.taxableSS,
+    filingStatus,
+    ssSurplus: 0,
+  });
+  // Each account's draw (on copies) lands.
+  for (const [k, v] of drawn.ledger.indBalance) state.indBalance.set(k, v);
+  for (const [k, v] of drawn.ledger.brokBasis) state.brokBasis.set(k, v);
+  for (const [k, v] of drawn.ledger.indBasis) state.indBasis.set(k, v);
   floorParts(ctx, state);
+
   const withdrawal = roundToCents(sumBy(slots, (s) => s.withdrawal));
+  const cost = settled.totalCost;
   const accounts: GapYearAccounts = {
-    withdrawal: taken.byKey,
-    draws: taken.draws,
-    rothTax: taken.rothTax.byKey,
-    eligibility,
+    withdrawal: drawn.decumulationIndWithdrawal,
+    draws: drawn.basisDraws,
+    rothTax: drawn.rothTaxSplit.byKey,
+    eligibility: drawYear.eligibility,
   };
   const draw: GapYearDraw = {
     need,
@@ -266,8 +156,7 @@ export function runGapYearDraw(
     ...figures,
     slots,
     warnings: [
-      ...warnings,
-      ...taken.warnings,
+      ...routeWarnings,
       ...[...ctx.rmdStartAgeByPerson.values()]
         .filter((p) => year - p.birthYear >= p.startAge)
         .slice(0, 1)
@@ -278,6 +167,57 @@ export function runGapYearDraw(
     ],
   };
   return { draw, accounts, income: besideWages(sized, settled) };
+}
+
+/** The gap year's facts as its draw reads them: the year's routing settings,
+ *  eligibility and basis ratio, and its retirement money as the pool. */
+function gapDrawYear(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  sized: GapYearNeed,
+): DrawYear {
+  const { input, indAccounts, indKey } = ctx;
+  const { indBalance, indBasis, brokBasis } = state;
+  const { year } = sized;
+  const { decumulationDefaults } = input;
+  const nonRetirement = computeNonRetirementExclusion(
+    indAccounts,
+    indBalance,
+    indKey,
+  );
+  const pool = scopedBalances(state.balances, nonRetirement);
+  return {
+    year,
+    config: resolveDecumulationConfig(
+      year,
+      decumulationDefaults,
+      ctx.sortedDecumulationOverrides,
+    ),
+    eligibility: ctx.holdsRealAccount
+      ? computeWithdrawalEligibility({
+          year,
+          indAccounts,
+          indBalance,
+          indKey,
+          indBasis,
+        })
+      : undefined,
+    // A gap year doesn't convert, and its draw always pays its own tax.
+    taxRates: {
+      ...decumulationDefaults.distributionTaxRates,
+      enableRothConversions: false,
+      grossUpForTaxes: true,
+    },
+    tables: sized.tables,
+    ssIncome: sized.figures.ssIncome,
+    retirementBasisRatio: retirementBrokerageBasisRatio(
+      indAccounts,
+      indKey,
+      indBalance,
+      brokBasis,
+    ),
+    setup: { nonRetirement, totalBalance: pool.allAccountsBalance },
+  };
 }
 
 /** The year's income beside wages: the draw's Traditional draws, taxable

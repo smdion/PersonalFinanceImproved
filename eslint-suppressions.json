@@ -3920,11 +3920,8 @@
     }
   },
   "src/lib/pure/engine/gap-year-draw.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
-      "count": 8
+      "count": 5
     }
   },
   "src/lib/pure/engine/individual-accounts/contributions.ts": {
@@ -4019,6 +4016,11 @@
       "count": 1
     }
   },
+  "src/lib/pure/engine/projection-year-handlers/draw-estimate.ts": {
+    "ratchet/no-abbreviation": {
+      "count": 4
+    }
+  },
   "src/lib/pure/engine/projection-year-handlers/goal-draws.ts": {
     "ratchet/no-abbreviation": {
       "count": 4
@@ -4081,11 +4083,6 @@
     }
   },
   "src/lib/pure/engine/projection-year-handlers/year-end.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 4
-    }
-  },
-  "src/lib/pure/engine/projection-year-handlers/year-need.ts": {
     "ratchet/no-abbreviation": {
       "count": 4
     }

@@ -1,6 +1,6 @@
 /** The decumulation year's after-tax need, and the withdrawal that meets it. */
 import { roundToCents } from "../../../utils/math";
-import { estimateWithdrawalTaxCost } from "../withdrawal-solver";
+import { estimateYearDraw } from "./draw-estimate";
 import type { WorkPay } from "./work-pay";
 import type { YearStart } from "./year-start";
 import { irmaaInNeed } from "./irmaa-charge";
@@ -19,14 +19,7 @@ export function yearNeed(
   thisYear: DecumulationYear,
   { irmaa, pay, rmdFloor }: Omit<YearStart, "saving"> & { pay: WorkPay },
 ) {
-  const { input, indAccounts, indKey } = ctx;
-  const { filingStatus } = input;
-  const { balances, accountBalance, indBalance, indBasis } = state;
-  const { year, config, eligibility, taxRates, ssIncome } = thisYear;
-  const { retirementBasisRatio } = thisYear;
-  const { totalBalance, nonRetirement } = thisYear.setup;
-  const { grownTaxBrackets } = thisYear.tables;
-  const { grownStandardDeduction, grownLtcgBrackets } = thisYear.tables;
+  const { ssIncome } = thisYear;
   // IRMAA on top of the budget joins a need-sized year's need (never
   // projectedExpenses or taxCost) when the year starts knowing it.
   const inNeed = irmaaInNeed(irmaa, state);
@@ -41,33 +34,13 @@ export function yearNeed(
   // withdrawal-sized year has Social Security on top by definition.
   const ssSurplus =
     sized === null ? Math.max(0, ssIncome - expenses - inNeed) : 0;
-  const taxEstimate = estimateWithdrawalTaxCost({
+  // The RMD is drawn first, as the real year draws it.
+  const taxEstimate = estimateYearDraw(ctx, state, thisYear, {
     afterTaxNeed,
     fixedGrossWithdrawal: sized === null ? undefined : sized * share,
-    ssIncome,
     pay,
     ssSurplus,
-    filingStatus,
-    config,
-    // The grown tables and the RMD drawn first, as the real year sees them.
     rmdFloor,
-    taxRates: {
-      ...taxRates,
-      taxBrackets: grownTaxBrackets,
-      standardDeduction: grownStandardDeduction,
-      ltcgBrackets: grownLtcgBrackets,
-    },
-    balances,
-    accountBalance,
-    totalBalance,
-    brokerageBasisRatio: retirementBasisRatio,
-    eligibility,
-    nonRetirement,
-    indAccounts,
-    indKey,
-    indBalance,
-    indBasis,
-    year,
   });
   const { targetWithdrawal } = taxEstimate;
   if (taxEstimate.derivedAfterTaxNeed !== undefined)

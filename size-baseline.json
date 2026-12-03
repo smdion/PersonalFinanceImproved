@@ -305,7 +305,7 @@
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 170,
     "src/lib/pure/engine/projection-year-handlers/year-end-accounts.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/year-end.ts": 46,
-    "src/lib/pure/engine/projection-year-handlers/year-need.ts": 77,
+    "src/lib/pure/engine/projection-year-handlers/year-need.ts": 50,
     "src/lib/pure/engine/projection-year-handlers/year-tax-tables.ts": 80,
     "src/lib/pure/engine/rmd-enforcement.ts": 426,
     "src/lib/pure/engine/roth-conversion.ts": 221,
@@ -950,9 +950,6 @@
     },
     "src/lib/pure/engine/contribution-routing.ts": {
       "routePercentage": 189
-    },
-    "src/lib/pure/engine/gap-year-draw.ts": {
-      "runGapYearDraw": 209
     },
     "src/lib/pure/engine/individual-accounts/contributions.ts": {
       "distributeContributions": 206
