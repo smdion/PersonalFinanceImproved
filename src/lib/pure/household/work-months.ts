@@ -8,11 +8,7 @@ import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import type { JobRef } from "@/lib/pure/contributions/contribution-rows";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
 import { type JobLike, workingYears } from "./profiles";
-
-/** Year 0's months in the plan (UD-01): the months after the as-of day's, and its own month when
- *  the day is on or before the 15th (Jan 1 → 12, Jul 1 → 6, Mar 30 → 9). */
-export const planMonthsLeft = (asOf: Date) =>
-  MONTHS_PER_YEAR - asOf.getMonth() - (asOf.getDate() > 15 ? 1 : 0);
+import { planMonthsLeft } from "./household-timeline";
 
 /** A job whose checks a split year counts: its pay calendar and dates. */
 type ScheduledJob = JobRef &

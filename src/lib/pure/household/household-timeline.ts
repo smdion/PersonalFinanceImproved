@@ -3,6 +3,8 @@
  * when the last person with a job retires (else the last person's retirement
  * year); the projection runs to the last person's end age.
  */
+import { MONTHS_PER_YEAR } from "@/lib/constants";
+
 type TimelinePerson = {
   personId: number;
   birthYear: number;
@@ -61,6 +63,12 @@ export function householdTimeline(input: {
         .map((p) => [p.personId, p.birthYear + p.retirementAge]),
     ),
   };
+}
+
+/** Year 0's months in the plan (UD-01): the months after the as-of day's, and its own month when
+ *  the day is on or before the 15th (Jan 1 → 12, Jul 1 → 6, Mar 30 → 9). */
+export function planMonthsLeft(asOf: Date) {
+  return MONTHS_PER_YEAR - asOf.getMonth() - (asOf.getDate() > 15 ? 1 : 0);
 }
 
 export type PlanYears = {

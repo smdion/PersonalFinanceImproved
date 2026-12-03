@@ -16,7 +16,7 @@ import { makeIndKey } from "../individual-accounts/ledger";
 import { hasRealAccount } from "../../accounts/account-part";
 import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
-import { planMonthsLeft } from "@/lib/pure/household/work-months";
+import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import type { BrokerageGoal, ProjectionContext } from "./types";
 import type { EnginePart } from "../../accounts/account-balances.types";
 

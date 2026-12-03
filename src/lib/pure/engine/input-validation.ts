@@ -11,7 +11,7 @@ import {
   MONTHS_PER_YEAR,
 } from "../../constants";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
-import { planMonthsLeft } from "@/lib/pure/household/work-months";
+import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 
 /**
  * Validate and clamp engine inputs. Pushes warnings for any clamped values.
