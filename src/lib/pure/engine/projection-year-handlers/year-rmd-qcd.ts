@@ -15,7 +15,7 @@ import type { DecumulationSlot } from "../types/routing";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { settle } from "./settle";
-import { ownerPriorYearEndTrad } from "./helpers";
+import { ownerPriorYearEndTrad, ownerRmdParts } from "./helpers";
 import type {
   DecumulationSetup,
   ProjectionContext,
@@ -123,11 +123,11 @@ export function enforceYearRmds(
   owed: ReturnType<typeof rmdIncomeByOwner>,
   qcd: ReturnType<typeof qcdStep>,
 ) {
-  const { rmdStartAge, indAccounts, indKey } = ctx;
+  const { rmdStartAge, indKey } = ctx;
   const { priorYearEndTradBalance, accountBalance, indBalance } = state;
   const { age, nonRetirement } = setup;
   const { slots, totalTraditionalWithdrawal, totalWithdrawal } = draw;
-  const { perOwnerRmd, rmdByPerson } = owed;
+  const { year, perOwnerRmd, rmdByPerson } = owed;
   const { qcdByPerson, totalQcd } = qcd;
   // Each owner's Retirement parts owe their share less the owner's own QCD:
   // the QCD'd part already left the account tax-free.
@@ -140,7 +140,7 @@ export function enforceYearRmds(
             Math.max(
               0,
               amount -
-                portfolioRmdShare(ctx, state, { personId, amount }) -
+                portfolioRmdShare(ctx, state, { personId, amount }, year) -
                 (qcdByPerson.find((q) => q.personId === personId)?.qcdAmount ??
                   0),
             ),
@@ -151,7 +151,10 @@ export function enforceYearRmds(
         totalTraditionalWithdrawal,
         totalWithdrawal,
         accountBalance,
-        indAccounts,
+        // Only the parts that owe this year's RMD take its pins.
+        indAccounts: (rmdByPerson ?? []).flatMap((p) =>
+          ownerRmdParts(ctx, p.personId, year),
+        ),
         indKey,
         indBalance,
         nonRetirement,
@@ -179,16 +182,19 @@ export function portfolioRmdShare(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   owner: { personId: number; amount: number },
+  year: number,
 ): number {
   const { personId } = owner;
-  const all = ownerPriorYearEndTrad(ctx, state, personId);
-  const portfolio = ownerPriorYearEndTrad(ctx, state, personId, isPortfolio);
+  const all = ownerPriorYearEndTrad(ctx, state, personId, year);
+  const parts = [ctx, state, personId, year, isPortfolio] as const;
+  const portfolio = ownerPriorYearEndTrad(...parts);
   return roundToCents(owner.amount * safeDivide(portfolio, all));
 }
 
 /** A part held as Portfolio money. */
-const isPortfolio = (ia: Pick<IndividualAccountInput, "parentCategory">) =>
-  !isRetirementMoney(ia.parentCategory);
+export const isPortfolio = (
+  ia: Pick<IndividualAccountInput, "parentCategory">,
+) => !isRetirementMoney(ia.parentCategory);
 
 /** The year's RMDs as Traditional draws by category, before routing: the
  *  dollars that count toward the year's need first (UD-04). */

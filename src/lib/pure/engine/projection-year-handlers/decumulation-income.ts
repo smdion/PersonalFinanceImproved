@@ -35,7 +35,7 @@ export function rmdIncomeByOwner(
     );
     for (const [personId, { startAge, birthYear }] of rmdStartAgeByPerson) {
       const personAge = ageInYear(birthYear, year);
-      const personTrad = ownerPriorYearEndTrad(ctx, state, personId);
+      const personTrad = ownerPriorYearEndTrad(ctx, state, personId, year);
       if (personAge >= startAge && personTrad > 0) {
         const spouseAge = spouseAges.get(personId) ?? null;
         const rmdAmount = computeRmdAmount(personTrad, personAge, spouseAge);
@@ -62,5 +62,5 @@ export function rmdIncomeByOwner(
     if (total > 0) perPersonRmdTotal = roundToCents(total);
   }
 
-  return { perOwnerRmd, perPersonRmdTotal, rmdByPerson };
+  return { year, perOwnerRmd, perPersonRmdTotal, rmdByPerson };
 }

@@ -30,6 +30,7 @@ projection-year-handlers/    one year of work
   decumulation-year.ts       runDecumulationYear: calls the stages below in order
   decumulation-income.ts     the year's income before any draw: each owner's RMD
   year-rmd-qcd.ts            yearRmdAndQcd: each owner's RMD owed, the QCD step, the RMD routing takes first (UD-04)
+  portfolio-rmd.ts           withPortfolioRmd: the Portfolio-parented parts' share of each owner's RMD, beside the draw
   rmd-step.ts                each RMD enforced on the routed draw (UD-04)
   year-tax-tables.ts         the year's tax tables, each grown from its own table year
   year-deduction.ts          the year's standard deduction, grown, with the senior add-ons

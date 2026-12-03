@@ -3,6 +3,7 @@
  */
 import { isPreTaxType, isRetirementMoney } from "../../../config/account-types";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
+import { projectedSeparationYear } from "../../accounts/early-access";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
@@ -36,18 +37,48 @@ export function yearEndTradByPart(
   return byPart;
 }
 
-/** An owner's prior year-end Traditional balance, over the parts `counts` keeps (all of them
- *  unless given). */
+/** Whether a part owes its owner's RMD in `year`: a still-working employer plan waits for the
+ *  owner's separation year and owes from it (IRC 401(a)(9)(C)(i)(II)); an IRA never waits. With
+ *  no separation year known, the owner separates in the year asked about, as Rule of 55 reads it. */
+export function owesRmdIn(
+  ia: Pick<IndividualAccountInput, "ruleOf55" | "ownerRetirementYear">,
+  year: number,
+): boolean {
+  const separation = projectedSeparationYear(
+    ia.ruleOf55 ?? null,
+    ia.ownerRetirementYear,
+  );
+  return separation === null || year >= separation;
+}
+
+/** An owner's Traditional parts that owe their RMD in `year`, over the parts `counts` keeps (all
+ *  of them unless given): the RMD's base, its parent split, its debits and its pins read them. */
+export function ownerRmdParts(
+  ctx: ProjectionContext,
+  personId: number,
+  year: number,
+  counts: (ia: IndividualAccountInput) => boolean = () => true,
+): IndividualAccountInput[] {
+  return ctx.indAccounts.filter(
+    (ia) =>
+      rmdOwnerOf(ia, ctx.primaryPersonId) === personId &&
+      isPreTaxType(ia.taxType) &&
+      owesRmdIn(ia, year) &&
+      counts(ia),
+  );
+}
+
+/** An owner's prior year-end Traditional balance, over their parts that owe an RMD in `year`
+ *  and `counts` keeps (`ownerRmdParts`). */
 export function ownerPriorYearEndTrad(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   personId: number,
-  counts: (ia: IndividualAccountInput) => boolean = () => true,
+  year: number,
+  counts?: (ia: IndividualAccountInput) => boolean,
 ): number {
   let total = 0;
-  for (const ia of ctx.indAccounts) {
-    if (rmdOwnerOf(ia, ctx.primaryPersonId) !== personId || !counts(ia))
-      continue;
+  for (const ia of ownerRmdParts(ctx, personId, year, counts)) {
     const balance = state.priorYearEndTradByPart.get(ctx.indKey(ia));
     if (balance !== undefined) total += balance;
   }

@@ -1,6 +1,7 @@
 // Engine projection output types — year rows, phase results, and the full projection result.
 
 import type { GapYearDraw } from "./gap-year-draw";
+import type { OwnerRmd } from "./rmd";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   TaxBuckets,
@@ -464,19 +465,8 @@ export type EngineDecumulationYear = YearRowBase & {
   // --- RMD fields ---
   /** Required Minimum Distribution amount for this year (0 if not applicable). */
   rmdAmount: number;
-  /** Per-person RMDs: `amount = priorYearEndTradBalance / divisor` (`getRmdFactor` for `age`:
-   *  Table III, or Table II for a spouse over 10 years younger); undefined below the table. */
-  rmdByPerson?: {
-    personId: number;
-    personName: string;
-    amount: number;
-    divisor?: number;
-    priorYearEndTradBalance?: number;
-    age?: number;
-    /** What this person's own accounts couldn't pay of the RMD (never
-     *  taken from a spouse's). */
-    shortfall?: number;
-  }[];
+  /** Per-person RMDs (`OwnerRmd`). */
+  rmdByPerson?: OwnerRmd[];
   /** Traditional dollars routing took from the wrong owner's accounts,
    *  moved to fall on the right owner's for their RMD. No change in income.
    *  Absent when nothing moved. */
