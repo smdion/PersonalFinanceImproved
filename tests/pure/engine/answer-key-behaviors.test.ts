@@ -391,6 +391,52 @@ describe("answer key: year 0 read by later years as a whole tax year (decision D
     cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 5_769.6 });
   });
 
+  // A working year 0 records only the months each earner worked. As of
+  // April 1 (January–March before the plan), Ann's job at 300,000 a year
+  // started March 1, 2 months in, and she works on to 2028: 2026 is
+  // March–December, 300,000 × 10/12 = 250,000. 2028 reads it: over 218,000,
+  // the first MFJ tier, 2,296.80 (a whole year's 300,000 would be the
+  // second, 5,769.60).
+  it("engine/Y0-working-record-job-start [RET-16] a working year 0's record counts from a job started in it: 250,000, 2,296.80", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        currentSalary: 300_000,
+        salaryPersonId: 1,
+        retirementYear: 2028,
+        decumulationAnnualExpenses: 0,
+        asOfDate: new Date(2026, 3, 1),
+        firstYearJobStarts: { 1: 2 },
+      },
+      BO_IRA(),
+      noTax,
+    );
+    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 2_296.8 });
+  });
+
+  // Each earner's months run at their own pay. As of July 1 (January–June
+  // before the plan), Ann earns 200,000 all year, and Bo's job at 100,000
+  // started June 1, 5 months in: June–December, 100,000 × 7/12 =
+  // 58,333.33. 2026 is 258,333.33: the first MFJ tier, 2,296.80 (a whole
+  // year's 300,000 is the second, 5,769.60; the household's 300,000 × 7/12
+  // = 175,000 is under every tier).
+  it("engine/Y0-working-record-two-earners [RET-16] a working year 0's record runs each earner's own months: 258,333.33, 2,296.80", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        currentSalary: 300_000,
+        salaryByPerson: { 1: 200_000, 2: 100_000 },
+        retirementYear: 2028,
+        decumulationAnnualExpenses: 0,
+        asOfDate: new Date(2026, 6, 1),
+        firstYearJobStarts: { 2: 5 },
+      },
+      BO_IRA(),
+      noTax,
+    );
+    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 2_296.8 });
+  });
+
   // The first retirement year after a working year: Ann works through 2026
   // at 170,000 with no saving, so 2026 records 170,000 of W-2 wages, a
   // whole year's (`fullYearWages`). 2027, the first retired year (Ann 79,
@@ -959,18 +1005,14 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
       });
     expect(year0(11)).toThrow(/work months must each be 0 to 10/);
     expect(year0(10)).not.toThrow();
-    // A start of work is whole months into the year, 0 to 11, for an earner
-    // with work months.
+    // A start of work in year 0 is whole months into it, 0 to 11, for one
+    // of the household's people.
     for (const start of [12, -1, 1.5])
-      expect(
-        run({
-          retirementYearWorkMonths: { 1: 6 },
-          retirementYearJobStarts: { 1: start },
-        }),
-      ).toThrow(/job starts/);
-    expect(run({ retirementYearJobStarts: { 1: 2 } })).toThrow(
-      /no work months/,
+      expect(run({ firstYearJobStarts: { 1: start } })).toThrow(/job starts/);
+    expect(run({ firstYearJobStarts: { 3: 2 } })).toThrow(
+      /isn't among the household's people/,
     );
+    expect(run({ firstYearJobStarts: { 1: 2 } })).not.toThrow();
   });
 });
 
@@ -1190,7 +1232,7 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
             decumulationAnnualExpenses: 0,
             asOfDate: new Date(2026, 3, 1),
             retirementYearWorkMonths: { 1: months },
-            retirementYearJobStarts: { 1: start },
+            firstYearJobStarts: { 1: start },
           },
           [acct("Bo IRA", "ira", 2_000_000, 2)],
           taxRates({

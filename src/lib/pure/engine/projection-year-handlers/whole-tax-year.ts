@@ -9,6 +9,7 @@ import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import type { ProjectionInput } from "../types/projection-result";
 import type { WorkPay } from "./work-pay";
+import { monthsBeforePlan } from "./working-year-wages";
 import {
   irmaaTaxYear,
   recordIrmaaTaxYear,
@@ -92,21 +93,18 @@ const retiredPart = (
 /** Each earner of a split year's work months: their pay (one earner's is the household's when
  *  each one's isn't tracked), their months, and the months before the plan they worked. */
 function yearEarners(
-  input: Pick<ProjectionInput, "retirementYearJobStarts">,
+  input: Pick<ProjectionInput, "firstYearJobStarts">,
   setup: Pick<DecumulationYear["setup"], "planShare" | "workMonths">,
   workPay: { total: number; byPerson?: Record<number, number> } | undefined,
 ): YearEarner[] {
   if (!workPay) return [];
   const planStart = Math.round(MONTHS_PER_YEAR * (1 - setup.planShare));
-  return Object.entries(setup.workMonths ?? {}).map(([id, months]) => {
-    // Absent: at work from before the year, so every month before the plan was worked.
-    const idle = input.retirementYearJobStarts?.[Number(id)];
-    return {
-      pay: workPay.byPerson?.[Number(id)] ?? workPay.total,
-      months,
-      before: idle === undefined ? planStart : Math.max(0, planStart - idle),
-    };
-  });
+  const starts = input.firstYearJobStarts ?? {};
+  return Object.entries(setup.workMonths ?? {}).map(([id, months]) => ({
+    pay: workPay.byPerson?.[Number(id)] ?? workPay.total,
+    months,
+    before: monthsBeforePlan(planStart, starts[Number(id)]),
+  }));
 }
 
 /** A retirement year's whole tax year (`income`, its own cliff checks read it) and its IRMAA tax

@@ -60,9 +60,9 @@ function lastDayIn(
   return ends.length === inYear.length ? ends.sort().at(-1) : undefined;
 }
 
-/** Each projection job's working years, and the plan's retirement year split for each person whose
- *  working years end in it (from all `jobs`): the engine input's work months (a first job's from its
- *  start, year 0's from its first plan month) and months before work (`splitMonths`). */
+/** Each projection job's working years, the plan's retirement year split for each person whose
+ *  working years end in it (from all `jobs`; a first job's from its start, year 0's from its first
+ *  plan month), and each earner's months of year 0 before their work starts in it (`splitMonths`). */
 export function jobYears(
   activeJobs: readonly ScheduledJob[],
   jobs: readonly JobLike[],
@@ -93,12 +93,16 @@ export function jobYears(
       w?.start === retirementYear ? calendarMonth(j.startDate) - 1 : 0;
     const before = Math.max(start, planStart);
     const months = Math.max(0, calendarMonth(day) - before);
-    const idle = monthsBeforeWork(inYear, retirementYear);
-    return [{ id: j.personId, day, months, idle }];
+    return [{ id: j.personId, day, months }];
   });
   const byPerson = <T>(value: (s: (typeof split)[number]) => T) =>
     Object.fromEntries(split.map((s) => [s.id, value(s)]));
-  const started = split.filter((s) => s.idle > 0);
+  const started = activeJobs.flatMap((j) => {
+    const inYear = jobsIn(jobs, j.personId, asOf.getFullYear());
+    const idle =
+      inYear.length > 0 ? monthsBeforeWork(inYear, asOf.getFullYear()) : 0;
+    return idle > 0 ? [[j.personId, idle] as const] : [];
+  });
   // Year 0's rows keep their checks left (withLeftThisYear), counted through each job's end.
   const splitYear: SplitYear | undefined =
     later && split.length > 0
@@ -116,9 +120,7 @@ export function jobYears(
         retirementYearWorkMonths: byPerson((s) => s.months),
       }),
       ...(started.length > 0 && {
-        retirementYearJobStarts: Object.fromEntries(
-          started.map((s) => [s.id, s.idle]),
-        ),
+        firstYearJobStarts: Object.fromEntries(started),
       }),
     },
   };

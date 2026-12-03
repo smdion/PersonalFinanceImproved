@@ -171,23 +171,23 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
     );
 }
 
-/** Each retirement-year start of work is whole months into the year, 0 to 11, and names an earner
- *  with work months in it. */
+/** Each year-0 start of work is whole months into the year, 0 to 11, and names one of the
+ *  household's people. */
 function validateJobStarts(input: ProjectionInput): void {
-  const starts = input.retirementYearJobStarts;
+  const starts = input.firstYearJobStarts;
   if (starts === undefined) return;
   const months = Object.values(starts);
   const inYear = (m: number) =>
     Number.isInteger(m) && m >= 0 && m < MONTHS_PER_YEAR;
   if (!months.every(inYear))
     throw new Error(
-      `Retirement-year job starts must each be 0 to 11 months in: ${months.join(", ")}`,
+      `Year-0 job starts must each be 0 to 11 months in: ${months.join(", ")}`,
     );
-  const work = input.retirementYearWorkMonths ?? {};
-  const strays = Object.keys(starts).filter((id) => !(id in work));
+  const ids = new Set(input.people.map((p) => String(p.personId)));
+  const strays = Object.keys(starts).filter((id) => !ids.has(id));
   if (strays.length > 0)
     throw new Error(
-      `Retirement-year job starts name person ${strays.join(", ")}, who has no work months`,
+      `Year-0 job starts name person ${strays.join(", ")}, who isn't among the household's people`,
     );
 }
 

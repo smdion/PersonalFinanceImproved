@@ -72,24 +72,31 @@ describe("jobYears: the retirement year's last days at work", () => {
     expect(split([first, next], [first]).workMonths).toEqual({ 1: 9 });
   });
 
-  it("a job started February 1 and followed by another: at work from February, 1 month before", () => {
+  it("a job started in year 0 on February 1 and followed by another: at work from February, 1 month before", () => {
     const first = job({
       id: 1,
       personId: 1,
-      startDate: "2027-02-01",
-      endDate: "2027-03-31",
+      startDate: "2026-02-01",
+      endDate: "2026-03-31",
     });
     const next = job({
       id: 2,
       personId: 1,
-      startDate: "2027-04-01",
+      startDate: "2026-04-01",
       endDate: "2027-09-30",
     });
-    const { splitMonths } = split([first, next], [next]);
-    expect(splitMonths.retirementYearJobStarts).toEqual({ 1: 1 });
+    const { splitMonths } = split([first, next], [first]);
+    expect(splitMonths.firstYearJobStarts).toEqual({ 1: 1 });
   });
 
-  it("a first job starting and ending in the year counts from its start month: April–June, 3 months, 3 before it", () => {
+  it("a working year 0 whose job started February 1 sends its start with no work months", () => {
+    const { splitMonths } = split([
+      job({ id: 1, personId: 1, startDate: "2026-02-01", endDate: null }),
+    ]);
+    expect(splitMonths).toEqual({ firstYearJobStarts: { 1: 1 } });
+  });
+
+  it("a first job starting and ending in a later retirement year counts from its start month: April–June, 3 months, and sends no year-0 start", () => {
     const { workMonths, splitMonths } = split([
       job({
         id: 1,
@@ -99,14 +106,14 @@ describe("jobYears: the retirement year's last days at work", () => {
       }),
     ]);
     expect(workMonths).toEqual({ 1: 3 });
-    expect(splitMonths.retirementYearJobStarts).toEqual({ 1: 3 });
+    expect(splitMonths.firstYearJobStarts).toBeUndefined();
   });
 
-  it("a job held from before the year sends no start", () => {
+  it("a job held from before year 0 sends no start", () => {
     const { splitMonths } = split([
       job({ id: 1, personId: 1, endDate: "2027-06-30" }),
     ]);
-    expect(splitMonths.retirementYearJobStarts).toBeUndefined();
+    expect(splitMonths.firstYearJobStarts).toBeUndefined();
   });
 
   it("a job change to a job with no end: no entry", () => {
@@ -151,7 +158,7 @@ describe("jobYears: the retirement year's last days at work", () => {
       const years = jobYears(jobs, jobs, 2027, new Date(y!, m! - 1, d));
       expect(years.splitMonths).toEqual({
         retirementYearWorkMonths: { 1: months },
-        ...(starts && { retirementYearJobStarts: starts }),
+        ...(starts && { firstYearJobStarts: starts }),
       });
       expect(years.splitYear).toBeUndefined();
     },

@@ -1,5 +1,6 @@
 /** A working year's income as later years read it: its W-2 wages. */
 import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
+import { MONTHS_PER_YEAR } from "../../../constants";
 import {
   getAccountTypeConfig,
   isHsaTaxType,
@@ -9,6 +10,7 @@ import {
 import { TAX_TREATMENT_TO_TAX_TYPE } from "@/lib/config/tax-treatment-buckets";
 import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
+import type { ProjectionInput } from "../types/projection-result";
 
 const NOTHING_BESIDE_WAGES: IncomeBesideWages = {
   traditionalDraws: 0,
@@ -75,6 +77,35 @@ export function fullYearSkipped(
   );
   const hsa = sumBy(hsaSlots, of);
   return { preTax: sumBy(slots, of) - hsa, hsa };
+}
+
+/** Of the `planStart` months before the plan, those an earner worked: all of them, or those from
+ *  their first day at work when it falls in year 0, `idle` months in (`firstYearJobStarts`). */
+export const monthsBeforePlan = (
+  planStart: number,
+  idle: number | undefined,
+) => (idle === undefined ? planStart : Math.max(0, planStart - idle));
+
+/** A working year's full-year `wages` as its whole tax year: each earner's part (by `pay`) counts
+ *  the plan's months left (`share` of the year) and the months before the plan they worked, so an
+ *  earner whose work started in year 0 counts from that start (`firstYearJobStarts`). */
+export function workedYearWages(
+  input: Pick<ProjectionInput, "firstYearJobStarts">,
+  wages: number,
+  share: number,
+  pay: Readonly<Record<number, number>> | undefined,
+): number {
+  const starts = input.firstYearJobStarts;
+  const started = Object.keys(pay ?? {}).some((id) => id in (starts ?? {}));
+  if (!pay || !started || share >= 1) return wages;
+  const left = Math.round(MONTHS_PER_YEAR * share);
+  const planStart = MONTHS_PER_YEAR - left;
+  const months = (id: string) =>
+    left + monthsBeforePlan(planStart, starts?.[Number(id)]);
+  const paid = sumBy(Object.values(pay), (own) => own);
+  const worked = sumBy(Object.entries(pay), ([id, own]) => own * months(id));
+  const whole = paid * MONTHS_PER_YEAR;
+  return roundToCents(safeDivide(wages * worked, whole, wages));
 }
 
 /** A working year's income: its wages and, in a gap year, the draw's
