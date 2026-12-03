@@ -274,11 +274,6 @@
       "count": 2
     }
   },
-  "src/server/routers/retirement/profile-people.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/server/routers/version.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -292,6 +287,11 @@
   "src/server/services/performance/performance-edit.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
+    }
+  },
+  "src/server/services/profiles/retirement-profile-people.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
     }
   },
   "src/server/services/projection/relocation-analysis.ts": {
