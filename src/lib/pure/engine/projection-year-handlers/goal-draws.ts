@@ -16,7 +16,7 @@ import type { GapYearNeed } from "../gap-year-need";
 import { refreshViews } from "./settle";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
-/** A gap year's spending, drawn from the accounts before growth. */
+/** A gap year's spending and any year's RMDs, drawn from the accounts before growth. */
 export function yearGapDraw(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -25,7 +25,7 @@ export function yearGapDraw(
 ) {
   const gapRun = gapNeed ? runGapYearDraw(ctx, state, gapNeed) : null;
   const gapDraw = gapRun?.draw ?? null;
-  if (gapDraw) routeWarnings.push(...gapDraw.warnings);
+  if (gapRun) routeWarnings.push(...gapRun.warnings);
 
   return { gapRun, gapDraw };
 }

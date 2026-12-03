@@ -17,12 +17,13 @@ const income = (changes: Partial<YearIncome> = {}): YearIncome => ({
   ...changes,
 });
 
-const QUARTER = { share: 0.25, rmdAdded: 0 };
+const NO_RMD = { rmdAdded: 0, portfolioRmd: 0 };
+const QUARTER = { share: 0.25, ...NO_RMD };
 
 describe("wholeTaxYear", () => {
   it("a whole year is read as it is", () => {
     const year = income({ traditionalDraws: 50_000 });
-    expect(wholeTaxYear(year, { share: 1, rmdAdded: 0 }, "MFJ")).toBe(year);
+    expect(wholeTaxYear(year, { share: 1, ...NO_RMD }, "MFJ")).toBe(year);
   });
 
   it("draws and gains are rates a year; a conversion and the wages stay as they are", () => {
@@ -52,8 +53,23 @@ describe("wholeTaxYear", () => {
     // Routed 5,000 + RMD top-up 45,000: max(20,000, 50,000) = 50,000.
     const drawn = income({ traditionalDraws: 50_000 });
     const read = (rmdAdded: number) =>
-      wholeTaxYear(drawn, { share: 0.25, rmdAdded }, "MFJ")?.traditionalDraws;
+      wholeTaxYear(drawn, { ...QUARTER, rmdAdded }, "MFJ")?.traditionalDraws;
     expect([read(30_000), read(45_000)]).toEqual([80_000, 50_000]);
+  });
+
+  it("a Portfolio part's RMD beside the draw is whole, on top of the draw's rate", () => {
+    // Routed 20,000 and a Portfolio RMD of 5,000: 20,000 ÷ 0.25 + 5,000 = 85,000,
+    // never max(80,000, 25,000), which drops the Portfolio RMD.
+    const year = income({ traditionalDraws: 25_000 });
+    const part = { ...QUARTER, portfolioRmd: 5_000 };
+    expect(wholeTaxYear(year, part, "MFJ")?.traditionalDraws).toBe(85_000);
+  });
+
+  it("a working year's RMD is whole, not a rate: all of it was added past a draw of 0", () => {
+    // Half a year, no spending drawn, an RMD of 10,000: max(0 ÷ 0.5, 10,000) = 10,000.
+    const year = income({ wages: 60_000, traditionalDraws: 10_000 });
+    const part = { share: 0.5, rmdAdded: 10_000, portfolioRmd: 0 };
+    expect(wholeTaxYear(year, part, "MFJ")?.traditionalDraws).toBe(10_000);
   });
 
   it("taxable Social Security is re-derived on the whole year's income", () => {
@@ -82,13 +98,11 @@ describe("wholeTaxYear", () => {
 
   it("a year with no months in the plan has no whole year: none", () => {
     const year = income({ traditionalDraws: 41_493.78 });
-    expect(
-      wholeTaxYear(year, { share: 0, rmdAdded: 0 }, "MFJ"),
-    ).toBeUndefined();
+    expect(wholeTaxYear(year, { share: 0, ...NO_RMD }, "MFJ")).toBeUndefined();
   });
 
   it("a worked year with no months in the plan is its wages, a whole year's already", () => {
     const year = income({ wages: 300_000 });
-    expect(wholeTaxYear(year, { share: 0, rmdAdded: 0 }, "MFJ")).toBe(year);
+    expect(wholeTaxYear(year, { share: 0, ...NO_RMD }, "MFJ")).toBe(year);
   });
 });

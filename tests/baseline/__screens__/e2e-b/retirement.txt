@@ -18,11 +18,11 @@ Lifetime Income Stability?
 vs budget
 Nest Egg at Retirement
 $2,595,519.39
-Range $2,220,198.92 – $2,806,684.38
+Range $2,220,198.93 – $2,806,684.38
 Baseline: $2,107,525.23 (fixed returns)
 End Balance
-$730,704.05
-Range $533,895.58 – $962,555.32 in 2081
+$730,704.04
+Range $533,895.57 – $962,555.32 in 2081
 Baseline: $612,256.92 (fixed returns)
 Coast FIRE?
 2032 (Jordan, 48)
@@ -185,7 +185,7 @@ $1,759,950.35
 $98,193.69
 $270,992.22
 $2,129,136.26
-$2,456,226.13
+$2,456,226.12
 1 warning
 2046
 DRAW
@@ -241,7 +241,7 @@ $1,276,925.92
 $0.00
 $426,407.32
 $1,703,333.23
-$1,948,012.78
+$1,948,012.77
 ~$10,442.18 tax (10.7% eff.) + $6,989.47 on Social Security
 2065
 DRAW
@@ -255,7 +255,7 @@ $1,134,256.50
 $0.00
 $360,022.34
 $1,494,278.84
-$1,599,700.14
+$1,599,700.13
 ~$10,589.15 tax (10.8% eff.) + $7,027.31 on Social Security
 2070
 DRAW
@@ -269,7 +269,7 @@ $961,647.42
 $0.00
 $272,995.99
 $1,234,643.41
-$1,228,601.44
+$1,228,601.45
 ~$10,845.77 tax (10.9% eff.) + $7,092.24 on Social Security
 2075
 DRAW
@@ -283,7 +283,7 @@ $752,815.72
 $0.00
 $163,825.38
 $916,641.10
-$981,819.01
+$981,819.00
 ~$10,034.62 tax (10.5% eff.) + $6,881.90 on Social Security
 2080
 DRAW
@@ -297,7 +297,7 @@ $503,389.80
 $0.00
 $151,464.43
 $654,854.23
-$775,480.85
+$775,480.84
 ~$5,733.62 tax (8.4% eff.) + $5,504.16 on Social Security
 2081
 DRAW
@@ -311,7 +311,7 @@ $454,910.37
 $0.00
 $157,346.55
 $612,256.92
-$730,704.05
+$730,704.04
 ~$5,282.78 tax (8.3% eff.) + $5,424.19 on Social Security
 Lifetime Tax Paid (Retirement)$504,246.57(14.8% effective)
 How contributions & distributions are projected
@@ -361,7 +361,6 @@ A first death: both spouses are planned to the end, with no survivor benefit, no
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
 Married filing separately, which isn't a supported filing status.
-Required minimum distributions before withdrawals start: a year with no withdrawals takes none.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
 Two jobs at once for one person: the contribution limits count every job, but pay follows one job at a time.
 The extra standard deduction for blindness.

@@ -10,8 +10,10 @@ import type {
   ProjectionLoopState,
 } from "./projection-year-handlers/types";
 import type { growYearTaxTables } from "./projection-year-handlers/year-tax-tables";
+import type { rmdIncomeByOwner } from "./projection-year-handlers/decumulation-income";
 
-/** The year's need before any draw, and the income and tax tables the draw is priced on. */
+/** A working year's need before any draw (a gap year's spending its pay leaves short, else 0),
+ *  the RMDs it owes, and the income and tax tables the draw is priced on. */
 export function gapYearNeed(
   ctx: ProjectionContext,
   args: {
@@ -29,6 +31,10 @@ export function gapYearNeed(
     /** The year's tax tables, as a retired year's (65+ deductions included). */
     tables: ReturnType<typeof growYearTaxTables>;
     balances: ProjectionLoopState["balances"];
+    /** A gap year draws for its spending; any other working year's pay covers it (need 0). */
+    gapYear: boolean;
+    /** Each owner's RMD owed this year, which the year's draw takes first. */
+    owed: ReturnType<typeof rmdIncomeByOwner>;
   },
 ) {
   const { input } = ctx;
@@ -87,13 +93,10 @@ export function gapYearNeed(
       ctx.inflation.growth(year - input.asOfDate.getFullYear()) *
       fraction;
   const spending = Math.max(0, budget - contributionLines);
-  const need = roundToCents(
-    Math.max(
-      0,
-      spending -
-        (pay + ssIncome - employeeContributions - taxOnIncome - payrollCost),
-    ),
-  );
+  const shortfall =
+    spending -
+    (pay + ssIncome - employeeContributions - taxOnIncome - payrollCost);
+  const need = args.gapYear ? roundToCents(Math.max(0, shortfall)) : 0;
   const figures = {
     pay,
     ssIncome,
@@ -111,6 +114,8 @@ export function gapYearNeed(
     taxOnIncome,
     taxableSsOn,
     tables,
+    gapYear: args.gapYear,
+    owed: args.owed,
   };
 }
 

@@ -553,12 +553,14 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   // The work months are paid: 100,000 × 6/12 = 50,000, gross (no pre-tax
   // savings until the work months save). The pay isn't drawn for spending;
   // it sits in the year's income under the draw. Brackets 10% to 60,000,
-  // then 30%, no deduction, so the year's tax reads by hand. The draw is
-  // the year's whole RMD, 1,000,000 ÷ 23.2 = 43,103.45 (Ann 79, Bo 66,
-  // Table II), all Traditional. Stacked on the pay its tax is the year's
-  // tax less the pay's own: (6,000 + 30% × (93,103.45 − 60,000)) − 5,000
-  // = 15,931.04 − 5,000 = 10,931.04 (alone, 10% × 43,103.45 = 4,310.35).
-  it("engine/D3-work-pay-stacked [ENG-05] six work months are paid 50,000, not drawn; the draw's tax stacks on them: 10,931.04", () => {
+  // then 30%, no deduction, so the year's tax reads by hand. Ann's 2026
+  // RMD, taken in the working year 0 (decision D5), is 1,000,000 ÷ 24.1 =
+  // 41,493.78 (Ann 78, Bo 65, Table II), leaving 958,506.22 at 0%. The
+  // draw is the year's whole RMD, 958,506.22 ÷ 23.2 = 41,314.92 (Ann 79,
+  // Bo 66), all Traditional. Stacked on the pay its tax is the year's tax
+  // less the pay's own: (6,000 + 30% × (91,314.92 − 60,000)) − 5,000 =
+  // 15,394.48 − 5,000 = 10,394.48 (alone, 10% × 41,314.92 = 4,131.49).
+  it("engine/D3-work-pay-stacked [ENG-05] six work months are paid 50,000, not drawn; the draw's tax stacks on them: 10,394.48", () => {
     const y = retiredRow(
       years(
         {
@@ -578,7 +580,10 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
         draw: y.totalTraditionalWithdrawal,
         tax: y.taxCost,
       },
-      { pay: 50_000, draw: 43_103.45, tax: 10_931.04 },
+      { pay: 50_000, draw: 41_314.92, tax: 10_394.48 },
+      // The tax's last cent: the engine reads 10,394.47 from the half cent
+      // it rounds (10,394.476).
+      0.01,
     );
   });
 

@@ -1,7 +1,7 @@
 // Engine projection output types — year rows, phase results, and the full projection result.
 
 import type { GapYearDraw } from "./gap-year-draw";
-import type { OwnerRmd } from "./rmd";
+import type { OwnerRmd, WorkingYearRmd } from "./rmd";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   TaxBuckets,
@@ -319,6 +319,8 @@ export type EngineAccumulationYear = YearRowBase & {
   /** Set when a paycheck is gone and pay didn't cover the budget: what came
    *  out of the accounts (gap-year-draw.ts). */
   gapDraw?: GapYearDraw;
+  /** Each owner's RMD taken this year, before withdrawals start; absent with none due. */
+  rmd?: WorkingYearRmd;
   /** Nobody saved this year. Set with `gapDraw`. */
   savingStopped?: boolean;
   /** Retirement money at end of year: every account minus the

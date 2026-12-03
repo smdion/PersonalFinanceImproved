@@ -128,6 +128,14 @@
    "individualAccountBalances": [
     {
      "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper 401k (Plan Co 401(k))",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -135,6 +143,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Sage IRA (Index Funds IRA)",
      "ownerName": "Sage",
      "parentCategory": "Retirement",
@@ -142,6 +158,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper IRA (Index Funds IRA)",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -149,9 +173,30 @@
       "basisUncertain": false
      },
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "accumulation",
+   "rmd": {
+    "byPerson": [
+     {
+      "personName": "Harper"
+     }
+    ]
+   },
    "sliceTotals": [
     {
      "category": "401k",
@@ -167,6 +212,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -231,6 +281,14 @@
    "individualAccountBalances": [
     {
      "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper 401k (Plan Co 401(k))",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -238,6 +296,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Sage IRA (Index Funds IRA)",
      "ownerName": "Sage",
      "parentCategory": "Retirement",
@@ -245,6 +311,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper IRA (Index Funds IRA)",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -252,9 +326,30 @@
       "basisUncertain": false
      },
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "accumulation",
+   "rmd": {
+    "byPerson": [
+     {
+      "personName": "Harper"
+     }
+    ]
+   },
    "sliceTotals": [
     {
      "category": "401k",
@@ -270,6 +365,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -334,6 +434,14 @@
    "individualAccountBalances": [
     {
      "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper 401k (Plan Co 401(k))",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -341,6 +449,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Sage IRA (Index Funds IRA)",
      "ownerName": "Sage",
      "parentCategory": "Retirement",
@@ -348,6 +464,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper IRA (Index Funds IRA)",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -355,9 +479,30 @@
       "basisUncertain": false
      },
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "accumulation",
+   "rmd": {
+    "byPerson": [
+     {
+      "personName": "Harper"
+     }
+    ]
+   },
    "sliceTotals": [
     {
      "category": "401k",
@@ -373,6 +518,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -437,6 +587,14 @@
    "individualAccountBalances": [
     {
      "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper 401k (Plan Co 401(k))",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -444,6 +602,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Sage IRA (Index Funds IRA)",
      "ownerName": "Sage",
      "parentCategory": "Retirement",
@@ -451,6 +617,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper IRA (Index Funds IRA)",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -458,9 +632,30 @@
       "basisUncertain": false
      },
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "accumulation",
+   "rmd": {
+    "byPerson": [
+     {
+      "personName": "Harper"
+     }
+    ]
+   },
    "sliceTotals": [
     {
      "category": "401k",
@@ -476,6 +671,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [
@@ -540,6 +740,14 @@
    "individualAccountBalances": [
     {
      "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper 401k (Plan Co 401(k))",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -547,6 +755,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Sage IRA (Index Funds IRA)",
      "ownerName": "Sage",
      "parentCategory": "Retirement",
@@ -554,6 +770,14 @@
     },
     {
      "category": "ira",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "gate": "age_59_half",
+       "kind": "age_reached"
+      }
+     },
      "name": "Harper IRA (Index Funds IRA)",
      "ownerName": "Harper",
      "parentCategory": "Retirement",
@@ -561,9 +785,30 @@
       "basisUncertain": false
      },
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      }
+     },
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
     }
    ],
    "phase": "accumulation",
+   "rmd": {
+    "byPerson": [
+     {
+      "personName": "Harper"
+     }
+    ]
+   },
    "sliceTotals": [
     {
      "category": "401k",
@@ -579,6 +824,11 @@
      "category": "ira",
      "parentCategory": "Retirement",
      "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
     }
    ],
    "slots": [

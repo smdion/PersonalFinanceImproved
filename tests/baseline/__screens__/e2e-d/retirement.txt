@@ -325,7 +325,6 @@ A first death: both spouses are planned to the end, with no survivor benefit, no
 Itemized deductions: every year takes the standard deduction.
 Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.
 Married filing separately, which isn't a supported filing status.
-Required minimum distributions before withdrawals start: a year with no withdrawals takes none.
 Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.
 Two jobs at once for one person: the contribution limits count every job, but pay follows one job at a time.
 The extra standard deduction for blindness.

@@ -17,9 +17,13 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-/** The plan's part of the year (year 0's months left; else 1), and
- *  the Traditional money an RMD drew beyond the routed draw. */
-export type YearPart = { share: number; rmdAdded: number };
+/** The plan's part of the year (year 0's months left; else 1), the Traditional money an RMD
+ *  drew beyond the routed draw, and the Portfolio parts' RMD beside the draw: both whole. */
+export type YearPart = {
+  share: number;
+  rmdAdded: number;
+  portfolioRmd: number;
+};
 
 /** The priced retirement year's streams the income reads (DecumulationFlow's). */
 type PricedFlow = {
@@ -67,7 +71,8 @@ const retiredPart = (
   flow: Pick<PricedFlow, "rmd" | "priced">,
 ): YearPart => ({
   share: thisYear.setup.planShare,
-  rmdAdded: flow.rmd.rmdAdded + flow.priced.cost.pay.portfolioRmd,
+  rmdAdded: flow.rmd.rmdAdded,
+  portfolioRmd: flow.priced.cost.pay.portfolioRmd,
 });
 
 /** A retirement year's whole tax year (`income`, its own cliff checks read it) and its IRMAA tax
@@ -161,18 +166,19 @@ function irmaaCapYear(
  *  taxable Social Security re-derived (Pub 915). With no months: a worked year's wages, else none. */
 export function wholeTaxYear(
   income: YearIncome,
-  { share, rmdAdded }: YearPart,
+  { share, rmdAdded, portfolioRmd }: YearPart,
   filingStatus: ReturnFilingStatus | null | undefined,
 ): YearIncome | undefined {
   if (share >= 1) return income;
   if (share <= 0) return income.wages > 0 ? income : undefined;
   const rate = (amount: number) => roundToCents(yearlyRate(amount, share));
+  const drawn = income.traditionalDraws - portfolioRmd;
   const traditionalDraws = roundToCents(
     yearlyDraw({
-      totalWithdrawal: income.traditionalDraws,
-      targetWithdrawal: income.traditionalDraws - rmdAdded,
+      totalWithdrawal: drawn,
+      targetWithdrawal: drawn - rmdAdded,
       proRateFraction: share,
-    }),
+    }) + portfolioRmd,
   );
   const rothTaxableGrowth = rate(income.rothTaxableGrowth);
   const realizedGains = rate(income.realizedGains);

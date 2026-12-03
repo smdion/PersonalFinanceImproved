@@ -14,8 +14,6 @@ export const PLAN_EXCLUSIONS: readonly string[] = [
   "Standard Medicare Part B and D premiums: only the income-based surcharge is counted, so put the premiums in your Retirement budget.",
   // TAX-01 Gaps: no MFS.
   "Married filing separately, which isn't a supported filing status.",
-  // RULES Known Gaps: RMDs before withdrawals start.
-  "Required minimum distributions before withdrawals start: a year with no withdrawals takes none.",
   // TAX-01 Gaps: no credits.
   "Tax credits, such as the child tax credit: none is subtracted, so the tax shown can be more than you'd owe.",
   // LIM-06: the cap pass counts every job; pay follows one.

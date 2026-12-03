@@ -14,8 +14,8 @@
  * 0% return, plan start 2026-01-01, so the opening balance is the
  * Dec 31, 2025 balance.
  */
-import { describe } from "vitest";
-import { xfail, runOneYear } from "../../fixtures/answer-key";
+import { describe, it } from "vitest";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import {
   engineHousehold,
   type KeyHousehold,
@@ -28,16 +28,12 @@ function iraEnd(h: KeyHousehold, year: number, name: string): number {
   return ira.balance;
 }
 
-const D5 =
-  'v0.11.1 RR10 "RMDs every year from each owner\'s RMD age" (decision D5)';
-
 // Single, born 1953, works on at $100,000 to 2030 (a working year, no
 // draw: spending $30,000 is well inside pay). A $265,000 Traditional IRA.
 // The RMD age for 1953 is 73, reached in 2026; an IRA has no
 // still-working exception.
 // 2026: 265,000 / 26.5 = 10,000.00 → the IRA ends 255,000.00.
 // 2027: 255,000 / 25.5 = 10,000.00 → 245,000.00.
-// Today a working year takes none: 265,000.00 both years.
 const working: KeyHousehold = {
   status: "Single",
   people: [{ birthYear: 1953, job: { salary: 100_000, lastYear: 2030 } }],
@@ -54,7 +50,6 @@ const working: KeyHousehold = {
 // Q&A-9 aggregates IRAs only).
 // 2026: IRA 265,000 / 26.5 = 10,000.00 → 255,000.00; 401(k) 255,000.00.
 // 2027: IRA 255,000 / 25.5 = 10,000.00 → 245,000.00; 401(k) 255,000.00.
-// Today a working year takes none: the IRA stays 265,000.00 both years.
 const stillWorking: KeyHousehold = {
   ...working,
   employer401k: 255_000,
@@ -65,7 +60,7 @@ const stillWorking: KeyHousehold = {
 // to 2030 and owns a $100,000 Traditional IRA. Spending $30,000, inside
 // pay: a gap year with no draw. Each owner's RMD is their own: person 1
 // is 75 (246,000 / 24.6 = 10,000.00 → 236,000.00); person 2 is 66, short
-// of 73, so owes none (100,000.00 stays). Today: 246,000.00 and 100,000.00.
+// of 73, so owes none (100,000.00 stays).
 const gap: KeyHousehold = {
   status: "MFJ",
   people: [
@@ -79,49 +74,41 @@ const gap: KeyHousehold = {
 };
 
 describe("answer key: RMDs before withdrawals start", () => {
-  xfail({
-    id: "ret/RR10-W1 [RET-03]",
-    todo: D5,
-    run: () => ({
-      y2026: iraEnd(working, 2026, "A IRA"),
-      y2027: iraEnd(working, 2027, "A IRA"),
-    }),
-    expected: { y2026: 255_000, y2027: 245_000 },
-    today: { y2026: 265_000, y2027: 265_000 },
-    tolerance: 1,
+  it("ret/RR10-W1 [RET-03] a working year takes the IRA's RMD every year", () => {
+    cents(
+      {
+        y2026: iraEnd(working, 2026, "A IRA"),
+        y2027: iraEnd(working, 2027, "A IRA"),
+      },
+      { y2026: 255_000, y2027: 245_000 },
+      1,
+    );
   });
-  xfail({
-    id: "ret/RR10-W2 [RET-05]",
-    todo: D5,
-    run: () => ({
-      ira2026: iraEnd(stillWorking, 2026, "A IRA"),
-      plan2026: iraEnd(stillWorking, 2026, "A 401(k)"),
-      ira2027: iraEnd(stillWorking, 2027, "A IRA"),
-      plan2027: iraEnd(stillWorking, 2027, "A 401(k)"),
-    }),
-    expected: {
-      ira2026: 255_000,
-      plan2026: 255_000,
-      ira2027: 245_000,
-      plan2027: 255_000,
-    },
-    today: {
-      ira2026: 265_000,
-      plan2026: 255_000,
-      ira2027: 265_000,
-      plan2027: 255_000,
-    },
-    tolerance: 1,
+  it("ret/RR10-W2 [RET-05] the employer plan of the job still worked waits; the IRA doesn't", () => {
+    cents(
+      {
+        ira2026: iraEnd(stillWorking, 2026, "A IRA"),
+        plan2026: iraEnd(stillWorking, 2026, "A 401(k)"),
+        ira2027: iraEnd(stillWorking, 2027, "A IRA"),
+        plan2027: iraEnd(stillWorking, 2027, "A 401(k)"),
+      },
+      {
+        ira2026: 255_000,
+        plan2026: 255_000,
+        ira2027: 245_000,
+        plan2027: 255_000,
+      },
+      1,
+    );
   });
-  xfail({
-    id: "ret/RR10-G1 [RET-05]",
-    todo: D5,
-    run: () => ({
-      owner1: iraEnd(gap, 2026, "A IRA"),
-      owner2: iraEnd(gap, 2026, "B IRA"),
-    }),
-    expected: { owner1: 236_000, owner2: 100_000 },
-    today: { owner1: 246_000, owner2: 100_000 },
-    tolerance: 1,
+  it("ret/RR10-G1 [RET-05] a gap year takes each owner's own RMD", () => {
+    cents(
+      {
+        owner1: iraEnd(gap, 2026, "A IRA"),
+        owner2: iraEnd(gap, 2026, "B IRA"),
+      },
+      { owner1: 236_000, owner2: 100_000 },
+      1,
+    );
   });
 });

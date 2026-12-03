@@ -13,3 +13,17 @@ export type OwnerRmd = {
    *  taken from a spouse's). */
   shortfall?: number;
 };
+
+/** A working year's RMDs, taken before withdrawals start: each owner's, in full. */
+export type WorkingYearRmd = {
+  amount: number;
+  byPerson: OwnerRmd[];
+  /** The part a QCD met, untaxed. */
+  qcdAmount: number;
+  /** What the owners' accounts couldn't pay (25% excise exposure). */
+  shortfallAmount: number;
+  /** The RMD's money past the year's need and the draw's cost, and what of it was reinvested
+   *  in Retirement brokerages (0 under "spend"). */
+  excessAmount: number;
+  reinvested: number;
+};

@@ -80,7 +80,11 @@ export function runWorkingYearFlows(
   const wages = fullYearWages(projectedSalary, slots, proRate, lateYearCut);
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun?.income),
-    { share: proRate, rmdAdded: 0 }, // a gap year takes no RMD
+    // The year's RMD money stays whole.
+    {
+      share: proRate,
+      ...(gapRun?.rmdMoney ?? { rmdAdded: 0, portfolioRmd: 0 }),
+    },
     ctx.input.filingStatus,
   );
   if (income) recordTaxYear(state, year, income);

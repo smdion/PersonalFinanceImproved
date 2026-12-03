@@ -13,6 +13,7 @@ import type { AccumulationSlot } from "../types/routing";
 import { fundGapYearSaving } from "./gap-year-saving";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
+import { rmdIncomeByOwner } from "./decumulation-income";
 import { growYearTaxTables } from "./year-tax-tables";
 import { payrollTaxSkipped } from "./working-year-wages";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
@@ -51,6 +52,9 @@ export function sizeYearContributions(
   const route = (s: typeof specs) =>
     routeYearContributions(ctx, state, setup, { ...terms, specs: s });
   const first = route(specs);
+  // Each owner's RMD owed this year: the year draws for it, gap year or not.
+  const owed = rmdIncomeByOwner(ctx, state, year);
+  const draws = setup.gapYear || (owed.rmdByPerson ?? []).length > 0;
   // A gap year's need, from the pay and contributions before any is credited.
   const needOf = (slots: AccumulationSlot[], ramp: number) =>
     gapYearNeed(ctx, {
@@ -67,6 +71,8 @@ export function sizeYearContributions(
       pretaxContributions: payrollTaxSkipped(slots),
       tables: growYearTaxTables(ctx, state, year, age),
       balances: state.balances,
+      gapYear: setup.gapYear,
+      owed,
     });
   const firstRamp = yearRampAmount(
     yearIndex,
@@ -122,7 +128,7 @@ export function sizeYearContributions(
     age,
   );
 
-  const gapNeed = setup.gapYear ? needOf(slots, rampAmount) : null;
+  const gapNeed = draws ? needOf(slots, rampAmount) : null;
 
   return {
     useRealContributions: Boolean(useRealContributions),
