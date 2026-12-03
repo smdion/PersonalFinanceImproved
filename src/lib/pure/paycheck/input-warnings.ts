@@ -1,6 +1,6 @@
 /** The paycheck input's range warnings: data-entry errors flagged before any figure. */
 import type { PaycheckInput } from "./paycheck.types";
-import { formatPercent } from "../../utils/format";
+import { formatPercent } from "../../utils/percent";
 
 /** Warnings for out-of-range salary, bonus terms and deductions. */
 export function inputWarnings(input: PaycheckInput) {

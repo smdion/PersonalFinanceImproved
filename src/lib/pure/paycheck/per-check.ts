@@ -8,7 +8,7 @@ import type {
   PaycheckResult,
   DeductionLine,
 } from "./paycheck.types";
-import { formatCurrency } from "../../utils/format";
+import { formatUsd } from "../../utils/currency";
 import { inputWarnings } from "./input-warnings";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { getPeriodsPerYear } from "../../config/pay-periods";
@@ -133,7 +133,7 @@ export function calculatePaycheck(input: PaycheckInput): PaycheckResult {
     // per-check net × periods is true take-home (the year schedule shows timing).
     ficaSS = (ssWageBase * ssRate) / paydays;
     warnings.push(
-      `Social Security stops once your pay for the year passes ${formatCurrency(ssWageBase)}; per-check figures average it over the year.`,
+      `Social Security stops once your pay for the year passes ${formatUsd(ssWageBase)}; per-check figures average it over the year.`,
     );
   }
 

@@ -1,6 +1,7 @@
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/percent";
+import { formatUsd } from "@/lib/utils/currency";
 import { isPrivacyMode } from "@/lib/utils/privacy-mode";
 
 export { formatPercent } from "@/lib/utils/percent";
@@ -118,12 +119,7 @@ export function maskAmountsInText(text: string): string {
  */
 export function formatCurrency(value: number, decimals: 0 | 2 = 2): string {
   if (isPrivacyMode()) return maskedAmount(value.toFixed(decimals));
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: decimals,
-    maximumFractionDigits: decimals,
-  }).format(value);
+  return formatUsd(value, decimals);
 }
 
 /** A savings rate, at the precision it's judged at (SAVINGS_RATE_DECIMALS). */
