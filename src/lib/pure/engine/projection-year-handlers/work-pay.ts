@@ -1,10 +1,13 @@
 /** A split retirement year's work months: their pay, its wages and the tax the wages owe alone. */
-import { roundToCents, sumBy } from "../../../utils/math";
+import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { NO_INCOME_BESIDE, type IncomeBeside } from "../draw-cost";
-import { payrollTaxSkipped } from "./working-year-wages";
-import type { EngineDecumulationYear } from "../types/projection-result";
+import { monthsBeforePlan, payrollTaxSkipped } from "./working-year-wages";
+import type {
+  EngineDecumulationYear,
+  ProjectionInput,
+} from "../types/projection-result";
 import type { AccumulationSlot } from "../types/routing";
 import type {
   DecumulationYear,
@@ -20,15 +23,16 @@ export type WorkMonthsSaving = {
 };
 
 /** The work months' pay (`gross`), not drawn for spending: the year's spending is its retired
- *  months'. Its wages sit under the year's draw; `onRow` is what the row reports of the months. */
+ *  months'. Its tax year's wages sit under the year's draw; `onRow` is what the row reports of the
+ *  months. */
 export type WorkPay = IncomeBeside & {
   gross: number;
   onRow: Pick<EngineDecumulationYear, "workPay" | "workContributions">;
 };
 
-/** A retirement year's work months (UD-02) are paid each earner's share of their salary
- *  (`workMonthsPay`); wages are that pay less the pre-tax and HSA payroll money it saves (the W-2 rule).
- *  Their own tax is the year's brackets and deduction on the wages alone, with no draw. */
+/** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
+ *  that pay less its pre-tax and HSA payroll money (W-2), as the tax year reads them. Their own tax
+ *  is the year's brackets and deduction on the wages alone, with no draw. */
 export function yearWorkPay(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -39,7 +43,9 @@ export function yearWorkPay(
   const gross = roundToCents(pay.total);
   if (gross <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow: {} };
   const pretaxSaved = payrollTaxSkipped(saving.slots);
-  const wages = roundToCents(gross - pretaxSaved);
+  const monthsWages = roundToCents(gross - pretaxSaved);
+  const earned = { ...pay, total: gross };
+  const wages = taxYearWages(ctx.input, thisYear.setup, monthsWages, earned);
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
   const { totals } = saving;
   const onRow = {
@@ -47,6 +53,32 @@ export function yearWorkPay(
     ...(totals && { workContributions: totals }),
   };
   return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
+}
+
+/** The work months' `wages` as their tax year reads them. In a split year 0, each earner's part
+ *  (by `pay`) runs at their own work months' rate over the months before the plan they worked:
+ *  all of them, or those from their first day at work in year 0. After year 0, as they are. */
+function taxYearWages(
+  input: Pick<ProjectionInput, "firstYearJobStarts">,
+  setup: Pick<DecumulationYear["setup"], "planShare" | "workMonths">,
+  wages: number,
+  pay: { total: number; byPerson?: Record<number, number> },
+): number {
+  if (setup.planShare >= 1) return wages;
+  const planStart = Math.round(MONTHS_PER_YEAR * (1 - setup.planShare));
+  const starts = input.firstYearJobStarts ?? {};
+  const earners = Object.entries(setup.workMonths ?? {}).map(
+    ([id, months]) => ({
+      pay: pay.byPerson?.[Number(id)] ?? pay.total,
+      months,
+      before: monthsBeforePlan(planStart, starts[Number(id)]),
+    }),
+  );
+  const paid = sumBy(earners, (e) => e.pay);
+  const worked = sumBy(earners, (e) =>
+    safeDivide(e.pay * (e.before + e.months), e.months, 0),
+  );
+  return roundToCents(safeDivide(wages * worked, paid, 0));
 }
 
 /** The tax ordinary income owes alone, with no draw: the year's grown brackets and deduction

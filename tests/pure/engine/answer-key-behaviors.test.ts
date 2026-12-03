@@ -1091,13 +1091,15 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
   // The RMD is the year's whole one (decision D5 takes it in a working year
   // too): Ann 78, Bo 65, Table II, 1,000,000 ÷ 24.1 = 41,493.78. It covers
   // the 20,000 need, so the draw is the RMD. Brackets 10% to 60,000, then
-  // 30%, no deduction; the draw's tax stacks on the 40,000 of wages:
-  // (6,000 + 30% × (81,493.78 − 60,000)) − 4,000 = 8,448.13.
-  it("engine/Y0-split-rmd [ENG-04] the year's whole RMD, 41,493.78, is the draw, its tax stacked on the wages: 8,448.13", () => {
+  // 30%, no deduction; the draw's tax stacks on the whole year's wages:
+  // the 40,000 of March–June and the 20,000 of January–February,
+  // 120,000 × 6/12 = 60,000:
+  // (6,000 + 30% × (101,493.78 − 60,000)) − 6,000 = 12,448.13.
+  it("engine/Y0-split-rmd [ENG-04] the year's whole RMD, 41,493.78, is the draw, its tax stacked on the whole year's wages: 12,448.13", () => {
     const y = retiredRow(split(), 2026);
     cents(
       { rmd: y.rmdAmount, draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
-      { rmd: 41_493.78, draw: 41_493.78, tax: 8_448.13 },
+      { rmd: 41_493.78, draw: 41_493.78, tax: 12_448.13 },
     );
   });
 

@@ -12,21 +12,29 @@ type PerPerson = {
   effectiveSalaryByPerson: Map<number, number>;
 };
 
+/** Year 0's months left (`planShare`) and each earner's months of it before their first day at
+ *  work; a later year's is all of it. */
+type YearZero = {
+  planShare: number;
+  firstYearJobStarts?: Record<number, number>;
+};
+
 /** A retirement year whose salary is 100,000, with `workShare` of it work
  *  months; a flat 10% with no brackets. */
 const run = (
   workShare: number,
   saving: WorkMonthsSaving = { slots: [] },
   perPerson?: PerPerson,
+  { planShare, firstYearJobStarts }: YearZero = { planShare: 1 },
 ) =>
   yearWorkPay(
     {
-      input: { filingStatus: "MFJ" },
+      input: { filingStatus: "MFJ", firstYearJobStarts },
       hasPerPersonSalary: perPerson !== undefined,
     } as never,
     { balances: { afterTax: 0, afterTaxBasis: 0 } } as never,
     {
-      setup: { workShare, effectiveSalary: 100_000, ...perPerson },
+      setup: { workShare, planShare, effectiveSalary: 100_000, ...perPerson },
       taxRates: {
         traditionalFallbackRate: 0.1,
         roth: 0,
@@ -109,6 +117,37 @@ describe("yearWorkPay", () => {
     expect(parts.reduce((sum, part) => sum + cents(part), 0)).toBe(
       cents(workPay.total),
     );
+  });
+
+  // As of April 1, year 0 has 9 months left, so 3 months before the plan.
+  // Ann's 240,000 for 8 work months is 160,000, and Bo's 120,000 for 3 is
+  // 30,000: 190,000 of pay. The tax year runs Ann's part over 11 months,
+  // 160,000 × 11/8 = 220,000, and Bo's over 6, 30,000 × 6/3 = 60,000:
+  // 280,000 of wages, owing 10% alone, 28,000. The row keeps the pay.
+  it("a split year 0's wages run at each earner's own rate over the months before the plan", () => {
+    const people = {
+      workMonths: { 1: 8, 2: 3 },
+      effectiveSalaryByPerson: new Map([
+        [1, 240_000],
+        [2, 120_000],
+      ]),
+    };
+    const pay = run(8 / 12, undefined, people, { planShare: 0.75 });
+    expect(pay).toMatchObject({ gross: 190_000, wages: 280_000 });
+    expect(pay.taxAlone).toBeCloseTo(28_000, 2);
+    expect(pay.onRow.workPay?.total).toBe(190_000);
+  });
+
+  // 300,000 for 8 work months is 200,000. A first job from February 1 (1
+  // month into year 0) worked 2 of the 3 months before the plan:
+  // 200,000 × 10/8 = 250,000.
+  it("a split year 0 counts an earner's wages from their first day at work", () => {
+    const one = {
+      workMonths: { 1: 8 },
+      effectiveSalaryByPerson: new Map([[1, 300_000]]),
+    };
+    const year0 = { planShare: 0.75, firstYearJobStarts: { 1: 1 } };
+    expect(run(8 / 12, undefined, one, year0).wages).toBe(250_000);
   });
 
   // A whole retired year has no work months: no pay, no wages, no tax.
