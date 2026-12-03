@@ -17,7 +17,20 @@ describe("yearSaving", () => {
           totalEmployer: 1_000,
         }),
       ),
-    ).toEqual({ amount: 10_000, credited: "throughYear" });
+    ).toEqual({ split: false, yearly: 10_000, atStart: 0 });
+  });
+
+  it("a part working year reads its money at its yearly rate", () => {
+    expect(
+      yearSaving(
+        row({
+          phase: "accumulation",
+          totalEmployee: 4_000,
+          totalEmployer: 500,
+          proRateFraction: 0.75,
+        }),
+      ),
+    ).toEqual({ split: false, yearly: 6_000, atStart: 0 });
   });
 
   it("a split retirement year saves its work months' money at its start", () => {
@@ -29,7 +42,7 @@ describe("yearSaving", () => {
           workContributions: { employee: 2_500, employer: 500 },
         }),
       ),
-    ).toEqual({ amount: 3_000, credited: "atStart" });
+    ).toEqual({ split: true, yearly: 0, atStart: 3_000 });
   });
 
   it("a retirement year with no work months saves none", () => {

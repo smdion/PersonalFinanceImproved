@@ -33,15 +33,13 @@ export function PlanPaceLine({
     return null;
   // A working year's money comes in through the year (a part year's, at its yearly rate); a
   // split year's work months' is credited at its start, as the engine credits it.
-  const atStart = saving.credited === "atStart";
-  const contributions = atStart
-    ? saving.amount
-    : saving.amount / (plan.proRateFraction || 1);
+  const atStart = saving.split;
+  const contributions = atStart ? saving.atStart : saving.yearly;
   const expected = planExpectedNow({
     yearStartBalance: lastFinalized.balance,
     annualRate: plan.annualizedReturnRate,
-    yearContributions: atStart ? 0 : contributions,
-    creditedAtStart: atStart ? contributions : 0,
+    yearContributions: saving.yearly,
+    creditedAtStart: saving.atStart,
     fraction: yearFraction(day, plan.year),
   });
   const gap = actual - expected;
