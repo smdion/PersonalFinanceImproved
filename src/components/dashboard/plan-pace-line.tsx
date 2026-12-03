@@ -45,12 +45,15 @@ export function PlanPaceLine({
     fraction: yearFraction(day, plan.year),
   });
   const gap = actual - expected;
+  const added = atStart
+    ? `adds the ${formatCurrency(contributions, 0)} your work months put in this year, employer money included. The plan counts all of it in from the year's start.`
+    : `adds that part of the ${formatCurrency(contributions, 0)} a year the plan contributes, employer money included.`;
   return (
     <div className="text-caption text-muted flex justify-between gap-2">
       <span>
         Projected by now
         <HelpTip
-          text={`What your retirement projection counted on for today. It starts from your ${lastFinalized.year} year-end balance of ${formatCurrency(lastFinalized.balance, 0)}, grows it at the plan's ${formatPercent(plan.annualizedReturnRate, 1)} a year for the part of ${plan.year} gone by, and adds that part of the ${formatCurrency(contributions, 0)} a year the plan contributes, employer money included. Ahead or behind can come from returns or from contributing more or less than the plan.`}
+          text={`What your retirement projection counted on for today. It starts from your ${lastFinalized.year} year-end balance of ${formatCurrency(lastFinalized.balance, 0)}, grows it at the plan's ${formatPercent(plan.annualizedReturnRate, 1)} a year for the part of ${plan.year} gone by, and ${added} Ahead or behind can come from returns or from contributing more or less than the plan.`}
         />
       </span>
       <span className="whitespace-nowrap">
