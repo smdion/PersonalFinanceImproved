@@ -7,6 +7,18 @@ import { projectedSeparationYear } from "../../accounts/early-access";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
+/** A person's name, for a warning: their Social Security entry's, else an account's owner's. */
+export function personNameOf(
+  ctx: Pick<ProjectionContext, "input" | "indAccounts">,
+  personId: number,
+): string | undefined {
+  return (
+    ctx.input.socialSecurityEntries?.find((e) => e.personId === personId)
+      ?.personName ??
+    ctx.indAccounts.find((a) => a.ownerPersonId === personId)?.ownerName
+  );
+}
+
 /** Each owner takes their own RMD: a real account and someone's RMD age. */
 export function perOwnerRmds(ctx: ProjectionContext): boolean {
   return ctx.holdsRealAccount && ctx.rmdStartAgeByPerson.size > 0;

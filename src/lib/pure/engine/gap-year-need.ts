@@ -8,6 +8,7 @@ import type {
   ProjectionContext,
   ProjectionLoopState,
 } from "./projection-year-handlers/types";
+import { personNameOf } from "./projection-year-handlers/helpers";
 import type { growYearTaxTables } from "./projection-year-handlers/year-tax-tables";
 import type { rmdIncomeByOwner } from "./projection-year-handlers/decumulation-income";
 
@@ -129,8 +130,12 @@ function paycheckTakeHome(
         : input.currentSalary;
     if (paycheck && today !== undefined && today > 0)
       return [{ paycheck, pay, scale: pay / today }];
+    // One salary for the household names no one.
+    const name =
+      personId === undefined ? undefined : personNameOf(ctx, personId);
+    const whose = name ? `${name}'s pay` : "Pay";
     warnings.push(
-      `${year}: pay with no paycheck to figure its take-home from (no withholding table for its W-4 status, or no pay today) counts as $0 brought home. Complete its Salary Profile entry on the Paycheck page.`,
+      `${year}: ${whose} has no paycheck to figure its take-home from, so it counts as $0 brought home. Its W-4 status has no withholding table, or there is no pay today. Complete its Salary Profile entry on the Paycheck page.`,
     );
     return [];
   });

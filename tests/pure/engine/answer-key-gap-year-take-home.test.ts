@@ -199,8 +199,8 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
   it("engine/D7-absent [ENG-15] Bo paid with no paycheck brings home $0, named: the need is the whole 100,000", () => {
     const row = gapYear(2026, undefined, {});
     cents({ need: row.gapDraw!.need }, { need: 100_000 });
-    expect(row.warnings.some((w) => w.includes("no withholding table"))).toBe(
-      true,
-    );
+    // The warning names whose pay it is.
+    const named = row.warnings.filter((w) => w.includes("Bo's pay has no"));
+    expect(named.length).toBeGreaterThan(0);
   });
 });

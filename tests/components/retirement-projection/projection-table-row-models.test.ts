@@ -169,6 +169,32 @@ describe("accumulation row view model", () => {
     expect(sum).toBeCloseTo(want, 6);
   });
 
+  it("totalContributionTooltip's sentence names a gap year's paycheck deductions beside its tax", () => {
+    const base = accum(2030);
+    const meta = (paycheckDeductions: number) =>
+      moneyOf(
+        totalContributionTooltip(
+          { ...base, gapDraw: { ...base.gapDraw!, paycheckDeductions } },
+          "all",
+          undefined,
+          undefined,
+          deflate,
+          undefined,
+          undefined,
+          undefined,
+          renderTooltip,
+          false,
+          "",
+          undefined,
+          [],
+          undefined,
+        ),
+      ).meta;
+    // Deflated by half: 2,400 shows as $1,200.00.
+    expect(meta(2_400)).toContain(" tax, $1,200.00 of paycheck deductions and");
+    expect(meta(0)).not.toContain("paycheck deductions");
+  });
+
   it("totalContributionTooltip shows a gap year's withdrawal, deflated", () => {
     const yr = accum(2030);
     const data = dataOf(
