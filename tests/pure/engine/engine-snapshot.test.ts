@@ -1065,9 +1065,9 @@ describe("engine snapshot parity", () => {
 
     // T13: explicit numeric assertions (see fixture 1 comment). $145k
     // against an $80k spend with $18k of Social Security runs out in the
-    // second year.
-    expect(result.sustainableWithdrawal).toBe(100620.84);
-    expect(result.retirementDepletionYear).toBe(2027);
+    // second year, year 1 (retired from year 0, nobody paid).
+    expect(result.sustainableWithdrawal).toBe(101120);
+    expect(result.retirementDepletionYear).toBe(2026);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
 
     expect(metrics).toMatchSnapshot();
@@ -1317,8 +1317,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(10250);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1822062.87);
+    expect(result.sustainableWithdrawal).toBe(10000);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1774210.95);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1384,8 +1384,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(79876.46);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1162006.64);
+    expect(result.sustainableWithdrawal).toBe(75559.91);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(756499.23);
     expect(metrics).toMatchSnapshot();
   });
 

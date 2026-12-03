@@ -117,7 +117,13 @@ describe(`conversion variant: ${KEY}`, () => {
       (a) => a.category === "ira",
     );
     const parts = ira.map((a) => `${a.ownerName} ${a.taxType}`).sort();
-    expect(parts).toEqual(["Alex preTax", "Sam preTax", "Sam taxFree"]);
+    // Retired from year 0, it converts in year 0 into Alex's Roth part.
+    expect(parts).toEqual([
+      "Alex preTax",
+      "Alex taxFree",
+      "Sam preTax",
+      "Sam taxFree",
+    ]);
   });
 
   it("runs RMD smoothing, then RMDs", () => {

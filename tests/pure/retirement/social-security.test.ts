@@ -745,8 +745,10 @@ describe("Social Security in the engine (COLA and its tax)", () => {
     const asOfYear = input.asOfDate.getFullYear();
     const years = decum(input);
     expect(years.length).toBeGreaterThan(10);
+    // A retired year 0 is paid for its months left (UD-01): read a year's rate.
     for (const y of years) {
-      const today = y.ssIncome / Math.pow(1.03, y.year - asOfYear);
+      const yearly = y.ssIncome / (y.proRateFraction ?? 1);
+      const today = yearly / Math.pow(1.03, y.year - asOfYear);
       expect(today).toBeCloseTo(30000, 0);
     }
     expect(years[10]!.ssIncome).toBeGreaterThan(years[0]!.ssIncome);

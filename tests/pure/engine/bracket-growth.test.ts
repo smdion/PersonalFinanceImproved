@@ -634,19 +634,17 @@ describe("end-to-end: LTCG brackets grow through the Roth-conversion recompute p
   it("the LTCG-driven portion of the base-vs-grown tax delta is real, not just the ordinary-bracket delta leaking through", () => {
     const opts = { enableRothConversions: true, rothConversionTarget: 0.22 };
     const preTax = 150000; // sized so the conversion lands ordinary income near the LTCG bracket boundary that growth actually moves
+    // Retiring next year, so the first retirement year converts a whole year.
+    const run = (taxDataYear: number | undefined, basis: number) =>
+      calculateProjection({
+        ...makeLtcgHeavyInput(taxDataYear, opts, basis, preTax),
+        retirementYear: AS_OF.getFullYear() + 1,
+      });
 
-    const largeGainsBase = calculateProjection(
-      makeLtcgHeavyInput(undefined, opts, 500000, preTax),
-    );
-    const largeGainsGrown = calculateProjection(
-      makeLtcgHeavyInput(2015, opts, 500000, preTax),
-    );
-    const nearZeroGainsBase = calculateProjection(
-      makeLtcgHeavyInput(undefined, opts, 2999000, preTax),
-    );
-    const nearZeroGainsGrown = calculateProjection(
-      makeLtcgHeavyInput(2015, opts, 2999000, preTax),
-    );
+    const largeGainsBase = run(undefined, 500000);
+    const largeGainsGrown = run(2015, 500000);
+    const nearZeroGainsBase = run(undefined, 2999000);
+    const nearZeroGainsGrown = run(2015, 2999000);
 
     // The small Traditional balance in this fixture converts almost
     // entirely in the FIRST decumulation year (there's little left to

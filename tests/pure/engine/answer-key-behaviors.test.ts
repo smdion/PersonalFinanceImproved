@@ -37,7 +37,6 @@ import { paysInto } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 
-const EN3 = `v0.11.1 EN3 "Retirement year = this year with no earner runs year 0 as accumulation"`;
 const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
 const D12_8 = `v0.11.1 EN2 D12.8 "A goal draw is grossed up for its tax from the same brokerage" (decision D12.8, UD-20)`;
 const D12_9 = `v0.11.1 EN2 D12.9 "Indexed tax figures grow year by year with IRS rounding" (decision D12.9, UD-22)`;
@@ -969,38 +968,37 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
 
 describe("answer key: retiring this year with no earner (EN3)", () => {
   // Retirement year 2026 = year 0, nobody earns (no salary). The year is a
-  // retirement year, as a household retired before it has (engine/D2-retired):
+  // retirement year, as it is for a household already retired (engine/D2-retired):
   // it spends its 10 months left, 40,000 × 10/12 = 33,333.33, a draw of
   // 33,333.33 ÷ 0.8 = 41,666.66 (the solver's cent, as D2-retired), taxed
   // at the flat 20%: 8,333.33. The draw covers the RMD, a whole year's (the
   // law sizes it from last Dec 31's balance and never prorates it):
   // 1,000,000 ÷ 24.1 = 41,493.78 (Pub 590-B Table II, owner 78, spouse 65).
-  // Today year 0 runs as a working year: no draw, no RMD and no tax.
-  xfail({
-    id: "engine/EN3 [ENG-04]",
-    todo: EN3,
-    run: () => {
-      const y0 = years({
-        decumulationAnnualExpenses: 40_000,
-        retirementYear: 2026,
-      })[0]!;
-      const retired = y0.phase === "decumulation";
-      return {
-        retired: retired ? 1 : 0,
-        spending: retired ? y0.projectedExpenses : 0,
-        draw: retired ? y0.totalWithdrawal : 0,
-        rmd: retired ? y0.rmdAmount : 0,
-        tax: retired ? y0.taxCost : 0,
-      };
-    },
-    expected: {
-      retired: 1,
-      spending: 33_333.33,
-      draw: 41_666.66,
-      rmd: 41_493.78,
-      tax: 8_333.33,
-    },
-    today: { retired: 0, spending: 0, draw: 0, rmd: 0, tax: 0 },
+  it("engine/EN3 [ENG-04] year 0 with nobody paid is a retirement year: 33,333.33 spent, a 41,666.66 draw, the RMD 41,493.78, tax 8,333.33", () => {
+    const y0 = retiredRow(
+      years({ decumulationAnnualExpenses: 40_000, retirementYear: 2026 }),
+      2026,
+    );
+    cents(
+      {
+        spending: y0.projectedExpenses,
+        draw: y0.totalWithdrawal,
+        rmd: y0.rmdAmount,
+        tax: y0.taxCost,
+      },
+      { spending: 33_333.33, draw: 41_666.66, rmd: 41_493.78, tax: 8_333.33 },
+    );
+  });
+
+  // It is warned that the whole projection is retired; a year-0 retiree
+  // with pay works year 0 (UD-02), so it isn't.
+  it("engine/EN3-warning [ENG-04] only a projection retired from year 0 is warned it is all retirement", () => {
+    const warned = (overrides: Parameters<typeof household>[1]) =>
+      calculateProjection(
+        household(IRA(), { retirementYear: 2026, ...overrides }),
+      ).warnings.some((w) => w.includes("entire projection"));
+    expect(warned({})).toBe(true);
+    expect(warned({ currentSalary: 100_000 })).toBe(false);
   });
 });
 

@@ -14,6 +14,8 @@ import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts"
 import { resolveReturnRateForAge } from "../growth-application";
 import { scopedBalances } from "../balance-utils";
 import { yearPhase } from "./year-phase";
+import { payAtWork, type YearPay } from "./at-work";
+import { projectSalary, withYearZeroBonus } from "./year-salary";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -45,11 +47,7 @@ export function runPreYearSetup(
 ): PreYearSetup {
   const {
     input,
-    salaryGrowthRate,
     inflation,
-    salaryOverrideMap,
-    perPersonSalaryOverrides,
-    currentYearBonusAdjustment,
     budgetOverrideMap,
     returnRateMap,
     sortedProfileSwitches,
@@ -62,9 +60,9 @@ export function runPreYearSetup(
 
   const age = input.currentAge + yearIndex;
   const year = input.asOfDate.getFullYear() + yearIndex;
-  // A mid-year retirement defers decumulation to year 1, so accumulation-year.ts pro-rates
-  // year 0's contributions and growth by firstYearFraction before the phase boundary.
-  const phase = yearPhase(input, year, yearIndex, ctx, state.indBalance);
+  // A year-0 retirement with someone paid in it defers decumulation to year 1, so
+  // accumulation-year.ts pro-rates year 0's contributions and growth by firstYearFraction.
+  const phase = yearPhase(year, yearIndex, ctx, state.indBalance);
   const { isAccumulation } = phase;
   const shares = yearShares(isAccumulation, yearIndex, ctx);
   // Paid: a working year, or a retirement year with work months (its months in the plan not retired).
@@ -103,125 +101,57 @@ export function runPreYearSetup(
 
   // Salary projection (paid years only)
   if (paid) {
-    if (hasPerPersonSalary) {
-      // Per-person salary tracking: grow each person independently, apply per-person overrides
-      const yearOverrides = perPersonSalaryOverrides.get(year);
-      const personIds = Array.from(state.projectedSalaryByPerson.keys());
-      for (const pid of personIds) {
-        const prevSalary = state.projectedSalaryByPerson.get(pid)!;
-        if (yearOverrides?.has(pid)) {
-          state.projectedSalaryByPerson.set(
-            pid,
-            Math.max(0, yearOverrides.get(pid)!),
-          );
-          continue;
-        }
-        // This person's own raise; the household rate when none is given.
-        const personGrowthRate =
-          input.salaryGrowthRateByPerson?.[pid] ?? salaryGrowthRate;
-        if (yearIndex > 0 && personGrowthRate > 0) {
-          let newSalary = prevSalary * (1 + personGrowthRate);
-          if (input.salaryCap !== null)
-            newSalary = Math.min(newSalary, input.salaryCap);
-          state.projectedSalaryByPerson.set(pid, newSalary);
-        }
-      }
-      // Recompute combined salary from per-person totals
-      state.projectedSalary = 0;
-      personIds.forEach((pid) => {
-        state.projectedSalary += state.projectedSalaryByPerson.get(pid) ?? 0;
-      });
-      // Also update salaryFraction on each spec to reflect current proportions
-      if (state.contributionSpecs && state.projectedSalary > 0) {
-        for (const spec of state.contributionSpecs) {
-          if (spec.method === "percent_of_salary" && spec.personId != null) {
-            const personSalary =
-              state.projectedSalaryByPerson.get(spec.personId) ?? 0;
-            spec.salaryFraction =
-              (personSalary * (spec.personPayShare ?? 1)) /
-              state.projectedSalary;
-          }
-        }
-      }
-    } else {
-      // Household-level salary tracking (original behavior)
-      if (salaryOverrideMap.has(year)) {
-        state.projectedSalary = Math.max(0, salaryOverrideMap.get(year)!);
-      } else if (yearIndex > 0 && salaryGrowthRate > 0) {
-        state.projectedSalary = Math.max(
-          0,
-          state.projectedSalary * (1 + salaryGrowthRate),
-        );
-        if (input.salaryCap !== null) {
-          state.projectedSalary = Math.min(
-            state.projectedSalary,
-            input.salaryCap,
-          );
+    const next = projectSalary(
+      ctx,
+      {
+        salary: state.projectedSalary,
+        byPerson: state.projectedSalaryByPerson,
+      },
+      year,
+      yearIndex,
+    );
+    state.projectedSalary = next.salary;
+    next.byPerson.forEach((own, pid) =>
+      state.projectedSalaryByPerson.set(pid, own),
+    );
+    // Each per-person spec's salaryFraction follows the year's proportions.
+    if (hasPerPersonSalary && state.contributionSpecs && next.salary > 0) {
+      for (const spec of state.contributionSpecs) {
+        if (spec.method === "percent_of_salary" && spec.personId != null) {
+          const personSalary = next.byPerson.get(spec.personId) ?? 0;
+          spec.salaryFraction =
+            (personSalary * (spec.personPayShare ?? 1)) / next.salary;
         }
       }
     }
   }
 
-  // Year-0 bonus adjustment (pinned bonus vs the full-formula one in
-  // projectedSalary), applied to a local copy so it never compounds.
-  let effectiveSalary = state.projectedSalary;
-  const effectiveSalaryByPerson = new Map(state.projectedSalaryByPerson);
-  let hasBonusAdjustment = false;
-  if (isAccumulation && year === input.asOfDate.getFullYear()) {
-    for (const [personId, delta] of currentYearBonusAdjustment) {
-      if (delta === 0) continue;
-      hasBonusAdjustment = true;
-      effectiveSalary += delta;
-      if (effectiveSalaryByPerson.has(personId)) {
-        effectiveSalaryByPerson.set(
-          personId,
-          effectiveSalaryByPerson.get(personId)! + delta,
-        );
-      }
-    }
-  }
-
-  // People not at work this year (whole years, ctx.workingYearsByPerson) get no salary and no
-  // contributions; tracked salary keeps growing. A salary override above $0 outside their
-  // working years means they're at work from then.
-  const workingYears = ctx.workingYearsByPerson;
-  const baseYear = input.asOfDate.getFullYear();
-  const atWork = (personId: number) => {
-    const w = workingYears[personId];
-    if (!w) return true;
-    const inWindow = (y: number) =>
-      (w.start === null || y >= w.start) && (w.end === null || y <= w.end);
-    if (inWindow(year)) return true;
-    for (let y = year; y >= baseYear && !inWindow(y); y--) {
-      const own = perPersonSalaryOverrides.get(y)?.get(personId);
-      if (own !== undefined) return own > 0;
-    }
-    return false;
+  const projected = {
+    salary: state.projectedSalary,
+    byPerson: state.projectedSalaryByPerson,
   };
-  const away = paid
-    ? Object.keys(workingYears)
-        .map(Number)
-        .filter((id) => !atWork(id))
-    : [];
+  const { salary, byPerson, hasBonusAdjustment } =
+    isAccumulation && year === input.asOfDate.getFullYear()
+      ? withYearZeroBonus(ctx, projected)
+      : {
+          ...projected,
+          byPerson: new Map(projected.byPerson),
+          hasBonusAdjustment: false,
+        };
+
+  // People not at work this year get no salary and no contributions; tracked salary keeps growing.
+  const workingYears = ctx.workingYearsByPerson;
+  const pay: YearPay = paid
+    ? payAtWork(ctx, year, salary, byPerson)
+    : { salary, byPerson, away: [], nobodyAtWork: false };
+  const {
+    salary: effectiveSalary,
+    byPerson: effectiveSalaryByPerson,
+    away,
+    nobodyAtWork,
+  } = pay;
   let yearSpecs: ContributionSpec[] | undefined;
-  let nobodyAtWork = false;
   if (away.length > 0) {
-    if (hasPerPersonSalary) {
-      for (const id of away) {
-        effectiveSalary -= effectiveSalaryByPerson.get(id) ?? 0;
-        if (effectiveSalaryByPerson.has(id)) effectiveSalaryByPerson.set(id, 0);
-      }
-      effectiveSalary = Math.max(0, effectiveSalary);
-    } else {
-      // Household salary: the one earner (salary isn't tracked per person
-      // with fewer than two) is away.
-      effectiveSalary = 0;
-    }
-    // Nobody at work (everyone with pay is away, or the one earner): no
-    // pay to save from — joint savings stop too.
-    nobodyAtWork = hasPerPersonSalary
-      ? [...effectiveSalaryByPerson.keys()].every((id) => away.includes(id))
-      : true;
     yearSpecs = state.contributionSpecs?.map((spec) => {
       if (
         nobodyAtWork ||

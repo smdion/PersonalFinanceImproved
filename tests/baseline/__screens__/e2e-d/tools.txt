@@ -30,7 +30,7 @@ Left Over After Spending?
 0% → 0%
 Portfolio at Retirement?
 +$0.00
-$2,390,000.00 → $2,390,000.00
+$0.00 → $0.00
 Warning: With the relocation budget, the portfolio may not sustain retirement by age 49. Consider reducing expenses, increasing contributions, or adjusting your timeline.
 Large Purchases?
 + Add Purchase
@@ -48,12 +48,4 @@ Move Path Contributions (today's $)
 Move Path Balance (today's $)
 Gap
 Reloc Expenses
-2026
-50No retire date
-$0.00
-$2,390,000.00
-$0.00
-$2,390,000.00
-$0.00
-$0.00/mo
 RetirePortfolio meets current expense target?Retire (reloc)Portfolio meets relocation expense target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?

@@ -45,7 +45,7 @@ $0.00
 Total
 $0.00
 Retirement
-$2,390,000.00
+$2,290,416.67
 Nest egg in 2026 (today's $, baseline — fixed returns)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement0 yrs (2026 → 2026)
@@ -68,6 +68,6 @@ Growth?
 $1.00per $1 in 2026 · 0 yrs at 0.0%
 $ []
 Early-retirement bridge?
-Covered2027–2037 · until locked accounts open
-Tightest: 2035, $502k to spare
-20272028202920302031203220332034203520362037
+Covered2026–2037 · until locked accounts open
+Tightest: 2035, $411k to spare
+202620272028202920302031203220332034203520362037

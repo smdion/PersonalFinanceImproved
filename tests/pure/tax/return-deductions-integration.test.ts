@@ -164,17 +164,21 @@ describe("OBBBA senior deduction — end-to-end engine integration", () => {
   // record (the law reads the same return's AGI, Schedule 1-A line 1; the
   // answer key's tax/S70-50k and tax/MFJ69-100k in
   // `answer-key-tax-engine.test.ts` hold those figures). This household
-  // retires in year 0 with no pay. Such a year 0 runs as a working year
-  // with nothing drawn, so it records a MAGI of 0 and 2026 gets the whole
-  // addon, 6,000 for its one senior (the gap TAX-22's note discloses).
-  it("decumulation year 1 (2026, the first full decumulation year) reads year 0's record: the 6,000 addon applies", () => {
+  // retires in year 0 (2025) with no pay, so year 0 is a retirement year.
+  // No year before the plan is recorded, so its MAGI is unknown and it
+  // takes no addon (the gap TAX-22's note discloses). 2026 reads year 0's
+  // record, its draws' MAGI far under the 150,000 phaseout start: the
+  // whole 6,000 for its one senior.
+  it("retired year 0 (2025) has no record to read: no addon; 2026 reads year 0's draws: the 6,000 addon applies", () => {
     const withObbba = decumYears(makeInput(true));
     const without = decumYears(makeInput(false));
-    const yr1With = withObbba[0]!;
-    const yr1Without = without[0]!;
-    expect(yr1With.year).toBe(yr1Without.year);
-    expect(yr1With.standardDeduction!).toBeCloseTo(
-      yr1Without.standardDeduction! + 6000,
+    expect(withObbba.map((y) => y.year).slice(0, 2)).toEqual([2025, 2026]);
+    expect(withObbba[0]!.standardDeduction!).toBeCloseTo(
+      without[0]!.standardDeduction!,
+      2,
+    );
+    expect(withObbba[1]!.standardDeduction!).toBeCloseTo(
+      without[1]!.standardDeduction! + 6000,
       2,
     );
   });
@@ -182,8 +186,8 @@ describe("OBBBA senior deduction — end-to-end engine integration", () => {
   it("decumulation year 2+ applies the addon once last year's MAGI is known", () => {
     const withObbba = decumYears(makeInput(true));
     const without = decumYears(makeInput(false));
-    const yr2With = withObbba[1]!;
-    const yr2Without = without[1]!;
+    const yr2With = withObbba[2]!;
+    const yr2Without = without[2]!;
     expect(yr2With.year).toBeLessThanOrEqual(2028); // still within the window
     expect(yr2With.standardDeduction!).toBeGreaterThan(
       yr2Without.standardDeduction!,

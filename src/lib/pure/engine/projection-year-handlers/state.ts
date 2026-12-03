@@ -12,6 +12,7 @@ import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 import { perOwnerRmds } from "./helpers";
+import { startingSalary } from "./year-salary";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 
 /**
@@ -91,24 +92,18 @@ export function buildProjectionState(
     ctx.indKey,
   );
 
-  // Per-person salary tracking (when salaryByPerson is provided)
-  const projectedSalaryByPerson = new Map<number, number>();
-  if (ctx.hasPerPersonSalary) {
-    for (const [pid, salary] of Object.entries(input.salaryByPerson!)) {
-      projectedSalaryByPerson.set(Number(pid), salary);
-    }
-  }
+  const starting = startingSalary(ctx);
 
   return {
     balances,
     accountBalance,
     priorYearEndTradBalance,
     priorYearEndTradByPerson,
-    projectedSalary: input.currentSalary,
+    projectedSalary: starting.salary,
     projectedExpenses: input.annualExpenses,
     budgetOnlyExpenses: input.annualExpenses,
     portfolioWithdrawal: null,
-    projectedSalaryByPerson,
+    projectedSalaryByPerson: starting.byPerson,
     indBalance,
     indBasis,
     brokBasis,

@@ -17,6 +17,7 @@ import { buildProjectionContext } from "./projection-year-handlers/context";
 import { resolveLumpSums } from "./lump-sum-targets";
 import { buildProjectionState } from "./projection-year-handlers/state";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
+import { isWorkingYear } from "./projection-year-handlers/year-phase";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
 import { runDecumulationYear } from "./projection-year-handlers/decumulation-year";
 
@@ -84,8 +85,15 @@ export function calculateProjection(
       "Your saved retirement settings have no Roth bracket overlay setting, so it was read as on, as earlier versions ran it.",
     );
 
+  // Build immutable context (with each lump sum's target) and mutable state
+  const lumpSums = resolveLumpSums(input);
+  const ctx = {
+    ...buildProjectionContext(input, validated),
+    lumpSumTargets: lumpSums.targets,
+  };
+
   // Date/age boundary validation
-  if (input.retirementYear <= input.asOfDate.getFullYear()) {
+  if (!isWorkingYear(ctx, input.asOfDate.getFullYear(), 0)) {
     warnings.push(
       `Retirement year (${input.retirementYear}) is this year or earlier — entire projection will be in decumulation.`,
     );
@@ -96,12 +104,6 @@ export function calculateProjection(
     );
   }
 
-  // Build immutable context (with each lump sum's target) and mutable state
-  const lumpSums = resolveLumpSums(input);
-  const ctx = {
-    ...buildProjectionContext(input, validated),
-    lumpSumTargets: lumpSums.targets,
-  };
   const state = buildProjectionState(input, ctx);
 
   // Main projection loop

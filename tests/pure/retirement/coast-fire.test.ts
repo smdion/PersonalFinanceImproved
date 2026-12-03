@@ -350,13 +350,13 @@ describe("findCoastFireAge", () => {
   });
 
   it("today's dollars use the engine's own price level: the first retirement year, and the last year run", () => {
-    // Retiring this year after it began: the engine runs this year as a
-    // working year, so retirement starts next year (index 1), one year of
-    // inflation from today, though retirement age minus age is 0.
+    // Retiring this year after it began, paid until then: the engine runs
+    // this year as a working year, so retirement starts next year (index 1),
+    // one year of inflation from today, though retirement age minus age is 0.
     const input = makeInput({
       currentAge: 65,
       retirementYear: AS_OF.getFullYear(),
-      currentSalary: 0,
+      currentSalary: 50_000,
       startingBalances: {
         preTax: 1_000_000,
         taxFree: 0,
