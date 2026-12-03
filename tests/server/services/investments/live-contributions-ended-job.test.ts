@@ -133,19 +133,19 @@ async function figures(seeded: Awaited<ReturnType<typeof seedDana>>) {
   return { then, live, pace: toPaceInput(live), savings };
 }
 
-// The figures, as v0.10.5 gives them. At 6% no limit binds and v0.10.4
-// gave the same; at 30% v0.10.4 judged the cap with no job (the request's
-// date, after Oct 15) and left $27,000 uncapped: $10,280.77 on its way and
-// $14,434.61 by year end (owner N5: the posted day's job is kept).
+// The cap is judged with the job held on the posted day (owner N5). Its
+// checks, Mondays from Jan 5 (the start date walked biweekly): 19 paid by
+// Sep 30, one left (Oct 5) before Oct 15, so a year's money with the match
+// has one 26th left (jobChecksLeft, the engine's year-0 share).
 describe.each([
   {
     percent: "6",
     perCheck: "207.69",
     employee: 5400,
-    remaining: 2803.85,
+    remaining: 311.54,
     perContribution: 311.54,
     pending: 830.76,
-    yearEnd: 3634.61,
+    yearEnd: 1142.3,
   },
   {
     // 30% of pay: a year of checks is 27,000, but the job ends Oct 15, so this year's checks
@@ -153,10 +153,10 @@ describe.each([
     percent: "30",
     perCheck: "1038.46",
     employee: 27000,
-    remaining: 10280.77,
+    remaining: 1142.31,
     perContribution: 1142.31,
     pending: 4153.84,
-    yearEnd: 14434.61,
+    yearEnd: 5296.15,
   },
 ])("Dana at $percent% of pay", (expected) => {
   let seeded: Awaited<ReturnType<typeof seedDana>>;

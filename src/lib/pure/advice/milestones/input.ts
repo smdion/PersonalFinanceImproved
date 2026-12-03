@@ -458,9 +458,8 @@ export function buildMilestoneInput(raw: {
     people: (Omit<SavingsRatePerson, "accountTypes"> & {
       person: { name: string };
       accountTypes: MilestoneAccount[];
-      /** Paychecks a year, and those already paid this year. */
-      periodsPerYear?: number;
-      periodsElapsedYtd?: number;
+      /** The active job's paychecks left this year. */
+      checksLeft?: number;
     })[];
     jointAccountTypes: MilestoneAccount[];
     /** The year's IRS limits, by key. */
@@ -578,10 +577,7 @@ export function buildMilestoneInput(raw: {
       people.map((p) => ({
         name: p.person.name,
         accountTypes: p.accountTypes,
-        checksLeft:
-          p.periodsPerYear !== undefined && p.periodsElapsedYtd !== undefined
-            ? Math.max(0, p.periodsPerYear - p.periodsElapsedYtd)
-            : null,
+        checksLeft: p.checksLeft ?? null,
       })),
       c.jointAccountTypes,
       c.filingStatus,

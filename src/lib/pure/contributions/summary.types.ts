@@ -88,7 +88,7 @@ export type PersonSnapshot = {
   totalCompensation: number;
   bonusGross: number;
   periodsPerYear: number;
-  periodsElapsedYtd: number;
+  checksLeft: number;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];
   totals: {

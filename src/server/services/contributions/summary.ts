@@ -18,9 +18,9 @@ import {
   contribRemainingFraction,
   monthsDoneYtd,
   monthsElapsedYtd,
-  periodsElapsedYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import {
   bonusCheckContribution,
   isPaidThroughPayroll,
@@ -271,7 +271,7 @@ export async function computeContributionSummary(
           totalCompensation: 0,
           bonusGross: 0,
           periodsPerYear: DEFAULT_PAY_PERIODS_PER_YEAR,
-          periodsElapsedYtd: 0,
+          checksLeft: 0,
           accountTypes: [],
           perContribData: [],
           totals: {
@@ -320,12 +320,7 @@ export async function computeContributionSummary(
         person,
       );
       const periodsPerYear = getPeriodsPerYear(activeJob.payPeriod);
-      const periodsElapsed = periodsElapsedYtd(
-        asOfDate,
-        activeJob.payPeriod,
-        activeJob.anchorPayDate,
-        periodsPerYear,
-      );
+      const checks = jobChecksLeft(activeJob, activeJob.payPeriod, asOfDate);
       const age = limitAge(person.dateOfBirth, currentYear);
 
       const {
@@ -364,11 +359,9 @@ export async function computeContributionSummary(
       // Group accounts by display category derived from DB columns
       const { categoryMap } = newCategoryMap();
 
-      // Compute method-aware remaining fraction for blended estimates.
-      // Each contribution method has a different delivery cadence.
+      // The year still to come, by each method's cadence.
       const elapsed = {
-        periodsElapsed,
-        periodsPerYear,
+        checksLeft: checks.left,
         monthsElapsed: monthsElapsedYtd(asOfDate),
       };
       for (let i = 0; i < accounts.length; i++) {
@@ -631,7 +624,7 @@ export async function computeContributionSummary(
         totalCompensation,
         bonusGross: roundToCents(totalCompensation - dbSalary),
         periodsPerYear,
-        periodsElapsedYtd: periodsElapsed,
+        checksLeft: checks.total - checks.paid,
         accountTypes,
         perContribData,
         totals: {

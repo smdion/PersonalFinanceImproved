@@ -250,7 +250,7 @@
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 383,
     "src/lib/pure/advice/milestones/habits.ts": 391,
     "src/lib/pure/advice/milestones/housing.ts": 183,
-    "src/lib/pure/advice/milestones/input.ts": 657,
+    "src/lib/pure/advice/milestones/input.ts": 653,
     "src/lib/pure/advice/milestones/investing.ts": 265,
     "src/lib/pure/advice/milestones/journey.ts": 159,
     "src/lib/pure/advice/milestones/milestones.ts": 149,
@@ -268,7 +268,7 @@
     "src/lib/pure/contributions/contribution-rows.ts": 111,
     "src/lib/pure/contributions/display-specs.ts": 137,
     "src/lib/pure/contributions/irs-limits.ts": 209,
-    "src/lib/pure/contributions/joint-accounts.ts": 142,
+    "src/lib/pure/contributions/joint-accounts.ts": 141,
     "src/lib/pure/contributions/paycheck-accounts.ts": 158,
     "src/lib/pure/contributions/person-snapshot.ts": 210,
     "src/lib/pure/contributions/profile-contrib-data.ts": 303,
@@ -338,7 +338,7 @@
     "src/lib/pure/paycheck/bonus.ts": 178,
     "src/lib/pure/paycheck/check-withholding.ts": 65,
     "src/lib/pure/paycheck/extra-paycheck-months.ts": 115,
-    "src/lib/pure/paycheck/pay-periods-in-year.ts": 258,
+    "src/lib/pure/paycheck/pay-periods-in-year.ts": 256,
     "src/lib/pure/paycheck/paystub-check.ts": 427,
     "src/lib/pure/paycheck/per-check.ts": 229,
     "src/lib/pure/paycheck/person-paycheck.ts": 154,
@@ -402,7 +402,7 @@
     "src/server/services/contributions/live-data.ts": 85,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 691,
+    "src/server/services/contributions/summary.ts": 684,
     "src/server/services/debts/other-liabilities.ts": 54,
     "src/server/services/demo/demo-seed.ts": 427,
     "src/server/services/investments/current-balances.ts": 465,
@@ -940,7 +940,7 @@
       "computeTaxBucketProjection": 200
     },
     "src/lib/pure/advice/milestones/input.ts": {
-      "buildMilestoneInput": 216
+      "buildMilestoneInput": 212
     },
     "src/lib/pure/contributions/contribution-caps.ts": {
       "capContributionsByLimitGroup": 229
@@ -996,12 +996,9 @@
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 213
     },
-    "src/server/services/contributions/contribution-mix.ts": {
-      "loadContributionMix": 157
-    },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 604,
-      "computeContributionSummary.results.map()": 384
+      "computeContributionSummary": 597,
+      "computeContributionSummary.results.map()": 377
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 410

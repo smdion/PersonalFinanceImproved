@@ -12,8 +12,10 @@ import {
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import {
+  jobChecksLeft,
   jobChecksThisYear,
   lastCheckThisYear,
+  rowChecksLeft,
 } from "@/lib/pure/paycheck/job-last-check";
 import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
 import { getExtraPaycheckMonthKeys } from "@/lib/pure/paycheck/extra-paycheck-months";
@@ -624,7 +626,7 @@ describe("contribution schedule helpers", () => {
   });
 
   it("gives what's still to come and one contribution's share, by method", () => {
-    const p = { periodsElapsed: 20, periodsPerYear: 26, monthsElapsed: 9 };
+    const p = { checksLeft: 6 / 26, monthsElapsed: 9 };
     expect(contribRemainingFraction("percent_of_salary", p)).toBeCloseTo(
       6 / 26,
     );
@@ -633,6 +635,25 @@ describe("contribution schedule helpers", () => {
     expect(contribStepFraction("fixed_per_period", 24)).toBeCloseTo(1 / 24);
     expect(contribStepFraction("fixed_monthly", 26)).toBeCloseTo(1 / 12);
     expect(contribStepFraction("fixed_annual", 26)).toBe(0);
+  });
+
+  it("counts a job's checks left through its end, over the schedule's year", () => {
+    // Biweekly from Jan 9, ends Jun 30, as of Apr 8: 13 checks, 7 paid, 6 left.
+    const job = {
+      anchorPayDate: "2026-01-09",
+      startDate: "2015-01-01",
+      endDate: "2026-06-30",
+    };
+    const asOf = new Date(Date.UTC(2026, 3, 8));
+    const checks = jobChecksLeft(job, "biweekly", asOf);
+    expect([checks.total, checks.paid]).toEqual([13, 7]);
+    expect(checks.left).toBeCloseTo(6 / 26);
+    const held = { ...job, endDate: null, payPeriod: "biweekly" as const };
+    expect(rowChecksLeft(held, asOf, 26)).toBeCloseTo(19 / 26);
+    // No job's schedule: the year's paydays left, estimated from the month.
+    expect(rowChecksLeft(undefined, asOf, 26)).toBeCloseTo(
+      (26 - Math.round((3 / 12) * 26)) / 26,
+    );
   });
 });
 

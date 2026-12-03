@@ -13,8 +13,8 @@ import type { AccountViewMetrics } from "@/lib/pure/contributions/view-metrics";
 import {
   contribRemainingFraction,
   monthsDoneYtd,
-  periodsElapsedYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
@@ -72,9 +72,8 @@ export function jointAccountRows(
         ? perfActualMap.get(c.performanceAccountId)
         : undefined;
     const jointRemaining = contribRemainingFraction(c.contributionMethod, {
-      periodsPerYear,
       // A joint contribution has no job: no anchor payday to walk.
-      periodsElapsed: periodsElapsedYtd(asOfDate, "", null, periodsPerYear),
+      checksLeft: rowChecksLeft(undefined, asOfDate, periodsPerYear),
       monthsElapsed: monthsDoneYtd(
         asOfDate,
         c.performanceAccountId != null

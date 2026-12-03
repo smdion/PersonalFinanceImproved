@@ -18,8 +18,8 @@ import {
   contribRemainingFraction,
   contribStepFraction,
   monthsDoneYtd,
-  periodsElapsedYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
   contributionPay,
@@ -93,14 +93,7 @@ export async function loadContributionMix(
     // paycheck walk the Contributions page's YTD / Year-End Estimate use.
     const payPeriods = periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR;
     const elapsed = {
-      periodsPerYear: payPeriods,
-      // No job (or no anchor payday): estimated from the month.
-      periodsElapsed: periodsElapsedYtd(
-        asOf,
-        job?.payPeriod ?? "",
-        job?.anchorPayDate,
-        payPeriods,
-      ),
+      checksLeft: rowChecksLeft(job, asOf, payPeriods),
       monthsElapsed: monthsDoneYtd(
         asOf,
         contributedThrough?.get(c.performanceAccountId!),

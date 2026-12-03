@@ -28,8 +28,10 @@ import {
   type JobForPaycheckInput,
   jobScheduleDates,
 } from "@/lib/pure/paycheck/paycheck-input";
-import { jobCheckShare } from "@/lib/pure/paycheck/job-last-check";
-import { checksPaidYtd } from "@/lib/pure/paycheck/pay-periods-in-year";
+import {
+  jobCheckShare,
+  jobChecksLeft,
+} from "@/lib/pure/paycheck/job-last-check";
 import { bonusCheckNumber } from "@/lib/pure/paycheck/bonus-check";
 import { payCalendarDay } from "@/lib/utils/date";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
@@ -220,8 +222,8 @@ export function capForSaveCheck<R extends CapPassRow>(
   );
 }
 
-/** Engine year 0's `partYear` entry by each row's job's checks (rowPaySchedule): checks left after
- *  `asOf` over the schedule's year (jobCheckShare's unit); a limited row's money left, capped less
+/** Engine year 0's `partYear` entry by each row's job's checks (rowPaySchedule): its share left,
+ *  jobChecksLeft (the contribution pages' too); a limited row's money left, capped less
  *  configured × checks paid (the late-year rule). No schedule (a joint row): by months. */
 export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   rows: readonly R[],
@@ -243,18 +245,8 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   return rows.map((r, k) => {
     const { job } = rowPaySchedule(r, jobs);
     if (!job?.payPeriod) return r;
-    const { total, periods, dates } = jobCheckShare(job, job.payPeriod, asOf);
-    const paid = Math.min(
-      total,
-      checksPaidYtd(
-        asOf,
-        job.payPeriod,
-        dates.anchorPayDate,
-        periods,
-        dates.startDate,
-      ),
-    );
-    const share = safeDivide(total - paid, periods, 0);
+    const checks = jobChecksLeft(job, job.payPeriod, asOf);
+    const { total, paid, left: share } = checks;
     const cap = thisYear[k]!.cap;
     if (!cap) return { ...r, partYear: { [year]: { share } } };
     const left = Math.max(
