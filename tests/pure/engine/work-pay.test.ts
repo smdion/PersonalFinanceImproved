@@ -1,7 +1,9 @@
 /** yearWorkPay: a split retirement year's work months, worked by hand. */
 import { describe, expect, it } from "vitest";
-import { yearWorkPay } from "@/lib/pure/engine/projection-year-handlers/work-pay";
-import type { WorkMonthsSaving } from "@/lib/pure/engine/projection-year-handlers/year-start";
+import {
+  yearWorkPay,
+  type WorkMonthsSaving,
+} from "@/lib/pure/engine/projection-year-handlers/work-pay";
 import { makeAccumulationSlot } from "../fixtures/engine-fixtures";
 
 /** Each earner's salary and work months, for a household that tracks each one's pay. */

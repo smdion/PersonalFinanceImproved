@@ -18,7 +18,7 @@
  * Money never crosses parents: each parent pays its own balance's share.
  */
 import { describe, it } from "vitest";
-import { cents, xfail, runOneYear } from "../../fixtures/answer-key";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import {
   engineHousehold,
   type KeyHousehold,
@@ -33,9 +33,6 @@ import {
 // $15,000 owes no tax, so the draw is exactly 10,000.00.
 // Retirement IRA 236,000.00; Portfolio IRA 118,000.00; the Portfolio
 // brokerage (projected) 5,000.00.
-// Today the whole 15,000 is pinned to the Retirement IRA (231,000.00), its
-// 5,000 past the need reinvested as Retirement money; the Portfolio IRA
-// keeps 123,000.00 and no Portfolio brokerage holds anything.
 const household: KeyHousehold = {
   status: "Single",
   people: [{ birthYear: 1951 }],
@@ -62,21 +59,16 @@ function balances2026() {
 }
 
 describe("answer key: a Portfolio-parented Traditional account's RMD", () => {
-  xfail({
-    id: "ret/RR10-P1 [RET-03]",
-    todo: 'v0.11.1 RR10 "A Portfolio-parented Traditional account\'s RMD" (decision D12.7)',
-    run: balances2026,
-    expected: {
-      retirementIra: 236_000,
-      portfolioIra: 118_000,
-      portfolioBrokerage: 5_000,
-    },
-    today: {
-      retirementIra: 231_000,
-      portfolioIra: 123_000,
-      portfolioBrokerage: 0,
-    },
-    tolerance: 1,
+  it("ret/RR10-P1 [RET-03] each parent pays its own share; the Portfolio share lands in a Portfolio brokerage", () => {
+    cents(
+      balances2026(),
+      {
+        retirementIra: 236_000,
+        portfolioIra: 118_000,
+        portfolioBrokerage: 5_000,
+      },
+      1,
+    );
   });
 
   // The same one-person household: its RMD is the owner's own, as a

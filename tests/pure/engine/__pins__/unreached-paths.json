@@ -69,86 +69,6 @@
    ]
   }
  ],
- "rmd-two-owners-short-and-met": [
-  {
-   "year": 2026,
-   "age": 78,
-   "projectedExpenses": 33333.33,
-   "spending": 33333.33,
-   "afterTaxNeed": 33333.33,
-   "targetWithdrawal": 41666.66,
-   "totalWithdrawal": 41666.66,
-   "totalTraditionalWithdrawal": 41666.66,
-   "totalRothWithdrawal": 0,
-   "taxCost": 8333.33,
-   "ssTaxCost": 0,
-   "ssIncome": 0,
-   "taxableSS": 0,
-   "penaltyCost": 0,
-   "rmdAmount": 43824.32,
-   "rmdByPerson": [
-    {
-     "personId": 1,
-     "personName": "Ann",
-     "amount": 22727.27,
-     "divisor": 22,
-     "priorYearEndTradBalance": 500000,
-     "age": 78,
-     "shortfall": 22727.27
-    },
-    {
-     "personId": 2,
-     "personName": "Bo",
-     "amount": 21097.05,
-     "divisor": 23.7,
-     "priorYearEndTradBalance": 500000,
-     "age": 76
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "rmdShortfallAmount": 22727.27,
-   "rmdExcessAmount": 0,
-   "qcdAmount": 0,
-   "rothConversionAmount": 0,
-   "rothConversionTaxCost": 0,
-   "niitAmount": 0,
-   "irmaaCost": 0,
-   "accounts": [
-    {
-     "name": "Ann IRA",
-     "balance": 500000,
-     "contribution": 0,
-     "draw": {
-      "withdrawal": 0,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "age_reached",
-       "gate": "age_59_half"
-      },
-      "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
-     }
-    },
-    {
-     "name": "Bo 401k",
-     "balance": 458333.34,
-     "contribution": 0,
-     "draw": {
-      "withdrawal": 41666.66,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "age_reached",
-       "gate": "age_59_half"
-      },
-      "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
-     }
-    }
-   ]
-  }
- ],
  "rmd-reassigned": [
   {
    "year": 2026,
@@ -1048,6 +968,100 @@
        "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    }
+   ]
+  }
+ ],
+ "rmd-two-owners-portfolio-and-met": [
+  {
+   "year": 2026,
+   "age": 78,
+   "projectedExpenses": 33333.33,
+   "spending": 33333.33,
+   "afterTaxNeed": 33333.33,
+   "targetWithdrawal": 41666.66,
+   "totalWithdrawal": 41666.66,
+   "totalTraditionalWithdrawal": 41666.66,
+   "totalRothWithdrawal": 0,
+   "taxCost": 8333.33,
+   "ssTaxCost": 0,
+   "ssIncome": 0,
+   "taxableSS": 0,
+   "penaltyCost": 0,
+   "rmdAmount": 43824.32,
+   "rmdByPerson": [
+    {
+     "personId": 1,
+     "personName": "Ann",
+     "amount": 22727.27,
+     "divisor": 22,
+     "priorYearEndTradBalance": 500000,
+     "age": 78
+    },
+    {
+     "personId": 2,
+     "personName": "Bo",
+     "amount": 21097.05,
+     "divisor": 23.7,
+     "priorYearEndTradBalance": 500000,
+     "age": 76
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "rmdShortfallAmount": 0,
+   "rmdExcessAmount": 0,
+   "qcdAmount": 0,
+   "rothConversionAmount": 0,
+   "rothConversionTaxCost": 0,
+   "niitAmount": 0,
+   "irmaaCost": 0,
+   "accounts": [
+    {
+     "name": "Ann IRA",
+     "balance": 477272.73,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 0,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Bo 401k",
+     "balance": 458333.34,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 41666.66,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Portfolio Brokerage (projected)",
+     "balance": 18181.82,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 0,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      },
+      "penaltyFreeAmount": 0,
       "penaltyExposedAmount": 0,
       "allowPenalizedWithdrawals": false
      }

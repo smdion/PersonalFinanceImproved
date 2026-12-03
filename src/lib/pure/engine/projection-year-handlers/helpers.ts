@@ -1,13 +1,22 @@
 /**
  * Shared helpers used by both accumulation-year and decumulation-year handlers.
  */
-import { isPreTaxType } from "../../../config/account-types";
+import { isPreTaxType, isRetirementMoney } from "../../../config/account-types";
+import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** Each owner takes their own RMD: a real account and someone's RMD age. */
 export function perOwnerRmds(ctx: ProjectionContext): boolean {
   return ctx.holdsRealAccount && ctx.rmdStartAgeByPerson.size > 0;
+}
+
+/** A Traditional part held as Retirement money: conversions move it, and its owner's RMD share
+ *  is routed with the draw. */
+export function isRetirementTraditional(
+  ia: Pick<IndividualAccountInput, "taxType" | "parentCategory">,
+): boolean {
+  return isPreTaxType(ia.taxType) && isRetirementMoney(ia.parentCategory);
 }
 
 /** Each owned Traditional part's balance in `balances`, by part key: the
@@ -27,15 +36,18 @@ export function yearEndTradByPart(
   return byPart;
 }
 
-/** An owner's prior year-end Traditional balance: their parts' sum. */
+/** An owner's prior year-end Traditional balance, over the parts `counts` keeps (all of them
+ *  unless given). */
 export function ownerPriorYearEndTrad(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   personId: number,
+  counts: (ia: IndividualAccountInput) => boolean = () => true,
 ): number {
   let total = 0;
   for (const ia of ctx.indAccounts) {
-    if (rmdOwnerOf(ia, ctx.primaryPersonId) !== personId) continue;
+    if (rmdOwnerOf(ia, ctx.primaryPersonId) !== personId || !counts(ia))
+      continue;
     const balance = state.priorYearEndTradByPart.get(ctx.indKey(ia));
     if (balance !== undefined) total += balance;
   }

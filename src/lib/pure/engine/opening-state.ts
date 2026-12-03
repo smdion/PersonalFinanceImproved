@@ -9,6 +9,7 @@ import {
   getDisplayConfig,
   getAllCategories,
   isOverflowTarget,
+  isPreTaxType,
   isRetirementMoney,
   moneyParent,
 } from "../../config/account-types";
@@ -68,9 +69,9 @@ export function declareOpeningParts(
   return withProjectedParts(parts, flows);
 }
 
-/** The parts, projected parts for a missing Retirement brokerage, the ramp's
- *  missing Portfolio brokerage and each untaken slice, then $0 sibling tax
- *  parts. */
+/** The parts, projected parts for a missing Retirement brokerage, a missing
+ *  Portfolio brokerage (for the ramp, Portfolio overflow or a Portfolio
+ *  Traditional part's RMD) and each untaken slice, then $0 sibling tax parts. */
 function withProjectedParts(
   parts: IndividualAccountInput[],
   flows: OpeningFlows,
@@ -90,7 +91,7 @@ function withProjectedParts(
     if (!parts.some((ia) => takesSlice(ia, slice)))
       parts.push(projectedPart(slice));
   if (
-    portfolioBrokerageReasons(flows).some(Boolean) &&
+    portfolioBrokerageReasons(flows, parts).some(Boolean) &&
     !parts.some((ia) => isPortfolioBrokerage(ia.category, ia.parentCategory))
   )
     parts.push(
@@ -203,15 +204,21 @@ function refuseSharedKeys(
 /** A stated amount above $0 (an absent one is none). */
 const positive = (v: number | undefined) => v != null && v > 0;
 
-/** Each reason the run's money can reach a Portfolio brokerage: the ramp,
- *  which is Portfolio saving (`rampBrokerages`), and a Portfolio spec in a
- *  category with an IRS limit, whose money over a limit or cap overflows. */
-function portfolioBrokerageReasons(flows: OpeningFlows): boolean[] {
+/** Each reason money reaches a Portfolio brokerage: the ramp (`rampBrokerages`); a Portfolio
+ *  spec in a category with an IRS limit, whose money over a limit or cap overflows; and a
+ *  Portfolio Traditional part, whose RMD's net is reinvested there. */
+function portfolioBrokerageReasons(
+  flows: OpeningFlows,
+  parts: readonly IndividualAccountInput[],
+): boolean[] {
   const limited = new Set(categoriesWithIrsLimit());
   return [
     positive(flows.brokerageContributionRamp),
     stretchSpecs(flows).some(
       (s) => limited.has(s.category) && !isRetirementMoney(s.parentCategory),
+    ),
+    parts.some(
+      (ia) => isPreTaxType(ia.taxType) && !isRetirementMoney(ia.parentCategory),
     ),
   ];
 }

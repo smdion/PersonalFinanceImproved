@@ -294,6 +294,54 @@ describe("declareOpeningParts", () => {
     ]);
   });
 
+  it("Traditional money held as Portfolio money declares the projected Portfolio brokerage, where its RMD's net lands (D12.7)", () => {
+    const portfolioIra: IndividualAccountInput = {
+      name: "Alice Portfolio IRA",
+      performanceAccountId: 9,
+      category: "ira",
+      taxType: "preTax",
+      startingBalance: 100000,
+      ownerName: "Alice",
+      ownerPersonId: 1,
+      parentCategory: "Portfolio",
+    };
+    const parts = declareOpeningParts(
+      [retirementBrokerage, portfolioIra],
+      NO_FLOWS,
+    );
+    expect(
+      parts.filter(
+        (p) => p.origin === "projected" && p.category === "brokerage",
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        taxType: "afterTax",
+        startingBalance: 0,
+        parentCategory: "Portfolio",
+      }),
+    ]);
+  });
+
+  it("a Portfolio Roth IRA alone owes no RMD and declares no Portfolio brokerage", () => {
+    const portfolioRoth: IndividualAccountInput = {
+      name: "Alice Portfolio Roth IRA",
+      performanceAccountId: 9,
+      category: "ira",
+      taxType: "taxFree",
+      startingBalance: 100000,
+      ownerName: "Alice",
+      ownerPersonId: 1,
+      parentCategory: "Portfolio",
+    };
+    const parts = declareOpeningParts(
+      [retirementBrokerage, portfolioRoth],
+      NO_FLOWS,
+    );
+    expect(
+      parts.some((p) => p.origin === "projected" && p.category === "brokerage"),
+    ).toBe(false);
+  });
+
   // K19: a lump sum's slice no part takes gets a projected part at the start.
   const lumpSumInto = (
     targetAccount: "ira" | "hsa" | "401k",
@@ -450,8 +498,10 @@ describe("declareOpeningParts", () => {
       [portfolioIra],
       saving({ contributionSpecs: [iraSpec(paysInto(portfolioIra))] }, 0),
     );
+    // The Portfolio brokerage is where the Portfolio IRA's RMD lands.
     expect(projected(parts)).toEqual([
       ["brokerage", "afterTax", "Retirement"],
+      ["brokerage", "afterTax", "Portfolio"],
       ["ira", "preTax", "Retirement"],
       ["ira", "taxFree", "Retirement"],
     ]);

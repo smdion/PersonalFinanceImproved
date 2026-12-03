@@ -1,6 +1,7 @@
 /** A decumulation year's start: a split year's work months' saving, credited before any step
  *  reads the year's balances, and what its need reads of the start (`YearStart`). */
-import type { AccumulationSlot, DecumulationSlot } from "../types/routing";
+import type { DecumulationSlot } from "../types/routing";
+import { yearWorkPay, type WorkMonthsSaving, type WorkPay } from "./work-pay";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { scopedBalances } from "../balance-utils";
 import { resolveAccumulationConfig } from "../override-resolution";
@@ -10,19 +11,24 @@ import {
   distributeYearContributions,
   yearContributionTotals,
 } from "./contribution-credits";
-import { settle } from "./settle";
+import { refreshViews, settle } from "./settle";
+import { roundToCents, sumBy } from "../../../utils/math";
+import { isPreTaxType, isRetirementMoney } from "../../../config/account-types";
+import { rampBrokerages } from "../../accounts/brokerage-ramp";
+import { followInflows } from "../brokerage-basis";
+import { stackedDrawCost, type IncomeBeside } from "../draw-cost";
+import { computeTaxFromSlots } from "../tax-estimation";
+import { debitByBalance } from "../individual-accounts/debit-by-balance";
+import { creditByWeight } from "../individual-accounts/part-weights";
+import { rmdOwnerOf } from "../rmd-enforcement";
+import type { rmdIncomeByOwner } from "./decumulation-income";
+import { portfolioRmdShare } from "./year-rmd-qcd";
 import type {
   DecumulationSetup,
+  DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-
-/** What the work months save: their slots (whose pre-tax money the wages leave out) and the
- *  employee's and employer's totals; absent totals with none. */
-export type WorkMonthsSaving = {
-  slots: AccumulationSlot[];
-  totals?: { employee: number; employer: number };
-};
 
 /** What the year's start settles, which its need reads. */
 export type YearStart = {
@@ -42,6 +48,16 @@ export function creditWorkMonths(
 ): { setup: DecumulationSetup; saving: WorkMonthsSaving } {
   const saving = workMonthsContributions(ctx, state, setup);
   if (setup.workShare <= 0) return { setup, saving };
+  return { setup: rescoped(ctx, state, setup), saving };
+}
+
+/** `setup` re-scoped to the balances as they stand: its Portfolio exclusion, the retirement and
+ *  total balances. */
+function rescoped(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  setup: DecumulationSetup,
+): DecumulationSetup {
   const nonRetirement = computeNonRetirementExclusion(
     ctx.indAccounts,
     state.indBalance,
@@ -49,8 +65,98 @@ export function creditWorkMonths(
   );
   const scoped = scopedBalances(state.balances, nonRetirement);
   const { allAccountsBalance: totalBalance, retirementBalance } = scoped;
-  const rescoped = { nonRetirement, totalBalance, retirementBalance };
-  return { setup: { ...setup, ...rescoped }, saving };
+  return { ...setup, nonRetirement, totalBalance, retirementBalance };
+}
+
+/** What the year's income beside its draw is priced on. */
+type BesideDrawPricing = Pick<DecumulationYear, "taxRates" | "tables"> & {
+  setup: DecumulationSetup;
+  ssIncome: number;
+};
+
+/** The year's income beside its draw, at its start: the work months' pay (`yearWorkPay`), then
+ *  each owner's Portfolio-parented Traditional parts pay their share of the owner's RMD
+ *  (`portfolioRmdShare`), by balance, its tax (`portfolioRmdTax`) and the rest to Portfolio. */
+export function yearIncomeBesideDraw(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  start: BesideDrawPricing & { saving: WorkMonthsSaving },
+  rmd: {
+    owed: ReturnType<typeof rmdIncomeByOwner>;
+    rmdFloor: DecumulationSlot[];
+  },
+): { setup: DecumulationSetup; pay: WorkPay } {
+  const workPay = yearWorkPay(ctx, state, start, start.saving);
+  const parts = { balances: state.indBalance, keyOf: ctx.indKey };
+  let taken = 0;
+  for (const owner of rmd.owed.rmdByPerson ?? []) {
+    const amount = portfolioRmdShare(ctx, state, owner);
+    const portfolioTraditional = ctx.indAccounts.filter(
+      (ia) =>
+        rmdOwnerOf(ia, ctx.primaryPersonId) === owner.personId &&
+        isPreTaxType(ia.taxType) &&
+        !isRetirementMoney(ia.parentCategory),
+    );
+    debitByBalance(parts, portfolioTraditional, amount);
+    taken = roundToCents(taken + amount);
+  }
+  if (taken <= 0) return { setup: start.setup, pay: workPay };
+  const retirementRmd = sumBy(rmd.rmdFloor, (s) => s.traditionalWithdrawal);
+  const priced = { ...start, pay: workPay };
+  const tax = portfolioRmdTax(ctx, state, priced, taken, retirementRmd);
+  const ledger = { ...ctx, ...state };
+  const brokerages = rampBrokerages(ctx.indAccounts);
+  followInflows(
+    ctx.indAccounts,
+    ctx.indKey,
+    parts.balances,
+    state.brokBasis,
+    () => creditByWeight(ledger, brokerages, taken - tax, [parts.balances]),
+  );
+  refreshViews(ctx, state);
+  const taxAlone = roundToCents(workPay.taxAlone + tax);
+  const pay = { ...workPay, portfolioRmd: taken, taxAlone };
+  return { setup: rescoped(ctx, state, start.setup), pay };
+}
+
+/** The Portfolio RMD's tax: its dollar share of what the year's whole taxable RMD adds to the tax
+ *  on the income beside the draw and Social Security (the benefits it makes taxable included). */
+function portfolioRmdTax(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  start: BesideDrawPricing & { pay: IncomeBeside },
+  portfolioRmd: number,
+  retirementRmd: number,
+): number {
+  const { tables } = start;
+  const { filingStatus } = ctx.input;
+  const taxRates = {
+    ...start.taxRates,
+    taxBrackets: tables.grownTaxBrackets,
+    standardDeduction: tables.grownStandardDeduction,
+    ltcgBrackets: tables.grownLtcgBrackets,
+  };
+  const added = (rmd: number) =>
+    stackedDrawCost({
+      price: (besideDraw) =>
+        computeTaxFromSlots({
+          slots: [],
+          totalTraditionalWithdrawal: rmd,
+          taxableSS: besideDraw,
+          balances: state.balances,
+          taxRates,
+          filingStatus,
+          rothTaxableGrowth: 0,
+          penaltyCost: 0,
+        }),
+      pay: start.pay,
+      ssIncome: start.ssIncome,
+      firstTaxableSS: 0,
+      filingStatus,
+      ssSurplus: 0,
+    }).taxCost;
+  const whole = portfolioRmd + retirementRmd;
+  return roundToCents((added(whole) - added(0)) * (portfolioRmd / whole));
 }
 
 /** A retirement year's work months (UD-02, `workShare`) save as a working year does, at their

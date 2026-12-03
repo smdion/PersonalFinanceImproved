@@ -1,6 +1,6 @@
 /** The decumulation year's RMD owed by each owner, each owner's QCD, and each
  *  RMD enforced on a draw: on none before routing, then on the routed draw. */
-import { roundToCents } from "../../../utils/math";
+import { roundToCents, safeDivide } from "../../../utils/math";
 import {
   isPreTaxType,
   isQcdEligible,
@@ -12,8 +12,10 @@ import { reachesAgeRule } from "@/lib/pure/household/age";
 import { enforceOwnerRmds, enforceRmd, rmdOwnerOf } from "../rmd-enforcement";
 import type { resolveDecumulationConfig } from "../override-resolution";
 import type { DecumulationSlot } from "../types/routing";
+import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { settle } from "./settle";
+import { ownerPriorYearEndTrad } from "./helpers";
 import type {
   DecumulationSetup,
   ProjectionContext,
@@ -127,8 +129,8 @@ export function enforceYearRmds(
   const { slots, totalTraditionalWithdrawal, totalWithdrawal } = draw;
   const { perOwnerRmd, rmdByPerson } = owed;
   const { qcdByPerson, totalQcd } = qcd;
-  // Each owner's requirement is reduced by their own QCD only: the QCD'd
-  // part already left the account tax-free, so only the rest is enforced.
+  // Each owner's Retirement parts owe their share less the owner's own QCD:
+  // the QCD'd part already left the account tax-free.
   const ownerRmd = perOwnerRmd
     ? enforceOwnerRmds({
         owners: (rmdByPerson ?? []).map(({ personId, personName, amount }) => ({
@@ -138,6 +140,7 @@ export function enforceYearRmds(
             Math.max(
               0,
               amount -
+                portfolioRmdShare(ctx, state, { personId, amount }) -
                 (qcdByPerson.find((q) => q.personId === personId)?.qcdAmount ??
                   0),
             ),
@@ -169,6 +172,23 @@ export function enforceYearRmds(
     });
   return { ownerRmd, rmdResult };
 }
+
+/** The part of an owner's RMD their Portfolio-parented Traditional parts pay: the RMD × those
+ *  parts' share of the owner's prior year-end Traditional balance, so each parent pays its own. */
+export function portfolioRmdShare(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  owner: { personId: number; amount: number },
+): number {
+  const { personId } = owner;
+  const all = ownerPriorYearEndTrad(ctx, state, personId);
+  const portfolio = ownerPriorYearEndTrad(ctx, state, personId, isPortfolio);
+  return roundToCents(owner.amount * safeDivide(portfolio, all));
+}
+
+/** A part held as Portfolio money. */
+const isPortfolio = (ia: Pick<IndividualAccountInput, "parentCategory">) =>
+  !isRetirementMoney(ia.parentCategory);
 
 /** The year's RMDs as Traditional draws by category, before routing: the
  *  dollars that count toward the year's need first (UD-04). */

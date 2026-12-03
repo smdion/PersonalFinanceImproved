@@ -21,7 +21,7 @@ import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
 import { yearCliffChecks } from "./year-cliffs";
 import { yearStartIrmaaCharge } from "./irmaa-charge";
-import { creditWorkMonths } from "./year-start";
+import { creditWorkMonths, yearIncomeBesideDraw } from "./year-start";
 import { closeDecumulationYear } from "./year-end";
 import { decumulationYearRow } from "./decumulation-row";
 
@@ -35,8 +35,8 @@ export function runDecumulationYear(
   startSetup: DecumulationSetup,
 ): void {
   // The work months credit first (UD-02); every step reads the balances after them.
-  const { setup, saving } = creditWorkMonths(ctx, state, startSetup);
-  const { age, year, retirementBalance, nonRetirement } = setup;
+  const worked = creditWorkMonths(ctx, state, startSetup);
+  const { age, year } = worked.setup;
   const { input, sortedDecumulationOverrides, indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis, brokBasis } = state;
 
@@ -67,9 +67,15 @@ export function runDecumulationYear(
     input,
     year,
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
-    setup,
+    worked.setup,
   );
-  const { owed, qcd, rmdFloor } = yearRmdAndQcd(ctx, state, setup, config);
+  const rmds = yearRmdAndQcd(ctx, state, worked.setup, config);
+  const { owed, qcd, rmdFloor } = rmds;
+  const taxRates = decumulationDefaults.distributionTaxRates;
+  const tables = growYearTaxTables(ctx, state, year, age);
+  // The Portfolio parts' RMD is taken next: every later step reads the balances after it.
+  const start = { ...worked, taxRates, tables, ssIncome };
+  const { setup, pay } = yearIncomeBesideDraw(ctx, state, start, rmds);
 
   // This year's retirement withdrawals' basis ratio: the Retirement
   // brokerages' own (start of year), for the estimate, ranking and tax.
@@ -80,18 +86,15 @@ export function runDecumulationYear(
     brokBasis,
   );
 
-  const taxRates = decumulationDefaults.distributionTaxRates;
   // Retirement money only (PreYearSetup.retirementBalance): Portfolio-
   // parented Traditional money is never withdrawn for spending, so it can't
   // be part of the estimate.
   const retirementPreTax =
-    balances.preTax - sumBy(Object.values(nonRetirement.trad), (v) => v);
+    balances.preTax - sumBy(Object.values(setup.nonRetirement.trad), (v) => v);
   const estTraditionalPortion =
-    retirementBalance > 0
-      ? Math.max(0, retirementPreTax) / retirementBalance
+    setup.retirementBalance > 0
+      ? Math.max(0, retirementPreTax) / setup.retirementBalance
       : 0;
-
-  const tables = growYearTaxTables(ctx, state, year, age);
 
   const personsAge65Plus = countReachingAgeRule(
     perPersonBirthYears,
@@ -116,7 +119,7 @@ export function runDecumulationYear(
     priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
   const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
-  const need = yearNeed(ctx, state, thisYear, { irmaa, saving, rmdFloor });
+  const need = yearNeed(ctx, state, thisYear, { irmaa, pay, rmdFloor });
   const route = routeYearDraw(ctx, state, thisYear, need, rmdFloor);
   const rmd = enforceYearRmd(ctx, state, thisYear, route, owed, qcd);
   const drawn = distributeYearDraws(ctx, state, thisYear, { route, rmd });

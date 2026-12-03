@@ -1,7 +1,7 @@
 /** The decumulation year's tax: priced from its draws, then settled. */
 import { roundToCents } from "../../../utils/math";
 import { ageInYear } from "../../../utils/date";
-import { isOverflowTarget, isPreTaxType } from "../../../config/account-types";
+import { isOverflowTarget } from "../../../config/account-types";
 import { soleBeneficiarySpouseAges } from "../../../config/rmd-tables";
 import { followInflows } from "../brokerage-basis";
 import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
@@ -14,7 +14,7 @@ import { yearlyRate } from "../yearly-rate";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { stackedDrawCost, surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
-import { perOwnerRmds } from "./helpers";
+import { isRetirementTraditional, perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
 import { irmaaCapTerms } from "./whole-tax-year";
 import { refreshViews } from "./settle";
@@ -241,7 +241,7 @@ export function yearRothConversion(
           .filter(
             (ia) =>
               rmdOwnerOf(ia, ctx.primaryPersonId) === personId &&
-              isPreTaxType(ia.taxType),
+              isRetirementTraditional(ia),
           )
           .reduce(
             (s, ia) => s + Math.max(0, indBalance.get(indKey(ia)) ?? 0),

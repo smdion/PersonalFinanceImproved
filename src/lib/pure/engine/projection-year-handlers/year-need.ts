@@ -1,7 +1,7 @@
 /** The decumulation year's after-tax need, and the withdrawal that meets it. */
 import { roundToCents } from "../../../utils/math";
 import { estimateWithdrawalTaxCost } from "../withdrawal-solver";
-import { yearWorkPay } from "./work-pay";
+import type { WorkPay } from "./work-pay";
 import type { YearStart } from "./year-start";
 import { irmaaInNeed } from "./irmaa-charge";
 import type {
@@ -17,7 +17,7 @@ export function yearNeed(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
-  { irmaa, saving, rmdFloor }: YearStart,
+  { irmaa, pay, rmdFloor }: Omit<YearStart, "saving"> & { pay: WorkPay },
 ) {
   const { input, indAccounts, indKey } = ctx;
   const { filingStatus } = input;
@@ -41,7 +41,6 @@ export function yearNeed(
   // withdrawal-sized year has Social Security on top by definition.
   const ssSurplus =
     sized === null ? Math.max(0, ssIncome - expenses - inNeed) : 0;
-  const pay = yearWorkPay(ctx, state, thisYear, saving);
   const taxEstimate = estimateWithdrawalTaxCost({
     afterTaxNeed,
     fixedGrossWithdrawal: sized === null ? undefined : sized * share,

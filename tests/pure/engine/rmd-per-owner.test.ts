@@ -160,7 +160,7 @@ describe("per-owner RMDs through the engine", () => {
     expect(year(undefined).qcdAmount).toBe(owned.qcdAmount);
   });
 
-  it("money held outside the plan: the shortfall is Ann's, never Bo's", () => {
+  it("money held outside the plan: Ann's Portfolio IRA pays her RMD itself, into a Portfolio brokerage", () => {
     const portfolio = {
       ...acct("Ann IRA", "ira", 500000, 1),
       parentCategory: "Portfolio" as const,
@@ -168,15 +168,17 @@ describe("per-owner RMDs through the engine", () => {
     const year = decumYears(
       household([portfolio, acct("Bo 401k", "401k", 500000, 2)]),
     )[0]!;
-    const required = person(year, 1)!.amount;
-    expect(person(year, 1)!.shortfall).toBeCloseTo(required, 0);
-    expect(year.rmdShortfallAmount).toBeCloseTo(required, 0);
-    const warning = (year.warnings ?? []).find((w) =>
-      w.includes("RMD SHORTFALL"),
-    )!;
-    expect(warning).toContain("Ann");
-    expect(warning).toContain("held as Portfolio money");
-    expect(warning).not.toContain("Roth conversions");
+    expect(person(year, 1)!.amount).toBeGreaterThan(0);
+    expect(person(year, 1)!.shortfall).toBeUndefined();
+    expect(year.rmdShortfallAmount).toBe(0);
+    const warned = year.warnings ?? [];
+    expect(warned.filter((w) => w.includes("RMD SHORTFALL"))).toEqual([]);
+    const portfolioBrokerage = year.individualAccountBalances.filter(
+      (a) => a.category === "brokerage" && a.parentCategory === "Portfolio",
+    );
+    expect(
+      portfolioBrokerage.reduce((s, a) => s + a.balance, 0),
+    ).toBeGreaterThan(0);
   });
 });
 

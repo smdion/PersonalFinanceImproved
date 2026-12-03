@@ -4,13 +4,20 @@ import { MONTHS_PER_YEAR } from "../../../constants";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { NO_INCOME_BESIDE, type IncomeBeside } from "../draw-cost";
 import { payrollTaxSkipped } from "./working-year-wages";
-import type { WorkMonthsSaving } from "./year-start";
 import type { EngineDecumulationYear } from "../types/projection-result";
+import type { AccumulationSlot } from "../types/routing";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
+
+/** What the work months save: their slots (whose pre-tax money the wages leave out) and the
+ *  employee's and employer's totals; absent totals with none. */
+export type WorkMonthsSaving = {
+  slots: AccumulationSlot[];
+  totals?: { employee: number; employer: number };
+};
 
 /** The work months' pay (`gross`), not drawn for spending: the year's spending is its retired
  *  months'. Its wages sit under the year's draw; `onRow` is what the row reports of the months. */
@@ -25,7 +32,7 @@ export type WorkPay = IncomeBeside & {
 export function yearWorkPay(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  thisYear: DecumulationYear,
+  thisYear: Pick<DecumulationYear, "setup" | "taxRates" | "tables">,
   saving: WorkMonthsSaving,
 ): WorkPay {
   const pay = workMonthsPay(ctx, thisYear.setup);

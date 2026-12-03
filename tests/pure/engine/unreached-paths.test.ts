@@ -171,9 +171,9 @@ describe("RMD money past the need, Social Security covering part of the tax (A2 
   it("pins the year", () => pin("rmd-excess-ss-surplus", [y]));
 });
 
-describe("two owners' RMDs, one short and one met (A2 L3.2)", () => {
-  // Ann's IRA is Portfolio money, so her RMD can't be drawn from the plan;
-  // Bo (76) meets his from his 401k.
+describe("two owners' RMDs, one paid from Portfolio money (A2 L3.2)", () => {
+  // Ann's IRA is Portfolio money: it pays her RMD itself, outside the
+  // routed draw; Bo (76) meets his from his 401k. Neither owner is short.
   const years = decum(
     household(
       [
@@ -188,17 +188,18 @@ describe("two owners' RMDs, one short and one met (A2 L3.2)", () => {
   );
   const y = years[0]!;
 
-  it("takes the path: the short row ends with its shortfall, the met row has none", () => {
+  it("takes the path: both rows owe an RMD and neither has a shortfall", () => {
     const [ann, bo] = [1, 2].map((id) =>
       y.rmdByPerson!.find((p) => p.personId === id)!,
     );
-    expect(Object.keys(ann!).at(-1)).toBe("shortfall");
-    expect(ann!.shortfall).toBe(ann!.amount);
+    expect(ann!.amount).toBeGreaterThan(0);
+    expect(bo!.amount).toBeGreaterThan(0);
+    expect("shortfall" in ann!).toBe(false);
     expect("shortfall" in bo!).toBe(false);
-    expect(y.rmdShortfallAmount).toBe(ann!.shortfall);
+    expect(y.rmdShortfallAmount).toBe(0);
   });
 
-  it("pins the year", () => pin("rmd-two-owners-short-and-met", [y]));
+  it("pins the year", () => pin("rmd-two-owners-portfolio-and-met", [y]));
 });
 
 // The order puts the wrong owner first. The RMD is routed first from its
@@ -549,12 +550,11 @@ describe("a gap year in year 0, drawn from a 401k with no owner", () => {
   it("pins the year", () => pin("gap-year-0-unowned", [y]));
 });
 
-describe("an RMD with no Traditional money in reach adds nothing (RX1)", () => {
-  // One person, no Social Security entries: the RMD is still Ann's own.
-  // Ann's IRA is Portfolio money: its balance sets the RMD, but none of it
-  // can be drawn, so the RMD adds $0. The year's draw is brokerage money with gains (basis 1,000,000 of
-  // 5,000,000) large enough to owe NIIT, so a post-RMD gross-up recomputed
-  // without the NIIT would differ from the estimate's.
+describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)", () => {
+  // Ann's only Traditional money is a Portfolio IRA: it pays her whole RMD
+  // beside the draw, so the RMD adds $0 to it. The draw is brokerage money
+  // with gains (basis 1,000,000 of 5,000,000) large enough to owe NIIT, so a
+  // post-RMD gross-up recomputed without the NIIT would differ.
   const base = household(
     [
       { ...acct("Ann IRA", "ira", 500000, 1), parentCategory: "Portfolio" },
@@ -579,13 +579,13 @@ describe("an RMD with no Traditional money in reach adds nothing (RX1)", () => {
   };
   const y = decum(input)[0]!;
 
-  it("takes the path: an RMD is due, none of it is distributed, the shortfall warns", () => {
-    expect(y.rmdByPerson?.[0]?.shortfall).toBe(y.rmdAmount);
+  it("takes the path: an RMD is due, the draw holds none of it, no shortfall", () => {
     expect(y.rmdAmount).toBeGreaterThan(0);
-    expect(y.rmdShortfallAmount).toBe(y.rmdAmount);
+    expect(y.rmdByPerson?.[0]).not.toHaveProperty("shortfall");
+    expect(y.rmdShortfallAmount).toBe(0);
     expect(y.totalTraditionalWithdrawal).toBe(0);
     expect(y.niitAmount).toBeGreaterThan(0);
-    expect(y.warnings.some((w) => w.startsWith("RMD SHORTFALL"))).toBe(true);
+    expect(y.warnings.some((w) => w.startsWith("RMD SHORTFALL"))).toBe(false);
   });
 
   it("D1: nothing was added, so routing wasn't overridden and nothing is RMD excess", () => {
