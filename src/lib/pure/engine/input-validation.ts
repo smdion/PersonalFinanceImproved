@@ -3,6 +3,7 @@
  * clamps before the year loop reads them.
  */
 import type { ProjectionInput } from "./types/projection-result";
+import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
 import { formatPercent } from "../../utils/percent";
 import {
   MAX_INFLATION_RATE,
@@ -94,8 +95,45 @@ export function validateEngineInputs(
   return { salaryGrowthRate, inflationRate, postRetirementInflationRate };
 }
 
-/** A person's birth year is the one in `people`: every account owner is one of
- *  them, `currentAge` is the primary's (`primaryPersonId`, else the first) in
+/** The primary person: `primaryPersonId`'s, else the first in `people`. */
+export function primaryPerson(
+  input: Pick<ProjectionInput, "people" | "primaryPersonId">,
+): ProjectionInput["people"][number] {
+  const { people, primaryPersonId } = input;
+  const primary =
+    primaryPersonId == null
+      ? people[0]
+      : people.find((p) => p.personId === primaryPersonId);
+  if (!primary) throw new Error("The engine input names no primary person");
+  return primary;
+}
+
+/** A Social Security entry's person is in `people` with its birth year, and a
+ *  spousal excess starts after the entry's own claim month. */
+function validateSocialSecurityEntry(
+  entry: NonNullable<ProjectionInput["socialSecurityEntries"]>[number],
+  people: ProjectionInput["people"],
+): void {
+  const person = people.find((p) => p.personId === entry.personId);
+  if (!person || person.birthYear !== entry.birthYear)
+    throw new Error(
+      `Social Security entry ${entry.personId} (born ${entry.birthYear}) isn't among the household's people`,
+    );
+  const later = entry.fromSpouseFiling;
+  if (!later) return;
+  const own = socialSecurityStartMonth(
+    person.birthYear,
+    person.birthMonth,
+    entry.startAge,
+  );
+  if (later.year * 12 + later.month <= own.year * 12 + own.month)
+    throw new Error(
+      `Social Security entry ${entry.personId}'s spousal excess doesn't start after its own claim month`,
+    );
+}
+
+/** A person's birth year is the one in `people`: every account owner and
+ *  Social Security entry is one of them, `currentAge` is the primary's (`primaryPersonId`, else the first) in
  *  the as-of year, and `perPersonBirthYears`, when sent, holds the same years. */
 function validateOneBirthYearPerPerson(input: ProjectionInput): void {
   const { people } = input;
@@ -105,11 +143,9 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
       throw new Error(
         `Account "${ia.name}" names owner ${ia.ownerPersonId}, who isn't among the household's people`,
       );
-  const primary =
-    input.primaryPersonId == null
-      ? people[0]
-      : people.find((p) => p.personId === input.primaryPersonId);
-  if (!primary) throw new Error("The engine input names no primary person");
+  for (const entry of input.socialSecurityEntries ?? [])
+    validateSocialSecurityEntry(entry, people);
+  const primary = primaryPerson(input);
   const primaryAge = input.asOfDate.getFullYear() - primary.birthYear;
   if (input.currentAge !== primaryAge)
     throw new Error(

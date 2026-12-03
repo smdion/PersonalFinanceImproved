@@ -55,7 +55,6 @@ export function sizeYearContributions(
   const needOf = (slots: AccumulationSlot[], ramp: number) =>
     gapYearNeed(ctx, {
       year,
-      age,
       fraction: first.proRate,
       payByPerson: (hasPerPersonSalary
         ? [...projectedSalaryByPerson.values()]

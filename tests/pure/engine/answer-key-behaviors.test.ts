@@ -39,7 +39,6 @@ import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
 
 const EN3 = `v0.11.1 EN3 "Retirement year = this year with no earner runs year 0 as accumulation"`;
 const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
-const D12_3 = `v0.11.1 EN2 D12.3 "Social Security starts in the claim month" (decision D12.3, UD-13)`;
 const D12_8 = `v0.11.1 EN2 D12.8 "A goal draw is grossed up for its tax from the same brokerage" (decision D12.8, UD-20)`;
 const D12_9 = `v0.11.1 EN2 D12.9 "Indexed tax figures grow year by year with IRS rounding" (decision D12.9, UD-22)`;
 const D12_10 = `v0.11.1 EN2 D12.10 "The salary cap is a ceiling in today's dollars" (decision D12.10, UD-23)`;
@@ -1228,44 +1227,38 @@ describe("answer key: limits grown into 2027 (decision D12.2)", () => {
 describe("answer key: Social Security's first year (decision D12.3)", () => {
   // Bo, born July 1961, claims 24,000 a year at 67: July 2028. D12.3:
   // paid from the claim month, so 2028 gets July–December, 24,000 × 6/12
-  // = 12,000, and 2029 the whole 24,000 (no inflation). Today the whole
-  // year from the year he turns 67.
-  xfail({
-    id: "engine/D12.3 [RET-32]",
-    todo: D12_3,
-    run: () => {
-      const ys = years(
-        {
-          socialSecurityEntries: [
-            {
-              personId: 1,
-              personName: "Ann",
-              birthYear: 1948,
-              startAge: 70,
-              annualAmount: 0,
-            },
-            {
-              personId: 2,
-              personName: "Bo",
-              birthYear: 1961,
-              startAge: 67,
-              annualAmount: 24_000,
-            },
-          ],
-          people: [
-            { personId: 1, birthYear: 1948, birthMonth: 1 },
-            { personId: 2, birthYear: 1961, birthMonth: 7 },
-          ],
-        },
-        [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
-      );
-      return {
-        ss2028: retiredRow(ys, 2028).ssIncome,
-        ss2029: retiredRow(ys, 2029).ssIncome,
-      };
-    },
-    expected: { ss2028: 12_000, ss2029: 24_000 },
-    today: { ss2028: 24_000, ss2029: 24_000 },
+  // = 12,000, and 2029 the whole 24,000 (no inflation).
+  it("engine/D12.3 [RET-32] Bo claims at 67 in July 2028: 12,000, then 24,000", () => {
+    const ys = years(
+      {
+        socialSecurityEntries: [
+          {
+            personId: 1,
+            personName: "Ann",
+            birthYear: 1948,
+            startAge: 70,
+            annualAmount: 0,
+          },
+          {
+            personId: 2,
+            personName: "Bo",
+            birthYear: 1961,
+            startAge: 67,
+            annualAmount: 24_000,
+          },
+        ],
+        people: [
+          { personId: 1, birthYear: 1948, birthMonth: 1 },
+          { personId: 2, birthYear: 1961, birthMonth: 7 },
+        ],
+      },
+      [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
+    );
+    const paid = {
+      ss2028: retiredRow(ys, 2028).ssIncome,
+      ss2029: retiredRow(ys, 2029).ssIncome,
+    };
+    cents(paid, { ss2028: 12_000, ss2029: 24_000 });
   });
 });
 

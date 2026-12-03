@@ -326,9 +326,9 @@ export function runPreYearSetup(
     const { ssIncome, ssIncomeToday, ssGrowthFactor } = socialSecurityForYear(
       input,
       year,
-      age,
       inflation.growth(yearIndex),
-      { spendingShare: 1, planShare: 1 }, // the strategy judges a whole year's rate
+      // A whole year's rate: year 0 counts in full; a claim year, its months owed.
+      { spendingShare: 1, planShare: 1 },
     );
     const ssForStrategy = { ssIncome, ssIncomeToday, ssGrowthFactor };
     // Use primary person's actual age for RMD factor lookup (not household average)

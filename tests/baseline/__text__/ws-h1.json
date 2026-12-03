@@ -5603,6 +5603,9 @@
    "discretionaryTierBreakdown": [
     {
      "source": "roth"
+    },
+    {
+     "source": "roth"
     }
    ],
    "hasBudgetOverride": false,
@@ -5743,9 +5746,6 @@
    "discretionaryTierBreakdown": [
     {
      "source": "roth"
-    },
-    {
-     "source": "roth"
     }
    ],
    "hasBudgetOverride": false,
@@ -5821,17 +5821,17 @@
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
      "category": "401k"
     },
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
      "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
     },
     {
      "cappedByAccount": false,

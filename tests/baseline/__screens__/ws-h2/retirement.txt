@@ -21,11 +21,11 @@ $508,633.35
 Range $446,675.51 – $735,912.37
 Baseline: $385,435.30 (fixed returns)
 End Balance
-$737,414.20
-Range $469,661.96 – $1,164,343.48 in 2080
-Baseline: $434,328.55 (fixed returns)
+$721,146.44
+Range $451,715.75 – $1,143,021.53 in 2080
+Baseline: $412,871.47 (fixed returns)
 Coast FIRE?
-2029 (Taylor, 41)
+2030 (Taylor, 42)
 $45,797.73/yr sustainable
 vs $43,800.00 expenses
 Simulation— what was run
@@ -56,7 +56,7 @@ View Assumptions →
 Compute— what gets run
 Scenario?
 Baseline
-Coast FIRE (2029 (Taylor, 41))
+Coast FIRE (2030 (Taylor, 42))
 Coast FIRE (Today)
 Coast FIRE (Custom)
 Initial Rate
@@ -188,69 +188,69 @@ $508,633.35
 DRAW
 ---
 ---
--$18,932.65
--$18,932.65
-$345,895.27
+-$27,561.69
+-$27,561.69
+$336,662.20
 $0.00
-$345,895.27
-$491,647.17
-~$470.79 tax (2.5% eff.) + $396.34 on Social Security
+$336,662.20
+$481,720.33
+~$1,001.83 tax (3.6% eff.) + $494.34 on Social Security
 2060
 DRAW
 ---
 ---
 -$14,148.16
 -$14,148.16
-$325,415.10
+$314,244.44
 $0.00
-$325,415.10
-$452,400.82
+$314,244.44
+$441,496.95
 ~$64.06 tax (0.5% eff.) + $60.20 on Social Security
 2065
 DRAW
 ---
 ---
--$13,581.12
--$13,581.12
-$318,246.47
-$6,694.78
-$324,941.25
-$445,202.68
-~$69.85 tax (0.5% eff.) + $72.21 on Social Security
+-$13,074.31
+-$13,074.31
+$306,370.34
+$5,207.87
+$311,578.21
+$433,571.10
+~$23.67 tax (0.2% eff.) + $24.64 on Social Security
 2070
 DRAW
 ---
 ---
--$15,944.72
--$15,944.72
-$298,564.97
-$43,270.62
-$341,835.58
-$505,240.42
-~$330.54 tax (2.1% eff.) + $354.64 on Social Security
+-$15,349.71
+-$15,349.71
+$287,423.30
+$38,841.92
+$326,265.22
+$494,496.19
+~$276.29 tax (1.8% eff.) + $298.82 on Social Security
 2075
 DRAW
 ---
 ---
--$18,219.33
--$18,219.33
-$261,228.75
-$115,988.62
-$377,217.36
-$565,402.59
-~$571.45 tax (3.1% eff.) + $625.85 on Social Security
+-$17,539.43
+-$17,539.43
+$251,480.37
+$107,589.44
+$359,069.81
+$552,493.97
+~$509.11 tax (2.9% eff.) + $562.41 on Social Security
 2080
 DRAW
 ---
 ---
--$19,603.62
--$19,603.62
-$205,563.55
-$228,765.00
-$434,328.55
-$737,414.20
-~$676.44 tax (3.5% eff.) + $703.92 on Social Security
-Lifetime Tax Paid (Retirement)$20,995.98(4.1% effective)
+-$18,872.06
+-$18,872.06
+$197,892.46
+$214,979.02
+$412,871.47
+$721,146.44
+~$628.17 tax (3.3% eff.) + $679.03 on Social Security
+Lifetime Tax Paid (Retirement)$19,942.57(3.9% effective)
 How contributions & distributions are projected
 How Contributions Are Projected?
 Account

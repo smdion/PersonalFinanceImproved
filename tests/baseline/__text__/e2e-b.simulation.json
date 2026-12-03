@@ -33853,9 +33853,6 @@
       "discretionaryTierBreakdown": [
        {
         "source": "roth"
-       },
-       {
-        "source": "hsa"
        }
       ],
       "hasBudgetOverride": false,
@@ -33995,12 +33992,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "hsa"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "hsa"
        },
        {
         "cappedByAccount": false,
@@ -34057,6 +34054,9 @@
       },
       "discretionaryTierBreakdown": [
        {
+        "source": "roth"
+       },
+       {
         "source": "hsa"
        }
       ],
@@ -34192,17 +34192,17 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
         "category": "hsa"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
        },
        {
         "cappedByAccount": false,

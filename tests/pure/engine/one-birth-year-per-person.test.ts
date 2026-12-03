@@ -67,6 +67,37 @@ describe("one birth year per person", () => {
       `Account "Ann Roth IRA" names owner 1, who isn't among the household's people`,
     ],
     [
+      "a Social Security entry whose birth year isn't its person's",
+      {
+        socialSecurityEntries: [
+          {
+            personId: 2,
+            personName: "Bo",
+            birthYear: 1980,
+            startAge: 70,
+            annualAmount: 0,
+          },
+        ],
+      },
+      "Social Security entry 2 (born 1980) isn't among the household's people",
+    ],
+    [
+      "a spousal excess that starts in the entry's own claim month",
+      {
+        socialSecurityEntries: [
+          {
+            personId: 2,
+            personName: "Bo",
+            birthYear: 1976,
+            startAge: 70,
+            annualAmount: 1,
+            fromSpouseFiling: { year: 2046, month: 1, annualAmount: 2 },
+          },
+        ],
+      },
+      "Social Security entry 2's spousal excess doesn't start after its own claim month",
+    ],
+    [
       "a primary person who isn't among the people",
       { primaryPersonId: 3 },
       "The engine input names no primary person",

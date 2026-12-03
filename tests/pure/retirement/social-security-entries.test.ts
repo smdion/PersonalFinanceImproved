@@ -123,8 +123,13 @@ describe("buildSocialSecurityEntries", () => {
     );
     expect(sam!.annualAmount).toBe(21600); // own flat until the worker files
     // The worker (born 1963) files at 70 in 2033; Sam is past FRA then, so
-    // 50% × $48,000 unreduced = $24,000 > $21,600.
-    expect(sam!.fromSpouseFiling).toEqual({ year: 2033, annualAmount: 24000 });
+    // 50% × $48,000 unreduced = $24,000 > $21,600, from June 2033 (the
+    // worker's birth month).
+    expect(sam!.fromSpouseFiling).toEqual({
+      year: 2033,
+      month: 6,
+      annualAmount: 24000,
+    });
   });
 
   it("does not apply spousal math for Single / HOH / 3+ people", () => {

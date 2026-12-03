@@ -765,12 +765,21 @@ describe("Social Security in the engine (COLA and its tax)", () => {
     expect(year(0.04)).toBe(year(0.02));
   });
 
-  it("a benefit before it starts pays nothing", () => {
-    const years = decum(
-      household({ socialSecurityAnnual: 30000, ssStartAge: 67 }),
-    );
-    expect(years.find((y) => y.age === 66)?.ssIncome).toBe(0);
-    expect(years.find((y) => y.age === 67)?.ssIncome).toBeGreaterThan(30000);
+  it("a benefit before it starts pays nothing; the claim year pays from the birth month", () => {
+    const base = household({ socialSecurityAnnual: 30000, ssStartAge: 67 });
+    // Born in July: the claim year owes July to December, half a year.
+    const years = decum({
+      ...base,
+      people: base.people.map((p) => ({ ...p, birthMonth: 7 })),
+    });
+    const asOfYear = base.asOfDate.getFullYear();
+    const at = (age: number) => years.find((y) => y.age === age)!;
+    const today = (age: number) =>
+      at(age).ssIncome /
+      Math.pow(1 + base.inflationRate, at(age).year - asOfYear);
+    expect(at(66).ssIncome).toBe(0);
+    expect(today(67)).toBeCloseTo(15000, 0);
+    expect(today(68)).toBeCloseTo(30000, 0);
   });
 
   it("taxable Social Security is taxed even in a year with no withdrawal", () => {

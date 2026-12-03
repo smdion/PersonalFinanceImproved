@@ -99,7 +99,7 @@ function household(): ProjectionInput {
   });
   return {
     ...base,
-    birthYear: 1990,
+    birthYear: 1991,
     filingStatus: "MFJ",
     socialSecurityEntries: [
       {
@@ -107,7 +107,7 @@ function household(): ProjectionInput {
         personName: "Alex",
         annualAmount: 36000,
         startAge: 67,
-        birthYear: 1990,
+        birthYear: 1991,
       },
     ],
     decumulationDefaults: {
@@ -242,7 +242,7 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
         input: { ...input, socialSecurityEntries: undefined },
         personId: 1,
         pia: 30000,
-        dateOfBirth: "1990-06-15",
+        dateOfBirth: "1991-06-15",
         ages: [62, 67, 70],
       }).recommendedAge;
     expect(claim(portfolio)).toBe(claim(base));

@@ -13,6 +13,11 @@ import {
   spousePair,
 } from "@/lib/config/filing-status";
 import { toNumber } from "@/lib/utils/numbers";
+import { calendarMonth } from "@/lib/utils/date";
+import {
+  socialSecurityStartMonth,
+  type CalendarMonth,
+} from "@/lib/pure/retirement/social-security-start";
 import {
   SS_EARLIEST_CLAIMING_AGE_MONTHS,
   SS_LATEST_CLAIMING_AGE_MONTHS,
@@ -41,11 +46,15 @@ type SsEntry = {
   annualAmount: number;
   startAge: number;
   birthYear: number;
-  /** From the worker's filing year, own plus the spousal excess (the engine's entry field). */
-  fromSpouseFiling?: { year: number; annualAmount: number };
+  /** From the worker's claim month, own plus the spousal excess (the engine's entry field). */
+  fromSpouseFiling?: CalendarMonth & { annualAmount: number };
   /** The stored spouse, passed on for the engine's RMD pair (only when stored). */
   spousePersonId?: number;
 };
+
+/** The month a person's benefit claimed at `claimAge` starts. */
+const startMonth = (p: SsPerson, claimAge: number) =>
+  socialSecurityStartMonth(p.birthYear, calendarMonth(p.dateOfBirth), claimAge);
 
 /** Per-person what-if override keyed by `personId` (claiming-age sweep). Each field is optional;
  *  an unset one keeps the person's stored value. */
@@ -108,14 +117,17 @@ export function buildSocialSecurityEntries(
         : toNumber(ps.socialSecurityMonthly) * 12;
 
     // Spousal benefit (the joint return's pair, `spousePair`): needs the other person's PIA.
-    // The excess starts the year the worker files (402(b)(1); deemed filing, 402(r)), reduced
-    // for this person's age then (402(q)). Symmetric: the higher earner's excess is $0.
+    // The excess starts the month the worker files (402(b)(1); deemed filing, 402(r)), reduced
+    // for this person's age that year (402(q)). Symmetric: the higher earner's excess is $0.
     let fromSpouseFiling: SsEntry["fromSpouseFiling"];
     if (spouses) {
       const other = spouses[0] === ps ? spouses[1] : spouses[0];
       const otherPia = ownPiaFor(other);
-      const workerFilingYear = other.birthYear + shiftedStartAge(other);
-      const excessStartsLater = workerFilingYear > ps.birthYear + startAge;
+      const workerStart = startMonth(other, shiftedStartAge(other));
+      const ownStart = startMonth(ps, startAge);
+      const excessStartsLater =
+        workerStart.year * 12 + workerStart.month >
+        ownStart.year * 12 + ownStart.month;
       if (otherPia != null) {
         const withExcess = computeSpousalBenefit(
           annualAmount,
@@ -124,15 +136,12 @@ export function buildSocialSecurityEntries(
           startAge * 12,
           ownPia ?? undefined,
           excessStartsLater
-            ? (workerFilingYear - ps.birthYear) * 12
+            ? (workerStart.year - ps.birthYear) * 12
             : startAge * 12,
         );
         if (!excessStartsLater) annualAmount = withExcess;
         else if (withExcess > annualAmount)
-          fromSpouseFiling = {
-            year: workerFilingYear,
-            annualAmount: withExcess,
-          };
+          fromSpouseFiling = { ...workerStart, annualAmount: withExcess };
       }
     }
 

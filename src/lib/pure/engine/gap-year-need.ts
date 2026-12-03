@@ -12,7 +12,6 @@ export function gapYearNeed(
   ctx: ProjectionContext,
   args: {
     year: number;
-    age: number;
     /** The part of the year the plan covers (year 0 is partial). */
     fraction: number;
     /** The year's pay, per person, and budget: scaled to `fraction`. */
@@ -27,7 +26,7 @@ export function gapYearNeed(
   },
 ) {
   const { input } = ctx;
-  const { year, age, fraction, payByPerson, budget } = args;
+  const { year, fraction, payByPerson, budget } = args;
   const { employeeContributions, pretaxContributions } = args;
   const pay = sumBy(payByPerson, (p) => p);
   const { decumulationDefaults, filingStatus } = input;
@@ -42,7 +41,6 @@ export function gapYearNeed(
   const { ssIncome } = socialSecurityForYear(
     input,
     year,
-    age,
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
     { spendingShare: fraction, planShare: fraction },
   );

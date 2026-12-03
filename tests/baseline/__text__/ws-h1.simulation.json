@@ -1764,22 +1764,7 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
        ]
       },
@@ -12372,7 +12357,7 @@
          "category": "brokerage"
         }
        ],
-       "unmetNeedMaterial": false,
+       "unmetNeedMaterial": true,
        "withdrawalSized": false
       },
       {
@@ -12411,11 +12396,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "roth"
-        }
-       ],
        "hasBudgetOverride": false,
        "individualAccountBalances": [
         {
@@ -15789,6 +15769,10 @@
       },
       {
        "category": "ira",
+       "subType": "roth"
+      },
+      {
+       "category": "401k",
        "subType": "roth"
       }
      ],
@@ -23962,7 +23946,7 @@
          "category": "brokerage"
         }
        ],
-       "unmetNeedMaterial": false,
+       "unmetNeedMaterial": true,
        "withdrawalSized": false
       }
      ]
@@ -29858,6 +29842,9 @@
       "discretionaryTierBreakdown": [
        {
         "source": "roth"
+       },
+       {
+        "source": "roth"
        }
       ],
       "hasBudgetOverride": false,
@@ -29998,9 +29985,6 @@
       "discretionaryTierBreakdown": [
        {
         "source": "roth"
-       },
-       {
-        "source": "roth"
        }
       ],
       "hasBudgetOverride": false,
@@ -30076,17 +30060,17 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
        },
        {
         "cappedByAccount": false,

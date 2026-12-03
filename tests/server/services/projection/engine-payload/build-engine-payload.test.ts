@@ -923,7 +923,12 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
       (e) => e.personId === personBId,
     )!;
     expect(sam.annualAmount).toBe(21600);
-    expect(sam.fromSpouseFiling).toEqual({ year: 2033, annualAmount: 24000 });
+    // From April 2033, Alex's birth month.
+    expect(sam.fromSpouseFiling).toEqual({
+      year: 2033,
+      month: 4,
+      annualAmount: 24000,
+    });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any)

@@ -212,10 +212,10 @@ export type ProjectionInput = {
     annualAmount: number;
     /** Age of THIS person (not household avg) when SS begins. */
     startAge: number;
-    /** Birth year of this person — used to compute their age each projection year. */
+    /** This person's birth year, checked against `people`; the RMD start age reads it. */
     birthYear: number;
-    /** From `year` on, in place of `annualAmount`: own plus a spousal excess (42 USC 402(b), (r)). */
-    fromSpouseFiling?: { year: number; annualAmount: number };
+    /** From the worker's claim month (`month` 1–12) on, in place of `annualAmount`: own plus a spousal excess (42 USC 402(b), (r)). */
+    fromSpouseFiling?: { year: number; month: number; annualAmount: number };
     /** Their stored spouse (people.spouse_person_id), for the RMD's `spousePair`; absent = none. */
     spousePersonId?: number;
   }[];

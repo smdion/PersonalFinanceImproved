@@ -61,12 +61,11 @@ export function runDecumulationYear(
       })
     : undefined;
 
-  // Social Security reduces the need (each person's from their start age); a
+  // Social Security reduces the need (each person's from their claim month); a
   // retired year 0 is paid its share; a split year, each earner their own retired months.
   const { ssIncome, ssIncomeByPerson } = socialSecurityForYear(
     input,
     year,
-    age,
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
     setup,
   );

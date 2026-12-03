@@ -10256,11 +10256,11 @@
      },
      {
       "category": "ira",
-      "subType": "roth"
+      "subType": "traditional"
      },
      {
       "category": "ira",
-      "subType": "traditional"
+      "subType": "roth"
      }
     ],
     "holdsRealAccount": true,
@@ -15818,9 +15818,6 @@
       "discretionaryTierBreakdown": [
        {
         "source": "roth"
-       },
-       {
-        "source": "brokerage"
        }
       ],
       "hasBudgetOverride": false,
@@ -15969,13 +15966,8 @@
       "slots": [
        {
         "cappedByAccount": false,
-        "cappedByTaxType": true,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
+        "category": "ira"
        },
        {
         "cappedByAccount": false,
@@ -15991,6 +15983,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "ssIncomeByPerson": [
@@ -16042,7 +16039,7 @@
       },
       "discretionaryTierBreakdown": [
        {
-        "source": "brokerage"
+        "source": "roth"
        },
        {
         "source": "brokerage"
@@ -16172,14 +16169,6 @@
         "structure": "roth_traditional"
        }
       },
-      "rmdByPerson": [
-       {
-        "personName": "Sam"
-       },
-       {
-        "personName": "Alex"
-       }
-      ],
       "rmdOverrodeRouting": false,
       "sliceTotals": [
        {
