@@ -17,7 +17,7 @@ projection-year-handlers/    one year of work
   state.ts                   mutable run state (buildProjectionState)
   pre-year-setup.ts          return rate, profile switches, spending strategy; the first retirement year's spending (UD-01)
   year-phase.ts              the year's phase (UD-02): the one place that decides it; a retirement year's Portfolio-parented balances
-  year-salary.ts             a year's salary: its override or raise, year 0's bonus; the year's pay reads it
+  year-salary.ts             a year's salary: its override or raise; the year's pay reads it
   at-work.ts                 who is at work in a year, and the pay left once the people away are out
   contribution-target.ts     a working year's year-0 basis, contribution target and employer match
   contribution-slots.ts      the IRS limits per slot, then the slots routed

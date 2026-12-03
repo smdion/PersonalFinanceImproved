@@ -58,7 +58,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -133,109 +132,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
-   "hasBudgetOverride": false,
-   "hasSalaryOverride": false,
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "403b",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "403b",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "ira",
-     "parentCategory": "Retirement",
-     "taxType": "taxFree"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Retirement",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    }
-   ]
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "routingMode": "waterfall"
-   },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -337,7 +233,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -439,7 +334,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -541,7 +435,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -643,7 +536,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -745,7 +637,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -847,7 +738,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -949,7 +839,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1051,7 +940,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1153,7 +1041,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1255,7 +1142,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1357,7 +1243,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1459,7 +1344,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1561,7 +1445,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1663,7 +1546,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",
@@ -1765,7 +1647,107 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
+   "hasBudgetOverride": false,
+   "hasSalaryOverride": false,
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "ira",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "403b"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "ira"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "routingMode": "waterfall"
+   },
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "phase": "accumulation",

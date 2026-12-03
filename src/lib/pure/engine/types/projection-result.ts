@@ -103,9 +103,6 @@ export type ProjectionInput = {
   }[];
   /** Per-year budget overrides (monthly budget in dollars). Sticky-forward. */
   budgetOverrides: RetirementYearOverride[];
-  /** Year-0-only salary delta per person (pinned actual bonus vs the formula bonus); applied
-   *  to that year's `effectiveSalary` only, never compounded into later growth. */
-  currentYearBonusAdjustment?: Record<number, number>;
   /**
    * Each person's whole years at work (`start` null = working now, `end` null = no end). Outside
    * them pay, contributions and match stop while salary keeps growing. Absent = always working.
@@ -280,9 +277,6 @@ export type EngineAccumulationYear = YearRowBase & {
   /** Projected annual expenses (inflated or budget-overridden). */
   projectedExpenses: number;
   hasSalaryOverride: boolean;
-  /** True in year 0 when a nonzero `currentYearBonusAdjustment` applied. Distinct from
-   *  hasSalaryOverride (retirement_salary_overrides / perPersonSalaryOverrides). */
-  hasBonusAdjustment: boolean;
   hasBudgetOverride: boolean;
   /** Pro-rate fraction for year 0 (e.g. 0.833 = 10 of 12 months remaining). null for full years. */
   proRateFraction: number | null;

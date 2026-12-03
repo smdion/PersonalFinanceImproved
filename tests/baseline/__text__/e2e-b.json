@@ -55,7 +55,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -166,7 +165,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -277,7 +275,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -388,7 +385,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -499,7 +495,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -610,7 +605,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -721,7 +715,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -832,7 +825,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -943,7 +935,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1054,7 +1045,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1165,7 +1155,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1276,7 +1265,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1387,7 +1375,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1498,7 +1485,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1609,7 +1595,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1720,7 +1705,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1831,7 +1815,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -1942,7 +1925,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -2082,7 +2064,6 @@
      }
     ]
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -2252,7 +2233,6 @@
      }
     ]
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [

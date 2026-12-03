@@ -31,7 +31,6 @@ export function runAccumulationYear(
     returnRate,
     effectiveSalary: projectedSalary,
     effectiveSalaryByPerson: projectedSalaryByPerson,
-    hasBonusAdjustment,
   } = setup;
   const {
     input,
@@ -103,7 +102,6 @@ export function runAccumulationYear(
     projectedExpenses: roundToCents(state.projectedExpenses),
     hasSalaryOverride:
       salaryOverrideMap.has(year) || perPersonSalaryOverrides.has(year),
-    hasBonusAdjustment,
     hasBudgetOverride: ctx.budgetOverrideMap.has(year),
     proRateFraction:
       yearIndex === 0 && firstYearFraction < 1 ? firstYearFraction : null,

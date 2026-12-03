@@ -287,7 +287,7 @@
     "src/lib/pure/engine/individual-accounts/reconcile.ts": 179,
     "src/lib/pure/engine/individual-accounts/withdrawals.ts": 319,
     "src/lib/pure/engine/irmaa-check.ts": 83,
-    "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 142,
+    "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 140,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
     "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 237,
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 176,
@@ -313,7 +313,7 @@
     "src/lib/pure/engine/types/accumulation.ts": 121,
     "src/lib/pure/engine/types/contribution-spec.ts": 90,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 564,
+    "src/lib/pure/engine/types/projection-result.ts": 558,
     "src/lib/pure/engine/types/routing.ts": 83,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 327,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
@@ -420,7 +420,7 @@
     "src/server/services/profiles/retirement-year.ts": 51,
     "src/server/services/profiles/salary-profile.ts": 207,
     "src/server/services/projection/coast-fire.ts": 284,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 804,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 789,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 446,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -954,11 +954,8 @@
     "src/lib/pure/engine/individual-accounts/contributions.ts": {
       "distributeContributions": 206
     },
-    "src/lib/pure/engine/projection-year-handlers/context.ts": {
-      "buildProjectionContext": 160
-    },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-      "runPreYearSetup": 280
+      "runPreYearSetup": 269
     },
     "src/lib/pure/engine/rmd-enforcement.ts": {
       "enforceOwnerRmds": 152
@@ -1039,7 +1036,7 @@
       "computeCoastFireSimulation": 227
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 722
+      "buildEnginePayload": 707
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 275

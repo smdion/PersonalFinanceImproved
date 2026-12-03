@@ -15,7 +15,7 @@ import { resolveReturnRateForAge } from "../growth-application";
 import { scopedBalances } from "../balance-utils";
 import { yearPhase } from "./year-phase";
 import { payAtWork, type YearPay } from "./at-work";
-import { projectSalary, withYearZeroBonus } from "./year-salary";
+import { projectSalary } from "./year-salary";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -124,18 +124,8 @@ export function runPreYearSetup(
     }
   }
 
-  const projected = {
-    salary: state.projectedSalary,
-    byPerson: state.projectedSalaryByPerson,
-  };
-  const { salary, byPerson, hasBonusAdjustment } =
-    isAccumulation && year === input.asOfDate.getFullYear()
-      ? withYearZeroBonus(ctx, projected)
-      : {
-          ...projected,
-          byPerson: new Map(projected.byPerson),
-          hasBonusAdjustment: false,
-        };
+  const salary = state.projectedSalary;
+  const byPerson = new Map(state.projectedSalaryByPerson);
 
   // People not at work this year get no salary and no contributions; tracked salary keeps growing.
   const workingYears = ctx.workingYearsByPerson;
@@ -314,7 +304,6 @@ export function runPreYearSetup(
     totalBalance,
     effectiveSalary,
     effectiveSalaryByPerson,
-    hasBonusAdjustment,
     yearSpecs,
     gapYear,
     savingStopped,

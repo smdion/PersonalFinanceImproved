@@ -3967,9 +3967,6 @@
     }
   },
   "src/lib/pure/engine/projection-year-handlers/context.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
       "count": 3
     }

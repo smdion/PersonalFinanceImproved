@@ -235,9 +235,6 @@ export async function buildEnginePayload(
     timeline.retirementYear,
     asOfDate,
   );
-  // Each job's totalComp. A Salary Profile entry is complete, so
-  // currentYearBonusAdjustment stays empty in the payload shape the engine reads.
-  const currentYearBonusAdjustmentByPerson = new Map<number, number>();
   const jobSalaries = activeJobs.map((job) => {
     const comp = resolveCompensation(salaryProfileActiveMap, job.id);
     const salary = comp.salary;
@@ -256,19 +253,12 @@ export async function buildEnginePayload(
         comp.bonusOverride,
       ).bonusGross,
       totalComp,
-      totalCompFullFormula: totalComp,
     };
   });
   // combinedSalary = base salaries, the payroll basis for percent-of-pay
   // contributions and the match (bonus checks: contributionPay).
-  // totalCompensation includes the resolved bonus, for display and current rates.
+  // totalCompensation includes the formula bonus: the engine's compounding baseline.
   const totalCompensation = sumBy(jobSalaries, (js) => js.totalComp);
-  // The engine's compounding baseline — full-formula bonus, see
-  // currentYearBonusAdjustmentByPerson's docblock above.
-  const totalCompensationFullFormula = sumBy(
-    jobSalaries,
-    (js) => js.totalCompFullFormula,
-  );
 
   const {
     portfolioByTaxType,
@@ -345,12 +335,11 @@ export async function buildEnginePayload(
   );
 
   // Build per-person salary map from job salaries — the engine's compounding
-  // baseline, so full-formula bonus (see totalCompFullFormula's docblock
-  // above), not the resolved/pinned current-year value.
+  // baseline, with the formula bonus (the pinned one is this year's lines only).
   const salaryByPerson: Record<number, number> = {};
   for (const js of jobSalaries) {
     salaryByPerson[js.job.personId] =
-      (salaryByPerson[js.job.personId] ?? 0) + js.totalCompFullFormula;
+      (salaryByPerson[js.job.personId] ?? 0) + js.totalComp;
   }
   const hasMultiplePeople = Object.keys(salaryByPerson).length > 1;
   // One earner: the household salary is theirs (maybe not the primary's).
@@ -633,7 +622,7 @@ export async function buildEnginePayload(
     projectionEndYear: timeline.projectionEndYear,
     paychecks: await earnerPaychecks(db, asOfDate, opts, activeJobs),
     budgetContributionLines: accumulationContributionLines,
-    currentSalary: totalCompensationFullFormula,
+    currentSalary: totalCompensation,
     salaryGrowthRate: toNumber(
       (soleEarnerId !== primaryPerson.id
         ? perPersonSettings.find((p) => p.personId === soleEarnerId)
@@ -657,10 +646,6 @@ export async function buildEnginePayload(
     perPersonSalaryOverrides: hasMultiplePeople
       ? perPersonSalaryOverrides
       : undefined,
-    currentYearBonusAdjustment:
-      currentYearBonusAdjustmentByPerson.size > 0
-        ? Object.fromEntries(currentYearBonusAdjustmentByPerson)
-        : undefined,
     budgetOverrides: dbBudgetOverrides,
     irsLimitCaps: {
       limits: limitsMap,

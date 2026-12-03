@@ -1,10 +1,9 @@
 /** A year's salary before anyone away is taken out: the year's override, else a raise after
- *  year 0 (capped); year 0's pinned-bonus adjustment on a copy. */
+ *  year 0 (capped). */
 import { describe, expect, it } from "vitest";
 import {
   projectSalary,
   startingSalary,
-  withYearZeroBonus,
 } from "@/lib/pure/engine/projection-year-handlers/year-salary";
 import { household } from "../fixtures/two-person-household";
 
@@ -25,7 +24,6 @@ const ctx = (
   salaryOverrideMap: more.salaryOverrideMap ?? new Map<number, number>(),
   perPersonSalaryOverrides:
     more.perPersonSalaryOverrides ?? new Map<number, Map<number, number>>(),
-  currentYearBonusAdjustment: new Map([[1, 5_000]]),
   hasPerPersonSalary: perPerson,
 });
 
@@ -50,16 +48,5 @@ describe("projectSalary", () => {
     expect(next.byPerson.get(1)).toBeCloseTo(66_000, 6);
     expect(next.byPerson.get(2)).toBe(0);
     expect(next.salary).toBeCloseTo(66_000, 6);
-  });
-});
-
-describe("withYearZeroBonus", () => {
-  it("adds each one's bonus adjustment to a copy", () => {
-    const c = ctx(true);
-    const start = startingSalary(c);
-    const pay = withYearZeroBonus(c, start);
-    expect(pay).toMatchObject({ salary: 105_000, hasBonusAdjustment: true });
-    expect(pay.byPerson.get(1)).toBe(65_000);
-    expect(start.byPerson.get(1)).toBe(60_000);
   });
 });

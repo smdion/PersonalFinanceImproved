@@ -8,7 +8,6 @@ type SalaryContext = Pick<
   | "salaryGrowthRate"
   | "salaryOverrideMap"
   | "perPersonSalaryOverrides"
-  | "currentYearBonusAdjustment"
   | "hasPerPersonSalary"
 >;
 
@@ -68,23 +67,4 @@ export function projectSalary(
     salary: input.salaryCap !== null ? Math.min(grown, input.salaryCap) : grown,
     byPerson,
   };
-}
-
-/** A working year 0's pay with its pinned-bonus adjustment (pinned bonus vs the full-formula one
- *  in the projected salary): a copy, so it never compounds. */
-export function withYearZeroBonus(
-  ctx: Pick<SalaryContext, "currentYearBonusAdjustment">,
-  pay: Readonly<Salary>,
-): Salary & { hasBonusAdjustment: boolean } {
-  let salary = pay.salary;
-  const byPerson = new Map(pay.byPerson);
-  let hasBonusAdjustment = false;
-  for (const [personId, delta] of ctx.currentYearBonusAdjustment) {
-    if (delta === 0) continue;
-    hasBonusAdjustment = true;
-    salary += delta;
-    const own = byPerson.get(personId);
-    if (own !== undefined) byPerson.set(personId, own + delta);
-  }
-  return { salary, byPerson, hasBonusAdjustment };
 }

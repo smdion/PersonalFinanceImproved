@@ -69,15 +69,6 @@ export function buildProjectionContext(
   const hasPerPersonSalary =
     input.salaryByPerson && Object.keys(input.salaryByPerson).length > 0;
 
-  const currentYearBonusAdjustment = new Map<number, number>();
-  if (input.currentYearBonusAdjustment) {
-    for (const [personId, delta] of Object.entries(
-      input.currentYearBonusAdjustment,
-    )) {
-      currentYearBonusAdjustment.set(Number(personId), delta);
-    }
-  }
-
   // Each person's working years: their job's, ending the year before their
   // own retirement when that precedes the plan's. Outside them they have no
   // pay and all their contributions stop (pre-year-setup).
@@ -161,7 +152,6 @@ export function buildProjectionContext(
     inflation: runInflationPath(input, validated),
     salaryOverrideMap,
     perPersonSalaryOverrides,
-    currentYearBonusAdjustment,
     budgetOverrideMap,
     returnRateMap,
     brokerageGoalsByYear,
