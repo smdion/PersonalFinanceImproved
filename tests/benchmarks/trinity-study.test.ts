@@ -12,6 +12,7 @@
  * Performance note: These tests run 5,000 MC trials each. Expect ~5-15s per test.
  */
 import { describe, it, expect } from "vitest";
+import { calculateProjection } from "@/lib/pure/engine";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import {
   makeTrinityInput,
@@ -20,7 +21,8 @@ import {
   TOLERANCES,
   make5050GlidePath,
   make7525GlidePath,
-  AS_OF,
+  TRINITY_AS_OF,
+  trinityHorizon,
 } from "./benchmark-helpers";
 import { shippedTaxTables } from "../helpers/tax-data";
 
@@ -32,6 +34,27 @@ const STOCK_BOND_CORRELATIONS = [
 // Thousands of trials a test: load-sensitive, so a timeout of its own
 // (a timeout is "unknown", never a pass; CI lists it apart).
 describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
+  describe("The horizon draws exactly its named years", () => {
+    it.each([20, 30, 40])("%i whole draw years", (years) => {
+      const first = TRINITY_AS_OF.getFullYear();
+      const input =
+        years === 30
+          ? makeTrinityInput()
+          : makeTrinityInput(trinityHorizon(years));
+      const draws = calculateProjection(input).projectionByYear.flatMap((y) =>
+        y.phase === "decumulation" && y.totalWithdrawal > 0 ? [y] : [],
+      );
+
+      expect(draws.map((y) => y.year)).toEqual(
+        Array.from({ length: years }, (_, i) => first + i),
+      );
+      // Year 0 is as of January 1: a whole year, not a pro-rated one.
+      expect(draws.map((y) => y.proRateFraction ?? 1)).toEqual(
+        Array.from({ length: years }, () => 1),
+      );
+    });
+  });
+
   describe("Classic Trinity scenario (50/50 stock/bond, 30yr)", () => {
     it("4% SWR → 90-100% success (Trinity found ~95%)", () => {
       const engine = makeTrinityInput();
@@ -154,12 +177,8 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
 
   describe("Time horizon sensitivity", () => {
     it("20yr horizon has higher success than 30yr", () => {
-      const engine20 = makeTrinityInput({
-        projectionEndYear: AS_OF.getFullYear() + 20,
-      });
-      const engine30 = makeTrinityInput({
-        projectionEndYear: AS_OF.getFullYear() + 30,
-      });
+      const engine20 = makeTrinityInput(trinityHorizon(20));
+      const engine30 = makeTrinityInput(trinityHorizon(30));
 
       const mc20 = makeMCInput(engine20, {
         numTrials: 3000,
@@ -183,12 +202,8 @@ describe("Trinity Study — 4% rule validation", { timeout: 60_000 }, () => {
     });
 
     it("40yr horizon has lower success than 30yr", () => {
-      const engine30 = makeTrinityInput({
-        projectionEndYear: AS_OF.getFullYear() + 30,
-      });
-      const engine40 = makeTrinityInput({
-        projectionEndYear: AS_OF.getFullYear() + 40,
-      });
+      const engine30 = makeTrinityInput(trinityHorizon(30));
+      const engine40 = makeTrinityInput(trinityHorizon(40));
 
       const mc30 = makeMCInput(engine30, {
         numTrials: 3000,

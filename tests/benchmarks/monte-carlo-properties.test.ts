@@ -15,7 +15,7 @@ import {
   CURRENT_GLIDE_PATH,
   IBBOTSON_CLASSES,
   make7525GlidePath,
-  AS_OF,
+  trinityHorizon,
 } from "./benchmark-helpers";
 
 const STOCK_BOND_CORRELATIONS = [
@@ -203,8 +203,7 @@ describe("Monte Carlo statistical properties", { timeout: 60_000 }, () => {
       // (absent withdrawals) or growing > 200% in one year.
       const engine = makeTrinityInput({
         currentAge: 65,
-        retirementYear: AS_OF.getFullYear() + 0,
-        projectionEndYear: AS_OF.getFullYear() + 5,
+        ...trinityHorizon(5),
         annualExpenses: 0, // No withdrawals to isolate return behavior
         decumulationAnnualExpenses: 0,
       });

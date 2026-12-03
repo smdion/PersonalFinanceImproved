@@ -17,6 +17,20 @@ import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
 
 export const AS_OF = new Date("2026-03-01");
 
+/** Trinity-style cases start on January 1 of their retirement year: year 0
+ *  has all 12 months left, so it draws a whole year like every later one. */
+export const TRINITY_AS_OF = new Date(AS_OF.getFullYear(), 0, 1);
+
+/** The retirement and end years of a Trinity-style case that draws `years`
+ *  whole years (the projection runs its end year): retired from year 0. */
+export function trinityHorizon(years: number) {
+  const firstDrawYear = TRINITY_AS_OF.getFullYear();
+  return {
+    retirementYear: firstDrawYear,
+    projectionEndYear: firstDrawYear + years - 1,
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Tolerances
 // ---------------------------------------------------------------------------
@@ -161,7 +175,8 @@ export function makePureGrowthInput(
 
 /**
  * Trinity Study scenario: retirement-only, single bucket, no tax, no SS.
- * Designed to match Trinity Study / cFIREsim assumptions for direct comparison.
+ * Designed to match Trinity Study / cFIREsim assumptions for direct comparison:
+ * as of January 1, drawing 30 whole years (another horizon: `trinityHorizon`).
  */
 export function makeTrinityInput(
   overrides: Partial<FixtureInput> = {},
@@ -193,9 +208,8 @@ export function makeTrinityInput(
       accumulationOverrides: [],
       decumulationOverrides: [],
       currentAge,
-      people: onePerson(AS_OF.getFullYear() - currentAge),
-      retirementYear: AS_OF.getFullYear() + 0,
-      projectionEndYear: AS_OF.getFullYear() + 30,
+      people: onePerson(TRINITY_AS_OF.getFullYear() - currentAge),
+      ...trinityHorizon(30),
       currentSalary: 0,
       salaryGrowthRate: 0,
       salaryCap: null,
@@ -228,7 +242,7 @@ export function makeTrinityInput(
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 0,
       ssStartAge: 99,
-      asOfDate: AS_OF,
+      asOfDate: TRINITY_AS_OF,
       ...overrides,
     }),
   );
