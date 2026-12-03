@@ -1119,9 +1119,9 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
   // 401(k) of 20,000 a year with no job's schedule puts in 20,000 × 4/12 =
   // 6,666.67, and the 10% match on the 120,000 salary 12,000 × 4/12 =
   // 4,000.
-  it("engine/Y0-split-saving [ENG-04] 4 work months put in 6,666.67, matched 4,000", () => {
+  const savingYear = () => {
     const bo401k = withAccountId(acct("Bo 401k", "401k", 0, 2));
-    const y = retiredRow(
+    return retiredRow(
       years(
         {
           ...WORKING,
@@ -1157,10 +1157,98 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       ),
       2026,
     );
+  };
+  it("engine/Y0-split-saving [ENG-04] 4 work months put in 6,666.67, matched 4,000", () => {
+    const y = savingYear();
     cents(y.workContributions ?? { employee: 0, employer: 0 }, {
       employee: 6_666.67,
       employer: 4_000,
     });
+  });
+
+  // The row records the work months' saving as a working year's row does:
+  // Bo's 401(k) part and its slice hold the 6,666.67 and the 4,000 match,
+  // and the row states the work months' share of the year, 4/12 (March–June
+  // of the 10 months left; the spending share is the other 6/12).
+  it("engine/Y0-split-saving-record [ENG-04] Bo's 401(k) records 6,666.67 put in and 4,000 matched; the work share is 4/12", () => {
+    const y = savingYear();
+    const part = y.individualAccountBalances.find((r) => r.name === "Bo 401k");
+    const slice = y.sliceTotals.find((s) => s.category === "401k");
+    cents(
+      {
+        part: part?.contribution ?? 0,
+        partMatch: part?.employerMatch ?? 0,
+        slice: slice?.contribution ?? 0,
+        sliceMatch: slice?.employerMatch ?? 0,
+        workShare: y.workShare ?? 0,
+      },
+      {
+        part: 6_666.67,
+        partMatch: 4_000,
+        slice: 6_666.67,
+        sliceMatch: 4_000,
+        workShare: 4 / 12,
+      },
+    );
+  });
+
+  // A Portfolio brokerage row of 12,000 a year that continues after
+  // retirement: the 4 work months save 12,000 × 4/12 = 4,000 into the
+  // balance, and the year reports the other 8,000 (never added to balances).
+  // The part records one year's 12,000, all of it the row's own money.
+  it("engine/Y0-split-portfolio-row [ENG-04] a continuing Portfolio row saves 4,000 in the work months and reports 8,000: the part records 12,000", () => {
+    const boBrokerage = withAccountId({
+      ...acct("Bo brokerage", "brokerage", 0, 2, "afterTax"),
+      parentCategory: "Portfolio",
+    });
+    const y = retiredRow(
+      years(
+        {
+          ...WORKING,
+          currentSalary: 120_000,
+          retirementYear: 2026,
+          decumulationAnnualExpenses: 40_000,
+          retirementYearWorkMonths: { 2: 4 },
+          contributionSpecs: [
+            {
+              category: "brokerage",
+              name: "Bo brokerage",
+              method: "fixed_annual",
+              value: 12_000,
+              salaryFraction: 0,
+              baseAnnual: 12_000,
+              taxTreatment: "after_tax",
+              personId: 2,
+              allocationPriority: 0,
+              contributionScaling: "fixed_amount",
+              parentCategory: "Portfolio",
+              retirementBehavior: "continues_after_retirement",
+              contributionAccountId: 8,
+              account: paysInto(boBrokerage),
+            },
+          ],
+        },
+        [acct("Bo IRA", "ira", 1_000_000, 2), boBrokerage],
+      ),
+      2026,
+    );
+    const slice = y.sliceTotals.find((s) => s.category === "brokerage");
+    cents(
+      {
+        saved: y.workContributions?.employee ?? 0,
+        reported: y.brokerageContribution,
+        contribution: slice?.contribution ?? 0,
+        intentional: slice?.intentionalContribution ?? 0,
+        balance: slice?.balance ?? 0,
+      },
+      {
+        saved: 4_000,
+        reported: 8_000,
+        contribution: 12_000,
+        intentional: 12_000,
+        balance: 4_000,
+      },
+    );
   });
 
   // The whole tax year later years read (IRMAA two years on): the months

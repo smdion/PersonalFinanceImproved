@@ -560,14 +560,15 @@ describe("a spread places its whole amount", () => {
     };
     const state = { indBalance: new Map(parts.map((p) => [indKey(p), 1000])) };
     type Step = typeof decumulationPortfolioContributions;
-    const { decumContributionByAccount } = decumulationPortfolioContributions(
+    const { byKind } = decumulationPortfolioContributions(
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       context as unknown as Parameters<Step>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Step>[1],
       1,
+      0,
     );
-    const placed = parts.map((p) => decumContributionByAccount.get(indKey(p)));
+    const placed = parts.map((p) => byKind.ramp.get(indKey(p)));
     expect(placed).toEqual(THIRDS);
     expectPlacedWhole(placed, RAW_THIRDS);
   });

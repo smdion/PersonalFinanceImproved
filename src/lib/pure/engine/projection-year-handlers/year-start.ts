@@ -115,7 +115,7 @@ function workMonthsContributions(
     age,
   );
   // The brokerage ramp is 0: a retirement year's ramp is reported, never credited.
-  distributeYearContributions(
+  const credits = distributeYearContributions(
     specs,
     cappedAmounts,
     ctx.indAccounts,
@@ -135,8 +135,5 @@ function workMonthsContributions(
     state.indBasis,
   );
   settle(ctx, state, "decumulation.workMonthsContributions");
-  const { totalEmployee: employee, totalEmployer: employer } = totals;
-  return employee + employer > 0
-    ? { slots, totals: { employee, employer } }
-    : { slots };
+  return { slots, credits };
 }

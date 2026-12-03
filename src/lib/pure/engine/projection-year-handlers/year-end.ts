@@ -8,8 +8,6 @@ import type {
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-import type { DecumulationFlow } from "./tax-year-settlement";
-import type { decumulationPortfolioContributions } from "./portfolio-contributions";
 
 /** The year closed: growth applied, next year's RMD and strategy state set,
  *  each account's row built, dust cleared, and retirement depletion
@@ -18,9 +16,7 @@ export function closeDecumulationYear(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
-  flow: Pick<DecumulationFlow, "drawn"> & {
-    contributions: ReturnType<typeof decumulationPortfolioContributions>;
-  },
+  flow: Parameters<typeof growYearToRows>[3],
 ) {
   const { indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis } = state;

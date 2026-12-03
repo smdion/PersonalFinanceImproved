@@ -10,25 +10,25 @@ import {
 import { decumulationSpecContributions } from "./decumulation-spec-contributions";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
-/** Contributions that continue into retirement and the brokerage ramp, per
- *  account: shown on the Portfolio page, never added to balances. */
+/** Contributions that continue into retirement and the brokerage ramp, per account: shown on
+ *  the Portfolio page, never added to balances; a split year's past its work months' share. */
 export function decumulationPortfolioContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   yearIndex: number,
+  workShare: number,
 ) {
   const { input } = ctx;
   // Never added to balances: Portfolio accounts are read-only inputs here
   // (parentCategory sets the boundary).
   const { brokerageContributionRamp, limitGrowthRate } = input;
   const lgf = Math.pow(1 + limitGrowthRate, yearIndex);
-  const decumContributionByAccount = new Map<string, number>();
-  let decumBrokerageContribution = decumulationSpecContributions(
-    ctx,
-    state,
+  const rampByPart = new Map<string, number>();
+  const reported = decumulationSpecContributions(ctx, state, {
     lgf,
-    decumContributionByAccount,
-  );
+    share: 1 - workShare,
+  });
+  let decumBrokerageContribution = reported.total;
   // Portfolio contribution ramp (report-only — not applied to balances)
   const rampYear = Math.min(yearIndex, MAX_BROKERAGE_RAMP_YEARS);
   const decumRampAmount =
@@ -46,13 +46,13 @@ export function decumulationPortfolioContributions(
     );
     const raw = shares.map((s) => decumRampAmount * s);
     creditWhole(rampAccounts.map(ctx.indKey), decumRampAmount, raw, [
-      decumContributionByAccount,
+      rampByPart,
     ]);
   }
 
   return {
     decumBrokerageContribution,
-    decumContributionByAccount,
     decumRampAmount,
+    byKind: { ...reported.byKind, ramp: rampByPart },
   };
 }

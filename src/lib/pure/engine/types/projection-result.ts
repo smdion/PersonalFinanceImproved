@@ -385,11 +385,13 @@ export type EngineDecumulationYear = YearRowBase & {
   ssIncome: number;
   /** Per-person SS income breakdown (populated when socialSecurityEntries is provided). */
   ssIncomeByPerson?: { personId: number; personName: string; amount: number }[];
+  /** A split year's work months' share of its year (the plan's share less `proRateFraction`). */
+  workShare?: number;
   /** A split year's work-months pay (UD-02), never drawn for spending; `byPerson` (by person id) when each one's pay is tracked. */
   workPay?: { total: number; byPerson?: Record<number, number> };
   /** Year 0 as the retirement year, paid, but with no job ending in it: retired all year, pay left out. */
   payLeftOut?: true;
-  /** What a split year's work months put in (UD-02), credited at its start; absent with none. */
+  /** What a split year's work months put in at its start: its parts' credits summed; absent with none. */
   workContributions?: { employee: number; employer: number };
   /** After-tax expense need (projectedExpenses - ssIncome; with `withdrawalSized`, what the fixed withdrawal delivers after tax). */
   afterTaxNeed: number;

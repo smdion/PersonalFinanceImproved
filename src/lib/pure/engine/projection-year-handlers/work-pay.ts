@@ -9,17 +9,18 @@ import type {
   ProjectionInput,
 } from "../types/projection-result";
 import type { AccumulationSlot } from "../types/routing";
+import type { distributeYearContributions } from "./contribution-credits";
 import type {
   DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** What the work months save: their slots (whose pre-tax money the wages leave out) and the
- *  employee's and employer's totals; absent totals with none. */
+/** What the work months save: their slots (whose pre-tax money the wages leave out) and what
+ *  each part was credited, as a working year's records hold it; no credits with no work months. */
 export type WorkMonthsSaving = {
   slots: AccumulationSlot[];
-  totals?: { employee: number; employer: number };
+  credits?: ReturnType<typeof distributeYearContributions>;
 };
 
 /** The work months' pay (`gross`), not drawn for spending: the year's spending is its retired
@@ -29,9 +30,21 @@ export type WorkPay = IncomeBeside & {
   gross: number;
   onRow: Pick<
     EngineDecumulationYear,
-    "workPay" | "workContributions" | "payLeftOut"
+    "workShare" | "workPay" | "workContributions" | "payLeftOut"
   >;
 };
+
+/** The employee's and employer's totals of what the parts were credited. */
+function creditedTotals(
+  credits: NonNullable<WorkMonthsSaving["credits"]>,
+): NonNullable<EngineDecumulationYear["workContributions"]> {
+  const total = (map: Map<string, number>) =>
+    roundToCents(sumBy([...map.values()], (amount) => amount));
+  return {
+    employee: total(credits.indContributions),
+    employer: total(credits.indMatch),
+  };
+}
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
  *  that pay less its pre-tax and HSA payroll money (W-2), as the tax year reads them. Their own tax
@@ -42,12 +55,14 @@ export function yearWorkPay(
   thisYear: Pick<DecumulationYear, "setup" | "taxRates" | "tables">,
   saving: WorkMonthsSaving,
 ): WorkPay {
+  const { workShare } = thisYear.setup;
+  const share = workShare > 0 ? { workShare } : {};
   const pay = workMonthsPay(ctx, thisYear.setup);
   const gross = roundToCents(pay.total);
   if (gross <= 0) {
     const onRow = payLeftOut(ctx.input, thisYear.setup)
-      ? { payLeftOut: true as const }
-      : {};
+      ? { ...share, payLeftOut: true as const }
+      : share;
     return { ...NO_INCOME_BESIDE, gross: 0, onRow };
   }
   const pretaxSaved = payrollTaxSkipped(saving.slots);
@@ -55,10 +70,13 @@ export function yearWorkPay(
   const earned = { ...pay, total: gross };
   const wages = taxYearWages(ctx.input, thisYear.setup, monthsWages, earned);
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
-  const { totals } = saving;
+  const saved = saving.credits && creditedTotals(saving.credits);
   const onRow = {
+    ...share,
     workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
-    ...(totals && { workContributions: totals }),
+    ...(saved && saved.employee + saved.employer > 0
+      ? { workContributions: saved }
+      : {}),
   };
   return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
 }

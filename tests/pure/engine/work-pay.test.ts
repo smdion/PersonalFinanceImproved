@@ -59,7 +59,7 @@ describe("yearWorkPay", () => {
       wages: 50_000,
       portfolioRmd: 0,
       taxAlone: 5_000,
-      onRow: { workPay: { total: 50_000 } },
+      onRow: { workShare: 0.5, workPay: { total: 50_000 } },
     });
   });
 
@@ -75,12 +75,14 @@ describe("yearWorkPay", () => {
     });
     expect(pay.gross).toBe(40_000);
     expect(pay.onRow).toEqual({
+      workShare: 0.5,
       workPay: { total: 40_000, byPerson: { 1: 30_000, 2: 10_000 } },
     });
   });
 
   // The months put 10,000 into a pre-tax 401(k), matched 5,000: the wages
-  // leave the 10,000 out (W-2), 40,000, owing 4,000 alone.
+  // leave the 10,000 out (W-2), 40,000, owing 4,000 alone. The row's totals
+  // are the parts' credits: 6,000 + 4,000 put in, 5,000 matched.
   it("the work months' pre-tax saving comes off their wages", () => {
     const slots = [
       makeAccumulationSlot("401k", {
@@ -89,13 +91,43 @@ describe("yearWorkPay", () => {
         employerMatch: 5_000,
       }),
     ];
-    const saved = { employee: 10_000, employer: 5_000 };
-    expect(run(0.5, { slots, totals: saved })).toEqual({
+    const none = () => new Map<string, number>();
+    const credits = {
+      indContributions: new Map([
+        ["a", 6_000],
+        ["b", 4_000],
+      ]),
+      indMatch: new Map([["a", 5_000]]),
+      indIntentional: none(),
+      indOverflow: none(),
+      indRamp: none(),
+    };
+    expect(run(0.5, { slots, credits })).toEqual({
       gross: 50_000,
       wages: 40_000,
       portfolioRmd: 0,
       taxAlone: 4_000,
-      onRow: { workPay: { total: 50_000 }, workContributions: saved },
+      onRow: {
+        workShare: 0.5,
+        workPay: { total: 50_000 },
+        workContributions: { employee: 10_000, employer: 5_000 },
+      },
+    });
+  });
+
+  // Work months that save nothing record no totals.
+  it("work months that save nothing record no totals", () => {
+    const none = () => new Map<string, number>();
+    const credits = {
+      indContributions: none(),
+      indMatch: none(),
+      indIntentional: none(),
+      indOverflow: none(),
+      indRamp: none(),
+    };
+    expect(run(0.5, { slots: [], credits }).onRow).toEqual({
+      workShare: 0.5,
+      workPay: { total: 50_000 },
     });
   });
 

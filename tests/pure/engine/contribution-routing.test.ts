@@ -646,6 +646,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Step>[1],
       5,
+      0,
     ).decumBrokerageContribution;
   }
 
@@ -701,35 +702,47 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       indBalance: new Map(accounts.map((a) => [indKey(a), 1000])),
     };
     type Step = typeof decumulationPortfolioContributions;
-    const out = decumulationPortfolioContributions(
-      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
-      context as unknown as Parameters<Step>[0],
-      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
-      state as unknown as Parameters<Step>[1],
-      5,
-    );
-    cents(
-      {
+    const reportedAt = (workShare: number) => {
+      const out = decumulationPortfolioContributions(
+        // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+        context as unknown as Parameters<Step>[0],
+        // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+        state as unknown as Parameters<Step>[1],
+        5,
+        workShare,
+      );
+      return {
         total: out.decumBrokerageContribution,
-        ira: out.decumContributionByAccount.get(indKey(ira)) ?? 0,
-        brokerage: out.decumContributionByAccount.get(indKey(brokerage)) ?? 0,
+        ira: out.byKind.specs.get(indKey(ira)) ?? 0,
+        brokerage: out.byKind.overflow.get(indKey(brokerage)) ?? 0,
         balance: state.indBalance.get(indKey(brokerage)) ?? 0,
-      },
-      { total: 10_000, ira: 7_000, brokerage: 3_000, balance: 1_000 },
-    );
+      };
+    };
+    cents(reportedAt(0), {
+      total: 10_000,
+      ira: 7_000,
+      brokerage: 3_000,
+      balance: 1_000,
+    });
+    // A split year with 3 work months reports the other 9: 7,000 × 3/4 and
+    // 3,000 × 3/4.
+    cents(reportedAt(0.25), {
+      total: 7_500,
+      ira: 5_250,
+      brokerage: 2_250,
+      balance: 1_000,
+    });
     // The specs' own step reports the same, its ramp left out.
     type Specs = typeof decumulationSpecContributions;
-    const reported = new Map<string, number>();
-    const total = decumulationSpecContributions(
+    const { total, byKind } = decumulationSpecContributions(
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       context as unknown as Parameters<Specs>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Specs>[1],
-      1,
-      reported,
+      { lgf: 1, share: 1 },
     );
     cents(
-      { total, brokerage: reported.get(indKey(brokerage)) ?? 0 },
+      { total, brokerage: byKind.overflow.get(indKey(brokerage)) ?? 0 },
       { total: 10_000, brokerage: 3_000 },
     );
   });

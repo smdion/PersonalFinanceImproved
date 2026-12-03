@@ -4030,7 +4030,7 @@
   },
   "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": {
     "ratchet/no-abbreviation": {
-      "count": 3
+      "count": 2
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

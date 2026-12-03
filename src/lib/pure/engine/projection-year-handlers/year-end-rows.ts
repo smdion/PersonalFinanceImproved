@@ -6,6 +6,8 @@ import {
   clampIndividualBasis,
 } from "../individual-accounts/reconcile";
 import { yearAccountView } from "../individual-accounts/year-view";
+import { credit } from "../individual-accounts/ledger";
+import type { WorkMonthsSaving } from "./work-pay";
 import { updatePerPersonTradBalance } from "./helpers";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
@@ -18,6 +20,37 @@ import type {
 import type { DecumulationFlow } from "./tax-year-settlement";
 import type { decumulationPortfolioContributions } from "./portfolio-contributions";
 
+/** Each part's money in that a decumulation year records: the Portfolio contributions reported,
+ *  and with a split year's work-month credits, each kind kept as a working year keeps it. */
+function recordedInflows(
+  work: WorkMonthsSaving["credits"],
+  reported: ReturnType<typeof decumulationPortfolioContributions>,
+) {
+  const { specs, overflow, ramp } = reported.byKind;
+  const contribs = [specs, overflow, ramp].reduce(
+    summed,
+    new Map(work?.indContributions),
+  );
+  if (!work) return { contribs };
+  return {
+    contribs,
+    match: work.indMatch,
+    intentional: summed(work.indIntentional, specs),
+    overflow: summed(work.indOverflow, overflow),
+    ramp: summed(work.indRamp, ramp),
+  };
+}
+
+/** `base` with `added` credited on top, key by key. */
+function summed(
+  base: Map<string, number> | undefined,
+  added: Map<string, number>,
+): Map<string, number> {
+  const sum = new Map(base);
+  for (const [key, amount] of added) credit(key, amount, [sum]);
+  return sum;
+}
+
 /** Growth applied, next year's RMD base and strategy state set, dust
  *  cleared, then each account's row built. */
 export function growYearToRows(
@@ -26,6 +59,7 @@ export function growYearToRows(
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "drawn"> & {
     contributions: ReturnType<typeof decumulationPortfolioContributions>;
+    saving: WorkMonthsSaving;
   },
 ) {
   const {
@@ -42,8 +76,6 @@ export function growYearToRows(
   } = state;
   const { eligibility } = thisYear;
   const { returnRate, planShare } = thisYear.setup;
-  const { decumContributionByAccount: contributionByAccount } =
-    flow.contributions;
   const {
     decumulationIndWithdrawal: individualWithdrawal,
     basisDraws,
@@ -65,10 +97,6 @@ export function growYearToRows(
   // Each owner's RMD base is year-end, after growth — like the household's
   // above and accumulation's.
   updatePerPersonTradBalance(ctx, state);
-
-  // The Portfolio contributions passed in, if any.
-  const individualContributions =
-    contributionByAccount.size > 0 ? contributionByAccount : undefined;
 
   // Zero out rounding dust before the rows, so they read what the totals do
   followDraws(
@@ -102,7 +130,7 @@ export function growYearToRows(
     individualParentCategory,
     "decumulation",
     {
-      contribs: individualContributions,
+      ...recordedInflows(flow.saving.credits, flow.contributions),
       growth: individualGrowth,
       withdrawal: individualWithdrawal,
       basis: individualBasis,

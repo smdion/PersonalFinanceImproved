@@ -111,19 +111,22 @@ export function buildIndividualYearBalances(
       parentCategory: indParentCat.get(k),
       balance,
     };
+    const inflows = {
+      contribution: maps.contribs?.get(k) ?? 0,
+      employerMatch: maps.match?.get(k) ?? 0,
+      growth: maps.growth?.get(k) ?? 0,
+      ...(isOverflow && maps.intentional
+        ? {
+            intentionalContribution: maps.intentional.get(k) ?? 0,
+            overflowContribution: maps.overflow?.get(k) ?? 0,
+            rampContribution: maps.ramp?.get(k) ?? 0,
+          }
+        : {}),
+    };
     if (phase === "accumulation") {
       return {
         ...part,
-        contribution: maps.contribs?.get(k) ?? 0,
-        employerMatch: maps.match?.get(k) ?? 0,
-        growth: maps.growth?.get(k) ?? 0,
-        ...(isOverflow
-          ? {
-              intentionalContribution: maps.intentional?.get(k) ?? 0,
-              overflowContribution: maps.overflow?.get(k) ?? 0,
-              rampContribution: maps.ramp?.get(k) ?? 0,
-            }
-          : {}),
+        ...inflows,
         ...costBasisFields,
         ...projectedFields,
         // A year a paycheck is gone draws too (gap-year-draw.ts): the same
@@ -135,9 +138,7 @@ export function buildIndividualYearBalances(
 
     return {
       ...part,
-      contribution: maps.contribs?.get(k) ?? 0,
-      employerMatch: 0,
-      growth: maps.growth?.get(k) ?? 0,
+      ...inflows,
       draw: drawFor(k),
       ...rothFields({ ...basisFields, ...(drawn && { drawn }) }),
       ...costBasisFields,
