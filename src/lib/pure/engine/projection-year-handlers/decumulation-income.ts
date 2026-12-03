@@ -11,7 +11,7 @@ import {
 } from "../../../config/rmd-tables";
 import type { EngineDecumulationYear } from "../types/projection-result";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
-import { ownerPriorYearEndTrad, perOwnerRmds, personNameOf } from "./helpers";
+import { ownerPriorYearEndTrad, perOwnerRmds } from "./helpers";
 /** Each RMD owner's amount this year, with the divisor and balance behind
  *  it: per owner when accounts are tracked and someone has an RMD age. */
 export function rmdIncomeByOwner(
@@ -42,7 +42,7 @@ export function rmdIncomeByOwner(
         if (rmdAmount != null) {
           rmdByPerson.push({
             personId,
-            personName: personNameOf(ctx, personId) ?? "Account owner",
+            personName: ctx.personNameOf(personId) ?? "Account owner",
             amount: rmdAmount,
             // The divisor and prior-year-end balance behind `amount`, so
             // the UI shows the working, never re-derives it.

@@ -142,9 +142,8 @@ export function buildProjectionContext(
 
   const rmdStartAgeByPerson = rmdStartAges(input);
 
-  const declared = openingParts(input);
-  const holdsRealAccount = declared.some(hasRealAccount);
-  const indAccounts = declared;
+  const indAccounts = openingParts(input);
+  const holdsRealAccount = indAccounts.some(hasRealAccount);
   const indKey = makeIndKey();
   const indParentCat = new Map<string, string>();
   for (const ia of indAccounts) {
@@ -178,6 +177,7 @@ export function buildProjectionContext(
     indAccounts,
     indKey,
     indParentCat,
+    personNameOf: personNameLookup(input, indAccounts),
     hasPerPersonSalary: !!hasPerPersonSalary,
     workingYearsByPerson,
     activeStrategy,
@@ -191,6 +191,17 @@ export function buildProjectionContext(
     OVERFLOW_CATEGORY,
     TAX_ADVANTAGED,
   };
+}
+
+/** A person's name, for a warning: their Social Security entry's, else an account's owner's. */
+function personNameLookup(
+  input: ProjectionInput,
+  parts: EnginePart[],
+): ProjectionContext["personNameOf"] {
+  return (personId) =>
+    input.socialSecurityEntries?.find((e) => e.personId === personId)
+      ?.personName ??
+    parts.find((a) => a.ownerPersonId === personId)?.ownerName;
 }
 
 /** Each person's RMD start age, from their birth year in `people`; the spouse

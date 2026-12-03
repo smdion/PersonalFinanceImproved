@@ -168,6 +168,8 @@ export type ProjectionContext = {
   indAccounts: EnginePart[];
   indKey: ReturnType<typeof makeIndKey>;
   indParentCat: Map<string, string>;
+  /** A person's name, for a warning: their Social Security entry's, else an account's owner's. */
+  personNameOf: (personId: number) => string | undefined;
   hasPerPersonSalary: boolean;
   /** Each person's working years: their job's, ending by their own
    *  retirement (context.ts). Empty = everyone works throughout. */
