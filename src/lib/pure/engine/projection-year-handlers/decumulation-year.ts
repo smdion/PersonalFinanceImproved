@@ -129,7 +129,7 @@ export function runDecumulationYear(
     ctx,
     state,
     yearIndex,
-    setup.workShare,
+    setup.spendingShare,
   );
   const yearFlow = { ...flow, contributions, saving: worked.saving };
   const closed = closeDecumulationYear(ctx, state, thisYear, yearFlow);

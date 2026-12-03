@@ -220,12 +220,16 @@ function makeInput(samAccount?: ContributionSpec["account"]): ProjectionInput {
   );
 }
 
+/** The first whole retired year, 2026: year 0 reports only its months left. */
+const firstWholeYear = (result: ReturnType<typeof calculateProjection>) =>
+  result.projectionByYear.find(
+    (y) => y.phase === "decumulation" && y.year > AS_OF.getFullYear(),
+  )!;
+
 describe("R4 — decumulation Portfolio-continuing contributions land on each spec's own part", () => {
   it("routes each person's continuing contribution to THEIR OWN identically-named account", () => {
     const result = calculateProjection(makeInput());
-    const firstDecumYear = result.projectionByYear.find(
-      (y) => y.phase === "decumulation",
-    )!;
+    const firstDecumYear = firstWholeYear(result);
     expect(firstDecumYear).toBeDefined();
 
     const alexAcct = firstDecumYear.individualAccountBalances.find(
@@ -258,9 +262,7 @@ describe("R4 — decumulation Portfolio-continuing contributions land on each sp
     const result = calculateProjection(
       makeInput({ kind: "performance", performanceAccountId: 777 }),
     );
-    const firstDecumYear = result.projectionByYear.find(
-      (y) => y.phase === "decumulation",
-    )!;
+    const firstDecumYear = firstWholeYear(result);
     const own = firstDecumYear.individualAccountBalances.find(
       (a) => a.accountKey === "acct:777:brokerage::afterTax::2",
     );

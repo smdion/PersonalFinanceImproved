@@ -11,12 +11,12 @@ import { decumulationSpecContributions } from "./decumulation-spec-contributions
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** Contributions that continue into retirement and the brokerage ramp, per account: shown on
- *  the Portfolio page, never added to balances; a split year's past its work months' share. */
+ *  the Portfolio page, never added to balances; each row at `spendingShare`, as the year spends. */
 export function decumulationPortfolioContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   yearIndex: number,
-  workShare: number,
+  spendingShare: number,
 ) {
   const { input } = ctx;
   // Never added to balances: Portfolio accounts are read-only inputs here
@@ -26,7 +26,7 @@ export function decumulationPortfolioContributions(
   const rampByPart = new Map<string, number>();
   const reported = decumulationSpecContributions(ctx, state, {
     lgf,
-    share: 1 - workShare,
+    share: spendingShare,
   });
   let decumBrokerageContribution = reported.total;
   // Portfolio contribution ramp (report-only — not applied to balances)

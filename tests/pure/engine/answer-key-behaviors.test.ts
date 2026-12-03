@@ -1193,10 +1193,12 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
   });
 
   // A Portfolio brokerage row of 12,000 a year that continues after
-  // retirement: the 4 work months save 12,000 × 4/12 = 4,000 into the
-  // balance, and the year reports the other 8,000 (never added to balances).
-  // The part records one year's 12,000, all of it the row's own money.
-  it("engine/Y0-split-portfolio-row [ENG-04] a continuing Portfolio row saves 4,000 in the work months and reports 8,000: the part records 12,000", () => {
+  // retirement, as of March 7 (10 months left): the 4 work months save
+  // 12,000 × 4/12 = 4,000 into the balance, and the 6 retired months report
+  // 12,000 × 6/12 = 6,000 (never added to balances). The months before the
+  // plan count neither. The part records the plan's 10,000, all of it the
+  // row's own money.
+  it("engine/Y0-split-portfolio-row [ENG-04] a continuing Portfolio row saves 4,000 in the work months and reports 6,000: the part records 10,000", () => {
     const boBrokerage = withAccountId({
       ...acct("Bo brokerage", "brokerage", 0, 2, "afterTax"),
       parentCategory: "Portfolio",
@@ -1243,9 +1245,9 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       },
       {
         saved: 4_000,
-        reported: 8_000,
-        contribution: 12_000,
-        intentional: 12_000,
+        reported: 6_000,
+        contribution: 10_000,
+        intentional: 10_000,
         balance: 4_000,
       },
     );
@@ -1394,6 +1396,55 @@ describe("answer key: a retirement year with no work months reports its ramp apa
     cents({ reported: y.brokerageContribution }, { reported: 13_000 });
     cents(fields(part), recorded);
     cents(fields(slice), recorded);
+  });
+
+  // The same row, retired since 2013 and seen as of April 1 (9 months
+  // left). Year 0 counts only its months in the plan, as its spending does:
+  // 2026 reports 12,000 × 9/12 = 9,000, all of it the row's own money. Year 0
+  // has no ramp.
+  it("engine/Y0-retired-portfolio-row [ENG-05] a retired year 0 as of April 1 reports 9 months of a 12,000 continuing row: 9,000", () => {
+    const boBrokerage = withAccountId({
+      ...acct("Bo brokerage", "brokerage", 0, 2, "afterTax"),
+      parentCategory: "Portfolio",
+    });
+    const y = retiredRow(
+      years(
+        {
+          asOfDate: new Date(2026, 3, 1),
+          decumulationAnnualExpenses: 40_000,
+          contributionSpecs: [
+            {
+              category: "brokerage",
+              name: "Bo brokerage",
+              method: "fixed_annual",
+              value: 12_000,
+              salaryFraction: 0,
+              baseAnnual: 12_000,
+              taxTreatment: "after_tax",
+              personId: 2,
+              allocationPriority: 0,
+              contributionScaling: "fixed_amount",
+              parentCategory: "Portfolio",
+              retirementBehavior: "continues_after_retirement",
+              contributionAccountId: 8,
+              account: paysInto(boBrokerage),
+            },
+          ],
+        },
+        [acct("Bo IRA", "ira", 1_000_000, 2), boBrokerage],
+      ),
+      2026,
+    );
+    const part = y.individualAccountBalances.find(
+      (r) => r.name === "Bo brokerage",
+    );
+    cents(
+      {
+        reported: y.brokerageContribution,
+        intentional: part?.intentionalContribution ?? 0,
+      },
+      { reported: 9_000, intentional: 9_000 },
+    );
   });
 });
 
