@@ -48,7 +48,7 @@ Retirement
 $2,290,416.67
 Nest egg in 2026 (today's $, baseline — fixed returns)
 Run a simulation on the Retirement page to see the simulated range.
-Years to retirement0 yrs (2026 → 2026)
+Years to retirement0 yrs (2026 → 2024)
 Retirement accounts$2,390,000.00
 Pre-tax$650,000.00
 Roth$200,000.00

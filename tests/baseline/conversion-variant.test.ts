@@ -117,7 +117,8 @@ describe(`conversion variant: ${KEY}`, () => {
       (a) => a.category === "ira",
     );
     const parts = ira.map((a) => `${a.ownerName} ${a.taxType}`).sort();
-    // Retired from year 0, it converts in year 0 into Alex's Roth part.
+    // Both owners are retired in the first year, and it converts in year 0
+    // into Alex's Roth part, so Alex's $0 Roth part shows.
     expect(parts).toEqual([
       "Alex preTax",
       "Alex taxFree",

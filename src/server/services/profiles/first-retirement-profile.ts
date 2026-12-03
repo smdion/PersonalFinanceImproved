@@ -6,6 +6,7 @@ import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import type { DbOrTx, Db } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
+import { profilePersonValues } from "@/server/services/profiles/retirement-profile-people";
 
 /** The name of an install's first Retirement profile. */
 export const FIRST_RETIREMENT_PROFILE_NAME = "Current Retirement";
@@ -58,10 +59,7 @@ export async function adoptFirstRetirementProfile(
       settings.map((src) => ({
         profileId,
         personId: src.personId,
-        retirementAge: src.retirementAge,
-        endAge: src.endAge,
-        socialSecurityMonthly: src.socialSecurityMonthly,
-        ssStartAge: src.ssStartAge,
+        ...profilePersonValues(src),
       })),
     );
     for (const p of people)

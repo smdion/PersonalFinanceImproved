@@ -22,6 +22,65 @@ export const retirementProfilePersonInput = z.object({
   ruleOf55Override: z.boolean().nullable().optional(),
 });
 
+type SettingsRow = typeof schema.retirementSettings.$inferSelect;
+
+/** The values a settings row gives its person's `retirement_profile_people` row. */
+export function profilePersonValues(row: SettingsRow) {
+  return {
+    retirementAge: row.retirementAge,
+    endAge: row.endAge,
+    socialSecurityMonthly: row.socialSecurityMonthly,
+    ssStartAge: row.ssStartAge,
+  };
+}
+
+/** After a settings save in a profile: a missing per-person row is made from the saved row; one
+ *  that exists takes the sent Social Security, a changed retirement age (the UI sends the stored
+ *  ages back), and a changed end age, household-wide. */
+export async function syncProfilePerson(
+  tx: DbOrTx,
+  profileId: number | null,
+  saved: SettingsRow,
+  before: SettingsRow | undefined,
+  sent: { socialSecurityMonthly?: string; ssStartAge?: number },
+) {
+  if (profileId == null) return;
+  const [own] = await tx
+    .select()
+    .from(schema.retirementProfilePeople)
+    .where(
+      and(
+        eq(schema.retirementProfilePeople.profileId, profileId),
+        eq(schema.retirementProfilePeople.personId, saved.personId),
+      ),
+    );
+  const values = profilePersonValues(saved);
+  const takes = (key: "socialSecurityMonthly" | "ssStartAge") =>
+    sent[key] !== undefined || (before !== undefined && own?.[key] == null);
+  const changed = own
+    ? {
+        ...(before?.retirementAge !== saved.retirementAge && {
+          retirementAge: values.retirementAge,
+        }),
+        ...(takes("socialSecurityMonthly") && {
+          socialSecurityMonthly: values.socialSecurityMonthly,
+        }),
+        ...(takes("ssStartAge") && { ssStartAge: values.ssStartAge }),
+      }
+    : values;
+  const personId = saved.personId;
+  if (Object.keys(changed).length > 0)
+    await upsertRetirementProfilePerson({
+      ctx: { db: tx },
+      input: { profileId, personId, ...changed },
+    });
+  if (before?.endAge !== saved.endAge)
+    await upsertRetirementProfileHouseholdFields({
+      ctx: { db: tx },
+      input: { profileId, endAge: saved.endAge },
+    });
+}
+
 /** Create or update one (profile, person) row; a field not sent keeps its stored value. */
 export async function upsertRetirementProfilePerson({
   ctx,

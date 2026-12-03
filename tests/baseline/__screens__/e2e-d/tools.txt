@@ -31,7 +31,7 @@ Left Over After Spending?
 Portfolio at Retirement?
 +$0.00
 $0.00 → $0.00
-Warning: With the relocation budget, the portfolio may not sustain retirement by age 49. Consider reducing expenses, increasing contributions, or adjusting your timeline.
+Warning: With the relocation budget, the portfolio may not sustain retirement by age 47. Consider reducing expenses, increasing contributions, or adjusting your timeline.
 Large Purchases?
 + Add Purchase
 Year-by-Year Expense Adjustments

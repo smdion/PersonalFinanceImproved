@@ -22,6 +22,7 @@ import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
 } from "@/server/services/profiles/first-retirement-profile";
+import { syncProfilePerson } from "@/server/services/profiles/retirement-profile-people";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import {
@@ -275,6 +276,7 @@ export async function upsertRetirementSettings(
         );
     }
 
+    await syncProfilePerson(tx, resolvedProfileId, saved!, existing[0], input);
     if (firstSave && resolvedProfileId == null) {
       const adopted = await adoptFirstRetirementProfile(tx);
       if (adopted != null) return { ...saved!, profileId: adopted };
