@@ -294,8 +294,9 @@ export function ReportAssumptionsSummary({
           Note: {qcdYears} year{qcdYears === 1 ? "" : "s"} in this projection{" "}
           {qcdYears === 1 ? "applies" : "apply"} a Qualified Charitable
           Distribution — money sent directly to charity from an IRA, satisfying
-          part of the RMD without counting as taxable income. See the Retirement
-          page for year-by-year detail.
+          part of the RMD without counting as taxable income. The gift sits on
+          top of your Retirement budget; it is not paid out of it. See the
+          Retirement page for year-by-year detail.
         </p>
       )}
 

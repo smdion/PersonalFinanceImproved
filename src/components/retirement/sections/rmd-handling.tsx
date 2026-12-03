@@ -150,7 +150,8 @@ export function RmdHandlingSection({
                 "your situation allows each year (capped by the IRS annual " +
                 "per-person limit and your IRA-only Traditional balance — an " +
                 "approximation, not exact IRS per-account-type RMD math; see " +
-                "the Decumulation Methodology page). Only takes effect once " +
+                "the Decumulation Methodology page). The gift sits on top of your " +
+                "Retirement budget; it is not paid out of it. Only takes effect once " +
                 "RMDs are active."
               }
             />
