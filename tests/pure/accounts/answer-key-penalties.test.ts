@@ -45,11 +45,11 @@ import {
   type EligibilityAccountInput,
 } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
+import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
 import {
-  conversionLayersOf,
   isRuleOf55Eligible,
   resolveSeparationYear,
-} from "@/lib/pure/accounts/early-access";
+} from "@/lib/pure/accounts/separation-year";
 import {
   applyBasisDraw,
   drawFromBasis,

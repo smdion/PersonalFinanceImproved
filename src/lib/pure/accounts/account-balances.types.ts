@@ -5,7 +5,7 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import type { AccountBalance } from "@/lib/config/account-types.types";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
-import type { SeparationSource } from "@/lib/pure/accounts/early-access";
+import type { SeparationSource } from "@/lib/pure/accounts/separation-year";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import type { Birth } from "@/lib/pure/household/age";
 

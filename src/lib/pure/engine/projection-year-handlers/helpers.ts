@@ -3,7 +3,7 @@
  */
 import { isPreTaxType, isRetirementMoney } from "../../../config/account-types";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
-import { projectedSeparationYear } from "../../accounts/early-access";
+import { projectedSeparationYear } from "../../accounts/separation-year";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
