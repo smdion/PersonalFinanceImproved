@@ -1007,6 +1007,175 @@ describe("answer key: retiring this year with no earner (EN3)", () => {
   });
 });
 
+const Y0_SPLIT = `v0.11.1 EN3-SPLIT "A paid year-0 retirement splits at the job's end month" (owner Q-EN3-YEAR0-SPLIT (b))`;
+
+describe("answer key: a paid year-0 retirement split at the job's end month (Q-EN3-YEAR0-SPLIT)", () => {
+  // Retirement year 2026 = year 0. As of March 7, year 0 has 10 months left,
+  // March–December. The job ends June 30, so the payload sends year 0's work
+  // months inside those 10: March–June, 4. The year then runs as D3's split
+  // year from the as-of date: 4 work months paid, then 6 retired months,
+  // July–December, that spend and draw. Pay 120,000 × 4/12 = 40,000 (not
+  // drawn). Spending 40,000 × 6/12 = 20,000. Today year 0 runs as a working
+  // year for all 10 months: pay 100,000, no spending.
+  const split = (overrides: Parameters<typeof household>[1] = {}) =>
+    years(
+      {
+        ...WORKING,
+        currentSalary: 120_000,
+        retirementYear: 2026,
+        decumulationAnnualExpenses: 40_000,
+        retirementYearWorkMonths: { 1: 4 },
+        ...overrides,
+      },
+      IRA(),
+      bands(60_000),
+    )[0]!;
+  const shares = (y: EngineYearProjection) => ({
+    retired: y.phase === "decumulation" ? 1 : 0,
+    pay:
+      y.phase === "decumulation"
+        ? (y.workPay?.total ?? 0)
+        : y.projectedSalary * (y.proRateFraction ?? 1),
+    spending: y.phase === "decumulation" ? y.projectedExpenses : 0,
+  });
+  xfail({
+    id: "engine/Y0-split [ENG-04]",
+    todo: Y0_SPLIT,
+    run: () => shares(split()),
+    expected: { retired: 1, pay: 40_000, spending: 20_000 },
+    today: { retired: 0, pay: 100_000, spending: 0 },
+  });
+
+  // The RMD is the year's whole one (decision D5 takes it in a working year
+  // too): Ann 78, Bo 65, Table II, 1,000,000 ÷ 24.1 = 41,493.78. It covers
+  // the 20,000 need, so the draw is the RMD. Brackets 10% to 60,000, then
+  // 30%, no deduction; the draw's tax stacks on the 40,000 of wages:
+  // (6,000 + 30% × (81,493.78 − 60,000)) − 4,000 = 8,448.13. Today the
+  // working year takes the RMD on top of 100,000 of pay and draws nothing
+  // for spending.
+  xfail({
+    id: "engine/Y0-split-rmd [ENG-04]",
+    todo: Y0_SPLIT,
+    run: () => {
+      const y = split();
+      return {
+        retired: y.phase === "decumulation" ? 1 : 0,
+        rmd: y.phase === "decumulation" ? y.rmdAmount : 0,
+        draw: y.phase === "decumulation" ? y.totalTraditionalWithdrawal : 0,
+        tax: y.phase === "decumulation" ? y.taxCost : 0,
+      };
+    },
+    expected: { retired: 1, rmd: 41_493.78, draw: 41_493.78, tax: 8_448.13 },
+    today: { retired: 0, rmd: 0, draw: 0, tax: 0 },
+  });
+
+  // As of January 10 (day ≤ 15) year 0 has all 12 months left, and the job's
+  // January–June are its 6 work months: pay 120,000 × 6/12 = 60,000,
+  // spending 40,000 × 6/12 = 20,000. Today, as of January 1–15, a paid
+  // year-0 retiree is retired all year: its pay is left out and it spends
+  // 40,000 (ENG-04's cliff).
+  xfail({
+    id: "engine/Y0-split-january [ENG-04]",
+    todo: Y0_SPLIT,
+    run: () =>
+      shares(
+        split({
+          asOfDate: new Date(2026, 0, 10),
+          retirementYearWorkMonths: { 1: 6 },
+        }),
+      ),
+    expected: { retired: 1, pay: 60_000, spending: 20_000 },
+    today: { retired: 1, pay: 0, spending: 40_000 },
+  });
+
+  // The work months save as a working year does, at their share (D3): Bo's
+  // 401(k) of 20,000 a year with no job's schedule puts in 20,000 × 4/12 =
+  // 6,666.67, and the 10% match on the 120,000 salary 12,000 × 4/12 =
+  // 4,000. Today the working year 0 saves its 10 months: 16,666.67 and
+  // 10,000.
+  xfail({
+    id: "engine/Y0-split-saving [ENG-04]",
+    todo: Y0_SPLIT,
+    run: () => {
+      const bo401k = withAccountId(acct("Bo 401k", "401k", 0, 2));
+      const y = years(
+        {
+          ...WORKING,
+          currentSalary: 120_000,
+          retirementYear: 2026,
+          decumulationAnnualExpenses: 40_000,
+          retirementYearWorkMonths: { 2: 4 },
+          contributionSpecs: [
+            {
+              category: "401k",
+              name: "Bo 401k",
+              method: "fixed_annual",
+              value: 20_000,
+              salaryFraction: 0,
+              baseAnnual: 20_000,
+              taxTreatment: "pre_tax",
+              personId: 2,
+              allocationPriority: 0,
+              contributionScaling: "fixed_amount",
+              contributionAccountId: 7,
+              account: paysInto(bo401k),
+            },
+          ],
+          employerMatchRateByCategory: {
+            "401k": 0.1,
+            "403b": 0,
+            hsa: 0,
+            ira: 0,
+            brokerage: 0,
+          },
+        },
+        [acct("Bo IRA", "ira", 1_000_000, 2), bo401k],
+      )[0]!;
+      const saved =
+        y.phase === "decumulation"
+          ? (y.workContributions ?? { employee: 0, employer: 0 })
+          : { employee: y.totalEmployee, employer: y.totalEmployer };
+      return { employee: saved.employee, employer: saved.employer };
+    },
+    expected: { employee: 6_666.67, employer: 4_000 },
+    today: { employee: 16_666.67, employer: 10_000 },
+  });
+
+  // The whole tax year later years read (IRMAA two years on): the months
+  // before the plan were worked too, so the wages run at their work months'
+  // rate over them, and the draws stand as they are. As of October 1 (3
+  // months left), Ann works October–November at 290,000 a year: 48,333.33
+  // of wages, January–November 290,000 × 11/12 = 265,833.33. No spending,
+  // no tax, Bo's IRA only (no RMD). 2028 reads 265,833.33: over 218,000,
+  // the first MFJ tier, 1,148.40 a person (CMS26), 2,296.80. Today the
+  // working year 0 records the whole year's 290,000: the second tier,
+  // 2,884.80 a person, 5,769.60.
+  xfail({
+    id: "engine/Y0-split-record [RET-16]",
+    todo: Y0_SPLIT,
+    run: () => {
+      const ys = years(
+        {
+          ...WORKING,
+          currentSalary: 290_000,
+          retirementYear: 2026,
+          decumulationAnnualExpenses: 0,
+          asOfDate: new Date(2026, 9, 1),
+          retirementYearWorkMonths: { 1: 2 },
+        },
+        [acct("Bo IRA", "ira", 2_000_000, 2)],
+        taxRates({
+          taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+          standardDeduction: undefined,
+        }),
+      );
+      return { y2028: retiredRow(ys, 2028).irmaaCost };
+    },
+    expected: { y2028: 2_296.8 },
+    today: { y2028: 5_769.6 },
+  });
+});
+
 describe("answer key: Social Security above the need (decision D6)", () => {
   // Roth IRA 1,000,000 only (no RMD); Ann's Social Security 100,000 a year
   // (claimed), need 60,000. Taxable Social Security (Pub 915 Worksheet 1,
