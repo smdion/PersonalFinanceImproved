@@ -2,6 +2,7 @@
  *  the slot limits and the slots routed from them (`routeFromSpecs`). */
 import type { ContributionSpec } from "./types/contribution-spec";
 import type { ResolvedAccumulationConfig } from "./types/accumulation";
+import type { ProjectionInput } from "./types/projection-result";
 import type { AccumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
 import { overflowByParent, type OverflowByParent } from "./overflow-by-parent";
@@ -48,6 +49,28 @@ type YearCapInput = {
   wagesByPerson: ReadonlyMap<number, number> | null;
 };
 
+/** A projected year's cap context: its tax year, filing status and IRS limits grown by `lgf`. */
+export const yearCapContext = (
+  irsLimitCaps: ProjectionInput["irsLimitCaps"],
+  year: number,
+  lgf: number,
+): YearCapInput["ctx"] => ({
+  taxYear: year,
+  filingStatus: irsLimitCaps.filingStatus,
+  limits: Object.fromEntries(
+    Object.entries(irsLimitCaps.limits).map(([k, v]) => [
+      k,
+      roundToCents(v * lgf),
+    ]),
+  ),
+});
+
+/** What one year's `capSpecs` runs on: the specs' amounts and the year's caps. */
+export type YearCapRun = {
+  amounts: Parameters<typeof capSpecs>[1];
+  year: YearCapInput;
+};
+
 type CappedSpecs = {
   /** Per spec, in spec order. */
   capped: CappedContribution[];
@@ -71,13 +94,23 @@ export function capSpecs(
   },
   year: YearCapInput,
 ): CappedSpecs {
+  // As configured: the limits cut it here, and what they cut overflows.
+  const money = specs.map((s) => projectSpecAmount(asConfigured(s), amounts));
+  return capSpecMoney(specs, money, year);
+}
+
+/** Cap one year's specs at their yearly money as configured (`money`, in spec order). */
+export function capSpecMoney(
+  specs: readonly ContributionSpec[],
+  money: readonly number[],
+  year: YearCapInput,
+): CappedSpecs {
   const rows: CapRow[] = specs.map((spec, i) => ({
     id: i,
     personId: spec.personId ?? null,
     accountType: spec.category,
     hsaCoverageType: spec.hsaCoverageType ?? null,
-    // As configured: the limits cut it here, and what they cut overflows.
-    regularAnnual: roundToCents(projectSpecAmount(asConfigured(spec), amounts)),
+    regularAnnual: roundToCents(money[i]!),
     bonusAnnual: 0,
     employerAnnual:
       (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *

@@ -7,6 +7,7 @@ import { scopedBalances } from "../balance-utils";
 import { resolveAccumulationConfig } from "../override-resolution";
 import type { IrmaaCharge } from "./irmaa-charge";
 import { routeYearContributions } from "./year-contributions";
+import type { WorkPartCaps } from "./decumulation-spec-contributions";
 import {
   distributeYearContributions,
   yearContributionTotals,
@@ -35,10 +36,14 @@ export function creditWorkMonths(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   setup: DecumulationSetup,
-): { setup: DecumulationSetup; saving: WorkMonthsSaving } {
-  const saving = workMonthsContributions(ctx, state, setup);
-  if (setup.workShare <= 0) return { setup, saving };
-  return { setup: rescoped(ctx, state, setup), saving };
+): {
+  setup: DecumulationSetup;
+  saving: WorkMonthsSaving;
+  workPart?: WorkPartCaps;
+} {
+  if (setup.workShare <= 0) return { setup, saving: { slots: [] } };
+  const worked = workMonthsContributions(ctx, state, setup);
+  return { setup: rescoped(ctx, state, setup), ...worked };
 }
 
 /** `setup` re-scoped to the balances as they stand: its Portfolio exclusion, the retirement and
@@ -81,15 +86,14 @@ export function yearIncomeBesideDraw(
 }
 
 /** A retirement year's work months (UD-02, `workShare`) save as a working year does, at their
- *  share: the target and match, the IRS limits, the slots and their credits, and nothing else a
- *  working year runs (no lump sums, ramp, gap draw, growth or IRMAA record of its own). */
+ *  share: target, match, IRS limits, slots and credits, nothing else (no lump sums, ramp, gap draw,
+ *  growth or IRMAA record); what they held of the year's caps goes to the retired months. */
 function workMonthsContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   setup: DecumulationSetup,
-): WorkMonthsSaving {
+): { saving: WorkMonthsSaving; workPart: WorkPartCaps } {
   const { year, age } = setup;
-  if (setup.workShare <= 0) return { slots: [] };
   const { input } = ctx;
   const yearIndex = year - input.asOfDate.getFullYear();
   const config = resolveAccumulationConfig(
@@ -102,6 +106,8 @@ function workMonthsContributions(
   const terms = { yearIndex, config, lgf, specs };
   const sized = routeYearContributions(ctx, state, setup, terms);
   const { slots, specOverflow, cappedAmounts, specCuts, proRate } = sized;
+  const { held, capRun } = sized.capsHeld;
+  const workPart = { specs: specs ?? [], held, capRun };
   const totals = yearContributionTotals(
     slots,
     false,
@@ -135,5 +141,5 @@ function workMonthsContributions(
     state.indBasis,
   );
   settle(ctx, state, "decumulation.workMonthsContributions");
-  return { slots, credits };
+  return { saving: { slots, credits }, workPart };
 }

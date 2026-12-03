@@ -193,7 +193,7 @@ export function routeYearContributions(
   });
   const { targetContribution, yearEmployerMatch, personPay, contribution } =
     target;
-  const { capped, yearLimits } = yearContributionLimits(
+  const { capped, yearLimits, capRun } = yearContributionLimits(
     contributionSpecs,
     year,
     irsLimitCaps,
@@ -212,6 +212,13 @@ export function routeYearContributions(
   const { lateYearCut, specCuts } = basis.inYearMoney(capped?.capped ?? []);
   // Year 0 from the paycheck sizes each spec on its own capped and configured money.
   const specs = contributionSpecs ?? [];
+  const held = specs.map((s, i) =>
+    heldThisPart(
+      useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
+      proRate,
+      specCuts[i]!,
+    ),
+  );
   const overLimit = partOverLimit(
     specs,
     { year, proRate },
@@ -220,13 +227,7 @@ export function routeYearContributions(
         ? asConfigured(s).baseAnnual
         : capped!.capped[i]!.annual,
     ),
-    specs.map((s, i) =>
-      heldThisPart(
-        useRealContributions ? s.baseAnnual : cappedAmounts[i]!,
-        proRate,
-        specCuts[i]!,
-      ),
-    ),
+    held,
   );
   const { slots, routeWarnings, specOverflow, rateCeilingScale } =
     routeYearSlots(
@@ -259,6 +260,8 @@ export function routeYearContributions(
     cappedAmounts,
     /** Each spec's part-year cut, in spec order (0 in a whole year). */
     specCuts,
+    /** What the part holds of each spec's capped money, in spec order, and the year's cap run. */
+    capsHeld: { held, capRun },
   };
 }
 

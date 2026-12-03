@@ -57,9 +57,12 @@ export type ContributionSpec = {
   /** Over its IRS limit: `value` and `baseAnnual` as configured (the spec's are capped), capped each
    *  year, the rest overflowing; with no `partYear`, year 0's late-year rule reads it. */
   configured?: { value: number; baseAnnual: number };
-  /** Part years: the checks' share; a limited row's `left` and year 0's `over`, in `baseAnnual`'s money. */
+  /** Part years: the checks' `share`, year 0's checks `paid`; in `baseAnnual`'s money, `left` and `over`. */
   partYear?: Partial<
-    Record<number, { share: number; left?: number; over?: number }>
+    Record<
+      number,
+      { share: number; paid?: number; left?: number; over?: number }
+    >
   >;
   /** This row's share of its category's base-year employer money: the year's employer money held
    *  against the IRS limit is this share of what the engine credits (yearEmployerMatch). Absent = 0. */

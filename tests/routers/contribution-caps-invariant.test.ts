@@ -161,6 +161,8 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     expect(spec.partYear).toEqual({
       2025: {
         share: expect.closeTo(25 / 26, 6),
+        // The 1 check paid by the as-of day, of the year's 26.
+        paid: expect.closeTo(1 / 26, 6),
         left: expect.closeTo(23115.38, 2),
         // 36,000 × 25/26 = 34,615.38 still to come less 23,115.38 = 11,500.
         over: expect.closeTo(11500, 2),

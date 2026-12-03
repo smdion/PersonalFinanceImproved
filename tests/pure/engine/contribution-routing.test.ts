@@ -26,6 +26,10 @@ import {
   ON_THE_POT,
   paysInto,
 } from "../fixtures/engine-fixtures";
+import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
+
+/** The IRA's 7,000 limit and no catch-up, for the retirement report's year caps. */
+const IRA_CAPS = capsFromBaseLimits({ baseLimits: { ira: 7_000 } });
 
 function slotFor<T extends { category: string }>(slots: T[], cat: string) {
   return slots.find((s) => s.category === cat);
@@ -630,7 +634,12 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       contributionScaling: scaling,
     });
     const context = {
-      input: { brokerageContributionRamp: 0, limitGrowthRate: 0.02 },
+      input: {
+        brokerageContributionRamp: 0,
+        limitGrowthRate: 0.02,
+        irsLimitCaps: IRA_CAPS,
+        asOfDate: new Date(2026, 3, 1),
+      },
       indKey,
       indAccounts: [brokerage],
     };
@@ -645,8 +654,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       context as unknown as Parameters<Step>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Step>[1],
-      5,
-      1,
+      { yearIndex: 5, spendingShare: 1 },
     ).decumBrokerageContribution;
   }
 
@@ -659,8 +667,8 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
   });
 
   // Decision C4: a Portfolio IRA row configured at 10,000 a year, capped at
-  // its 7,000 limit, keeps its dollars: 7,000 to the IRA, and the
-  // 10,000 − 7,000 = 3,000 over the limit to the Portfolio brokerage.
+  // its 7,000 limit (no limit growth), keeps its dollars: 7,000 to the IRA,
+  // and the 10,000 − 7,000 = 3,000 over the limit to the Portfolio brokerage.
   it("engine/C4-decum [ENG-12] a row over its limit reports 7,000 to the IRA and 3,000 to the Portfolio brokerage", () => {
     const indKey = makeIndKey();
     const part = (
@@ -691,7 +699,13 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
     });
     const accounts = [ira, brokerage];
     const context = {
-      input: { brokerageContributionRamp: 0, limitGrowthRate: 0.02 },
+      input: {
+        brokerageContributionRamp: 0,
+        limitGrowthRate: 0,
+        irsLimitCaps: IRA_CAPS,
+        asOfDate: new Date(2026, 3, 1),
+      },
+      firstYearFraction: 0.75,
       indKey,
       indAccounts: accounts,
       indParentCat: new Map(accounts.map((a) => [indKey(a), "Portfolio"])),
@@ -702,14 +716,13 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       indBalance: new Map(accounts.map((a) => [indKey(a), 1000])),
     };
     type Step = typeof decumulationPortfolioContributions;
-    const reportedAt = (spendingShare: number) => {
+    const reportedAt = (yearIndex: number, spendingShare: number) => {
       const out = decumulationPortfolioContributions(
         // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
         context as unknown as Parameters<Step>[0],
         // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
         state as unknown as Parameters<Step>[1],
-        5,
-        spendingShare,
+        { yearIndex, spendingShare },
       );
       return {
         total: out.decumBrokerageContribution,
@@ -718,18 +731,20 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
         balance: state.indBalance.get(indKey(brokerage)) ?? 0,
       };
     };
-    cents(reportedAt(1), {
+    cents(reportedAt(5, 1), {
       total: 10_000,
       ira: 7_000,
       brokerage: 3_000,
       balance: 1_000,
     });
-    // A year that spends 9 of its months reports them: 7,000 × 3/4 and
-    // 3,000 × 3/4.
-    cents(reportedAt(0.75), {
+    // A retired year 0 with 9 of its months in the plan: the 3 before it
+    // held min(7,000, 10,000 × 3/12) = 2,500 of the year's limit, so the IRA
+    // takes min(7,500, 7,000 − 2,500) = 4,500 and 7,500 − 4,500 = 3,000 is
+    // over.
+    cents(reportedAt(0, 0.75), {
       total: 7_500,
-      ira: 5_250,
-      brokerage: 2_250,
+      ira: 4_500,
+      brokerage: 3_000,
       balance: 1_000,
     });
     // The specs' own step reports the same, its ramp left out.
@@ -739,7 +754,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       context as unknown as Parameters<Specs>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Specs>[1],
-      { lgf: 1, share: 1 },
+      { lgf: 1, months: { yearIndex: 5, spendingShare: 1 } },
     );
     cents(
       { total, brokerage: byKind.overflow.get(indKey(brokerage)) ?? 0 },

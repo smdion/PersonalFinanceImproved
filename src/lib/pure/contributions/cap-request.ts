@@ -222,8 +222,8 @@ export function capForSaveCheck<R extends CapPassRow>(
   );
 }
 
-/** Engine year 0's `partYear` entry by each row's job's checks (rowPaySchedule): its share left,
- *  jobChecksLeft (the contribution pages' too); a limited row's money left, capped less
+/** Engine year 0's `partYear` entry by each row's job's checks (rowPaySchedule): its share left and
+ *  paid, jobChecksLeft (the contribution pages' too); a limited row's money left, capped less
  *  configured × checks paid (the late-year rule). No schedule (a joint row): by months. */
 export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   rows: readonly R[],
@@ -246,9 +246,10 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
     const { job } = rowPaySchedule(r, jobs);
     if (!job?.payPeriod) return r;
     const checks = jobChecksLeft(job, job.payPeriod, asOf);
-    const { total, paid, left: share } = checks;
+    const { total, paid, left: share, periods } = checks;
+    const shares = { share, paid: safeDivide(paid, periods, 0) };
     const cap = thisYear[k]!.cap;
-    if (!cap) return { ...r, partYear: { [year]: { share } } };
+    if (!cap) return { ...r, partYear: { [year]: shares } };
     const left = Math.max(
       0,
       cap.cappedAnnual - cap.annual * safeDivide(paid, total, 0),
@@ -258,7 +259,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
       0,
       cap.annual * safeDivide(total - paid, total, 0) - left,
     );
-    return { ...r, partYear: { [year]: { share, left, over } } };
+    return { ...r, partYear: { [year]: { ...shares, left, over } } };
   });
 }
 

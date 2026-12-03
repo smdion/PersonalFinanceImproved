@@ -18,6 +18,8 @@ import {
   capSpecs,
   slotLimits,
   paycheckYearSpill,
+  yearCapContext,
+  type YearCapRun,
 } from "../spec-routing";
 import { noOverflow, scaleOverflow } from "../overflow-by-parent";
 import { proRatedPortfolioParts } from "../slot-portfolio-part";
@@ -56,40 +58,30 @@ export function yearContributionLimits(
   // capped per person (ages at Dec 31 of this year), and every path sizes
   // its slot limits from the household's group limits, each counted once.
   const hasSpecs = !!contributionSpecs && contributionSpecs.length > 0;
-  const capCtx = {
-    taxYear: year,
-    filingStatus: irsLimitCaps.filingStatus,
-    limits: Object.fromEntries(
-      Object.entries(irsLimitCaps.limits).map(([k, v]) => [
-        k,
-        roundToCents(v * lgf),
-      ]),
-    ),
+  const capRun: YearCapRun = {
+    amounts: {
+      projectedSalary,
+      salaryBase: currentSalary,
+      limitGrowthFactor: lgf,
+      personPay,
+    },
+    year: {
+      ctx: yearCapContext(irsLimitCaps, year, lgf),
+      people: irsLimitCaps.people,
+      employerMatch: yearEmployerMatch,
+      employerWeight,
+      wagesByPerson: hasPerPersonSalary
+        ? new Map(projectedSalaryByPerson)
+        : null,
+    },
   };
   const capped = hasSpecs
-    ? capSpecs(
-        contributionSpecs!,
-        {
-          projectedSalary,
-          salaryBase: currentSalary,
-          limitGrowthFactor: lgf,
-          personPay,
-        },
-        {
-          ctx: capCtx,
-          people: irsLimitCaps.people,
-          employerMatch: yearEmployerMatch,
-          employerWeight,
-          wagesByPerson: hasPerPersonSalary
-            ? new Map(projectedSalaryByPerson)
-            : null,
-        },
-      )
+    ? capSpecs(contributionSpecs!, capRun.amounts, capRun.year)
     : null;
   const groupLimits =
     capped?.groupLimits ??
     accountGroupLimits(irsLimitCaps.accounts, {
-      ...capCtx,
+      ...capRun.year.ctx,
       people: irsLimitCaps.people.map((p) => ({ ...p, wages: null })),
     });
   const cappedByCategory = buildCategoryRecord(() => 0);
@@ -101,7 +93,7 @@ export function yearContributionLimits(
     useRealContributions ? activeBaseYearContributions! : cappedByCategory,
   );
 
-  return { capped, yearLimits };
+  return { capped, yearLimits, capRun };
 }
 
 /** The year's contribution slots, routed by the path that sizes them. */

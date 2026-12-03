@@ -7,27 +7,27 @@ import {
   equalShares,
   inflowShares,
 } from "../individual-accounts/part-weights";
-import { decumulationSpecContributions } from "./decumulation-spec-contributions";
+import {
+  decumulationSpecContributions,
+  type RetiredMonths,
+} from "./decumulation-spec-contributions";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
 
 /** Contributions that continue into retirement and the brokerage ramp, per account: shown on
- *  the Portfolio page, never added to balances; each row at `spendingShare`, as the year spends. */
+ *  the Portfolio page, never added to balances; each row for the year's retired months. */
 export function decumulationPortfolioContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  yearIndex: number,
-  spendingShare: number,
+  months: RetiredMonths,
 ) {
   const { input } = ctx;
   // Never added to balances: Portfolio accounts are read-only inputs here
   // (parentCategory sets the boundary).
   const { brokerageContributionRamp, limitGrowthRate } = input;
+  const { yearIndex } = months;
   const lgf = Math.pow(1 + limitGrowthRate, yearIndex);
   const rampByPart = new Map<string, number>();
-  const reported = decumulationSpecContributions(ctx, state, {
-    lgf,
-    share: spendingShare,
-  });
+  const reported = decumulationSpecContributions(ctx, state, { lgf, months });
   let decumBrokerageContribution = reported.total;
   // Portfolio contribution ramp (report-only — not applied to balances)
   const rampYear = Math.min(yearIndex, MAX_BROKERAGE_RAMP_YEARS);
