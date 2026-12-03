@@ -6,6 +6,7 @@
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
+import { yearSaving } from "@/lib/pure/engine";
 import { planExpectedNow, yearFraction } from "@/lib/pure/retirement/plan-pace";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 
@@ -20,20 +21,27 @@ export function PlanPaceLine({
   lastFinalized: { year: number; balance: number } | null;
 }) {
   const plan = useDashboardProjection().data?.result?.projectionByYear[0];
+  const saving = plan && yearSaving(plan);
   if (
     !lastFinalized ||
     !day ||
-    plan?.phase !== "accumulation" ||
+    !plan ||
+    !saving ||
     plan.year !== lastFinalized.year + 1 ||
     Number(day.slice(0, 4)) !== plan.year
   )
     return null;
-  const contributions =
-    (plan.totalEmployee + plan.totalEmployer) / (plan.proRateFraction || 1);
+  // A working year's money comes in through the year (a part year's, at its yearly rate); a
+  // split year's work months' is credited at its start, as the engine credits it.
+  const atStart = saving.credited === "atStart";
+  const contributions = atStart
+    ? saving.amount
+    : saving.amount / (plan.proRateFraction || 1);
   const expected = planExpectedNow({
     yearStartBalance: lastFinalized.balance,
     annualRate: plan.annualizedReturnRate,
-    yearContributions: contributions,
+    yearContributions: atStart ? 0 : contributions,
+    creditedAtStart: atStart ? contributions : 0,
     fraction: yearFraction(day, plan.year),
   });
   const gap = actual - expected;

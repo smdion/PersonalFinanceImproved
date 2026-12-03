@@ -6,6 +6,7 @@ describe("planExpectedNow", () => {
     yearStartBalance: 100_000,
     annualRate: 0.1,
     yearContributions: 12_000,
+    creditedAtStart: 0,
   };
 
   it("at the start of the year it's the finalized balance", () => {
@@ -21,6 +22,15 @@ describe("planExpectedNow", () => {
   it("part way: compounding for that share, that share of contributions", () => {
     expect(planExpectedNow({ ...base, fraction: 0.5 })).toBeCloseTo(
       100_000 * Math.sqrt(1.1) + 6_000 * Math.pow(1.1, 0.25),
+    );
+  });
+
+  // A split year's work months' 10,000 is credited at the year's start, as
+  // the engine credits it: by mid-year it is all in, grown half a year.
+  it("money credited at the start is all in, grown with the balance", () => {
+    const split = { ...base, yearContributions: 0, creditedAtStart: 10_000 };
+    expect(planExpectedNow({ ...split, fraction: 0.5 })).toBeCloseTo(
+      110_000 * Math.sqrt(1.1),
     );
   });
 });

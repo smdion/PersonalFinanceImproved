@@ -1,7 +1,7 @@
 /**
  * Where the plan expected the money to be today: the last finalized year's ending balance grown
  * at the plan's return for the year so far, plus that part's planned contributions (half-grown on
- * average). A projection starts from today's balances, so it can't answer this.
+ * average; those credited at its start in full). A projection, from today's balances, can't.
  */
 import { MS_PER_DAY } from "@/lib/constants";
 
@@ -17,15 +17,17 @@ export function planExpectedNow(args: {
   yearStartBalance: number;
   /** The plan's annual return this year. */
   annualRate: number;
-  /** The plan's contributions for the whole year, employer included. */
+  /** The plan's contributions for the whole year that come in through it, employer included. */
   yearContributions: number;
+  /** Contributions the plan credits at the year's start (a split year's work months'). */
+  creditedAtStart: number;
   /** Share of the year gone by. */
   fraction: number;
 }): number {
   const { yearStartBalance, annualRate, yearContributions, fraction } = args;
   const growth = (share: number) => Math.pow(1 + annualRate, share);
   return (
-    yearStartBalance * growth(fraction) +
+    (yearStartBalance + args.creditedAtStart) * growth(fraction) +
     yearContributions * fraction * growth(fraction / 2)
   );
 }

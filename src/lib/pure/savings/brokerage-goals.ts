@@ -3,11 +3,7 @@
 // withdrawals; this adds the goal-oriented view.
 
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import {
-  isOverflowTarget,
-  isRetirementMoney,
-  tracksCostBasis,
-} from "@/lib/config/account-types";
+import { isRetirementMoney, tracksCostBasis } from "@/lib/config/account-types";
 import type {
   BrokerageDraw,
   EngineAccumulationYear,
@@ -195,8 +191,12 @@ export function calculateBrokerageGoals(
       sumBy(portfolio, (slice) => slice.employerMatch),
     );
     const growth = roundToCents(sumBy(portfolio, (slice) => slice.growth));
-    let overflow = 0;
-    let ramp = 0;
+    // A working or split year's overflow target slices state their overflow and ramp; a year
+    // whose slices state no ramp field reports its ramp inside `contribution`.
+    const stated = (field: "overflowContribution" | "rampContribution") =>
+      roundToCents(sumBy(portfolio, (slice) => slice[field] ?? 0));
+    const overflow = stated("overflowContribution");
+    const ramp = stated("rampContribution");
     let goalWithdrawals: BrokerageGoalWithdrawal[] = [];
     let plannedWithdrawals: BrokeragePlannedWithdrawal[] = [];
     let totalWithdrawal = 0;
@@ -206,17 +206,6 @@ export function calculateBrokerageGoals(
     if (yearRow.phase === "accumulation") {
       const accumulationYear = yearRow as EngineAccumulationYear;
       proRateFraction = accumulationYear.proRateFraction;
-
-      overflow = roundToCents(
-        sumBy(portfolio, (slice) => slice.overflowContribution ?? 0),
-      );
-      // A working year's overflow target slices state their ramp.
-      ramp = roundToCents(
-        sumBy(
-          portfolio.filter((slice) => isOverflowTarget(slice.category)),
-          (slice) => slice.rampContribution!,
-        ),
-      );
 
       ({ goalWithdrawals, plannedWithdrawals } = yearDraws(accumulationYear));
       const draws = [...plannedWithdrawals, ...goalWithdrawals];
