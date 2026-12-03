@@ -162,7 +162,7 @@
     "src/components/retirement-projection/projection-chart.tsx": 1056,
     "src/components/retirement-projection/projection-display.ts": 144,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 464,
-    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 315,
+    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 316,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
     "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 139,
@@ -745,7 +745,7 @@
       "ProjectionHeroKpis": 374
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
-      "ReportAssumptionsSummary": 259
+      "ReportAssumptionsSummary": 260
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
       "SpendingStabilityChart": 486
@@ -784,7 +784,7 @@
       "PerPhaseBudgetSection": 153
     },
     "src/components/retirement/sections/rmd-handling.tsx": {
-      "RmdHandlingSection": 218
+      "RmdHandlingSection": 219
     },
     "src/components/retirement/sections/social-security.tsx": {
       "SocialSecuritySection": 239
