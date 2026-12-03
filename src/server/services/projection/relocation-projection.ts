@@ -1,9 +1,8 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
 import { ageStepAt } from "@/server/services/projection/engine-payload/profile-switches";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { calculateProjection } from "@/lib/pure/engine";
+import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
@@ -189,14 +188,13 @@ export async function computeRelocationFiProjection(
   const baseMonthly = relocationAnnualExpenses / 12;
   const inflationRate = toNumber(relocPayload.settings.annualInflation);
   const currentAge = currentPayload.age;
-  const retirementAge = planRetirementAgeOf(relocPayload.baseEngineInput);
   // Expense schedules are keyed to the ENGINE's year 0 (the snapshot's
   // year, which can trail the calendar), so year N carries N years of
   // inflation exactly like the engine's own un-overridden expenses.
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
-  const retirementYear =
-    engineBaseYear +
-    Math.max(0, retirementAge - relocPayload.baseEngineInput.currentAge);
+  // The engine's working years: these schedules run in them only.
+  const working = (year: number) =>
+    isWorkingYear(relocPayload.baseEngineInput, year);
 
   const affectedYears = [
     ...input.yearAdjustments.map((a) => a.year),
@@ -207,10 +205,9 @@ export async function computeRelocationFiProjection(
 
   const relocBudgetOverrides: { year: number; value: number }[] = [];
   if (isFinite(firstAffectedYear)) {
-    // Stops before retirementYear: a budget override in the first
-    // retirement year replaces the seeded retirement budget (and later
-    // years inflate from it) — these schedules are working-years only.
-    for (let y = firstAffectedYear; y < retirementYear; y++) {
+    // Stops at the first retirement year: a budget override there replaces
+    // the seeded retirement budget (and later years inflate from it).
+    for (let y = firstAffectedYear; working(y); y++) {
       const base = adjustmentByYear.has(y)
         ? adjustmentByYear.get(y)!
         : baseMonthly * Math.pow(1 + inflationRate, y - engineBaseYear);
@@ -227,7 +224,7 @@ export async function computeRelocationFiProjection(
       relocBudgetOverrides.map((o) => [o.year, o.value]),
     );
     const schedule: { year: number; value: number }[] = [];
-    for (let y = moveYear; y < retirementYear; y++) {
+    for (let y = moveYear; working(y); y++) {
       schedule.push({
         year: y,
         value:

@@ -6,6 +6,7 @@ export {
   firstSpendingYear,
   spendingYears,
 } from "./projection";
+export { isWorkingYear } from "./projection-year-handlers/year-phase";
 export { yearlyDraw, yearlyRate } from "./yearly-rate";
 export { openingParts, syntheticOpeningParts } from "./opening-parts";
 export { specOwners } from "./opening-state";
