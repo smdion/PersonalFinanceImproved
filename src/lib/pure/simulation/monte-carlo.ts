@@ -125,7 +125,7 @@ export function calculateMonteCarlo(
     setup,
     records,
   );
-  const { spendingStabilityBands } = stabilityBands(setup.engineInput, records);
+  const { spendingStabilityBands } = stabilityBands(records);
   // Success rate: % of trials the plan judge passes (assessPlan).
   const successCount = trialSucceeded.filter(Boolean).length;
   const successRate = safeDivide(successCount, numTrials, 0);

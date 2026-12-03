@@ -348,8 +348,8 @@
     "src/lib/pure/simulation/inflation-risk.ts": 23,
     "src/lib/pure/simulation/monte-carlo.ts": 246,
     "src/lib/pure/simulation/stress-test-run.ts": 108,
-    "src/lib/pure/simulation/trial-run.ts": 300,
-    "src/lib/pure/simulation/trial-summary.ts": 290,
+    "src/lib/pure/simulation/trial-run.ts": 296,
+    "src/lib/pure/simulation/trial-summary.ts": 287,
     "src/lib/pure/sync/budget-preview.ts": 354,
     "src/lib/simplefin/client.ts": 458,
     "src/lib/tax-data/validate.ts": 391,
@@ -979,7 +979,7 @@
       "calculateRelocation": 316
     },
     "src/lib/pure/simulation/trial-run.ts": {
-      "runTrials": 281
+      "runTrials": 280
     },
     "src/lib/tax-data/validate.ts": {
       "validateTaxDataFile": 158

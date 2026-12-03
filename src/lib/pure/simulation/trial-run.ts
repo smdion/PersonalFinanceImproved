@@ -1,11 +1,8 @@
 /** The Simulation's trials: each one's draws, its engine run and what it records. */
-import {
-  planEndAge,
-  planRetirementAge,
-} from "@/lib/pure/household/household-timeline";
+import { planEndAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
-import { stabilityReading } from "./stability-reading";
+import { runPhases, stabilityReading } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleBlendedReturn, sampleNormalMeanStd } from "./random";
@@ -39,12 +36,12 @@ export function runTrials(
     () => [],
   );
 
-  // Storage for per-decumulation-year spending ratios across trials
-  // Index 0 = first decumulation year, not first projection year
-  const numDecumulationYears = Math.max(
-    0,
-    endAge - planRetirementAge(engineInput) + 1,
+  // Per spending year, the trials' spending ratios: index 0 is the first that spends.
+  const phases = runPhases(
+    deterministicProjection.projectionByYear,
+    engineInput,
   );
+  const numDecumulationYears = phases.spending.length;
   const stratRatiosByDecumulationYear: number[][] = Array.from(
     { length: numDecumulationYears },
     () => [],
@@ -84,7 +81,6 @@ export function runTrials(
     () => [],
   );
 
-  const yearsToRetirement = planRetirementAge(engineInput) - startAge;
   // The household's own rates — each trial's inflation varies around them.
   const baseInflation = engineInput.inflationRate;
   const basePostRetirementInflation =
@@ -147,7 +143,7 @@ export function runTrials(
     if (inflationShocks)
       for (let yearIndex = 0; yearIndex < numYears; yearIndex++)
         priceLevelsByYear[yearIndex]!.push(todayDeflator(yearIndex));
-    const pvDeflator = todayDeflator(yearsToRetirement);
+    const pvDeflator = todayDeflator(phases.sustainableIndex);
 
     // Build modified engine input for this trial.
     const trialInput: ProjectionInput = {
@@ -295,6 +291,6 @@ export function runTrials(
     budgetStableCount,
     gkAnchorRates,
     priceLevelsByYear,
-    yearsToRetirement,
+    ...phases,
   };
 }

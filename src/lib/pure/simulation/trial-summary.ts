@@ -1,12 +1,10 @@
 /** What the Simulation's trials add up to: percentiles, bands and rates. */
-import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { blendedReturnStats } from "./random";
 import type {
   MonteCarloPercentileBand,
   TrialSetup,
   DistributionSummary,
 } from "./monte-carlo.types";
-import type { ProjectionInput } from "../engine/types";
 import type { TrialRecords } from "./trial-run";
 import { sumBy, safeDivide } from "../../utils/math";
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "../../constants";
@@ -91,7 +89,7 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
             },
           }
         : undefined;
-    const retired = yearIndex >= records.yearsToRetirement;
+    const retired = yearIndex >= records.firstRetiredIndex;
     return {
       assumptions: {
         ...stats,
@@ -148,13 +146,12 @@ export function balanceBands(setup: TrialSetup, records: TrialRecords) {
   return { percentileBands, percentileBandsToday };
 }
 
-export function stabilityBands(
-  engineInput: ProjectionInput,
-  records: TrialRecords,
-) {
-  // Spending stability ratio bands (per decumulation year)
-  const retirementStartAge = planRetirementAge(engineInput);
-  const retirementStartYear = engineInput.retirementYear;
+/** Spending stability ratio bands, one per retirement year that spends, labelled by its year and
+ *  age from the first one (`records.spending`). */
+export function stabilityBands(records: TrialRecords) {
+  const first = records.spending[0];
+  if (!first) return { spendingStabilityBands: null };
+  const { age: retirementStartAge, year: retirementStartYear } = first;
 
   const stratRatioBands: MonteCarloPercentileBand[] = [];
   const budgetRatioBands: MonteCarloPercentileBand[] = [];

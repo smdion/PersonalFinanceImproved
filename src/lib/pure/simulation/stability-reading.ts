@@ -2,8 +2,25 @@
  *  baseline, spending and budget a rate a year (UD-01). One rule for the Simulation (trial-run.ts)
  *  and the stability chart; each grows the year-1 baseline by its own inflation. */
 import { spendingYears, yearlyDraw, yearlyRate } from "../engine";
-import type { EngineYearProjection } from "../engine/types";
+import type { EngineYearProjection, ProjectionInput } from "../engine/types";
 import { strategySpending } from "../retirement/strategy-spending";
+
+/** What the Simulation reads of a run's phases (the engine's, the same in every trial): its
+ *  spending years, its first retirement year's index (none: past its end) and the index of the
+ *  year its sustainable withdrawal reads (the first that spends, else the retirement year). */
+export function runPhases(
+  years: readonly EngineYearProjection[],
+  input: Pick<ProjectionInput, "retirementYear" | "asOfDate">,
+) {
+  const spending = spendingYears(years);
+  const retired = years.findIndex((y) => y.phase === "decumulation");
+  const readYear = spending[0]?.year ?? input.retirementYear;
+  return {
+    spending,
+    firstRetiredIndex: retired < 0 ? years.length : retired,
+    sustainableIndex: readYear - input.asOfDate.getFullYear(),
+  };
+}
 
 export function stabilityReading(years: readonly EngineYearProjection[]) {
   return spendingYears(years).map((y) => ({
