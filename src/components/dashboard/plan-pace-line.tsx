@@ -6,7 +6,7 @@
  */
 import { HelpTip } from "@/components/ui/help-tip";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { yearSaving } from "@/lib/pure/engine";
+import { yearSaving } from "@/lib/pure/retirement/year-saving";
 import { planExpectedNow, yearFraction } from "@/lib/pure/retirement/plan-pace";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 

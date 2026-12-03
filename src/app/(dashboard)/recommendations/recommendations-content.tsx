@@ -26,7 +26,7 @@ import {
   type Recommendation,
 } from "@/lib/pure/advice/recommendations";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
-import { yearSaving } from "@/lib/pure/engine";
+import { yearSaving } from "@/lib/pure/retirement/year-saving";
 
 /** How many lead the page before the full list. */
 const TOP_COUNT = 3;

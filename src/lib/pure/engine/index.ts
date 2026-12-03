@@ -5,7 +5,6 @@ export {
   calculateProjection,
   firstSpendingYear,
   spendingYears,
-  yearSaving,
 } from "./projection";
 export { isWorkingYear } from "./projection-year-handlers/year-phase";
 export { yearlyDraw, yearlyRate } from "./yearly-rate";
