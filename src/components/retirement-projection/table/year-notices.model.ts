@@ -1,9 +1,12 @@
-/** A table row's notices: the year's unmet need, worded from the year's own
- *  facts, then the engine's warnings. */
+/** A table row's notices: the year's unmet need and pay left out, worded from
+ *  the year's own facts, then the engine's warnings. */
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
 import { moneyGone } from "@/lib/pure/retirement/plan-outcome";
-import { UNMET_PART_LABEL } from "@/lib/config/display-labels";
+import {
+  PAY_LEFT_OUT_NOTE,
+  UNMET_PART_LABEL,
+} from "@/lib/config/display-labels";
 import { formatCurrency } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 
@@ -47,11 +50,17 @@ export function unmetNeedNotice(
     : `${lead}.`;
 }
 
-/** The row's notices: the year's unmet need first, then the engine's warnings. */
+/** The row's notices: the year's unmet need first, then its pay left out, then the engine's
+ *  warnings. */
 export function yearNotices(
   year: EngineYearProjection,
   deflate: ProjectionState["deflate"],
 ): string[] {
-  const notice = unmetNeedNotice(year, deflate);
-  return notice === undefined ? year.warnings : [notice, ...year.warnings];
+  const unmet = unmetNeedNotice(year, deflate);
+  const payLeftOut = year.phase === "decumulation" && year.payLeftOut;
+  return [
+    ...(unmet === undefined ? [] : [unmet]),
+    ...(payLeftOut ? [PAY_LEFT_OUT_NOTE] : []),
+    ...year.warnings,
+  ];
 }

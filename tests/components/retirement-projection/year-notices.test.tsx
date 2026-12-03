@@ -18,6 +18,7 @@ function retirementYear(facts: {
   penaltyAvoidedShortfall?: number;
   nonRetirementShortfall?: number;
   retirementBalance?: number;
+  payLeftOut?: true;
   warnings?: string[];
 }): EngineYearProjection {
   return {
@@ -154,6 +155,20 @@ describe("a year's unmet need in the table row's notices", () => {
       </TooltipProvider>,
     );
     expect(screen.getByText(/2 warning/)).toBeTruthy();
+  });
+
+  it("tells a year 0 with its pay left out to set the job's end date, after the unmet need", () => {
+    const year = retirementYear({
+      unmetNeed: 41200,
+      unmetNeedMaterial: true,
+      payLeftOut: true,
+      warnings: ["RMD drawn"],
+    });
+    expect(yearNotices(year, asIs)).toEqual([
+      "$41,200.00 of this year's spending can't be funded.",
+      "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.",
+      "RMD drawn",
+    ]);
   });
 
   it("shows no badge for a year with no notices", () => {

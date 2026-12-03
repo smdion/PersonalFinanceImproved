@@ -1,6 +1,6 @@
-// Retirement projection labels: the projected brokerage, the projection
-// table's unmet-need and household-draw notes and retirement salary cell,
-// the bridge's sources, and the note on a lump sum that picks no account.
+// Retirement projection labels: the projected brokerage, the table's notes
+// (unmet need, household draw, pay left out) and salary cell, the bridge's
+// sources, and the note on a lump sum that picks no account.
 
 /** The projection-only retirement brokerage the engine declares when the
  *  household has no Retirement brokerage (engine/opening-state.ts). */
@@ -69,6 +69,11 @@ export function unresolvedLumpSumNote(
     : shown.typeLabel;
   return `${named} of ${shown.amount} in ${lumpSum.year} matches no single account: ${why}. It is shared by balance among the ${type} accounts in ${shown.parentLabel}.`;
 }
+
+/** The note on year 0 when it is the retirement year and paid, but no job ends in it
+ *  (the row's `payLeftOut`). */
+export const PAY_LEFT_OUT_NOTE =
+  "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
 
 /** Where penalty-free money sits at the start of the retirement bridge
  *  (lib/pure/retirement/retirement-bridge.ts). */
