@@ -1760,6 +1760,17 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
   it("engine/C4-decum-y0-split-job [ENG-05] a split year 0 on its job's checks: the retired months take the 2,000 the checks leave, 3,000 over", () => {
     cents(year0Split(30), { ira: 4_307.69, brokerage: 3_000 });
   });
+
+  // A row with no job: a yearly 10,000 spread by month. The 3 months before
+  // the plan carry 2,500, the 3 work months min(7,000, 10,000 × 6/12) −
+  // 2,500 = 2,500, and the 6 retired months min(10,000 × 6/12,
+  // 7,000 − 5,000) = 2,000 to the IRA and 5,000 − 2,000 = 3,000 over. In the
+  // plan: IRA 4,500, brokerage 3,000; with the months before it, 10,000.
+  it("engine/C4-decum-y0-jobless [ENG-05] a jobless row whose person's job ends in year 0 puts in 10,000 for the year: 4,500 to the IRA and 3,000 over in the plan", () => {
+    const y = year0Split(null);
+    cents(y, { ira: 4_500, brokerage: 3_000 });
+    cents({ year: y.ira + y.brokerage + 2_500 }, { year: 10_000 });
+  });
 });
 
 describe("answer key: Social Security above the need (decision D6)", () => {

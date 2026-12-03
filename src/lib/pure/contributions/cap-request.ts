@@ -222,7 +222,19 @@ export function capForSaveCheck<R extends CapPassRow>(
   );
 }
 
-/** Engine year 0's `partYear` entry by each row's job's checks (rowPaySchedule): its share left and
+/** The job whose checks a row's part year counts (rowPaySchedule's), or none, by months: a row with
+ *  no job of its own is a yearly amount once its person's job ends in `year`. */
+function partYearJob<J extends JobRef & JobLike>(
+  row: Parameters<typeof rowPaySchedule>[0],
+  jobs: readonly J[],
+  year: number,
+): J | undefined {
+  const { job } = rowPaySchedule(row, jobs);
+  const ends = job?.endDate != null && dayOf(job.endDate) <= `${year}-12-31`;
+  return row.jobId === null && ends ? undefined : job;
+}
+
+/** Engine year 0's `partYear` entry by each row's job's checks (partYearJob): its share left and
  *  paid, jobChecksLeft (the contribution pages' too); a limited row's money left, capped less
  *  configured × checks paid (the late-year rule). No schedule (a joint row): by months. */
 export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
@@ -243,7 +255,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
   const input = thisYearInput(rows, household, jobs, asOf, jobs, payOf);
   const thisYear = capEffectiveContribs(rows, { ...household, ...input });
   return rows.map((r, k) => {
-    const { job } = rowPaySchedule(r, jobs);
+    const job = partYearJob(r, jobs, year);
     if (!job?.payPeriod) return r;
     const checks = jobChecksLeft(job, job.payPeriod, asOf);
     const { total, paid, left: share, periods } = checks;
@@ -265,7 +277,7 @@ export function withLeftThisYear<R extends CapPassRow & CappedRowFields>(
 
 /** A row with the split year's `partYear` entry, by its job's checks through its earner's last day
  *  (none: share 0); a limited row's money min(capped, configured × share) in `baseAnnual`'s money.
- *  A row with no job's schedule (rowPaySchedule) gets none: it runs on the year's work months. */
+ *  A row with no job's schedule (partYearJob) gets none: it runs on the year's work months. */
 export function withWorkMonths<
   R extends Parameters<typeof rowPaySchedule>[0] &
     Pick<CappedRowFields, "cap"> & { partYear?: ContributionSpec["partYear"] },
@@ -273,7 +285,7 @@ export function withWorkMonths<
   row: R,
   split: SplitYear | undefined,
 ): R & { partYear?: ContributionSpec["partYear"] } {
-  const job = split && rowPaySchedule(row, split.jobs).job;
+  const job = split && partYearJob(row, split.jobs, split.year);
   if (!split || !job?.payPeriod) return row;
   const lastDay = split.lastDays[job.personId];
   const yearEnd = new Date(Date.UTC(split.year, 11, 31, 12));
