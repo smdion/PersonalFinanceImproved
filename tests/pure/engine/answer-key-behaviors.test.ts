@@ -959,6 +959,18 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
       });
     expect(year0(11)).toThrow(/work months must each be 0 to 10/);
     expect(year0(10)).not.toThrow();
+    // A start of work is whole months into the year, 0 to 11, for an earner
+    // with work months.
+    for (const start of [12, -1, 1.5])
+      expect(
+        run({
+          retirementYearWorkMonths: { 1: 6 },
+          retirementYearJobStarts: { 1: start },
+        }),
+      ).toThrow(/job starts/);
+    expect(run({ retirementYearJobStarts: { 1: 2 } })).toThrow(
+      /no work months/,
+    );
   });
 });
 
@@ -1132,6 +1144,66 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
       }),
     );
     cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 2_296.8 });
+  });
+
+  // Each earner's months before the plan run at their own pay's rate. As of
+  // April 1 (9 months left, January–March before the plan), Ann works
+  // April–November at 240,000 a year, 160,000, and Bo April–June at
+  // 120,000, 30,000. Ann's year is January–November, 160,000 × 11/8 =
+  // 220,000; Bo's January–June, 30,000 × 6/3 = 60,000: 280,000. 2028 reads
+  // it: over 274,000, the second MFJ tier, 5,769.60 (the household's
+  // 190,000 × 11/8 = 261,250 would be the first, 2,296.80).
+  it("engine/Y0-split-record-two-earners [RET-16] 2028 reads each earner's own year 0: 220,000 + 60,000 = 280,000, 5,769.60", () => {
+    const ys = years(
+      {
+        ...WORKING,
+        currentSalary: 360_000,
+        salaryByPerson: { 1: 240_000, 2: 120_000 },
+        retirementYear: 2026,
+        decumulationAnnualExpenses: 0,
+        asOfDate: new Date(2026, 3, 1),
+        retirementYearWorkMonths: { 1: 8, 2: 3 },
+      },
+      [acct("Bo IRA", "ira", 2_000_000, 2)],
+      taxRates({
+        taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+        standardDeduction: undefined,
+      }),
+    );
+    cents({ y2028: retiredRow(ys, 2028).irmaaCost }, { y2028: 5_769.6 });
+  });
+
+  // A first job starting in year 0 is worked from its start only. As of
+  // April 1, Ann works April–November at 300,000 a year: 200,000. Her job
+  // started February 1, so her year is February–November, 200,000 × 10/8 =
+  // 250,000: over 218,000, the first MFJ tier, 2,296.80 (January–November,
+  // 275,000, would be the second, 5,769.60). A job starting June 1 has no
+  // months before the plan: June–November, 150,000, under 218,000: none.
+  it("engine/Y0-split-record-job-start [RET-16] a first job starting in year 0 counts from its start: 250,000, 2,296.80; from June, 150,000, none", () => {
+    const irmaa2028 = (start: number, months: number) =>
+      retiredRow(
+        years(
+          {
+            ...WORKING,
+            currentSalary: 300_000,
+            retirementYear: 2026,
+            decumulationAnnualExpenses: 0,
+            asOfDate: new Date(2026, 3, 1),
+            retirementYearWorkMonths: { 1: months },
+            retirementYearJobStarts: { 1: start },
+          },
+          [acct("Bo IRA", "ira", 2_000_000, 2)],
+          taxRates({
+            taxBrackets: [{ threshold: 0, baseWithholding: 0, rate: 0 }],
+            standardDeduction: undefined,
+          }),
+        ),
+        2028,
+      ).irmaaCost;
+    cents(
+      { february: irmaa2028(1, 8), june: irmaa2028(5, 6) },
+      { february: 2_296.8, june: 0 },
+    );
   });
 });
 

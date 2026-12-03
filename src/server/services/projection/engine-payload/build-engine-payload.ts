@@ -229,7 +229,7 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
-  const { workingYearsByPerson, splitYear, workMonths } = jobYears(
+  const { workingYearsByPerson, splitYear, splitMonths } = jobYears(
     activeJobs,
     patchedJobs,
     timeline.retirementYear,
@@ -642,7 +642,7 @@ export async function buildEnginePayload(
     salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
     salaryPersonId: hasMultiplePeople ? undefined : soleEarnerId,
     workingYearsByPerson,
-    ...(workMonths && { retirementYearWorkMonths: workMonths }),
+    ...splitMonths,
     perPersonSalaryOverrides: hasMultiplePeople
       ? perPersonSalaryOverrides
       : undefined,

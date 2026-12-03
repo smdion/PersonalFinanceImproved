@@ -27,20 +27,31 @@ export type SplitYear = {
   jobs: readonly ScheduledJob[];
 };
 
-/** A person's last day at work in `year`: the latest end of their jobs in it. None when one of
- *  them runs past the year: a job followed by another is a job change, not a retirement. */
-function lastDayIn(
-  jobs: readonly JobLike[],
-  personId: number,
-  year: number,
-): string | undefined {
-  const inYear = jobs.filter(
+/** A person's jobs held in `year`, speculative ones left out. */
+const jobsIn = (jobs: readonly JobLike[], personId: number, year: number) =>
+  jobs.filter(
     (j) =>
       j.personId === personId &&
       !j.isSpeculative &&
       calendarYear(j.startDate) <= year &&
       (j.endDate === null || calendarYear(j.endDate) >= year),
   );
+
+/** The months of `year` before a person's first day at work in it (`inYear`, their jobs in
+ *  it): 0 when one of them started before the year. */
+const monthsBeforeWork = (inYear: readonly JobLike[], year: number) =>
+  Math.min(
+    ...inYear.map((j) =>
+      calendarYear(j.startDate) < year ? 0 : calendarMonth(j.startDate) - 1,
+    ),
+  );
+
+/** A person's last day at work in `year`, from their jobs in it: the latest end. None when one of
+ *  them runs past the year: a job followed by another is a job change, not a retirement. */
+function lastDayIn(
+  inYear: readonly JobLike[],
+  year: number,
+): string | undefined {
   const ends = inYear.flatMap((j) =>
     j.endDate && calendarYear(j.endDate) === year
       ? [j.endDate.slice(0, 10)]
@@ -49,9 +60,9 @@ function lastDayIn(
   return ends.length === inYear.length ? ends.sort().at(-1) : undefined;
 }
 
-/** Each projection job's whole working years, and the split of the plan's retirement year for
- *  each person whose working years end in it, read from all the household's `jobs`, with their
- *  work months: whole months, a first job's from its start, year 0's from its first plan month. */
+/** Each projection job's working years, and the plan's retirement year split for each person whose
+ *  working years end in it (from all `jobs`): the engine input's work months (a first job's from its
+ *  start, year 0's from its first plan month) and months before work (`splitMonths`). */
 export function jobYears(
   activeJobs: readonly ScheduledJob[],
   jobs: readonly JobLike[],
@@ -71,9 +82,10 @@ export function jobYears(
       : 0;
   const split = activeJobs.flatMap((j) => {
     const w = working[j.personId];
+    const inYear = jobsIn(jobs, j.personId, retirementYear);
     const day =
       retirementYear >= asOf.getFullYear() && w?.end === retirementYear
-        ? lastDayIn(jobs, j.personId, retirementYear)
+        ? lastDayIn(inYear, retirementYear)
         : undefined;
     if (!day) return [];
     // A first job starting in the year is worked from its start month.
@@ -81,10 +93,12 @@ export function jobYears(
       w?.start === retirementYear ? calendarMonth(j.startDate) - 1 : 0;
     const before = Math.max(start, planStart);
     const months = Math.max(0, calendarMonth(day) - before);
-    return [{ id: j.personId, day, months }];
+    const idle = monthsBeforeWork(inYear, retirementYear);
+    return [{ id: j.personId, day, months, idle }];
   });
   const byPerson = <T>(value: (s: (typeof split)[number]) => T) =>
     Object.fromEntries(split.map((s) => [s.id, value(s)]));
+  const started = split.filter((s) => s.idle > 0);
   // Year 0's rows keep their checks left (withLeftThisYear), counted through each job's end.
   const splitYear: SplitYear | undefined =
     later && split.length > 0
@@ -97,6 +111,15 @@ export function jobYears(
   return {
     workingYearsByPerson: Object.keys(working).length > 0 ? working : undefined,
     splitYear,
-    workMonths: split.length > 0 ? byPerson((s) => s.months) : undefined,
+    splitMonths: {
+      ...(split.length > 0 && {
+        retirementYearWorkMonths: byPerson((s) => s.months),
+      }),
+      ...(started.length > 0 && {
+        retirementYearJobStarts: Object.fromEntries(
+          started.map((s) => [s.id, s.idle]),
+        ),
+      }),
+    },
   };
 }

@@ -47,6 +47,7 @@ export function validateEngineInputs(
   warnings.push(...unknownOwnerNotes(input));
   validateOneBirthYearPerPerson(input);
   validateWorkMonths(input);
+  validateJobStarts(input);
   let { salaryGrowthRate, inflationRate } = input;
   let postRetirementInflationRate =
     input.postRetirementInflationRate ?? inflationRate;
@@ -167,6 +168,26 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
   if (sent && sorted(sent).join() !== expected.join())
     throw new Error(
       `perPersonBirthYears ${sent.join(", ")} disagree with the people's birth years ${expected.join(", ")}`,
+    );
+}
+
+/** Each retirement-year start of work is whole months into the year, 0 to 11, and names an earner
+ *  with work months in it. */
+function validateJobStarts(input: ProjectionInput): void {
+  const starts = input.retirementYearJobStarts;
+  if (starts === undefined) return;
+  const months = Object.values(starts);
+  const inYear = (m: number) =>
+    Number.isInteger(m) && m >= 0 && m < MONTHS_PER_YEAR;
+  if (!months.every(inYear))
+    throw new Error(
+      `Retirement-year job starts must each be 0 to 11 months in: ${months.join(", ")}`,
+    );
+  const work = input.retirementYearWorkMonths ?? {};
+  const strays = Object.keys(starts).filter((id) => !(id in work));
+  if (strays.length > 0)
+    throw new Error(
+      `Retirement-year job starts name person ${strays.join(", ")}, who has no work months`,
     );
 }
 

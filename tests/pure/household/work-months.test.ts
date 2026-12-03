@@ -31,8 +31,10 @@ const job = (over: Partial<Job> & Pick<Job, "id" | "personId">) => ({
 
 /** The plan as of 2026-03-01, retiring in 2027. */
 const AS_OF = new Date(2026, 2, 1);
-const split = (jobs: ReturnType<typeof job>[], active = jobs) =>
-  jobYears(active, jobs, 2027, AS_OF);
+const split = (jobs: ReturnType<typeof job>[], active = jobs) => {
+  const years = jobYears(active, jobs, 2027, AS_OF);
+  return { ...years, workMonths: years.splitMonths.retirementYearWorkMonths };
+};
 
 describe("jobYears: the retirement year's last days at work", () => {
   it("a job ending 2027-06-30 in the plan's retirement year: 6 work months", () => {
@@ -70,8 +72,25 @@ describe("jobYears: the retirement year's last days at work", () => {
     expect(split([first, next], [first]).workMonths).toEqual({ 1: 9 });
   });
 
-  it("a first job starting and ending in the year counts from its start month: April–June, 3 months", () => {
-    const { workMonths } = split([
+  it("a job started February 1 and followed by another: at work from February, 1 month before", () => {
+    const first = job({
+      id: 1,
+      personId: 1,
+      startDate: "2027-02-01",
+      endDate: "2027-03-31",
+    });
+    const next = job({
+      id: 2,
+      personId: 1,
+      startDate: "2027-04-01",
+      endDate: "2027-09-30",
+    });
+    const { splitMonths } = split([first, next], [next]);
+    expect(splitMonths.retirementYearJobStarts).toEqual({ 1: 1 });
+  });
+
+  it("a first job starting and ending in the year counts from its start month: April–June, 3 months, 3 before it", () => {
+    const { workMonths, splitMonths } = split([
       job({
         id: 1,
         personId: 1,
@@ -80,6 +99,14 @@ describe("jobYears: the retirement year's last days at work", () => {
       }),
     ]);
     expect(workMonths).toEqual({ 1: 3 });
+    expect(splitMonths.retirementYearJobStarts).toEqual({ 1: 3 });
+  });
+
+  it("a job held from before the year sends no start", () => {
+    const { splitMonths } = split([
+      job({ id: 1, personId: 1, endDate: "2027-06-30" }),
+    ]);
+    expect(splitMonths.retirementYearJobStarts).toBeUndefined();
   });
 
   it("a job change to a job with no end: no entry", () => {
@@ -92,7 +119,7 @@ describe("jobYears: the retirement year's last days at work", () => {
     const years = split([job({ id: 1, personId: 1 })]);
     expect(years.splitYear).toBeUndefined();
     expect(years.workingYearsByPerson).toBeUndefined();
-    expect(years.workMonths).toBeUndefined();
+    expect(years.splitMonths).toEqual({});
   });
 
   it("a job ending in another year than the plan's retirement year: no entry", () => {
@@ -107,20 +134,25 @@ describe("jobYears: the retirement year's last days at work", () => {
   // March 7, March–June, 4; as of March 20 (March gone), April–June, 3; as
   // of January 10, January–June, 6. A first job starting May 1 and ending
   // August 31 works May–August, 4. Its rows keep their checks left (no
-  // split-year entry).
+  // split-year entry). A first job starting February 1 sends its start, 1
+  // month in, so the whole tax year counts February–March before the plan.
   it.each([
-    ["2027-03-07", "2010-01-01", "2027-06-30", 4],
-    ["2027-03-20", "2010-01-01", "2027-06-30", 3],
-    ["2027-01-10", "2010-01-01", "2027-06-30", 6],
-    ["2027-03-07", "2027-05-01", "2027-08-31", 4],
-    ["2027-08-07", "2010-01-01", "2027-06-30", 0],
+    ["2027-03-07", "2010-01-01", "2027-06-30", 4, undefined],
+    ["2027-03-20", "2010-01-01", "2027-06-30", 3, undefined],
+    ["2027-01-10", "2010-01-01", "2027-06-30", 6, undefined],
+    ["2027-03-07", "2027-05-01", "2027-08-31", 4, { 1: 4 }],
+    ["2027-03-07", "2027-02-01", "2027-08-31", 6, { 1: 1 }],
+    ["2027-08-07", "2010-01-01", "2027-06-30", 0, undefined],
   ])(
     "a retirement year that is the as-of year (year 0), as of %s, a job %s to %s: %i work months",
-    (asOf, startDate, endDate, months) => {
+    (asOf, startDate, endDate, months, starts) => {
       const jobs = [job({ id: 1, personId: 1, startDate, endDate })];
       const [y, m, d] = asOf.split("-").map(Number);
       const years = jobYears(jobs, jobs, 2027, new Date(y!, m! - 1, d));
-      expect(years.workMonths).toEqual({ 1: months });
+      expect(years.splitMonths).toEqual({
+        retirementYearWorkMonths: { 1: months },
+        ...(starts && { retirementYearJobStarts: starts }),
+      });
       expect(years.splitYear).toBeUndefined();
     },
   );

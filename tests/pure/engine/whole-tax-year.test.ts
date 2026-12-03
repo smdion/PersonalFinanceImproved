@@ -4,7 +4,10 @@
  * answer-keyed in `answer-key-behaviors.test.ts` (engine/D2-retired-irmaa-lookback).
  */
 import { describe, expect, it } from "vitest";
-import { wholeTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";
+import {
+  wholeTaxYear,
+  type YearEarner,
+} from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 
 const income = (changes: Partial<YearIncome> = {}): YearIncome => ({
@@ -99,6 +102,37 @@ describe("wholeTaxYear", () => {
   it("a year with no months in the plan has no whole year: none", () => {
     const year = income({ traditionalDraws: 41_493.78 });
     expect(wholeTaxYear(year, { share: 0, ...NO_RMD }, "MFJ")).toBeUndefined();
+  });
+
+  // As of April 1, 3 months before the plan. Ann is paid 160,000 for 8 work
+  // months, Bo 30,000 for 3; the wages are their 190,000 less 9,500 of
+  // pre-tax saving, 180,500, 95% of the pay. Ann's part runs over 11 months,
+  // 160,000 × 11/8 = 220,000, and Bo's over 6, 30,000 × 6/3 = 60,000: 95% of
+  // 280,000 is 266,000. A first job starting February 1 (1 month in) is
+  // worked 2 of the 3: 200,000 × 10/8 = 250,000. Draws stand as they are.
+  it("a split year 0's wages run at each earner's own rate over the months before the plan they worked", () => {
+    const part = (earners: YearEarner[]) => ({
+      share: 0.75,
+      earners,
+      ...NO_RMD,
+    });
+    const year = income({ wages: 180_500, traditionalDraws: 10_000 });
+    const both = part([
+      { pay: 160_000, months: 8, before: 3 },
+      { pay: 30_000, months: 3, before: 3 },
+    ]);
+    expect(wholeTaxYear(year, both, "MFJ")).toMatchObject({
+      wages: 266_000,
+      traditionalDraws: 10_000,
+    });
+    const started = part([{ pay: 200_000, months: 8, before: 2 }]);
+    const pay = income({ wages: 200_000 });
+    expect(wholeTaxYear(pay, started, "MFJ")?.wages).toBe(250_000);
+  });
+
+  it("a split year 0 with no pay records no wages", () => {
+    const part = { share: 0.75, earners: [], ...NO_RMD };
+    expect(wholeTaxYear(income(), part, "MFJ")?.wages).toBe(0);
   });
 
   it("a worked year with no months in the plan is its wages, a whole year's already", () => {
