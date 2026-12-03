@@ -25,7 +25,7 @@ export type YearPart = { share: number; rmdAdded: number };
 type PricedFlow = {
   rmd: { totalTraditionalWithdrawal: number; rmdAdded: number };
   priced: {
-    cost: { pay: { wages: number } };
+    cost: { pay: { wages: number; portfolioRmd: number } };
     taxFromSlots: { rothTaxableGrowth: number };
     taxableSS: number;
   };
@@ -47,7 +47,8 @@ export function pricedYearIncome(
 ): YearIncome {
   return {
     wages: flow.priced.cost.pay.wages,
-    traditionalDraws: flow.rmd.totalTraditionalWithdrawal,
+    traditionalDraws:
+      flow.rmd.totalTraditionalWithdrawal + flow.priced.cost.pay.portfolioRmd,
     rothTaxableGrowth: flow.priced.taxFromSlots.rothTaxableGrowth,
     rothConversions: conversion.rothConversionAmount,
     realizedGains: flow.parts.brokerageGainsPortion,
@@ -59,11 +60,15 @@ export function pricedYearIncome(
 }
 
 /** A retirement year's part: its `planShare` (a split year's is 1, so its
- *  income passes as it is) and its RMD's top-up. */
+ *  income passes as it is) and the RMD money a whole year keeps as it is:
+ *  the routed draw's top-up and the Portfolio-parented parts' RMD. */
 const retiredPart = (
   thisYear: Pick<DecumulationYear, "setup">,
-  rmd: { rmdAdded: number },
-): YearPart => ({ share: thisYear.setup.planShare, rmdAdded: rmd.rmdAdded });
+  flow: Pick<PricedFlow, "rmd" | "priced">,
+): YearPart => ({
+  share: thisYear.setup.planShare,
+  rmdAdded: flow.rmd.rmdAdded + flow.priced.cost.pay.portfolioRmd,
+});
 
 /** A retirement year's whole tax year (`income`, its own cliff checks read it) and its IRMAA tax
  *  year, both recorded for later years. A year with no whole year records none, and its own
@@ -72,10 +77,12 @@ export function recordRetiredTaxYear(
   ctx: Pick<ProjectionContext, "input">,
   state: Pick<ProjectionLoopState, "incomeHistory" | "irmaaTaxYears">,
   thisYear: Pick<DecumulationYear, "year" | "setup">,
-  flow: { rmd: { rmdAdded: number }; repriced: { income: YearIncome } },
+  flow: Pick<PricedFlow, "rmd" | "priced"> & {
+    repriced: { income: YearIncome };
+  },
 ) {
   const { income } = flow.repriced;
-  const part = retiredPart(thisYear, flow.rmd);
+  const part = retiredPart(thisYear, flow);
   const whole = wholeTaxYear(income, part, ctx.input.filingStatus);
   const { year } = thisYear;
   if (!whole) return { income, taxYear: irmaaTaxYear(year, income) };
@@ -102,7 +109,7 @@ function retiredTaxYear(
   conversion: Converted,
 ): YearIncome {
   const priced = pricedYearIncome(thisYear, flow, conversion);
-  const part = retiredPart(thisYear, flow.rmd);
+  const part = retiredPart(thisYear, flow);
   return wholeTaxYear(priced, part, input.filingStatus) ?? priced;
 }
 

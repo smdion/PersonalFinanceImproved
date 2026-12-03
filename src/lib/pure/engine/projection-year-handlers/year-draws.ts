@@ -4,6 +4,7 @@ import { followDraws } from "../brokerage-basis";
 import { routeRmdFirst } from "../withdrawal-routing/rmd-first";
 import { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
 import { conversionRoutingInputs } from "../conversion-room";
+import { ordinaryOf } from "../draw-cost";
 import { depleteIndividualBasis } from "../individual-accounts/ledger";
 import { distributeWithdrawals } from "../individual-accounts/withdrawals";
 import type { enforceYearRmd } from "./rmd-step";
@@ -67,8 +68,8 @@ export function routeYearDraw(
       // The year's override, else the plan's default: a rate, so not grown.
       rothBracketTarget: config.rothBracketTarget ?? taxRates.rothBracketTarget,
       ...conversion,
-      taxableSS: pay.wages + taxEstimate.taxableSS,
-      ssIncome: { gross: thisYear.ssIncome, otherIncome: pay.wages },
+      taxableSS: ordinaryOf(pay) + taxEstimate.taxableSS,
+      ssIncome: { gross: thisYear.ssIncome, otherIncome: ordinaryOf(pay) },
       filingStatus,
       ltcgBrackets: grownLtcgBrackets,
       ranking: rankingInputs,

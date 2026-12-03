@@ -44,7 +44,7 @@ describe("stackedDrawCost", () => {
     ];
     const cost = stackedDrawCost({
       price: priceDraw(43_103.45, brackets),
-      pay: { wages: 50_000, taxAlone: 5_000 },
+      pay: { wages: 50_000, portfolioRmd: 0, taxAlone: 5_000 },
       ssIncome: 0,
       firstTaxableSS: 0,
       filingStatus: "MFJ",
@@ -70,7 +70,7 @@ describe("stackedDrawCost", () => {
         filingStatus: "MFJ",
         ssSurplus: 400,
       });
-    const stacked = run({ wages: 30_000, taxAlone: 3_000 });
+    const stacked = run({ wages: 30_000, portfolioRmd: 0, taxAlone: 3_000 });
     expect([stacked.taxableSS, stacked.taxCost]).toEqual([11_100, 2_110]);
     // No wages: the draw's own 1,000, the 400 surplus credited against it.
     const alone = run(NO_INCOME_BESIDE);

@@ -58,7 +58,7 @@ function run2028(
       route: { routeWarnings },
       rmd: { rmdAdded: 0, totalTraditionalWithdrawal: 50_000 },
       priced: {
-        cost: { pay: { wages: 0 } },
+        cost: { pay: { wages: 0, portfolioRmd: 0 } },
         taxFromSlots: { rothTaxableGrowth: 0 },
         taxableSS: 0,
       },

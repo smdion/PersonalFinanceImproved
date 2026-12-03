@@ -47,6 +47,7 @@ describe("yearWorkPay", () => {
     expect(run(0.5)).toEqual({
       gross: 50_000,
       wages: 50_000,
+      portfolioRmd: 0,
       taxAlone: 5_000,
       onRow: { workPay: { total: 50_000 } },
     });
@@ -82,6 +83,7 @@ describe("yearWorkPay", () => {
     expect(run(0.5, { slots, totals: saved })).toEqual({
       gross: 50_000,
       wages: 40_000,
+      portfolioRmd: 0,
       taxAlone: 4_000,
       onRow: { workPay: { total: 50_000 }, workContributions: saved },
     });
@@ -112,6 +114,7 @@ describe("yearWorkPay", () => {
     expect(run(0)).toEqual({
       gross: 0,
       wages: 0,
+      portfolioRmd: 0,
       taxAlone: 0,
       onRow: {},
     });

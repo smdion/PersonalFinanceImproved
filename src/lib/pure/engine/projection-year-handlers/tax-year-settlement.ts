@@ -90,7 +90,7 @@ export function priceYearTax(
   });
   const { taxableSS, priced: taxFromSlots } = cost;
   const priceTax = (ss: number, brokerageTaxCostOverride?: number) =>
-    priceAt(pay.wages + ss, brokerageTaxCostOverride);
+    priceAt(cost.beside + ss, brokerageTaxCostOverride);
   return { priceTax, taxableSS, taxFromSlots, standardDeduction, cost };
 }
 
@@ -286,7 +286,7 @@ export function yearRothConversion(
     // The fallback with no conversion rate: conversionRoutingInputs' resolved target
     // (engine-snapshot fixtures 31/41/54/55/61 pin its order).
     rothBracketTarget: resolvedConversionTarget,
-    totalTraditionalWithdrawal,
+    totalTraditionalWithdrawal: totalTraditionalWithdrawal + pay.portfolioRmd,
     socialSecurity: { gross: thisYear.ssIncome, taxable: taxableSS },
     wages: pay.wages,
     rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,

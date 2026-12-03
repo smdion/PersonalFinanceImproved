@@ -53,7 +53,7 @@ export function yearWorkPay(
     workPay: { total: gross, ...(pay.byPerson && { byPerson: pay.byPerson }) },
     ...(totals && { workContributions: totals }),
   };
-  return { gross, wages, taxAlone: alone.taxCost, onRow };
+  return { gross, wages, portfolioRmd: 0, taxAlone: alone.taxCost, onRow };
 }
 
 /** The work months' pay: each earner's own salary for their own months (`workMonths`), each

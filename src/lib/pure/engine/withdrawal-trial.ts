@@ -5,7 +5,7 @@ import type {
   TaxBuckets,
   EnginePart,
 } from "../accounts/account-balances.types";
-import { stackedDrawCost, type IncomeBeside } from "./draw-cost";
+import { ordinaryOf, stackedDrawCost, type IncomeBeside } from "./draw-cost";
 import { roundToCents } from "../../utils/math";
 import { cloneAccountBalances } from "./balance-utils";
 import { computeTaxFromSlots, type WithholdingBracket } from "./tax-estimation";
@@ -35,7 +35,7 @@ export interface TaxEstimationInput {
   fixedGrossWithdrawal?: number;
   /** Social Security income for this year */
   ssIncome: number;
-  /** The year's wages: routed and priced under the draw, which pays only the tax it adds. */
+  /** The year's income beside the draw: routed and priced under it; the draw pays the tax it adds. */
   pay: IncomeBeside;
   /** Social Security beyond this year's spending; it pays the year's tax first
    *  and is never banked past that. 0 in a `fixedGrossWithdrawal` year. */
@@ -123,6 +123,7 @@ function evaluateCost(
     indBalance,
     year,
   });
+  const beside = ordinaryOf(input.pay);
   const routeResult = routeRmdFirst(
     input.rmdFloor,
     trialWithdrawal,
@@ -138,8 +139,8 @@ function evaluateCost(
         accountBalance,
         nonRetirement,
       ]),
-      taxableSS: input.pay.wages + laggedTaxableSS,
-      ssIncome: { gross: input.ssIncome, otherIncome: input.pay.wages },
+      taxableSS: beside + laggedTaxableSS,
+      ssIncome: { gross: input.ssIncome, otherIncome: beside },
       filingStatus,
       ltcgBrackets: taxRates.ltcgBrackets,
       ranking: rankingInputs,

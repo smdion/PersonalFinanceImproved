@@ -215,7 +215,7 @@ export function runGapYearDraw(
           penaltyCost: drawn.penalty,
           brokerageBasisRatio: retirementBasisRatio,
         }),
-      pay: { wages, taxAlone: taxOnIncome },
+      pay: { wages, portfolioRmd: 0, taxAlone: taxOnIncome },
       ssIncome: figures.ssIncome,
       firstTaxableSS: taxableSsOn(wages),
       filingStatus,
