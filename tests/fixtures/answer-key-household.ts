@@ -50,6 +50,12 @@ export interface KeyHousehold {
   traditionalIra?: number;
   /** Person 2's own Traditional IRA (per-owner RMDs). */
   spouseTraditionalIra?: number;
+  /** Person 1's Traditional IRA held as Portfolio money (parent
+   *  "Portfolio"): never drawn for spending, still in their RMD. */
+  portfolioTraditionalIra?: number;
+  /** Person 1's Traditional 401(k) at their current employer: its linked
+   *  job is still active (the still-working exception's plan). */
+  employer401k?: number;
   /** Person 1's Roth IRA: its balance and the basis layers inside it
    *  (regular contributions, conversions and the latest conversion's
    *  year, as of the plan's start); the rest of the balance is earnings. */
@@ -154,7 +160,8 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     : {};
   const ownIra = h.traditionalIra ?? 0;
   const spouseIra = h.spouseTraditionalIra ?? 0;
-  const ira = ownIra + spouseIra;
+  const portfolioIra = h.portfolioTraditionalIra ?? 0;
+  const ira = ownIra + spouseIra + portfolioIra;
   const roth = h.rothIra?.balance ?? 0;
   const brokerage = h.brokerage ?? { balance: 0, basis: 0 };
   const accounts: IndividualAccountInput[] = [];
@@ -183,6 +190,32 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       ...penalized,
     } as IndividualAccountInput);
   }
+  if (portfolioIra > 0)
+    accounts.push({
+      name: "A Portfolio IRA",
+      category: "ira",
+      taxType: "preTax",
+      accountType: "ira",
+      startingBalance: portfolioIra,
+      ...owned,
+      parentCategory: "Portfolio",
+    } as IndividualAccountInput);
+  const employer401k = h.employer401k ?? 0;
+  if (employer401k > 0)
+    accounts.push({
+      name: "A 401(k)",
+      category: "401k",
+      taxType: "preTax",
+      accountType: "401k",
+      startingBalance: employer401k,
+      ...owned,
+      ruleOf55: {
+        eligible: null,
+        separationYear: null,
+        source: "active",
+        knownFutureSeparationYear: null,
+      },
+    } as IndividualAccountInput);
   if (h.rothIra)
     accounts.push({
       name: "A Roth IRA",
@@ -227,6 +260,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
 
   const order: AccountCategory[] = [];
   if (ira > 0 || roth > 0) order.push("ira");
+  if (employer401k > 0) order.push("401k");
   if (brokerage.balance > 0) order.push("brokerage");
   const splits = zero();
   splits[order[0] ?? "brokerage"] = 1;
@@ -243,7 +277,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
             }
           : {
               structure: "roth_traditional",
-              traditional: c === "ira" ? ira : 0,
+              traditional: c === "ira" ? ira : c === "401k" ? employer401k : 0,
               roth: c === "ira" ? roth : 0,
             },
     ]),
@@ -260,8 +294,10 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       withdrawalRoutingMode: "waterfall",
       withdrawalOrder: order,
       withdrawalSplits: splits,
-      withdrawalTaxPreference:
-        ira > 0 ? { ira: "traditional" } : roth > 0 ? { ira: "roth" } : {},
+      withdrawalTaxPreference: {
+        ...(ira > 0 ? { ira: "traditional" } : roth > 0 ? { ira: "roth" } : {}),
+        ...(employer401k > 0 ? { "401k": "traditional" } : {}),
+      },
       distributionTaxRates: taxRates(h, limits),
       withdrawalStrategy: "fixed",
       rmdExcessHandling: "reinvest",
