@@ -4,12 +4,12 @@
  *  buildDecumulationDefaults) so it carries every field a real household's
  *  input does. Single, born 1969-06-15, retired at 56, plan to 100;
  *  Traditional 401(k) $63,000 and Traditional IRA $468,000; Social Security
- *  $1,250 a month from 63; spending $38,000; inflation 3%, return 8%;
- *  bracket filling at the 12% ceiling.
+ *  $1,250 a month from 63 (June 2032, so 2032 pays its 7 months); spending
+ *  $38,000; inflation 3%, return 8%; bracket filling at the 12% ceiling.
  *
- *  In 2058 the after-tax need is $59,226.90 and the RMD ($105,999.55)
+ *  In 2058 the after-tax need is $59,226.90 and the RMD ($103,607.93)
  *  exceeds the grossed-up need, so the year withdraws the RMD, pays
- *  $10,412.67 tax and reinvests $36,359.98. The solver's secant once took
+ *  $10,125.67 tax and reinvests $34,255.36. The solver's secant once took
  *  a slope from two trials a cent apart (rounding noise of 0.99999999),
  *  stepped to billions, capped at the balance and accepted that trial:
  *  it withdrew all $1,643,726.52 and the plan failed in 2059. */

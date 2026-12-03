@@ -86,10 +86,10 @@ describe("the gross-up delivers the need", () => {
     expect(y2058.afterTaxNeed).toBe(59226.9);
     // The RMD exceeds the grossed-up need: the year withdraws the RMD and
     // reinvests what spending and tax don't use.
-    expect(y2058.rmdAmount).toBeCloseTo(105999.54, 2);
-    expect(y2058.totalWithdrawal).toBeCloseTo(105999.54, 2);
-    expect(y2058.taxCost).toBeCloseTo(10412.67, 2);
-    expect(y2058.rmdExcessAmount).toBeCloseTo(36359.97, 2);
+    expect(y2058.rmdAmount).toBeCloseTo(103607.93, 2);
+    expect(y2058.totalWithdrawal).toBeCloseTo(103607.93, 2);
+    expect(y2058.taxCost).toBeCloseTo(10125.67, 2);
+    expect(y2058.rmdExcessAmount).toBeCloseTo(34255.36, 2);
     expect(y2058.spending).toBeCloseTo(y2058.projectedExpenses, 2);
     // Never short once the money unlocks: before 59½ (December 2028) every
     // dollar is in Traditional accounts behind the early-withdrawal penalty.
