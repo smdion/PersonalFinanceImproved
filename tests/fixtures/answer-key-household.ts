@@ -29,6 +29,7 @@ import { readTaxData, shippedTaxTables } from "../helpers/tax-data";
 import { runOneYear } from "./answer-key";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
 import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
+import { fixturePaychecks } from "../pure/fixtures/fixture-paychecks";
 
 const YEAR = 2026;
 
@@ -125,7 +126,17 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
 
 /** The household as the engine's input. */
 export function engineHousehold(h: KeyHousehold): ProjectionInput {
-  return engineInput(engineHouseholdFixture(h));
+  const input = engineInput(engineHouseholdFixture(h));
+  const limits = limits2026();
+  // Each earner's paycheck, with the 2026 Social Security and Medicare.
+  const paycheckByPerson = fixturePaychecks(input, {
+    socialSecurityRate: limits.fica_ss_rate!,
+    medicareRate: limits.fica_medicare_rate!,
+    socialSecurityWageBase: limits.ss_wage_base!,
+  });
+  return Object.keys(paycheckByPerson).length > 0
+    ? { ...input, paycheckByPerson }
+    : input;
 }
 
 /** `engineHousehold` as the fixture writes it: buckets and categories. */
@@ -318,11 +329,6 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     retirementYearByPerson: multi
       ? Object.fromEntries(earners.map((p) => [p.id, p.job!.lastYear + 1]))
       : undefined,
-    payrollTax: {
-      socialSecurityRate: limits.fica_ss_rate!,
-      medicareRate: limits.fica_medicare_rate!,
-      socialSecurityWageBase: limits.ss_wage_base!,
-    },
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,

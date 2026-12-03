@@ -37,11 +37,6 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
   people: [{ personId: 1, birthYear: 1969, birthMonth: 6 }],
   retirementYear: 2025,
   projectionEndYear: 2069,
-  payrollTax: {
-    socialSecurityRate: 0.062,
-    medicareRate: 0.0145,
-    socialSecurityWageBase: 184500,
-  },
   budgetContributionLines: 0,
   currentSalary: 0,
   salaryGrowthRate: 0,

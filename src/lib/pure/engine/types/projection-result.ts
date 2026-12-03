@@ -2,6 +2,7 @@
 
 import type { GapYearDraw } from "./gap-year-draw";
 import type { OwnerRmd, WorkingYearRmd } from "./rmd";
+import type { PaycheckInput } from "../../paycheck/paycheck.types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   TaxBuckets,
@@ -73,13 +74,8 @@ export type ProjectionInput = {
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */
   retirementYearByPerson?: Record<number, number>;
-  /** Payroll tax from reference data, taken from a gap year's pay; Additional Medicare is owed past the liability threshold (IRC 3101(b)(2)). */
-  payrollTax?: {
-    socialSecurityRate: number;
-    medicareRate: number;
-    socialSecurityWageBase: number;
-    additionalMedicare?: { rate: number; threshold: number };
-  };
+  /** Each earner's Paycheck page input, by person id: a gap year's take-home is its net. */
+  paycheckByPerson?: Record<number, PaycheckInput>;
   /** The working budget's contribution lines, a year, in today's dollars. */
   budgetContributionLines: number;
   /** The projection's last year, its last row (the last person's end age). */

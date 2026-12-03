@@ -15,7 +15,7 @@ import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { growYearTaxTables } from "./year-tax-tables";
-import { payrollTaxSkipped } from "./working-year-wages";
+import { fullYearSkipped, payrollTaxSkipped } from "./working-year-wages";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
   PreYearSetup,
@@ -61,14 +61,14 @@ export function sizeYearContributions(
       year,
       age,
       fraction: first.proRate,
-      payByPerson: (hasPerPersonSalary
-        ? [...projectedSalaryByPerson.values()]
-        : [projectedSalary]
-      ).map((p) => p * first.proRate),
+      payByPerson: hasPerPersonSalary
+        ? projectedSalaryByPerson
+        : new Map([[input.salaryPersonId, projectedSalary]]),
       budget: state.projectedExpenses * first.proRate,
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
       pretaxContributions: payrollTaxSkipped(slots),
+      saving: fullYearSkipped(slots, first.proRate, first.lateYearCut),
       tables: growYearTaxTables(ctx, state, year, age),
       balances: state.balances,
       gapYear: setup.gapYear,
@@ -129,6 +129,7 @@ export function sizeYearContributions(
   );
 
   const gapNeed = draws ? needOf(slots, rampAmount) : null;
+  if (gapNeed) routeWarnings.push(...gapNeed.warnings);
 
   return {
     useRealContributions: Boolean(useRealContributions),

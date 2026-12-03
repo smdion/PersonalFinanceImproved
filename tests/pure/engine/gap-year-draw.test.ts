@@ -256,25 +256,31 @@ describe("what goes into a gap year's shortfall", () => {
   it("Social Security payroll tax stops at the wage base", () => {
     const high = { 1: 100000, 2: 400000 };
     const input = (base: number) =>
-      couple({
-        salaryByPerson: high,
-        currentSalary: 500000,
-        annualExpenses: 400000,
-        decumulationAnnualExpenses: 400000,
-        payrollTax: { ...payrollTax, socialSecurityWageBase: base },
-      });
+      couple(
+        {
+          salaryByPerson: high,
+          currentSalary: 500000,
+          annualExpenses: 400000,
+          decumulationAnnualExpenses: 400000,
+        },
+        undefined,
+        { ...payrollTax, socialSecurityWageBase: base },
+      );
     expect(needIn(input(180000))).toBeLessThan(needIn(input(400000)));
   });
 
-  it("Additional Medicare takes 0.9% of the wages past the threshold: 1,350 on Bo's 400,000", () => {
+  it("Additional Medicare withheld takes 0.9% of the wages past the threshold: 1,350 on Bo's 400,000", () => {
     const input = (additionalMedicare?: { rate: number; threshold: number }) =>
-      couple({
-        salaryByPerson: { 1: 100000, 2: 400000 },
-        currentSalary: 500000,
-        annualExpenses: 400000,
-        decumulationAnnualExpenses: 400000,
-        payrollTax: { ...payrollTax, additionalMedicare },
-      });
+      couple(
+        {
+          salaryByPerson: { 1: 100000, 2: 400000 },
+          currentSalary: 500000,
+          annualExpenses: 400000,
+          decumulationAnnualExpenses: 400000,
+        },
+        undefined,
+        { ...payrollTax, additionalMedicare },
+      );
     const surtax = { rate: 0.009, threshold: 250000 };
     expect(needIn(input(surtax)) - needIn(input())).toBeCloseTo(1350, 2);
   });
@@ -351,6 +357,7 @@ describe("gap-year figures (pins current behavior)", () => {
       ssIncome: 0,
       taxCost: 0,
       taxOnIncome: 16590,
+      paycheckDeductions: 0,
       unmetNeed: 0,
       warnings: [],
       withdrawal: 56590,
@@ -371,6 +378,7 @@ describe("gap-year figures (pins current behavior)", () => {
       ssIncome: 24000,
       taxCost: 0,
       taxOnIncome: 20670,
+      paycheckDeductions: 0,
       unmetNeed: 0,
       warnings: [],
       withdrawal: 36670,
@@ -403,6 +411,7 @@ describe("gap-year figures (pins current behavior)", () => {
       ssIncome: 0,
       taxCost: 14147.5,
       taxOnIncome: 16590,
+      paycheckDeductions: 0,
       unmetNeed: 0,
       warnings: [],
       withdrawal: 70737.5,

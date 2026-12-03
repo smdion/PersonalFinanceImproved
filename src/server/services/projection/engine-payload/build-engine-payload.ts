@@ -44,7 +44,6 @@ import {
   isRetirementMoney,
 } from "@/lib/config/account-types";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
-import { projectionPayrollTax } from "@/lib/pure/tax/payroll-tax-terms";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import {
   IRS_LIMIT_GROWTH_RATE,
@@ -63,6 +62,7 @@ import {
 } from "./profile-switches";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { applyProfiles, type RetirementData } from "./load";
+import { earnerPaychecks } from "./paychecks";
 import { perPersonSettingsFor, type ActiveProfileRows } from "./settings-for";
 import { budgetSummaries } from "./display";
 import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
@@ -623,8 +623,6 @@ export async function buildEnginePayload(
   });
 
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
-  const payroll = projectionPayrollTax(limitsMap, filingStatus);
-  inputWarnings.push(...payroll.warnings);
   const baseEngineInput = {
     accumulationDefaults: derivedAccumulationDefaults,
     currentAge: age,
@@ -633,7 +631,7 @@ export async function buildEnginePayload(
       ? timeline.retirementYearByPerson
       : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    payrollTax: payroll.terms,
+    paycheckByPerson: await earnerPaychecks(db, asOfDate, opts, activeJobs),
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensationFullFormula,
     salaryGrowthRate: toNumber(

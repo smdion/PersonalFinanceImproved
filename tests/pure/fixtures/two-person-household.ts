@@ -10,6 +10,7 @@ import {
 } from "./engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import type { FixtureInput } from "./engine-input";
+import { fixturePaychecks } from "./fixture-paychecks";
 
 const AS_OF = new Date("2026-03-07");
 
@@ -164,5 +165,10 @@ export function household(
       })) ??
       onePerson(fields.birthYear!, fields.primaryPersonId),
   };
-  return withConsistentStart(withCapsAge(input), input);
+  const engine = withConsistentStart(withCapsAge(input), input);
+  // Each earner's paycheck, unless the case gives its own: a gap year's take-home.
+  const paychecks = engine.paycheckByPerson ?? fixturePaychecks(engine);
+  return Object.keys(paychecks).length > 0
+    ? { ...engine, paycheckByPerson: paychecks }
+    : engine;
 }

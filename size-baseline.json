@@ -313,7 +313,7 @@
     "src/lib/pure/engine/types/accumulation.ts": 121,
     "src/lib/pure/engine/types/contribution-spec.ts": 90,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 568,
+    "src/lib/pure/engine/types/projection-result.ts": 564,
     "src/lib/pure/engine/types/routing.ts": 83,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 327,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
@@ -420,7 +420,7 @@
     "src/server/services/profiles/retirement-year.ts": 51,
     "src/server/services/profiles/salary-profile.ts": 207,
     "src/server/services/projection/coast-fire.ts": 284,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 806,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 804,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 446,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -1039,7 +1039,7 @@
       "computeCoastFireSimulation": 227
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 724
+      "buildEnginePayload": 722
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 275

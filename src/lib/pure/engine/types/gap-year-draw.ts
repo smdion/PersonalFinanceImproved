@@ -17,7 +17,10 @@ export type GapYearDraw = {
   pay: number;
   ssIncome: number;
   contributions: number;
+  /** The paychecks' withholding and payroll tax, and the Social Security's own tax. */
   taxOnIncome: number;
+  /** The paychecks' deductions besides tax and saving, less their other pay. */
+  paycheckDeductions: number;
   spending: number;
   slots: DecumulationSlot[];
   warnings: string[];

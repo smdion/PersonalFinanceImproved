@@ -715,6 +715,7 @@
     "ssIncome": 0,
     "contributions": 0,
     "taxOnIncome": 0,
+    "paycheckDeductions": 0,
     "spending": 41666.67,
     "slots": [
      {
@@ -820,6 +821,7 @@
     "ssIncome": 0,
     "contributions": 0,
     "taxOnIncome": 0,
+    "paycheckDeductions": 0,
     "spending": 41666.67,
     "slots": [
      {

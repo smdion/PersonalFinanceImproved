@@ -9,12 +9,13 @@ import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balance
 import { acct, household } from "./two-person-household";
 import { paysInto } from "./engine-fixtures";
 import { withAccountId } from "./engine-input";
+import { fixturePaychecks, type FixturePayroll } from "./fixture-paychecks";
 
 export const returnRates = Array.from({ length: 70 }, (_, i) => ({
   label: `Age ${30 + i}`,
   rate: 0.05,
 }));
-export const payrollTax = {
+export const payrollTax: FixturePayroll = {
   socialSecurityRate: 0.062,
   medicareRate: 0.0145,
   socialSecurityWageBase: 180000,
@@ -41,15 +42,17 @@ export const annRoth = (): IndividualAccountInput => ({
   },
 });
 
-/** Both 50 in 2026. Ann retires in 2030, Bo works to 2035. */
+/** Both 50 in 2026. Ann retires in 2030, Bo works to 2035. Each earner's
+ *  paycheck pays `payroll`, unless the case gives its own paychecks. */
 export function couple(
   overrides: Partial<ProjectionInput> = {},
   accounts = [
     annRoth(),
     acct("Bo Brokerage", "brokerage", 400000, 2, "afterTax"),
   ],
+  payroll: FixturePayroll = payrollTax,
 ): ProjectionInput {
-  return household(accounts, {
+  const input = household(accounts, {
     asOfDate: new Date("2026-01-01"),
     currentAge: 50,
     birthYear: 1976,
@@ -65,9 +68,13 @@ export function couple(
     decumulationAnnualExpenses: 100000,
     inflationRate: 0,
     returnRates,
-    payrollTax,
     ...overrides,
   });
+  return {
+    ...input,
+    paycheckByPerson:
+      overrides.paycheckByPerson ?? fixturePaychecks(input, payroll),
+  };
 }
 
 /** A 4% 401(k) match. */

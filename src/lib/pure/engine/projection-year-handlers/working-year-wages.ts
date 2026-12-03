@@ -49,12 +49,32 @@ export function fullYearWages(
   proRate: number,
   lateYearCut: Readonly<Record<AccountCategory, number>>,
 ): number {
-  const skipped = sumBy(slots, (slot) => {
+  const skipped = sumBy(slots, fullYearSkippedIn(proRate, lateYearCut));
+  return roundToCents(pay - skipped);
+}
+
+/** A slot's skipped payroll money, grossed up to a full year (as `fullYearWages`). */
+const fullYearSkippedIn =
+  (proRate: number, lateYearCut: Readonly<Record<AccountCategory, number>>) =>
+  (slot: AccumulationSlot) => {
     const share = safeDivide(skippedIn(slot), slot.employeeContrib);
     const cut = lateYearCut[slot.category] * share;
     return safeDivide(skippedIn(slot) + cut, proRate);
-  });
-  return roundToCents(pay - skipped);
+  };
+
+/** A full year's skipped payroll money by kind: the HSA's, which FICA wages leave out
+ *  too, and the rest, pre-tax (as `fullYearWages`). */
+export function fullYearSkipped(
+  slots: readonly AccumulationSlot[],
+  proRate: number,
+  lateYearCut: Readonly<Record<AccountCategory, number>>,
+): { preTax: number; hsa: number } {
+  const of = fullYearSkippedIn(proRate, lateYearCut);
+  const hsaSlots = slots.filter((s) =>
+    isHsaTaxType(getAccountTypeConfig(s.category).taxBucketKey),
+  );
+  const hsa = sumBy(hsaSlots, of);
+  return { preTax: sumBy(slots, of) - hsa, hsa };
 }
 
 /** A working year's income: its wages and, in a gap year, the draw's

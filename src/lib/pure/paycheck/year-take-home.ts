@@ -1,0 +1,83 @@
+/** A year's take-home from one paycheck at that year's pay: what a gap year's pay brings home. */
+import type { ContributionAccountInput, PaycheckInput } from "./paycheck.types";
+import { calculatePaycheck } from "./per-check";
+import { salaryDivisor } from "./year-paydays";
+import { roundToCents, sumBy } from "../../utils/math";
+
+/** One payroll line of a year's saving, taken from the regular checks only. */
+function savingLine(
+  name: string,
+  annual: number,
+  checks: number,
+  taxTreatment: "pre_tax" | "hsa",
+  /** Null: FICA wages; Infinity: out of FICA wages in full. */
+  ficaExemptAnnualCap: number | null,
+): ContributionAccountInput {
+  return {
+    name,
+    annualContribution: annual,
+    perPeriodContribution: annual / checks,
+    rateOfGross: null,
+    taxTreatment,
+    isPayrollDeducted: true,
+    fromBonus: false,
+    group: "retirement",
+    employerMatch: 0,
+    employerMatchOnBonus: 0,
+    employerMatchTaxTreatment: "pre_tax",
+    ficaExemptAnnualCap,
+  };
+}
+
+/**
+ * The paycheck at `scale` times its pay, a whole year (no start or end date), the formula bonus,
+ * its saving the year's own: `saving.preTax` and `saving.hsa` a year from the regular checks, in
+ * place of its contribution rows. Its withholding tables, other pay and deductions stay.
+ */
+export function paycheckAtPay(
+  input: PaycheckInput,
+  scale: number,
+  saving: { preTax: number; hsa: number },
+): PaycheckInput {
+  const checks = salaryDivisor(input);
+  return {
+    ...input,
+    annualSalary: input.annualSalary * scale,
+    bonusOverride: null,
+    startDate: null,
+    endDate: null,
+    contributionAccounts: [
+      // Pre-tax deferrals stay FICA wages; HSA payroll money leaves them too.
+      savingLine("Pre-tax saving", saving.preTax, checks, "pre_tax", null),
+      savingLine("HSA saving", saving.hsa, checks, "hsa", Infinity),
+    ],
+  };
+}
+
+/**
+ * A year of the paycheck, times the checks the salary is divided into and its bonus check:
+ * `takeHome`, each check's net plus what it paid into contribution accounts (the caller takes
+ * the year's own), and `withheld`, its federal tax, Social Security and Medicare.
+ */
+export function yearTakeHome(input: PaycheckInput) {
+  const paycheck = calculatePaycheck(input);
+  const checks = salaryDivisor(input);
+  const contributions = sumBy(
+    input.contributionAccounts.filter((a) => a.isPayrollDeducted),
+    (a) => roundToCents(a.perPeriodContribution),
+  );
+  const { federalWithholding, ficaSS, ficaMedicare } = paycheck;
+  const bonus = paycheck.bonusEstimate;
+  return {
+    takeHome: roundToCents(
+      (paycheck.netPay + contributions) * checks +
+        bonus.bonusNet +
+        bonus.bonusContributions,
+    ),
+    withheld: roundToCents(
+      (federalWithholding + ficaSS + ficaMedicare) * checks +
+        bonus.bonusFederalWithholding +
+        bonus.bonusFica,
+    ),
+  };
+}

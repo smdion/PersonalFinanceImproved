@@ -27,7 +27,6 @@
 import * as fs from "fs";
 import * as path from "path";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
-import { projectionPayrollTax } from "@/lib/pure/tax/payroll-tax-terms";
 import {
   getAllCategories,
   type AccountCategory,
@@ -44,6 +43,7 @@ import {
   withAccountIds,
 } from "../../pure/fixtures/engine-input";
 import { paysInto } from "../../pure/fixtures/engine-fixtures";
+import { fixturePaychecks } from "../../pure/fixtures/fixture-paychecks";
 import { calendarMonth } from "@/lib/utils/date";
 import {
   engineInput,
@@ -420,7 +420,7 @@ export function ledgerInput(
   splits[order[0] ?? "brokerage"] = 1;
   const totalSaving = Object.values(contribByCat).reduce((a, b) => a + b, 0);
 
-  return engineInput<FixtureInput>({
+  const input = engineInput<FixtureInput>({
     accumulationDefaults: makeAccumulationDefaults({
       contributionRate: totalPay > 0 ? retirementSaving / totalPay : 0,
       accountSplits: Object.fromEntries(
@@ -484,7 +484,6 @@ export function ledgerInput(
           earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
         )
       : undefined,
-    payrollTax: projectionPayrollTax(limits, h.filingStatus).terms,
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,
@@ -583,4 +582,15 @@ export function ledgerInput(
     perPersonBirthYears: people.map((p) => yearOf(p.birthDate)),
     asOfDate: new Date(Date.UTC(YEAR, 0, 1, 12)),
   });
+  // Each earner's paycheck, with the 2026 payroll taxes an employer withholds.
+  const paycheckByPerson = fixturePaychecks(input, {
+    socialSecurityRate: limits.fica_ss_rate!,
+    medicareRate: limits.fica_medicare_rate!,
+    socialSecurityWageBase: limits.ss_wage_base!,
+    additionalMedicare: {
+      rate: limits.fica_medicare_surtax_rate!,
+      threshold: limits.fica_medicare_surtax_threshold!,
+    },
+  });
+  return { ...input, paycheckByPerson };
 }

@@ -255,18 +255,25 @@ describe("answer key: whose deductions an engine year counts", () => {
   describe("tax/GAP-2028 [TAX-21]", () => {
     // 2028 MFJ gap year. A, born 1958 (70), retired (a $0 job ended
     // 2025), Social Security 40,000; B, born 1968 (60), working, wages
-    // 60,000 to 2028-12-31; spending 100,000. The engine taxes the year's
-    // income before the draw (`taxOnIncome`, with payroll tax): wages +
-    // taxable SS on wages alone. Pub 915 Worksheet 1: L2 20,000; L8
-    // 80,000; L10 48,000; L12 36,000; L15 = min(20,000, 6,000) = 6,000;
-    // L16 30,600; L17 36,600 > L18 34,000: taxable 34,000. Income 94,000.
+    // 60,000 to 2028-12-31; spending 100,000. A gap year's pay brings home
+    // B's paycheck net (decision D7), and the Social Security beside it
+    // owes its own tax stacked on the wages (`taxOnIncome`: what the pay
+    // and the benefit lose besides contributions). Pub 915 Worksheet 1: L2
+    // 20,000; L8 80,000; L10 48,000; L12 36,000; L15 = min(20,000, 6,000)
+    // = 6,000; L16 30,600; L17 36,600 > L18 34,000: taxable 34,000. Income
+    // 94,000.
+    // B's paycheck (monthly, withheld on the 2026 MFJ table, which knows
+    // nothing of A's age): 60,000 − 32,200 = 27,800 taxed, 2,480 + 12% ×
+    // 3,000 = 2,840 a year, 236.666… a check; FICA 310 + 72.50. Net
+    // 5,000 − 236.666… − 382.50 = 4,380.83; the year 52,569.96, so the
+    // pay loses 7,430.04.
     // Decided (spec SD-1, SR-2): 32,200 + 1,650 (A only) + 6,000 (A's
-    // senior; MAGI under 150,000 even with the draw) = 39,850; TI 54,150;
-    // tax = 2,480 + 12% × 29,350 = 6,002. The gap year's senior amount
-    // reads 2027's recorded tax year, its MAGI under 150,000. Payroll tax
-    // on B's 60,000: 6.2% + 1.45% = 4,590 (IRC 3101(a), (b)(1); under the
-    // wage base), so `taxOnIncome` is 10,592.
-    it("tax/GAP-2028 [TAX-21] a gap year counts A's 65+ add-on and senior deduction: taxOnIncome 10,592", () => {
+    // senior; MAGI under 150,000 even with the draw) = 39,850; on 94,000,
+    // TI 54,150, tax 2,480 + 12% × 29,350 = 6,002; on the wages alone, TI
+    // 20,150, tax 2,015; the benefit's tax 3,987. The gap year's senior
+    // amount reads 2027's recorded tax year, its MAGI under 150,000. So
+    // `taxOnIncome` is 7,430.04 + 3,987 = 11,417.04.
+    it("tax/GAP-2028 [TAX-21] a gap year counts A's 65+ add-on and senior deduction: taxOnIncome 11,417.04", () => {
       const r = gapYear(
         {
           status: "MFJ",
@@ -286,7 +293,7 @@ describe("answer key: whose deductions an engine year counts", () => {
       );
       cents(
         { taxOnIncome: r.gapDraw.taxOnIncome },
-        { taxOnIncome: 6_002 + 4_590 },
+        { taxOnIncome: 7_430.04 + 3_987 },
       );
     });
   });
