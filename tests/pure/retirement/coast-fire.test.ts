@@ -350,10 +350,12 @@ describe("findCoastFireAge", () => {
   });
 
   it("today's dollars use the engine's own price level: the first retirement year, and the last year run", () => {
-    // Retiring this year after it began, paid until then: the engine runs
-    // this year as a working year, so retirement starts next year (index 1),
-    // one year of inflation from today, though retirement age minus age is 0.
+    // Retiring this year, as of December 20: year 0 has no months left to
+    // spend, so the first retirement year that spends is next year (index
+    // 1), one year of inflation from today, though retirement age minus age
+    // is 0.
     const input = makeInput({
+      asOfDate: new Date(AS_OF.getFullYear(), 11, 20),
       currentAge: 65,
       retirementYear: AS_OF.getFullYear(),
       currentSalary: 50_000,
@@ -382,7 +384,7 @@ describe("findCoastFireAge", () => {
     const result = findCoastFireAge(input);
     const years = calculateProjection(input).projectionByYear;
     const firstRetirementYear = years.find(
-      (y) => y.phase === "decumulation",
+      (y) => y.phase === "decumulation" && (y.proRateFraction ?? 1) > 0,
     )!.year;
     // The end balance is the end year's: the projection's last row.
     const lastYear = years[years.length - 1]!;

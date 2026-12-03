@@ -17,10 +17,12 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-/** The plan's part of the year (year 0's months left; else 1), the Traditional money an RMD
- *  drew beyond the routed draw, and the Portfolio parts' RMD beside the draw: both whole. */
+/** The plan's part of the year (year 0's months left; else 1), its work months' part (UD-02; 0
+ *  if none), the Traditional money an RMD drew beyond the routed draw, and the Portfolio parts'
+ *  RMD beside the draw: both whole. */
 export type YearPart = {
   share: number;
+  workShare?: number;
   rmdAdded: number;
   portfolioRmd: number;
 };
@@ -63,14 +65,15 @@ export function pricedYearIncome(
   };
 }
 
-/** A retirement year's part: its `planShare` (a split year's is 1, so its
- *  income passes as it is) and the RMD money a whole year keeps as it is:
- *  the routed draw's top-up and the Portfolio-parented parts' RMD. */
+/** A retirement year's part: its `planShare` (1 after year 0, so its income
+ *  passes as it is), its `workShare`, and the RMD money a whole year keeps as
+ *  it is: the routed draw's top-up and the Portfolio-parented parts' RMD. */
 const retiredPart = (
   thisYear: Pick<DecumulationYear, "setup">,
   flow: Pick<PricedFlow, "rmd" | "priced">,
 ): YearPart => ({
   share: thisYear.setup.planShare,
+  workShare: thisYear.setup.workShare,
   rmdAdded: flow.rmd.rmdAdded,
   portfolioRmd: flow.priced.cost.pay.portfolioRmd,
 });
@@ -161,15 +164,39 @@ function irmaaCapYear(
   };
 }
 
+/** A split year 0's whole tax year: its months `before` the plan were worked, so its wages run
+ *  at their work months' rate over them, and its draws, gains and benefits stand as they are;
+ *  taxable Social Security re-derived on the wages (Pub 915). */
+function workedBeforePlan(
+  income: YearIncome,
+  before: number,
+  workShare: number,
+  filingStatus: ReturnFilingStatus | null | undefined,
+): YearIncome {
+  const wages = roundToCents((income.wages * (before + workShare)) / workShare);
+  const priced = {
+    totalTraditionalWithdrawal: income.traditionalDraws,
+    rothTaxableGrowth: income.rothTaxableGrowth,
+    brokerageGainsPortion: income.realizedGains,
+  };
+  const { gross } = income.socialSecurity;
+  const taxable = filingStatus
+    ? taxableSSFor(gross, wages, priced, filingStatus, income.rothConversions)
+    : income.socialSecurity.taxable;
+  return { ...income, wages, socialSecurity: { gross, taxable } };
+}
+
 /** `income` as a whole tax year, the months before the plan run at its rate: draws, gains and
  *  Social Security ÷ `share`; an RMD, a conversion and wages (already a year's) as they are;
  *  taxable Social Security re-derived (Pub 915). With no months: a worked year's wages, else none. */
 export function wholeTaxYear(
   income: YearIncome,
-  { share, rmdAdded, portfolioRmd }: YearPart,
+  { share, workShare = 0, rmdAdded, portfolioRmd }: YearPart,
   filingStatus: ReturnFilingStatus | null | undefined,
 ): YearIncome | undefined {
   if (share >= 1) return income;
+  if (workShare > 0)
+    return workedBeforePlan(income, 1 - share, workShare, filingStatus);
   if (share <= 0) return income.wages > 0 ? income : undefined;
   const rate = (amount: number) => roundToCents(yearlyRate(amount, share));
   const drawn = income.traditionalDraws - portfolioRmd;

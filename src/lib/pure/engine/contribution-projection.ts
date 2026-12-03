@@ -34,19 +34,18 @@ export const partYearOf = (
  *  year's rest, 1 − its share; a split retirement year's work months are its start, 0). */
 export type PartYear = { year: number; before: number };
 
-/** A year's contribution share (`proRate`) and its part: year 0's months left; a later retirement
- *  year's work months (`workShare`, UD-02); else the whole year, no part. */
+/** A year's contribution share (`proRate`) and its part: a retirement year's work months
+ *  (`workShare`, UD-02), after year 0's months before the plan; a working year 0's months left;
+ *  else the whole year, no part. */
 export function contributionPart(
   yearIndex: number,
   { year, workShare }: { year: number; workShare: number },
   firstYearFraction: number,
 ): { proRate: number; part: PartYear | null } {
+  const before = yearIndex === 0 ? 1 - firstYearFraction : 0;
+  if (workShare > 0) return { proRate: workShare, part: { year, before } };
   if (yearIndex === 0)
-    return {
-      proRate: firstYearFraction,
-      part: { year, before: 1 - firstYearFraction },
-    };
-  if (workShare > 0) return { proRate: workShare, part: { year, before: 0 } };
+    return { proRate: firstYearFraction, part: { year, before } };
   return { proRate: 1, part: null };
 }
 

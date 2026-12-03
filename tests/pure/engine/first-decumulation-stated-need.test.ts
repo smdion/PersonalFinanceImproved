@@ -210,24 +210,28 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
     return { result, row };
   };
 
-  it("retiring mid-year: the first decumulation year is next year, inflated one year", () => {
-    // As of March, retiring this year: this year finishes as a working year.
-    const { result, row } = firstRow(
-      makeInput({ retirementYear: AS_OF.getFullYear() }),
-    );
-    expect(row.year).toBe(AS_OF.getFullYear() + 1);
-    expect(result.firstDecumulationYearStatedNeed).toBe(73800); // 72,000 × 1.025
-  });
-
-  it("retiring mid-year, with an override on the first decumulation year: the override", () => {
+  it("retiring this year after 4 work months (March–June): this year is the first decumulation year, not inflated, its retired months' share", () => {
+    // 10 months left, 4 of them worked: 72,000 × 6/12 (UD-02).
     const { result, row } = firstRow(
       makeInput({
         retirementYear: AS_OF.getFullYear(),
-        budgetOverrides: [{ year: AS_OF.getFullYear() + 1, value: 4000 }],
+        retirementYearWorkMonths: { 1: 4 },
       }),
     );
-    expect(row.projectedExpenses).toBe(48000);
-    expect(result.firstDecumulationYearStatedNeed).toBe(48000);
+    expect(row.year).toBe(AS_OF.getFullYear());
+    expect(result.firstDecumulationYearStatedNeed).toBe(36000);
+  });
+
+  it("retiring this year after 4 work months, with an override this year: the override's retired months' share", () => {
+    // 4,000 a month, 48,000 a year × 6/12.
+    const { result } = firstRow(
+      makeInput({
+        retirementYear: AS_OF.getFullYear(),
+        retirementYearWorkMonths: { 1: 4 },
+        budgetOverrides: [{ year: AS_OF.getFullYear(), value: 4000 }],
+      }),
+    );
+    expect(result.firstDecumulationYearStatedNeed).toBe(24000);
   });
 
   it("already retired: this year is the first decumulation year, not inflated, its months' share", () => {
@@ -250,9 +254,9 @@ describe("firstDecumulationYearStatedNeed when retirement starts before a full y
     expect(result.firstDecumulationYearStatedNeed).toBe(40000);
   });
 
-  // An override in the retirement year (still a working year when retiring
-  // mid-year) stops the loop's ending cut in the first decumulation year;
-  // the stated need is the budget the loop seeded, so it skips the cut too.
+  // The stated need is the budget the loop seeded, so with an override in
+  // the retirement year and an expense ending the next it equals that
+  // year's budget-only expenses.
   it("with an override in the retirement year and an ending the next, it equals the first year's budget-only expenses", () => {
     const { result, row } = firstRow(
       makeInput({

@@ -103,12 +103,27 @@ describe("jobYears: the retirement year's last days at work", () => {
     });
   });
 
-  it("a retirement year that is the as-of year (year 0): no entry", () => {
-    const jobs = [job({ id: 1, personId: 1, endDate: "2027-06-30" })];
-    expect(
-      jobYears(jobs, jobs, 2027, new Date(2027, 1, 1)).splitYear,
-    ).toBeUndefined();
-  });
+  // Year 0's work months are those inside its months left (UD-01): as of
+  // March 7, March–June, 4; as of March 20 (March gone), April–June, 3; as
+  // of January 10, January–June, 6. A first job starting May 1 and ending
+  // August 31 works May–August, 4. Its rows keep their checks left (no
+  // split-year entry).
+  it.each([
+    ["2027-03-07", "2010-01-01", "2027-06-30", 4],
+    ["2027-03-20", "2010-01-01", "2027-06-30", 3],
+    ["2027-01-10", "2010-01-01", "2027-06-30", 6],
+    ["2027-03-07", "2027-05-01", "2027-08-31", 4],
+    ["2027-08-07", "2010-01-01", "2027-06-30", 0],
+  ])(
+    "a retirement year that is the as-of year (year 0), as of %s, a job %s to %s: %i work months",
+    (asOf, startDate, endDate, months) => {
+      const jobs = [job({ id: 1, personId: 1, startDate, endDate })];
+      const [y, m, d] = asOf.split("-").map(Number);
+      const years = jobYears(jobs, jobs, 2027, new Date(y!, m! - 1, d));
+      expect(years.workMonths).toEqual({ 1: months });
+      expect(years.splitYear).toBeUndefined();
+    },
+  );
 });
 
 const limits = { "401k_employee_limit": 20000, "401k_catchup_limit": 7000 };

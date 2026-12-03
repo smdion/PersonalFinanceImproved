@@ -16,6 +16,7 @@ import { makeIndKey } from "../individual-accounts/ledger";
 import { hasRealAccount } from "../../accounts/account-part";
 import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
+import { planMonthsLeft } from "@/lib/pure/household/work-months";
 import type { BrokerageGoal, ProjectionContext } from "./types";
 import type { EnginePart } from "../../accounts/account-balances.types";
 
@@ -129,13 +130,7 @@ export function buildProjectionContext(
     input.projectionEndYear - input.asOfDate.getFullYear() + 1,
   );
 
-  // First-year pro-rating: remaining contributable months.
-  // If past mid-month (day > 15), current month's contribution is assumed done → exclude it.
-  // Otherwise include it (e.g., Jan 1 → 12 months, Jul 1 → 6 months, Mar 30 → 9 months).
-  const pastMidMonth = input.asOfDate.getDate() > 15;
-  const monthsRemaining =
-    MONTHS_PER_YEAR - input.asOfDate.getMonth() - (pastMidMonth ? 1 : 0);
-  const firstYearFraction = monthsRemaining / MONTHS_PER_YEAR;
+  const firstYearFraction = planMonthsLeft(input.asOfDate) / MONTHS_PER_YEAR;
 
   const rmdStartAge =
     input.birthYear != null ? getRmdStartAge(input.birthYear) : null;

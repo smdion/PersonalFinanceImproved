@@ -1,5 +1,4 @@
-/** Who is at work in a projected year, and the pay left: pre-year setup's pay and the year's
- *  phase both read it. */
+/** Who is at work in a projected year, and the pay left: pre-year setup's pay reads it. */
 import type { ProjectionContext } from "./types";
 
 type WorkContext = Pick<

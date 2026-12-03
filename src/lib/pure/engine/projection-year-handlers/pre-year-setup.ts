@@ -60,9 +60,7 @@ export function runPreYearSetup(
 
   const age = input.currentAge + yearIndex;
   const year = input.asOfDate.getFullYear() + yearIndex;
-  // A year-0 retirement with someone paid in it defers decumulation to year 1, so
-  // accumulation-year.ts pro-rates year 0's contributions and growth by firstYearFraction.
-  const phase = yearPhase(year, yearIndex, ctx, state.indBalance);
+  const phase = yearPhase(year, ctx, state.indBalance);
   const { isAccumulation } = phase;
   const shares = yearShares(isAccumulation, yearIndex, ctx);
   // Paid: a working year, or a retirement year with work months (its months in the plan not retired).

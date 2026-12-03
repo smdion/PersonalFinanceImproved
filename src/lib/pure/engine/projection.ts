@@ -18,6 +18,7 @@ import { resolveLumpSums } from "./lump-sum-targets";
 import { buildProjectionState } from "./projection-year-handlers/state";
 import { runPreYearSetup } from "./projection-year-handlers/pre-year-setup";
 import { isWorkingYear } from "./projection-year-handlers/year-phase";
+import { yearShares } from "./projection-year-handlers/stated-need";
 import { runAccumulationYear } from "./projection-year-handlers/accumulation-year";
 import { runDecumulationYear } from "./projection-year-handlers/decumulation-year";
 
@@ -92,8 +93,11 @@ export function calculateProjection(
     lumpSumTargets: lumpSums.targets,
   };
 
-  // Date/age boundary validation
-  if (!isWorkingYear(ctx, input.asOfDate.getFullYear(), 0)) {
+  // Date/age boundary validation: retired from year 0, with none of it worked.
+  if (
+    !isWorkingYear(input, input.asOfDate.getFullYear()) &&
+    yearShares(false, 0, ctx).workShare === 0
+  ) {
     warnings.push(
       `Retirement year (${input.retirementYear}) is this year or earlier — entire projection will be in decumulation.`,
     );

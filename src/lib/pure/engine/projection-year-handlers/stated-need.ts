@@ -15,31 +15,32 @@ export const yearPlanShare = (
   ctx: Pick<ProjectionContext, "firstYearFraction">,
 ) => (!isAccumulation && yearIndex === 0 ? ctx.firstYearFraction : 1);
 
-/** Each earner's work months (personId → months) in a retirement year after year 0, the plan's
- *  `retirementYear` (UD-02): `retirementYearWorkMonths`; absent in any other year. */
+/** Each earner's work months (personId → months) in the plan's `retirementYear`, year 0's inside
+ *  its months left (UD-02): `retirementYearWorkMonths`; absent in any other year. */
 const splitYearWorkMonths = (
   isAccumulation: boolean,
   yearIndex: number,
   { input }: Pick<ProjectionContext, "input">,
 ) =>
   !isAccumulation &&
-  yearIndex > 0 &&
   input.asOfDate.getFullYear() + yearIndex === input.retirementYear
     ? input.retirementYearWorkMonths
     : undefined;
 
 /** The share of its year a plan year spends, its retired months in the plan (growth reads
- *  `yearPlanShare`): a retirement year 0 its months left (UD-01); a later retirement year its
- *  months after the last earner's work months (UD-02); every other year all of it. */
+ *  `yearPlanShare`): a retirement year's months in the plan (year 0's months left, UD-01) after
+ *  the last earner's work months (UD-02); every other year all of it. */
 export const yearSpendingShare = (
   isAccumulation: boolean,
   yearIndex: number,
   ctx: Pick<ProjectionContext, "firstYearFraction" | "input">,
 ) => {
+  const planShare = yearPlanShare(isAccumulation, yearIndex, ctx);
   const work = splitYearWorkMonths(isAccumulation, yearIndex, ctx);
-  if (work === undefined) return yearPlanShare(isAccumulation, yearIndex, ctx);
+  if (work === undefined) return planShare;
+  const planMonths = Math.round(planShare * MONTHS_PER_YEAR);
   const worked = Math.max(0, ...Object.values(work));
-  return (MONTHS_PER_YEAR - worked) / MONTHS_PER_YEAR;
+  return (planMonths - worked) / MONTHS_PER_YEAR;
 };
 
 /** A year's shares, as pre-year setup records them: `spendingShare`, `planShare`, `workShare`, a

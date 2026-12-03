@@ -473,20 +473,20 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
   });
 
   // The payload and the engine read the as-of year from the same day: a
-  // snapshot dated Dec 31, 2026 makes 2027 a later year (split, 60,000 of
-  // pay); one dated Jan 1, 2027 makes it year 0, which is never split (a
-  // pro-rated year, UD-01): no work months sent, none paid. In any zone.
+  // snapshot dated Dec 31, 2026 makes 2027 a later year; one dated Jan 1,
+  // 2027 makes it year 0, with all 12 months left (UD-01). Either way 2027
+  // is split at the job's end, January–June: 60,000 of pay. In any zone.
   const zone = process.env.TZ;
   afterEach(() => {
     process.env.TZ = zone;
   });
   it.each([
     ["America/Chicago", "2026-12-31", 6, 60_000],
-    ["America/Chicago", "2027-01-01", 0, 0],
+    ["America/Chicago", "2027-01-01", 6, 60_000],
     ["Europe/Berlin", "2026-12-31", 6, 60_000],
-    ["Europe/Berlin", "2027-01-01", 0, 0],
+    ["Europe/Berlin", "2027-01-01", 6, 60_000],
     ["Pacific/Auckland", "2026-12-31", 6, 60_000],
-    ["Pacific/Auckland", "2027-01-01", 0, 0],
+    ["Pacific/Auckland", "2027-01-01", 6, 60_000],
   ])(
     "payload/D3-year-key [ENG-05] %s, a snapshot dated %s: %i work months, 2027's work pay %i",
     async (tz, snapshotDate, months, pay) => {

@@ -1,5 +1,5 @@
 /** A projected year's salary before anyone away is taken out (at-work.ts `payAtWork`): pre-year
- *  setup's pay and the year's phase both read it. */
+ *  setup's pay reads it. */
 import type { ProjectionContext } from "./types";
 
 type SalaryContext = Pick<

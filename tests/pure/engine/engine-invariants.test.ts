@@ -2489,9 +2489,8 @@ describe("engine invariants", () => {
         )!;
         const slot = first.slots.find((sl) => sl.category === "brokerage")!;
         expect(slot.withdrawal).toBeGreaterThan(0);
-        // Start of that year: 8,400 / the account's balance then (grown from
-        // 30,000 by the partial first year) — well under the 13,900/40,000
-        // blended ratio (34.75%).
+        // Start of that year, year 0: 8,400 / 30,000 (28%), well under the
+        // 13,900/40,000 blended ratio (34.75%).
         expect(slot.basisPortion! / slot.withdrawal).toBeLessThan(0.3);
       });
 
@@ -2528,15 +2527,14 @@ describe("engine invariants", () => {
 
       it("each year's brokerage withdrawal uses exactly the Retirement brokerage's ratio", () => {
         const years = calculateProjection(twoBrokerages()).projectionByYear;
+        // The first retirement year, year 0, priced at the opening 8,400 / 30,000.
         const i = years.findIndex((y) => y.phase === "decumulation");
-        const prev = years[i - 1]!.individualAccountBalances!.find(
-          (a) => a.name === "Retirement brokerage",
-        )!;
+        expect(i).toBe(0);
         const slot = (years[i] as EngineDecumulationYear).slots.find(
           (sl) => sl.category === "brokerage",
         )!;
         expect(slot.basisPortion! / slot.withdrawal).toBeCloseTo(
-          prev.costBasis! / prev.balance,
+          8_400 / 30_000,
           3,
         );
       });

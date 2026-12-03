@@ -11,6 +11,7 @@ import {
   MONTHS_PER_YEAR,
 } from "../../constants";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
+import { planMonthsLeft } from "@/lib/pure/household/work-months";
 
 /**
  * Validate and clamp engine inputs. Pushes warnings for any clamped values.
@@ -169,17 +170,21 @@ function validateOneBirthYearPerPerson(input: ProjectionInput): void {
     );
 }
 
-/** Each earner's retirement-year work months are a number of months, 0 to 12; two earners' are
- *  paid each by their own pay, so they need `salaryByPerson`, with every earner in it. */
+/** Each earner's retirement-year work months are a number of months, 0 to 12, or in year 0 to its
+ *  months left; two earners' are paid each by their own pay, so they need `salaryByPerson`, with
+ *  every earner in it. */
 function validateWorkMonths(input: ProjectionInput): void {
   const work = input.retirementYearWorkMonths;
   if (work === undefined) return;
   const months = Object.values(work);
-  const inRange = (m: number) =>
-    Number.isFinite(m) && m >= 0 && m <= MONTHS_PER_YEAR;
+  const most =
+    input.retirementYear === input.asOfDate.getFullYear()
+      ? planMonthsLeft(input.asOfDate)
+      : MONTHS_PER_YEAR;
+  const inRange = (m: number) => Number.isFinite(m) && m >= 0 && m <= most;
   if (!months.every(inRange))
     throw new Error(
-      `Retirement-year work months must each be 0 to 12: ${months.join(", ")}`,
+      `Retirement-year work months must each be 0 to ${most}: ${months.join(", ")}`,
     );
   const paid = Object.keys(input.salaryByPerson ?? {});
   if (months.length > 1 && paid.length === 0)
