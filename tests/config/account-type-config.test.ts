@@ -616,4 +616,16 @@ describe("limit groups", () => {
       for (const c of cats.slice(1)) expect(pick(c)).toEqual(pick(cats[0]!));
     }
   });
+
+  // A split retirement year converts the work part's held money into retirement money by
+  // retired ÷ worked money (decumulation-spec-contributions' yearRows). That is right only
+  // for a row no limit cuts, and only a type that scales with salary follows pay.
+  it("no account type is both IRS-limited and scales with salary", () => {
+    const both = getAllCategories().filter(
+      (c) =>
+        getAccountTypeConfig(c).hasIrsLimit &&
+        getAccountTypeConfig(c).fixedContribScalesWithSalary,
+    );
+    expect(both).toEqual([]);
+  });
 });
