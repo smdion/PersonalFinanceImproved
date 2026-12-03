@@ -11,7 +11,7 @@ import {
 } from "../../../config/rmd-tables";
 import type { EngineDecumulationYear } from "../types/projection-result";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
-import { perOwnerRmds } from "./helpers";
+import { ownerPriorYearEndTrad, perOwnerRmds } from "./helpers";
 /** Each RMD owner's amount this year, with the divisor and balance behind
  *  it: per owner when accounts are tracked and someone has an RMD age. */
 export function rmdIncomeByOwner(
@@ -20,7 +20,6 @@ export function rmdIncomeByOwner(
   year: number,
 ) {
   const { input, rmdStartAgeByPerson } = ctx;
-  const { priorYearEndTradByPerson } = state;
   // Each owner's RMD from their own Traditional balance and age, before
   // routing: the QCD takes part of it ahead of the tax estimate.
   const perOwnerRmd = perOwnerRmds(ctx);
@@ -36,7 +35,7 @@ export function rmdIncomeByOwner(
     );
     for (const [personId, { startAge, birthYear }] of rmdStartAgeByPerson) {
       const personAge = ageInYear(birthYear, year);
-      const personTrad = priorYearEndTradByPerson.get(personId) ?? 0;
+      const personTrad = ownerPriorYearEndTrad(ctx, state, personId);
       if (personAge >= startAge && personTrad > 0) {
         const spouseAge = spouseAges.get(personId) ?? null;
         const rmdAmount = computeRmdAmount(personTrad, personAge, spouseAge);

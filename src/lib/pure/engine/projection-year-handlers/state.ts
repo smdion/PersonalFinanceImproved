@@ -3,15 +3,14 @@
  */
 import { seedBrokerageBasis } from "../brokerage-basis";
 import type { ProjectionInput } from "../types/projection-result";
-import { isPreTaxType, isTaxFreeBucket } from "../../../config/account-types";
+import { isTaxFreeBucket } from "../../../config/account-types";
 import { openingTotals } from "../../accounts/opening-totals";
-import { rmdOwnerOf } from "../rmd-enforcement";
 import { initialCrossYearState } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
-import { perOwnerRmds } from "./helpers";
+import { yearEndTradByPart } from "./helpers";
 import { startingSalary } from "./year-salary";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 
@@ -44,18 +43,6 @@ export function buildProjectionState(
   // Initialized from starting balances -- sum of all Traditional (pre-tax) across accounts.
   const priorYearEndTradBalance = balances.preTax;
 
-  // Per-person Traditional balance for per-person RMD (from individual accounts)
-  const priorYearEndTradByPerson = new Map<number, number>();
-  if (perOwnerRmds(ctx)) {
-    for (const ia of ctx.indAccounts) {
-      const owner = rmdOwnerOf(ia, ctx.primaryPersonId);
-      if (owner != null && isPreTaxType(ia.taxType)) {
-        const prev = priorYearEndTradByPerson.get(owner) ?? 0;
-        priorYearEndTradByPerson.set(owner, prev + ia.startingBalance);
-      }
-    }
-  }
-
   // Spending strategy cross-year state
   const spendingState = initialCrossYearState();
 
@@ -66,6 +53,7 @@ export function buildProjectionState(
   const indBalance = new Map<string, number>();
   for (const ia of ctx.indAccounts)
     indBalance.set(ctx.indKey(ia), ia.startingBalance);
+  const priorYearEndTradByPart = yearEndTradByPart(ctx, indBalance);
 
   // Tracked Roth basis: one entry per taxFree-bucket account, seeded from
   // its rothBasisMeta snapshot; non-Roth accounts get no entry (not zero).
@@ -98,7 +86,7 @@ export function buildProjectionState(
     balances,
     accountBalance,
     priorYearEndTradBalance,
-    priorYearEndTradByPerson,
+    priorYearEndTradByPart,
     projectedSalary: starting.salary,
     projectedExpenses: input.annualExpenses,
     budgetOnlyExpenses: input.annualExpenses,

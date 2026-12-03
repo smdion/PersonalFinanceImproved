@@ -291,7 +291,7 @@
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
     "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 237,
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 176,
-    "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 67,
+    "src/lib/pure/engine/projection-year-handlers/decumulation-income.ts": 66,
     "src/lib/pure/engine/projection-year-handlers/decumulation-row.ts": 158,
     "src/lib/pure/engine/projection-year-handlers/decumulation-year.ts": 147,
     "src/lib/pure/engine/projection-year-handlers/funding-shortfall.ts": 57,

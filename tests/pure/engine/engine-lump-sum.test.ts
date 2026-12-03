@@ -1,7 +1,7 @@
 /**
  * Unit tests for projection-year-handler helpers:
  *   - applyLumpSums (lump-sum.ts), its lump sums resolved as `resolveLumpSums` does
- *   - updatePerPersonTradBalance (helpers.ts lines 20-25)
+ *   - updatePerPersonTradBalance (helpers.ts)
  *
  * These are pure functions that only touch specific fields of ProjectionContext
  * and ProjectionLoopState, so minimal stubs are sufficient.
@@ -53,7 +53,7 @@ function makeCtx(
 function makeState(
   overrides: Partial<{
     indBalance: Map<string, number>;
-    priorYearEndTradByPerson: Map<number, number>;
+    priorYearEndTradByPart: Map<string, number>;
   }> = {},
 ): ProjectionLoopState {
   return {
@@ -66,7 +66,7 @@ function makeState(
       brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
     },
     indBalance: new Map<string, number>(),
-    priorYearEndTradByPerson: new Map<number, number>(),
+    priorYearEndTradByPart: new Map<string, number>(),
     ...overrides,
     // eslint-disable-next-line no-restricted-syntax -- test-only stub for complex engine types
   } as unknown as ProjectionLoopState;
@@ -231,27 +231,26 @@ describe("applyLumpSums", () => {
 // ---------------------------------------------------------------------------
 
 describe("updatePerPersonTradBalance", () => {
-  it("does nothing when rmdStartAgeByPerson is empty", () => {
+  it("records no part when rmdStartAgeByPerson is empty", () => {
     const state = makeState();
-    state.priorYearEndTradByPerson.set(1, 999);
+    state.priorYearEndTradByPart.set("ira", 999);
     updatePerPersonTradBalance(makeCtx(), state);
-    // Should be unchanged — early return triggered
-    expect(state.priorYearEndTradByPerson.get(1)).toBe(999);
+    expect(state.priorYearEndTradByPart.size).toBe(0);
   });
 
-  it("does nothing when no account part is held", () => {
+  it("records no part when no account part is held", () => {
     const rmdMap = new Map([[1, { startAge: 73, birthYear: 1951 }]]);
     const ctx = makeCtx({
       rmdStartAgeByPerson: rmdMap,
       holdsRealAccount: false,
     });
     const state = makeState();
-    state.priorYearEndTradByPerson.set(1, 500);
+    state.priorYearEndTradByPart.set("ira", 500);
     updatePerPersonTradBalance(ctx, state);
-    expect(state.priorYearEndTradByPerson.get(1)).toBe(500);
+    expect(state.priorYearEndTradByPart.size).toBe(0);
   });
 
-  it("accumulates preTax indBal into priorYearEndTradByPerson", () => {
+  it("records each owned preTax part's balance", () => {
     const rmdMap = new Map([[1, { startAge: 73, birthYear: 1951 }]]);
     const indAccounts = [
       { ownerPersonId: 1, taxType: "preTax", category: "401k" },
@@ -270,7 +269,10 @@ describe("updatePerPersonTradBalance", () => {
     });
     const state = makeState({ indBalance });
     updatePerPersonTradBalance(ctx, state);
-    expect(state.priorYearEndTradByPerson.get(1)).toBe(200000);
+    expect([...state.priorYearEndTradByPart]).toEqual([
+      ["401k", 150000],
+      ["ira", 50000],
+    ]);
   });
 
   it("skips non-preTax accounts in individual account list", () => {
@@ -289,6 +291,6 @@ describe("updatePerPersonTradBalance", () => {
     const state = makeState({ indBalance });
     updatePerPersonTradBalance(ctx, state);
     // Roth account skipped — no entry set
-    expect(state.priorYearEndTradByPerson.get(1)).toBeUndefined();
+    expect(state.priorYearEndTradByPart.has("401k")).toBe(false);
   });
 });

@@ -10,23 +10,43 @@ export function perOwnerRmds(ctx: ProjectionContext): boolean {
   return ctx.holdsRealAccount && ctx.rmdStartAgeByPerson.size > 0;
 }
 
-/**
- * Refresh the per-person prior-year Traditional balance map after a year's
- * individual-account balances settle. Used by both accumulation-year and
- * decumulation-year handlers for per-person RMD tracking.
- */
+/** Each owned Traditional part's balance in `balances`, by part key: the
+ *  next year's per-owner RMD base. Empty when owners don't take their own. */
+export function yearEndTradByPart(
+  ctx: ProjectionContext,
+  balances: ReadonlyMap<string, number>,
+): Map<string, number> {
+  const byPart = new Map<string, number>();
+  if (!perOwnerRmds(ctx)) return byPart;
+  for (const ia of ctx.indAccounts) {
+    if (rmdOwnerOf(ia, ctx.primaryPersonId) == null) continue;
+    if (!isPreTaxType(ia.taxType)) continue;
+    const k = ctx.indKey(ia);
+    byPart.set(k, balances.get(k) ?? 0);
+  }
+  return byPart;
+}
+
+/** An owner's prior year-end Traditional balance: their parts' sum. */
+export function ownerPriorYearEndTrad(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  personId: number,
+): number {
+  let total = 0;
+  for (const ia of ctx.indAccounts) {
+    if (rmdOwnerOf(ia, ctx.primaryPersonId) !== personId) continue;
+    const balance = state.priorYearEndTradByPart.get(ctx.indKey(ia));
+    if (balance !== undefined) total += balance;
+  }
+  return total;
+}
+
+/** Records the year-end Traditional balance by part, once the year's
+ *  balances settle, for the next year's per-owner RMD. */
 export function updatePerPersonTradBalance(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
 ): void {
-  if (!perOwnerRmds(ctx)) return;
-  state.priorYearEndTradByPerson.clear();
-  for (const ia of ctx.indAccounts) {
-    const owner = rmdOwnerOf(ia, ctx.primaryPersonId);
-    if (owner != null && isPreTaxType(ia.taxType)) {
-      const balance = state.indBalance.get(ctx.indKey(ia)) ?? 0;
-      const prev = state.priorYearEndTradByPerson.get(owner) ?? 0;
-      state.priorYearEndTradByPerson.set(owner, prev + balance);
-    }
-  }
+  state.priorYearEndTradByPart = yearEndTradByPart(ctx, state.indBalance);
 }

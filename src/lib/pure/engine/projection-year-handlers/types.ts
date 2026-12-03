@@ -62,8 +62,9 @@ export type ProjectionLoopState = {
   balances: TaxBuckets;
   accountBalance: AccountBalances;
   priorYearEndTradBalance: number;
-  /** Per-person prior-year Traditional balance for per-person RMD. */
-  priorYearEndTradByPerson: Map<number, number>;
+  /** Each owned Traditional part's prior year-end balance, by part key:
+   *  the per-owner RMD base (`yearEndTradByPart`). */
+  priorYearEndTradByPart: Map<string, number>;
 
   // Salary/expense tracking
   projectedSalary: number;
