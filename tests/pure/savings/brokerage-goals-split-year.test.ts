@@ -79,4 +79,13 @@ describe("calculateBrokerageGoals: a split retirement year", () => {
       ramp: 1_000,
     });
   });
+
+  // 2028, retired all year: the row has ended, and the year reports its ramp,
+  // 1,000 × 2 = 2,000, as the ramp, not as the row's own money.
+  it("the retirement year after reports its 2,000 ramp as the ramp", () => {
+    expect(brokerageYear(2027, 6, 2028)).toEqual({
+      contribution: 2_000,
+      ramp: 2_000,
+    });
+  });
 });

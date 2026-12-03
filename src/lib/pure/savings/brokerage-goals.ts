@@ -191,8 +191,7 @@ export function calculateBrokerageGoals(
       sumBy(portfolio, (slice) => slice.employerMatch),
     );
     const growth = roundToCents(sumBy(portfolio, (slice) => slice.growth));
-    // A working or split year's overflow target slices state their overflow and ramp; a year
-    // whose slices state no ramp field reports its ramp inside `contribution`.
+    // Every year's overflow target slices state their overflow and ramp; other slices state none.
     const stated = (field: "overflowContribution" | "rampContribution") =>
       roundToCents(sumBy(portfolio, (slice) => slice[field] ?? 0));
     const overflow = stated("overflowContribution");

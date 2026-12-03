@@ -1339,6 +1339,64 @@ describe("answer key: a paid year-0 retirement split at the job's end month (Q-E
   });
 });
 
+describe("answer key: a retirement year with no work months reports its ramp apart", () => {
+  // Retired from 2026 with no work months. Bo's Portfolio brokerage row of
+  // 12,000 a year continues after retirement, and the brokerage ramp is
+  // 1,000 a year. 2027 (year 1) reports both, never added to balances: the
+  // row's 12,000 (no limit growth) and the ramp's 1,000 × 1 = 1,000. The part
+  // records 13,000 in, as a split year's does: 12,000 of it the row's own
+  // money, 1,000 the ramp. Own saving (contribution less ramp) is 12,000.
+  it("engine/ramp-plain-retired [ENG-12] 2027 reports 13,000: the row's own 12,000 and the 1,000 ramp apart", () => {
+    const boBrokerage = withAccountId({
+      ...acct("Bo brokerage", "brokerage", 0, 2, "afterTax"),
+      parentCategory: "Portfolio",
+    });
+    const y = retiredRow(
+      years(
+        {
+          ...WORKING,
+          retirementYear: 2026,
+          decumulationAnnualExpenses: 40_000,
+          brokerageContributionRamp: 1_000,
+          contributionSpecs: [
+            {
+              category: "brokerage",
+              name: "Bo brokerage",
+              method: "fixed_annual",
+              value: 12_000,
+              salaryFraction: 0,
+              baseAnnual: 12_000,
+              taxTreatment: "after_tax",
+              personId: 2,
+              allocationPriority: 0,
+              contributionScaling: "fixed_amount",
+              parentCategory: "Portfolio",
+              retirementBehavior: "continues_after_retirement",
+              contributionAccountId: 8,
+              account: paysInto(boBrokerage),
+            },
+          ],
+        },
+        [acct("Bo IRA", "ira", 1_000_000, 2), boBrokerage],
+      ),
+      2027,
+    );
+    const part = y.individualAccountBalances.find(
+      (r) => r.name === "Bo brokerage",
+    );
+    const slice = y.sliceTotals.find((s) => s.category === "brokerage");
+    const fields = (row: typeof part | typeof slice) => ({
+      contribution: row?.contribution ?? 0,
+      intentional: row?.intentionalContribution ?? 0,
+      ramp: row?.rampContribution ?? 0,
+    });
+    const recorded = { contribution: 13_000, intentional: 12_000, ramp: 1_000 };
+    cents({ reported: y.brokerageContribution }, { reported: 13_000 });
+    cents(fields(part), recorded);
+    cents(fields(slice), recorded);
+  });
+});
+
 describe("answer key: Social Security above the need (decision D6)", () => {
   // Roth IRA 1,000,000 only (no RMD); Ann's Social Security 100,000 a year
   // (claimed), need 60,000. Taxable Social Security (Pub 915 Worksheet 1,

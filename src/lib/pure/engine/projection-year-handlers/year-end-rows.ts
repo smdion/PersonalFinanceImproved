@@ -21,23 +21,21 @@ import type { DecumulationFlow } from "./tax-year-settlement";
 import type { decumulationPortfolioContributions } from "./portfolio-contributions";
 
 /** Each part's money in that a decumulation year records: the Portfolio contributions reported,
- *  and with a split year's work-month credits, each kind kept as a working year keeps it. */
+ *  with a split year's work-month credits, each kind kept apart as a working year keeps it. */
 function recordedInflows(
   work: WorkMonthsSaving["credits"],
   reported: ReturnType<typeof decumulationPortfolioContributions>,
 ) {
   const { specs, overflow, ramp } = reported.byKind;
-  const contribs = [specs, overflow, ramp].reduce(
-    summed,
-    new Map(work?.indContributions),
-  );
-  if (!work) return { contribs };
   return {
-    contribs,
-    match: work.indMatch,
-    intentional: summed(work.indIntentional, specs),
-    overflow: summed(work.indOverflow, overflow),
-    ramp: summed(work.indRamp, ramp),
+    contribs: [specs, overflow, ramp].reduce(
+      summed,
+      new Map(work?.indContributions),
+    ),
+    match: work?.indMatch,
+    intentional: summed(work?.indIntentional, specs),
+    overflow: summed(work?.indOverflow, overflow),
+    ramp: summed(work?.indRamp, ramp),
   };
 }
 
