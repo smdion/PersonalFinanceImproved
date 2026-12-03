@@ -1,7 +1,7 @@
 {
  "projection.computeCoastFire": {
   "result": {
-   "retired": false,
+   "retired": true,
    "status": "already_coast"
   }
  },
@@ -24,11 +24,16 @@
       },
       {
        "category": "hsa"
+      },
+      {
+       "category": "brokerage"
       }
      ],
      "holdsRealAccount": true,
      "projectionByYear": [
       {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -47,21 +52,33 @@
         }
        },
        "config": {
-        "accountOrder": [
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
          "401k",
-         "403b",
          "ira",
-         "hsa",
-         "brokerage"
+         "403b",
+         "brokerage",
+         "hsa"
         ],
-        "routingMode": "waterfall"
+        "withdrawalRoutingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "gate": "age_59_half",
+           "kind": "age_reached"
+          }
+         },
          "name": "Harper 401k (Plan Co 401(k))",
          "ownerName": "Harper",
          "parentCategory": "Retirement",
@@ -69,6 +86,14 @@
         },
         {
          "category": "ira",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "gate": "age_59_half",
+           "kind": "age_reached"
+          }
+         },
          "name": "Sage IRA (Index Funds IRA)",
          "ownerName": "Sage",
          "parentCategory": "Retirement",
@@ -76,6 +101,14 @@
         },
         {
          "category": "ira",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "gate": "age_59_half",
+           "kind": "age_reached"
+          }
+         },
          "name": "Harper IRA (Index Funds IRA)",
          "ownerName": "Harper",
          "parentCategory": "Retirement",
@@ -85,7 +118,25 @@
          "taxType": "taxFree"
         }
        ],
-       "phase": "accumulation",
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdOverrodeRouting": false,
        "sliceTotals": [
         {
          "category": "401k",
@@ -102,9 +153,48 @@
          "parentCategory": "Retirement",
          "taxType": "taxFree"
         }
-       ]
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        }
+       ],
+       "ssIncomeByPerson": [
+        {
+         "personName": "Harper"
+        },
+        {
+         "personName": "Sage"
+        }
+       ],
+       "unmetNeedMaterial": false,
+       "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -123,18 +213,22 @@
         }
        },
        "config": {
-        "accountOrder": [
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
          "401k",
-         "403b",
          "ira",
-         "hsa",
-         "brokerage"
+         "403b",
+         "brokerage",
+         "hsa"
         ],
-        "routingMode": "waterfall"
+        "withdrawalRoutingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -199,14 +293,30 @@
          "taxType": "afterTax"
         }
        ],
-       "phase": "accumulation",
-       "rmd": {
-        "byPerson": [
-         {
-          "personName": "Harper"
-         }
-        ]
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
        },
+       "rmdByPerson": [
+        {
+         "personName": "Harper"
+        }
+       ],
+       "rmdOverrodeRouting": true,
        "sliceTotals": [
         {
          "category": "401k",
@@ -248,16 +358,28 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "hsa"
+         "category": "brokerage"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
+         "category": "hsa"
         }
-       ]
+       ],
+       "ssIncomeByPerson": [
+        {
+         "personName": "Harper"
+        },
+        {
+         "personName": "Sage"
+        }
+       ],
+       "unmetNeedMaterial": false,
+       "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
          "structure": "roth_traditional"
@@ -276,18 +398,22 @@
         }
        },
        "config": {
-        "accountOrder": [
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
          "401k",
-         "403b",
          "ira",
-         "hsa",
-         "brokerage"
+         "403b",
+         "brokerage",
+         "hsa"
         ],
-        "routingMode": "waterfall"
+        "withdrawalRoutingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
        "individualAccountBalances": [
         {
          "category": "401k",
@@ -352,66 +478,8 @@
          "taxType": "afterTax"
         }
        ],
-       "phase": "accumulation",
-       "rmd": {
-        "byPerson": [
-         {
-          "personName": "Harper"
-         }
-        ]
-       },
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ]
-      },
-      {
-       "balanceByAccount": {
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
         "401k": {
          "structure": "roth_traditional"
         },
@@ -428,91 +496,12 @@
          "structure": "roth_traditional"
         }
        },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "routingMode": "waterfall"
-       },
-       "hasBonusAdjustment": false,
-       "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
+       "rmdByPerson": [
         {
-         "category": "401k",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper 401k (Plan Co 401(k))",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Sage IRA (Index Funds IRA)",
-         "ownerName": "Sage",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper IRA (Index Funds IRA)",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
+         "personName": "Harper"
         }
        ],
-       "phase": "accumulation",
-       "rmd": {
-        "byPerson": [
-         {
-          "personName": "Harper"
-         }
-        ]
-       },
+       "rmdOverrodeRouting": true,
        "sliceTotals": [
         {
          "category": "401k",
@@ -554,320 +543,24 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "brokerage"
-        }
-       ]
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "routingMode": "waterfall"
-       },
-       "hasBonusAdjustment": false,
-       "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper 401k (Plan Co 401(k))",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Sage IRA (Index Funds IRA)",
-         "ownerName": "Sage",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper IRA (Index Funds IRA)",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "accumulation",
-       "rmd": {
-        "byPerson": [
-         {
-          "personName": "Harper"
-         }
-        ]
-       },
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ]
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "routingMode": "waterfall"
-       },
-       "hasBonusAdjustment": false,
-       "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper 401k (Plan Co 401(k))",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Sage IRA (Index Funds IRA)",
-         "ownerName": "Sage",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper IRA (Index Funds IRA)",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
-       "phase": "accumulation",
-       "rmd": {
-        "byPerson": [
-         {
-          "personName": "Harper"
-         }
-        ]
-       },
-       "sliceTotals": [
+       "ssIncomeByPerson": [
         {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
+         "personName": "Harper"
         },
         {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
+         "personName": "Sage"
         }
        ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ]
+       "unmetNeedMaterial": false,
+       "withdrawalSized": false
       },
       {
        "acaStatus": "not_checked",
@@ -1546,9 +1239,6 @@
        "rmdByPerson": [
         {
          "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
         }
        ],
        "rmdOverrodeRouting": true,
@@ -1583,12 +1273,12 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "ira"
+         "category": "403b"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "403b"
+         "category": "ira"
         },
         {
          "cappedByAccount": false,
@@ -1734,9 +1424,6 @@
        "rmdByPerson": [
         {
          "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
         }
        ],
        "rmdOverrodeRouting": true,
@@ -1771,12 +1458,12 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "ira"
+         "category": "403b"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "403b"
+         "category": "ira"
         },
         {
          "cappedByAccount": false,
@@ -1922,9 +1609,6 @@
        "rmdByPerson": [
         {
          "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
         }
        ],
        "rmdOverrodeRouting": true,
@@ -1959,576 +1643,12 @@
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "403b"
         },
         {
          "cappedByAccount": false,
          "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        }
-       ],
-       "ssIncomeByPerson": [
-        {
-         "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
-        }
-       ],
-       "unmetNeedMaterial": false,
-       "withdrawalSized": false
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "ira",
-         "403b",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "waterfall"
-       },
-       "hasBudgetOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper 401k (Plan Co 401(k))",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Sage IRA (Index Funds IRA)",
-         "ownerName": "Sage",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper IRA (Index Funds IRA)",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdByPerson": [
-        {
-         "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
-        }
-       ],
-       "rmdOverrodeRouting": true,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
          "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        }
-       ],
-       "ssIncomeByPerson": [
-        {
-         "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
-        }
-       ],
-       "unmetNeedMaterial": false,
-       "withdrawalSized": false
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "ira",
-         "403b",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "waterfall"
-       },
-       "hasBudgetOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper 401k (Plan Co 401(k))",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Sage IRA (Index Funds IRA)",
-         "ownerName": "Sage",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper IRA (Index Funds IRA)",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdByPerson": [
-        {
-         "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
-        }
-       ],
-       "rmdOverrodeRouting": true,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        }
-       ],
-       "ssIncomeByPerson": [
-        {
-         "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
-        }
-       ],
-       "unmetNeedMaterial": false,
-       "withdrawalSized": false
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "ira",
-         "403b",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "waterfall"
-       },
-       "hasBudgetOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper 401k (Plan Co 401(k))",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Sage IRA (Index Funds IRA)",
-         "ownerName": "Sage",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "gate": "age_59_half",
-           "kind": "age_reached"
-          }
-         },
-         "name": "Harper IRA (Index Funds IRA)",
-         "ownerName": "Harper",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdByPerson": [
-        {
-         "personName": "Harper"
-        },
-        {
-         "personName": "Sage"
-        }
-       ],
-       "rmdOverrodeRouting": true,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
         },
         {
          "cappedByAccount": false,
@@ -3116,6 +2236,9 @@
        "unmetNeedMaterial": false,
        "withdrawalSized": false
       }
+     ],
+     "warnings": [
+      "Retirement year (2026) is this year or earlier — entire projection will be in decumulation."
      ]
     }
    },
@@ -3140,11 +2263,16 @@
      },
      {
       "category": "hsa"
+     },
+     {
+      "category": "brokerage"
      }
     ],
     "holdsRealAccount": true,
     "projectionByYear": [
      {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3163,21 +2291,33 @@
        }
       },
       "config": {
-       "accountOrder": [
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
         "401k",
-        "403b",
         "ira",
-        "hsa",
-        "brokerage"
+        "403b",
+        "brokerage",
+        "hsa"
        ],
-       "routingMode": "waterfall"
+       "withdrawalRoutingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
         "name": "Harper 401k (Plan Co 401(k))",
         "ownerName": "Harper",
         "parentCategory": "Retirement",
@@ -3185,6 +2325,14 @@
        },
        {
         "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
         "name": "Sage IRA (Index Funds IRA)",
         "ownerName": "Sage",
         "parentCategory": "Retirement",
@@ -3192,6 +2340,14 @@
        },
        {
         "category": "ira",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "gate": "age_59_half",
+          "kind": "age_reached"
+         }
+        },
         "name": "Harper IRA (Index Funds IRA)",
         "ownerName": "Harper",
         "parentCategory": "Retirement",
@@ -3201,7 +2357,25 @@
         "taxType": "taxFree"
        }
       ],
-      "phase": "accumulation",
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
       "sliceTotals": [
        {
         "category": "401k",
@@ -3218,9 +2392,48 @@
         "parentCategory": "Retirement",
         "taxType": "taxFree"
        }
-      ]
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "ssIncomeByPerson": [
+       {
+        "personName": "Harper"
+       },
+       {
+        "personName": "Sage"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3239,18 +2452,22 @@
        }
       },
       "config": {
-       "accountOrder": [
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
         "401k",
-        "403b",
         "ira",
-        "hsa",
-        "brokerage"
+        "403b",
+        "brokerage",
+        "hsa"
        ],
-       "routingMode": "waterfall"
+       "withdrawalRoutingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -3315,14 +2532,30 @@
         "taxType": "afterTax"
        }
       ],
-      "phase": "accumulation",
-      "rmd": {
-       "byPerson": [
-        {
-         "personName": "Harper"
-        }
-       ]
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
       },
+      "rmdByPerson": [
+       {
+        "personName": "Harper"
+       }
+      ],
+      "rmdOverrodeRouting": true,
       "sliceTotals": [
        {
         "category": "401k",
@@ -3364,16 +2597,28 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "hsa"
+        "category": "brokerage"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
+        "category": "hsa"
        }
-      ]
+      ],
+      "ssIncomeByPerson": [
+       {
+        "personName": "Harper"
+       },
+       {
+        "personName": "Sage"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
         "structure": "roth_traditional"
@@ -3392,18 +2637,22 @@
        }
       },
       "config": {
-       "accountOrder": [
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
         "401k",
-        "403b",
         "ira",
-        "hsa",
-        "brokerage"
+        "403b",
+        "brokerage",
+        "hsa"
        ],
-       "routingMode": "waterfall"
+       "withdrawalRoutingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
       "individualAccountBalances": [
        {
         "category": "401k",
@@ -3468,66 +2717,8 @@
         "taxType": "afterTax"
        }
       ],
-      "phase": "accumulation",
-      "rmd": {
-       "byPerson": [
-        {
-         "personName": "Harper"
-        }
-       ]
-      },
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ]
-     },
-     {
-      "balanceByAccount": {
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
        "401k": {
         "structure": "roth_traditional"
        },
@@ -3544,91 +2735,12 @@
         "structure": "roth_traditional"
        }
       },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBonusAdjustment": false,
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
+      "rmdByPerson": [
        {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper 401k (Plan Co 401(k))",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sage IRA (Index Funds IRA)",
-        "ownerName": "Sage",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper IRA (Index Funds IRA)",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
+        "personName": "Harper"
        }
       ],
-      "phase": "accumulation",
-      "rmd": {
-       "byPerson": [
-        {
-         "personName": "Harper"
-        }
-       ]
-      },
+      "rmdOverrodeRouting": true,
       "sliceTotals": [
        {
         "category": "401k",
@@ -3670,320 +2782,24 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "brokerage"
-       }
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBonusAdjustment": false,
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper 401k (Plan Co 401(k))",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sage IRA (Index Funds IRA)",
-        "ownerName": "Sage",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper IRA (Index Funds IRA)",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "rmd": {
-       "byPerson": [
-        {
-         "personName": "Harper"
-        }
-       ]
-      },
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBonusAdjustment": false,
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper 401k (Plan Co 401(k))",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sage IRA (Index Funds IRA)",
-        "ownerName": "Sage",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper IRA (Index Funds IRA)",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
-      "phase": "accumulation",
-      "rmd": {
-       "byPerson": [
-        {
-         "personName": "Harper"
-        }
-       ]
-      },
-      "sliceTotals": [
+      "ssIncomeByPerson": [
        {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
+        "personName": "Harper"
        },
        {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
+        "personName": "Sage"
        }
       ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ]
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
      },
      {
       "acaStatus": "not_checked",
@@ -4662,9 +3478,6 @@
       "rmdByPerson": [
        {
         "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -4699,12 +3512,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "ira"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "ira"
        },
        {
         "cappedByAccount": false,
@@ -4850,9 +3663,6 @@
       "rmdByPerson": [
        {
         "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -4887,12 +3697,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "ira"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "ira"
        },
        {
         "cappedByAccount": false,
@@ -5038,9 +3848,6 @@
       "rmdByPerson": [
        {
         "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -5075,576 +3882,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "403b"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "ira",
-        "403b",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper 401k (Plan Co 401(k))",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sage IRA (Index Funds IRA)",
-        "ownerName": "Sage",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper IRA (Index Funds IRA)",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "ira",
-        "403b",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper 401k (Plan Co 401(k))",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sage IRA (Index Funds IRA)",
-        "ownerName": "Sage",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper IRA (Index Funds IRA)",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       }
-      ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": false
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "ira",
-        "403b",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper 401k (Plan Co 401(k))",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Sage IRA (Index Funds IRA)",
-        "ownerName": "Sage",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "gate": "age_59_half",
-          "kind": "age_reached"
-         }
-        },
-        "name": "Harper IRA (Index Funds IRA)",
-        "ownerName": "Harper",
-        "parentCategory": "Retirement",
-        "roth": {
-         "basisUncertain": false
-        },
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdByPerson": [
-       {
-        "personName": "Harper"
-       },
-       {
-        "personName": "Sage"
-       }
-      ],
-      "rmdOverrodeRouting": true,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
        },
        {
         "cappedByAccount": false,
@@ -6232,6 +4475,9 @@
       "unmetNeedMaterial": false,
       "withdrawalSized": false
      }
+    ],
+    "warnings": [
+     "Retirement year (2026) is this year or earlier — entire projection will be in decumulation."
     ]
    }
   },
