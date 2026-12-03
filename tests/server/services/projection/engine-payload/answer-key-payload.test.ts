@@ -719,3 +719,104 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
     cents({ left, employee }, { left: 5076.92, employee: 5076.92 });
   });
 });
+
+describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () => {
+  // Alex's 120,000 job pays every other Friday from Jan 9, 2026 and ends
+  // 2026-06-30: Jan 9, 23, Feb 6, 20, Mar 6, 20, Apr 3, 17, May 1, 15, 29,
+  // Jun 12, 26 are its 13 checks of the schedule's 26. The clock is Apr 8
+  // (no snapshot): 7 are paid, 6 are left. Each check puts 500 in the 401(k)
+  // (13,000 a year), matched at 50% (250), and 200 in a Retirement
+  // brokerage, which has no IRS limit. Year 0 puts in what the 6 checks left
+  // carry: 401(k) 6 × 500 = 3,000, match 6 × 250 = 1,500, brokerage
+  // 6 × 200 = 1,200. A share of 6/13 of the year's rate (26 checks) would
+  // double the brokerage and the match: 2,400 and 3,000.
+  // Born 1980 the job's end is a gap in a working year 0; born 1961 Alex
+  // retires at 65 in 2026, so year 0 is the retirement year, split at the
+  // job's end (Apr–Jun, 3 work months).
+  async function yearZeroOf(dateOfBirth: string) {
+    vi.setSystemTime(new Date(2026, 3, 8, 12));
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", dateOfBirth, true);
+      const jobId = seedJob(db, id, {
+        annualSalary: "120000",
+        startDate: "2010-01-01",
+        endDate: "2026-06-30",
+        payPeriod: "biweekly",
+        anchorPayDate: "2026-01-09",
+      });
+      const k401 = seedContributionAccount(db, {
+        personId: id,
+        jobId,
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: "50",
+        employerMatchRate: "0.5",
+        employerMaxMatchPct: "0",
+      });
+      const brokerage = seedContributionAccount(db, {
+        personId: id,
+        jobId,
+        accountType: "brokerage",
+        taxTreatment: "after_tax",
+      });
+      const contributionProfileId = seedContributionProfile(db, {
+        name: "Answer key",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [k401]: {
+              contributionValue: "500",
+              contributionMethod: "fixed_per_period",
+            },
+            [brokerage]: {
+              contributionValue: "200",
+              contributionMethod: "fixed_per_period",
+            },
+          },
+        },
+      });
+      const data = await fetchRetirementData(appDb, { contributionProfileId });
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: new Date(),
+        contributionProfileId,
+      }))!;
+      const y = calculateProjection({
+        ...payload.baseEngineInput,
+        decumulationDefaults: buildDecumulationDefaults(
+          payload.settings,
+          { withdrawalTaxPreference: {} },
+          payload.distributionTaxRates,
+        ),
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      }).projectionByYear.find((r) => r.year === 2026)!;
+      return y;
+    } finally {
+      cleanup();
+    }
+  }
+
+  it("payload/LM3Y-job-ends-working [ENG-05] a working year 0: 401(k) 3,000, match 1,500, brokerage 1,200", async () => {
+    const y = await yearZeroOf("1980-08-15");
+    if (y.phase !== "accumulation") throw new Error("year 0 is working");
+    const employee = (category: string) =>
+      y.slots.find((s) => s.category === category)?.employeeContrib ??
+      Number.NaN;
+    cents(
+      {
+        k401: employee("401k"),
+        brokerage: employee("brokerage"),
+        employer: y.totalEmployer,
+      },
+      { k401: 3_000, brokerage: 1_200, employer: 1_500 },
+    );
+  });
+
+  it("payload/LM3Y-job-ends-split [ENG-05] a split year 0: 3,000 + 1,200 put in, 1,500 matched", async () => {
+    const y = await yearZeroOf("1961-08-15");
+    if (y.phase !== "decumulation") throw new Error("year 0 is retired");
+    cents(y.workContributions ?? { employee: 0, employer: 0 }, {
+      employee: 4_200,
+      employer: 1_500,
+    });
+  });
+});
