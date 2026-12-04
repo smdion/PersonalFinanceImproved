@@ -282,8 +282,8 @@ export function computeTaxFromSlots(
       (s) =>
         getAccountTypeConfig(s.category).balanceStructure === "single_bucket",
     )?.withdrawal ?? 0;
-  const brokerageSlot = slots.find((s) => isOverflowTarget(s.category));
-  const brokerageWithdrawal = brokerageSlot?.withdrawal ?? 0;
+  const basisSlots = slots.filter((s) => isOverflowTarget(s.category));
+  const brokerageWithdrawal = sumBy(basisSlots, (s) => s.withdrawal);
   // Non-qualified Roth growth is ordinary income: it enters
   // actualTaxableIncome before bracket/LTCG stacking.
   const rothTaxableGrowth = roundToCents(input.rothTaxableGrowth);
@@ -303,7 +303,7 @@ export function computeTaxFromSlots(
         )
       : taxRates.traditionalFallbackRate;
 
-  // Basis-aware brokerage tax: average cost takes basis out; only the gain is taxable
+  // Basis slots sell from one after-tax bucket at average cost; only the gain is taxable
   let brokerageTaxCost = 0;
   let brokerageBasisPortion = 0;
   let brokerageGainsPortion = 0;

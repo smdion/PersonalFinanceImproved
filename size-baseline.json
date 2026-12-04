@@ -299,7 +299,7 @@
     "src/lib/pure/engine/projection-year-handlers/portfolio-contributions.ts": 58,
     "src/lib/pure/engine/projection-year-handlers/rate-ceiling.ts": 61,
     "src/lib/pure/engine/projection-year-handlers/rmd-step.ts": 98,
-    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 252,
+    "src/lib/pure/engine/projection-year-handlers/tax-year-settlement.ts": 249,
     "src/lib/pure/engine/projection-year-handlers/year-cliffs.ts": 45,
     "src/lib/pure/engine/projection-year-handlers/year-deduction.ts": 52,
     "src/lib/pure/engine/projection-year-handlers/year-draws.ts": 170,

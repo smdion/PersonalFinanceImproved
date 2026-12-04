@@ -3,7 +3,7 @@ import { roundToCents } from "../../../utils/math";
 import { ageInYear } from "../../../utils/date";
 import { isOverflowTarget } from "../../../config/account-types";
 import { soleBeneficiarySpouseAges } from "../../../config/rmd-tables";
-import { followInflows } from "../brokerage-basis";
+import { followInflows, shareSale } from "../brokerage-basis";
 import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
 import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
@@ -49,17 +49,14 @@ export function pricedYearParts(
   const brokerageGainsPortion = taxFromSlots.brokerageGainsPortion;
   // This year's ordinary income, wages and non-qualified Roth growth included: the gains stack on it.
   const actualTaxableIncome = taxFromSlots.actualTaxableIncome;
-  // The brokerage slot's basis and gains, under computeTaxFromSlots's own
-  // gate (left undefined otherwise, never 0/0).
-  const brokerageSlot = slots.find((s) => isOverflowTarget(s.category));
-  if (
-    brokerageSlot &&
-    taxFromSlots.brokerageWithdrawal > 0 &&
-    balances.afterTax > 0
-  ) {
-    brokerageSlot.basisPortion = taxFromSlots.brokerageBasisPortion;
-    brokerageSlot.gainsPortion = brokerageGainsPortion;
-  }
+  // The overflow-target slots drawn share the sale's basis and gains, under
+  // computeTaxFromSlots's own gate (left undefined otherwise, never 0/0).
+  if (taxFromSlots.brokerageWithdrawal > 0 && balances.afterTax > 0)
+    shareSale(
+      slots.filter((s) => isOverflowTarget(s.category) && s.withdrawal > 0),
+      taxFromSlots.brokerageBasisPortion,
+      brokerageGainsPortion,
+    );
 
   const penaltyCost = taxFromSlots.penaltyCost;
   const { ssTaxCost } = cost;
