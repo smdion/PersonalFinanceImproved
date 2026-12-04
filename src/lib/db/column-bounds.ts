@@ -97,3 +97,10 @@ export function fitsColumn(column: Column) {
 /** zDecimal held to one column (fitsColumn). */
 export const zDecimalFor = (column: Column) =>
   zDecimal.refine(...fitsColumn(column));
+
+/** zDecimalFor for text read into a number before it's stored: the number
+ *  holds fewer digits than the text, so both must fit. */
+export function zDecimalReadAsNumberFor(column: Column) {
+  const [fits, message] = fitsColumn(column);
+  return zDecimal.refine((sent) => fits(sent) && fits(Number(sent)), message);
+}

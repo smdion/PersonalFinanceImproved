@@ -2,22 +2,30 @@
  *  v2, https://www.simplefin.org/protocol.html). Only the fields Ledgr reads
  *  are required; money is a decimal string, times are Unix seconds. */
 import { z } from "zod/v4";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import type { Column } from "drizzle-orm";
+import { zDecimalReadAsNumberFor } from "@/lib/db/column-bounds";
+import {
+  holdingObservations,
+  investmentTransactions,
+  simplefinAccounts,
+} from "@/lib/db/schema-pg";
 
 const unixSeconds = z.number().int();
 
 /** A money field an institution may leave out or send as "": not sent. */
-const sentDecimal = zDecimal.or(z.literal("")).optional();
+const sentDecimal = (column: Column) =>
+  zDecimalReadAsNumberFor(column).or(z.literal("")).optional();
 
 /** Holdings aren't in the protocol's tables; these are the fields SimpleFIN
- *  Bridge sends. No symbol is a plan fund with no ticker. */
+ *  Bridge sends. No symbol is a plan fund with no ticker. Each number is
+ *  held to the column it's stored in. */
 export const simplefinHoldingSchema = z.looseObject({
   symbol: z.string().optional(),
   description: z.string(),
-  shares: zDecimal,
-  market_value: sentDecimal,
+  shares: zDecimalReadAsNumberFor(holdingObservations.shares),
+  market_value: sentDecimal(holdingObservations.reportedMarketValue),
   /** Per share; "0" when the institution sends none. */
-  cost_basis: sentDecimal,
+  cost_basis: sentDecimal(holdingObservations.avgCostPerShare),
 });
 
 /** `posted` may be 0 while pending; the transaction's own date stands in,
@@ -27,7 +35,7 @@ export const simplefinTransactionSchema = z
     id: z.string(),
     posted: unixSeconds,
     transacted_at: unixSeconds.optional(),
-    amount: zDecimal,
+    amount: zDecimalReadAsNumberFor(investmentTransactions.amount),
     description: z.string(),
     /** Absent means posted. */
     pending: z.boolean().optional(),
@@ -43,7 +51,9 @@ export const simplefinTransactionSchema = z
 export const simplefinAccountSchema = z.looseObject({
   id: z.string(),
   name: z.string(),
-  balance: zDecimal,
+  /** Also stored in simplefin_account_balances and a linked loan's balance,
+   *  each as wide as last_balance. */
+  balance: zDecimalReadAsNumberFor(simplefinAccounts.lastBalance),
   "balance-date": unixSeconds.optional(),
   /** v2: the account's connection, which names the institution. */
   conn_id: z.string().optional(),
