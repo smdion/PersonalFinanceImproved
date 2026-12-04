@@ -206,7 +206,8 @@ export function runPreYearSetup(
   // would be a no-op whenever one is set; later years' overrides apply.
   const skipOverrideThisYear =
     decumulationExpensesJustSet && input.rateSeededDecumulationYear1 === true;
-  if (budgetOverrideMap.has(year) && !skipOverrideThisYear) {
+  const typedThisYear = budgetOverrideMap.has(year) && !skipOverrideThisYear;
+  if (typedThisYear) {
     state.projectedExpenses = budgetOverrideMap.get(year)!;
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
   } else if (yearIndex > 0 && !decumulationExpensesJustSet) {
@@ -262,7 +263,7 @@ export function runPreYearSetup(
         yearIndex - state.spendingState.decumulationYearCount,
         yearIndex,
       ),
-      hasBudgetOverride: budgetOverrideMap.has(year),
+      hasBudgetOverride: typedThisYear,
       yearIndex,
       yearsToProjectionEnd: input.projectionEndYear - year,
       age,
@@ -288,8 +289,7 @@ export function runPreYearSetup(
     Object.assign(state.spendingState, result.updatedState);
   }
 
-  // Always track decumulation year count (0-indexed: first decumulation year = 0).
-  // Strategies use this for inflation-adjusted floors without each needing to track it.
+  // The decumulation year count (first decumulation year = 0), for the strategies.
   if (!isAccumulation) {
     state.spendingState.decumulationYearCount++;
   }
