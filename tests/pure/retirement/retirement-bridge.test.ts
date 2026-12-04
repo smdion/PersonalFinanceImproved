@@ -242,6 +242,27 @@ describe("retirementBridge", () => {
     });
   });
 
+  it("an account whose owner isn't among the people is noted as unowned, as the engine runs it", () => {
+    const b = retirementBridge([
+      year(2040, 55, [
+        brokerage(10_000),
+        ira(300_000),
+        acct({
+          name: "Gone owner's IRA",
+          category: "ira",
+          taxType: "preTax",
+          ownerPersonId: 9,
+          ownerName: undefined,
+          balance: 5_000,
+          penaltyFreeAmount: 5_000,
+          reason: { kind: "no_owner" },
+        }),
+      ]),
+    ]);
+    if (b.status !== "bridge") throw new Error(b.status);
+    expect(b.unownedAccounts).toEqual(["Gone owner's IRA"]);
+  });
+
   it("an account opted into penalized draws doesn't keep the bridge open", () => {
     const optedIn = acct({
       name: "IRA",

@@ -69,10 +69,8 @@ describe("personDisplayName", () => {
     expect(personDisplayName(undefined, peopleMap)).toBe("Joint");
   });
 
-  it("throws for an unknown id (orphan FK is a data-integrity error, not a display problem)", () => {
-    expect(() => personDisplayName(99, peopleMap)).toThrow(
-      /people\.id=99 not found/,
-    );
+  it("names an owner who isn't among the people as not found, never a throw (a database without foreign-key checks)", () => {
+    expect(personDisplayName(99, peopleMap)).toBe("Owner not found");
   });
 });
 

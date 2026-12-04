@@ -1,5 +1,5 @@
-/** The notes for money saved under an account type this version doesn't
- *  know: the page leaves it out, and each note names it. */
+/** The notes for stored data a page leaves out (an account type this version
+ *  doesn't know, a row naming a gone row): each note names it. */
 export function UnknownTypeNotes({ notes }: { notes: string[] }) {
   return (
     notes.length > 0 && (

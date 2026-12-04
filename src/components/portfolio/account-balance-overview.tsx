@@ -25,6 +25,8 @@ import {
 import { withBookedTaxTypes } from "@/lib/pure/net-worth/tax-location";
 import { SummaryTable } from "./summary-table";
 import { SettingsLink } from "@/components/ui/settings-link";
+import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
+import { goneOwnerNotes } from "@/lib/pure/investments/gone-rows";
 
 export function AccountBalanceOverview() {
   const { data: latestSnap } =
@@ -151,6 +153,7 @@ export function AccountBalanceOverview() {
     );
 
     return {
+      ownerNotes: goneOwnerNotes(latestSnap.accounts, peopleMap),
       portfolioTotal,
       accountTypeRows,
       institutionRows,
@@ -188,6 +191,7 @@ export function AccountBalanceOverview() {
         </span>
       </div>
 
+      <UnknownTypeNotes notes={overviewData.ownerNotes} />
       {/* Summary panels grid */}
       <div className="mb-6 grid grid-cols-2 gap-6 lg:grid-cols-4">
         <SummaryTable
