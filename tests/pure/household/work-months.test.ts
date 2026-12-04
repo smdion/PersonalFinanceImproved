@@ -31,8 +31,10 @@ const job = (over: Partial<Job> & Pick<Job, "id" | "personId">) => ({
 
 /** The plan as of 2026-03-01, retiring in 2027. */
 const AS_OF = new Date(2026, 2, 1);
+/** Every job's Salary Profile base salary. */
+const salaryOf = () => 120_000;
 const split = (jobs: ReturnType<typeof job>[], active = jobs) => {
-  const years = jobYears(active, jobs, 2027, AS_OF);
+  const years = jobYears(active, jobs, 2027, AS_OF, salaryOf);
   return { ...years, workMonths: years.splitMonths.retirementYearWorkMonths };
 };
 
@@ -155,7 +157,8 @@ describe("jobYears: the retirement year's last days at work", () => {
     (asOf, startDate, endDate, months, starts) => {
       const jobs = [job({ id: 1, personId: 1, startDate, endDate })];
       const [y, m, d] = asOf.split("-").map(Number);
-      const years = jobYears(jobs, jobs, 2027, new Date(y!, m! - 1, d));
+      const day = new Date(y!, m! - 1, d);
+      const years = jobYears(jobs, jobs, 2027, day, salaryOf);
       expect(years.splitMonths).toEqual({
         retirementYearWorkMonths: { 1: months },
         ...(starts && { firstYearJobStarts: starts }),
@@ -163,6 +166,32 @@ describe("jobYears: the retirement year's last days at work", () => {
       expect(years.splitYear).toBeUndefined();
     },
   );
+});
+
+describe("jobYears: year 0's wages of a job that ended before the plan", () => {
+  // As of April 1, 2026 (retiring 2026). A job at 120,000 ended February 28:
+  // January–February, 120,000 × 2/12 = 20,000. It is sent only for a person
+  // the projection follows no job of: a current or a later job's own months
+  // before the plan already count at its pay.
+  const APRIL = new Date(2026, 3, 1);
+  const ended = job({ id: 1, personId: 1, endDate: "2026-02-28" });
+  const wagesBefore = (active: ReturnType<typeof job>[]) =>
+    jobYears(active, [ended, ...active], 2026, APRIL, salaryOf).splitMonths
+      .firstYearWagesBefore;
+
+  it("no job followed: 20,000 before the plan", () => {
+    expect(wagesBefore([])).toEqual({ 1: 20_000 });
+  });
+
+  it("a job change (a current job from March 1): none", () => {
+    const next = job({ id: 2, personId: 1, startDate: "2026-03-01" });
+    expect(wagesBefore([next])).toBeUndefined();
+  });
+
+  it("a later job starting September 1: none", () => {
+    const later = job({ id: 2, personId: 1, startDate: "2026-09-01" });
+    expect(wagesBefore([later])).toBeUndefined();
+  });
 });
 
 const limits = { "401k_employee_limit": 20000, "401k_catchup_limit": 7000 };
@@ -213,7 +242,7 @@ function entries(
     activeJobs: jobs,
     jobSalaries,
   });
-  const { splitYear } = jobYears(jobs, allJobs, 2027, AS_OF);
+  const { splitYear } = jobYears(jobs, allJobs, 2027, AS_OF, salaryOf);
   return capped.map((r) => withWorkMonths(r, splitYear).partYear?.[2027]);
 }
 

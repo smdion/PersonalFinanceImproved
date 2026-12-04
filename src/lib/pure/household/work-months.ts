@@ -4,6 +4,7 @@
  * months. Each contribution row's entry for a later year is cap-request.ts's withWorkMonths.
  */
 import { MONTHS_PER_YEAR } from "@/lib/constants";
+import { roundToCents, sumBy } from "@/lib/utils/math";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import type { JobRef } from "@/lib/pure/contributions/contribution-rows";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
@@ -56,14 +57,48 @@ function lastDayIn(
   return ends.length === inYear.length ? ends.sort().at(-1) : undefined;
 }
 
+/** Year 0's pay of each person with no projection job, from their jobs that ended in it before
+ *  the as-of day: base salary (`salaryOf`) × its whole months in year 0 ÷ 12. */
+function wagesBeforeAsOf(
+  activeJobs: readonly JobLike[],
+  jobs: readonly (JobLike & { id: number })[],
+  asOf: Date,
+  salaryOf: (jobId: number) => number,
+) {
+  const year = asOf.getFullYear();
+  const followed = new Set(activeJobs.map((j) => j.personId));
+  const ended = jobs.flatMap((j) =>
+    !followed.has(j.personId) &&
+    !j.isSpeculative &&
+    j.endDate &&
+    calendarYear(j.endDate) === year
+      ? [{ ...j, endDate: j.endDate }]
+      : [],
+  );
+  const payOf = (j: (typeof ended)[number]) => {
+    const from =
+      calendarYear(j.startDate) < year ? 0 : calendarMonth(j.startDate) - 1;
+    const months = Math.max(0, calendarMonth(j.endDate) - from);
+    return (salaryOf(j.id) * months) / MONTHS_PER_YEAR;
+  };
+  return [...new Set(ended.map((j) => j.personId))].flatMap((id) => {
+    const pay = sumBy(
+      ended.filter((j) => j.personId === id),
+      payOf,
+    );
+    return pay > 0 ? [[id, roundToCents(pay)] as const] : [];
+  });
+}
+
 /** Each projection job's working years, the plan's retirement year split for each person whose
  *  working years end in it (from all `jobs`; a first job's from its start, year 0's from its first
- *  plan month), and each earner's months of year 0 before their work starts in it (`splitMonths`). */
+ *  plan month), and year 0's months before work and wages before the plan (`splitMonths`). */
 export function jobYears(
   activeJobs: readonly ScheduledJob[],
-  jobs: readonly JobLike[],
+  jobs: readonly (JobLike & { id: number })[],
   retirementYear: number,
   asOf: Date,
+  salaryOf: (jobId: number) => number,
 ) {
   const working = Object.fromEntries(
     activeJobs.flatMap((j) => {
@@ -99,6 +134,7 @@ export function jobYears(
       inYear.length > 0 ? monthsBeforeWork(inYear, asOf.getFullYear()) : 0;
     return idle > 0 ? [[j.personId, idle] as const] : [];
   });
+  const before = wagesBeforeAsOf(activeJobs, jobs, asOf, salaryOf);
   // Year 0's rows keep their checks left (withLeftThisYear), counted through each job's end.
   const splitYear: SplitYear | undefined =
     later && split.length > 0
@@ -117,6 +153,9 @@ export function jobYears(
       }),
       ...(started.length > 0 && {
         firstYearJobStarts: Object.fromEntries(started),
+      }),
+      ...(before.length > 0 && {
+        firstYearWagesBefore: Object.fromEntries(before),
       }),
     },
   };

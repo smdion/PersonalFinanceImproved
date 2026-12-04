@@ -3,11 +3,8 @@
  * Each figure is worked by hand beside it from the decided rule and the
  * invented household; none is read from `src/`.
  *
- * The rule a split year 0 follows (engine/Y0-split-rmd): the months before
- * the plan were worked too, so a draw's tax stacks on the whole tax year's
- * wages. It holds in every year 0: (1) a working or gap year 0's draw,
- * (2) a retired year 0 whose job ended before the plan, (3) an earner with
- * 0 work months in a split year 0.
+ * The months before the plan were worked too, so a year 0 draw's tax stacks
+ * on the whole tax year's wages (engine/Y0-split-rmd), in every year 0.
  *
  * Household (`tests/pure/fixtures/two-person-household.ts`): Ann 78 (born
  * 1948), Bo 65 (born 1961), MFJ; flat 0% returns, no inflation and no Social
@@ -18,15 +15,13 @@
  * year's tax reads by hand.
  */
 import { describe, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { cents } from "../../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
   EngineYearProjection,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
-
-const Y0W = `v0.11.2 Y0W "Every year 0 counts the wages earned before the as-of day" (owner Q-Y0-KNOWN-WAGES)`;
 
 const IRA = () => [acct("Traditional IRA", "ira", 1_000_000, 1)];
 
@@ -95,40 +90,81 @@ describe("answer key: an earner with no work months in a split year 0 (Y0W 3)", 
   // covers, so the draw is the RMD, 41,493.78. Brackets 10% to 60,000.
   // The year's wages: Bo's January–June, 60,000 × 6/12 = 30,000, and Ann's
   // January–March, 120,000 × 3/12 = 30,000: 60,000. The draw's tax stacks on
-  // them: 30% × 41,493.78 = 12,448.13. Today Ann's months drop and the draw
-  // stacks on Bo's 30,000: 10% × 30,000 + 30% × 11,493.78 = 6,448.13
-  // (6,448.134; the engine rounds each tax to the cent before the difference,
-  // so it reads 6,448.14: within the case's cent).
-  xfail({
-    id: "engine/Y0W-zero-months [ENG-05]",
-    todo: Y0W,
-    run: () => {
-      const y = row(
-        calculateProjection(
-          household(
-            IRA(),
-            {
-              retirementYear: 2026,
-              currentSalary: 180_000,
-              salaryByPerson: { 1: 120_000, 2: 60_000 },
-              decumulationAnnualExpenses: 40_000,
-              asOfDate: new Date(2026, 2, 20),
-              retirementYearWorkMonths: { 1: 0, 2: 3 },
-            },
-            bands(60_000),
-          ),
-        ).projectionByYear,
-        2026,
-      );
-      if (y.phase !== "decumulation") throw new Error("2026 isn't retired");
-      return {
+  // them: 30% × 41,493.78 = 12,448.13. With Ann's months left out, the draw
+  // would stack on Bo's 30,000 alone: 6,448.13.
+  it("engine/Y0W-zero-months [ENG-05] Ann's January–March join Bo's wages: the RMD's tax 12,448.13", () => {
+    const y = row(
+      calculateProjection(
+        household(
+          IRA(),
+          {
+            retirementYear: 2026,
+            currentSalary: 180_000,
+            salaryByPerson: { 1: 120_000, 2: 60_000 },
+            decumulationAnnualExpenses: 40_000,
+            asOfDate: new Date(2026, 2, 20),
+            retirementYearWorkMonths: { 1: 0, 2: 3 },
+          },
+          bands(60_000),
+        ),
+      ).projectionByYear,
+      2026,
+    );
+    if (y.phase !== "decumulation") throw new Error("2026 isn't retired");
+    cents(
+      {
         draw: y.totalTraditionalWithdrawal,
-        pay: y.workPay?.total ?? 0,
+        pay: y.workPay?.total ?? Number.NaN,
         tax: y.taxCost,
-      };
-    },
-    expected: { draw: 41_493.78, pay: 15_000, tax: 12_448.13 },
-    today: { draw: 41_493.78, pay: 15_000, tax: 6_448.13 },
-    tolerance: 0.01,
+      },
+      { draw: 41_493.78, pay: 15_000, tax: 12_448.13 },
+    );
+  });
+});
+
+describe("answer key: a retired year 0 whose job ended before the plan (Y0W 2)", () => {
+  // As of April 1, year 0 has 9 months left (April–December); the household
+  // retires in 2026 with no current job. Ann's job paid 120,000 a year and
+  // ended February 28: January–February, 20,000, before the plan (the
+  // payload's `firstYearWagesBefore`). Spending is 40,000 × 9/12 = 30,000,
+  // which the RMD covers, so the draw is the RMD, 41,493.78.
+  const retiredEnded = (wagesBefore: number, top: number) =>
+    calculateProjection(
+      household(
+        IRA(),
+        {
+          retirementYear: 2026,
+          currentSalary: 0,
+          decumulationAnnualExpenses: 40_000,
+          asOfDate: new Date(2026, 3, 1),
+          firstYearWagesBefore: { 1: wagesBefore },
+        },
+        bands(top),
+      ),
+    ).projectionByYear;
+
+  // Brackets 10% to 60,000. The RMD's tax stacks on the 20,000:
+  // 10% × (60,000 − 20,000) = 4,000, then 30% × (61,493.78 − 60,000) =
+  // 448.13: 4,448.13 (4,448.134; the engine reads 4,448.14, within the
+  // case's cent). On no wages it would be 10% × 41,493.78 = 4,149.38.
+  it("engine/Y0W-retired-ended [ENG-05] the RMD's tax stacks on the 20,000 earned before the plan: 4,448.13", () => {
+    const y = row(retiredEnded(20_000, 60_000), 2026);
+    if (y.phase !== "decumulation") throw new Error("2026 isn't retired");
+    cents(
+      { draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
+      { draw: 41_493.78, tax: 4_448.13 },
+      0.01,
+    );
+  });
+
+  // The year's record (IRMAA two years on, 42 USC 1395r(i)(4)(B)(i)) reads
+  // its wages. A job at 1,200,000 ended February 28 earned 200,000; year 0's
+  // MAGI is 200,000 + the RMD's 41,493.78 = 241,493.78, over MFJ's first
+  // tier (218,000; under 274,000): 1,148.40 a person (CMS26), both on
+  // Medicare in 2028: 2,296.80. Without the wages, 41,493.78: no surcharge.
+  it("engine/Y0W-retired-ended-irmaa [RET-16] 2028's IRMAA reads year 0's 200,000 of wages: 2,296.80", () => {
+    const y = row(retiredEnded(200_000, 60_000), 2028);
+    if (y.phase !== "decumulation") throw new Error("2028 isn't retired");
+    cents({ irmaa: y.irmaaCost }, { irmaa: 2_296.8 });
   });
 });

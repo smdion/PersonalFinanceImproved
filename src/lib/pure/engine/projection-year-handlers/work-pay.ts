@@ -7,6 +7,7 @@ import {
   monthsBeforePlan,
   payrollTaxSkipped,
   taxYearWages,
+  wagesBeforePlan,
 } from "./working-year-wages";
 import type {
   EngineDecumulationYear,
@@ -51,8 +52,8 @@ function creditedTotals(
 }
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
- *  that pay less its pre-tax and HSA payroll money (W-2), as the tax year reads them. Their own tax
- *  is the year's brackets and deduction on the wages alone, with no draw. */
+ *  that pay less its pre-tax and HSA payroll money (W-2), as the tax year reads them, plus year 0's
+ *  `wagesBeforePlan`. Their own tax is the year's brackets and deduction on the wages alone. */
 export function yearWorkPay(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -63,16 +64,20 @@ export function yearWorkPay(
   const share = workShare > 0 ? { workShare } : {};
   const pay = workMonthsPay(ctx, thisYear.setup);
   const gross = roundToCents(pay.total);
+  const before = wagesBeforePlan(ctx, thisYear.setup);
   if (gross <= 0) {
     const onRow = payLeftOut(ctx.input, thisYear.setup)
       ? { ...share, payLeftOut: true as const }
       : share;
-    return { ...NO_INCOME_BESIDE, gross: 0, onRow };
+    if (before <= 0) return { ...NO_INCOME_BESIDE, gross: 0, onRow };
+    const taxAlone = taxAloneOn(ctx, state.balances, thisYear, before);
+    return { gross: 0, wages: before, portfolioRmd: 0, taxAlone, onRow };
   }
   const pretaxSaved = payrollTaxSkipped(saving.slots);
   const monthsWages = roundToCents(gross - pretaxSaved);
   const earned = { ...pay, total: gross };
-  const wages = splitYearWages(ctx.input, thisYear.setup, monthsWages, earned);
+  const worked = splitYearWages(ctx.input, thisYear.setup, monthsWages, earned);
+  const wages = roundToCents(worked + before);
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
   const saved = saving.credits && creditedTotals(saving.credits);
   const onRow = {

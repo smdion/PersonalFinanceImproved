@@ -132,7 +132,7 @@ export function workedYearWages(
  *  salary and what its slots save: what its record writes and its draw's tax stacks on. */
 export function workingYearWages(
   ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
-  setup: Pick<PreYearSetup, "effectiveSalary" | "effectiveSalaryByPerson">,
+  setup: YearZeroSetup,
   saved: {
     slots: readonly AccumulationSlot[];
     proRate: number;
@@ -141,12 +141,51 @@ export function workingYearWages(
 ): number {
   const { slots, proRate, lateYearCut } = saved;
   const salary = setup.effectiveSalary;
-  return workedYearWages(
+  const worked = workedYearWages(
     ctx.input,
     fullYearWages(salary, slots, proRate, lateYearCut),
     proRate,
     salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson),
   );
+  return roundToCents(worked + wagesBeforePlan(ctx, setup));
+}
+
+type YearZeroSetup = Pick<
+  PreYearSetup,
+  | "year"
+  | "planShare"
+  | "workMonths"
+  | "effectiveSalary"
+  | "effectiveSalaryByPerson"
+>;
+
+/** Year 0's wages before the plan that no pay in the plan carries, gross: each earner with 0 work
+ *  months at their salary for the months before the plan they worked, and the known wages of
+ *  jobs that ended before the plan (`firstYearWagesBefore`). 0 after year 0. */
+export function wagesBeforePlan(
+  ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
+  setup: YearZeroSetup,
+): number {
+  const { input } = ctx;
+  if (setup.year !== input.asOfDate.getFullYear()) return 0;
+  const ended = sumBy(
+    Object.values(input.firstYearWagesBefore ?? {}),
+    (w) => w,
+  );
+  const planStart = Math.round(MONTHS_PER_YEAR * (1 - setup.planShare));
+  const salaries = salaryByPersonOf(
+    ctx,
+    setup.effectiveSalary,
+    setup.effectiveSalaryByPerson,
+  );
+  const starts = input.firstYearJobStarts ?? {};
+  const unpaid = sumBy(Object.entries(salaries ?? {}), ([id, salary]) =>
+    setup.workMonths?.[Number(id)] === 0
+      ? (salary * monthsBeforePlan(planStart, starts[Number(id)])) /
+        MONTHS_PER_YEAR
+      : 0,
+  );
+  return roundToCents(ended + unpaid);
 }
 
 /** A working year's income: its wages and, in a gap year, the draw's

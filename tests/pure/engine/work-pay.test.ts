@@ -29,12 +29,23 @@ const run = (
 ) =>
   yearWorkPay(
     {
-      input: { filingStatus: "MFJ", firstYearJobStarts },
+      input: {
+        filingStatus: "MFJ",
+        firstYearJobStarts,
+        asOfDate: new Date(2026, 0, 1),
+      },
       hasPerPersonSalary: perPerson !== undefined,
     } as never,
     { balances: { afterTax: 0, afterTaxBasis: 0 } } as never,
     {
-      setup: { workShare, planShare, effectiveSalary: 100_000, ...perPerson },
+      setup: {
+        year: 2026,
+        workShare,
+        planShare,
+        effectiveSalary: 100_000,
+        effectiveSalaryByPerson: new Map<number, number>(),
+        ...perPerson,
+      },
       taxRates: {
         traditionalFallbackRate: 0.1,
         roth: 0,
@@ -180,6 +191,19 @@ describe("yearWorkPay", () => {
     };
     const year0 = { planShare: 0.75, firstYearJobStarts: { 1: 1 } };
     expect(run(8 / 12, undefined, one, year0).wages).toBe(250_000);
+  });
+
+  // As of April 1, an earner at 120,000 whose job ends in March has 0 work
+  // months: no pay in the plan, but January–March, 120,000 × 3/12 = 30,000,
+  // are the year's wages, owing 10% alone, 3,000.
+  it("a split year 0's earner with 0 work months counts their months before the plan", () => {
+    const none = {
+      workMonths: { 1: 0 },
+      effectiveSalaryByPerson: new Map([[1, 120_000]]),
+    };
+    const pay = run(0, undefined, none, { planShare: 0.75 });
+    expect(pay).toMatchObject({ gross: 0, wages: 30_000 });
+    expect(pay.taxAlone).toBeCloseTo(3_000, 2);
   });
 
   // Year 0 (2026) is the retirement year and the household is paid

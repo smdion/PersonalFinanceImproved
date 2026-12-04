@@ -234,6 +234,7 @@ export async function buildEnginePayload(
     patchedJobs,
     timeline.retirementYear,
     asOfDate,
+    (jobId) => resolveCompensation(salaryProfileActiveMap, jobId).salary,
   );
   const jobSalaries = activeJobs.map((job) => {
     const comp = resolveCompensation(salaryProfileActiveMap, job.id);

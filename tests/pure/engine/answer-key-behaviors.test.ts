@@ -1015,6 +1015,16 @@ describe("answer key: each earner's own work months in a split year (D3)", () =>
       /isn't among the household's people/,
     );
     expect(run({ firstYearJobStarts: { 1: 2 } })).not.toThrow();
+    // Year 0's wages before the plan are an amount, 0 or more, for one of
+    // the household's people.
+    for (const wages of [-1, Number.NaN, Infinity])
+      expect(run({ firstYearWagesBefore: { 1: wages } })).toThrow(
+        /wages before the plan/,
+      );
+    expect(run({ firstYearWagesBefore: { 3: 100 } })).toThrow(
+      /isn't among the household's people/,
+    );
+    expect(run({ firstYearWagesBefore: { 1: 20_000 } })).not.toThrow();
   });
 });
 

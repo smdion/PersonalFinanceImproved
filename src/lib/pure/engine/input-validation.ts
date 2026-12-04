@@ -48,6 +48,7 @@ export function validateEngineInputs(
   validateOneBirthYearPerPerson(input);
   validateWorkMonths(input);
   validateJobStarts(input);
+  validateWagesBefore(input);
   let { salaryGrowthRate, inflationRate } = input;
   let postRetirementInflationRate =
     input.postRetirementInflationRate ?? inflationRate;
@@ -183,11 +184,33 @@ function validateJobStarts(input: ProjectionInput): void {
     throw new Error(
       `Year-0 job starts must each be 0 to 11 months in: ${months.join(", ")}`,
     );
+  namesHouseholdPeople(input, starts, "Year-0 job starts");
+}
+
+/** Each person's year-0 wages before the plan are a finite amount, 0 or more, and name one of
+ *  the household's people. */
+function validateWagesBefore(input: ProjectionInput): void {
+  const wages = input.firstYearWagesBefore;
+  if (wages === undefined) return;
+  const amounts = Object.values(wages);
+  if (!amounts.every((w) => Number.isFinite(w) && w >= 0))
+    throw new Error(
+      `Year-0 wages before the plan must each be 0 or more: ${amounts.join(", ")}`,
+    );
+  namesHouseholdPeople(input, wages, "Year-0 wages before the plan");
+}
+
+/** Throws when a by-person input names someone outside the household's people. */
+function namesHouseholdPeople(
+  input: ProjectionInput,
+  byPerson: Record<number, number>,
+  what: string,
+): void {
   const ids = new Set(input.people.map((p) => String(p.personId)));
-  const strays = Object.keys(starts).filter((id) => !ids.has(id));
+  const strays = Object.keys(byPerson).filter((id) => !ids.has(id));
   if (strays.length > 0)
     throw new Error(
-      `Year-0 job starts name person ${strays.join(", ")}, who isn't among the household's people`,
+      `${what} name person ${strays.join(", ")}, who isn't among the household's people`,
     );
 }
 

@@ -580,6 +580,54 @@ async function midYearRetirementPay(
   };
 }
 
+describe("answer key: year 0's wages of a job that ended before the plan (Y0W)", () => {
+  // Alex's job at 120,000 a year (2010-01-01 to 2026-02-28) ended before
+  // the snapshot's April 1: January–February, 120,000 × 2/12 = 20,000, base
+  // salary only. With a job from March 1 that the projection follows, that
+  // job's months before the plan count at its pay, so none is sent.
+  async function wagesBefore(nextJob: boolean) {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", "1958-08-15", true);
+      db.insert(sqliteSchema.portfolioSnapshots)
+        .values({ snapshotDate: "2026-04-01" })
+        .run();
+      holding(db, {
+        ownerPersonId: id,
+        accountType: "401k",
+        parentCategory: "Retirement",
+        taxType: "preTax",
+        amount: 500_000,
+        label: "Alex 401k",
+      });
+      seedJob(db, id, {
+        annualSalary: "120000",
+        startDate: "2010-01-01",
+        endDate: "2026-02-28",
+      });
+      if (nextJob)
+        seedJob(db, id, { annualSalary: "90000", startDate: "2026-03-01" });
+      const data = await fetchRetirementData(appDb, {});
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: new Date(),
+      }))!;
+      return { id, sent: payload.baseEngineInput.firstYearWagesBefore };
+    } finally {
+      cleanup();
+    }
+  }
+
+  it("payload/Y0W-ended-job [ENG-05] a job ended February 28 at 120,000: 20,000 before the plan", async () => {
+    const { id, sent } = await wagesBefore(false);
+    cents(sent?.[id] ?? Number.NaN, 20_000);
+  });
+
+  it("payload/Y0W-job-change [ENG-05] a job change (the next job current from March 1): none sent", async () => {
+    const { sent } = await wagesBefore(true);
+    if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
+  });
+});
+
 describe("answer key: the plan's as-of date is the snapshot's calendar day", () => {
   // A snapshot dated 2026-01-01 is that day where the household lives, in
   // any time zone (RULES § Time Resolution): year 0 is 2026. Read as UTC
