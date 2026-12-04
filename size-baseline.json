@@ -162,7 +162,7 @@
     "src/components/retirement-projection/projection-chart.tsx": 1056,
     "src/components/retirement-projection/projection-display.ts": 144,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 445,
-    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 316,
+    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 315,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
     "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 139,
@@ -238,7 +238,7 @@
     "src/lib/db/backup/version-logic.ts": 521,
     "src/lib/db/migrate/reference-reconcile-core.ts": 754,
     "src/lib/db/pg/api-sync.ts": 550,
-    "src/lib/db/pg/retirement.ts": 493,
+    "src/lib/db/pg/retirement.ts": 489,
     "src/lib/db/shapes/json-schemas.ts": 370,
     "src/lib/demo/profiles/debt-payoff.ts": 446,
     "src/lib/demo/profiles/dual-income-family.ts": 839,
@@ -405,7 +405,7 @@
     "src/server/services/contributions/profile.ts": 285,
     "src/server/services/contributions/summary.ts": 672,
     "src/server/services/debts/other-liabilities.ts": 54,
-    "src/server/services/demo/demo-seed.ts": 427,
+    "src/server/services/demo/demo-seed.ts": 424,
     "src/server/services/investments/current-balances.ts": 465,
     "src/server/services/investments/sec-facts.ts": 576,
     "src/server/services/net-worth/other-assets.ts": 85,
@@ -417,15 +417,15 @@
     "src/server/services/paycheck/summary.ts": 381,
     "src/server/services/performance/finalize-year.ts": 385,
     "src/server/services/performance/summary.ts": 155,
-    "src/server/services/profiles/first-retirement-profile.ts": 119,
+    "src/server/services/profiles/first-retirement-profile.ts": 121,
     "src/server/services/profiles/retirement-year.ts": 48,
     "src/server/services/profiles/salary-profile.ts": 207,
     "src/server/services/projection/coast-fire.ts": 284,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 781,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 774,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 446,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 422,
+    "src/server/services/projection/relocation-analysis.ts": 424,
     "src/server/services/projection/relocation-earliest-move.ts": 66,
     "src/server/services/projection/relocation-projection.ts": 386,
     "src/server/services/projection/strategy-analysis.ts": 626,
@@ -743,7 +743,7 @@
       "ProjectionHeroKpis": 362
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
-      "ReportAssumptionsSummary": 260
+      "ReportAssumptionsSummary": 259
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
       "SpendingStabilityChart": 480
@@ -999,7 +999,7 @@
       "computeContributionSummary.results.map()": 377
     },
     "src/server/services/demo/demo-seed.ts": {
-      "seedProfile": 410
+      "seedProfile": 408
     },
     "src/server/services/investments/current-balances.ts": {
       "computeCurrentBalances": 375
@@ -1031,13 +1031,13 @@
       "computeCoastFireSimulation": 227
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 702
+      "buildEnginePayload": 694
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 275
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 335
+      "computeRelocationAnalysis": 336
     },
     "src/server/services/projection/relocation-projection.ts": {
       "computeRelocationFiProjection": 360

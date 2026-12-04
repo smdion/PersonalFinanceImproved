@@ -45,7 +45,6 @@ describe("loadActiveRetirementSettings", () => {
           endAge: 95,
           returnAfterRetirement: "0.05",
           annualInflation: "0.03",
-          salaryAnnualIncrease: "0.03",
         })
         .run();
     // The spouse's row first: array order must not pick it.

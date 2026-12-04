@@ -37,7 +37,6 @@ async function household(db: Db) {
     endAge: 92,
     returnAfterRetirement: "0.05",
     annualInflation: "0.025",
-    salaryAnnualIncrease: "0.03",
     withdrawalStrategy: "guyton_klinger",
   });
   await db

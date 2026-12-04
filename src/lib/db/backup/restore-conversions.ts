@@ -8,6 +8,7 @@ import { log } from "@/lib/logger";
 import { convertBackupInOrder } from "../migrate/migration-converters";
 import type { Reference } from "../migrate/converter-writes";
 import { dropRetirementSettingsCopies } from "../migrate/v0112-retirement-one-source";
+import { dropRetirementSettingsRaiseRate } from "../migrate/v0112-retirement-raise-rate";
 
 /** A schema foreign key, with what deleting its parent row does. */
 type SchemaReference = Reference & {
@@ -32,7 +33,8 @@ export const SCHEMA_REFERENCES: readonly SchemaReference[] =
     });
 
 /** Every registered converter over a restored backup, in registry order;
- *  then the settings columns tag 0026 drops, which converters read, go. */
+ *  then the settings columns tags 0026 and 0028 drop, which converters
+ *  read, go. */
 export function convertRestoredBackup(tables: Record<string, unknown[]>) {
   for (const { tag, run } of convertBackupInOrder(
     tables,
@@ -41,4 +43,5 @@ export function convertRestoredBackup(tables: Record<string, unknown[]>) {
   ))
     log("info", "backup_conversion", { tag, ...run });
   dropRetirementSettingsCopies(tables);
+  dropRetirementSettingsRaiseRate(tables);
 }

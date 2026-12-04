@@ -177,8 +177,9 @@ export function salaryTooltip(
     });
   }
   if (!yearRow.hasSalaryOverride && engineSettings) {
+    const raise = engineSettings.salaryAnnualIncrease;
     lines.push({
-      text: `Annual raise: ${annualRaiseLabel(Number(engineSettings.salaryAnnualIncrease), enginePerPersonSettings)}/yr`,
+      text: `Annual raise: ${annualRaiseLabel(raise == null ? null : Number(raise), enginePerPersonSettings)}/yr`,
       style: "meta",
     });
   }

@@ -15,6 +15,7 @@ import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { formatCurrency } from "@/lib/utils/format";
+import { toNumberOrNull } from "@/lib/utils/numbers";
 import { PageHeader } from "@/components/ui/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Disclaimer } from "@/components/ui/disclaimer";
@@ -220,7 +221,7 @@ export function RetirementContent() {
         <PlanHealthCard
           returnRate={parseFloat(settings.returnAfterRetirement)}
           inflationRate={parseFloat(settings.annualInflation)}
-          salaryGrowthRate={parseFloat(settings.salaryAnnualIncrease)}
+          salaryGrowthRate={toNumberOrNull(settings.salaryAnnualIncrease)}
           retirementHorizonYears={settings.endAge - settings.retirementAge}
           hasBudgetLink={!!data.accumulationBudgetProfileId}
           hasSocialSecurity={Number(settings.socialSecurityMonthly) > 0}

@@ -133,7 +133,10 @@ export function projectionSettings(payload: Payload) {
     baseEngineInput,
     filingStatus,
     distributionTaxRates,
+    perPersonSettings,
   } = payload;
+  // The row's own person's raise rate (a save sends it back for them).
+  const own = perPersonSettings.find((p) => p.personId === settings.personId);
   const savedRouting = knownSavedRouting(settings);
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
@@ -145,7 +148,7 @@ export function projectionSettings(payload: Payload) {
     ownEndAge: settings.endAge,
     annualInflation: settings.annualInflation,
     postRetirementInflation: settings.postRetirementInflation,
-    salaryAnnualIncrease: settings.salaryAnnualIncrease,
+    salaryAnnualIncrease: own?.salaryAnnualIncrease ?? null,
     // app_settings["brokerage_contribution_increase"] from the server-resolved
     // payload, so the assumptions report can state it.
     brokerageContributionIncrease: baseEngineInput.brokerageContributionRamp,

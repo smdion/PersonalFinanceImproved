@@ -37,7 +37,7 @@ interface PlanHealthCardProps {
   /** User-set assumptions for rosy-detection. */
   returnRate?: number;
   inflationRate?: number;
-  salaryGrowthRate?: number;
+  salaryGrowthRate?: number | null;
   /** Retirement horizon for strategy recommendation. */
   retirementHorizonYears?: number;
   hasBudgetLink?: boolean;
@@ -163,7 +163,7 @@ function StressTestPanel({
 }: {
   userReturnRate?: number;
   userInflationRate?: number;
-  userSalaryGrowth?: number;
+  userSalaryGrowth?: number | null;
 }) {
   const scenarios = getStressTestScenarios();
   const {

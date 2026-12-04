@@ -21,6 +21,7 @@ import {
   createTestCaller,
   seedStandardDataset,
   seedContributionProfile,
+  seedFirstProfileWithRaise,
 } from "./setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -120,7 +121,6 @@ describe("engine input snapshot guard", () => {
         endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
-        salaryAnnualIncrease: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
@@ -132,6 +132,7 @@ describe("engine input snapshot guard", () => {
         filingStatus: "MFJ",
       })
       .run();
+    seedFirstProfileWithRaise(db, "0.03");
 
     // Fetch + build the payload that feeds every compute endpoint
     const data = await fetchRetirementData(testCaller.rawDb, {

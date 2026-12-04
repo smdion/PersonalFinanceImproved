@@ -24,6 +24,7 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { missingRaiseRateNote } from "@/lib/config/display-labels";
 
 /** Minimal required input for computeRelocationAnalysis. */
 const minimalInput = {
@@ -423,6 +424,18 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(r).toHaveProperty("fiAgeDelay");
     expect(r).toHaveProperty("projectionByYear");
     expect(r).toHaveProperty("warnings");
+  });
+
+  it("names the primary person, whose raise rate isn't stored, in its warnings", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    });
+    expect(result.result!.warnings).toContain(
+      missingRaiseRateNote("Primary Person"),
+    );
   });
 
   it("budgetInfo contains profile summaries and indices", async () => {

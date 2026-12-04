@@ -9,3 +9,12 @@ export function toNumber(v: string | number | null | undefined): number {
 export function toNumberOrNull(v: string | null | undefined): number | null {
   return v == null ? null : toNumber(v);
 }
+
+/** toNumberOrNull for a stored value that may hold no number: text that
+ *  doesn't parse reads as null (missing), never NaN. */
+export function finiteNumberOrNull(
+  v: string | null | undefined,
+): number | null {
+  const n = toNumberOrNull(v);
+  return n != null && Number.isFinite(n) ? n : null;
+}

@@ -17,12 +17,13 @@ export function lockFirstRetirementProfile(tx: DbOrTx): Promise<void> {
 }
 
 /**
- * Give an install with saved retirement settings but no Retirement profile its first one,
- * "Current Retirement", adopting unassigned settings rows and every person, and make it active.
+ * Give an install with saved settings but no Retirement profile its first one, "Current
+ * Retirement" (active), adopting its settings rows with `raiseRates` and every person.
  * No-op once a profile exists or before any settings are saved; returns the new id or null.
  */
 export async function adoptFirstRetirementProfile(
   db: DbOrTx,
+  raiseRates?: ReadonlyMap<number, string | null | undefined>,
 ): Promise<number | null> {
   return (db as Db).transaction(async (tx) => {
     // Two saves at once: the second waits here, then finds the profile.
@@ -60,6 +61,7 @@ export async function adoptFirstRetirementProfile(
         profileId,
         personId: src.personId,
         ...profilePersonValues(src),
+        salaryAnnualIncrease: raiseRates?.get(src.personId),
       })),
     );
     for (const p of people)

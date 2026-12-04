@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0027_v0112_first_retirement_profile`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0028_v0112_retirement_raise_rate`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -38,6 +38,7 @@
 | 0025 | v0112_limit_value              | yes        | yes    |
 | 0026 | v0112_retirement_one_source    | yes        | yes    |
 | 0027 | v0112_first_retirement_profile | yes        | yes    |
+| 0028 | v0112_retirement_raise_rate    | yes        | yes    |
 
 ## Relations
 
@@ -661,9 +662,7 @@ erDiagram
     numeric_8_6 return_after_retirement
     numeric_8_6 annual_inflation
     numeric_8_6 post_retirement_inflation
-    numeric_8_6 salary_annual_increase
     numeric_14_2 salary_cap
-    boolean rule_of_55_override
     numeric_8_6 withdrawal_rate
     numeric_8_6 tax_multiplier
     boolean gross_up_for_taxes
@@ -1922,9 +1921,7 @@ erDiagram
 | return_after_retirement                  | numeric(8, 6)  | yes      |                     |                                                   |
 | annual_inflation                         | numeric(8, 6)  | yes      |                     |                                                   |
 | post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                   |
-| salary_annual_increase                   | numeric(8, 6)  | yes      |                     |                                                   |
 | salary_cap                               | numeric(14, 2) |          |                     |                                                   |
-| rule_of_55_override                      | boolean        | yes      | `true`              |                                                   |
 | withdrawal_rate                          | numeric(8, 6)  | yes      | `'0.04'`            |                                                   |
 | tax_multiplier                           | numeric(8, 6)  | yes      | `'1.0'`             |                                                   |
 | gross_up_for_taxes                       | boolean        | yes      | `true`              |                                                   |

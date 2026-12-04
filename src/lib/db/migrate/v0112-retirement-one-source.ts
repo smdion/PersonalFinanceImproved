@@ -20,7 +20,8 @@ const RULE_OF_55 = "rule_of_55_override";
 /** The settings column the tag drops. */
 const DROPPED_COLUMNS = ["raises_during_retirement"] as const;
 
-const rowsOf = (
+/** A table's rows as read, rows only. */
+export const rowsOf = (
   tables: Readonly<Record<string, readonly unknown[] | undefined>>,
   table: string,
 ) => (tables[table] ?? []).filter(isRow);
@@ -50,33 +51,6 @@ export function householdRows(settings: readonly Row[], primary: unknown) {
   return byProfile;
 }
 
-/** An "off" read that has no per-person row to move to, so it reads the
- *  computed status after the tag: a person with no per-person row in a
- *  profile whose household row is off. */
-function lostOffNotes(
-  tables: Readonly<Record<string, readonly unknown[] | undefined>>,
-  household: ReadonlyMap<unknown, Row>,
-  personRows: readonly Row[],
-): string[] {
-  const isOff = (r: Row | undefined) => asBool(r?.[RULE_OF_55]) === false;
-  let noRow = 0;
-  for (const [profileId, row] of household) {
-    if (!isOff(row)) continue;
-    for (const p of rowsOf(tables, "people"))
-      if (
-        !personRows.some(
-          (r) => r["profile_id"] === profileId && r["person_id"] === p["id"],
-        )
-      )
-        noRow++;
-  }
-  return noRow === 0
-    ? []
-    : [
-        `${noRow} people with no per-person row read Rule of 55 off; they now read the computed status`,
-      ];
-}
-
 // Gated on structure: an empty per-person setting in a profile whose
 // household row holds the column. A replay writes only a setting that is
 // still empty.
@@ -95,8 +69,7 @@ export const RETIREMENT_ONE_SOURCE_CONVERTER = {
     );
     const updates: Update[] = [];
     let off = 0;
-    const personRows = rowsOf(tables, PERSON_ROWS);
-    for (const row of personRows) {
+    for (const row of rowsOf(tables, PERSON_ROWS)) {
       if (!isEmpty(row[RULE_OF_55])) continue;
       const value = asBool(household.get(row["profile_id"])?.[RULE_OF_55]);
       if (value === null) continue;
@@ -111,7 +84,6 @@ export const RETIREMENT_ONE_SOURCE_CONVERTER = {
       updates,
       notes: [
         `${updates.length} per-person Rule of 55 settings filled from the household row, ${off} of them off`,
-        ...lostOffNotes(tables, household, personRows),
       ],
     };
   },

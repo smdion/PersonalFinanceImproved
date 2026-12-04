@@ -1,6 +1,6 @@
 // Retirement projection labels: the projected brokerage, the table's notes (unmet need,
-// household draw, pay left out) and salary cell, the bridge's sources, the note on a lump
-// sum that picks no account, and the Simulation's figures the methodology pages state.
+// household draw, pay left out, no raise rate) and salary cell, the bridge's sources, a lump
+// sum's note when it picks no account, and the Simulation's figures the methodology pages state.
 import {
   DEFAULT_SIMULATION_INFLATION_RISK,
   SHORTFALL_MATERIALITY,
@@ -87,6 +87,13 @@ export function unresolvedLumpSumNote(
  *  (the row's `payLeftOut`). */
 export const PAY_LEFT_OUT_NOTE =
   "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
+
+/** A raise rate with none stored, where a screen shows the rate. */
+export const RAISE_RATE_NOT_SET = "Not set";
+
+/** The note for a person with no raise rate stored: their pay grows by none. */
+export const missingRaiseRateNote = (name: string) =>
+  `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on the Retirement page.`;
 
 /** Where penalty-free money sits at the start of the retirement bridge
  *  (lib/pure/retirement/retirement-bridge.ts). */

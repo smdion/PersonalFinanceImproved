@@ -186,10 +186,10 @@ describe("first Retirement profile", () => {
       salaryAnnualIncrease: "0.045",
     });
     expect(
-      settings().find((r) => r.personId === partner)?.salaryAnnualIncrease,
+      profilePeople().find((r) => r.personId === partner)?.salaryAnnualIncrease,
     ).toBe("0.045");
     expect(
-      settings().find((r) => r.personId === primary)?.salaryAnnualIncrease,
+      profilePeople().find((r) => r.personId === primary)?.salaryAnnualIncrease,
     ).toBe("0.03");
   });
 

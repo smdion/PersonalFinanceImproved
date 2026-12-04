@@ -191,11 +191,10 @@ export function ReportAssumptionsSummary({
         />
         <Row
           label="Annual raise assumption"
-          value={
-            salaryAnnualIncrease != null
-              ? annualRaiseLabel(salaryAnnualIncrease, perPersonSettings)
-              : "—"
-          }
+          value={annualRaiseLabel(
+            salaryAnnualIncrease ?? null,
+            perPersonSettings,
+          )}
         />
         {salaryCap != null && (
           <Row label="Salary growth cap" value={formatCurrency(salaryCap)} />

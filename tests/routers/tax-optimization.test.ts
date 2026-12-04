@@ -16,7 +16,12 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, assert } from "vitest";
-import { createTestCaller, adminSession, seedStandardDataset } from "./setup";
+import {
+  createTestCaller,
+  adminSession,
+  seedFirstProfileWithRaise,
+  seedStandardDataset,
+} from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -40,7 +45,6 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
-      salaryAnnualIncrease: "0.02",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
@@ -55,6 +59,7 @@ function seedTaxOptHousehold(db: BetterSQLite3Database<typeof sqliteSchema>) {
       filingStatus: "MFJ",
     })
     .run();
+  seedFirstProfileWithRaise(db, "0.02");
 
   db.insert(schema.returnRateTable)
     .values({ age: 35, rateOfReturn: "0.07" })

@@ -79,9 +79,16 @@ describe.skipIf(skipWithoutPostgres)(
       if (r.status !== 0) throw childFailure("db-migrate.ts", r);
     }
 
-    const insertRow = (id: number, target: string | null) =>
+    /** A settings row; before tag 0028 the table also needs its raise rate. */
+    const insertRow = (
+      id: number,
+      target: string | null,
+      withRaiseRate = true,
+    ) =>
       client.query(
-        "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES ($1, $2, 60, 95, '0.05', '0.03', '0.03', $3)",
+        withRaiseRate
+          ? "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES ($1, $2, 60, 95, '0.05', '0.03', '0.03', $3)"
+          : "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, roth_bracket_target) VALUES ($1, $2, 60, 95, '0.05', '0.03', $3)",
         [id, PERSON.id, target],
       );
 
@@ -110,7 +117,7 @@ describe.skipIf(skipWithoutPostgres)(
     /** Rows saved after the tag, each with its switch, as writers save them. */
     async function saveSince() {
       for (const c of SINCE) {
-        await insertRow(c.id, c.target);
+        await insertRow(c.id, c.target, false);
         await client.query(
           "UPDATE retirement_settings SET roth_bracket_overlay = $1 WHERE id = $2",
           [c.overlay, c.id],

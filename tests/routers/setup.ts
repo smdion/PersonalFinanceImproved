@@ -26,7 +26,10 @@ import {
   ROUTERS_ON_POSTGRES,
 } from "./postgres-router-db";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_RETIREMENT_PROFILE_ID,
+  SK_ACTIVE_SALARY_PROFILE_ID,
+} from "@/lib/constants/settings-keys";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 
@@ -246,6 +249,38 @@ export async function seedRetirementProfile(
     .set({ profileId: profile.id })
     .run();
   return profile.id;
+}
+
+/** After settings rows seeded with no profile: the first Retirement profile,
+ *  active, holding them, and each person's own row with their settings row's
+ *  ages and Social Security and the given raise rate, as an install has them
+ *  after tag 0028 (the raise rate's only copy is that row). */
+export function seedFirstProfileWithRaise(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  salaryAnnualIncrease: string,
+): number {
+  const { id: profileId } = db
+    .insert(sqliteSchema.retirementProfiles)
+    .values({ name: "Current Plan" })
+    .returning({ id: sqliteSchema.retirementProfiles.id })
+    .get();
+  db.update(sqliteSchema.retirementSettings).set({ profileId }).run();
+  db.insert(sqliteSchema.appSettings)
+    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
+    .run();
+  for (const s of db.select().from(sqliteSchema.retirementSettings).all())
+    db.insert(sqliteSchema.retirementProfilePeople)
+      .values({
+        profileId,
+        personId: s.personId,
+        retirementAge: s.retirementAge,
+        endAge: s.endAge,
+        socialSecurityMonthly: s.socialSecurityMonthly,
+        ssStartAge: s.ssStartAge,
+        salaryAnnualIncrease,
+      })
+      .run();
+  return profileId;
 }
 
 /** Seed a `retirement_profile_people` row directly — the per-person side of

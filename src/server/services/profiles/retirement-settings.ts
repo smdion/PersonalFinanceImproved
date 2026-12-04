@@ -17,6 +17,7 @@ import { withdrawalStrategyEnum } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
 import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimalFor } from "@/lib/db/column-bounds";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import {
   adoptFirstRetirementProfile,
@@ -49,7 +50,13 @@ export const retirementSettingsInput = z.object({
   returnAfterRetirement: zDecimal,
   annualInflation: zDecimal,
   postRetirementInflation: zDecimal.nullable().optional(),
-  salaryAnnualIncrease: zDecimal,
+  /** This person's raise rate: written to their per-person row. Null (none
+   *  stored yet) writes nothing. */
+  salaryAnnualIncrease: zDecimalFor(
+    schema.retirementProfilePeople.salaryAnnualIncrease,
+  )
+    .nullable()
+    .optional(),
   salaryCap: zDecimal.nullable().optional(),
   withdrawalRate: zDecimal.optional(),
   taxMultiplier: zDecimal.optional(),
@@ -147,33 +154,34 @@ const refuseUnknownPerson = (
     "this retirement settings row",
   );
 
+/** Unspent RMD money is retirement money: only an active Retirement
+ *  brokerage may receive it. */
+async function assertRmdExcessTarget(db: Db, accountId: number) {
+  const [target] = await db
+    .select()
+    .from(schema.performanceAccounts)
+    .where(eq(schema.performanceAccounts.id, accountId));
+  if (
+    !target?.isActive ||
+    !tracksCostBasis(target.accountType) ||
+    !isRetirementParent(target.parentCategory)
+  )
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        "Unspent required withdrawals can only go to an active Retirement brokerage",
+    });
+}
+
 export async function upsertRetirementSettings(
   ctx: { db: Db; scope: { asOf: Date } },
   input: z.output<typeof retirementSettingsInput>,
 ) {
-  // Unspent RMD money is retirement money: only an active Retirement
-  // brokerage may receive it.
-  if (input.rmdExcessTargetPerformanceAccountId != null) {
-    const [target] = await ctx.db
-      .select()
-      .from(schema.performanceAccounts)
-      .where(
-        eq(
-          schema.performanceAccounts.id,
-          input.rmdExcessTargetPerformanceAccountId,
-        ),
-      );
-    if (
-      !target?.isActive ||
-      !tracksCostBasis(target.accountType) ||
-      !isRetirementParent(target.parentCategory)
-    )
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message:
-          "Unspent required withdrawals can only go to an active Retirement brokerage",
-      });
-  }
+  if (input.rmdExcessTargetPerformanceAccountId != null)
+    await assertRmdExcessTarget(
+      ctx.db,
+      input.rmdExcessTargetPerformanceAccountId,
+    );
   return ctx.db.transaction(async (tx) => {
     const profileIdGiven = Object.prototype.hasOwnProperty.call(
       input,
@@ -212,6 +220,7 @@ export async function upsertRetirementSettings(
     const {
       profileId: _profileIdKey,
       rothBracketTarget,
+      salaryAnnualIncrease: _perPersonRaiseRate,
       ...inputFields
     } = input;
     const resolvedInput = {
@@ -289,11 +298,16 @@ export async function upsertRetirementSettings(
         );
     }
 
-    await syncProfilePerson(tx, resolvedProfileId, saved!, existing[0], input);
-    if (firstSave && resolvedProfileId == null) {
-      const adopted = await adoptFirstRetirementProfile(tx);
-      if (adopted != null) return { ...saved!, profileId: adopted };
-    }
-    return saved;
+    // A first save makes the first profile, then writes this person's row in it.
+    const adopted =
+      firstSave && resolvedProfileId == null
+        ? await adoptFirstRetirementProfile(
+            tx,
+            new Map([[input.personId, input.salaryAnnualIncrease]]),
+          )
+        : null;
+    const profileId = adopted ?? resolvedProfileId;
+    await syncProfilePerson(tx, profileId, saved!, existing[0], input);
+    return adopted == null ? saved : { ...saved!, profileId: adopted };
   });
 }

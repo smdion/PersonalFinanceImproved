@@ -380,7 +380,7 @@ describe("retirement.retirementSettings", () => {
         salaryAnnualIncrease: "0.02",
       });
 
-      const rows = await caller.retirement.retirementSettings.list();
+      const rows = await caller.retirement.retirementProfilePeople.list();
       const byPerson = new Map(
         rows.map((r) => [r.personId, r.salaryAnnualIncrease]),
       );
@@ -894,7 +894,6 @@ describe("retirement.retirementProfiles", () => {
         endAge: firstRow.endAge,
         returnAfterRetirement: firstRow.returnAfterRetirement,
         annualInflation: "0.05",
-        salaryAnnualIncrease: firstRow.salaryAnnualIncrease,
       });
 
       const after = await caller.retirement.retirementSettings.list();
@@ -975,14 +974,11 @@ describe("retirement.retirementProfiles", () => {
       expect(secondProfileRows.some((r) => r.endAge === 92)).toBe(false);
     });
 
-    // Before this, the only "Pre-Retirement Raise" control wrote the
-    // primary person's retirement_settings row via `upsert` — a second
-    // household member's `salary_annual_increase` was unreachable from the
-    // UI. `upsertPersonRaiseRate` targets one (profile, person) and writes
-    // ONLY that column.
+    // `upsertPersonRaiseRate` targets one (profile, person)'s per-person row
+    // and writes ONLY its raise rate.
     describe("upsertPersonRaiseRate (R53 — per-person Pre-Retirement Raise)", () => {
       it("sets a second household member's raise rate independently, touching nothing else", async () => {
-        const before = await caller.retirement.retirementSettings.list();
+        const before = await caller.retirement.retirementProfilePeople.list();
         const personARow = before.find(
           (s) => s.personId === personA && s.profileId === firstProfileId,
         )!;
@@ -996,7 +992,7 @@ describe("retirement.retirementProfiles", () => {
           salaryAnnualIncrease: "0.045",
         });
 
-        const after = await caller.retirement.retirementSettings.list();
+        const after = await caller.retirement.retirementProfilePeople.list();
         const personBAfter = after.find(
           (s) => s.personId === personB && s.profileId === firstProfileId,
         )!;
@@ -1027,7 +1023,7 @@ describe("retirement.retirementProfiles", () => {
         );
       });
 
-      it("throws when no retirement_settings row exists for that (profile, person)", async () => {
+      it("throws when no per-person row exists for that (profile, person)", async () => {
         await expect(
           caller.retirement.retirementSettings.upsertPersonRaiseRate({
             profileId: 999999,

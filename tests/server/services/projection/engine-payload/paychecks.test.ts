@@ -33,7 +33,6 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
           endAge: 95,
           returnAfterRetirement: "0.06",
           annualInflation: "0.03",
-          salaryAnnualIncrease: "0.03",
           withdrawalRate: "0.04",
           filingStatus: "Single",
         })

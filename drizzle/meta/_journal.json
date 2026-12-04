@@ -197,6 +197,13 @@
       "when": 1796394909566,
       "tag": "0027_v0112_first_retirement_profile",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796399300818,
+      "tag": "0028_v0112_retirement_raise_rate",
+      "breakpoints": true
     }
   ]
 }

@@ -39,6 +39,7 @@ import { fetchRetirementData } from "@/server/services/projection/engine-payload
 import { calculateProjection } from "@/lib/pure/engine";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
 import {
+  SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
   SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
 } from "@/lib/constants/settings-keys";
@@ -102,7 +103,23 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-/** A person with a Retirement settings row; the first is primary. */
+/** The household's one Retirement profile, made active the first time. */
+function firstProfile(db: SqliteDb): number {
+  const held = db.select().from(sqliteSchema.retirementProfiles).get();
+  if (held) return held.id;
+  const { id } = db
+    .insert(sqliteSchema.retirementProfiles)
+    .values({ name: "Invented Plan" })
+    .returning({ id: sqliteSchema.retirementProfiles.id })
+    .get();
+  db.insert(sqliteSchema.appSettings)
+    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: id })
+    .run();
+  return id;
+}
+
+/** A person with a Retirement settings row and their own row (a 3% raise)
+ *  in the profile; the first is primary. */
 function person(
   db: SqliteDb,
   name: string,
@@ -114,14 +131,24 @@ function person(
     .values({ name, dateOfBirth, isPrimaryUser: primary })
     .returning({ id: sqliteSchema.people.id })
     .get().id;
+  const profileId = firstProfile(db);
+  db.insert(sqliteSchema.retirementProfilePeople)
+    .values({
+      profileId,
+      personId: id,
+      retirementAge: 65,
+      endAge: 95,
+      salaryAnnualIncrease: "0.03",
+    })
+    .run();
   db.insert(sqliteSchema.retirementSettings)
     .values({
+      profileId,
       personId: id,
       retirementAge: 65,
       endAge: 95,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "0",
       ssStartAge: 67,
@@ -519,8 +546,12 @@ async function midYearRetirementPay(
 ) {
   const id = person(db, "Alex", "1962-08-15", true);
   db.update(sqliteSchema.retirementSettings)
-    .set({ salaryAnnualIncrease: "0", annualInflation: "0" })
+    .set({ annualInflation: "0" })
     .where(eq(sqliteSchema.retirementSettings.personId, id))
+    .run();
+  db.update(sqliteSchema.retirementProfilePeople)
+    .set({ salaryAnnualIncrease: "0" })
+    .where(eq(sqliteSchema.retirementProfilePeople.personId, id))
     .run();
   if (opts.snapshotDate)
     db.insert(sqliteSchema.portfolioSnapshots)

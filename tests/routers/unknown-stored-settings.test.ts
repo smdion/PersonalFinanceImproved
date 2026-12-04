@@ -42,7 +42,6 @@ async function householdWith(stored: Settings) {
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "2500",
       ssStartAge: 67,
@@ -123,7 +122,6 @@ describe("a stored Retirement Profile filing status this version doesn't know", 
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
     });
     expect(storedRow(ctx, personId)).toMatchObject({
       retirementAge: 66,

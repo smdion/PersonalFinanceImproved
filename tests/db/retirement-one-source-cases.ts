@@ -11,7 +11,7 @@ export const PEOPLE = [
   { id: 71, name: "Invented Saver", primary: false },
   { id: 72, name: "Invented Planner", primary: true },
   { id: 73, name: "Invented Partner", primary: false },
-  // No per-person row anywhere: profile A's "off" has nowhere to go.
+  // No per-person row anywhere: tag 0028 gives one, with profile A's "off".
   { id: 74, name: "Invented Newcomer", primary: false },
 ] as const;
 
@@ -33,11 +33,9 @@ export const SETTINGS = [
   { id: 704, profileId: null, personId: 74, ruleOf55: false },
 ] as const;
 
-/** The converter's notes: what it filled, and the "off" read it can't
- *  move (person 74 in profile A). */
+/** The converter's note: what it filled. */
 export const NOTES = [
   "3 per-person Rule of 55 settings filled from the household row, 2 of them off",
-  "1 people with no per-person row read Rule of 55 off; they now read the computed status",
 ];
 
 export type PersonRowCase = {

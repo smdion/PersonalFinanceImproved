@@ -8,7 +8,7 @@ import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { Tooltip } from "@/components/ui/tooltip";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency } from "@/lib/utils/format";
 import type {
   Settings,
   PerPersonSettings,
@@ -17,7 +17,7 @@ import type {
   IsEditable,
 } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
-import { decimalToWhole } from "./helpers";
+import { raiseRateField, raiseRateLabel } from "./helpers";
 
 type Props = {
   settings: Settings;
@@ -97,9 +97,9 @@ export function IncomeSection({
               </span>
               <div className="font-medium">
                 <InlineEdit
-                  value={decimalToWhole(ps.salaryAnnualIncrease)}
+                  value={raiseRateField(ps.salaryAnnualIncrease)}
                   onSave={(v) => handlePerPersonRaiseRate?.(ps.personId, v)}
-                  formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
+                  formatDisplay={raiseRateLabel}
                   parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                   type="number"
                   className="text-sm"
@@ -116,11 +116,11 @@ export function IncomeSection({
             </span>
             <div className="font-medium">
               <InlineEdit
-                value={decimalToWhole(settings.salaryAnnualIncrease)}
+                value={raiseRateField(settings.salaryAnnualIncrease)}
                 onSave={(v) =>
                   handleSettingPercentUpdate("salaryAnnualIncrease", v)
                 }
-                formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
+                formatDisplay={raiseRateLabel}
                 parseInput={(v) => v.replace(/[^0-9.]/g, "")}
                 type="number"
                 className="text-sm"

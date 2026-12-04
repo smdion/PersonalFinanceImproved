@@ -1,6 +1,8 @@
 /** The active retirement profile's household settings row. */
 
-import { asc } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
+import { finiteNumberOrNull } from "@/lib/utils/numbers";
+import { missingRaiseRateNote } from "@/lib/config/display-labels";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import {
@@ -29,4 +31,32 @@ export async function loadActiveRetirementSettings(
     resolveRetirementProfileIdFrom(appSettings, retProfiles),
     primaryPersonId,
   );
+}
+
+/** A person's raise rate in a settings row's profile, from their per-person
+ *  row (its only copy). None stored grows by none, with the projection's note
+ *  naming them. */
+export async function loadRaiseRate(
+  db: Db,
+  { profileId }: { profileId: number | null },
+  { id: personId, name }: { id: number; name: string },
+): Promise<{ rate: number; note?: string }> {
+  const [row] =
+    profileId == null
+      ? []
+      : await db
+          .select({
+            rate: schema.retirementProfilePeople.salaryAnnualIncrease,
+          })
+          .from(schema.retirementProfilePeople)
+          .where(
+            and(
+              eq(schema.retirementProfilePeople.profileId, profileId),
+              eq(schema.retirementProfilePeople.personId, personId),
+            ),
+          );
+  const rate = finiteNumberOrNull(row?.rate);
+  return rate == null
+    ? { rate: 0, note: missingRaiseRateNote(name) }
+    : { rate };
 }

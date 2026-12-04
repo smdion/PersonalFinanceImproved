@@ -324,12 +324,12 @@ describe("assertSupportedUpgradePath on each dialect's journal", () => {
       // Past 0015, then a later release dropped one of snapshot 15's columns.
       const at = asDatabase(snapshotColumns(folder, own.entries.at(-1)!.idx));
       at.get("retirement_settings")!.delete("vpw_cap");
-      // Every column a journal entry dropped is named, 0026's included.
+      // Every column a journal entry dropped is named, 0026's and 0028's included.
       expect(() => check(new Set(), at)).toThrow(
         new UpgradePathError(
           matchesNoRelease.replace(
             "performance_account_id.",
-            "performance_account_id, retirement_settings.raises_during_retirement.",
+            "performance_account_id, retirement_settings.salary_annual_increase, retirement_settings.raises_during_retirement, retirement_settings.rule_of_55_override.",
           ),
         ),
       );

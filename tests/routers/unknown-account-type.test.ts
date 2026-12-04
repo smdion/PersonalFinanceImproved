@@ -22,6 +22,7 @@ import {
   seedStandardDataset,
 } from "./setup";
 import { eq } from "drizzle-orm";
+import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -54,14 +55,32 @@ type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 /** The standard household (a $100,000 401k) with retirement settings. */
 function seedHousehold(db: BetterSQLite3Database<typeof schema>) {
   const ids = seedStandardDataset(db);
+  // The first profile, active, with the person's own row holding their raise rate.
+  const { id: profileId } = db
+    .insert(schema.retirementProfiles)
+    .values({ name: "Invented Plan" })
+    .returning({ id: schema.retirementProfiles.id })
+    .get();
+  db.insert(schema.appSettings)
+    .values({ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: profileId })
+    .run();
+  db.insert(schema.retirementProfilePeople)
+    .values({
+      profileId,
+      personId: ids.personId,
+      retirementAge: 65,
+      endAge: 90,
+      salaryAnnualIncrease: "0.02",
+    })
+    .run();
   db.insert(schema.retirementSettings)
     .values({
+      profileId,
       personId: ids.personId,
       retirementAge: 65,
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "2500",
       ssStartAge: 67,

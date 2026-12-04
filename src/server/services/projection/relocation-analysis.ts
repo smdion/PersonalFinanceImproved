@@ -41,6 +41,7 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
+import { loadRaiseRate } from "@/server/data/retirement-settings";
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
@@ -360,7 +361,7 @@ export async function computeRelocationAnalysis(
       : DEFAULT_RETURN_RATE;
 
   const selectedScenario = retScenarios.find((s) => s.isSelected);
-  const salaryGrowthRate = toNumber(settings.salaryAnnualIncrease);
+  const raise = await loadRaiseRate(ctx.db, settings, primaryPerson);
 
   const result = calculateRelocation({
     currentMonthlyExpenses: currentMonthly,
@@ -377,8 +378,8 @@ export async function computeRelocationAnalysis(
     relocationAnnualContributions: relocContributionData.annualContributions,
     relocationEmployerContributions: relocContributionData.employerMatch,
     relocationCombinedSalary: relocContributionData.combinedSalary,
-    currentSalaryGrowthRate: salaryGrowthRate,
-    relocationSalaryGrowthRate: salaryGrowthRate,
+    currentSalaryGrowthRate: raise.rate,
+    relocationSalaryGrowthRate: raise.rate,
     withdrawalRate: selectedScenario
       ? toNumber(selectedScenario.withdrawalRate)
       : toNumber(settings.withdrawalRate),
@@ -390,6 +391,7 @@ export async function computeRelocationAnalysis(
     socialSecurityAnnual: toNumber(settings.socialSecurityMonthly) * 12,
     asOfDate: referenceDate,
   });
+  if (raise.note) result.warnings.push(raise.note);
 
   return {
     result,

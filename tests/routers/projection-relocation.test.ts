@@ -14,6 +14,7 @@ import {
   seedBudgetProfile,
   seedBudgetItem,
   seedContributionProfile,
+  seedFirstProfileWithRaise,
   adminSession,
 } from "./setup";
 import * as engine from "@/lib/pure/engine";
@@ -42,7 +43,6 @@ function seedRetirementSettings(
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
       postRetirementInflation: "0.025",
-      salaryAnnualIncrease: "0.02",
       withdrawalRate: "0.04",
       taxMultiplier: "1.0",
       grossUpForTaxes: true,
@@ -57,6 +57,7 @@ function seedRetirementSettings(
       filingStatus: "MFJ",
     })
     .run();
+  seedFirstProfileWithRaise(db, "0.02");
 }
 
 function seedReturnRates(db: BetterSQLite3Database<typeof sqliteSchema>) {

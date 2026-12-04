@@ -3,8 +3,8 @@
  * restore runs it through the whole transform ladder. A current-shape
  * export of each baseline household, labelled 0013, comes back unchanged
  * apart from the displayNameActive rename, migration 0016's match rate
- * (a percent match's whole percent as a fraction), the overlay switch and
- * tag 0026's Rule of 55 fill. Settings rows without a
+ * (a percent match's whole percent as a fraction) and the overlay switch.
+ * Settings rows without a
  * retirement profile are the one state the ladder adds to: it creates one.
  */
 // First: the SQLite harness's mocks, then the baseline's.
@@ -96,26 +96,6 @@ function withMatchRates(tables: Tables): Tables {
   return tables;
 }
 
-/** Tag 0026's step, while the settings table keeps its Rule of 55 copy: an
- *  empty per-person setting takes the household row's.
- *  The households leave every settings row on, so the test fails on "off". */
-function withRuleOf55(tables: Tables): Tables {
-  const on = (v: unknown) => v === true || v === 1;
-  const settings = tables["retirement_settings"] ?? [];
-  for (const row of tables["retirement_profile_people"] ?? []) {
-    const household = settings.filter(
-      (s) => s["profile_id"] === row["profile_id"],
-    );
-    if (row["rule_of_55_override"] == null && household.length > 0)
-      row["rule_of_55_override"] = household.every((s) =>
-        on(s["rule_of_55_override"]),
-      )
-        ? true
-        : "unexpected off";
-  }
-  return tables;
-}
-
 /** Migration 0022's step: a settings row with no Roth overlay switch keeps
  *  the overlay on, an empty target at the 12% it read. */
 function withOverlay(tables: Tables): Tables {
@@ -139,9 +119,7 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
         CURRENT,
       );
       expect(transformed).toBe(true);
-      expect(tables).toEqual(
-        withRuleOf55(withOverlay(withMatchRates(expected))),
-      );
+      expect(tables).toEqual(withOverlay(withMatchRates(expected)));
       expect(input).toEqual(before);
     },
   );
@@ -159,7 +137,7 @@ describe("a v0.10.1 backup (schema 0013) through the restore ladder", () => {
     const { retirement_profiles: added, ...others } = out;
     const { retirement_profiles: _none, ...unchanged } = input;
     expect(others).toEqual(
-      withRuleOf55(withOverlay(withMatchRates(structuredClone(unchanged)))),
+      withOverlay(withMatchRates(structuredClone(unchanged))),
     );
     // The settings rows already name profile 1, so they now point at it.
     expect(

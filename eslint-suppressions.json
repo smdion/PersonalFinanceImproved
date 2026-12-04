@@ -5374,9 +5374,6 @@
     }
   },
   "src/server/services/projection/engine-payload/settings-for.ts": {
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }

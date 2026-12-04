@@ -173,7 +173,6 @@ function seed(db: Db): void {
       endAge: 92,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "2300",
       ssStartAge: 67,

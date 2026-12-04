@@ -43,10 +43,18 @@ describe("the Roth-overlay tag through the real migrator (SQLite)", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  const insertRow = (db: Database.Database, id: number, target: unknown) =>
+  /** A settings row; before tag 0028 the table also needs its raise rate. */
+  const insertRow = (
+    db: Database.Database,
+    id: number,
+    target: unknown,
+    withRaiseRate = true,
+  ) =>
     db
       .prepare(
-        "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', '0.03', ?)",
+        withRaiseRate
+          ? "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, salary_annual_increase, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', '0.03', ?)"
+          : "INSERT INTO retirement_settings (id, person_id, retirement_age, end_age, return_after_retirement, annual_inflation, roth_bracket_target) VALUES (?, ?, 60, 95, '0.05', '0.03', ?)",
       )
       .run(id, PERSON.id, target);
 
@@ -73,7 +81,7 @@ describe("the Roth-overlay tag through the real migrator (SQLite)", () => {
   function saveSince() {
     const db = open();
     for (const c of SINCE) {
-      insertRow(db, c.id, c.target);
+      insertRow(db, c.id, c.target, false);
       db.prepare(
         "UPDATE retirement_settings SET roth_bracket_overlay = ? WHERE id = ?",
       ).run(c.overlay ? 1 : 0, c.id);

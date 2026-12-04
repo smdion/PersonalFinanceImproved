@@ -28,7 +28,6 @@ describe("Projection: a joint $100 per check in a one-schedule household", () =>
         endAge: 95,
         returnAfterRetirement: "0.06",
         annualInflation: "0.03",
-        salaryAnnualIncrease: "0.03",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,

@@ -65,8 +65,8 @@ async function seedHousehold(db: TestCtx["db"]) {
     .set({ spousePersonId: first })
     .where(eq(sqliteSchema.people.id, second))
     .run();
-  // A Retirement profile whose settings row has every column the schema
-  // names, the Rule of 55 copy off included, so export and import agree.
+  // A Retirement profile with its settings row: export and import agree on
+  // every column the schema names.
   const retirementProfile = db
     .insert(sqliteSchema.retirementProfiles)
     .values({ name: "Fixture Retirement" })
@@ -80,8 +80,6 @@ async function seedHousehold(db: TestCtx["db"]) {
       endAge: 95,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
-      ruleOf55Override: false,
     })
     .run();
   // A structured JSON setting exercises jsonb encoding on the way through.

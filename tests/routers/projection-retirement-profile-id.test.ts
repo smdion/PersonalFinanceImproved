@@ -63,7 +63,6 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
         returnAfterRetirement: "0.05",
         annualInflation: "0.03",
         postRetirementInflation: "0.025",
-        salaryAnnualIncrease: "0.02",
         withdrawalRate: "0.04",
         taxMultiplier: "1.0",
         grossUpForTaxes: true,
@@ -119,7 +118,6 @@ describe("projection router — retirementProfileId (view a non-active Retiremen
       endAge: 90,
       returnAfterRetirement: "0.05",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.02",
     });
     await caller.retirement.retirementProfilePeople.upsertPerson({
       profileId: secondProfileId,

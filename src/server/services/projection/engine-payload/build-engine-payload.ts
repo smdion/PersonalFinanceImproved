@@ -4,6 +4,7 @@
  * accumulation/decumulation overrides and decumulation defaults.
  */
 import { storedInteger } from "@/lib/utils/stored-integer";
+import { missingRaiseRateNote } from "@/lib/config/display-labels";
 import { calendarYear, parseLocalDateOnly } from "@/lib/utils/date";
 import { loadExpenseEndings } from "./expense-endings";
 import {
@@ -192,24 +193,15 @@ export async function buildEnginePayload(
     currentYear,
   );
 
-  // Per-person retirement settings from the active profile's rows. A person
-  // with no `retirement_settings` row inherits `primaryRaiseRate`, here and in
-  // profile switches' salary-override growth alike.
-  const primaryRaiseRate = toNumber(settings.salaryAnnualIncrease);
+  // Per-person retirement settings from the active profile's rows.
   const activeProfileRows: ActiveProfileRows = {
-    activeProfileId,
     profilePeople: retProfilePeople.filter(
       (r) => r.profileId === activeProfileId,
     ),
-    retSettings,
     settings,
-    primaryRaiseRate,
   };
-  const { perPersonSettings, enginePeople } = perPersonSettingsFor(
-    people,
-    activeProfileRows,
-    opts,
-  );
+  const { perPersonSettings, enginePeople, missingRaiseRate } =
+    perPersonSettingsFor(people, activeProfileRows, opts);
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -367,6 +359,7 @@ export async function buildEnginePayload(
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
   inputWarnings.push(...years.notes);
+  inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
 
   // Budget overrides from DB (stored as monthly, engine expects monthly too)
   const dbBudgetOverrides = budgetOverrideRows
@@ -474,7 +467,6 @@ export async function buildEnginePayload(
       activeJobs,
       salaryProfileActiveMap,
       perPersonSettings,
-      primaryRaiseRate,
       currentYear,
       hasMultiplePeople,
       profileContribCtx,
@@ -615,11 +607,12 @@ export async function buildEnginePayload(
     paychecks: await earnerPaychecks(db, asOfDate, opts, activeJobs),
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensation,
+    // The sole earner's own rate, else the primary person's.
     salaryGrowthRate: toNumber(
-      (soleEarnerId !== primaryPerson.id
-        ? perPersonSettings.find((p) => p.personId === soleEarnerId)
-        : undefined
-      )?.salaryAnnualIncrease ?? settings.salaryAnnualIncrease,
+      (
+        perPersonSettings.find((p) => p.personId === soleEarnerId) ??
+        perPersonSettings.find((p) => p.personId === primaryPerson.id)
+      )?.salaryAnnualIncrease,
     ),
     salaryGrowthRateByPerson: hasMultiplePeople
       ? Object.fromEntries(

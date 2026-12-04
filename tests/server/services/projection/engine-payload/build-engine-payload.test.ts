@@ -27,6 +27,8 @@ import {
   seedPerson,
   seedJob,
   seedPerformanceAccount,
+  seedRetirementProfile,
+  seedRetirementProfilePerson,
   seedSnapshot,
 } from "../../../../routers/setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
@@ -97,7 +99,6 @@ async function seedRetirementSettings(
       endAge: 95,
       returnAfterRetirement: "0.04",
       annualInflation: "0.03",
-      salaryAnnualIncrease: "0.03",
       withdrawalRate: "0.04",
       socialSecurityMonthly: "2500",
       ssStartAge: 67,
@@ -1200,8 +1201,14 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     const primary = await seedPerson(ctx.db, "Primary", "1985-01-01");
     spouseId = await seedPerson(ctx.db, "Spouse", "1986-01-01");
     await markPrimary(db, primary);
-    await seedRetirementSettings(db, primary, { salaryAnnualIncrease: "0" });
-    await seedRetirementSettings(db, spouseId, {
+    await seedRetirementSettings(db, primary);
+    await seedRetirementSettings(db, spouseId);
+    // Each raise rate lives on the person's row in the profile.
+    const profileId = await seedRetirementProfile(db);
+    await seedRetirementProfilePerson(db, profileId, primary, {
+      salaryAnnualIncrease: "0",
+    });
+    await seedRetirementProfilePerson(db, profileId, spouseId, {
       salaryAnnualIncrease: "0.05",
     });
     const job = seedJob(ctx.db, spouseId, { annualSalary: "100000" });

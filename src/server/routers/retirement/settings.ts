@@ -7,8 +7,7 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { fitsColumnsOf } from "@/lib/db/column-bounds";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { fitsColumnsOf, zDecimalFor } from "@/lib/db/column-bounds";
 import {
   retirementSettingsInput,
   upsertRetirementSettings,
@@ -34,27 +33,29 @@ export const settingsProcedures = {
       .input(retirementSettingsInput.superRefine(settingsBounds))
       .mutation(({ ctx, input }) => upsertRetirementSettings(ctx, input)),
 
-    // Writes only `salary_annual_increase` for one (profile, person), which the engine
-    // reads per person; never fan it out. UPDATE-only: the completeness invariant
-    // guarantees the row, so a missing one is an error, not a guessed insert.
+    // Writes only one (profile, person)'s per-person raise rate; never fan it out.
+    // UPDATE-only: the completeness invariant guarantees the row, so a missing
+    // one is an error, not a guessed insert.
     upsertPersonRaiseRate: adminProcedure
       .input(
         z
           .object({
             profileId: z.number().int(),
             personId: z.number().int(),
-            salaryAnnualIncrease: zDecimal,
+            salaryAnnualIncrease: zDecimalFor(
+              schema.retirementProfilePeople.salaryAnnualIncrease,
+            ),
           })
           .superRefine(settingsBounds),
       )
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
-          .update(schema.retirementSettings)
+          .update(schema.retirementProfilePeople)
           .set({ salaryAnnualIncrease: input.salaryAnnualIncrease })
           .where(
             and(
-              eq(schema.retirementSettings.profileId, input.profileId),
-              eq(schema.retirementSettings.personId, input.personId),
+              eq(schema.retirementProfilePeople.profileId, input.profileId),
+              eq(schema.retirementProfilePeople.personId, input.personId),
             ),
           )
           .returning();

@@ -180,8 +180,8 @@ export function RetirementProfileTab({
       },
     });
 
-  // Per-person "Pre-Retirement Raise". Writes only
-  // retirement_settings.salary_annual_increase for one (profile, person).
+  // Per-person "Pre-Retirement Raise". Writes only the per-person raise rate
+  // for one (profile, person).
   const upsertPersonRaiseRate =
     trpc.retirement.retirementSettings.upsertPersonRaiseRate.useMutation({
       onSuccess: () => {

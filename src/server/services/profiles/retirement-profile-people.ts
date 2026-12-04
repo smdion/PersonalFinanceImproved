@@ -1,5 +1,5 @@
 /** The write of one person's `retirement_profile_people` row: the per-person values
- *  (retirement age, end age, Social Security, Rule of 55) the engine reads. */
+ *  (retirement age, end age, Social Security, Rule of 55, raise rate) the engine reads. */
 import { eq, and } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
@@ -36,14 +36,18 @@ export function profilePersonValues(row: SettingsRow) {
 }
 
 /** After a settings save in a profile: a missing per-person row is made from the saved row; one
- *  that exists takes the sent Social Security, a changed retirement age (the UI sends the stored
- *  ages back), and a changed end age, household-wide. */
+ *  that exists takes the sent Social Security and raise rate, a changed retirement age (the UI
+ *  sends the stored ages back), and a changed end age, household-wide. */
 export async function syncProfilePerson(
   tx: DbOrTx,
   profileId: number | null,
   saved: SettingsRow,
   before: SettingsRow | undefined,
-  sent: { socialSecurityMonthly?: string; ssStartAge?: number },
+  sent: {
+    socialSecurityMonthly?: string;
+    ssStartAge?: number;
+    salaryAnnualIncrease?: string | null;
+  },
 ) {
   if (profileId == null) return;
   const [own] = await tx
@@ -55,7 +59,12 @@ export async function syncProfilePerson(
         eq(schema.retirementProfilePeople.personId, saved.personId),
       ),
     );
-  const values = profilePersonValues(saved);
+  const values = {
+    ...profilePersonValues(saved),
+    ...(sent.salaryAnnualIncrease != null && {
+      salaryAnnualIncrease: sent.salaryAnnualIncrease,
+    }),
+  };
   const takes = (key: "socialSecurityMonthly" | "ssStartAge") =>
     sent[key] !== undefined || (before !== undefined && own?.[key] == null);
   const changed = own
@@ -67,6 +76,9 @@ export async function syncProfilePerson(
           socialSecurityMonthly: values.socialSecurityMonthly,
         }),
         ...(takes("ssStartAge") && { ssStartAge: values.ssStartAge }),
+        ...(sent.salaryAnnualIncrease != null && {
+          salaryAnnualIncrease: sent.salaryAnnualIncrease,
+        }),
       }
     : values;
   const personId = saved.personId;
@@ -108,7 +120,10 @@ async function upsertRetirementProfilePerson({
   input,
 }: {
   ctx: { db: DbOrTx };
-  input: z.output<typeof retirementProfilePersonInput>;
+  // The raise rate: only a settings save's (syncProfilePerson), never the API's.
+  input: z.output<typeof retirementProfilePersonInput> & {
+    salaryAnnualIncrease?: string;
+  };
 }) {
   const [existing] = await ctx.db
     .select()
@@ -143,6 +158,9 @@ async function upsertRetirementProfilePerson({
     ...("ssStartAge" in patch ? { ssStartAge: patch.ssStartAge } : {}),
     ...("ruleOf55Override" in patch
       ? { ruleOf55Override: patch.ruleOf55Override }
+      : {}),
+    ...(patch.salaryAnnualIncrease !== undefined
+      ? { salaryAnnualIncrease: patch.salaryAnnualIncrease }
       : {}),
   };
   return existing
