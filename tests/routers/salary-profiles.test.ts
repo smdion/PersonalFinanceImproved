@@ -716,6 +716,29 @@ describe("salaryProfile router", () => {
       }
     });
 
+    // Money in stored JSON is whole cents: a set bonus of 1,234.567 saves as 1,234.57.
+    it("saves a set bonus to the cent", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const jobId = seedJob(db, personId, { annualSalary: "100000" });
+        const profileId = seedSalaryProfile(db, {
+          salaries: { [String(jobId)]: entry({ salary: 100000 }) },
+        });
+        const updated = await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId,
+          fields: { bonusOverride: 1234.567 },
+        });
+        const saved = (
+          updated.salaries as Record<string, { bonusOverride: number | null }>
+        )[String(jobId)]!;
+        expect(saved.bonusOverride).toBe(1234.57);
+      } finally {
+        cleanup();
+      }
+    });
+
     it("reads past an entry's key from a newer Ledgr and keeps it on a patch", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);
       try {

@@ -16,6 +16,7 @@ import { ROTH_IRA_ROUTE_VALUES } from "@/lib/config/enum-values";
 import { zCentsNumber, zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
 import { w4FilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { isCalendarDate } from "@/lib/utils/date";
+import { roundToCents } from "@/lib/utils/math";
 
 // ── Primitives & re-usable fragments ────────────────────────────
 
@@ -248,9 +249,8 @@ export const salaryEntrySchema = z
     bonusPercent: z.number().nonnegative(),
     bonusMultiplier: z.number().nonnegative(),
     monthsInBonusYear: z.number().min(0).max(12),
-    /** This year's actual paid-out bonus, pinned once known; the formula fields above (what
-     *  growth/projection math uses) stay untouched. This year's bonus reads it (`thisYearBonusGross`). */
-    bonusOverride: z.number().nonnegative().nullable(),
+    /** This year's bonus once known, to the cent (`thisYearBonusGross`); the formula's stay above. */
+    bonusOverride: z.number().nonnegative().transform(roundToCents).nullable(),
     payPeriod: payPeriodSchema,
     /** Absent = DEFAULT_SALARY_DIVISOR, so older entries need no backfill. */
     salaryDivisor: salaryDivisorSchema.optional(),
