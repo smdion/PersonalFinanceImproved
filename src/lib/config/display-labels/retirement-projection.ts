@@ -100,3 +100,7 @@ export const BRIDGE_SOURCE_LABELS: Record<
   traditionalIra: "Traditional IRA",
   other: "Other",
 };
+
+/** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
+ *  contributions falling short. One caption for the card, tile and note. */
+export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";

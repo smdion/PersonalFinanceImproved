@@ -10,7 +10,7 @@ import { trpc } from "@/lib/trpc";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { planAgeLabel } from "@/lib/pure/household/household-timeline";
-import { RETIRED_PLAN_FAILS } from "@/components/dashboard/coast-fire-label";
+import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 
 /** `shownBelow`: notes the page shows itself (the same text), left out here

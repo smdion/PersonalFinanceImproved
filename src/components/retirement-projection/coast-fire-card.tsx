@@ -12,7 +12,7 @@ import {
   formatPercent,
   formatRelativeTime,
 } from "@/lib/utils/format";
-import { RETIRED_PLAN_FAILS } from "@/components/dashboard/coast-fire-label";
+import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
 import { KpiCard } from "./kpi-card";
 import {
   SIMULATION_NOT_CONFIGURED_MESSAGE,
