@@ -294,6 +294,28 @@ describe("fund facts", () => {
     expect(o.expectedReturn!).toBeGreaterThan(geometricMean(0.07, 0.15));
   });
 
+  it("leaves money linked to an inactive class out of the mix's return, and names it", async () => {
+    const setBondsActive = (isActive: boolean) =>
+      ctx.db
+        .update(sqliteSchema.assetClassParams)
+        .set({ isActive })
+        .where(eq(sqliteSchema.assetClassParams.id, id.bonds!))
+        .run();
+    setBondsActive(false);
+    try {
+      const o = await ctx.caller.investments.getHoldingsOverview();
+      // The bond money is named as left out, not weighted at 0%: the stocks
+      // left are the whole mix, so it compounds at one class's own rate.
+      expect(o.allocation.unmapped).toContainEqual({
+        bucket: "us_bond",
+        value: expect.any(Number),
+      });
+      expect(o.expectedReturn).toBeCloseTo(geometricMean(0.07, 0.15), 10);
+    } finally {
+      setBondsActive(true);
+    }
+  });
+
   it("checks a suggested stand-in's filings at most hourly, unless the last check failed", async () => {
     const setPreview = (checkedAt: Date, error: string | null) =>
       ctx.db
