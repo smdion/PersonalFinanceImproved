@@ -36,7 +36,7 @@ import {
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import {
   deductionLine,
-  earningLines,
+  jobEarningLines,
 } from "@/lib/pure/paycheck/paycheck-lines";
 import type { DbOrTx } from "@/lib/db";
 
@@ -193,12 +193,10 @@ export async function computeJobNetPayPerCheck(
   const deductions: DeductionLine[] = jobDeductions.map((d) =>
     deductionLine(d, toNumber(String(d.amountPerPeriod))),
   );
-  const earnings = earningLines(
-    await db
-      .select()
-      .from(schema.paycheckEarnings)
-      .where(eq(schema.paycheckEarnings.jobId, job.id)),
-    salaryEntry.otherEarnings,
+  const earnings = jobEarningLines(
+    await db.select().from(schema.paycheckEarnings),
+    job.id,
+    salaryEntry,
   );
 
   // A person's IRS limit spans all their accounts: cap the household's
