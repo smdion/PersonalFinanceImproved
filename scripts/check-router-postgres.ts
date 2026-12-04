@@ -125,7 +125,7 @@ function runSuite(): string {
       ...routerFiles(),
       "--reporter=default",
       "--reporter=json",
-      "--reporter=./scripts/router-postgres-reporter.ts",
+      `--reporter=${path.join(path.dirname(fileURLToPath(import.meta.url)), "router-postgres-reporter.ts")}`,
       `--outputFile=${report}`,
     ],
     {
