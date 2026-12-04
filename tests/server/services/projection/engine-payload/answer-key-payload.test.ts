@@ -599,7 +599,10 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     nextJob: boolean,
     salaryEntry = true,
     unreadableEntry = false,
-    bonus: { bonusMonth: number; bonusDayOfMonth: number } | null = null,
+    bonus: {
+      bonusMonth: number | null;
+      bonusDayOfMonth: number | null;
+    } | null = null,
   ) {
     const { db, appDb, cleanup } = await freshDb();
     try {
@@ -696,6 +699,19 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
     expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
       "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary on the Paycheck page.",
+    ]);
+  });
+
+  // Its 12,000 bonus has no month: it may be paid after its last day, so it isn't counted
+  // (18,461.54), and a note names the job (RULES review rule 4).
+  it("payload/ENDED-PAY-undated-bonus [ENG-05] its bonus with no month is left out, the job named", async () => {
+    const { id, sent, notes } = await wagesBefore(false, true, false, {
+      bonusMonth: null,
+      bonusDayOfMonth: null,
+    });
+    cents(sent?.[id] ?? Number.NaN, 18_461.54);
+    expect(notes.filter((n) => n.includes("TestCo"))).toEqual([
+      "The bonus from TestCo (ended 2026-02-28) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month on the Paycheck page to count it.",
     ]);
   });
 

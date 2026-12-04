@@ -40,7 +40,7 @@ export function endedJobPay(job: EndedJob, salary: number, bonusGross: number) {
     ...calendar,
     ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),
   });
-  const { bonusPeriod } = bonusOnSchedule(
+  const { bonusPeriod, bonusUndated } = bonusOnSchedule(
     {
       ...calendar,
       startDate: dates.startDate,
@@ -57,6 +57,7 @@ export function endedJobPay(job: EndedJob, salary: number, bonusGross: number) {
     checks,
     salaryDivisor: divisor,
     bonusPaid,
+    bonusUndated,
     gross: salary * checkShare(checks, divisor) + (bonusPaid ? bonusGross : 0),
   };
 }

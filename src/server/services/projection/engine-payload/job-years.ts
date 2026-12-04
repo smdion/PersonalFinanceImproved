@@ -46,5 +46,10 @@ export function payloadJobYears<J extends Job>(
       (job) =>
         `The job at ${job.employerName} has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary on the Paycheck page.`,
     );
-  return { ...years, notes: [...ended, ...held] };
+  // A bonus with no month may be paid after the job's last day, so it isn't counted.
+  const undated = years.undatedBonusJobs.map(
+    (job) =>
+      `The bonus from ${job.employerName} (ended ${job.endDate}) has no month in the active Salary Profile, so the Projection doesn't count it in this year's pay. Give it a month on the Paycheck page to count it.`,
+  );
+  return { ...years, notes: [...ended, ...held, ...undated] };
 }

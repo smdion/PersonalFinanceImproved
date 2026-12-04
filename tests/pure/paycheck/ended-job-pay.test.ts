@@ -22,6 +22,7 @@ describe("endedJobPay", () => {
     const pay = endedJobPay(monthly, 60_000, 5_000);
     expect(pay.checks).toBe(4);
     expect(pay.bonusPaid).toBe(false);
+    expect(pay.bonusUndated).toBe(true);
     expect(pay.gross).toBeCloseTo(20_000, 6);
   });
 
