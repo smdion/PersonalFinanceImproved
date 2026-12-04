@@ -14,11 +14,11 @@ export function MethodologyContent() {
 
       <ProseSection title="How It Works" defaultOpen>
         <p>
-          A simulation runs {SIMULATION_METHOD_FIGURES.trials} possible futures
-          for your portfolio by default. Instead of assuming one fixed return
-          every year, each trial draws random annual returns from a statistical
-          model calibrated to historical market data. The result is a{" "}
-          <strong>fan chart</strong> showing the range of outcomes and a{" "}
+          The Simulation runs {SIMULATION_METHOD_FIGURES.trials} possible
+          futures for your portfolio by default. Instead of assuming one fixed
+          return every year, each trial draws random annual returns from a
+          statistical model calibrated to historical market data. The result is
+          a <strong>fan chart</strong> showing the range of outcomes and a{" "}
           <strong>success rate</strong> — the percentage of trials where your
           portfolio lasted through retirement.
         </p>
@@ -221,7 +221,7 @@ export function MethodologyContent() {
           </table>
         </div>
         <p className="text-faint mt-1 text-xs">
-          Actual values come from your database (asset_class_params table).
+          Your values are in Simulation Assumptions on the Retirement page.
           Presets apply multipliers to these base values. The Conservative
           preset uses forward-looking estimates instead.
         </p>
