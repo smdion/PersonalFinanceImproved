@@ -12,6 +12,10 @@ import {
   computeReturn,
   type AccountLike,
 } from "@/lib/pure/investments/returns";
+import {
+  storedOrComputedReturn,
+  type StoredYearReturn,
+} from "@/lib/pure/investments/annual-rollups";
 
 /** Per-category performance breakdown (contributions, gains, distributions). */
 export type CategoryPerformance = {
@@ -164,18 +168,13 @@ export function yearEndPerformance(
     accountLabel: string;
     performanceAccountId: number | null;
   })[],
-  annualPerfRows: {
+  annualPerfRows: (StoredYearReturn & {
     year: number;
     category: ReturnType<typeof accountTypeToPerformanceCategory>;
     isFinalized: boolean;
-    beginningBalance: string;
-    totalContributions: string;
     employerContributions: string;
-    yearlyGainLoss: string;
     endingBalance: string;
-    distributions: string;
-    annualReturnPct: string | null;
-  }[],
+  })[],
   resolveHistoryMaster: (account: {
     id: number;
     performanceAccountId: number | null;
@@ -338,8 +337,7 @@ export function yearEndPerformanceSummary(
       employerMatch: toNumber(row.employerContributions),
       gainLoss: toNumber(row.yearlyGainLoss),
       endingBalance: toNumber(row.endingBalance),
-      returnPct:
-        row.annualReturnPct !== null ? toNumber(row.annualReturnPct) : null,
+      returnPct: storedOrComputedReturn(row),
     });
   }
 

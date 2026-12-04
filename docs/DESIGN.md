@@ -283,7 +283,7 @@ every account type — do not add employer_contributions again. See
 `computeReturn()` in `src/lib/pure/investments/returns.ts`, the single canonical
 implementation.
 
-On finalized rollup (`annual_performance`) rows the stored value is trusted and nulls are computed; per-account returns are always computed. Division-by-zero returns null.
+On finalized rollup (`annual_performance`) rows the stored value is trusted and nulls are computed (`storedOrComputedReturn`, by every reader); per-account returns are always computed. Division-by-zero returns null. A computed return too large for the column (±10,000% or more) is stored as null, so its readers compute it.
 
 An edit to a finalized year's account rows keeps the stored return's basis (`rebaseLockedReturn`): the capital it was measured against (gain ÷ return) moves only by the capital the edit moved, weighted as above. With no stored return, a zero return or a zero gain, the return is computed from the new figures.
 

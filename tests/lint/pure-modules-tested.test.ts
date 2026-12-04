@@ -74,7 +74,6 @@ const UNTESTED_KNOWN = [
   "engine/withdrawal-routing/roth-bracket-overlay.ts",
   "engine/withdrawal-routing/split-shares.ts",
   "household/what-if.schema.ts",
-  "investments/annual-rollups.ts",
   "net-worth/short-day.ts",
   "net-worth/year-end-targeting.schema.ts",
   "paycheck/additional-medicare.ts",

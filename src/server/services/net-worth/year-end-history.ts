@@ -36,6 +36,7 @@ import {
   PERF_CATEGORY_PORTFOLIO,
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
+import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
@@ -357,10 +358,7 @@ export async function buildYearEndHistory(
         employerMatch: toNumber(currentPortfolioRow.employerContributions),
         gainLoss: toNumber(currentPortfolioRow.yearlyGainLoss),
         endingBalance: toNumber(currentPortfolioRow.endingBalance),
-        returnPct:
-          currentPortfolioRow.annualReturnPct !== null
-            ? toNumber(currentPortfolioRow.annualReturnPct)
-            : null,
+        returnPct: storedOrComputedReturn(currentPortfolioRow),
       };
     }
 

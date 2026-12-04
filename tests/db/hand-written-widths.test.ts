@@ -8,6 +8,7 @@ import * as pg from "@/lib/db/schema-pg";
 import { fitsNumericColumn } from "@/lib/db/pg-decimal";
 import { percentFromRate, rateFromPercent } from "@/lib/utils/match-rate";
 import { zMoneyNumber } from "@/lib/utils/zod-fields";
+import { pct } from "@/lib/pure/investments/annual-rollups";
 
 const { employerMatchRate, employerMatchValue } = pg.contributionAccounts;
 
@@ -26,6 +27,13 @@ describe("hand-written widths agree with their columns", () => {
     expect(fitsNumericColumn(employerMatchValue, Number(largest))).toBe(true);
     expect(percentFromRate("10000000000")).toBeNull();
     expect(fitsNumericColumn(employerMatchValue, 1e12)).toBe(false);
+  });
+
+  it("pct: annual_return_pct's width", () => {
+    const column = pg.annualPerformance.annualReturnPct;
+    expect(fitsNumericColumn(column, Number(pct(99.9999994)))).toBe(true);
+    expect(pct(99.9999996)).toBeNull();
+    expect(fitsNumericColumn(column, 99.9999996)).toBe(false);
   });
 
   it("zMoneyNumber: a money column's width, decimal(14,2)", () => {

@@ -65,6 +65,8 @@ const annualRow = (
   yearlyGainLoss: "0",
   endingBalance,
   distributions: "0",
+  fees: "0",
+  rollovers: "0",
   annualReturnPct,
 });
 
@@ -150,6 +152,22 @@ describe("yearEndPerformance", () => {
       beginningBalance: 1000,
       endingBalance: 1100,
     });
+  });
+
+  // A return too large for its column is stored as null (annual-rollups pct).
+  it("computes a finalized Portfolio row's return from its flows when none is stored", () => {
+    const row = {
+      ...annualRow(2023, "Portfolio", "501", null),
+      beginningBalance: "1",
+      yearlyGainLoss: "500",
+    };
+    const { perfSummaryByYear } = yearEndPerformanceSummary(
+      [],
+      [row],
+      new Set(),
+      resolveHistoryMaster,
+    );
+    expect(perfSummaryByYear.get(2023)?.returnPct).toBe(500);
   });
 });
 
