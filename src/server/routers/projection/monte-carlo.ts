@@ -15,6 +15,7 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumn } from "@/lib/db/column-bounds";
+import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 import { getMonteCarloProgress } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
   accumulationOverrideSchema,
@@ -54,15 +55,7 @@ export const monteCarloRouter = createTRPCRouter({
           .default(DEFAULT_SIMULATION.taxMode),
         selection: profileSelectionSchema.optional(),
         /** Optional per-asset-class return/volatility overrides from the UI. */
-        assetClassOverrides: z
-          .array(
-            z.object({
-              id: z.number(),
-              meanReturn: z.number().min(-0.1).max(0.3).optional(),
-              stdDev: z.number().min(0).max(0.5).optional(),
-            }),
-          )
-          .optional(),
+        assetClassOverrides: z.array(assetClassOverrideSchema).optional(),
         /** Optional salary overrides from UI (same as getProjection). */
 
         // --- Decumulation defaults (mirrors getProjection) ---

@@ -13,7 +13,7 @@ import {
   employerMatchTypeSchema,
 } from "@/lib/config/enum-values.schema";
 import { ROTH_IRA_ROUTE_VALUES } from "@/lib/config/enum-values";
-import { zDecimal, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zCentsNumber, zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
 import { w4FilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { isCalendarDate } from "@/lib/utils/date";
 
@@ -160,35 +160,35 @@ export const skippedCategoryIdsSchema = z.array(z.string()).nullable();
 
 const yearAdjustmentSchema = z.object({
   year: zYear,
-  monthlyExpenses: zMoneyNumber,
-  profileId: z.number().optional(),
-  budgetColumn: z.number().optional(),
+  monthlyExpenses: zCentsNumber,
+  profileId: zId.optional(),
+  budgetColumn: z.number().int().min(0).optional(),
   notes: z.string().optional(),
 });
 
 const largePurchaseSchema = z.object({
   name: z.string(),
-  purchasePrice: zMoneyNumber,
-  downPaymentPercent: z.number().optional(),
-  loanRate: z.number().optional(),
-  loanTermYears: z.number().optional(),
-  ongoingMonthlyCost: zMoneyNumber.optional(),
-  saleProceeds: zMoneyNumber.optional(),
+  purchasePrice: zCentsNumber,
+  downPaymentPercent: z.number().min(0).max(1).optional(),
+  loanRate: z.number().min(0).max(1).optional(),
+  loanTermYears: z.number().int().min(0).max(50).optional(),
+  ongoingMonthlyCost: zCentsNumber.optional(),
+  saleProceeds: zCentsNumber.optional(),
   purchaseYear: zYear,
 });
 
 /** relocation_scenarios.params as the save request sends it (no stored reads). */
 export const relocationScenarioParamsSchema = z.object({
-  currentProfileId: z.number(),
-  currentBudgetColumn: z.number(),
-  currentExpenseOverride: zMoneyNumber.nullable(),
-  relocationProfileId: z.number(),
-  relocationBudgetColumn: z.number(),
-  relocationExpenseOverride: zMoneyNumber.nullable(),
+  currentProfileId: zId,
+  currentBudgetColumn: z.number().int().min(0),
+  currentExpenseOverride: zCentsNumber.nullable(),
+  relocationProfileId: zId,
+  relocationBudgetColumn: z.number().int().min(0),
+  relocationExpenseOverride: zCentsNumber.nullable(),
   yearAdjustments: z.array(yearAdjustmentSchema),
   largePurchases: z.array(largePurchaseSchema),
-  currentContributionProfileId: z.number().nullable(),
-  relocationContributionProfileId: z.number().nullable(),
+  currentContributionProfileId: zId.nullable(),
+  relocationContributionProfileId: zId.nullable(),
   moveYear: zYear.nullable().optional().default(null),
 });
 

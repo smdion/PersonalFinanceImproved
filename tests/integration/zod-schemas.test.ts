@@ -574,8 +574,8 @@ describe("relocationScenarioParamsSchema", () => {
         {
           name: "New House",
           purchasePrice: 500000,
-          downPaymentPercent: 20,
-          loanRate: 6.5,
+          downPaymentPercent: 0.2,
+          loanRate: 0.065,
           loanTermYears: 30,
           purchaseYear: 2027,
         },
