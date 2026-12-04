@@ -61,6 +61,8 @@ export function capsFromBaseLimits(legacy: {
   const caps = {
     filingStatus: "Single",
     limits,
+    // The fixture's limits are its as-of year's (withCapsAge sets the year).
+    limitsYear: new Date().getFullYear(),
     people: [...byId].map(([id, birthYear]) => ({ id, birthYear })),
     // No specs: everyone holds each group the fixture gave a limit.
     accounts: [...byId.keys()].flatMap((personId) =>
@@ -124,6 +126,7 @@ export function withCapsAge<
     ...input,
     irsLimitCaps: {
       ...caps,
+      limitsYear: (input.asOfDate ?? new Date()).getFullYear(),
       filingStatus: input.filingStatus ?? caps.filingStatus,
       accounts:
         specs.length === 0

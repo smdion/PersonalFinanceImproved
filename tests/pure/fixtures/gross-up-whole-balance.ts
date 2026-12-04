@@ -44,6 +44,8 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
   salaryOverrides: [],
   budgetOverrides: [],
   irsLimitCaps: {
+    // The as-of year's (asOfDate below).
+    limitsYear: 2026,
     limits: {
       "401k_employee_limit": 24500,
       "401k_catchup_limit": 8000,

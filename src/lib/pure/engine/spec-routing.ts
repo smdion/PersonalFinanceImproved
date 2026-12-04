@@ -31,6 +31,7 @@ import type {
   CapRow,
 } from "../contributions/contribution-caps.types";
 import { OVERFLOW_TOLERANCE } from "../../constants";
+import { yearIrsLimits } from "../tax/stored-tax-year";
 import { asConfigured, projectSpecAmount } from "./contribution-projection";
 import { remainingRoom } from "./contribution-routing";
 
@@ -49,20 +50,15 @@ type YearCapInput = {
   wagesByPerson: ReadonlyMap<number, number> | null;
 };
 
-/** A projected year's cap context: its tax year, filing status and IRS limits grown by `lgf`. */
+/** A projected year's cap context: its tax year, filing status and its own stored year's IRS
+ *  limits (`yearIrsLimits`), grown at the limit growth rate from that year, never backward. */
 export const yearCapContext = (
-  irsLimitCaps: ProjectionInput["irsLimitCaps"],
+  input: Pick<ProjectionInput, "irsLimitCaps" | "limitGrowthRate">,
   year: number,
-  lgf: number,
 ): YearCapInput["ctx"] => ({
   taxYear: year,
-  filingStatus: irsLimitCaps.filingStatus,
-  limits: Object.fromEntries(
-    Object.entries(irsLimitCaps.limits).map(([k, v]) => [
-      k,
-      roundToCents(v * lgf),
-    ]),
-  ),
+  filingStatus: input.irsLimitCaps.filingStatus,
+  limits: yearIrsLimits(input.irsLimitCaps, year, input.limitGrowthRate).limits,
 });
 
 /** What one year's `capSpecs` runs on: the specs' amounts and the year's caps. */

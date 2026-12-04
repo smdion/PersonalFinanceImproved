@@ -175,6 +175,7 @@ export async function buildEnginePayload(
     resolvedTax,
     latestTaxYear,
     earlierTaxYears,
+    irsLimitYears,
     ltcgBracketData,
     irmaaBracketData,
     fplByHouseholdData,
@@ -316,7 +317,6 @@ export async function buildEnginePayload(
   }
 
   const {
-    limitsMap,
     irsLimitPeople,
     capHousehold,
     activeContribs,
@@ -326,7 +326,8 @@ export async function buildEnginePayload(
     employerMatchByCategory,
     retirementContrib,
   } = capContributions(
-    resolvedTax,
+    irsLimitYears,
+    irsLimitGrowthRate,
     people,
     birthYearByPersonId,
     thisYearFiling,
@@ -601,7 +602,7 @@ export async function buildEnginePayload(
   const distributionTaxRates = buildDistributionTaxRates({
     settings,
     filingStatus,
-    limitsMap,
+    limitsMap: resolvedTax.limits,
     bracketData,
     ltcgBracketData,
     irmaaBracketData,
@@ -652,7 +653,7 @@ export async function buildEnginePayload(
       : undefined,
     budgetOverrides: dbBudgetOverrides,
     irsLimitCaps: {
-      limits: limitsMap,
+      ...irsLimitYears,
       people: irsLimitPeople,
       filingStatus,
       accounts: irsLimitAccounts,

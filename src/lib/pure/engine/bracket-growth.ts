@@ -5,6 +5,8 @@
  */
 import type { WithholdingBracket } from "./tax-estimation";
 import type { DecumulationDefaults } from "./types/decumulation";
+import type { TaxYearTables } from "./types/tax-year-tables";
+import { storedYearFor } from "../tax/stored-tax-year";
 import type { LtcgBracketTable } from "../../config/tax-tables";
 import {
   irmaaTopTierIndex,
@@ -14,17 +16,17 @@ import {
 type TaxRates = DecumulationDefaults["distributionTaxRates"];
 
 /**
- * The tax rates a row in `year` reads: the newest stored tax year at or before it, or the oldest
- * for a year before every stored one. Each table then grows from its own year to the row's.
+ * The tax rates a row in `year` reads: its stored tax year's tables (`storedYearFor`). Each table
+ * then grows from its own year to the row's.
  */
 export function yearTaxRates(taxRates: TaxRates, year: number): TaxRates {
-  const earlier = taxRates.earlierTaxYears ?? [];
-  if (earlier.length === 0 || year >= (taxRates.taxDataYear ?? year)) {
-    return taxRates;
-  }
-  let entry = earlier[0]!;
-  for (const e of earlier) if ((e.taxDataYear ?? year) <= year) entry = e;
-  return { ...taxRates, ...entry };
+  const picked = storedYearFor<TaxYearTables<DecumulationDefaults>>(
+    taxRates.earlierTaxYears ?? [],
+    taxRates,
+    (entry) => entry.taxDataYear ?? year,
+    year,
+  );
+  return picked === taxRates ? taxRates : { ...taxRates, ...picked };
 }
 
 /**

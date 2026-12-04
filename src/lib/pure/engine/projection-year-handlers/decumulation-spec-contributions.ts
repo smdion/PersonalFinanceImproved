@@ -78,7 +78,7 @@ function yearRows(
   }
   const { irsLimitCaps, asOfDate } = ctx.input;
   const year = {
-    ctx: yearCapContext(irsLimitCaps, asOfDate.getFullYear() + yearIndex, lgf),
+    ctx: yearCapContext(ctx.input, asOfDate.getFullYear() + yearIndex),
     people: irsLimitCaps.people,
     employerMatch: buildCategoryRecord(() => 0),
     wagesByPerson: null,

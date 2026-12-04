@@ -314,9 +314,9 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
   // (verdict E8; key § Re-run); the spec now carries the configured
   // 36,000 (`configured`), which the engine caps itself.
   //
-  // 2027: a fixed 401(k) amount grows with the IRS limits (2%, the
-  // `irs_limit_growth_rate` default), so the limit is 24,500 × 1.02 =
-  // 24,990 and the 36,000 is 36,720: 11,730 overflows.
+  // 2027: the year's own limit, 25,500 (Notice 2026-66). A fixed 401(k)
+  // amount grows with the IRS limits (2%, the `irs_limit_growth_rate`
+  // default), so the 36,000 is 36,720: 11,220 overflows.
   async function e8Year(year: number) {
     const { db, appDb, cleanup } = await freshDb();
     try {
@@ -362,8 +362,8 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
     it("engine/E8 [ENG-12]: year 0 overflows 36,000 − 24,500 = 11,500", async () => {
       cents(await e8Year(2026), { toThe401k: 24_500, overflow: 11_500 });
     });
-    it("engine/E8b [ENG-12]: a later year overflows the grown amount", async () => {
-      cents(await e8Year(2027), { toThe401k: 24_990, overflow: 11_730 });
+    it("engine/E8b [ENG-12]: a later year overflows over its own year's limit", async () => {
+      cents(await e8Year(2027), { toThe401k: 25_500, overflow: 11_220 });
     });
   });
 });

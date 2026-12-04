@@ -40,7 +40,7 @@ import type {
 export function yearContributionLimits(
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
   year: number,
-  irsLimitCaps: ProjectionContext["input"]["irsLimitCaps"],
+  input: Pick<ProjectionContext["input"], "irsLimitCaps" | "limitGrowthRate">,
   lgf: number,
   projectedSalary: number,
   currentSalary: number,
@@ -54,9 +54,10 @@ export function yearContributionLimits(
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
   employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
 ) {
-  // IRS limits: every key grows at the limit growth rate; the specs are
-  // capped per person (ages at Dec 31 of this year), and every path sizes
-  // its slot limits from the household's group limits, each counted once.
+  // IRS limits: the year's own stored limits, grown at the limit growth rate;
+  // the specs are capped per person (ages at Dec 31 of this year), and every
+  // path sizes its slot limits from the household's group limits, once each.
+  const { irsLimitCaps } = input;
   const hasSpecs = !!contributionSpecs && contributionSpecs.length > 0;
   const capRun: YearCapRun = {
     amounts: {
@@ -66,7 +67,7 @@ export function yearContributionLimits(
       personPay,
     },
     year: {
-      ctx: yearCapContext(irsLimitCaps, year, lgf),
+      ctx: yearCapContext(input, year),
       people: irsLimitCaps.people,
       employerMatch: yearEmployerMatch,
       employerWeight,

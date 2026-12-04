@@ -3,6 +3,7 @@
 import type { GapYearDraw } from "./gap-year-draw";
 import type { OwnerRmd, WorkingYearRmd } from "./rmd";
 import type { PaycheckInput } from "../../paycheck/paycheck.types";
+import type { IrsLimitYears } from "../../tax/stored-tax-year";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   TaxBuckets,
@@ -118,15 +119,15 @@ export type ProjectionInput = {
 
   // --- IRS limits ---
   /**
-   * Inputs for the IRS-limit caps (contribution-caps.ts): the base year's limit record (grown at
-   * limitGrowthRate), people whose Dec 31 ages set catch-ups, and the household's limited accounts.
+   * Inputs for the IRS-limit caps (contribution-caps.ts): each stored year's limit record (a year
+   * reads its own, grown at limitGrowthRate), people whose Dec 31 ages set catch-ups, and the
+   * household's limited accounts.
    */
-  irsLimitCaps: {
+  irsLimitCaps: IrsLimitYears & {
     /** The household's filing status — married filers share a family HSA
      *  limit and can fund a spousal IRA. Required here even where the
      *  engine's own `filingStatus` is left out. */
     filingStatus: string;
-    limits: Record<string, number>;
     people: { id: number; birthYear: number | null }[];
     accounts: {
       personId: number | null;

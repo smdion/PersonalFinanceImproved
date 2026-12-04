@@ -30,11 +30,10 @@ import { createTestCaller } from "./setup";
 import { seedHousehold, type Caller, type Household } from "../baseline/seed";
 import { LEDGER_HOUSEHOLDS } from "../baseline/households-ledgers";
 import { REVIEWED_HOUSEHOLDS } from "../baseline/households-reviewed";
-import { cents, xfail } from "../fixtures/answer-key";
+import { cents } from "../fixtures/answer-key";
 
 /** The baseline's clock: 2026-03-07, noon in Chicago. */
 const NOW = new Date("2026-03-07T18:00:00.000Z");
-const TODO = 'v0.11.2 TYR "each year priced on its own tax year"';
 /** The hand-worked figures round once at the end; the engine rounds each step. */
 const HAND_WORKED = 0.01;
 
@@ -180,16 +179,15 @@ describe("answer key: each year on its own tax year", () => {
         throw new Error(`${year}: no first slot`);
       return Number(slot.irsLimit);
     };
-    xfail({
-      id: "tyr/WS1-limits [LIM-27]",
-      todo: TODO,
-      run: async () => ({
-        y2026: await limitIn(2026),
-        y2027: await limitIn(2027),
-        y2028: await limitIn(2028),
-      }),
-      expected: { y2026: 24_500, y2027: 25_500, y2028: 26_010 },
-      today: { y2026: 25_500, y2027: 26_010, y2028: 26_530.2 },
+    it("tyr/WS1-limits [LIM-27] each year's limit is its own year's", async () => {
+      cents(
+        {
+          y2026: await limitIn(2026),
+          y2027: await limitIn(2027),
+          y2028: await limitIn(2028),
+        },
+        { y2026: 24_500, y2027: 25_500, y2028: 26_010 },
+      );
     });
   });
 });

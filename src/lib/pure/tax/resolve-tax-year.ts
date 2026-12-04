@@ -8,6 +8,7 @@ import {
   type TaxSection,
 } from "@/lib/pure/tax/resolve-tax-params";
 import type { TaxYearInput } from "@/lib/pure/tax/distribution-tax-rates";
+import type { IrsLimitYears } from "@/lib/pure/tax/stored-tax-year";
 import {
   ACCOUNT_LIMIT_KEYS,
   requireTaxLimitKey,
@@ -73,16 +74,25 @@ export function resolveTaxYear(
   const withholding = statusWithholding(resolvedTax, filingStatus);
   if (!withholding) throw new Error(`No ${filingStatus} withholding table.`);
   const { bracketData, rateNotes } = withholding;
+  const earlier = earlierTaxYears(rows, filingStatus, asOfYear, latestTaxYear);
+  // The IRS limits of the same stored years: each projection year, and the
+  // pages' year-0 caps, read their own (`yearIrsLimits`).
+  const irsLimitYears: IrsLimitYears = {
+    limits: resolvedTax.limits,
+    limitsYear: latestTaxYear,
+    ...(earlier.length > 0 && {
+      earlierLimits: earlier.map((y) => ({
+        year: y.latestTaxYear,
+        limits: y.limitsMap,
+      })),
+    }),
+  };
 
   return {
     resolvedTax,
     latestTaxYear,
-    earlierTaxYears: earlierTaxYears(
-      rows,
-      filingStatus,
-      asOfYear,
-      latestTaxYear,
-    ),
+    earlierTaxYears: earlier,
+    irsLimitYears,
     missingLimitsWarning: missingLimitsWarning(
       resolvedTax.limits,
       allLimits,

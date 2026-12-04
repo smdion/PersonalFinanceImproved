@@ -107,7 +107,7 @@ Pre-tax$405,000.00
 Roth$45,000.00
 HSA$28,000.00
 Contributions$28,000.00/yr(+ $10,100.00 match)
-Tax-advantaged room$32,000.00/yr
+Tax-advantaged room$29,750.00/yr
 Retirement budget$62,400.00/yr
 Est. Withdrawal (baseline)?$97,448.08/yr(Variable Percentage (VPW), varies)
 Coast FIRE?2032 (Jordan, 48)(baseline; see Projection Health for simulated)

@@ -52,7 +52,7 @@ export function runAccumulationYear(
     accumulationDefaults,
     sortedAccOverrides,
   );
-  const lgf = Math.pow(1 + limitGrowthRate, yearIndex); // IRS limits' growth
+  const lgf = Math.pow(1 + limitGrowthRate, yearIndex); // fixed-dollar rows' growth
 
   const sized = sizeYearContributions(ctx, state, setup, {
     yearIndex,

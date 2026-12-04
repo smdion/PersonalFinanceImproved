@@ -184,7 +184,7 @@ export function routeYearContributions(
     effectiveSalaryByPerson: projectedSalaryByPerson,
   } = setup;
   const { input, hasPerPersonSalary, firstYearFraction } = ctx;
-  const { currentSalary, irsLimitCaps } = input;
+  const { currentSalary } = input;
   const { activeBaseYearContributions, activeBaseYearEmployerMatch } = state;
 
   const basis = partYearBasis(
@@ -206,7 +206,7 @@ export function routeYearContributions(
   const { capped, yearLimits, capRun } = yearContributionLimits(
     contributionSpecs,
     year,
-    irsLimitCaps,
+    input,
     lgf,
     projectedSalary,
     currentSalary,

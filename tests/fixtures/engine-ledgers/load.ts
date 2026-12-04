@@ -516,6 +516,7 @@ export function ledgerInput(
     irsLimitCaps: {
       filingStatus: h.filingStatus,
       limits,
+      limitsYear: YEAR,
       people: people.map((p) => ({
         id: PERSON_ID[p.id]!,
         birthYear: yearOf(p.birthDate),

@@ -25,6 +25,7 @@ import {
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import * as schema from "@/lib/db/schema-sqlite";
+import { yearIrsLimits } from "@/lib/pure/tax/stored-tax-year";
 import { clearSimulationPresets } from "../helpers/db-harness";
 
 // Freeze wall clock so `currentAge` and any other time-derived fields in
@@ -298,13 +299,22 @@ describe("engine input snapshot guard", () => {
     // annualSalary: "120000", no salary-change rows → currentSalary = 120000
     expect(bei.currentSalary).toBe(120000);
 
-    // 2026 IRS contribution limits (seed: tax-data/us-federal/ + vi.setSystemTime("2026-04-14"))
-    // irsLimitCaps carries the year's whole limit table (the engine grows
-    // and applies it per person, catch-up gated by each person's age) and
-    // the people — fixture person id=1; birthYear matches bei.birthYear
-    // (same new Date(dateOfBirth).getFullYear() computation).
-    expect(bei.irsLimitCaps.limits["401k_employee_limit"]).toBe(24500);
-    expect(bei.irsLimitCaps.limits["401k_catchup_limit"]).toBe(8000);
+    // IRS contribution limits (seed: tax-data/us-federal/). irsLimitCaps
+    // carries the newest stored year's whole limit table (2027) and each
+    // stored year's before it; a year reads its own (the engine grows and
+    // applies it per person, catch-up gated by each person's age), and the
+    // people — fixture person id=1; birthYear matches bei.birthYear (same
+    // new Date(dateOfBirth).getFullYear() computation).
+    expect(bei.irsLimitCaps.limitsYear).toBe(2027);
+    expect(bei.irsLimitCaps.limits["401k_employee_limit"]).toBe(25500);
+    expect(bei.irsLimitCaps.limits["401k_catchup_limit"]).toBe(8500);
+    const limits2026 = yearIrsLimits(
+      bei.irsLimitCaps,
+      2026,
+      bei.limitGrowthRate,
+    ).limits;
+    expect(limits2026["401k_employee_limit"]).toBe(24500);
+    expect(limits2026["401k_catchup_limit"]).toBe(8000);
     expect(bei.irsLimitCaps.people).toEqual([
       { id: 1, birthYear: bei.birthYear },
     ]);

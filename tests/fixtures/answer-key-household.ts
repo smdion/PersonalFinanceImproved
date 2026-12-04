@@ -354,6 +354,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
     irsLimitCaps: {
       filingStatus: h.status,
       limits,
+      limitsYear: YEAR,
       people: people.map((p) => ({ id: p.id, birthYear: p.birthYear })),
       accounts: [],
     },
