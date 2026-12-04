@@ -460,10 +460,11 @@ function ensureTemplate(admin: pg.Client, base: URL): Promise<string> {
 }
 
 /** The connection that builds the template and creates each caller's
- *  database. Drops have their own (`dropper`): each DROP DATABASE waits for
- *  a checkpoint, and a create queued behind drops stalls its test. */
+ *  database. Drops have their own (`droppers`): each DROP DATABASE waits for
+ *  a checkpoint, and a create queued behind drops stalls its test. Drops
+ *  that wait together share one checkpoint, so they run side by side. */
 let admin: Promise<pg.Client> | null = null;
-let dropper: Promise<pg.Client> | null = null;
+let droppers: pg.Pool | null = null;
 let count = 0;
 /** This file's own part of each name, so no name meets a database that
  *  another run left on the server. */
@@ -472,8 +473,9 @@ const fileToken = randomBytes(4).toString("hex");
 const openDrops = new Set<() => void>();
 const dropsUnderWay = new Set<Promise<unknown>>();
 
-/** How long the file's last hook waits for its drops, in ms. */
-export const DROP_WAIT_MS = 120_000;
+/** How long the file's last hook waits for its drops, in ms: each waits
+ *  for a checkpoint, which a busy runner's disk can hold for minutes. */
+export const DROP_WAIT_MS = 300_000;
 
 async function connected(url: URL): Promise<pg.Client> {
   const c = new pg.Client({ connectionString: url.toString() });
@@ -495,9 +497,13 @@ export type PostgresTestDatabase = {
 export async function openPostgresTestDatabase(): Promise<PostgresTestDatabase> {
   const base = requireTestUrl();
   admin ??= connected(base);
-  dropper ??= connected(base);
   const a = await admin;
-  const drops = await dropper;
+  if (!droppers) {
+    droppers = new pg.Pool({ connectionString: base.toString(), max: 4 });
+    // An idle drop connection that the server closes isn't the test's error.
+    droppers.on("error", () => {});
+  }
+  const drops = droppers;
   const tpl = await ensureTemplate(a, base);
   const name = `${tpl.replace(/_tpl$/, "")}_${fileToken}_${++count}`;
   await a.query(`CREATE DATABASE "${name}" TEMPLATE "${tpl}"`);
@@ -527,8 +533,8 @@ export async function openPostgresTestDatabase(): Promise<PostgresTestDatabase> 
 export async function closePostgresTestDatabases(): Promise<void> {
   for (const drop of [...openDrops]) drop();
   await Promise.all(dropsUnderWay);
-  const clients = [admin, dropper];
-  admin = dropper = null;
-  for (const client of clients)
-    await client?.then((c) => c.end()).catch(() => undefined);
+  const [client, pool] = [admin, droppers];
+  admin = droppers = null;
+  await client?.then((c) => c.end()).catch(() => undefined);
+  await pool?.end().catch(() => undefined);
 }
