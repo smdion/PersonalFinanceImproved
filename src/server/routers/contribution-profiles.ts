@@ -34,6 +34,7 @@ import {
 import {
   contributionActiveFieldsWriteSchema,
   contributionAccountFieldsPatchWriteSchema,
+  deductionActiveFieldsWriteSchema,
 } from "@/lib/db/shapes/match-write";
 import {
   activeFieldsWithMatchRates,
@@ -204,9 +205,7 @@ export const contributionProfileRouter = createTRPCRouter({
     .input(z.object({ id: zId }))
     .query(({ ctx, input }) => loadContributionProfileDetailNoted(ctx, input)),
 
-  /**
-   * Create a new contribution profile.
-   */
+  /** Create a new contribution profile. */
   create: contributionProfileProcedure
     .input(
       z.object({
@@ -351,7 +350,7 @@ export const contributionProfileRouter = createTRPCRouter({
       z.object({
         profileId: zId,
         deductionId: zId,
-        fields: deductionActiveFieldsSchema,
+        fields: deductionActiveFieldsWriteSchema,
         unset: z.array(z.string()).optional(),
       }),
     )

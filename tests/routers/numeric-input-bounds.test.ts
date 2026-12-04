@@ -27,13 +27,6 @@ const PAST_INT4 = "whole number past int4";
 
 const json = (procedure: string, paths: string[]) =>
   paths.map((p) => [`${procedure} ${p}`, HELD_IN_JSON] as const);
-const contributionFields = (procedure: string) =>
-  json(procedure, [
-    "contributionActiveFields.contributionAccounts.employerMatchRate",
-    "contributionActiveFields.contributionAccounts.employerMatchValue",
-    "contributionActiveFields.contributionAccounts.employerMaxMatchPct",
-    "contributionActiveFields.deductions.amountPerPeriod",
-  ]);
 const brackets = (table: string, fields: string[]) =>
   ["create", "update"].flatMap((verb) =>
     json(
@@ -307,17 +300,6 @@ const UNBOUNDED_KNOWN = new Map<string, string>([
     "version.restore id",
   ].map((p) => [p, PAST_INT4] as const),
   ...json("budget.duplicateProfile", ["itemAmountActiveFields[].amount"]),
-  ...contributionFields("contributionProfile.create"),
-  ...contributionFields("contributionProfile.update"),
-  ...json("contributionProfile.setAccountActiveFields", [
-    "fields.contributionValue",
-    "fields.employerMatchRate",
-    "fields.employerMatchValue",
-    "fields.employerMaxMatchPct",
-  ]),
-  ...json("contributionProfile.setDeductionActiveFields", [
-    "fields.amountPerPeriod",
-  ]),
   ...json("projection.relocationScenarios.save", [
     "params.currentBudgetColumn",
     "params.currentContributionProfileId",
