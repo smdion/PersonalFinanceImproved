@@ -387,9 +387,9 @@ describe('answer key: "vs budget" compares delivered spending', () => {
   // 2026-27: Social Security covers the budget, so the strategy draws 0 of a
   // 0 baseline (ratio 1), and the 10,000 left over each year is saved
   // (120,000 by 2028). 2028 draws 70,000 of 70,000 (ratio 1), 2029 the last
-  // 50,000 (its target is capped at the balance: ratio 1). 2030 asks
-  // 70,000, the money is gone and the need goes unmet: baseline 0, ratio 0.
-  // So every trial breaches 75% in 2030: "vs strategy" 0 of 5 = 0%. A year 1
+  // 50,000 of a 70,000 need: 20,000 goes unmet, so it reads 0 (sim/T9). 2030
+  // asks 70,000, the money is gone and the need goes unmet: ratio 0. So
+  // every trial breaches 75% from 2029: "vs strategy" 0 of 5 = 0%. A year 1
   // that draws nothing doesn't make the trial stable.
   it("sim/T7 [SIM-11] a first year Social Security covers doesn't make a trial stable when a later year's need goes unmet", () => {
     const sim = flatSimulation(
@@ -411,7 +411,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       p50: bands.map((b) => b.p50),
       vsStrategy: r.spendingStabilityRate,
     }).toEqual({
-      p50: [1, 1, 1, 1, 0, 0],
+      p50: [1, 1, 1, 0, 0, 0],
       vsStrategy: 0,
     });
   });
@@ -471,6 +471,34 @@ describe('answer key: "vs budget" compares delivered spending', () => {
     }).toEqual({
       p50: [1, 1, 0.17],
       success: 1,
+      vsStrategy: 0,
+    });
+  });
+
+  // Invented household: Fixed strategy (it raises), Roth 100,000, Retirement
+  // budget 40,000, 0% return and inflation, 3 years from 65. Start-of-year
+  // draws: 2026 40,000 (60,000 left), 2027 40,000 (20,000 left), 2028 the
+  // last 20,000. 2028's need is 40,000, so 20,000 goes unmet (over the
+  // floor) and the plan judge fails every trial: success 0. Its target is
+  // capped at the balance, so its draw (20,000) is all of its baseline
+  // (20,000): read as a ratio, 1. A year whose need went materially unmet
+  // reads 0 whatever its baseline: medians [1, 1, 0] and "vs strategy" 0 of
+  // 5 = 0%, agreeing with the plan judge.
+  it("sim/T9 [SIM-11] a year whose need goes unmet reads 0 even when its capped target was met", () => {
+    const r = calculateMonteCarlo(
+      flatSimulation(
+        { start: 100_000, spend: 40_000, years: 3, inflation: 0 },
+        0,
+      ),
+    );
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      p50: bands.map((b) => b.p50),
+      success: r.successRate,
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      p50: [1, 1, 0],
+      success: 0,
       vsStrategy: 0,
     });
   });

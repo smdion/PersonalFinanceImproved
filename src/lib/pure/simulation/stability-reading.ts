@@ -9,6 +9,7 @@ import {
 } from "../engine";
 import type { EngineYearProjection, ProjectionInput } from "../engine/types";
 import { strategySpending } from "../retirement/strategy-spending";
+import { safeDivide } from "../../utils/math";
 
 /** What the Simulation reads of a run's phases (the engine's, the same in every trial): its
  *  spending years, its first retirement year's index (none: past its end) and the index of the
@@ -27,15 +28,15 @@ export function runPhases(
   };
 }
 
-/** A year's stability ratio: what it drew or spent over its baseline. A year with no baseline
- *  reads 0 when its need went unmet (the money ran out), else 1: it asked nothing, and got it. */
+/** A year's stability ratio: what it drew or spent over its baseline. A year whose need went
+ *  materially unmet reads 0, as the plan judge fails it, whatever its baseline; a year with no
+ *  baseline otherwise reads 1: it asked nothing, and got it. */
 export function yearRatio(
   measured: number,
   baseline: number,
   unmetNeed: boolean,
 ) {
-  if (baseline !== 0) return measured / baseline;
-  return unmetNeed ? 0 : 1;
+  return unmetNeed ? 0 : safeDivide(measured, baseline, 1);
 }
 
 type StabilityReading = ReturnType<typeof stabilityReading>[number];
