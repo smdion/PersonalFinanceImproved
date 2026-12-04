@@ -2207,6 +2207,25 @@ describe("projection router — computeCoastFireSimulation", () => {
     }
   });
 
+  it("refuses stored correlations that contradict each other", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      seedDefaultMcPreset(db);
+      // A correlation above 1: no two returns can have it.
+      db.update(schema.assetClassCorrelations)
+        .set({ correlation: "1.5" })
+        .run();
+      const response = await caller.projection.computeCoastFireSimulation({});
+      expect(response).toMatchObject({ notConfigured: "correlations_not_psd" });
+    } finally {
+      cleanup();
+    }
+  });
+
   it("the probe says why too", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

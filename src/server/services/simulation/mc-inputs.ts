@@ -107,7 +107,12 @@ export async function buildSimulationInputs(
     mcGlidePath,
     effectiveInflationRisk,
     preset,
-    notConfigured: simulationNotConfigured(preset, mcAssetClasses, mcGlidePath),
+    notConfigured: simulationNotConfigured(
+      preset,
+      mcAssetClasses,
+      mcGlidePath,
+      mcCorrelations,
+    ),
     savedInflationOverrides,
   };
 }

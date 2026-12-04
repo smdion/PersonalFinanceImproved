@@ -157,7 +157,8 @@ export const investmentComparisonRouter = createTRPCRouter({
           .where(eq(schema.people.isPrimaryUser, true))
           .limit(1),
       ]);
-      if (!simulation.preset?.found || !person) return null;
+      if (!simulation.preset || simulation.notConfigured || !person)
+        return null;
       const birthYear = calendarYear(person.dob);
       const ranges = yearReturnRanges({
         ages: input.years.map((y) => y - birthYear),

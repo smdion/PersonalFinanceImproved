@@ -149,6 +149,7 @@ export async function computeMonteCarloProjection(
     preset,
     mcAssetClasses,
     mcGlidePath,
+    mcCorrelations,
   );
   if (notConfigured)
     return {

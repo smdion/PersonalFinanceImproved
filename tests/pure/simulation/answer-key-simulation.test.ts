@@ -65,8 +65,6 @@ function flatSimulation(h: Retiree, rate: number): MonteCarloInput {
   };
 }
 
-const NON_PSD =
-  'v0.11 Simulation "Non-PSD correlations (D1, latent, Low)" (verdict D1)';
 const DEFLATE_BY_DATE =
   'v0.11 Simulation "Decided: deflate each balance by its own date" (decision F3, with D2)';
 const PRESET_OVERRIDE =
@@ -117,26 +115,16 @@ describe("answer key: seeded draws, Cholesky and blend moments", () => {
   // K4: SP-53/54. By hand on [[1,.9,.9],[.9,1,−.9],[.9,−.9,1]]: L00 = 1,
   // L10 = .9, L11 = √.19, L20 = .9, L21 = (−.9 − .81)/√.19 = −3.92301,
   // pivot 1 − .81 − 15.39 = −15.2 < 0: not positive semidefinite (smallest
-  // eigenvalue −0.8, spec Appendix B), so the factor doesn't exist. Today
-  // the pivot is clamped to 0 (`random.ts:122`) and row 3 of L·Lᵀ comes
-  // out .81 + 1.71²/.19 = .81 + 15.39 = 16.2 instead of 1: class 3 is drawn
-  // with 16.2 times its variance.
+  // eigenvalue −0.8, spec Appendix B), so the factor doesn't exist. Clamping
+  // the pivot to 0 would give row 3 of L·Lᵀ = .81 + 1.71²/.19 = 16.2
+  // instead of 1: class 3 drawn with 16.2 times its variance.
   const NOT_PSD = [
     [1, 0.9, 0.9],
     [0.9, 1, -0.9],
     [0.9, -0.9, 1],
   ];
-  it.fails(
-    'sim/K4 [SIM-03] — expected failure until v0.11 Simulation "Non-PSD correlations (D1, latent, Low)" (verdict D1)',
-    () => {
-      expect(() => choleskyDecomposition(NOT_PSD)).toThrow(
-        /semi-?definite|PSD/i,
-      );
-    },
-  );
-  it(`sim/K4:today [SIM-03] — today's figure, wrong until ${NON_PSD}`, () => {
-    const l = choleskyDecomposition(NOT_PSD);
-    expect(timesTranspose(l, l)[2]![2]).toBeCloseTo(16.2, 9);
+  it("sim/K4 [SIM-03] a matrix that isn't positive semidefinite is refused", () => {
+    expect(() => choleskyDecomposition(NOT_PSD)).toThrow(/semi-?definite|PSD/i);
   });
 
   it("sim/K5 [SIM-04] 60/40 blend: mean 8.00%, volatility 11.292%", () => {

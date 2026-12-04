@@ -118,11 +118,13 @@ export function classWeightedVolatility(
 // ---------------------------------------------------------------------------
 
 /**
- * Cholesky decomposition of a symmetric positive-definite (correlation) matrix: lower triangular
- * L with A = L × L^T, used to correlate independent normal samples.
+ * Cholesky factor L (A = L·Lᵀ) of a correlation matrix, or null when it isn't positive
+ * semidefinite or holds NaN. A pivot within n·2⁻⁵² of its diagonal counts as zero; the rest of
+ * its column must then be zero too, within that tolerance's square root.
  */
-export function choleskyDecomposition(matrix: number[][]): number[][] {
+export function choleskyFactor(matrix: number[][]): number[][] | null {
   const n = matrix.length;
+  const tolerance = n * Number.EPSILON;
   const L: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
 
   for (let i = 0; i < n; i++) {
@@ -131,16 +133,36 @@ export function choleskyDecomposition(matrix: number[][]): number[][] {
       for (let k = 0; k < j; k++) {
         sum += L[i]![k]! * L[j]![k]!;
       }
+      const rest = matrix[i]![j]! - sum;
       if (i === j) {
-        const diag = matrix[i]![i]! - sum;
-        // Clamp to avoid NaN from floating-point rounding
-        L[i]![j] = Math.sqrt(Math.max(diag, 0));
+        const pivotFloor = tolerance * Math.abs(matrix[i]![i]!);
+        if (!(rest >= -pivotFloor)) return null;
+        L[i]![j] = rest > pivotFloor ? Math.sqrt(rest) : 0;
+      } else if (L[j]![j]! > 0) {
+        L[i]![j] = rest / L[j]![j]!;
       } else {
-        L[i]![j] = safeDivide(matrix[i]![j]! - sum, L[j]![j]!, 0);
+        const scale = Math.abs(matrix[i]![i]! * matrix[j]![j]!);
+        if (!(Math.abs(rest) <= Math.sqrt(tolerance * scale))) return null;
       }
     }
   }
 
+  return L;
+}
+
+/** Thrown for a correlation matrix with no Cholesky factor: clamping its pivot
+ *  would draw a class at many times its variance. */
+export class CorrelationNotPsdError extends Error {
+  constructor() {
+    super("The correlation matrix isn't positive semidefinite.");
+    this.name = "CorrelationNotPsdError";
+  }
+}
+
+/** choleskyFactor, refusing a matrix that isn't positive semidefinite. */
+export function choleskyDecomposition(matrix: number[][]): number[][] {
+  const L = choleskyFactor(matrix);
+  if (!L) throw new CorrelationNotPsdError();
   return L;
 }
 
@@ -329,8 +351,12 @@ export function interpolateAllocations(
  * Returns identity matrix for missing correlations (uncorrelated).
  */
 export function buildCorrelationMatrix(
-  assetClasses: AssetClassParams[],
-  correlations: { classAId: number; classBId: number; correlation: number }[],
+  assetClasses: readonly { id: number }[],
+  correlations: readonly {
+    classAId: number;
+    classBId: number;
+    correlation: number;
+  }[],
 ): number[][] {
   const n = assetClasses.length;
   const matrix: number[][] = Array.from({ length: n }, (_, i) =>

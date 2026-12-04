@@ -5,6 +5,7 @@
  */
 import {
   choleskyDecomposition,
+  choleskyFactor,
   buildCorrelationMatrix,
   type GlidePathEntry,
 } from "./random";
@@ -36,16 +37,13 @@ import {
 // ---------------------------------------------------------------------------
 
 /** Why a Simulation can't run: its preset is missing, there are no asset
- *  classes to draw returns from, no glide path to mix them by age, or a
- *  glide-path age whose active-class weights don't add up to 100%. */
+ *  classes to draw returns from, no glide path to mix them by age, a
+ *  glide-path age off 100%, or correlations no set of returns can have. */
 export type SimulationNotConfigured =
-  "no_presets" | "no_asset_classes" | "no_glide_path" | "glide_path_mismatch";
+  keyof typeof SIMULATION_NOT_CONFIGURED_MESSAGE;
 
 /** What each not-configured state tells the household. */
-export const SIMULATION_NOT_CONFIGURED_MESSAGE: Record<
-  SimulationNotConfigured,
-  string
-> = {
+export const SIMULATION_NOT_CONFIGURED_MESSAGE = {
   no_presets:
     "No simulation preset: the preset this runs on is missing, so the simulation can't run.",
   no_asset_classes:
@@ -54,6 +52,8 @@ export const SIMULATION_NOT_CONFIGURED_MESSAGE: Record<
     "No glide path: this preset has no mix by age, so the simulation can't run.",
   glide_path_mismatch:
     "The glide path doesn't add up to 100% at every age (an asset class may be inactive), so the simulation can't run.",
+  correlations_not_psd:
+    "The asset-class correlations contradict each other (the matrix isn't positive semidefinite), so the simulation can't run.",
 };
 
 /** How far a glide-path age's active-class weights may sum from 100%. */
@@ -62,12 +62,13 @@ export const GLIDE_PATH_WEIGHT_TOLERANCE = 0.001;
 /**
  * The one check for whether a Simulation can run (null when it can). `preset.found` false is a
  * named preset the database lacks (never run Custom's mix under its name); null means no preset.
- * Only active `assetClasses` count toward a glide-path age's weights.
+ * Only active `assetClasses` count toward a glide-path age's weights and the correlation matrix.
  */
 export function simulationNotConfigured(
   preset: { found: boolean } | null,
   assetClasses: readonly { id: number }[],
   glidePath: readonly GlidePathEntry[],
+  correlations: MonteCarloInput["correlations"],
 ): SimulationNotConfigured | null {
   if (preset && !preset.found) return "no_presets";
   if (assetClasses.length === 0) return "no_asset_classes";
@@ -80,6 +81,8 @@ export function simulationNotConfigured(
     ),
   );
   if (sums.every((w) => w <= 0)) return "no_glide_path";
+  if (!choleskyFactor(buildCorrelationMatrix(assetClasses, correlations)))
+    return "correlations_not_psd";
   if (sums.some((w) => Math.abs(w - 1) > GLIDE_PATH_WEIGHT_TOLERANCE))
     return "glide_path_mismatch";
   return null;
@@ -209,10 +212,15 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
     engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
   ).usesPostRetirementRaise;
 
-  // Nothing to draw returns from. (A mix off 100% is refused by the
-  // routers, which check the household's own glide path.)
-  const notConfigured = simulationNotConfigured(null, assetClasses, glidePath);
-  if (notConfigured === "no_asset_classes" || notConfigured === "no_glide_path")
+  // Nothing to draw returns from, or correlations no returns can have. (A mix
+  // off 100% is refused by the routers, which check the household's own glide path.)
+  const notConfigured = simulationNotConfigured(
+    null,
+    assetClasses,
+    glidePath,
+    correlations,
+  );
+  if (notConfigured && notConfigured !== "glide_path_mismatch")
     throw new SimulationNotConfiguredError(notConfigured);
 
   // Check for missing correlation pairs
