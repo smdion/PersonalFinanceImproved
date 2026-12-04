@@ -160,6 +160,17 @@ function objectRefuses(object: z.ZodObject, key: string, value: unknown) {
   });
 }
 
+/** A text field over a numeric column (its object bounds the key) that
+ *  takes text holding no number, which PostgreSQL refuses raw (22P02). */
+function takesTextForNumber(object: z.ZodObject, key: string, field: unknown) {
+  const text = field as z.ZodType;
+  return (
+    text.safeParse("abc").success &&
+    objectRefuses(object, key, HUGE_TEXT) &&
+    !objectRefuses(object, key, "abc")
+  );
+}
+
 /** The schemas a wrapper holds (optional, nullable, default, pipe, …). */
 function inner(schema: z.ZodType): z.ZodType[] {
   if (
@@ -192,6 +203,10 @@ function unbounded(schema: z.ZodType, at: string, seen: Set<z.ZodType>) {
     for (const [key, field] of Object.entries(schema.shape)) {
       const path = at ? `${at}.${key}` : key;
       const sample = numericSample(field as z.ZodType);
+      if (sample === null && takesTextForNumber(schema, key, field)) {
+        found.push(path);
+        continue;
+      }
       if (sample === null) {
         found.push(...unbounded(field as z.ZodType, path, seen));
         continue;
@@ -257,5 +272,12 @@ describe("every numeric mutation input is bounded", () => {
     expect(unbounded(debt("balanceDue"), "", new Set())).toEqual([
       "balanceDue",
     ]);
+  });
+
+  it("finds a text field over a numeric column that takes any text", () => {
+    const text = z
+      .object({ balance: z.string() })
+      .superRefine(fitsColumnsOf(pg.debts));
+    expect(unbounded(text, "", new Set())).toEqual(["balance"]);
   });
 });

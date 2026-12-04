@@ -33,8 +33,8 @@ const mortgageWhatIfInput = z.object({
   loanId: z.number().int().nullable().optional(),
   label: z.string().min(1),
   extraMonthlyPrincipal: zDecimal,
-  extraOneTimePayment: z.string().default("0"),
-  refinanceRate: z.string().nullable().optional(),
+  extraOneTimePayment: zDecimal.default("0"),
+  refinanceRate: zDecimal.nullable().optional(),
   refinanceTerm: z.number().int().nullable().optional(),
   sortOrder: z.number().int().default(0),
 });

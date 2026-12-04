@@ -46,7 +46,7 @@ const performanceAccountInput = z.object({
     .enum(CONTRIBUTION_SCALING_VALUES)
     .default("scales_with_salary"),
   allowPenalizedWithdrawals: z.boolean().default(false),
-  costBasis: z.string().default("0"),
+  costBasis: zDecimal.default("0"),
   parentCategory: z.enum(parentCategoryEnum()),
   isActive: z.boolean().default(true),
   displayOrder: z.number().int().default(0),
