@@ -669,6 +669,39 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     ]);
   });
 
+  // A job held now with no Salary Profile entry: its pay counts as $0 with a note that names it.
+  it("payload/no-salary-now [ENG-05] a job held now with no Salary Profile entry: the job named", async () => {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", "1980-08-15", true);
+      holding(db, {
+        ownerPersonId: id,
+        accountType: "401k",
+        parentCategory: "Retirement",
+        taxType: "preTax",
+        amount: 500_000,
+        label: "Alex 401k",
+      });
+      db.insert(sqliteSchema.jobs)
+        .values({
+          personId: id,
+          employerName: "NowCo",
+          startDate: "2020-01-01",
+        })
+        .run();
+      const data = await fetchRetirementData(appDb, {});
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: new Date(),
+      }))!;
+      const notes = payload.baseEngineInput.inputWarnings ?? [];
+      expect(notes.filter((n) => n.includes("NowCo"))).toEqual([
+        "The job at NowCo has no salary in the active Salary Profile, so the Projection counts its pay as $0. Add its salary on the Paycheck page.",
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   // The entry is stored but this version can't read it: one note, the unreadable one, names the
   // job; the no-salary note's advice (add it) would contradict it (update Ledgr).
   it("payload/Y0W-unreadable-salary [ENG-05] an ended job whose entry can't be read: one note names it", async () => {
