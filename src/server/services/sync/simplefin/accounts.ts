@@ -66,13 +66,23 @@ export async function upsertSimplefinAccounts(
       set: {
         orgName: sql`excluded.org_name`,
         accountName: sql`excluded.account_name`,
-        lastBalance: sql`excluded.last_balance`,
-        lastBalanceDate: sql`excluded.last_balance_date`,
+        lastBalance: newerReport("last_balance"),
+        lastBalanceDate: newerReport("last_balance_date"),
         lastSeenAt: sql`excluded.last_seen_at`,
       },
     })
     .returning();
   return { written: rows.map(toAccountRow), held };
+}
+
+/**
+ * The balance pair's column from the newer report: a report dated before the stored one keeps
+ * the stored value. An undated report counts as of when it is seen, so it is the newer one.
+ */
+function newerReport(column: "last_balance" | "last_balance_date") {
+  return sql.raw(
+    `CASE WHEN excluded.last_balance_date < simplefin_accounts.last_balance_date THEN simplefin_accounts.${column} ELSE excluded.${column} END`,
+  );
 }
 
 /** Stored accounts with an untrusted balance: names and last seen refresh, the balance pair stays. */
