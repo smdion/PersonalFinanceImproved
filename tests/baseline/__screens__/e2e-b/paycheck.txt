@@ -26,15 +26,15 @@ Federal taxable?
 $6,526.93
 Taxes?
 Federal withholding?
--$735.12
+-$756.69
 Social Security?
--$442.82
+-$439.96
 Medicare?
 -$103.56
 After-tax deductions?
 None
 Net pay?
-$5,245.43
+$5,226.71
 Withholding (W-4)
 Filing status
 [Married filing jointly]
@@ -52,13 +52,13 @@ $200,000.06
 Before-tax deductions
 $30,299.88
 Federal withholding
-$19,113.12
+$19,673.94
 Social Security + Medicare?
-$12,896.39
+$12,412.79
 After-tax deductions
 $0.00
 Net pay
-$137,690.67
+$137,613.45
 26 of 26 checks
 Bonus
 Bonus %
@@ -80,15 +80,16 @@ Federal (supplemental)?
 at 22%
 -$6,600.00
 Social Security + Medicare
--$985.50
+-$576.30
 No contributions are taken from this bonus. Turn on “Also taken from bonus checks” on an account under Contributions.
 Net
-74.7% take-home
-$22,414.50
+76.1% take-home
+$22,823.70
 Check against a pay stub
 Contribution Accounts?(2)
-SS wage base cap hit at period 24 of 26(bonus in period 6 accelerates this)
+SS wage base cap hit at period 23 of 26(bonus in period 6 accelerates this)
 Take-home increases by $442.82/period after
+Social Security stops once your pay for the year passes $184,500.00; per-check figures average it over the year.
 Riley
 Fabrikam Health
 Semimonthly · Next: 2026-03-15 · 24 checks/yr
@@ -110,7 +111,7 @@ Federal taxable?
 $2,721.67
 Taxes?
 Federal withholding?
--$139.27
+-$144.93
 Social Security?
 -$179.59
 Medicare?
@@ -118,7 +119,7 @@ Medicare?
 After-tax deductions?
 None
 Net pay?
-$2,360.81
+$2,355.14
 Withholding (W-4)
 Filing status
 [Married filing jointly]
@@ -131,13 +132,13 @@ $70,000.08
 Before-tax deductions
 $4,680.00
 Federal withholding
-$3,342.48
+$3,478.32
 Social Security + Medicare?
 $5,318.16
 After-tax deductions
 $0.00
 Net pay
-$56,659.44
+$56,523.60
 24 of 24 checks
 Bonus
 Bonus %

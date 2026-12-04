@@ -139,6 +139,29 @@ function pickYear(
   return earlier.length > 0 ? earlier[earlier.length - 1]! : years[0]!;
 }
 
+/**
+ * The paycheck's tax year: a picked year's tables, or null when none are stored (shown empty),
+ * else the as-of year's, else the newest stored year before it, else the oldest.
+ */
+export function resolvePaycheckTaxParams(
+  rows: TaxParamsRowSets,
+  asOfYear: number,
+): ResolvedTaxParams;
+export function resolvePaycheckTaxParams(
+  rows: TaxParamsRowSets,
+  asOfYear: number,
+  pickedYear: number | undefined,
+): ResolvedTaxParams | null;
+export function resolvePaycheckTaxParams(
+  rows: TaxParamsRowSets,
+  asOfYear: number,
+  pickedYear?: number,
+): ResolvedTaxParams | null {
+  return pickedYear != null
+    ? resolveTaxParams(rows, pickedYear, { onMissing: "null" })
+    : resolveTaxParams(rows, asOfYear, { onMissing: "nearest" });
+}
+
 // Overloads: only `onMissing: "null"` can return null.
 export function resolveTaxParams(
   rows: TaxParamsRowSets,

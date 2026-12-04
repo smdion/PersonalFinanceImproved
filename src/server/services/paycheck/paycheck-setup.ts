@@ -44,7 +44,7 @@ import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import {
   readWithholdingTables,
-  resolveTaxParams,
+  resolvePaycheckTaxParams,
 } from "@/lib/pure/tax/resolve-tax-params";
 
 export const zPaycheckSummaryInput = z
@@ -99,10 +99,9 @@ export async function loadPaycheckData(
   ]);
   const allContributions = contributionAccounts.known;
 
-  // Same resolver as the retirement engine, but "null" on a missing year: the
-  // year selector can pick a year with no seeded tables, which shows empty, never
-  // another year's figures. `taxYearOverride` undefined => newest enacted year.
-  const resolvedTax = resolveTaxParams(
+  // Same resolver as the retirement engine: a picked year, never another
+  // year's figures; with none picked, the as-of year's.
+  const resolvedTax = resolvePaycheckTaxParams(
     {
       vintage: allTaxParams,
       contributionLimits: allLimitRows,
@@ -111,8 +110,8 @@ export async function loadPaycheckData(
       irmaaBrackets: [],
       fpl: [],
     },
+    ctx.scope.asOf.getFullYear(),
     input?.taxYearOverride,
-    { onMissing: "null" },
   );
   const taxYear =
     resolvedTax?.resolvedYear ??

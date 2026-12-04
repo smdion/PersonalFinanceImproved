@@ -16,6 +16,7 @@ import {
 } from "../../helpers/tax-data";
 import {
   readWithholdingTables,
+  resolvePaycheckTaxParams,
   resolveTaxParams,
   type TaxParamsRowSets,
 } from "@/lib/pure/tax/resolve-tax-params";
@@ -213,6 +214,27 @@ describe("resolveTaxParams — onMissing contract", () => {
     expect(() => resolveTaxParams(empty, 2026)).toThrow(
       /no tax reference data/,
     );
+  });
+});
+
+describe("resolvePaycheckTaxParams — the paycheck's tax year", () => {
+  it("with no year picked: the as-of year's, not the newest stored", () => {
+    expect(resolvePaycheckTaxParams(seedRows(), 2026).resolvedYear).toBe(2026);
+  });
+
+  it("an as-of year past every stored year reads the newest before it", () => {
+    expect(resolvePaycheckTaxParams(seedRows(), 2040).resolvedYear).toBe(2027);
+  });
+
+  it("an as-of year before every stored year reads the oldest", () => {
+    expect(resolvePaycheckTaxParams(seedRows(), 2020).resolvedYear).toBe(2025);
+  });
+
+  it("a picked year reads its own tables, or none when none are stored", () => {
+    expect(resolvePaycheckTaxParams(seedRows(), 2026, 2027)?.resolvedYear).toBe(
+      2027,
+    );
+    expect(resolvePaycheckTaxParams(seedRows(), 2026, 2024)).toBeNull();
   });
 });
 

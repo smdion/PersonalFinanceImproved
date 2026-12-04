@@ -12,11 +12,11 @@ $72,000.00
 Projected (salary + bonus)
 Taylor
 $72,000.00
-Net annual (after tax + deductions)$55,725.84
-Per-period take-home$2,321.91
+Net annual (after tax + deductions)$55,621.92
+Per-period take-home$2,317.58
 Roth IRA MAGI (est.)Direct OK$65,520.00
-Taxes (annual)$9,794.08
-Federal $4,506.40 · FICA $5,287.686.9% effective?· 12.0% marginal?
+Taxes (annual)$9,898.08
+Federal $4,610.40 · FICA $5,287.687.0% effective?· 12.0% marginal?
 Financial Checkup?
 2/6 on track
 3 recommendations →
@@ -41,13 +41,13 @@ Budget & Spending?
 2 of 3 at or under range · Household budget · full-year view
 $3,650.00/monthEssential $3,400.00 · Discretionary $250.00
 % of:
-Net ($55,725.84)
+Net ($55,621.92)
 Gross ($72,000.00)
 0%10%20%30%40%
 Housing37% / 25%-35%
 Food14% / 10%-15%
 Transportation13% / 10%-15%
-Unallocated21% ($11,925.84)
+Unallocated21% ($11,821.92)
 Total: 85% of net
 On target Below Above Target?
 Contributions

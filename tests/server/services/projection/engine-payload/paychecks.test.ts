@@ -102,11 +102,14 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
     });
     const paychecks = payload!.baseEngineInput.paychecks;
     const paycheck = paychecks?.byPerson[personId];
+    // The tables are the plan's as-of year's (its snapshot's, 2025): the
+    // Paycheck page's with that year picked.
+    expect(paychecks?.taxYear).toBe(2025);
     const page = await testCaller.caller.paycheck.computeSummary({
       contributionProfileId: profileId,
+      taxYearOverride: 2025,
     });
-    // The tables' year is the Paycheck page's.
-    expect(paychecks?.taxYear).toBe(page.taxYear);
+    expect(page.taxYear).toBe(2025);
     const shown = page.people.find((p) => p.person.id === personId)?.paycheck;
     expect(paycheck).toBeDefined();
     expect(shown).toBeDefined();

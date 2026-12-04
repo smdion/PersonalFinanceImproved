@@ -31,7 +31,7 @@ import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import type { PayPeriod } from "@/lib/config/enum-values";
 import {
   readWithholdingTables,
-  resolveTaxParams,
+  resolvePaycheckTaxParams,
 } from "@/lib/pure/tax/resolve-tax-params";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import {
@@ -110,9 +110,8 @@ export async function computeJobNetPayPerCheck(
     getActiveContributionAccountsByType(db),
   ]);
 
-  // Same resolver as the retirement engine and paycheck. Always the current
-  // year (newest enacted); `onMissing: "nearest"` covers a year with no rows yet.
-  const resolvedTax = resolveTaxParams(
+  // The Paycheck page's default year: the as-of year's tables.
+  const resolvedTax = resolvePaycheckTaxParams(
     {
       vintage: allTaxParams,
       contributionLimits: allLimitRows,
@@ -121,8 +120,7 @@ export async function computeJobNetPayPerCheck(
       irmaaBrackets: [],
       fpl: [],
     },
-    undefined,
-    { onMissing: "nearest" },
+    asOfDate.getFullYear(),
   );
   const { tables: allBrackets } = readWithholdingTables(
     allBracketRows.filter((b) => b.taxYear === resolvedTax.resolvedYear),
