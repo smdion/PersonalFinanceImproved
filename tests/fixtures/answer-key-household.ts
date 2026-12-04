@@ -116,6 +116,7 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
     irmaaBracketData: tables.irmaaBrackets as never,
     fplByHousehold: tables.fplByHousehold as never,
     latestTaxYear: YEAR,
+    sectionYears: { withholding: YEAR, ltcg: YEAR, irmaa: YEAR, fpl: YEAR },
     taxParamsVersion: d.revision,
     accumulationExpenses: h.spending,
     decumulationExpenses: h.spending,

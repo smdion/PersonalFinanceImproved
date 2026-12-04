@@ -124,7 +124,7 @@ export async function computeJobNetPayPerCheck(
   );
   const { tables: allBrackets } = readWithholdingTables(
     allBracketRows.filter(
-      (b) => b.taxYear === resolvedTax.sectionYears?.withholding,
+      (b) => b.taxYear === resolvedTax.sectionYears.withholding,
     ),
   );
 

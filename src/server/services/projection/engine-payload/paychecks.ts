@@ -38,7 +38,7 @@ export async function earnerPaychecks(
   }
   return {
     taxYear: data.taxYear,
-    withholdingYear: data.resolvedTax?.sectionYears?.withholding ?? undefined,
+    withholdingYear: data.resolvedTax?.sectionYears.withholding ?? undefined,
     byPerson,
   };
 }

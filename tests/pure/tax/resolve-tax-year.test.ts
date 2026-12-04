@@ -59,9 +59,9 @@ describe("resolveTaxYear — the stored years before the newest", () => {
     const withoutBefore = stored.filter((r) => r.taxYear !== before);
     const { earlierTaxYears } = resolve(withoutBefore, before);
     // Limits still store `before`; its withholding comes from the year
-    // before it (sectionFallback).
+    // before it (`sectionYears`).
     expect(earlierTaxYears.map((y) => y.latestTaxYear)).toEqual([before]);
-    expect(earlierTaxYears[0]!.sectionYears?.withholding).toBe(before - 1);
+    expect(earlierTaxYears[0]!.sectionYears.withholding).toBe(before - 1);
   });
 });
 

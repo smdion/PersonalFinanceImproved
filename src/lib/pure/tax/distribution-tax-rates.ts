@@ -14,7 +14,10 @@ import {
   DEFAULT_ROTH_BRACKET_TARGET,
   MAX_EFFECTIVE_TAX_RATE,
 } from "@/lib/constants";
-import type { resolveTaxParams } from "@/lib/pure/tax/resolve-tax-params";
+import type {
+  resolveTaxParams,
+  TaxSection,
+} from "@/lib/pure/tax/resolve-tax-params";
 
 type Decimal = string | null | undefined;
 type ResolvedTax = ReturnType<typeof resolveTaxParams>;
@@ -27,9 +30,8 @@ export type TaxYearInput = {
   irmaaBracketData: NonNullable<ResolvedTax["irmaaByStatus"]>;
   fplByHousehold: NonNullable<ResolvedTax["fplByHousehold"]>;
   latestTaxYear: number;
-  /** The year each table came from (resolveTaxParams `sectionYears`);
-   *  undefined = every table is `latestTaxYear`'s. */
-  sectionYears?: ResolvedTax["sectionYears"];
+  /** The year each table came from (resolveTaxParams `sectionYears`, every table complete). */
+  sectionYears: Record<TaxSection, number>;
 };
 
 type DistributionTaxRateInput = TaxYearInput & {
@@ -90,10 +92,10 @@ function yearTables(
     irmaaBrackets: irmaaBracketData,
     fplByHousehold: fplByHousehold,
     // Each table's own year (taxTableYears grows each from it).
-    taxBracketsYear: sectionYears?.withholding ?? latestTaxYear,
-    ltcgBracketsYear: sectionYears?.ltcg ?? latestTaxYear,
-    irmaaBracketsYear: sectionYears?.irmaa ?? latestTaxYear,
-    fplYear: sectionYears?.fpl ?? latestTaxYear,
+    taxBracketsYear: sectionYears.withholding,
+    ltcgBracketsYear: sectionYears.ltcg,
+    irmaaBracketsYear: sectionYears.irmaa,
+    fplYear: sectionYears.fpl,
     // Paired with `ltcgStackBase` (tax/ltcg.ts): LTCG lookups need taxable income. From
     // `contribution_limits`; undefined when not seeded, and the LTCG helper subtracts 0.
     standardDeduction: deductionTerms.basic,

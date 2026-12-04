@@ -248,11 +248,11 @@ describe("resolvePaycheckTaxParams — the paycheck's tax year", () => {
     const rows = seedRows({
       withholdingBrackets: parseWithholding().filter((r) => r.taxYear < 2026),
     });
-    expect(resolvePaycheckTaxParams(rows, 2026).sectionYears?.withholding).toBe(
+    expect(resolvePaycheckTaxParams(rows, 2026).sectionYears.withholding).toBe(
       2025,
     );
     expect(
-      resolvePaycheckTaxParams(rows, 2025, 2026)?.sectionYears?.withholding,
+      resolvePaycheckTaxParams(rows, 2025, 2026)?.sectionYears.withholding,
     ).toBe(2025);
   });
 });
@@ -411,10 +411,10 @@ describe("resolveTaxParams — no tax_params rows (old-backup restore)", () => {
 });
 
 // ---------------------------------------------------------------------------
-// Per-section years (sectionFallback — the retirement projection only).
+// Per-section years: each table from its own newest complete year.
 // ---------------------------------------------------------------------------
 
-describe("resolveTaxParams — sectionFallback", () => {
+describe("resolveTaxParams — sectionYears", () => {
   // 2027 IRS limits published; 2027 withholding only partly entered (MFJ
   // only), no 2027 LTCG/IRMAA/FPL yet.
   const limits2027 = parseLimits()
@@ -429,7 +429,7 @@ describe("resolveTaxParams — sectionFallback", () => {
   });
 
   it("each section comes from its own newest complete year", () => {
-    const r = resolveTaxParams(rows, 2027, { sectionFallback: true });
+    const r = resolveTaxParams(rows, 2027);
     expect(r.resolvedYear).toBe(2027);
     expect(r.sectionYears).toEqual({
       // MFJ-only 2027 is incomplete — a Single household would get [] tax.
@@ -453,34 +453,20 @@ describe("resolveTaxParams — sectionFallback", () => {
         irmaaBrackets: rows.irmaaBrackets.filter((b) => b.taxYear === 2026),
       },
       2025,
-      { sectionFallback: true },
     );
     expect(r.resolvedYear).toBe(2025);
     // Only 2026 FPL exists here: use it, don't fall to code.
-    expect(r.sectionYears?.fpl).toBe(2026);
+    expect(r.sectionYears.fpl).toBe(2026);
     expect(r.fplByHousehold).toEqual({ 1: 15650 });
     // Only 2026 IRMAA here too.
-    expect(r.sectionYears?.irmaa).toBe(2026);
+    expect(r.sectionYears.irmaa).toBe(2026);
   });
 
   it("a table with no complete year is reported missing", () => {
-    const r = resolveTaxParams(seedRows({ irmaaBrackets: [] }), 2026, {
-      sectionFallback: true,
-    });
-    expect(r.sectionYears?.irmaa).toBeNull();
+    const r = resolveTaxParams(seedRows({ irmaaBrackets: [] }), 2026);
+    expect(r.sectionYears.irmaa).toBeNull();
     expect(r.missing).toEqual(["irmaa"]);
     expect(r.irmaaByStatus).toBeUndefined();
-  });
-
-  it("without the option every section stays on the resolved year (savings, paycheck)", () => {
-    const r = resolveTaxParams(rows, 2027, { onMissing: "nearest" });
-    expect(r.resolvedYear).toBe(2027);
-    expect(r.sectionYears).toBeUndefined();
-    expect(r.missing).toBeUndefined();
-    // Exact year: 2027 withholding is the MFJ-only partial set, LTCG none.
-    expect(Object.keys(r.withholdingBrackets ?? {})).toEqual(["MFJ"]);
-    expect(r.ltcgByStatus).toBeUndefined();
-    expect(resolveTaxParams(rows, 2028, { onMissing: "null" })).toBeNull();
   });
 });
 

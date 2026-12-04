@@ -67,10 +67,6 @@ interface ResolveTaxParamsOptions {
    *  oldest; "throw" rejects; "null" (paycheck) returns null so a picked year with no tables
    *  shows empty, never another year's figures. */
   onMissing?: "throw" | "nearest" | "null";
-  /** Resolve withholding / LTCG / IRMAA / FPL each from its own newest complete year ≤ the
-   *  limits year (else the oldest complete), for the projection and the paycheck. A section
-   *  ahead of the limits year is ignored until that year exists. */
-  sectionFallback?: boolean;
 }
 
 /** The yearly tables besides contribution limits. */
@@ -95,12 +91,12 @@ interface ResolvedTaxParams {
   irmaaByStatus: Record<string, IrmaaBracketEntry[]> | undefined;
   /** `fpl_by_household` for `resolvedYear` as a `size -> dollars` map. `undefined` when none. */
   fplByHousehold: Record<number, number> | undefined;
-  /** With `sectionFallback`: the year each section's rows came from (null =
-   *  no complete year at all). Without it, every section is `resolvedYear`
-   *  or absent, and this is undefined. */
-  sectionYears?: Record<TaxSection, number | null>;
-  /** With `sectionFallback`: sections with no complete year at all. */
-  missing?: TaxSection[];
+  /** The year each section's rows came from: its own newest complete year ≤ the limits year,
+   *  else its oldest complete year (null = none at all). A section ahead of the limits year
+   *  waits for that year's limits. */
+  sectionYears: Record<TaxSection, number | null>;
+  /** Sections with no complete year at all. */
+  missing: TaxSection[];
 }
 
 // ── Implementation ──────────────────────────────────────────────────
@@ -111,7 +107,7 @@ function toNum(v: number | string): number {
 
 /** Every distinct `tax_year` with `contribution_limits` rows, the slice `requireLimit()` throws
  *  on, so brackets seeded early can't make a year without limits "newest". The other slices
- *  resolve per section (`sectionFallback`). */
+ *  resolve per section (`sectionYears`). */
 function candidateYears(rows: TaxParamsRowSets): number[] {
   return [...new Set(rows.contributionLimits.map((r) => r.taxYear))].sort(
     (a, b) => a - b,
@@ -169,26 +165,20 @@ export function resolvePaycheckTaxParams(
   pickedYear?: number,
 ): ResolvedTaxParams | null {
   return pickedYear != null
-    ? resolveTaxParams(rows, pickedYear, {
-        onMissing: "null",
-        sectionFallback: true,
-      })
-    : resolveTaxParams(rows, asOfYear, {
-        onMissing: "nearest",
-        sectionFallback: true,
-      });
+    ? resolveTaxParams(rows, pickedYear, { onMissing: "null" })
+    : resolveTaxParams(rows, asOfYear, { onMissing: "nearest" });
 }
 
 // Overloads: only `onMissing: "null"` can return null.
 export function resolveTaxParams(
   rows: TaxParamsRowSets,
   requestedYear: number | undefined,
-  opts: { onMissing: "null"; sectionFallback?: boolean },
+  opts: { onMissing: "null" },
 ): ResolvedTaxParams | null;
 export function resolveTaxParams(
   rows: TaxParamsRowSets,
   requestedYear?: number,
-  opts?: { onMissing?: "throw" | "nearest"; sectionFallback?: boolean },
+  opts?: { onMissing?: "throw" | "nearest" },
 ): ResolvedTaxParams;
 export function resolveTaxParams(
   rows: TaxParamsRowSets,
@@ -207,28 +197,18 @@ export function resolveTaxParams(
     if (r.taxYear === resolvedYear) limits[r.limitType] = toNum(r.value);
   }
 
-  // Each section's year: the resolved limits year, or — with
-  // sectionFallback — its own newest complete year (see the option).
-  const fallback = opts.sectionFallback === true;
+  // Each section's year: its own newest complete year (see `sectionYears`).
   const sectionYears: Record<TaxSection, number | null> = {
-    withholding: fallback
-      ? pickSectionYear(
-          completeYears(rows.withholdingBrackets, (r) => !r.w4Checkbox),
-          resolvedYear,
-        )
-      : resolvedYear,
-    ltcg: fallback
-      ? pickSectionYear(completeYears(rows.ltcgBrackets), resolvedYear)
-      : resolvedYear,
-    irmaa: fallback
-      ? pickSectionYear(completeYears(rows.irmaaBrackets), resolvedYear)
-      : resolvedYear,
-    fpl: fallback
-      ? pickSectionYear(
-          [...new Set(rows.fpl.map((r) => r.taxYear))].sort((a, b) => a - b),
-          resolvedYear,
-        )
-      : resolvedYear,
+    withholding: pickSectionYear(
+      completeYears(rows.withholdingBrackets, (r) => !r.w4Checkbox),
+      resolvedYear,
+    ),
+    ltcg: pickSectionYear(completeYears(rows.ltcgBrackets), resolvedYear),
+    irmaa: pickSectionYear(completeYears(rows.irmaaBrackets), resolvedYear),
+    fpl: pickSectionYear(
+      [...new Set(rows.fpl.map((r) => r.taxYear))].sort((a, b) => a - b),
+      resolvedYear,
+    ),
   };
 
   const whRows = rows.withholdingBrackets.filter(
@@ -277,12 +257,10 @@ export function resolveTaxParams(
     ltcgByStatus,
     irmaaByStatus,
     fplByHousehold,
-    ...(fallback && {
-      sectionYears,
-      missing: (Object.keys(sectionYears) as TaxSection[]).filter(
-        (k) => sectionYears[k] === null,
-      ),
-    }),
+    sectionYears,
+    missing: (Object.keys(sectionYears) as TaxSection[]).filter(
+      (k) => sectionYears[k] === null,
+    ),
   };
 }
 

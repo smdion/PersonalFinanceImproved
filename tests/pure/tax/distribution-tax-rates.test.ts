@@ -46,6 +46,7 @@ const base = {
   irmaaBracketData: { MFJ: [{ magiThreshold: 200000, annualSurcharge: 1000 }] },
   fplByHousehold: { 1: 15000, 2: 20000 },
   latestTaxYear: 2026,
+  sectionYears: { withholding: 2026, ltcg: 2026, irmaa: 2026, fpl: 2026 },
   taxParamsVersion: 1,
   accumulationExpenses: 80000,
   decumulationExpenses: 80000,
@@ -116,6 +117,12 @@ describe("buildDistributionTaxRates", () => {
           ...base,
           limitsMap: { ...limitsMap, standard_deduction_mfj: 29000 },
           latestTaxYear: 2025,
+          sectionYears: {
+            withholding: 2025,
+            ltcg: 2025,
+            irmaa: 2025,
+            fpl: 2025,
+          },
         },
       ],
     });

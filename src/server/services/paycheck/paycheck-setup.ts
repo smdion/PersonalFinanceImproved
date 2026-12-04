@@ -126,7 +126,7 @@ export async function loadPaycheckData(
       : resolvePaycheckTaxParams(taxRows, asOfYear, pickedYear);
   const defaultTaxYear = defaultTax.resolvedYear;
   const taxYear = pickedYear ?? defaultTaxYear;
-  const withholdingYear = resolvedTax?.sectionYears?.withholding;
+  const withholdingYear = resolvedTax?.sectionYears.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
     allBracketRows.filter((b) => b.taxYear === withholdingYear),
   );

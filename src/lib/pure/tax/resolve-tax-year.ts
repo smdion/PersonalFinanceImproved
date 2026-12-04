@@ -57,12 +57,13 @@ export function resolveTaxYear(
     irmaa: "Medicare brackets (IRMAA Tables)",
     fpl: "poverty levels (ACA/FPL)",
   };
-  const missingSections = resolvedTax.missing ?? [];
+  const missingSections = resolvedTax.missing;
+  const { sectionYears } = resolvedTax;
   const ltcgBracketData = resolvedTax.ltcgByStatus;
   const irmaaBracketData = resolvedTax.irmaaByStatus;
   const fplByHouseholdData = resolvedTax.fplByHousehold;
   if (
-    missingSections.length > 0 ||
+    !everyTableYear(sectionYears) ||
     !ltcgBracketData ||
     !irmaaBracketData ||
     !fplByHouseholdData
@@ -96,7 +97,7 @@ export function resolveTaxYear(
   };
 
   return {
-    resolvedTax,
+    resolvedTax: { ...resolvedTax, sectionYears },
     latestTaxYear,
     earlierTaxYears: earlier,
     irsLimitYears,
@@ -116,10 +117,14 @@ export function resolveTaxYear(
  *  year's limits can land before its withholding/IRMAA/FPL tables): the
  *  engine grows each from that year. */
 function resolveYear(rows: TaxParamsRowSets, year: number | undefined) {
-  return resolveTaxParams(rows, year, {
-    onMissing: "nearest",
-    sectionFallback: true,
-  });
+  return resolveTaxParams(rows, year, { onMissing: "nearest" });
+}
+
+/** True when every table has a complete year (`missing` is empty). */
+function everyTableYear(
+  sectionYears: Record<TaxSection, number | null>,
+): sectionYears is Record<TaxSection, number> {
+  return Object.values(sectionYears).every((year) => year != null);
 }
 
 /** The filing status's withholding table, read as the paycheck reads it (a
@@ -165,10 +170,11 @@ function earlierTaxYears(
     if (resolved.resolvedYear >= newestYear || resolved.resolvedYear === taken)
       continue;
     const withholding = statusWithholding(resolved, filingStatus);
-    const { ltcgByStatus, irmaaByStatus, fplByHousehold } = resolved;
+    const { ltcgByStatus, irmaaByStatus, fplByHousehold, sectionYears } =
+      resolved;
     if (
       !withholding ||
-      (resolved.missing ?? []).length > 0 ||
+      !everyTableYear(sectionYears) ||
       !ltcgByStatus ||
       !irmaaByStatus ||
       !fplByHousehold
@@ -181,7 +187,7 @@ function earlierTaxYears(
       irmaaBracketData: irmaaByStatus,
       fplByHousehold,
       latestTaxYear: resolved.resolvedYear,
-      sectionYears: resolved.sectionYears,
+      sectionYears,
     });
   }
   return years;
