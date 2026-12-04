@@ -181,4 +181,14 @@ describe("TaxBucketsContent smoke", () => {
     fireEvent.click(screen.getByRole("tab", { name: "Now" }));
     expect(document.body).toHaveTextContent(formatCurrency(700000));
   });
+
+  it("At Retirement says so when retirement starts this year", () => {
+    setQuery("projection.computeTaxBucketsAtRetirement", {
+      projection: { ...projectedAnswer(), retirementStartsThisYear: true },
+      annualInflation: engineData.settings.annualInflation,
+    } as MockOutput<"projection.computeTaxBucketsAtRetirement">);
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: "At Retirement" }));
+    expect(document.body).toHaveTextContent("Retirement starts this year");
+  });
 });

@@ -272,9 +272,11 @@ export function TaxBucketsHeader({
         subtitle={
           view === "now"
             ? "What the household actually has, where, and how much is accessible penalty-free if you retire early — not a target ratio, a real liquidity check."
-            : projection?.transitionYear != null
-              ? `Projected at your household's retirement transition (${projection.transitionYear}) — assumes contributions continue as configured. Never mixed with today's real numbers.`
-              : "Projected at your household's retirement transition — assumes contributions continue as configured. Never mixed with today's real numbers."
+            : projection?.retirementStartsThisYear
+              ? `Retirement starts this year (${projection.transitionYear}): today's balances, with each account's access judged under the plan's assumptions for this year.`
+              : projection?.transitionYear != null
+                ? `Projected at your household's retirement transition (${projection.transitionYear}) — assumes contributions continue as configured. Never mixed with today's real numbers.`
+                : "Projected at your household's retirement transition — assumes contributions continue as configured. Never mixed with today's real numbers."
         }
       >
         {canEdit && view === "now" && (
