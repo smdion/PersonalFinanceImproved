@@ -137,7 +137,7 @@ export type MonteCarloResult = {
 
   /** Worst-case analysis. */
   worstCase: {
-    /** 5th-percentile failure age among failing trials. */
+    /** The whole age by which 5% of all trials have failed; null while fewer than 5% fail. */
     p5FailureAge: number | null;
     p5EndBalance: number;
   };

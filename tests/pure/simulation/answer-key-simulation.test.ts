@@ -511,40 +511,23 @@ describe("answer key: the worst 5% sentence", () => {
 
   describe("sim/F1 [SIM-21] under 5% of trials fail: no age is named", () => {
     // 30,000 a year: 3 of 200 trials (1.5%) run out, under 5%, so the
-    // sentence names no age. Today the age is the 5th percentile of the
-    // failing trials alone, named after one failure: 92.1.
-    xfail({
-      id: "sim/F1 [SIM-21]",
-      todo: 'v0.11.2 Simulation "Worst 5% text reads a failures-only percentile"',
-      run: () => {
-        const r = run(30_000);
-        expect(r.successRate).toBe(0.985);
-        return {
-          namesAge:
-            namedAge(buildRiskNarrative(r).worstCaseNarrative) === null ? 0 : 1,
-        };
-      },
-      expected: { namesAge: 0 },
-      today: { namesAge: 1 },
+    // sentence names no age.
+    it("sim/F1 [SIM-21] names no age", () => {
+      const r = run(30_000);
+      expect(r.successRate).toBe(0.985);
+      expect(namedAge(buildRiskNarrative(r).worstCaseNarrative)).toBeNull();
     });
   });
 
   describe("sim/F1:whole [SIM-21] 5% or more fail: the age is whole", () => {
-    // 39,000 a year: 14 of 200 trials (7%) run out, so an age is named,
-    // and it is a whole age. Today it prints 84.3.
-    xfail({
-      id: "sim/F1:whole [SIM-21]",
-      todo: 'v0.11.2 Simulation "Worst 5% text reads a failures-only percentile"',
-      run: () => {
-        const r = run(39_000);
-        expect(r.successRate).toBe(0.93);
-        const age = namedAge(buildRiskNarrative(r).worstCaseNarrative);
-        expect(age).not.toBeNull();
-        return { fraction: age! - Math.trunc(age!) };
-      },
-      expected: { fraction: 0 },
-      today: { fraction: 0.3 },
-      tolerance: 1e-9,
+    // 39,000 a year: 14 of 200 trials (7%) run out, so an age is named:
+    // 5% of 200 is 10 trials, so the 10th-earliest failure age, floored:
+    // 91, not the 5th percentile of the 14 failures alone.
+    it("sim/F1:whole [SIM-21] names a whole age", () => {
+      const r = run(39_000);
+      expect(r.successRate).toBe(0.93);
+      const age = namedAge(buildRiskNarrative(r).worstCaseNarrative);
+      expect(age).toBe(91);
     });
   });
 });

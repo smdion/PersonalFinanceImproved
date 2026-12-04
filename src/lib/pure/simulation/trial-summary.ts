@@ -234,12 +234,12 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
       ? computeDistribution(failureAges)
       : null;
 
-  // P5 worst-case
   const p5EndBalance = percentile(sortedTerminal, 5);
   const sortedTerminalToday = [...terminalBalancesToday].sort((a, b) => a - b);
   const sortedFailures = [...failureAges].sort((a, b) => a - b);
+  const atFivePercent = sortedFailures[Math.ceil(numTrials * 0.05) - 1];
   const p5FailureAge =
-    sortedFailures.length > 0 ? percentile(sortedFailures, 5) : null;
+    atFivePercent === undefined ? null : Math.floor(atFivePercent);
   const failureReasonRates = {
     depleted: safeDivide(failureReasonCounts.depleted, numTrials, 0),
     penaltyGap: safeDivide(failureReasonCounts.penaltyGap, numTrials, 0),

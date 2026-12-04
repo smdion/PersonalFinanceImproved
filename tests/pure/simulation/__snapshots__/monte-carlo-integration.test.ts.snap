@@ -379,7 +379,7 @@ exports[`monte carlo integration > fixture 4: near-retirement — older person w
   "warningCount": 0,
   "worstCase": {
     "p5EndBalance": 385985.19,
-    "p5FailureAge": 85,
+    "p5FailureAge": 89,
   },
 }
 `;
