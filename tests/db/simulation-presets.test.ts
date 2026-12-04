@@ -14,6 +14,7 @@ import {
 import { readSimulationPresetsFile } from "@/lib/db/migrate/reference-data";
 import { interpolateAllocations } from "@/lib/pure/simulation/random";
 import { COMPOSITION_BUCKET_VALUES } from "@/lib/config/enum-values";
+import { DEFAULT_SIMULATION_INFLATION_RISK } from "@/lib/constants";
 
 type Db = ReturnType<typeof openTestSqlite>;
 
@@ -231,6 +232,14 @@ describe("the shipped presets match the methodology page", () => {
     expect(stockShare(first("aggressive")[1])).toBeCloseTo(0.95, 9);
     expect(last("aggressive")[0]).toBe(85);
     expect(stockShare(last("aggressive")[1])).toBeCloseTo(0.35, 9);
+  });
+
+  it("Default and Aggressive spread inflation by the default the page states", () => {
+    // The engine reads each preset's spread; the page states the constant.
+    for (const key of ["default", "aggressive"])
+      expect(preset(key).inflation_std_dev, key).toBe(
+        DEFAULT_SIMULATION_INFLATION_RISK.stdDev,
+      );
   });
 
   it("Default: historical returns, standard volatility, 90% stocks at 25", () => {

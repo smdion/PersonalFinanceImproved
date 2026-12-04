@@ -173,9 +173,9 @@ export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
  *  the strategy even though the portfolio survives. */
 export const SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD = 0.1;
 
-/** Default inflation risk for the Simulation when no preset-specific
- *  value is configured: the spread of each year's inflation around the
- *  household's own rates (the rates themselves are the plan's). */
+/** The Simulation's default inflation spread around the plan's own rates: a Custom
+ *  preset's, and the figure the methodology states. The engine reads a named preset's
+ *  stored spread; the shipped Default and Aggressive rows equal this (test-pinned). */
 export const DEFAULT_SIMULATION_INFLATION_RISK = { stdDev: 0.012 };
 
 /** The least a year's price level can grow in a Simulation trial (1 + its
