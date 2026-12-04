@@ -241,6 +241,7 @@ export function jobPaycheckSetup(
 ) {
   const { input, allBrackets, salaryProfileActiveMap, limitsMap } = data;
   const { effectiveSalaryMap, limitsRecord, taxYear, asOfDate } = data;
+  const { resolvedTax } = data;
   // job.w4FilingStatus is undefined when this job has no entry in
   // the active Salary Profile (an entry is always complete — see
   // mergeSalaryProfileJobFields): no bracket row = incomplete.
@@ -249,7 +250,7 @@ export function jobPaycheckSetup(
       b.filingStatus === job.w4FilingStatus &&
       b.w4Checkbox === job.w4Box2cChecked,
   );
-  if (!bracketRow) return null;
+  if (!bracketRow || !resolvedTax) return null;
   data.priced.add(bracketRow);
   // A job has no salary/bonus of its own — the Salary Profile, then
   // (current job only) the What-If sandbox.
@@ -258,7 +259,10 @@ export function jobPaycheckSetup(
     ? applyActiveSalary(person.id, comp.salary, effectiveSalaryMap)
     : comp.salary;
   const periodsPerYear = getPeriodsPerYear(job.payPeriod!);
-  const taxBracketInput = buildBracketInput(bracketRow, limitsMap, allBrackets);
+  const taxBracketInput = buildBracketInput(bracketRow, limitsMap, {
+    brackets: allBrackets,
+    limits: resolvedTax.withholdingLimits,
+  });
   // Profile-resolved deductions, then (current job) the What-If's
   // edits — the same arithmetic every deduction goes through.
   const jobDeductions = data.profileResult.deductions.filter(

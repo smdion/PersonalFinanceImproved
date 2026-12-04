@@ -185,7 +185,10 @@ export async function computeJobNetPayPerCheck(
   const currentSalary = comp.salary;
   const bonusTerms = comp.terms;
   const basis = jobCheckBasis(resolvedJob, asOfDate);
-  const taxBrackets = buildBracketInput(bracketRow, limitsMap, allBrackets);
+  const taxBrackets = buildBracketInput(bracketRow, limitsMap, {
+    brackets: allBrackets,
+    limits: resolvedTax.withholdingLimits,
+  });
 
   const deductions: DeductionLine[] = jobDeductions.map((d) =>
     deductionLine(d, toNumber(String(d.amountPerPeriod))),

@@ -97,6 +97,9 @@ interface ResolvedTaxParams {
   sectionYears: Record<TaxSection, number | null>;
   /** Sections with no complete year at all. */
   missing: TaxSection[];
+  /** The limits of the withholding tables' own year (its newest stored limits year at or before
+   *  it, else the oldest); `limits` when the tables are `resolvedYear`'s or none are stored. */
+  withholdingLimits: Record<string, number>;
 }
 
 // ── Implementation ──────────────────────────────────────────────────
@@ -186,16 +189,14 @@ export function resolveTaxParams(
   opts: ResolveTaxParamsOptions = {},
 ): ResolvedTaxParams | null {
   const onMissing = opts.onMissing ?? "nearest";
-  const resolvedYear = pickYear(candidateYears(rows), requestedYear, onMissing);
+  const limitYears = candidateYears(rows);
+  const resolvedYear = pickYear(limitYears, requestedYear, onMissing);
   if (resolvedYear == null) return null;
 
   const version =
     rows.vintage.find((v) => v.taxYear === resolvedYear)?.version ?? 0;
 
-  const limits: Record<string, number> = {};
-  for (const r of rows.contributionLimits) {
-    if (r.taxYear === resolvedYear) limits[r.limitType] = toNum(r.value);
-  }
+  const limits = limitsOf(rows, resolvedYear);
 
   // Each section's year: its own newest complete year (see `sectionYears`).
   const sectionYears: Record<TaxSection, number | null> = {
@@ -261,7 +262,23 @@ export function resolveTaxParams(
     missing: (Object.keys(sectionYears) as TaxSection[]).filter(
       (k) => sectionYears[k] === null,
     ),
+    withholdingLimits:
+      sectionYears.withholding == null ||
+      sectionYears.withholding === resolvedYear
+        ? limits
+        : limitsOf(rows, storedYearOf(limitYears, sectionYears.withholding)),
   };
+}
+
+/** `contribution_limits` for one year as a `limitType -> value` map. */
+function limitsOf(
+  rows: TaxParamsRowSets,
+  year: number,
+): Record<string, number> {
+  const limits: Record<string, number> = {};
+  for (const r of rows.contributionLimits)
+    if (r.taxYear === year) limits[r.limitType] = toNum(r.value);
+  return limits;
 }
 
 /** Stored withholding tables as every reader (projection, paycheck, job net pay) prices them:

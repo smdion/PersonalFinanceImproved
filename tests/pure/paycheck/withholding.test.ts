@@ -33,9 +33,15 @@ const limits = new Map<string, number>([
   ["fica_medicare_surtax_threshold", 250_000],
 ]);
 
+/** The tables' own year: these tables, with the paycheck year's limits. */
+const sameYear = (...brackets: WithholdingTableRow[]) => ({
+  brackets,
+  limits,
+});
+
 describe("buildBracketInput", () => {
   it("chains each threshold to the next as min and max, the top one open", () => {
-    expect(buildBracketInput(standard, limits, []).brackets).toEqual([
+    expect(buildBracketInput(standard, limits, sameYear()).brackets).toEqual([
       { min: 0, max: 20_000, rate: 0 },
       { min: 20_000, max: 60_000, rate: 0.1 },
       { min: 60_000, max: null, rate: 0.2 },
@@ -44,7 +50,11 @@ describe("buildBracketInput", () => {
 
   it("line 1g uses the tables' own standard deduction: twice the 2(c) table's first threshold", () => {
     // 2 × 16,000 = 32,000 (not the return's 34,000), less 20,000.
-    const input = buildBracketInput(standard, limits, [standard, checkbox]);
+    const input = buildBracketInput(
+      standard,
+      limits,
+      sameYear(standard, checkbox),
+    );
     expect(input.w4Adjustment).toBe(12_000);
     expect(input.standardDeduction).toBe(34_000);
   });
@@ -56,28 +66,43 @@ describe("buildBracketInput", () => {
       ...standard,
       brackets: [{ threshold: 0, rate: 0.1 }],
     };
-    expect(buildBracketInput(flat, limits, [flat]).w4Adjustment).toBe(34_000);
+    expect(buildBracketInput(flat, limits, sameYear(flat)).w4Adjustment).toBe(
+      34_000,
+    );
   });
 
   it("with no 2(c) table that year, line 1g falls back to the return's standard deduction", () => {
     // 34,000 − 20,000.
-    expect(buildBracketInput(standard, limits, [standard]).w4Adjustment).toBe(
-      14_000,
-    );
+    expect(
+      buildBracketInput(standard, limits, sameYear(standard)).w4Adjustment,
+    ).toBe(14_000);
     const otherYear = { ...checkbox, taxYear: 2031 };
     expect(
-      buildBracketInput(standard, limits, [standard, otherYear]).w4Adjustment,
+      buildBracketInput(standard, limits, sameYear(standard, otherYear))
+        .w4Adjustment,
     ).toBe(14_000);
+  });
+
+  it("read on an earlier year's tables with no 2(c) table, line 1g takes the tables' year's deduction", () => {
+    // The tables' year's 31,000 − 20,000; the paycheck year's 34,000 stays the return's.
+    const earlier = new Map(limits).set("standard_deduction_mfj", 31_000);
+    const input = buildBracketInput(standard, limits, {
+      brackets: [standard],
+      limits: earlier,
+    });
+    expect(input.w4Adjustment).toBe(11_000);
+    expect(input.standardDeduction).toBe(34_000);
   });
 
   it("a 2(c) table takes no line 1g adjustment", () => {
     expect(
-      buildBracketInput(checkbox, limits, [standard, checkbox]).w4Adjustment,
+      buildBracketInput(checkbox, limits, sameYear(standard, checkbox))
+        .w4Adjustment,
     ).toBe(0);
   });
 
   it("reads FICA from the limits", () => {
-    const input = buildBracketInput(standard, limits, []);
+    const input = buildBracketInput(standard, limits, sameYear());
     expect(input).toMatchObject({
       filingStatus: "MFJ",
       w4Checkbox: false,

@@ -254,6 +254,13 @@ describe("resolvePaycheckTaxParams — the paycheck's tax year", () => {
     expect(
       resolvePaycheckTaxParams(rows, 2025, 2026)?.sectionYears.withholding,
     ).toBe(2025);
+    // Line 1g reads the tables' own year's limits, not the paycheck year's.
+    const r = resolvePaycheckTaxParams(rows, 2026);
+    expect(r.withholdingLimits).toEqual(
+      resolvePaycheckTaxParams(seedRows(), 2025).limits,
+    );
+    const sameYear = resolvePaycheckTaxParams(seedRows(), 2026);
+    expect(sameYear.withholdingLimits).toEqual(sameYear.limits);
   });
 });
 
