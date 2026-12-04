@@ -1,5 +1,5 @@
 import {
-  resolveCompensation,
+  thisYearJobPay,
   type SalaryProfileActiveMap,
 } from "@/lib/pure/household/compensation";
 import type { JobLike } from "@/lib/pure/household/profiles";
@@ -21,10 +21,15 @@ export function payloadJobYears<J extends Job>(
   salaries: SalaryProfileActiveMap,
   unreadable: UnreadableSalaryEntries | undefined,
 ) {
-  const salaryOf = (id: number) =>
-    salaries.has(id) ? resolveCompensation(salaries, id).salary : undefined;
+  // Its entry's base salary, this year's bonus (the set one when there is one) and pay calendar.
+  const compOf = (id: number) => {
+    const entry = salaries.get(id);
+    if (!entry) return undefined;
+    const { salary, bonusGross } = thisYearJobPay({ id }, salaries, undefined);
+    return { salary, bonusGross, calendar: entry };
+  };
   const { retirementYear, asOf } = dates;
-  const years = jobYears(activeJobs, jobs, retirementYear, asOf, salaryOf);
+  const years = jobYears(activeJobs, jobs, retirementYear, asOf, compOf);
   const named = (id: number) =>
     !(unreadable && salaryUnreadable(unreadable, id));
   const ended = years.unpricedJobs

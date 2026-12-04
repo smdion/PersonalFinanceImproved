@@ -4244,11 +4244,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/household/household-income.ts": {
-    "ratchet/no-guarded-division": {
-      "count": 1
-    }
-  },
   "src/lib/pure/household/what-if.schema.ts": {
     "ratchet/no-abbreviation": {
       "count": 2

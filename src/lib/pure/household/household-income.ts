@@ -14,6 +14,7 @@ import type {
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
+import { checkShare } from "@/lib/pure/paycheck/year-paydays";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { isHsaTreatment } from "@/lib/config/account-types";
 import type { BonusDestination } from "@/lib/config/enum-values";
@@ -62,7 +63,7 @@ export function computeAnnualEarnings(args: {
 }): AnnualEarnings {
   const { salaryDivisor, paycheck } = args;
   const checks = args.checks ?? paycheck.periodsPerYear;
-  const share = salaryDivisor > 0 ? checks / salaryDivisor : 0;
+  const share = checkShare(checks, salaryDivisor);
   const salary = args.salary * share;
   const bonusPaid = args.bonusPaid ?? true;
   const bonusEstimate = paycheck.bonusEstimate;

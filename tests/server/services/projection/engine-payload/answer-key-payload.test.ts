@@ -588,13 +588,18 @@ async function midYearRetirementPay(
 
 describe("answer key: year 0's wages of a job that ended before the plan (Y0W)", () => {
   // Alex's job at 120,000 a year (2010-01-01 to 2026-02-28) ended before
-  // the snapshot's April 1: January–February, 120,000 × 2/12 = 20,000, base
-  // salary only. With a job from March 1 that the projection follows, that
-  // job's months before the plan count at its pay, so none is sent.
+  // the snapshot's April 1. Its pay is the checks it paid through its last
+  // day (Q-ENDED-PAY-MEASURE): biweekly from its start, 2010-01-01 (no anchor
+  // payday). 2010-01-01 to 2026-01-01 is 5,844 days = 417 × 14 + 6, so 2026's
+  // paydays are Jan 9, Jan 23, Feb 6, Feb 20 (Mar 6 is past its end): 4
+  // checks, 120,000 × 4/26 = 18,461.54. With a job from March 1 that the
+  // projection follows, that job's months before the plan count at its pay,
+  // so none is sent.
   async function wagesBefore(
     nextJob: boolean,
     salaryEntry = true,
     unreadableEntry = false,
+    bonus: { bonusMonth: number; bonusDayOfMonth: number } | null = null,
   ) {
     const { db, appDb, cleanup } = await freshDb();
     try {
@@ -614,7 +619,12 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
         startDate: "2010-01-01",
         endDate: "2026-02-28",
       };
-      if (salaryEntry) seedJob(db, id, { annualSalary: "120000", ...ended });
+      if (salaryEntry)
+        seedJob(db, id, {
+          annualSalary: "120000",
+          ...ended,
+          ...(bonus && { bonusPercent: "0.10", ...bonus }),
+        });
       else {
         const job = db
           .insert(sqliteSchema.jobs)
@@ -649,9 +659,29 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     }
   }
 
-  it("payload/Y0W-ended-job [ENG-05] a job ended February 28 at 120,000: 20,000 before the plan", async () => {
+  it("payload/Y0W-ended-job [ENG-05] a job ended February 28 at 120,000: its 4 checks, 18,461.54 before the plan", async () => {
     const { id, sent } = await wagesBefore(false);
-    cents(sent?.[id] ?? Number.NaN, 20_000);
+    cents(sent?.[id] ?? Number.NaN, 18_461.54);
+  });
+
+  // A 10% bonus (120,000 × 10% = 12,000) dated February 15 is paid on the
+  // first payday on or after it, Feb 20, the job's 4th check, before its last
+  // day: 18,461.54 + 12,000 = 30,461.54.
+  it("payload/ENDED-PAY-bonus [ENG-05] its bonus dated February 15 is paid before its end: 30,461.54", async () => {
+    const { id, sent } = await wagesBefore(false, true, false, {
+      bonusMonth: 2,
+      bonusDayOfMonth: 15,
+    });
+    cents(sent?.[id] ?? Number.NaN, 30_461.54);
+  });
+
+  // Dated March 15, after its last day: not its pay. 18,461.54.
+  it("payload/ENDED-PAY-bonus-after-end [ENG-05] its bonus dated March 15, after its end, is left out: 18,461.54", async () => {
+    const { id, sent } = await wagesBefore(false, true, false, {
+      bonusMonth: 3,
+      bonusDayOfMonth: 15,
+    });
+    cents(sent?.[id] ?? Number.NaN, 18_461.54);
   });
 
   it("payload/Y0W-job-change [ENG-05] a job change (the next job current from March 1): none sent", async () => {

@@ -414,7 +414,7 @@
     "src/server/services/net-worth/year-end-history.ts": 567,
     "src/server/services/paycheck/household-totals.ts": 93,
     "src/server/services/paycheck/job-net-pay.ts": 253,
-    "src/server/services/paycheck/summary.ts": 391,
+    "src/server/services/paycheck/summary.ts": 382,
     "src/server/services/performance/finalize-year.ts": 395,
     "src/server/services/performance/summary.ts": 155,
     "src/server/services/profiles/first-retirement-profile.ts": 119,
@@ -1023,7 +1023,7 @@
       "computeJobNetPayPerCheck": 206
     },
     "src/server/services/paycheck/summary.ts": {
-      "computePaycheckSummary": 352,
+      "computePaycheckSummary": 345,
       "computePaycheckSummary.results.map()": 200
     },
     "src/server/services/performance/finalize-year.ts": {

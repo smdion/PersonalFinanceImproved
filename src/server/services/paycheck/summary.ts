@@ -7,10 +7,8 @@ import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
-import {
-  checksPaidYtd,
-  countPeriodsElapsed,
-} from "@/lib/pure/paycheck/pay-periods-in-year";
+import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
   getRegularPeriodsPerMonth,
@@ -89,15 +87,11 @@ export async function computePaycheckSummary(
       if (!ended) return [];
       const endedPaycheck = calculatePaycheck(ended.paycheckInput);
       const anchor = jobScheduleDates(job).anchorPayDate;
-      // Its paydays from the year's start (or its own) to its end.
-      const checks = checksPaidYtd(
-        end,
-        job.payPeriod!,
-        anchor,
-        ended.periodsPerYear,
-        job.startDate,
+      const pay = endedJobPay(
+        { ...job, payPeriod: job.payPeriod!, endDate: String(job.endDate) },
+        ended.salary,
+        endedPaycheck.bonusEstimate.bonusGross,
       );
-      const paydaysToEnd = countPeriodsElapsed(end, job.payPeriod!, anchor);
       return [
         {
           employerName: job.employerName,
@@ -117,15 +111,12 @@ export async function computePaycheckSummary(
           ),
           year: computeAnnualEarnings({
             salary: ended.salary,
-            salaryDivisor: salaryDivisor(ended.paycheckInput),
+            salaryDivisor: pay.salaryDivisor,
             paycheck: endedPaycheck,
             contributionAccounts: ended.contributionInputs,
             deductions: ended.deductions,
-            checks,
-            // Only a bonus dated on or before its last day.
-            bonusPaid:
-              endedPaycheck.bonusPeriod !== null &&
-              endedPaycheck.bonusPeriod <= paydaysToEnd,
+            checks: pay.checks,
+            bonusPaid: pay.bonusPaid,
           }),
         },
       ];

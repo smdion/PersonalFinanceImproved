@@ -8,6 +8,10 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import type { JobRef } from "@/lib/pure/contributions/contribution-rows";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
+import {
+  type EndedJobCalendar,
+  endedJobPay,
+} from "@/lib/pure/paycheck/ended-job-pay";
 import { type JobLike, workingYears } from "./profiles";
 import { planMonthsLeft } from "./household-timeline";
 
@@ -57,14 +61,21 @@ function lastDayIn(
   return ends.length === inYear.length ? ends.sort().at(-1) : undefined;
 }
 
+/** An ended job's Salary Profile entry: its base salary, this year's bonus and its pay calendar. */
+export type EndedJobComp = {
+  salary: number;
+  bonusGross: number;
+  calendar: EndedJobCalendar;
+};
+
 /** Year 0's pay of each person with no projection job, from their jobs that ended in it before
- *  the as-of day: base salary (`salaryOf`) × its whole months in year 0 ÷ 12. A job with no
- *  salary (no Salary Profile entry) adds none and is named in `unpaid`. */
+ *  the as-of day: each one's checks paid and dated bonus (`endedJobPay`). A job with no Salary
+ *  Profile entry (`compOf` none) adds none and is named in `unpaid`. */
 function wagesBeforeAsOf<J extends JobLike & { id: number }>(
   activeJobs: readonly JobLike[],
   jobs: readonly J[],
   asOf: Date,
-  salaryOf: (jobId: number) => number | undefined,
+  compOf: (jobId: number) => EndedJobComp | undefined,
 ) {
   const year = asOf.getFullYear();
   const followed = new Set(activeJobs.map((j) => j.personId));
@@ -73,26 +84,25 @@ function wagesBeforeAsOf<J extends JobLike & { id: number }>(
     !j.isSpeculative &&
     j.endDate &&
     calendarYear(j.endDate) === year
-      ? [{ ...j, endDate: j.endDate, salary: salaryOf(j.id) }]
+      ? [{ ...j, endDate: j.endDate, comp: compOf(j.id) }]
       : [],
   );
-  const payOf = (j: (typeof ended)[number] & { salary: number }) => {
-    const from =
-      calendarYear(j.startDate) < year ? 0 : calendarMonth(j.startDate) - 1;
-    const months = Math.max(0, calendarMonth(j.endDate) - from);
-    return (j.salary * months) / MONTHS_PER_YEAR;
-  };
-  const priced = ended.flatMap((j) =>
-    j.salary === undefined ? [] : [{ ...j, salary: j.salary }],
-  );
+  const priced = ended.flatMap(({ comp, ...j }) => {
+    if (!comp) return [];
+    const { startDate, endDate } = j;
+    const job = { ...comp.calendar, startDate, endDate };
+    return [
+      { ...j, pay: endedJobPay(job, comp.salary, comp.bonusGross).gross },
+    ];
+  });
   const pay = [...new Set(priced.map((j) => j.personId))].flatMap((id) => {
     const sum = sumBy(
       priced.filter((j) => j.personId === id),
-      payOf,
+      (j) => j.pay,
     );
     return sum > 0 ? [[id, roundToCents(sum)] as const] : [];
   });
-  return { pay, unpaid: ended.filter((j) => j.salary === undefined) };
+  return { pay, unpaid: ended.filter((j) => j.comp === undefined) };
 }
 
 /** Each projection job's working years, the retirement year split for each person whose working
@@ -103,7 +113,7 @@ export function jobYears<J extends JobLike & { id: number }>(
   jobs: readonly J[],
   retirementYear: number,
   asOf: Date,
-  salaryOf: (jobId: number) => number | undefined,
+  compOf: (jobId: number) => EndedJobComp | undefined,
 ) {
   const working = Object.fromEntries(
     activeJobs.flatMap((j) => {
@@ -143,7 +153,7 @@ export function jobYears<J extends JobLike & { id: number }>(
     activeJobs,
     jobs,
     asOf,
-    salaryOf,
+    compOf,
   );
   // Year 0's rows keep their checks left (withLeftThisYear), counted through each job's end.
   const splitYear: SplitYear | undefined =

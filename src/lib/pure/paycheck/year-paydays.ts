@@ -6,6 +6,7 @@ import {
 } from "../../config/enum-values";
 import type { PaycheckInput } from "./paycheck.types";
 import { countPeriodsElapsed } from "./pay-periods-in-year";
+import { safeDivide } from "../../utils/math";
 
 type PayCalendar = Pick<
   PaycheckInput,
@@ -31,6 +32,11 @@ export function salaryDivisor(
   return (input.salaryDivisor ?? DEFAULT_SALARY_DIVISOR) === "paydays"
     ? yearPaydays(input)
     : getPeriodsPerYear(input.payPeriod);
+}
+
+/** The share of a year's salary that `checks` of a job's checks carry: checks ÷ its divisor. */
+export function checkShare(checks: number, divisor: number): number {
+  return safeDivide(checks, divisor, 0);
 }
 
 /** A job's year of checks as its contributions read it: the pay schedule's periods (a year of
