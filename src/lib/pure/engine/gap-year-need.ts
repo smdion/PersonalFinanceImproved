@@ -24,11 +24,11 @@ export function gapYearNeed(
     payByPerson: ReadonlyMap<number | undefined, number>;
     /** The year's budget, scaled to `fraction`. */
     budget: number;
-    /** The employee's contributions, and the part W-2 wages leave out
-     *  (`payrollTaxSkipped`: pre-tax and HSA payroll money). */
+    /** The employee's contributions. */
     employeeContributions: number;
-    pretaxContributions: number;
-    /** A whole year of that payroll money by kind (`fullYearSkipped`): what the paychecks save. */
+    /** The year's W-2 wages as its whole tax year, as its record reads them (`workingYearWages`). */
+    yearWages: number;
+    /** A whole year of the payroll money W-2 wages leave out, by kind (`fullYearSkipped`): what the paychecks save. */
     saving: { preTax: number; hsa: number };
     /** The year's tax tables, as a retired year's (65+ deductions included). */
     tables: ReturnType<typeof growYearTaxTables>;
@@ -41,7 +41,7 @@ export function gapYearNeed(
 ) {
   const { input } = ctx;
   const { year, age, fraction, payByPerson, budget, tables } = args;
-  const { employeeContributions, pretaxContributions } = args;
+  const { employeeContributions } = args;
   const pay = sumBy([...payByPerson.values()], (p) => p) * fraction;
   const { decumulationDefaults, filingStatus } = input;
   const taxRates = decumulationDefaults.distributionTaxRates;
@@ -52,7 +52,7 @@ export function gapYearNeed(
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
     { spendingShare: fraction, planShare: fraction },
   );
-  const wages = Math.max(0, pay - pretaxContributions);
+  const wages = Math.max(0, args.yearWages);
   const taxableSsOn = (otherIncome: number) =>
     filingStatus ? computeTaxableSS(ssIncome, otherIncome, filingStatus) : 0;
   // The tax owed on the pay with its taxable Social Security, as a retirement year's work months

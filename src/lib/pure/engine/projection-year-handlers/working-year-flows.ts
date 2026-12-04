@@ -11,12 +11,7 @@ import {
   creditYearLumpSums,
   distributeYearContributions,
 } from "./contribution-credits";
-import {
-  fullYearWages,
-  workedYearWages,
-  workingYearIncome,
-} from "./working-year-wages";
-import { salaryByPersonOf } from "./salary-by-person";
+import { workingYearIncome, workingYearWages } from "./working-year-wages";
 import { recordTaxYear, wholeTaxYear } from "./whole-tax-year";
 import { settle } from "./settle";
 import { growYear } from "./year-growth";
@@ -35,7 +30,7 @@ export function runWorkingYearFlows(
   },
 ) {
   const { yearIndex, config, sized } = terms;
-  const { year, returnRate, effectiveSalary: projectedSalary } = setup;
+  const { year, returnRate } = setup;
   const {
     indAccounts: individualAccounts,
     indKey: individualKey,
@@ -82,12 +77,7 @@ export function runWorkingYearFlows(
   settle(ctx, state, "accumulation.contributions");
   const { gapRun, gapDraw } = yearGapDraw(ctx, state, gapNeed, routeWarnings);
   settle(ctx, state, "accumulation.gapDraw");
-  const wages = workedYearWages(
-    ctx.input,
-    fullYearWages(projectedSalary, slots, proRate, lateYearCut),
-    proRate,
-    salaryByPersonOf(ctx, projectedSalary, setup.effectiveSalaryByPerson),
-  );
+  const wages = workingYearWages(ctx, setup, { slots, proRate, lateYearCut });
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun?.income),
     // The year's RMD money stays whole.

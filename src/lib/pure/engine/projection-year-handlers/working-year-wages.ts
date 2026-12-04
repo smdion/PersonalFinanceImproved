@@ -11,6 +11,8 @@ import { TAX_TREATMENT_TO_TAX_TYPE } from "@/lib/config/tax-treatment-buckets";
 import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
 import type { ProjectionInput } from "../types/projection-result";
+import { salaryByPersonOf } from "./salary-by-person";
+import type { PreYearSetup, ProjectionContext } from "./types";
 
 const NOTHING_BESIDE_WAGES: IncomeBesideWages = {
   traditionalDraws: 0,
@@ -124,6 +126,27 @@ export function workedYearWages(
     worked: left + monthsBeforePlan(planStart, starts?.[Number(id)]),
   }));
   return taxYearWages(wages, earners);
+}
+
+/** A working year's wages as its whole tax year (`workedYearWages` of `fullYearWages`), from its
+ *  salary and what its slots save: what its record writes and its draw's tax stacks on. */
+export function workingYearWages(
+  ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
+  setup: Pick<PreYearSetup, "effectiveSalary" | "effectiveSalaryByPerson">,
+  saved: {
+    slots: readonly AccumulationSlot[];
+    proRate: number;
+    lateYearCut: Readonly<Record<AccountCategory, number>>;
+  },
+): number {
+  const { slots, proRate, lateYearCut } = saved;
+  const salary = setup.effectiveSalary;
+  return workedYearWages(
+    ctx.input,
+    fullYearWages(salary, slots, proRate, lateYearCut),
+    proRate,
+    salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson),
+  );
 }
 
 /** A working year's income: its wages and, in a gap year, the draw's

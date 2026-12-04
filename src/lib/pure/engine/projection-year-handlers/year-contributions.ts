@@ -14,7 +14,7 @@ import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { growYearTaxTables } from "./year-tax-tables";
-import { fullYearSkipped, payrollTaxSkipped } from "./working-year-wages";
+import { fullYearSkipped, workingYearWages } from "./working-year-wages";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
   PreYearSetup,
@@ -67,7 +67,7 @@ export function sizeYearContributions(
       budget: state.projectedExpenses * proRate,
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
-      pretaxContributions: payrollTaxSkipped(slots),
+      yearWages: workingYearWages(ctx, setup, sized),
       saving: fullYearSkipped(slots, proRate, sized.lateYearCut),
       tables: growYearTaxTables(ctx, state, year, age),
       balances: state.balances,

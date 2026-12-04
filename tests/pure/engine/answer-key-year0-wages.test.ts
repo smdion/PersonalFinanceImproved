@@ -1,14 +1,13 @@
 /**
- * Answer key, every year 0 counts the wages earned before the as-of day
- * (owner Q-Y0-KNOWN-WAGES, v0.11.2 Y0W), written before the fix as expected
- * failures. Each figure is worked by hand beside it from the decision's text
- * and the invented household; none is read from `src/`.
+ * Answer key, every year 0 counts the wages earned before the as-of day.
+ * Each figure is worked by hand beside it from the decided rule and the
+ * invented household; none is read from `src/`.
  *
- * The rule a split year 0 already follows (Q-Y0SPLIT-DRAWTAX (a), engine/Y0-split-rmd):
- * the months before the plan were worked too, so a draw's tax stacks on the
- * whole tax year's wages. Y0W holds it in every year 0: (1) a working or gap
- * year 0's draw, (2) a retired year 0 whose job ended before the plan, (3) an
- * earner with 0 work months in a split year 0.
+ * The rule a split year 0 follows (engine/Y0-split-rmd): the months before
+ * the plan were worked too, so a draw's tax stacks on the whole tax year's
+ * wages. It holds in every year 0: (1) a working or gap year 0's draw,
+ * (2) a retired year 0 whose job ended before the plan, (3) an earner with
+ * 0 work months in a split year 0.
  *
  * Household (`tests/pure/fixtures/two-person-household.ts`): Ann 78 (born
  * 1948), Bo 65 (born 1961), MFJ; flat 0% returns, no inflation and no Social
@@ -18,8 +17,8 @@
  * § 1.401(a)(9)-2(b)). Brackets 10% to a top, then 30%, no deduction, so a
  * year's tax reads by hand.
  */
-import { describe } from "vitest";
-import { xfail } from "../../fixtures/answer-key";
+import { describe, it } from "vitest";
+import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
   EngineYearProjection,
@@ -59,34 +58,31 @@ describe("answer key: a working year 0's draw is taxed on the whole year's wages
   // them). The RMD's tax stacks on them: (120,000 → 150,000) 10% × 30,000 =
   // 3,000, then 30% × (161,493.78 − 150,000) = 3,448.13: 6,448.13. Its money
   // past the need (0) and that tax is reinvested: 41,493.78 − 6,448.13 =
-  // 35,045.65. Today the tax stacks on the plan months' 100,000 only
-  // (120,000 × 10/12): 10% × 41,493.78 = 4,149.38, leaving 37,344.40.
-  xfail({
-    id: "engine/Y0W-working-rmd [ENG-05]",
-    todo: Y0W,
-    run: () => {
-      const y = row(
-        calculateProjection(
-          household(
-            IRA(),
-            {
-              retirementYear: 2035,
-              currentSalary: 120_000,
-              decumulationAnnualExpenses: 40_000,
-            },
-            bands(150_000),
-          ),
-        ).projectionByYear,
-        2026,
-      );
-      if (y.phase !== "accumulation") throw new Error("2026 isn't working");
-      return {
+  // 35,045.65. On the plan months' 100,000 only (120,000 × 10/12) it would
+  // be 10% × 41,493.78 = 4,149.38, leaving 37,344.40.
+  it("engine/Y0W-working-rmd [ENG-05] the RMD's tax stacks on the whole year's 120,000: 35,045.65 reinvested", () => {
+    const y = row(
+      calculateProjection(
+        household(
+          IRA(),
+          {
+            retirementYear: 2035,
+            currentSalary: 120_000,
+            decumulationAnnualExpenses: 40_000,
+          },
+          bands(150_000),
+        ),
+      ).projectionByYear,
+      2026,
+    );
+    if (y.phase !== "accumulation") throw new Error("2026 isn't working");
+    cents(
+      {
         rmd: y.rmd?.amount ?? Number.NaN,
         excess: y.rmd?.excessAmount ?? Number.NaN,
-      };
-    },
-    expected: { rmd: 41_493.78, excess: 35_045.65 },
-    today: { rmd: 41_493.78, excess: 37_344.4 },
+      },
+      { rmd: 41_493.78, excess: 35_045.65 },
+    );
   });
 });
 
