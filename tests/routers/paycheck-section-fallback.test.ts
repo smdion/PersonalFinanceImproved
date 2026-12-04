@@ -118,6 +118,11 @@ describe("a year with limits stored before its withholding tables", () => {
     const none = await paycheck2027("none");
 
     expect(copied.asOfYear.taxYear).toBe(2027);
+    // The chips: every year with stored limits, newest first, tables or not.
+    expect(none.asOfYear).toMatchObject({
+      taxYears: [2027, 2026, 2025],
+      defaultTaxYear: 2027,
+    });
     expect(copied.asOfYear.people[0]!.paycheck).not.toBeNull();
     for (const summary of ["asOfYear", "picked"] as const) {
       const { unknownTypeNotes, ...figures } = none[summary];

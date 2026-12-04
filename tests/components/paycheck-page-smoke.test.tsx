@@ -59,8 +59,9 @@ describe("Paycheck page", () => {
     page.fresh();
     try {
       await page.mount();
-      expect(screen.getByRole("button", { name: "2027" })).toHaveClass(
-        "bg-blue-600",
+      expect(screen.getByRole("radio", { name: "2027" })).toHaveAttribute(
+        "aria-checked",
+        "true",
       );
       expect(screen.queryByText(/Comparing/)).toBeNull();
     } finally {

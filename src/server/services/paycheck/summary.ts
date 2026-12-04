@@ -383,9 +383,9 @@ export async function computePaycheckSummary(
     rothIra,
     hsaBuffers,
     unknownTypeNotes: [...contributionAccounts.notes, ...tableNotesOf(priced)],
-    // The tax year priced on, and the one with none picked (the year chips).
+    // The tax year priced on, and the year chips' years and the year none picked prices on.
     taxYear,
-    defaultTaxYear: data.defaultTaxYear,
+    ...data.yearChips,
     taxParamsVersion: resolvedTax?.version ?? 0,
   };
 }

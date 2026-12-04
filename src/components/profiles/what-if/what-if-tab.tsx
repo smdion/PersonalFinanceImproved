@@ -29,6 +29,7 @@ import {
 import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-profile";
 import { useSandboxState } from "./use-what-if-sandbox";
 import { WhatIfPickers } from "./what-if-pickers";
+import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
 import { WhatIfSalaryStep } from "./what-if-salary-step";
 import { WhatIfContributionsStep } from "./what-if-contributions-step";
 import { WhatIfBudgetStep } from "./what-if-budget-step";
@@ -100,14 +101,6 @@ export function WhatIfTab({
 
   // ── Tax year: the sandbox's own (none: the as-of year's), NOT Paycheck's ──
   const [taxYear, setTaxYear] = useState<number | undefined>(undefined);
-  // Years with stored limits: a year with only tax brackets prices empty.
-  const { data: contributionLimitsAll } =
-    trpc.settings.contributionLimits.list.useQuery();
-  const availableYears = useMemo(() => {
-    const yrs = new Set<number>();
-    for (const l of contributionLimitsAll ?? []) yrs.add(l.taxYear);
-    return Array.from(yrs).sort((a, b) => b - a);
-  }, [contributionLimitsAll]);
 
   // ── Paycheck panel ──
   const { views, isLoading, rawData } = usePaycheckPersonViews({
@@ -456,7 +449,6 @@ export function WhatIfTab({
     <div className="space-y-5">
       {/* ── Pickers ── */}
       <WhatIfPickers
-        availableYears={availableYears}
         budgetId={budgetId}
         budgetProfiles={budgetProfiles}
         contribId={contribId}
@@ -467,8 +459,7 @@ export function WhatIfTab({
         setPickedBudgetId={setPickedBudgetId}
         setPickedContributionId={setPickedContributionId}
         setPickedSalaryId={setPickedSalaryId}
-        setTaxYear={setTaxYear}
-        taxYear={rawData?.taxYear}
+        taxYearChips={<TaxYearChips choice={rawData} onPick={setTaxYear} />}
       />
 
       {/* ── Step 1: Salary/bonus edits ── */}

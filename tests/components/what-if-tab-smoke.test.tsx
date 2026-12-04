@@ -285,38 +285,38 @@ describe("WhatIfTab smoke", () => {
   });
 
   it("picks no tax year until one is clicked, and marks the year the paycheck priced on", () => {
-    setQuery("settings.contributionLimits.list", [
-      { taxYear: 2026 },
-      { taxYear: 2027 },
-    ] as never);
-    // A year with brackets only would price empty: no chip for it.
-    setQuery("settings.taxBrackets.list", [{ taxYear: 2028 }] as never);
+    // The chips are the years the paycheck says it can price.
     paycheckViews.mockImplementation((opts: unknown) => ({
       views,
       isLoading: false,
       rawData: {
         taxYear: (opts as { taxYearOverride?: number }).taxYearOverride ?? 2026,
+        defaultTaxYear: 2026,
+        taxYears: [2027, 2026],
       },
     }));
+    const chip = (year: string) => screen.getByRole("radio", { name: year });
     try {
       renderTab();
       const first = committedPaycheckInputs[0] as { taxYearOverride?: number };
       expect(first.taxYearOverride).toBeUndefined();
-      expect(screen.getByRole("button", { name: "2026" })).toHaveClass(
-        "bg-blue-600",
-      );
-      expect(screen.queryByRole("button", { name: "2028" })).toBeNull();
+      expect(chip("2026")).toHaveAttribute("aria-checked", "true");
+      expect(screen.queryByText(/Comparing/)).toBeNull();
 
-      fireEvent.click(screen.getByRole("button", { name: "2027" }));
+      fireEvent.click(chip("2027"));
       expect(paycheckViews.mock.lastCall![0]).toMatchObject({
         taxYearOverride: 2027,
       });
-      expect(screen.getByRole("button", { name: "2027" })).toHaveClass(
-        "bg-blue-600",
-      );
-      expect(screen.getByRole("button", { name: "2026" })).not.toHaveClass(
-        "bg-blue-600",
-      );
+      expect(chip("2027")).toHaveAttribute("aria-checked", "true");
+      expect(chip("2026")).toHaveAttribute("aria-checked", "false");
+      expect(screen.getByText("Comparing 2027 tables")).toBeTruthy();
+
+      // Picking the default year picks none.
+      fireEvent.click(chip("2026"));
+      const last = paycheckViews.mock.lastCall![0] as {
+        taxYearOverride?: number;
+      };
+      expect(last.taxYearOverride).toBeUndefined();
     } finally {
       paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
     }

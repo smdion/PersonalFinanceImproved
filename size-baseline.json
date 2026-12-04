@@ -16,7 +16,7 @@
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
     "src/app/(dashboard)/house/house-content.tsx": 739,
     "src/app/(dashboard)/networth/networth-content.tsx": 418,
-    "src/app/(dashboard)/paycheck/paycheck-content.tsx": 654,
+    "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
     "src/app/(dashboard)/performance/performance-content.tsx": 796,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
     "src/app/(dashboard)/portfolio/portfolio-panels.tsx": 87,
@@ -121,14 +121,14 @@
     "src/components/profiles/what-if/what-if-contributions-step.tsx": 93,
     "src/components/profiles/what-if/what-if-editors.tsx": 559,
     "src/components/profiles/what-if/what-if-make-real-panel.tsx": 59,
-    "src/components/profiles/what-if/what-if-pickers.tsx": 98,
+    "src/components/profiles/what-if/what-if-pickers.tsx": 75,
     "src/components/profiles/what-if/what-if-profile-picker.tsx": 36,
     "src/components/profiles/what-if/what-if-salary-editor.tsx": 109,
     "src/components/profiles/what-if/what-if-salary-step.tsx": 55,
     "src/components/profiles/what-if/what-if-save-actions.tsx": 140,
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
-    "src/components/profiles/what-if/what-if-tab.tsx": 561,
+    "src/components/profiles/what-if/what-if-tab.tsx": 552,
     "src/components/retirement-projection/coast-fire-card.tsx": 397,
     "src/components/retirement-projection/decumulation-config.tsx": 429,
     "src/components/retirement-projection/index.tsx": 159,
@@ -491,7 +491,7 @@
       "NetWorthContent": 360
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
-      "PaycheckContent": 612,
+      "PaycheckContent": 574,
       "PaycheckContent.map()": 308
     },
     "src/app/(dashboard)/performance/performance-content.tsx": {
@@ -725,7 +725,7 @@
       "WhatIfDeductionsEditor": 156
     },
     "src/components/profiles/what-if/what-if-tab.tsx": {
-      "WhatIfTab": 523
+      "WhatIfTab": 513
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
       "DecumulationConfig": 326

@@ -163,7 +163,7 @@
   },
   "src/components/profiles/what-if/what-if-pickers.tsx": {
     "ratchet/no-raw-button": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/profiles/what-if/what-if-save-actions.tsx": {
@@ -187,7 +187,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 6
+      "count": 5
     }
   },
   "src/app/(dashboard)/contributions/contributions-content.tsx": {
@@ -336,10 +336,7 @@
       "count": 2
     },
     "ratchet/no-abbreviation": {
-      "count": 4
-    },
-    "ratchet/no-raw-button": {
-      "count": 1
+      "count": 3
     }
   },
   "src/app/(dashboard)/performance/page.tsx": {

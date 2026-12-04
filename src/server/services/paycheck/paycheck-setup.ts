@@ -43,6 +43,7 @@ import {
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import {
+  candidateYears,
   readWithholdingTables,
   resolvePaycheckTaxParams,
 } from "@/lib/pure/tax/resolve-tax-params";
@@ -209,7 +210,7 @@ export async function loadPaycheckData(
     allContributions,
     resolvedTax,
     taxYear,
-    defaultTaxYear,
+    yearChips: { taxYears: candidateYears(taxRows).reverse(), defaultTaxYear },
     allBrackets,
     tableNotesOf,
     priced,

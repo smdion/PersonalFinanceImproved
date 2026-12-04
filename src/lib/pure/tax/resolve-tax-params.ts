@@ -111,7 +111,9 @@ function toNum(v: number | string): number {
 /** Every distinct `tax_year` with `contribution_limits` rows, the slice `requireLimit()` throws
  *  on, so brackets seeded early can't make a year without limits "newest". The other slices
  *  resolve per section (`sectionYears`). */
-function candidateYears(rows: TaxParamsRowSets): number[] {
+export function candidateYears(
+  rows: Pick<TaxParamsRowSets, "contributionLimits">,
+): number[] {
   return [...new Set(rows.contributionLimits.map((r) => r.taxYear))].sort(
     (a, b) => a - b,
   );

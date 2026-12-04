@@ -39,6 +39,7 @@ import { salaryEntryEdit } from "@/lib/db/shapes/salary-entry-edit";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { toast } from "@/lib/hooks/use-toast";
 import { SK_PAYCHECK_TAX_YEAR } from "@/lib/constants/settings-keys";
+import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
 
 export function PaycheckContent() {
   const user = useUser();
@@ -199,18 +200,6 @@ export function PaycheckContent() {
       : [],
   );
 
-  // Tax years from contribution_limits only, like resolveTaxParams'
-  // candidateYears(): a bracket-only year prices empty. The chips mark the
-  // year the server priced on; none picked, its default (no client clock).
-  const { data: contributionLimitsAll } =
-    trpc.settings.contributionLimits.list.useQuery();
-  const availableYears = (() => {
-    const yrs = new Set<number>();
-    if (contributionLimitsAll)
-      for (const l of contributionLimitsAll) yrs.add(l.taxYear);
-    return Array.from(yrs).sort((a, b) => b - a);
-  })();
-  const defaultTaxYear = rawData?.defaultTaxYear;
   const updateJob = trpc.jobs.update.useMutation({
     onSuccess: () => {
       utils.paycheck.invalidate();
@@ -270,34 +259,8 @@ export function PaycheckContent() {
       <PageHeader
         title="Paycheck"
         subtitle={
-          availableYears.length > 1 ? (
-            <div className="flex items-center gap-2">
-              <span className="text-muted text-xs">Tax Year:</span>
-              <div className="flex gap-1">
-                {availableYears.map((year) => (
-                  <button
-                    key={year}
-                    onClick={() =>
-                      setTaxYearOverride(
-                        year === defaultTaxYear ? undefined : year,
-                      )
-                    }
-                    className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
-                      rawData?.taxYear === year
-                        ? "bg-blue-600 text-white"
-                        : "bg-surface-elevated text-muted hover:bg-surface-strong"
-                    }`}
-                  >
-                    {year}
-                  </button>
-                ))}
-              </div>
-              {rawData && rawData.taxYear !== defaultTaxYear && (
-                <span className="text-xs font-medium text-amber-600">
-                  Comparing {rawData.taxYear} tables
-                </span>
-              )}
-            </div>
+          rawData && rawData.taxYears.length > 1 ? (
+            <TaxYearChips choice={rawData} onPick={setTaxYearOverride} />
           ) : undefined
         }
       >
