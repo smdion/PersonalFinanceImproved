@@ -1,6 +1,7 @@
 /** The decumulation year: runDecumulationYear calls its stages in order. */
 import { socialSecurityForYear } from "../social-security-income";
 import { retirementBrokerageBasisRatio } from "../brokerage-basis";
+import { yearTaxRates } from "../bracket-growth";
 import { sumBy } from "../../../utils/math";
 import { countPeople, countReachingAgeRule } from "@/lib/pure/household/age";
 import { resolveDecumulationConfig } from "../override-resolution";
@@ -38,7 +39,6 @@ export function runDecumulationYear(
   const { age, year } = worked.setup;
   const { input, sortedDecumulationOverrides, indAccounts, indKey } = ctx;
   const { balances, indBalance, indBasis, brokBasis } = state;
-
   const { decumulationDefaults, perPersonBirthYears } = input;
 
   const config = resolveDecumulationConfig(
@@ -70,7 +70,10 @@ export function runDecumulationYear(
   );
   const rmds = yearRmdAndQcd(ctx, state, worked.setup, config);
   const { owed, qcd, rmdFloor } = rmds;
-  const taxRates = decumulationDefaults.distributionTaxRates;
+  const taxRates = yearTaxRates(
+    decumulationDefaults.distributionTaxRates,
+    year,
+  );
   const tables = growYearTaxTables(ctx, state, year, age);
   // The Portfolio parts' RMD is taken next: every later step reads the balances after it.
   const start = { ...worked, taxRates, tables, ssIncome };

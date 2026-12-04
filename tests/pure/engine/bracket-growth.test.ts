@@ -8,6 +8,7 @@ import {
   growLtcgBrackets,
   growIrmaaBrackets,
   taxTableYears,
+  yearTaxRates,
 } from "@/lib/pure/engine/bracket-growth";
 import {
   estimateEffectiveTaxRate,
@@ -1200,6 +1201,57 @@ describe("taxTableYears — each table grows from its own year", () => {
       irmaa: undefined,
       fpl: undefined,
     });
+  });
+});
+
+describe("yearTaxRates — a year reads its own stored tax year", () => {
+  const year = (taxDataYear: number, standardDeduction: number) => ({
+    taxDataYear,
+    taxBracketsYear: taxDataYear,
+    standardDeduction,
+    ltcgBrackets: LTCG_BRACKETS,
+    irmaaBrackets: IRMAA_BRACKETS,
+    fplByHousehold: { 1: 15_000 + taxDataYear },
+    qcdAnnualLimit: 100_000,
+  });
+  const rates = {
+    traditionalFallbackRate: 0.1,
+    roth: 0,
+    hsa: 0,
+    brokerage: 0.15,
+    rothBracketOverlay: false,
+    taxMultiplier: 1,
+    ...year(2027, 16_600),
+    earlierTaxYears: [year(2025, 15_750), year(2026, 16_100)],
+  };
+
+  it("a year before the newest reads the newest stored year at or before it", () => {
+    expect(yearTaxRates(rates, 2026).standardDeduction).toBe(16_100);
+    expect(yearTaxRates(rates, 2026).taxDataYear).toBe(2026);
+    expect(yearTaxRates(rates, 2025).fplByHousehold).toEqual({ 1: 17_025 });
+  });
+
+  it("the newest year and every later one read the newest", () => {
+    expect(yearTaxRates(rates, 2027)).toBe(rates);
+    expect(yearTaxRates(rates, 2040)).toBe(rates);
+  });
+
+  it("a year before every stored one reads the oldest, never grown back", () => {
+    const r = yearTaxRates(rates, 2024);
+    expect(r.taxDataYear).toBe(2025);
+    expect(taxGrowthYears(2024, r.taxDataYear)).toBe(0);
+  });
+
+  it("settings that aren't tables stay the plan's", () => {
+    const r = yearTaxRates(rates, 2026);
+    expect(r.brokerage).toBe(0.15);
+    expect(r.traditionalFallbackRate).toBe(0.1);
+    expect(r.earlierTaxYears).toBe(rates.earlierTaxYears);
+  });
+
+  it("no earlier years: every year reads the one set", () => {
+    const one = { ...rates, earlierTaxYears: undefined };
+    expect(yearTaxRates(one, 2025)).toBe(one);
   });
 });
 

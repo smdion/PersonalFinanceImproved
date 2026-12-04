@@ -2,6 +2,7 @@
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import { paycheckAtPay, yearTakeHome } from "../paycheck/year-take-home";
 import { socialSecurityForYear } from "./social-security-income";
+import { yearTaxRates } from "./bracket-growth";
 import { computeTaxableSS } from "./tax-estimation";
 import { taxAloneOn } from "./projection-year-handlers/work-pay";
 import type {
@@ -44,7 +45,10 @@ export function gapYearNeed(
   const { employeeContributions } = args;
   const pay = sumBy([...payByPerson.values()], (p) => p) * fraction;
   const { decumulationDefaults, filingStatus } = input;
-  const taxRates = decumulationDefaults.distributionTaxRates;
+  const taxRates = yearTaxRates(
+    decumulationDefaults.distributionTaxRates,
+    year,
+  );
 
   const { ssIncome } = socialSecurityForYear(
     input,
@@ -98,6 +102,7 @@ export function gapYearNeed(
     wages,
     taxOnIncome,
     taxableSsOn,
+    taxRates,
     tables,
     gapYear: args.gapYear,
     owed: args.owed,

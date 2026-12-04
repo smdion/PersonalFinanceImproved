@@ -35,6 +35,8 @@ import { cents, xfail } from "../fixtures/answer-key";
 /** The baseline's clock: 2026-03-07, noon in Chicago. */
 const NOW = new Date("2026-03-07T18:00:00.000Z");
 const TODO = 'v0.11.2 TYR "each year priced on its own tax year"';
+/** The hand-worked figures round once at the end; the engine rounds each step. */
+const HAND_WORKED = 0.01;
 
 function householdNamed(list: Household[], key: string): Household {
   const h = list.find((x) => x.key === key);
@@ -112,28 +114,21 @@ describe("answer key: each year on its own tax year", () => {
    * income 1.85W − 35,466.6525, past 12,400, so tax = 1,240 +
    * 0.12(1.85W − 47,866.6525) = 0.222W − 4,503.9983. W − tax = 25,000:
    * W = 20,496.0017 / 0.778 = 26,344.48; tax 1,344.48; taxable SS
-   * 5,076.15. (On 2027's tables, what the engine gives today: deduction
-   * 18,700, all of taxable income in 2027's 12,800-wide 10% band.)
+   * 5,076.15.
    */
   describe("tyr/H7-2026 [TAX-23]", () => {
     const row = projectionOf(householdNamed(LEDGER_HOUSEHOLDS, "el-h7"));
-    xfail({
-      id: "tyr/H7-2026 [TAX-23]",
-      todo: TODO,
-      run: () => taxFigures(row, 2026),
-      expected: {
-        standardDeduction: 18_150,
-        totalTraditionalWithdrawal: 26_344.48,
-        taxCost: 1_344.48,
-        taxableSS: 5_076.15,
-      },
-      today: {
-        standardDeduction: 18_700,
-        totalTraditionalWithdrawal: 26_255.63,
-        taxCost: 1_255.63,
-        taxableSS: 5_000.63,
-      },
-      tolerance: 0.01,
+    it("tyr/H7-2026 [TAX-23] the 2026 row reads 2026's tables", async () => {
+      cents(
+        await taxFigures(row, 2026),
+        {
+          standardDeduction: 18_150,
+          totalTraditionalWithdrawal: 26_344.48,
+          taxCost: 1_344.48,
+          taxableSS: 5_076.15,
+        },
+        HAND_WORKED,
+      );
     });
     // The 2027 row already reads 2027: 16,600 + 2,100 + the 6,000 senior
     // deduction (2026's MAGI is known by then and under 75,000).
@@ -151,27 +146,21 @@ describe("answer key: each year on its own tax year", () => {
    * income 1.85W − 47,066.695, past 24,800, so tax = 2,480 +
    * 0.12(1.85W − 71,866.695) = 0.222W − 6,144.0034. W − tax = 45,000.10:
    * W = 38,856.0966 / 0.778 = 49,943.57; tax 4,943.47; taxable SS
-   * 30,885.34. (Today, on 2027's: deduction 36,600, 10% band 25,600.)
+   * 30,885.34.
    */
   describe("tyr/H3-2026 [TAX-23]", () => {
     const row = projectionOf(householdNamed(LEDGER_HOUSEHOLDS, "el-h3"));
-    xfail({
-      id: "tyr/H3-2026 [TAX-23]",
-      todo: TODO,
-      run: () => taxFigures(row, 2026),
-      expected: {
-        standardDeduction: 35_500,
-        totalTraditionalWithdrawal: 49_943.57,
-        taxCost: 4_943.47,
-        taxableSS: 30_885.34,
-      },
-      today: {
-        standardDeduction: 36_600,
-        totalTraditionalWithdrawal: 49_753.34,
-        taxCost: 4_753.24,
-        taxableSS: 30_723.64,
-      },
-      tolerance: 0.01,
+    it("tyr/H3-2026 [TAX-23] the 2026 row reads 2026's tables", async () => {
+      cents(
+        await taxFigures(row, 2026),
+        {
+          standardDeduction: 35_500,
+          totalTraditionalWithdrawal: 49_943.57,
+          taxCost: 4_943.47,
+          taxableSS: 30_885.34,
+        },
+        HAND_WORKED,
+      );
     });
   });
 

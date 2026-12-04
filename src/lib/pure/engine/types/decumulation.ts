@@ -6,6 +6,7 @@ import type { decumulationOverrideArraySchema } from "@/lib/pure/engine/types/ov
 import type { LtcgBracketTable } from "../../../config/tax-tables";
 import type { IrmaaBracketTable } from "../../../config/irmaa-tables";
 import type { RoutingMode, RoutingTaxType } from "./routing";
+import type { TaxYearTables } from "./tax-year-tables";
 
 /**
  * Page-level decumulation defaults: routing withdrawals out of accounts, with the same
@@ -120,6 +121,8 @@ export type DecumulationDefaults = {
     irmaaBracketsYear?: number;
     /** Coverage year `fplByHousehold` came from; undefined ⇒ `taxDataYear`. */
     fplYear?: number;
+    /** Each stored year before `taxDataYear`, oldest first: a row reads its own (`yearTaxRates`). */
+    earlierTaxYears?: TaxYearTables<DecumulationDefaults>[];
     /** `tax_params.version` for `taxDataYear`: an informational "rev N" counter. Undefined when
      *  not threaded (fixtures). */
     taxParamsVersion?: number;

@@ -7,6 +7,7 @@ import {
   type TaxParamsRowSets,
   type TaxSection,
 } from "@/lib/pure/tax/resolve-tax-params";
+import type { TaxYearInput } from "@/lib/pure/tax/distribution-tax-rates";
 import {
   ACCOUNT_LIMIT_KEYS,
   requireTaxLimitKey,
@@ -27,27 +28,22 @@ export function resolveTaxYear(
   allLtcgBrackets: TaxParamsRowSets["ltcgBrackets"],
   allIrmaaBrackets: TaxParamsRowSets["irmaaBrackets"],
   allFplByHousehold: TaxParamsRowSets["fpl"],
+  asOfYear: number,
 ) {
+  const rows: TaxParamsRowSets = {
+    vintage: allTaxParams,
+    contributionLimits: allLimits,
+    withholdingBrackets: allTaxBrackets,
+    ltcgBrackets: allLtcgBrackets,
+    irmaaBrackets: allIrmaaBrackets,
+    fpl: allFplByHousehold,
+  };
   // The active profile's pinned year (`tax_params_year`, null: the newest
   // enacted), even for a historical snapshot. An unseeded pin year takes
   // the newest earlier one: the projection grows it forward.
   const activeProfile = retProfiles.find((p) => p.id === activeProfileId);
   const requestedTaxYear = activeProfile?.taxParamsYear ?? undefined;
-  const resolvedTax = resolveTaxParams(
-    {
-      vintage: allTaxParams,
-      contributionLimits: allLimits,
-      withholdingBrackets: allTaxBrackets,
-      ltcgBrackets: allLtcgBrackets,
-      irmaaBrackets: allIrmaaBrackets,
-      fpl: allFplByHousehold,
-    },
-    requestedTaxYear,
-    // Each table from its own newest complete year (a new year's limits
-    // can land before its withholding/IRMAA/FPL tables) — the engine grows
-    // each from that year.
-    { onMissing: "nearest", sectionFallback: true },
-  );
+  const resolvedTax = resolveYear(rows, requestedTaxYear);
   const latestTaxYear = resolvedTax.resolvedYear;
   // No complete year of a table means an emptied one (the tax-data file is
   // applied on every start and restore). Nothing stands in for it.
@@ -74,28 +70,19 @@ export function resolveTaxYear(
     );
 
   // A complete year has every status's table: never a guessed empty one.
-  const withholding =
-    resolvedTax.withholdingBrackets?.[filingRules(filingStatus).survivorRow]
-      ?.false;
+  const withholding = statusWithholding(resolvedTax, filingStatus);
   if (!withholding) throw new Error(`No ${filingStatus} withholding table.`);
-  // The paycheck's reader too: a negative rate reads as 0% with a note;
-  // the stored table is kept as it is.
-  const { tables, rateNotes } = readWithholdingTables([
-    {
-      filingStatus,
-      w4Checkbox: false,
-      brackets: withholding as {
-        threshold: number;
-        baseWithholding: number;
-        rate: number;
-      }[],
-    },
-  ]);
-  const bracketData = tables[0]!.brackets;
+  const { bracketData, rateNotes } = withholding;
 
   return {
     resolvedTax,
     latestTaxYear,
+    earlierTaxYears: earlierTaxYears(
+      rows,
+      filingStatus,
+      asOfYear,
+      latestTaxYear,
+    ),
     missingLimitsWarning: missingLimitsWarning(
       resolvedTax.limits,
       allLimits,
@@ -107,6 +94,81 @@ export function resolveTaxYear(
     bracketData,
     rateNotes,
   };
+}
+
+/** A year's limits and each table from its own newest complete year (a new
+ *  year's limits can land before its withholding/IRMAA/FPL tables): the
+ *  engine grows each from that year. */
+function resolveYear(rows: TaxParamsRowSets, year: number | undefined) {
+  return resolveTaxParams(rows, year, {
+    onMissing: "nearest",
+    sectionFallback: true,
+  });
+}
+
+/** The filing status's withholding table, read as the paycheck reads it (a
+ *  negative rate reads as 0% with a note, the stored table kept); null when
+ *  the year has none. */
+function statusWithholding(
+  resolved: ReturnType<typeof resolveYear>,
+  filingStatus: ReturnType<typeof retirementFilingStatus>,
+) {
+  const withholding =
+    resolved.withholdingBrackets?.[filingRules(filingStatus).survivorRow]
+      ?.false;
+  if (!withholding) return null;
+  const { tables, rateNotes } = readWithholdingTables([
+    {
+      filingStatus,
+      w4Checkbox: false,
+      brackets: withholding as {
+        threshold: number;
+        baseWithholding: number;
+        rate: number;
+      }[],
+    },
+  ]);
+  return { bracketData: tables[0]!.brackets, rateNotes };
+}
+
+/**
+ * Each stored tax year before the plan's newest that a year from `asOfYear` on reads, oldest
+ * first, resolved as the newest is. A year with a table missing is left out: its years read the
+ * kept year before them, else the oldest kept, else the newest (`yearTaxRates`).
+ */
+function earlierTaxYears(
+  rows: TaxParamsRowSets,
+  filingStatus: ReturnType<typeof retirementFilingStatus>,
+  asOfYear: number,
+  newestYear: number,
+) {
+  const years: TaxYearInput[] = [];
+  for (let year = asOfYear; year < newestYear; year++) {
+    const resolved = resolveYear(rows, year);
+    const taken = years.at(-1)?.latestTaxYear;
+    if (resolved.resolvedYear >= newestYear || resolved.resolvedYear === taken)
+      continue;
+    const withholding = statusWithholding(resolved, filingStatus);
+    const { ltcgByStatus, irmaaByStatus, fplByHousehold } = resolved;
+    if (
+      !withholding ||
+      (resolved.missing ?? []).length > 0 ||
+      !ltcgByStatus ||
+      !irmaaByStatus ||
+      !fplByHousehold
+    )
+      continue;
+    years.push({
+      limitsMap: resolved.limits,
+      bracketData: withholding.bracketData,
+      ltcgBracketData: ltcgByStatus,
+      irmaaBracketData: irmaaByStatus,
+      fplByHousehold,
+      latestTaxYear: resolved.resolvedYear,
+      sectionYears: resolved.sectionYears,
+    });
+  }
+  return years;
 }
 
 /** An account-type IRS limit an earlier year has and the resolved year

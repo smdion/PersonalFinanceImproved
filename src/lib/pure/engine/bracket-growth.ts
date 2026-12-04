@@ -4,15 +4,33 @@
  * nominal by law (IRC §1411(b), §86) and stay flat; the ACA cliff grows in `checkAca`.
  */
 import type { WithholdingBracket } from "./tax-estimation";
+import type { DecumulationDefaults } from "./types/decumulation";
 import type { LtcgBracketTable } from "../../config/tax-tables";
 import {
   irmaaTopTierIndex,
   type IrmaaBracketTable,
 } from "../../config/irmaa-tables";
 
+type TaxRates = DecumulationDefaults["distributionTaxRates"];
+
+/**
+ * The tax rates a row in `year` reads: the newest stored tax year at or before it, or the oldest
+ * for a year before every stored one. Each table then grows from its own year to the row's.
+ */
+export function yearTaxRates(taxRates: TaxRates, year: number): TaxRates {
+  const earlier = taxRates.earlierTaxYears ?? [];
+  if (earlier.length === 0 || year >= (taxRates.taxDataYear ?? year)) {
+    return taxRates;
+  }
+  let entry = earlier[0]!;
+  for (const e of earlier) if ((e.taxDataYear ?? year) <= year) entry = e;
+  return { ...taxRates, ...entry };
+}
+
 /**
  * Years from the tax data's vintage (`taxDataYear`, not the projection's `yearIndex`) to `year`,
- * the exponent the grow* helpers expect. Clamped at 0: data never grows backward.
+ * the exponent the grow* helpers expect. Clamped at 0: a row before the oldest stored tax year
+ * reads that year's tables unchanged (`yearTaxRates`).
  */
 export function taxGrowthYears(
   year: number,

@@ -7,6 +7,7 @@ import {
   isRetirementMoney,
 } from "../../../config/account-types";
 import { computeQcdAmounts, totalQcdAmount } from "../qcd";
+import { yearTaxRates } from "../bracket-growth";
 import { debitByBalance } from "../individual-accounts/debit-by-balance";
 import { reachesAgeRule } from "@/lib/pure/household/age";
 import { enforceOwnerRmds, enforceRmd, rmdOwnerOf } from "../rmd-enforcement";
@@ -75,8 +76,10 @@ export function qcdStep(
       }
     }
     // The QCD limit is CPI-indexed (IRC 408(d)(8)(G)), grown like the standard deduction.
-    const { qcdAnnualLimit, taxDataYear } =
-      decumulationDefaults.distributionTaxRates;
+    const { qcdAnnualLimit, taxDataYear } = yearTaxRates(
+      decumulationDefaults.distributionTaxRates,
+      year,
+    );
     qcdByPerson = computeQcdAmounts(
       config.qcdMaximize,
       qcdEligiblePersonIds.map((personId) => ({

@@ -166,10 +166,15 @@ export async function buildEnginePayload(
     profileStatus,
     thisYearFiling.status,
   );
-
+  // The plan's "as of": a selected snapshot's calendar day (local), else opts.asOf.
+  const asOfDate = data.snapshotData?.snapshot.snapshotDate
+    ? parseLocalDateOnly(data.snapshotData.snapshot.snapshotDate)
+    : opts.asOf;
+  const currentYear = asOfDate.getFullYear();
   const {
     resolvedTax,
     latestTaxYear,
+    earlierTaxYears,
     ltcgBracketData,
     irmaaBracketData,
     fplByHouseholdData,
@@ -186,6 +191,7 @@ export async function buildEnginePayload(
     allLtcgBrackets,
     allIrmaaBrackets,
     allFplByHousehold,
+    currentYear,
   );
 
   // Per-person retirement settings from the active profile's rows. A person
@@ -206,11 +212,6 @@ export async function buildEnginePayload(
     activeProfileRows,
     opts,
   );
-  // The plan's "as of": a selected snapshot's calendar day (local), else opts.asOf.
-  const asOfDate = data.snapshotData?.snapshot.snapshotDate
-    ? parseLocalDateOnly(data.snapshotData.snapshot.snapshotDate)
-    : opts.asOf;
-  const currentYear = asOfDate.getFullYear();
   const { budgetProfileSummaries } = await budgetSummaries(
     allBudgetProfiles,
     allBudgetItems,
@@ -607,6 +608,7 @@ export async function buildEnginePayload(
     fplByHousehold: fplByHouseholdData,
     latestTaxYear,
     sectionYears: resolvedTax.sectionYears,
+    earlierTaxYears,
     taxParamsVersion: resolvedTax.version,
     accumulationExpenses,
     decumulationExpenses,

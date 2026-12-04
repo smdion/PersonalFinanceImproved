@@ -108,6 +108,32 @@ describe("buildDistributionTaxRates", () => {
     });
   });
 
+  it("builds each earlier stored year's tables as the newest's, and only its tables", () => {
+    const r = buildDistributionTaxRates({
+      ...base,
+      earlierTaxYears: [
+        {
+          ...base,
+          limitsMap: { ...limitsMap, standard_deduction_mfj: 29000 },
+          latestTaxYear: 2025,
+        },
+      ],
+    });
+    expect(r.standardDeduction).toBe(30000);
+    expect(r.earlierTaxYears).toHaveLength(1);
+    const earlier = r.earlierTaxYears![0]!;
+    expect(earlier.standardDeduction).toBe(29000);
+    expect(earlier.taxDataYear).toBe(2025);
+    expect(earlier.taxBracketsYear).toBe(2025);
+    expect(earlier).not.toHaveProperty("brokerage");
+  });
+
+  it("no earlier years: no list at all", () => {
+    expect(buildDistributionTaxRates(base)).not.toHaveProperty(
+      "earlierTaxYears",
+    );
+  });
+
   it("an expired senior deduction degrades to none; a missing standard deduction fails loudly", () => {
     expect(
       buildDistributionTaxRates(base).obbbaSeniorDeductionPerPerson,
