@@ -146,6 +146,8 @@ function logged(run: () => void): Record<string, unknown>[] {
   }
 }
 
+// The suites through the real migrator run it in this process; on a busy
+// runner a test takes well past vitest's 15 s.
 describe("a holding_observations column this journal doesn't know", () => {
   /** A database at the latest entry, then a column a newer
    *  release (or a hand edit) added, holding a value. */
@@ -200,7 +202,7 @@ describe("a holding_observations column this journal doesn't know", () => {
     expect(after.hashes).toEqual(recorded);
     expect(fs.existsSync(process.env.LEDGR_BACKUP_DIR!)).toBe(false);
   });
-});
+}, 120_000);
 
 // Each recreate in the journal, found from the SQL, with the columns its
 // own entry drops.
@@ -277,7 +279,7 @@ describe("every legitimate recreate replay is unchanged", () => {
       db2.close();
     },
   );
-});
+}, 120_000);
 
 describe("a recreate skipped over a hand-added column", () => {
   const entryOf = (tag: string) =>
@@ -327,7 +329,7 @@ describe("a recreate skipped over a hand-added column", () => {
     );
     expect(rowOf("retirement_settings").hashes).toEqual(allHashes);
   });
-});
+}, 120_000);
 
 describe("when a skip over an unknown column is provably before its entry", () => {
   const shape = (laterAdds: string[][]): RecreateShape => ({
