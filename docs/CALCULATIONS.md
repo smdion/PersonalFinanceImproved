@@ -406,6 +406,7 @@ Rules a law or publication sets that no function applies today. A household they
 | W-4 Step 3 credits, Step 4(a) other income, Step 4(b) deductions | Form W-4; Pub 15-T Worksheet 1A | Parents, anyone with W-4 entries |
 | A second job at the same time; excess Social Security credit | Pub 15-T; IRC § 31 | People with two jobs |
 | Mandatory Roth catch-up above the wage line | IRC § 414(v)(7) | Earners 50+ over the line, from 2026 |
+| 403(b) 15-year special catch-up: up to $3,000 a year, $15,000 for life | IRC § 402(g)(7) | 403(b) savers with 15 years at a school, hospital, church or other qualified employer |
 | Traditional IRA deduction phase-outs | IRC § 219(g) | Workers covered by a plan who have an IRA |
 | Mandatory 37% supplemental rate over $1,000,000 | Pub 15 § 7 | Very large bonuses |
 | HSA part-year coverage and the last-month rule | IRC § 223(b)(8) | Coverage changes in the year |
