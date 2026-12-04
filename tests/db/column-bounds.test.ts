@@ -65,4 +65,19 @@ describe("fitsColumnsOf", () => {
     expect(overflowsColumn(rate, 99.9999996)).toBe(true);
     expect(overflowsColumn(rate, -100)).toBe(true);
   });
+
+  // A double holds 999999999999.995 as 999999999999.99499…, which rounds
+  // down to two places; PostgreSQL rounds the text sent, up, past 12 digits.
+  it("reads a value at the limit by its digits, not as a float", () => {
+    const balance = pg.debts.balance as never;
+    expect(overflowsColumn(balance, "999999999999.995")).toBe(true);
+    expect(overflowsColumn(balance, 999_999_999_999.995)).toBe(true);
+    expect(overflowsColumn(balance, "-999999999999.995")).toBe(true);
+    expect(overflowsColumn(balance, "999999999999.9949999")).toBe(false);
+    expect(overflowsColumn(balance, " 1e11 ")).toBe(false);
+    expect(overflowsColumn(balance, "1e12")).toBe(true);
+    const rate = pg.contributionAccounts.employerMatchRate as never;
+    expect(overflowsColumn(rate, "999999.9999995")).toBe(true);
+    expect(overflowsColumn(rate, "999999.99999949999")).toBe(false);
+  });
 });

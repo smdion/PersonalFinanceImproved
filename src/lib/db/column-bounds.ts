@@ -12,7 +12,7 @@ import { PgNumeric, PgTable } from "drizzle-orm/pg-core";
 import type { z } from "zod/v4";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import * as pgSchema from "./schema-pg";
-import { fitsNumericColumn } from "./pg-decimal";
+import { fitsNumericColumn, fitsNumericText } from "./pg-decimal";
 
 export type BoundedColumn = PgNumeric<never> & { precision: number };
 
@@ -47,9 +47,17 @@ export const wholeDigits = (column: BoundedColumn) =>
 /** A sent number or decimal string that its column can't hold. False for
  *  anything else (absent, or not a number: the field's own check). */
 export function overflowsColumn(column: BoundedColumn, sent: unknown) {
-  const value = typeof sent === "string" ? Number(sent) : sent;
-  if (typeof value !== "number" || !Number.isFinite(value)) return false;
-  return !fitsNumericColumn(column, value);
+  if (typeof sent === "string")
+    return (
+      sent.trim() !== "" &&
+      Number.isFinite(Number(sent)) &&
+      !fitsNumericText(column, sent)
+    );
+  return (
+    typeof sent === "number" &&
+    Number.isFinite(sent) &&
+    !fitsNumericColumn(column, sent)
+  );
 }
 
 const tooLarge = (column: BoundedColumn) =>

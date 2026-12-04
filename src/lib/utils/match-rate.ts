@@ -36,7 +36,10 @@ export function percentFromRate(rate: unknown): string | null {
   return movePoint(rate, 2, PERCENT_COLUMN);
 }
 
-function movePoint(
+/** A number or decimal text with its point moved `places` right, worked on
+ *  its digits (no float rounding). Null where parseFloat reads no finite
+ *  number, or the result doesn't fit `column` once rounded to its places. */
+export function movePoint(
   stored: unknown,
   places: number,
   column: { wholeDigits: number; places: number },

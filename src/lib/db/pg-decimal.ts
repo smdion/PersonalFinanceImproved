@@ -14,6 +14,7 @@ import {
   type PgNumericBuilderInitial,
 } from "drizzle-orm/pg-core";
 import { canonicalDecimalText } from "@/lib/utils/decimal-text";
+import { movePoint } from "@/lib/utils/match-rate";
 
 class PgDecimalText<
   T extends ColumnBaseConfig<"string", "PgNumeric">,
@@ -54,8 +55,14 @@ export function decimal<TName extends string>(
  *  SQLite stores any; so does a column with no precision. */
 export function fitsNumericColumn(column: PgColumn, value: unknown): boolean {
   if (typeof value !== "number" || !Number.isFinite(value)) return false;
+  return fitsNumericText(column, String(value));
+}
+
+/** fitsNumericColumn for the decimal text a write sends, worked on its
+ *  digits: a float can't hold every digit PostgreSQL rounds. */
+export function fitsNumericText(column: PgColumn, text: string): boolean {
   if (!is(column, PgNumeric) || column.precision === undefined) return true;
-  const scale = column.scale ?? 0;
-  const rounded = Number(value.toFixed(scale));
-  return Math.abs(rounded) < 10 ** (column.precision - scale);
+  const places = column.scale ?? 0;
+  const wholeDigits = column.precision - places;
+  return movePoint(text, 0, { wholeDigits, places }) !== null;
 }
