@@ -98,6 +98,7 @@ const summary = {
     warnings: ["Additional Medicare Tax: example note"],
   },
   taxYear: 2026,
+  defaultTaxYear: 2026,
   filingStatus: "Single",
   filingStatusSource: "retirementProfile" as const,
   // Fictional phase-out range.
@@ -299,6 +300,23 @@ describe("Taxes page", () => {
     // A viewer sees the filing status; an admin gets the editor.
     expect(screen.getByText("Filing status")).toBeInTheDocument();
     expect(screen.getAllByText("Single").length).toBeGreaterThan(0);
+  });
+
+  it("names the tax year picked on the Paycheck page, and only then", () => {
+    const { unmount } = render(<TaxesContent />);
+    expect(screen.queryByText(/picked on the/)).not.toBeInTheDocument();
+    unmount();
+    setQuery("paycheck.computeSummary", {
+      ...summary,
+      taxYear: 2027,
+      defaultTaxYear: 2026,
+    });
+    render(<TaxesContent />);
+    expect(
+      screen.getByText(
+        "Showing 2027's tables, the tax year picked on the Paycheck page. Pick 2026 there to go back.",
+      ),
+    ).toBeInTheDocument();
   });
 
   it("an admin sets this year's filing status; unset says what it follows", () => {

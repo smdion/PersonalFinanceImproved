@@ -26,6 +26,12 @@ export function TaxesContent() {
       {fullYearNote && (
         <p className="text-caption text-faint -mt-2">{fullYearNote}.</p>
       )}
+      {data && data.taxYear !== data.defaultTaxYear && (
+        <p className="text-xs font-medium text-amber-600">
+          Showing {data.taxYear}&apos;s tables, the tax year picked on the
+          Paycheck page. Pick {data.defaultTaxYear} there to go back.
+        </p>
+      )}
       {queryPending(summary) || !data ? (
         <CardQueryBoundary title="Taxes this year" query={summary} />
       ) : (
