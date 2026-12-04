@@ -65,6 +65,47 @@ describe("resolveTaxYear — the stored years before the newest", () => {
   });
 });
 
+describe("resolveTaxYear — an earlier stored year missing a key its tables need", () => {
+  const stored = taxDataWithholding();
+  const newest = Math.max(...stored.map((r) => r.taxYear));
+  const before = newest - 1;
+  const years = [...new Set(stored.map((r) => r.taxYear))];
+  const withoutKey = (key: string) =>
+    resolveTaxYear(
+      "MFJ",
+      [],
+      null,
+      years.map((taxYear) => ({ taxYear, version: 1 })),
+      taxDataLimits().filter(
+        (r) => !(r.taxYear === before && r.limitType === key),
+      ),
+      stored,
+      taxDataBrackets("ltcg") as TaxParamsRowSets["ltcgBrackets"],
+      taxDataBrackets("irmaa") as TaxParamsRowSets["irmaaBrackets"],
+      years.map((taxYear) => ({
+        taxYear,
+        amounts: { "1": 15650, "2": 21150 },
+      })),
+      before,
+    );
+
+  it.each(["qcd_annual_limit", "standard_deduction_mfj"])(
+    "%s: reads the next newer stored year's, with a warning naming the year and key",
+    (key) => {
+      const { earlierTaxYears, missingLimitsWarning } = withoutKey(key);
+      expect(earlierTaxYears[0]!.latestTaxYear).toBe(before);
+      expect(earlierTaxYears[0]!.limitsMap[key]).toBe(
+        taxDataLimitMap().get(`${newest}:${key}`),
+      );
+      expect(missingLimitsWarning).toEqual([
+        expect.stringMatching(
+          new RegExp(`^The ${before} tax data has no .*; the ${newest} figure`),
+        ),
+      ]);
+    },
+  );
+});
+
 describe("resolveTaxYear — withholding table rates", () => {
   it("passes a valid table through unchanged, with no note", () => {
     const { bracketData, rateNotes } = resolve(taxDataWithholding());

@@ -76,6 +76,20 @@ export type ReturnDeductionTerms = {
   senior: Omit<ObbbaSeniorDeductionInput, "seniorCount" | "magi" | "year">;
 };
 
+/** The limit keys of a filing status's basic deduction and §63(f) add-on; null with no status. */
+export function returnDeductionKeys(
+  filingStatus: ReturnFilingStatus | null,
+): { basic: string; addOn: string } | null {
+  if (!filingStatus) return null;
+  const rules = filingRules(filingStatus);
+  return {
+    basic: `standard_deduction_${rules.survivorRow.toLowerCase()}`,
+    addOn: rules.marriedAddOn
+      ? "additional_std_deduction_65_married"
+      : "additional_std_deduction_65_unmarried",
+  };
+}
+
 /**
  * A tax year's deduction terms for a filing status, from its limits. The
  * basic deduction and the §63(f) add-on are published every year, so a
@@ -85,22 +99,10 @@ export function returnDeductionTerms(
   limits: Record<string, number>,
   filingStatus: ReturnFilingStatus | null,
 ): ReturnDeductionTerms {
-  const rules = filingStatus ? filingRules(filingStatus) : null;
+  const keys = returnDeductionKeys(filingStatus);
   return {
-    basic: rules
-      ? requireLimit(
-          limits,
-          `standard_deduction_${rules.survivorRow.toLowerCase()}`,
-        )
-      : undefined,
-    addOnPerCondition: rules
-      ? requireLimit(
-          limits,
-          rules.marriedAddOn
-            ? "additional_std_deduction_65_married"
-            : "additional_std_deduction_65_unmarried",
-        )
-      : undefined,
+    basic: keys ? requireLimit(limits, keys.basic) : undefined,
+    addOnPerCondition: keys ? requireLimit(limits, keys.addOn) : undefined,
     senior: {
       perPerson: limits["obbba_senior_deduction_per_person"],
       phaseoutStart: filingStatus
