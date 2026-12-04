@@ -51,18 +51,21 @@ export type BracketOptimizerResult = {
 };
 
 /**
- * Candidate rates: the household's own marginal bracket rates (`distributionTaxRates.taxBrackets`)
- * plus its current `rothBracketTarget`, so staying put is scored too. De-duplicated, ascending.
+ * Candidate rates: the marginal rates of every stored tax year the plan reads (the newest's
+ * `taxBrackets` and each `earlierTaxYears` entry's), plus its current `rothBracketTarget`, so
+ * staying put is scored too. De-duplicated, ascending.
  */
 function candidateRates(input: ProjectionInput): number[] {
-  const brackets = input.decumulationDefaults.distributionTaxRates.taxBrackets;
+  const { taxBrackets, earlierTaxYears, rothBracketTarget } =
+    input.decumulationDefaults.distributionTaxRates;
   const rates = new Set<number>();
-  for (const b of brackets ?? []) {
-    if (b.rate > 0) rates.add(b.rate);
+  for (const brackets of [
+    taxBrackets,
+    ...(earlierTaxYears ?? []).map((y) => y.taxBrackets),
+  ]) {
+    for (const b of brackets ?? []) if (b.rate > 0) rates.add(b.rate);
   }
-  const current =
-    input.decumulationDefaults.distributionTaxRates.rothBracketTarget;
-  if (current != null) rates.add(current);
+  if (rothBracketTarget != null) rates.add(rothBracketTarget);
   return Array.from(rates).sort((a, b) => a - b);
 }
 

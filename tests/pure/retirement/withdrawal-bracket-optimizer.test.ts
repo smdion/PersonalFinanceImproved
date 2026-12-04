@@ -391,6 +391,35 @@ describe("optimizeRothBracketTarget", () => {
     expect(result.recommendedTarget).toBe(0.22);
   });
 
+  it("scores every rate of every stored tax year the plan reads, not only the newest's", () => {
+    const input = makeMainHousehold(0.12, true);
+    const rates = input.decumulationDefaults.distributionTaxRates;
+    const withEarlier: ProjectionInput = {
+      ...input,
+      decumulationDefaults: {
+        ...input.decumulationDefaults,
+        distributionTaxRates: {
+          ...rates,
+          earlierTaxYears: [
+            {
+              ...shippedTaxTables(),
+              taxBrackets: [
+                ...MFJ_BRACKETS.slice(0, 2),
+                { threshold: 150000, baseWithholding: 13700, rate: 0.15 },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    const targets = optimizeRothBracketTarget(withEarlier).candidates.map(
+      (c) => c.target,
+    );
+    expect([...targets].sort((a, b) => a - b)).toEqual([
+      0.1, 0.12, 0.15, 0.22, 0.24, 0.32,
+    ]);
+  });
+
   it("returns recommendedTarget: null when the current setting is already optimal", () => {
     const result = optimizeRothBracketTarget(makeMainHousehold(0.22, true));
     expect(result.currentTarget).toBe(0.22);
