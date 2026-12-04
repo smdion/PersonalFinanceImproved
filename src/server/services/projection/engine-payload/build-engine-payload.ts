@@ -234,6 +234,7 @@ export async function buildEnginePayload(
     patchedJobs,
     { retirementYear: timeline.retirementYear, asOf: asOfDate },
     salaryProfileActiveMap,
+    data.salaryProfileRow?.unreadable,
   );
   const jobSalaries = activeJobs.map((job) => {
     const comp = resolveCompensation(salaryProfileActiveMap, job.id);

@@ -78,6 +78,12 @@ export function withUnreadableEntries(
   return { ...(unreadable.entries as Record<string, SalaryEntry>), ...next };
 }
 
+/** Whether a read left out the job's entry (or the whole root): `unreadableSalaryNotes` names it. */
+export const salaryUnreadable = (
+  unreadable: UnreadableSalaryEntries,
+  jobId: number,
+) => unreadable.root || String(jobId) in unreadable.entries;
+
 /** The notes naming what a read of `profile` left out; an entry for a job
  *  not in `jobs` is read by nothing, so it isn't named. */
 export function unreadableSalaryNotes(
@@ -90,7 +96,7 @@ export function unreadableSalaryNotes(
       `The saved salaries in ${where} can't be read by this version of Ledgr, so it has none. Update Ledgr, or enter them again.`,
     ];
   return jobs
-    .filter((job) => String(job.id) in profile.unreadable.entries)
+    .filter((job) => salaryUnreadable(profile.unreadable, job.id))
     .map(
       (job) =>
         `The saved salary for ${job.employerName} in ${where} can't be read by this version of Ledgr, so that job has none there. Update Ledgr, or enter it again.`,

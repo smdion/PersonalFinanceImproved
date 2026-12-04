@@ -38,7 +38,10 @@ import { buildEnginePayload } from "@/server/services/projection/engine-payload/
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { calculateProjection } from "@/lib/pure/engine";
 import { buildDecumulationDefaults } from "@/server/services/projection/projection-run";
-import { SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE } from "@/lib/constants/settings-keys";
+import {
+  SK_ACTIVE_SALARY_PROFILE_ID,
+  SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
+} from "@/lib/constants/settings-keys";
 import { cents, xfail } from "../../../../fixtures/answer-key";
 import {
   createTestCaller,
@@ -49,7 +52,9 @@ import {
   seedContributionProfile,
   seedJob,
   seedPerformanceAccount,
+  seedSalaryProfile,
 } from "../../../../routers/setup";
+import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { Db } from "@/lib/db";
 
 type SqliteDb = BetterSQLite3Database<typeof sqliteSchema>;
@@ -586,7 +591,11 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   // the snapshot's April 1: January–February, 120,000 × 2/12 = 20,000, base
   // salary only. With a job from March 1 that the projection follows, that
   // job's months before the plan count at its pay, so none is sent.
-  async function wagesBefore(nextJob: boolean, salaryEntry = true) {
+  async function wagesBefore(
+    nextJob: boolean,
+    salaryEntry = true,
+    unreadableEntry = false,
+  ) {
     const { db, appDb, cleanup } = await freshDb();
     try {
       const id = person(db, "Alex", "1958-08-15", true);
@@ -606,10 +615,26 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
         endDate: "2026-02-28",
       };
       if (salaryEntry) seedJob(db, id, { annualSalary: "120000", ...ended });
-      else
-        db.insert(sqliteSchema.jobs)
+      else {
+        const job = db
+          .insert(sqliteSchema.jobs)
           .values({ personId: id, employerName: "OldCo", ...ended })
-          .run();
+          .returning({ id: sqliteSchema.jobs.id })
+          .get();
+        if (unreadableEntry) {
+          const profileId = seedSalaryProfile(db, {
+            name: "Odd entry",
+            // eslint-disable-next-line no-restricted-syntax -- a stored entry of another shape, as the column can hold it
+            salaries: { [String(job.id)]: 7 as unknown as SalaryEntry },
+          });
+          db.delete(sqliteSchema.appSettings)
+            .where(
+              eq(sqliteSchema.appSettings.key, SK_ACTIVE_SALARY_PROFILE_ID),
+            )
+            .run();
+          seedAppSetting(db, SK_ACTIVE_SALARY_PROFILE_ID, profileId);
+        }
+      }
       if (nextJob)
         seedJob(db, id, { annualSalary: "90000", startDate: "2026-03-01" });
       const data = await fetchRetirementData(appDb, {});
@@ -641,6 +666,16 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
     expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
       "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary on the Paycheck page.",
+    ]);
+  });
+
+  // The entry is stored but this version can't read it: one note, the unreadable one, names the
+  // job; the no-salary note's advice (add it) would contradict it (update Ledgr).
+  it("payload/Y0W-unreadable-salary [ENG-05] an ended job whose entry can't be read: one note names it", async () => {
+    const { sent, notes } = await wagesBefore(false, false, true);
+    if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
+    expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
+      `The saved salary for OldCo in Salary Profile "Odd entry" can't be read by this version of Ledgr, so that job has none there. Update Ledgr, or enter it again.`,
     ]);
   });
 });
