@@ -1603,10 +1603,10 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
   // figures, which the specs carry). 2027, 3 work months: the Retirement
   // row saves min(2,882.35, 7,000 × 3/12) = 1,750, the Portfolio row
   // min(4,117.65, 10,000 × 3/12) = 2,500. The 9 retired months take what the
-  // Portfolio row's capped money leaves: min(7,500, 4,117.65 − 2,500) =
-  // 1,617.65, and 7,500 − 1,617.65 = 5,882.35 is over. The year's IRA money
-  // is 1,750 + 2,500 + 1,617.65 = 5,867.65, under the 7,000 limit.
-  it("engine/C4-decum-shared [ENG-05] a shared IRA limit: the retired months take 1,617.65, the year's IRA money 5,867.65 stays under 7,000, 5,882.35 over", () => {
+  // year's 7,000 leaves after both rows' money: min(7,500, 7,000 − 1,750 −
+  // 2,500) = 2,750, and 7,500 − 2,750 = 4,750 is over. The year's IRA money
+  // is 1,750 + 2,500 + 2,750 = 7,000, the limit.
+  it("engine/C4-decum-shared [ENG-05] a shared IRA limit: the retired months take the 2,750 both rows leave, the year's IRA money 7,000, 4,750 over", () => {
     cents(
       recorded(
         {
@@ -1628,7 +1628,76 @@ describe("answer key: a continuing Portfolio row over its limit in a part year (
           }),
         ],
       ),
-      { ira: 5_867.65, brokerage: 5_882.35 },
+      { ira: 7_000, brokerage: 4_750 },
+    );
+  });
+
+  // A family HSA limit of 8,000 that Ann and Bo share (married, family
+  // coverage, no catch-up). Bo's Retirement HSA row of 8,000 stops at his
+  // retirement; Ann's Portfolio HSA row of 8,000 continues. Each is kept at
+  // 4,000 (the cap pass's figures). Ann stopped work in 2026; Bo retires in
+  // 2027 after 3 work months, which save min(8,000, 8,000 × 3/12) = 2,000 of
+  // his row and none of Ann's (she is away). Her 9 retired months take what
+  // the year's family limit leaves: min(8,000 × 9/12, 8,000 − 2,000) =
+  // 6,000, none over. The year's HSA money is 8,000, the limit.
+  it("engine/C4-decum-family [ENG-05] a shared family HSA limit: Ann's retired months take the 6,000 Bo's work months leave, none over", () => {
+    const hsa = (name: string, personId: number, parentCategory: string) =>
+      withAccountId({
+        ...acct(name, "hsa", 0, personId, "hsa"),
+        parentCategory,
+      });
+    const annHsa = hsa("Ann Portfolio hsa", 1, "Portfolio");
+    const boHsa = hsa("Bo Retirement hsa", 2, "Retirement");
+    const brokerage = boPortfolio("brokerage");
+    const hsaRow = (
+      account: ReturnType<typeof hsa>,
+      over: Partial<ContributionSpec>,
+    ): ContributionSpec =>
+      iraRow(boPortfolio("ira"), {
+        category: "hsa",
+        value: 4_000,
+        baseAnnual: 4_000,
+        configured: { value: 8_000, baseAnnual: 8_000 },
+        taxTreatment: "hsa",
+        hsaCoverageType: "family",
+        account: paysInto(account),
+        ...over,
+      });
+    const y = years(
+      {
+        ...WORKING,
+        currentSalary: 180_000,
+        salaryByPerson: { 1: 60_000, 2: 120_000 },
+        workingYearsByPerson: { 1: { start: null, end: 2026 } },
+        retirementYear: 2027,
+        retirementYearWorkMonths: { 2: 3 },
+        decumulationAnnualExpenses: 40_000,
+        irsLimitCaps: capsFromBaseLimits({
+          baseLimits: { hsa: 8_000 },
+          currentAge: 78,
+        }),
+        contributionSpecs: [
+          hsaRow(annHsa, { name: "Ann Portfolio hsa", personId: 1 }),
+          hsaRow(boHsa, {
+            name: "Bo Retirement hsa",
+            parentCategory: "Retirement",
+            retirementBehavior: "stops_at_owner_retirement",
+            contributionAccountId: 10,
+          }),
+        ],
+      },
+      [acct("Bo IRA", "ira", 1_000_000, 2), annHsa, boHsa, brokerage],
+    ).find((r) => r.year === 2027)!;
+    const part = (name: string) =>
+      y.individualAccountBalances.find((r) => r.name === name)?.contribution ??
+      0;
+    cents(
+      {
+        ann: part("Ann Portfolio hsa"),
+        bo: part("Bo Retirement hsa"),
+        brokerage: part("Bo Portfolio brokerage"),
+      },
+      { ann: 6_000, bo: 2_000, brokerage: 0 },
     );
   });
 

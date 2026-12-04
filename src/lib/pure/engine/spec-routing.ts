@@ -99,36 +99,67 @@ export function capSpecs(
   return capSpecMoney(specs, money, year);
 }
 
+/** A spec's cap-pass row with `money` of employee money and its share of the year's employer money. */
+const capRowOf = (
+  spec: ContributionSpec,
+  id: number,
+  money: number,
+  year: YearCapInput,
+): CapRow => ({
+  id,
+  personId: spec.personId ?? null,
+  accountType: spec.category,
+  hsaCoverageType: spec.hsaCoverageType ?? null,
+  regularAnnual: roundToCents(money),
+  bonusAnnual: 0,
+  employerAnnual:
+    (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
+    year.employerMatch[spec.category],
+  // Pre-tax and HSA payroll money is left out of W-2 wages.
+  reducesCompensation:
+    getAccountTypeConfig(spec.category).isPayrollDeductible &&
+    (isPreTaxTreatment(spec.taxTreatment) || isHsaTreatment(spec.taxTreatment)),
+});
+
+const capContext = (year: YearCapInput): CapContext => ({
+  ...year.ctx,
+  people: year.people.map((p) => ({
+    ...p,
+    wages: year.wagesByPerson?.get(p.id) ?? null,
+  })),
+});
+
 /** Cap one year's specs at their yearly money as configured (`money`, in spec order). */
 export function capSpecMoney(
   specs: readonly ContributionSpec[],
   money: readonly number[],
   year: YearCapInput,
 ): CappedSpecs {
-  const rows: CapRow[] = specs.map((spec, i) => ({
-    id: i,
-    personId: spec.personId ?? null,
-    accountType: spec.category,
-    hsaCoverageType: spec.hsaCoverageType ?? null,
-    regularAnnual: roundToCents(money[i]!),
-    bonusAnnual: 0,
-    employerAnnual:
-      (year.employerWeight?.(spec) ?? spec.employerShare ?? 0) *
-      year.employerMatch[spec.category],
-    // Pre-tax and HSA payroll money is left out of W-2 wages.
-    reducesCompensation:
-      getAccountTypeConfig(spec.category).isPayrollDeductible &&
-      (isPreTaxTreatment(spec.taxTreatment) ||
-        isHsaTreatment(spec.taxTreatment)),
-  }));
-  const { byRow, groupLimits } = capContributionsByLimitGroup(rows, {
-    ...year.ctx,
-    people: year.people.map((p) => ({
-      ...p,
-      wages: year.wagesByPerson?.get(p.id) ?? null,
-    })),
-  });
+  const rows = specs.map((spec, i) => capRowOf(spec, i, money[i]!, year));
+  const { byRow, groupLimits } = capContributionsByLimitGroup(
+    rows,
+    capContext(year),
+  );
   return { capped: rows.map((r) => byRow.get(r.id)!), groupLimits };
+}
+
+/**
+ * The part of each spec's `wanted` money (in spec order) the year's IRS limits leave after the
+ * money already in (`held`, with the year's employer money): one cap pass. Held money is never cut
+ * while `wagesByPerson` is null (no IRA pay bound), as the retired months pass it.
+ */
+export function capAfterHeld(
+  specs: readonly ContributionSpec[],
+  held: readonly number[],
+  wanted: readonly number[],
+  year: YearCapInput,
+): number[] {
+  const rows = specs.flatMap((spec, i) => [
+    { ...capRowOf(spec, 2 * i, held[i]!, year), alreadyIn: true as const },
+    { ...capRowOf(spec, 2 * i + 1, wanted[i]!, year), employerAnnual: 0 },
+  ]);
+  const { byRow } = capContributionsByLimitGroup(rows, capContext(year));
+  return specs.map((_, i) => byRow.get(2 * i + 1)!.cappedAnnual);
 }
 
 /**
