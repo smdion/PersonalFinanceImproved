@@ -183,6 +183,22 @@ describe("TaxBucketsContent smoke", () => {
     expect(document.body).toHaveTextContent(formatCurrency(700000));
   });
 
+  it("Now: money with no owner among the people is called out beside the split", () => {
+    const answer = breakdownAnswer();
+    setQuery("taxBuckets.computeBreakdown", {
+      ...answer,
+      accounts: answer.accounts.map((a) =>
+        a.displayName === "Ann 401k"
+          ? { ...a, ownerPersonId: 99, slices: [], ruleOf55: null }
+          : a,
+      ),
+    } as MockOutput<"taxBuckets.computeBreakdown">);
+    renderPage();
+    expect(document.body).toHaveTextContent(
+      `${formatCurrency(300000)} in accounts with no single owner among the household's people, not included in this split`,
+    );
+  });
+
   it("At Retirement says so when retirement starts this year", () => {
     setQuery("projection.computeTaxBucketsAtRetirement", {
       projection: { ...projectedAnswer(), retirementStartsThisYear: true },

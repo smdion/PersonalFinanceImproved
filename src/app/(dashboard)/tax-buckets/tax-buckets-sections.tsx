@@ -49,7 +49,8 @@ export function TaxBucketSummary({
           const b = buckets.get(key);
           if (!b || b.entries.length === 0) return null;
           const meta = BUCKET_META[key];
-          const hasSplit = b.accessibleNow > 0 || b.locked > 0;
+          const hasSplit =
+            b.accessibleNow > 0 || b.locked > 0 || b.excluded > 0;
 
           return (
             <Card
@@ -82,8 +83,8 @@ export function TaxBucketSummary({
                   </span>
                   {b.excluded > 0 && (
                     <span className="text-faint">
-                      +{fmt(b.excluded)} in joint accounts not included in this
-                      split
+                      +{fmt(b.excluded)} in accounts with no single owner among
+                      the household&apos;s people, not included in this split
                     </span>
                   )}
                 </div>

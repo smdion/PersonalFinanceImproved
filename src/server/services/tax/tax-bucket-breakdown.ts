@@ -67,7 +67,7 @@ export async function taxBucketBreakdown(db: DbOrTx, asOf: Date) {
     unknownTypeNotes: unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,
     ),
-    // Judged at no age in both views, each named.
+    // An owner not among the people counts as no owner in both views.
     ownerNotes: goneOwnerNotes(
       analysis,
       new Map(people.map((p) => [p.id, p.name])),

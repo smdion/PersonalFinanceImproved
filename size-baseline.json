@@ -37,7 +37,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
     "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 137,
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 101,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 332,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 333,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
     "src/app/(dashboard)/tools/tools-content.tsx": 571,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 517,
