@@ -10,9 +10,9 @@ import {
   isHsaTaxType,
   hasEarlyAccessRule,
   paysMedical,
-  tracksRothBasis,
   getDisplayConfig,
 } from "@/lib/config/account-types";
+import { hasEditableRothBasis } from "./roth-basis-editable";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
 import { RothBasisStatus } from "./roth-basis-status";
 import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
@@ -48,11 +48,7 @@ export function AccountDetailRow({
   onSaveRothBasis: (v: ReturnType<typeof enteredBasis>) => void;
   onSaveSeparationDate: (date: string | null) => void;
 }) {
-  const isRothEditable =
-    isTaxFreeBucket(entry.taxType) &&
-    tracksRothBasis(entry.category) &&
-    entry.performanceAccountId != null &&
-    entry.ownerPersonId != null;
+  const isRothEditable = hasEditableRothBasis(entry);
   // Hidden while still employed there (source "active"): Rule of 55 must never
   // be evaluated against a planned future separation date.
   const isSeparationEditable =

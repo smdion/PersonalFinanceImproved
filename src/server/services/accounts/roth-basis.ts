@@ -22,9 +22,9 @@ export type RothBasisEntry = {
 };
 
 /**
- * Writes only the fields `entry` holds, so a stored figure the user didn't
- * enter stays as stored; an entry with none writes nothing. Saving a row
- * clears isSeeded. Only an entry with both figures can create the row.
+ * Writes only the fields `entry` holds; an entry with none writes nothing.
+ * Saving clears isSeeded. Only an entry with both figures creates the row,
+ * and only for an owner among the people.
  */
 export async function saveRothBasisEntry(
   db: DbOrTx,
@@ -32,6 +32,16 @@ export async function saveRothBasisEntry(
 ): Promise<void> {
   const { performanceAccountId, ownerPersonId, year, ...entered } = entry;
   if (Object.keys(entered).length === 0) return;
+  const [owner] = await db
+    .select({ id: schema.people.id })
+    .from(schema.people)
+    .where(eq(schema.people.id, ownerPersonId));
+  if (!owner)
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message:
+        "This account's owner isn't among the household's people, so its Roth basis isn't saved. Set its owner first.",
+    });
   const set = { ...entered, isSeeded: false, updatedAt: writeStamp() };
   const { contributionBasis, conversionBasis } = entered;
   if (contributionBasis !== undefined && conversionBasis !== undefined) {

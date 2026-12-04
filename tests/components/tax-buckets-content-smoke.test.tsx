@@ -29,6 +29,7 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 import { TaxBucketsContent } from "@/app/(dashboard)/tax-buckets/tax-buckets-content";
+import { hasEditableRothBasis } from "@/app/(dashboard)/tax-buckets/roth-basis-editable";
 
 const people = [
   { id: 1, name: "Ann", birthYear: 1976 },
@@ -197,6 +198,22 @@ describe("TaxBucketsContent smoke", () => {
     expect(document.body).toHaveTextContent(
       `${formatCurrency(300000)} in accounts with no single owner among the household's people, not included in this split`,
     );
+  });
+
+  it("Now: no basis editor for an account whose owner isn't among the people", () => {
+    const answer = breakdownAnswer();
+    const gone = (a: (typeof answer.accounts)[number]) =>
+      a.displayName === "Ann Roth IRA"
+        ? { ...a, ownerPersonId: 99, ownerName: null }
+        : a;
+    expect(answer.accounts.filter(hasEditableRothBasis)).toHaveLength(1);
+    expect(answer.accounts.map(gone).filter(hasEditableRothBasis)).toEqual([]);
+    setQuery("taxBuckets.computeBreakdown", {
+      ...answer,
+      accounts: answer.accounts.map(gone),
+    } as MockOutput<"taxBuckets.computeBreakdown">);
+    renderPage();
+    expect(screen.queryByText("Edit basis")).toBeNull();
   });
 
   it("At Retirement says so when retirement starts this year", () => {
