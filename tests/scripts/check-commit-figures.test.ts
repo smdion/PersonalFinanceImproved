@@ -91,6 +91,34 @@ describe("rerecordItems", () => {
       ),
     ).toEqual(["Q1", "TX5", "none", "Y0W", undefined, undefined]);
   });
+
+  it("reads an item id with no digit, or in hyphenated parts", () => {
+    expect(
+      rerecordItems(
+        parseMessage(
+          [
+            "x",
+            "",
+            "Baseline-rerecord: __baseline__/** — SYR, the split year",
+            "Baseline-rerecord: __baseline__/** — Y0W-CENT, one rounding",
+            "Baseline-rerecord: __baseline__/** — CAPS-OWNEDROOM (owner), room",
+            "Baseline-rerecord: __baseline__/** — D3-4, the draw",
+            "Baseline-rerecord: __baseline__/** — S, one capital",
+            "Baseline-rerecord: __baseline__/** — SYR-, a trailing hyphen",
+            "Baseline-rerecord: __baseline__/** — EXPECTED.local only",
+          ].join("\n"),
+        ),
+      ),
+    ).toEqual([
+      "SYR",
+      "Y0W-CENT",
+      "CAPS-OWNEDROOM",
+      "D3-4",
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
 });
 
 describe("checkCommit: figure commits (G1)", () => {
