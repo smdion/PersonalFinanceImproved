@@ -3,6 +3,7 @@
  *  newest with data; a missing requested year follows `onMissing`; no rows at all throws. */
 
 import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
+import { storedYearFor } from "./stored-tax-year";
 
 /**
  * The three per-slice entry shapes, kept local so the resolver has no
@@ -135,8 +136,17 @@ function pickYear(
     );
   }
   if (onMissing === "null") return null;
-  const earlier = years.filter((y) => y <= requestedYear);
-  return earlier.length > 0 ? earlier[earlier.length - 1]! : years[0]!;
+  return storedYearOf(years, requestedYear);
+}
+
+/** `storedYearFor` over sorted, non-empty `years`: the newest ≤ `year`, else the oldest. */
+function storedYearOf(years: readonly number[], year: number): number {
+  return storedYearFor(
+    years.slice(0, -1),
+    years[years.length - 1]!,
+    (y) => y,
+    year,
+  );
 }
 
 /**
@@ -322,7 +332,5 @@ function completeYears<R extends { taxYear: number; filingStatus: string }>(
 
 /** Newest year ≤ `limitsYear`, else the oldest; null when there are none. */
 function pickSectionYear(years: number[], limitsYear: number): number | null {
-  if (years.length === 0) return null;
-  const earlier = years.filter((y) => y <= limitsYear);
-  return earlier.length > 0 ? earlier[earlier.length - 1]! : years[0]!;
+  return years.length === 0 ? null : storedYearOf(years, limitsYear);
 }

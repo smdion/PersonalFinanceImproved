@@ -113,10 +113,9 @@ export async function loadPaycheckData(
     ctx.scope.asOf.getFullYear(),
     input?.taxYearOverride,
   );
-  const taxYear =
-    resolvedTax?.resolvedYear ??
-    input?.taxYearOverride ??
-    ctx.scope.asOf.getFullYear();
+  // A picked year is the paycheck's year (shown empty with no tables stored);
+  // with none picked, `resolvedTax` is never null.
+  const taxYear = input?.taxYearOverride ?? resolvedTax!.resolvedYear;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
     allBracketRows.filter((b) => b.taxYear === resolvedTax?.resolvedYear),
   );
