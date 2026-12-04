@@ -5,10 +5,7 @@
  * restored settings row loses the two columns the tag drops.
  */
 import { describe, it, expect } from "vitest";
-import {
-  RETIREMENT_ONE_SOURCE_CONVERTER,
-  RETIREMENT_ONE_SOURCE_TAG,
-} from "@/lib/db/migrate/v0112-retirement-one-source";
+import { RETIREMENT_ONE_SOURCE_CONVERTER } from "@/lib/db/migrate/v0112-retirement-one-source";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import pgJournal from "../../drizzle/meta/_journal.json";
@@ -66,7 +63,6 @@ const personRows = (t: Record<string, unknown[]>) =>
 
 describe("the retirement one-source tag", () => {
   it("is the journal's tag after the limit-value tag in both dialects, its converter before the SQL", () => {
-    expect(RETIREMENT_ONE_SOURCE_TAG).toBe(TAG);
     expect(TAGS.indexOf(TAG)).toBe(TAGS.indexOf("0025_v0112_limit_value") + 1);
     expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
     expect(tagConverters(TAG)).toEqual([RETIREMENT_ONE_SOURCE_CONVERTER]);

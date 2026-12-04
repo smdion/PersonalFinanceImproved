@@ -11,7 +11,7 @@ import {
 } from "./converter-rows";
 
 /** The retirement one-source tag. */
-export const RETIREMENT_ONE_SOURCE_TAG = "0026_v0112_retirement_one_source";
+const RETIREMENT_ONE_SOURCE_TAG = "0026_v0112_retirement_one_source";
 
 const SETTINGS = "retirement_settings";
 const PERSON_ROWS = "retirement_profile_people";
