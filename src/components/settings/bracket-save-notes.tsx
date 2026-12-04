@@ -1,7 +1,7 @@
 "use client";
 
 import { FormError } from "@/components/ui/form-error";
-import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 
 type BracketSave = {
   error: { message: string } | null;

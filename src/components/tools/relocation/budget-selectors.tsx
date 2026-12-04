@@ -7,7 +7,7 @@
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
-import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { formatCurrency } from "@/lib/utils/format";
 import type {
   RelocationBudgetInfo,

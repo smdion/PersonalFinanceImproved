@@ -16,7 +16,7 @@ import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
 import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
 import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
 import { TaxBucketsHeader } from "./tax-buckets-sections";
-import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { buildBuckets } from "./tax-buckets-grouping";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 

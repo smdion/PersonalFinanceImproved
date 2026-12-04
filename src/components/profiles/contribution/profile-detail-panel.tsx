@@ -3,7 +3,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { renderDetailAccountRows } from "./profile-detail-rows";
 import type { DeductionRow } from "./account-row-types";
 import { AccountFieldHeaders } from "./account-fields";
-import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { unsetLabel } from "./missing-entries";
 
 export function ProfileDetailPanel({ profileId }: { profileId: number }) {

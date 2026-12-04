@@ -1,5 +1,5 @@
 import { FormError } from "@/components/ui/form-error";
-import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { FormField, FormInput } from "@/components/forms";
 import { InlineDeductions, renderInlineAccountRows } from "./inline-sections";
 import { inlineEditorCommits, useInlineEditorState } from "./use-inline-editor";

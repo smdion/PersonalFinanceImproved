@@ -25,7 +25,7 @@ import {
 import { withBookedTaxTypes } from "@/lib/pure/net-worth/tax-location";
 import { SummaryTable } from "./summary-table";
 import { SettingsLink } from "@/components/ui/settings-link";
-import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import {
   goneOwnerNotes,
   ownerGroupKey,

@@ -28,7 +28,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
 import { HelpTip } from "@/components/ui/help-tip";
-import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { sumBy } from "@/lib/utils/math";
 import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assumed-card";
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
