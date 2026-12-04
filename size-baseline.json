@@ -351,7 +351,7 @@
     "src/lib/pure/simulation/trial-run.ts": 281,
     "src/lib/pure/simulation/trial-summary.ts": 261,
     "src/lib/pure/sync/budget-preview.ts": 354,
-    "src/lib/simplefin/client.ts": 457,
+    "src/lib/simplefin/client.ts": 460,
     "src/lib/tax-data/validate.ts": 393,
     "src/lib/utils/colors.ts": 375,
     "src/server/data/budget-profiles.ts": 37,

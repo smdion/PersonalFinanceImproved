@@ -22,7 +22,11 @@ import {
   runSimplefinSync,
   saveSimplefinConnection,
 } from "@/server/services/sync/simplefin/sync";
-import { sfAccount, sfAccountSet } from "../fixtures/simplefin-protocol";
+import {
+  sfAccount,
+  sfAccountSet,
+  sfTransaction,
+} from "../fixtures/simplefin-protocol";
 
 const mockFetch = vi.fn();
 vi.stubGlobal("fetch", mockFetch);
@@ -68,6 +72,16 @@ const report = (balance: string, balanceDate: number, name = "Checking") =>
         transactions: [],
       }),
     ],
+  });
+
+const copy = (balance: string, balanceDate: number) =>
+  sfAccount({
+    id: "A",
+    name: "Checking",
+    balance,
+    "balance-date": balanceDate,
+    holdings: undefined,
+    transactions: [],
   });
 
 const stored = () =>
@@ -132,15 +146,6 @@ describe("runSimplefinSync with a report older than the stored one", () => {
   });
 
   it("an answer that lists an account twice keeps the newer-dated copy", async () => {
-    const copy = (balance: string, balanceDate: number) =>
-      sfAccount({
-        id: "A",
-        name: "Checking",
-        balance,
-        "balance-date": balanceDate,
-        holdings: undefined,
-        transactions: [],
-      });
     respond(
       sfAccountSet({
         accounts: [
@@ -154,5 +159,42 @@ describe("runSimplefinSync with a report older than the stored one", () => {
     expect(Number(row.lastBalance)).toBe(560);
     expect(row.lastBalanceDate).toEqual(new Date((REPORTED + 2 * DAY) * 1000));
     expect(result.totalBalance).toBe(560);
+  });
+
+  it("a stale copy listed after the newer one doesn't void the newer one's transactions", async () => {
+    const day = (iso: string) => Math.floor(Date.parse(iso) / 1000);
+    const fund = (balanceDate: number, transactions: unknown[]) =>
+      sfAccount({
+        id: "B",
+        name: "Brokerage",
+        balance: "1050.00",
+        "balance-date": balanceDate,
+        transactions,
+      });
+    respond(
+      sfAccountSet({
+        accounts: [
+          copy("570.00", day("2026-07-20T12:00:00Z")),
+          fund(day("2026-07-20T12:00:00Z"), [
+            sfTransaction({ id: "TRN-B", posted: day("2026-07-19T12:00:00Z") }),
+          ]),
+          fund(day("2026-07-18T12:00:00Z"), []),
+        ],
+      }),
+    );
+    await runSimplefinSync(ctx.rawDb, new Date(2026, 6, 20));
+    const accountB = ctx.db
+      .select()
+      .from(ctx.schema.simplefinAccounts)
+      .all()
+      .find((r) => r.externalAccountId === "B")!;
+    const rows = ctx.db
+      .select()
+      .from(ctx.schema.investmentTransactions)
+      .all()
+      .filter((r) => r.simplefinAccountId === accountB.id);
+    expect(rows.map((r) => [r.externalId, r.voidedAt])).toEqual([
+      ["TRN-B", null],
+    ]);
   });
 });

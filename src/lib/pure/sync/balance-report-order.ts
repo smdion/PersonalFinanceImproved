@@ -13,3 +13,23 @@ export function replacesStoredBalance(
 ): boolean {
   return !(reportDate && storedDate && reportDate < storedDate);
 }
+
+/**
+ * One report per account from one answer: a repeated id keeps its newest copy.
+ * Every copy is seen now, so an undated copy is the newest; a tie goes to the
+ * later copy.
+ */
+export function newestCopyPerAccount<
+  T extends { id: string; balanceDate: Date | null },
+>(accounts: readonly T[]): T[] {
+  const newest = new Map<string, T>();
+  for (const copy of accounts) {
+    const kept = newest.get(copy.id);
+    const older =
+      kept &&
+      copy.balanceDate &&
+      (!kept.balanceDate || copy.balanceDate < kept.balanceDate);
+    if (!older) newest.set(copy.id, copy);
+  }
+  return [...newest.values()];
+}

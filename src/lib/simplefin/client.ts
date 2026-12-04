@@ -22,6 +22,7 @@ import {
   type SimplefinRawAccount,
 } from "./schemas";
 import { errorScope } from "@/lib/pure/sync/simplefin-reidentify";
+import { newestCopyPerAccount } from "@/lib/pure/sync/balance-report-order";
 
 /** Full responses (holdings + 90 days of transactions) are much larger. */
 const FULL_REQUEST_TIMEOUT_MS = 60_000;
@@ -342,38 +343,40 @@ function mapResponse(
               .map(({ a }) => a.id)
           : [],
     );
-  return {
-    accounts: checked.accounts.map(({ a, holdings, transactions }) => ({
-      id: a.id,
-      name: a.name,
-      balance: Number(a.balance),
-      orgName: institutionName(a, connectionNames),
-      balanceDate:
-        a["balance-date"] !== undefined
-          ? new Date(a["balance-date"] * 1000)
-          : null,
-      holdings:
-        holdings === null
-          ? null
-          : holdings.map((h) => {
-              const cost = num(h.cost_basis);
-              return {
-                symbol: (h.symbol ?? "").trim(),
-                description: h.description.trim(),
-                shares: Number(h.shares),
-                marketValue: num(h.market_value),
-                costBasisPerShare: cost !== null && cost > 0 ? cost : null,
-              };
-            }),
-      transactions: transactions.map((t) => ({
-        id: t.id,
-        posted: t.posted > 0 ? t.posted : t.transacted_at!,
-        transactedAt: t.transacted_at ?? null,
-        amount: Number(t.amount),
-        description: t.description,
-        pending: t.pending ?? false,
-      })),
+  const accounts = checked.accounts.map(({ a, holdings, transactions }) => ({
+    id: a.id,
+    name: a.name,
+    balance: Number(a.balance),
+    orgName: institutionName(a, connectionNames),
+    balanceDate:
+      a["balance-date"] !== undefined
+        ? new Date(a["balance-date"] * 1000)
+        : null,
+    holdings:
+      holdings === null
+        ? null
+        : holdings.map((h) => {
+            const cost = num(h.cost_basis);
+            return {
+              symbol: (h.symbol ?? "").trim(),
+              description: h.description.trim(),
+              shares: Number(h.shares),
+              marketValue: num(h.market_value),
+              costBasisPerShare: cost !== null && cost > 0 ? cost : null,
+            };
+          }),
+    transactions: transactions.map((t) => ({
+      id: t.id,
+      posted: t.posted > 0 ? t.posted : t.transacted_at!,
+      transactedAt: t.transacted_at ?? null,
+      amount: Number(t.amount),
+      description: t.description,
+      pending: t.pending ?? false,
     })),
+  }));
+  return {
+    // Answers can repeat an account: every consumer reads one report of it.
+    accounts: newestCopyPerAccount(accounts),
     providerErrors,
     notices,
     windowLimitDays,

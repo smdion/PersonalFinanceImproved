@@ -5,7 +5,6 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { SimplefinAccount } from "@/lib/simplefin/client";
-import { replacesStoredBalance } from "@/lib/pure/sync/balance-report-order";
 import { toDecimalColumn } from "@/lib/utils/math";
 import type { DbOrTx } from "@/lib/db";
 
@@ -35,23 +34,16 @@ export async function upsertSimplefinAccounts(
   now: Date,
 ): Promise<{ written: SimplefinAccountRow[]; held: SimplefinAccountRow[] }> {
   const untrusted = new Set(response.accountIdsWithUntrustedBalance);
-  // Postgres rejects an ON CONFLICT batch that hits the same row twice, so a
-  // repeated account id keeps one copy, by the upsert's own rule.
-  const newest = new Map<string, SimplefinAccount>();
-  for (const a of response.accounts) {
-    const kept = newest.get(a.id);
-    if (!kept || replacesStoredBalance(a.balanceDate, kept.balanceDate))
-      newest.set(a.id, a);
-  }
-  const deduped = [...newest.values()];
+  // One report per account id (the client's newestCopyPerAccount): Postgres
+  // rejects an ON CONFLICT batch that hits the same row twice.
   const held = (
     await markHeldAccountsSeen(
       db,
-      deduped.filter((a) => untrusted.has(a.id)),
+      response.accounts.filter((a) => untrusted.has(a.id)),
       now,
     )
   ).map(toAccountRow);
-  const trusted = deduped.filter((a) => !untrusted.has(a.id));
+  const trusted = response.accounts.filter((a) => !untrusted.has(a.id));
   if (trusted.length === 0) return { written: [], held };
   const rows = await db
     .insert(schema.simplefinAccounts)
