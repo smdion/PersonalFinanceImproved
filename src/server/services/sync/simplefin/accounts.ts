@@ -4,6 +4,7 @@
 import "server-only";
 import { eq, sql, type Column } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { excluded } from "@/lib/db/compat";
 import type { SimplefinAccount } from "@/lib/simplefin/client";
 import { toDecimalColumn } from "@/lib/utils/math";
 import type { DbOrTx } from "@/lib/db";
@@ -71,11 +72,6 @@ export async function upsertSimplefinAccounts(
     })
     .returning();
   return { written: rows.map(toAccountRow), held };
-}
-
-/** A column's value in the row the upsert proposed. */
-function excluded(column: Column) {
-  return sql`excluded.${sql.identifier(column.name)}`;
 }
 
 /**
