@@ -159,7 +159,7 @@ export const assetsRouter = createTRPCRouter({
 
   // --- Property Taxes ---
 
-  /** Property taxes by year, newest first, for one loan or all; with none, year-end history's figures stand in (id 0). */
+  /** Property taxes by year, newest first, for one loan or all; with none, year-end history's figures stand in (no id or loan). */
   listPropertyTaxes: protectedProcedure
     .input(z.object({ loanId: zId }).optional())
     .query(async ({ ctx, input }) => {
@@ -182,7 +182,7 @@ export const assetsRouter = createTRPCRouter({
         }));
       }
 
-      // Fallback: pull from net_worth_annual when property_taxes table is empty
+      // Fallback: net_worth_annual when property_taxes is empty (no row: no id or loan).
       const annualRows = await ctx.db
         .select({
           yearEndDate: schema.netWorthAnnual.yearEndDate,
@@ -194,8 +194,8 @@ export const assetsRouter = createTRPCRouter({
       return annualRows
         .filter((r) => r.propertyTaxes != null)
         .map((r) => ({
-          id: 0,
-          loanId: input?.loanId ?? 0,
+          id: null,
+          loanId: null,
           year: calendarYear(r.yearEndDate),
           assessedValue: null,
           taxAmount: toNumber(r.propertyTaxes!),

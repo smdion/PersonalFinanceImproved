@@ -278,6 +278,39 @@ describe("assets router", () => {
       expect(Array.isArray(taxes)).toBe(true);
       expect(taxes).toHaveLength(0);
     });
+
+    it("a year-end history row carries no id, so it can't be deleted", async () => {
+      const ctx = await createTestCaller();
+      try {
+        const schema = await import("@/lib/db/schema-sqlite");
+        ctx.db
+          .insert(schema.netWorthAnnual)
+          .values({
+            yearEndDate: "2019-12-31",
+            portfolioTotal: "1000",
+            cash: "0",
+            houseValue: "0",
+            otherAssets: "0",
+            mortgageBalance: "0",
+            otherLiabilities: "0",
+            propertyTaxes: "3100",
+            portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+          })
+          .run();
+        expect(await ctx.caller.assets.listPropertyTaxes()).toEqual([
+          {
+            id: null,
+            loanId: null,
+            year: 2019,
+            assessedValue: null,
+            taxAmount: 3100,
+            note: "From historical records",
+          },
+        ]);
+      } finally {
+        ctx.cleanup();
+      }
+    });
   });
 
   // ── PROPERTY TAX CRUD ──
@@ -337,7 +370,7 @@ describe("assets router", () => {
       expect(found).toBeDefined();
       expect(found!.taxAmount).toBe(4200);
       expect(found!.assessedValue).toBe(360000);
-      taxId = found!.id;
+      taxId = found!.id!;
     });
 
     it("upserts the same record (update)", async () => {
@@ -366,7 +399,7 @@ describe("assets router", () => {
 
     it("listPropertyTaxes no longer contains the deleted record", async () => {
       const taxes = await caller.assets.listPropertyTaxes({ loanId });
-      const found = taxes.find((t: { id: number }) => t.id === taxId);
+      const found = taxes.find((t: { id: number | null }) => t.id === taxId);
       expect(found).toBeUndefined();
     });
   });

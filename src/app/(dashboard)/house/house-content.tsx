@@ -45,7 +45,7 @@ export function HouseContent() {
   const [taxAssessed, setTaxAssessed] = useState("");
   const [taxAmount, setTaxAmount] = useState("");
   const [taxNote, setTaxNote] = useState("");
-  const [editingTax, setEditingTax] = useState<number | null>(null);
+  const [editingTax, setEditingTax] = useState<number | null>(null); // id, or a history row's year
   const [taxLocked, setTaxLocked] = useState(true);
   const { drafts: taxDraft, setDraft: setTaxDraft } = useDraftCommit();
 
@@ -406,9 +406,9 @@ export function HouseContent() {
             </thead>
             <tbody>
               {taxes.data.map((pt) =>
-                editingTax === pt.id ? (
+                editingTax === (pt.id ?? pt.year) ? (
                   <tr
-                    key={pt.id}
+                    key={pt.id ?? pt.year}
                     className="border-subtle border-b bg-blue-50/30"
                   >
                     <td className="py-1.5 font-medium">{pt.year}</td>
@@ -476,11 +476,11 @@ export function HouseContent() {
                   </tr>
                 ) : (
                   <tr
-                    key={pt.id}
+                    key={pt.id ?? pt.year}
                     className={`group border-subtle hover:bg-surface-sunken border-b ${taxLocked ? "" : "cursor-pointer"}`}
                     onClick={() => {
                       if (taxLocked) return;
-                      setEditingTax(pt.id);
+                      setEditingTax(pt.id ?? pt.year);
                       setTaxDraft(
                         "assessed",
                         pt.assessedValue != null
@@ -512,11 +512,11 @@ export function HouseContent() {
                       {pt.note ?? ""}
                     </td>
                     <td className="py-1.5">
-                      {!taxLocked && (
+                      {!taxLocked && pt.id != null && (
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            deleteTaxMutation.mutate({ id: pt.id });
+                            deleteTaxMutation.mutate({ id: pt.id! });
                           }}
                           className="text-faint p-0.5 transition-all hover:text-red-600 md:opacity-0 md:group-hover:opacity-100"
                           title="Delete"
