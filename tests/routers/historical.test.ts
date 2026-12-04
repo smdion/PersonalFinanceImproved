@@ -541,6 +541,52 @@ describe("historical router — current year auto-fill", () => {
   });
 });
 
+// A set bonus is this year's bonus (Paycheck's rule): 100,000 at 10% is a
+// 10,000 formula bonus, and the entry sets this year's at 4,000.
+describe("historical router — this year's set bonus", () => {
+  let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
+  let cleanup: () => void;
+  let personId: number;
+  const currentYear = new Date().getFullYear();
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    caller = ctx.caller;
+    cleanup = ctx.cleanup;
+    personId = await seedPerson(ctx.db, "Set Bonus", "1990-01-01");
+    seedJob(ctx.db, personId, {
+      employerName: "SetCo",
+      annualSalary: "100000",
+      bonusPercent: "0.10",
+      bonusOverride: 4_000,
+    });
+  });
+
+  afterAll(() => cleanup());
+
+  it("the in-progress year shows the set bonus: 100,000 + 4,000 = 104,000", async () => {
+    const summary = await caller.historical.computeSummary();
+    const row = summary.history.find((h) => h.year === currentYear);
+    expect(row?.salaryDetails["Set Bonus"]).toEqual({
+      base: 100_000,
+      bonus: 4_000,
+      total: 104_000,
+    });
+    expect(row?.grossIncome).toBe(104_000);
+  });
+
+  it("recording this year's salary alone fills its bonus with the set 4,000", async () => {
+    await caller.historical.upsertSalary({
+      personId,
+      year: currentYear,
+      salary: 100_000,
+    });
+    const summary = await caller.historical.computeSummary();
+    const row = summary.history.find((h) => h.year === currentYear);
+    expect(row?.salaryDetails["Set Bonus"]?.bonus).toBe(4_000);
+  });
+});
+
 // ── HOME IMPROVEMENT ITEMS ──
 
 describe("historical router — home improvement items", () => {

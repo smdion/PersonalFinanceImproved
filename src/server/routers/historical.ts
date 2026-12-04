@@ -11,7 +11,7 @@ import { upsertHistoricalNote } from "@/server/data/historical-notes";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
-import { resolveCompensation } from "@/lib/pure/household/compensation";
+import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { findActiveJob } from "@/lib/pure/household/profiles";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
@@ -68,9 +68,13 @@ export const historicalRouter = createTRPCRouter({
       for (const person of people) {
         if (recordedYears.has(person.id)) continue;
         const activeJob = findActiveJob(jobs, person.id, ctx.scope.asOf);
-        const comp = activeJob
-          ? resolveCompensation(salaryProfileActiveMap, activeJob.id)
-          : { salary: 0, bonus: 0 };
+        const comp = resolvePersonYearIncome(
+          currentYear,
+          currentYear,
+          undefined,
+          activeJob?.id,
+          salaryProfileActiveMap,
+        );
         if (!salaryByYear.has(currentYear))
           salaryByYear.set(currentYear, new Map());
         if (!salaryDetailsByYear.has(currentYear))
@@ -200,9 +204,13 @@ export const historicalRouter = createTRPCRouter({
           loadEffectiveSalaryProfile(ctx.db, null),
         ]);
         const activeJob = findActiveJob(jobs, input.personId, ctx.scope.asOf);
-        const comp = activeJob
-          ? resolveCompensation(salaryProfileActiveMap, activeJob.id)
-          : { salary: 0, bonus: 0 };
+        const comp = resolvePersonYearIncome(
+          input.year,
+          ctx.scope.asOf.getFullYear(),
+          undefined,
+          activeJob?.id,
+          salaryProfileActiveMap,
+        );
         fallbackSalary = comp.salary;
         fallbackBonus = comp.bonus;
       }

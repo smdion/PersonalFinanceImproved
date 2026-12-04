@@ -173,8 +173,9 @@ export function resolvePersonYearIncome(
   }
   if (year === currentYear && activeJobId != null) {
     const hasEntry = salaryProfileActiveMap.has(activeJobId);
-    const comp = resolveCompensation(salaryProfileActiveMap, activeJobId);
-    return { salary: comp.salary, bonus: comp.bonus, recorded: hasEntry };
+    const job = { id: activeJobId };
+    const pay = thisYearJobPay(job, salaryProfileActiveMap, undefined);
+    return { salary: pay.salary, bonus: pay.bonusGross, recorded: hasEntry };
   }
   return { salary: 0, bonus: 0, recorded: false };
 }
@@ -296,11 +297,8 @@ export function computeBonusGross(
   return roundToCents(salary * pct * mult * (months / 12));
 }
 
-/**
- * This year's pay for a job: Salary Profile compensation plus the job's own What-If
- * tweak (whatIfForJob: the current job's only), and the set bonus when there is one.
- * `totalComp` = salary + this year's bonus.
- */
+/** This year's pay for a job: Salary Profile compensation plus the job's own What-If tweak
+ *  (whatIfForJob: the current job's only), and the set bonus when there is one (`totalComp`). */
 export function thisYearJobPay(
   job: { id: number },
   salaryProfileActiveMap: SalaryProfileActiveMap,

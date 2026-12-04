@@ -10,9 +10,8 @@ import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
 import { jobScheduleDates } from "@/lib/pure/paycheck/paycheck-input";
 import {
-  getTotalCompensation,
-  resolveCompensation,
   mergeSalaryProfileJobFields,
+  thisYearJobPay,
 } from "@/lib/pure/household/compensation";
 import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
@@ -150,6 +149,8 @@ export async function buildYearEndHistory(
     activeSalaryProfileId !== null
       ? await loadAndApplySalaryProfile(db, activeSalaryProfileId)
       : new Map();
+  const payOf = (job: { id: number }) =>
+    thisYearJobPay(job, salaryProfileActiveMap, undefined).totalComp;
 
   // Build cumulative home improvements by year from items table (source of truth).
   // The net_worth_annual.home_improvements_cumulative column is per-year, not cumulative — ignore it.
@@ -295,15 +296,12 @@ export async function buildYearEndHistory(
         )
       : 0;
 
-    // Gross income from active jobs (includes bonus — matches finalized year-end data)
+    // This year's pay per active job, its set bonus included
     const activeJobs = mergeSalaryProfileJobFields(
       filterActiveJobs(jobs, asOfDate),
       salaryProfileActiveMap,
     );
-    const combinedGross = activeJobs.reduce((s, job) => {
-      const comp = resolveCompensation(salaryProfileActiveMap, job.id);
-      return s + getTotalCompensation(comp.salary, comp.terms);
-    }, 0);
+    const combinedGross = activeJobs.reduce((s, job) => s + payOf(job), 0);
 
     const netWorth =
       portfolioTotal +
@@ -500,8 +498,7 @@ export async function buildYearEndHistory(
             ppy -
             periodsBeforeStart(asOf, job.payPeriod, anchor, job.startDate);
           const ratio = safeDivide(paid, thisYear, 0);
-          const comp = resolveCompensation(salaryProfileActiveMap, job.id);
-          const salary = getTotalCompensation(comp.salary, comp.terms);
+          const salary = payOf(job);
           weightedRatio += ratio * salary;
           totalSalary += salary;
         }

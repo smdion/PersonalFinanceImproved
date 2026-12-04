@@ -7,6 +7,7 @@ import {
   applyActiveSalary,
   applyActiveBonusTerms,
   resolveCompensation,
+  resolvePersonYearIncome,
   applySalaryProfileRow,
   type SalaryProfileActiveMap,
 } from "@/lib/pure/household/compensation";
@@ -197,6 +198,24 @@ describe("applyActiveBonusTerms", () => {
 // ---------------------------------------------------------------------------
 // resolveCompensation — the single definition of pay under a Salary Profile
 // ---------------------------------------------------------------------------
+
+describe("resolvePersonYearIncome", () => {
+  // 100,000 at 10% is a 10,000 formula bonus; the set 4,000 is this year's.
+  const map: SalaryProfileActiveMap = new Map([
+    [
+      1,
+      salaryEntry({ salary: 100_000, bonusPercent: 0.1, bonusOverride: 4_000 }),
+    ],
+  ]);
+
+  it("this year with no recorded row: the entry's salary and its set bonus, 4,000", () => {
+    expect(resolvePersonYearIncome(2026, 2026, undefined, 1, map)).toEqual({
+      salary: 100_000,
+      bonus: 4_000,
+      recorded: true,
+    });
+  });
+});
 
 describe("resolveCompensation", () => {
   it("returns $0/no bonus when the profile has no entry for the job", () => {

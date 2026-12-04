@@ -224,15 +224,15 @@ export async function computeJobNetPayPerCheck(
       jobPerson?.dateOfBirth ?? null,
       resolvedTax.resolvedYear,
     ),
-    contributionPay(currentSalary, bonusTerms).bonusGross,
+    contributionPay(currentSalary, bonusTerms, comp.bonusOverride).bonusGross,
   );
 
-  // No bonusOverride: this value is persisted as a recorded fact. resolvedJob (Salary-Profile-
-  // merged) keeps pay schedule and W-4 in step with the contributions/deductions resolved here.
+  // This year's bonus is the set one when there is one. resolvedJob (Salary-Profile-merged)
+  // keeps pay schedule and W-4 in step with the contributions/deductions resolved here.
   const paycheckInput = buildPaycheckInputForJob(resolvedJob, {
     salary: currentSalary,
     bonusTerms,
-    bonusOverride: null,
+    bonusOverride: comp.bonusOverride,
     contributionAccounts: contribAccounts,
     deductions,
     earnings,
