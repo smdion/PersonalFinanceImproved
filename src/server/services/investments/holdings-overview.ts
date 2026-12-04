@@ -29,6 +29,7 @@ import { getLatestMarketClose } from "@/server/services/investments/market-price
 import { getSecConnection } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
+import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
 import {
   parseCurrentGlidePath,
@@ -230,12 +231,7 @@ async function mixMedianRate(
     meanReturn: Number(a.meanReturn),
     stdDev: Number(a.stdDev),
   }));
-  const pairs = await db.select().from(schema.assetClassCorrelations);
-  const correlations = pairs.map((c) => ({
-    classAId: c.classAId,
-    classBId: c.classBId,
-    correlation: Number(c.correlation),
-  }));
+  const correlations = await listCorrelationPairs(db);
   return portfolioMedianRate(
     classes,
     buildCorrelationMatrix(classes, correlations),

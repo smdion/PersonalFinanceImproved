@@ -13,6 +13,7 @@ import { eq, asc } from "drizzle-orm";
 import { toNumber } from "@/lib/utils/numbers";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
+import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
 import {
   resolveInflationRisk,
   type SavedInflationOverrides,
@@ -62,7 +63,7 @@ export async function buildSimulationInputs(
 }> {
   const [
     assetClasses,
-    assetCorrelations,
+    mcCorrelations,
     glidePathRows,
     savedInflationOverrides,
     preset,
@@ -72,7 +73,7 @@ export async function buildSimulationInputs(
       .from(schema.assetClassParams)
       .where(eq(schema.assetClassParams.isActive, true))
       .orderBy(asc(schema.assetClassParams.sortOrder)),
-    db.select().from(schema.assetClassCorrelations),
+    listCorrelationPairs(db),
     db.select().from(schema.glidePathAllocations),
     loadSavedInflationOverrides(db),
     presetKey ? loadSimulationPreset(db, presetKey) : Promise.resolve(null),
@@ -87,12 +88,6 @@ export async function buildSimulationInputs(
   const mcAssetClasses = preset
     ? presetAssetClasses(rawClasses, preset)
     : rawClasses;
-
-  const mcCorrelations = assetCorrelations.map((c) => ({
-    classAId: c.classAId,
-    classBId: c.classBId,
-    correlation: toNumber(c.correlation),
-  }));
 
   const mcGlidePath = preset?.glidePath ?? glidePathFromRows(glidePathRows);
 
