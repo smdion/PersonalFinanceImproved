@@ -38,7 +38,7 @@ import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import {
   deductionLine,
-  earningLines,
+  jobEarningLines,
 } from "@/lib/pure/paycheck/paycheck-lines";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
@@ -276,10 +276,10 @@ export function jobPaycheckSetup(
         toNumber(String(d.amountPerPeriod)),
     ),
   );
-  // Other pay: rows for this job, amounts from its Salary Profile entry.
-  const earningLinesForJob = earningLines(
-    data.allEarnings.filter((e) => e.jobId === job.id),
-    salaryProfileActiveMap.get(job.id)?.otherEarnings,
+  const earningLinesForJob = jobEarningLines(
+    data.allEarnings,
+    job.id,
+    salaryProfileActiveMap.get(job.id),
   );
   if (opts.sandbox)
     for (const addition of input?.sandboxDeductionAdditions ?? []) {

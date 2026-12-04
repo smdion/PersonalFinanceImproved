@@ -10,6 +10,7 @@ import type { JobRef } from "@/lib/pure/contributions/contribution-rows";
 import type { JobForPaycheckInput } from "@/lib/pure/paycheck/paycheck-input";
 import {
   type EndedJobCalendar,
+  type EndedJobTerms,
   endedJobPay,
 } from "@/lib/pure/paycheck/ended-job-pay";
 import { type JobLike, workingYears } from "./profiles";
@@ -61,10 +62,8 @@ function lastDayIn(
   return ends.length === inYear.length ? ends.sort().at(-1) : undefined;
 }
 
-/** An ended job's Salary Profile entry: its base salary, this year's bonus and its pay calendar. */
-export type EndedJobComp = {
-  salary: number;
-  bonusGross: number;
+/** An ended job's Salary Profile entry: its pay (`endedJobPay`'s terms) and its pay calendar. */
+export type EndedJobComp = EndedJobTerms & {
   calendar: EndedJobCalendar;
 };
 
@@ -91,12 +90,12 @@ function wagesBeforeAsOf<J extends JobLike & { id: number }>(
     if (!comp) return [];
     const { startDate, endDate } = j;
     const job = { ...comp.calendar, startDate, endDate };
-    return [{ ...j, pay: endedJobPay(job, comp.salary, comp.bonusGross) }];
+    return [{ ...j, pay: endedJobPay(job, comp) }];
   });
   const pay = [...new Set(priced.map((j) => j.personId))].flatMap((id) => {
     const sum = sumBy(
       priced.filter((j) => j.personId === id),
-      (j) => j.pay.gross,
+      (j) => j.pay.wages,
     );
     return sum > 0 ? [[id, roundToCents(sum)] as const] : [];
   });

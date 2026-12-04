@@ -595,6 +595,32 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   // checks, 120,000 × 4/26 = 18,461.54. With a job from March 1 that the
   // projection follows, that job's months before the plan count at its pay,
   // so none is sent.
+  type OtherPay = { name: string; isCash: boolean; federalTaxable: boolean };
+  // Other pay on each of the job's checks: its rows, with their amounts in the entry.
+  function withOtherPay(
+    db: BetterSQLite3Database<typeof sqliteSchema>,
+    jobId: number,
+    lines: readonly (OtherPay & { amount: number })[],
+  ) {
+    const amounts = Object.fromEntries(
+      lines.map(({ name, isCash, federalTaxable, amount }) => {
+        const row = db
+          .insert(sqliteSchema.paycheckEarnings)
+          .values({ jobId, earningName: name, isCash, federalTaxable })
+          .returning({ id: sqliteSchema.paycheckEarnings.id })
+          .get();
+        return [String(row.id), amount];
+      }),
+    );
+    const [profile] = db.select().from(sqliteSchema.salaryProfiles).all();
+    const salaries = { ...profile!.salaries };
+    salaries[String(jobId)] = {
+      ...salaries[String(jobId)]!,
+      otherEarnings: amounts,
+    };
+    db.update(sqliteSchema.salaryProfiles).set({ salaries }).run();
+  }
+
   async function wagesBefore(
     nextJob: boolean,
     salaryEntry = true,
@@ -603,6 +629,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       bonusMonth: number | null;
       bonusDayOfMonth: number | null;
     } | null = null,
+    otherPay: Parameters<typeof withOtherPay>[2] = [],
   ) {
     const { db, appDb, cleanup } = await freshDb();
     try {
@@ -622,13 +649,14 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
         startDate: "2010-01-01",
         endDate: "2026-02-28",
       };
-      if (salaryEntry)
-        seedJob(db, id, {
+      if (salaryEntry) {
+        const jobId = seedJob(db, id, {
           annualSalary: "120000",
           ...ended,
           ...(bonus && { bonusPercent: "0.10", ...bonus }),
         });
-      else {
+        if (otherPay.length > 0) withOtherPay(db, jobId, otherPay);
+      } else {
         const job = db
           .insert(sqliteSchema.jobs)
           .values({ personId: id, employerName: "OldCo", ...ended })
@@ -676,6 +704,25 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
       bonusDayOfMonth: 15,
     });
     cents(sent?.[id] ?? Number.NaN, 30_461.54);
+  });
+
+  // Its federally taxable other pay, as Paycheck's federal wages count it:
+  // 200 shift pay (cash) and 50 group life (imputed) on each of its 4 checks,
+  // 4 × 250 = 1,000. 18,461.54 + 1,000 = 19,461.54.
+  it("payload/ENDED-OTHER-PAY [ENG-05] its taxable other pay on each check counts, cash or imputed: 19,461.54", async () => {
+    const { id, sent } = await wagesBefore(false, true, false, null, [
+      { name: "Shift pay", isCash: true, federalTaxable: true, amount: 200 },
+      { name: "Group life", isCash: false, federalTaxable: true, amount: 50 },
+    ]);
+    cents(sent?.[id] ?? Number.NaN, 19_461.54);
+  });
+
+  // 100 a check paid in cash but not federally taxable isn't wages: 18,461.54.
+  it("payload/ENDED-OTHER-PAY-untaxed [ENG-05] other pay that isn't federally taxable is left out: 18,461.54", async () => {
+    const { id, sent } = await wagesBefore(false, true, false, null, [
+      { name: "Per diem", isCash: true, federalTaxable: false, amount: 100 },
+    ]);
+    cents(sent?.[id] ?? Number.NaN, 18_461.54);
   });
 
   // Dated March 15, after its last day: not its pay. 18,461.54.

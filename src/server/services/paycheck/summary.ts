@@ -8,7 +8,7 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";
 import { countPeriodsElapsed } from "@/lib/pure/paycheck/pay-periods-in-year";
-import { endedJobPay } from "@/lib/pure/paycheck/ended-job-pay";
+import { endedJobChecks } from "@/lib/pure/paycheck/ended-job-pay";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import {
   getRegularPeriodsPerMonth,
@@ -87,9 +87,8 @@ export async function computePaycheckSummary(
       if (!ended) return [];
       const endedPaycheck = calculatePaycheck(ended.paycheckInput);
       const anchor = jobScheduleDates(job).anchorPayDate;
-      const pay = endedJobPay(
+      const pay = endedJobChecks(
         { ...job, payPeriod: job.payPeriod!, endDate: String(job.endDate) },
-        ended.salary,
         endedPaycheck.bonusEstimate.bonusGross,
       );
       return [

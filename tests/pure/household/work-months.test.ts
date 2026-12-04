@@ -35,6 +35,7 @@ const AS_OF = new Date(2026, 2, 1);
 const salaryOf = () => ({
   salary: 120_000,
   bonusGross: 0,
+  earnings: [],
   calendar: {
     payPeriod: "monthly" as const,
     anchorPayDate: null,
@@ -200,6 +201,7 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
     const compOf = () => ({
       salary: 120_000,
       bonusGross: 6_000,
+      earnings: [],
       calendar: {
         payPeriod: "biweekly" as const,
         anchorPayDate: "2026-01-02",

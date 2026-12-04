@@ -29,6 +29,7 @@ export async function fetchRetirementData(
   const reads = {
     people: getAllPeople(db),
     allJobs: db.select().from(schema.jobs),
+    allEarnings: db.select().from(schema.paycheckEarnings),
     retSettings: db.select().from(schema.retirementSettings),
     retProfiles: db
       .select()
@@ -76,9 +77,8 @@ export async function fetchRetirementData(
     ),
     // Same batching for the independent Salary Profile axis.
     salaryProfileRow: fetchEffectiveSalaryProfile(db, opts?.salaryProfileId),
-    // Which job funds which performance account (withdrawal eligibility).
-    // No isActive filter: a separated employer's inactive link is the
-    // evidence Rule of 55 needs (the same query as tax-buckets.ts's).
+    // Which job funds which performance account, unfiltered: Rule of 55 needs a
+    // separated employer's inactive link (the same query as tax-buckets.ts's).
     jobLinkRows: db
       .select({
         performanceAccountId: schema.contributionAccounts.performanceAccountId,

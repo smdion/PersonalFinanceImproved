@@ -1,12 +1,13 @@
 /**
  * Stored paycheck rows → the lines the paycheck calculator reads. The one
- * mapping both the Paycheck summary and the extra-paycheck routing use, so
- * a deduction's or earning's tax treatment can't differ between them.
+ * mapping the Paycheck summary, the extra-paycheck routing and the
+ * Projection's ended-job pay use, so a line's tax treatment can't differ.
  */
 import type {
   DeductionLine,
   EarningLine,
 } from "@/lib/pure/paycheck/paycheck.types";
+import { sumBy } from "@/lib/utils/math";
 
 /** A deduction row (flags) with its resolved per-check amount. */
 export function deductionLine(
@@ -50,4 +51,30 @@ export function earningLines(
         ]
       : [];
   });
+}
+
+/** One job's other-pay lines: its rows among `rows`, amounts from its Salary Profile entry. */
+export function jobEarningLines(
+  rows: readonly (Parameters<typeof earningLines>[0][number] & {
+    jobId: number;
+  })[],
+  jobId: number,
+  entry: { otherEarnings?: Readonly<Record<string, number>> } | undefined,
+): EarningLine[] {
+  return earningLines(
+    rows.filter((row) => row.jobId === jobId),
+    entry?.otherEarnings,
+  );
+}
+
+/** Other pay over `checks` checks, by its own flags: cash, imputed (non-cash) and federal
+ *  taxable. Paycheck's year earnings and an ended job's pay read it. */
+export function yearOtherPay(lines: readonly EarningLine[], checks: number) {
+  const perYear = (pick: (e: EarningLine) => boolean) =>
+    sumBy(lines.filter(pick), (e) => e.amount) * checks;
+  return {
+    otherCashPay: perYear((e) => e.isCash),
+    imputedIncome: perYear((e) => !e.isCash),
+    otherFederalTaxable: perYear((e) => e.federalTaxable),
+  };
 }

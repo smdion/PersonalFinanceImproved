@@ -4,10 +4,9 @@ import {
 } from "@/lib/pure/household/compensation";
 import type { JobLike } from "@/lib/pure/household/profiles";
 import { jobYears } from "@/lib/pure/household/work-months";
-import {
-  salaryUnreadable,
-  type UnreadableSalaryEntries,
-} from "@/lib/db/stored-salary-entries";
+import { jobEarningLines } from "@/lib/pure/paycheck/paycheck-lines";
+import { salaryUnreadable } from "@/lib/db/stored-salary-entries";
+import type { RetirementData } from "./load";
 
 type Job = JobLike & { id: number; employerName: string };
 
@@ -19,14 +18,17 @@ export function payloadJobYears<J extends Job>(
   jobs: readonly J[],
   dates: { retirementYear: number; asOf: Date },
   salaries: SalaryProfileActiveMap,
-  unreadable: UnreadableSalaryEntries | undefined,
+  data: Pick<RetirementData, "salaryProfileRow" | "allEarnings">,
 ) {
-  // Its entry's base salary, this year's bonus (the set one when there is one) and pay calendar.
+  const unreadable = data.salaryProfileRow?.unreadable;
+  // Its entry's base salary, this year's bonus (the set one when there is one), other pay per
+  // check (`jobEarningLines`, as Paycheck reads it) and pay calendar.
   const compOf = (id: number) => {
     const entry = salaries.get(id);
     if (!entry) return undefined;
     const { salary, bonusGross } = thisYearJobPay({ id }, salaries, undefined);
-    return { salary, bonusGross, calendar: entry };
+    const earnings = jobEarningLines(data.allEarnings, id, entry);
+    return { salary, bonusGross, earnings, calendar: entry };
   };
   const { retirementYear, asOf } = dates;
   const years = jobYears(activeJobs, jobs, retirementYear, asOf, compOf);

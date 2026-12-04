@@ -15,6 +15,7 @@ import { bonusCheckContribution } from "@/lib/pure/paycheck/bonus";
 import { bonusCheckNet, yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
 import { checkShare } from "@/lib/pure/paycheck/year-paydays";
+import { yearOtherPay } from "@/lib/pure/paycheck/paycheck-lines";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { isHsaTreatment } from "@/lib/config/account-types";
 import type { BonusDestination } from "@/lib/config/enum-values";
@@ -96,13 +97,10 @@ export function computeAnnualEarnings(args: {
       (d) => d.amount,
     ) * checks;
 
-  // Other pay on the checks, by its own tax flags.
-  const lines = paycheck.earnings;
-  const perYear = (pick: (e: (typeof lines)[number]) => boolean) =>
-    sumBy(lines.filter(pick), (e) => e.amount) * checks;
-  const otherCashPay = perYear((e) => e.isCash);
-  const imputedIncome = perYear((e) => !e.isCash);
-  const otherFederalTaxable = perYear((e) => e.federalTaxable);
+  const { otherCashPay, imputedIncome, otherFederalTaxable } = yearOtherPay(
+    paycheck.earnings,
+    checks,
+  );
   const preTaxFederal = preTaxContributions + preTaxDeductions;
   const year = yearTotals(
     paycheck.yearSchedule,
