@@ -6,11 +6,7 @@ import type { ConversionYear } from "../conversion-income";
 import { premiumYearHasEnrollee } from "../conversion-irmaa-cap";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
-import {
-  irmaaTaxYear,
-  recordIrmaaTaxYear,
-  type IrmaaTaxYear,
-} from "./irmaa-lookback";
+import { irmaaTaxYear, type IrmaaTaxYear } from "./irmaa-lookback";
 import type {
   DecumulationYear,
   ProjectionContext,
@@ -80,7 +76,7 @@ const retiredPart = (
  *  checks read its months left. */
 export function recordRetiredTaxYear(
   ctx: Pick<ProjectionContext, "input">,
-  state: Pick<ProjectionLoopState, "incomeHistory" | "irmaaTaxYears">,
+  state: Pick<ProjectionLoopState, "taxYears">,
   thisYear: Pick<DecumulationYear, "year" | "setup">,
   flow: Pick<PricedFlow, "rmd" | "priced"> & {
     repriced: { income: YearIncome };
@@ -94,15 +90,15 @@ export function recordRetiredTaxYear(
   return { income: whole, taxYear: recordTaxYear(state, year, whole) };
 }
 
-/** Records any year's whole tax year for later years: its income history
- *  row (the next year's senior deduction) and its IRMAA tax year. */
+/** Records any year's whole tax year for later years (the next year's senior
+ *  deduction, IRMAA two years on); returns it as the tax year IRMAA reads. */
 export function recordTaxYear(
-  state: Pick<ProjectionLoopState, "incomeHistory" | "irmaaTaxYears">,
+  state: Pick<ProjectionLoopState, "taxYears">,
   year: number,
   wholeYear: YearIncome,
 ): IrmaaTaxYear {
-  state.incomeHistory.push(wholeYear);
-  return recordIrmaaTaxYear(state.irmaaTaxYears, year, wholeYear);
+  state.taxYears.set(year, wholeYear);
+  return irmaaTaxYear(year, wholeYear);
 }
 
 /** A retirement year's priced income with `conversion` as a whole tax year;

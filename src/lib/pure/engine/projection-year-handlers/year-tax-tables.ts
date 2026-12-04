@@ -39,7 +39,7 @@ export function growYearTaxTables(
     year,
     age,
     taxRates,
-    state.incomeHistory,
+    state.taxYears,
     taxGrowth,
   );
   // LTCG brackets, grown from their own year.

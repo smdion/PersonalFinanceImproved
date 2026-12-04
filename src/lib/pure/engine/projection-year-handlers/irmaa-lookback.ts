@@ -11,20 +11,22 @@ export type IrmaaTaxYear = {
   worked: boolean;
 };
 
-/** The projection's tax years so far, by year. */
-export type IrmaaTaxYears = Map<number, IrmaaTaxYear>;
+/** The projection's recorded tax years so far: each one's whole income, by year. */
+export type TaxYears = ReadonlyMap<number, YearIncome>;
 
 /** The tax year premium year `year` reads: year − 2 once recorded. A year
  *  before the plan's first reads that first year when it was worked: the
  *  nearest return Ledgr has (the law reads three years back, 418.1135(b)). */
 export function irmaaLookbackYear(
-  taxYears: IrmaaTaxYears,
+  taxYears: TaxYears,
   year: number,
   planStartYear: number,
 ): IrmaaTaxYear | undefined {
-  if (year - 2 >= planStartYear) return taxYears.get(year - 2);
-  const first = taxYears.get(planStartYear);
-  return first?.worked ? first : undefined;
+  const lookback = year - 2 >= planStartYear;
+  const read = lookback ? year - 2 : planStartYear;
+  const income = taxYears.get(read);
+  const own = income && irmaaTaxYear(read, income);
+  return lookback || own?.worked ? own : undefined;
 }
 
 /** A year's income as the tax year IRMAA reads. */
@@ -34,14 +36,3 @@ export const irmaaTaxYear = (year: number, income: YearIncome) => ({
   rothConversion: income.rothConversions,
   worked: income.wages > 0,
 });
-
-/** Records a year's income as the tax year it is. */
-export function recordIrmaaTaxYear(
-  taxYears: IrmaaTaxYears,
-  year: number,
-  income: YearIncome,
-): IrmaaTaxYear {
-  const own = irmaaTaxYear(year, income);
-  taxYears.set(year, own);
-  return own;
-}

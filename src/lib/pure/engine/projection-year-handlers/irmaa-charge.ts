@@ -64,7 +64,7 @@ export function yearStartIrmaaCharge(
   thisYear: DecumulationYear,
 ): IrmaaCharge | undefined {
   const taxYear = irmaaLookbackYear(
-    state.irmaaTaxYears,
+    state.taxYears,
     thisYear.year,
     ctx.input.asOfDate.getFullYear(),
   );

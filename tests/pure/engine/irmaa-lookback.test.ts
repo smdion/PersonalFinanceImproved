@@ -5,11 +5,8 @@
  * `tests/config/answer-key-irmaa.test.ts` (ret/I30:engine).
  */
 import { describe, expect, it } from "vitest";
-import {
-  irmaaLookbackYear,
-  recordIrmaaTaxYear,
-  type IrmaaTaxYears,
-} from "@/lib/pure/engine/projection-year-handlers/irmaa-lookback";
+import { irmaaLookbackYear } from "@/lib/pure/engine/projection-year-handlers/irmaa-lookback";
+import { recordTaxYear } from "@/lib/pure/engine/projection-year-handlers/whole-tax-year";
 import {
   fullYearWages,
   payrollTaxSkipped,
@@ -36,6 +33,9 @@ const cuts = (given: Partial<Record<AccumulationSlot["category"], number>>) =>
   Object.fromEntries(
     getAllCategories().map((c) => [c, given[c] ?? 0]),
   ) as Record<AccumulationSlot["category"], number>;
+
+/** A projection's recorded tax years, empty. */
+const noYears = () => ({ taxYears: new Map<number, YearIncome>() });
 
 const retiredIncome = (traditionalDraws: number): YearIncome => ({
   wages: 0,
@@ -127,26 +127,26 @@ describe("fullYearWages", () => {
   });
 
   it("is recorded as a worked tax year whose MAGI is its wages", () => {
-    const years: IrmaaTaxYears = new Map();
+    const state = noYears();
     const wages = fullYearWages(100_000, slots, 1, noCut);
-    recordIrmaaTaxYear(years, 2026, workingYearIncome(wages));
-    expect(years.get(2026)).toEqual({
+    const income = workingYearIncome(wages);
+    expect(recordTaxYear(state, 2026, income)).toEqual({
       year: 2026,
       magi: 86_000,
       rothConversion: 0,
       worked: true,
     });
+    expect(state.taxYears.get(2026)).toBe(income);
   });
 
   it("a gap year's record adds the draw and the year's taxable Social Security", () => {
-    const years: IrmaaTaxYears = new Map();
     const income = workingYearIncome(200_000, {
       traditionalDraws: 10_000,
       rothTaxableGrowth: 0,
       realizedGains: 1_000,
       socialSecurity: { gross: 40_000, taxable: 34_000 },
     });
-    expect(recordIrmaaTaxYear(years, 2026, income).magi).toBe(245_000);
+    expect(recordTaxYear(noYears(), 2026, income).magi).toBe(245_000);
   });
 });
 
@@ -154,32 +154,33 @@ describe("irmaaLookbackYear", () => {
   const worked = (pay: number) => workingYearIncome(pay);
 
   it("reads the tax year two before the premium year", () => {
-    const years: IrmaaTaxYears = new Map();
-    recordIrmaaTaxYear(years, 2026, worked(300_000));
-    recordIrmaaTaxYear(years, 2027, worked(310_000));
-    expect(irmaaLookbackYear(years, 2028, 2026)?.magi).toBe(300_000);
-    expect(irmaaLookbackYear(years, 2029, 2026)?.magi).toBe(310_000);
+    const state = noYears();
+    recordTaxYear(state, 2026, worked(300_000));
+    recordTaxYear(state, 2027, worked(310_000));
+    expect(irmaaLookbackYear(state.taxYears, 2028, 2026)?.magi).toBe(300_000);
+    expect(irmaaLookbackYear(state.taxYears, 2029, 2026)?.magi).toBe(310_000);
   });
 
   it("a year before a working plan's first reads that first year", () => {
-    const years: IrmaaTaxYears = new Map();
-    recordIrmaaTaxYear(years, 2026, worked(300_000));
-    expect(irmaaLookbackYear(years, 2027, 2026)?.year).toBe(2026);
-    expect(irmaaLookbackYear(years, 2026, 2026)?.year).toBe(2026);
+    const state = noYears();
+    recordTaxYear(state, 2026, worked(300_000));
+    expect(irmaaLookbackYear(state.taxYears, 2027, 2026)?.year).toBe(2026);
+    expect(irmaaLookbackYear(state.taxYears, 2026, 2026)?.year).toBe(2026);
   });
 
   it("reads the plan's start year as given, not the first year recorded", () => {
-    const years: IrmaaTaxYears = new Map();
-    recordIrmaaTaxYear(years, 2027, worked(310_000));
-    recordIrmaaTaxYear(years, 2026, worked(300_000));
-    expect(irmaaLookbackYear(years, 2027, 2026)?.magi).toBe(300_000);
+    const state = noYears();
+    recordTaxYear(state, 2027, worked(310_000));
+    recordTaxYear(state, 2026, worked(300_000));
+    expect(irmaaLookbackYear(state.taxYears, 2027, 2026)?.magi).toBe(300_000);
   });
 
   it("a plan that starts retired knows no earlier year", () => {
-    const years: IrmaaTaxYears = new Map();
-    recordIrmaaTaxYear(years, 2026, retiredIncome(150_000));
-    expect(years.get(2026)?.worked).toBe(false);
-    expect(irmaaLookbackYear(years, 2027, 2026)).toBeUndefined();
-    expect(irmaaLookbackYear(years, 2028, 2026)?.magi).toBe(150_000);
+    const state = noYears();
+    expect(recordTaxYear(state, 2026, retiredIncome(150_000)).worked).toBe(
+      false,
+    );
+    expect(irmaaLookbackYear(state.taxYears, 2027, 2026)).toBeUndefined();
+    expect(irmaaLookbackYear(state.taxYears, 2028, 2026)?.magi).toBe(150_000);
   });
 });

@@ -12,7 +12,7 @@ export function yearStandardDeduction(
   year: number,
   age: number,
   taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
-  incomeHistory: ProjectionLoopState["incomeHistory"],
+  taxYears: ProjectionLoopState["taxYears"],
   taxGrowth: number,
 ) {
   const seniorCount = countReachingAgeRule(
@@ -23,7 +23,7 @@ export function yearStandardDeduction(
   );
   // The senior deduction phases out on last year's recorded MAGI; with
   // none, the MAGI is unknown and the deduction is $0.
-  const phaseoutIncome = incomeHistory.at(-1);
+  const phaseoutIncome = [...taxYears.values()].at(-1);
   const { standardDeduction, seniorDeduction } = returnDeductions({
     terms: {
       basic: taxRates.standardDeduction,

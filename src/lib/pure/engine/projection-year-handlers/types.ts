@@ -30,7 +30,6 @@ import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { BrokerageBasis } from "../brokerage-basis";
 import type { LumpSumTargets } from "../lump-sum-targets";
-import type { IrmaaTaxYears } from "./irmaa-lookback";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import type { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type { resolveDecumulationConfig } from "../override-resolution";
@@ -103,10 +102,9 @@ export type ProjectionLoopState = {
   // Spending strategy
   spendingState: SpendingCrossYearState;
 
-  // Tax/IRMAA history
-  incomeHistory: YearIncome[];
-  /** Each recorded tax year's IRMAA MAGI, by year (`irmaa-lookback.ts`). */
-  irmaaTaxYears: IrmaaTaxYears;
+  /** Each recorded year's whole tax year, by year (`recordTaxYear`): the next year's senior
+   *  deduction and IRMAA's lookback (`irmaa-lookback.ts`) read it. */
+  taxYears: Map<number, YearIncome>;
   /** The no-owner Traditional account warning is said once a projection. */
   rmdNoOwnerWarned: boolean;
 
