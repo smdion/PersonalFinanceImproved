@@ -390,12 +390,13 @@ export function capContributionsByLimitGroup(
           sumBy(index, (i) => kept[i]!) +
           employerOf(index, factorOf[index[0]!]!),
       );
-    const jointPart = participant(-1, joint);
-    const room = maxEmployeeFor(jointPart, Math.max(0, ownedRoom));
-    const total = sumBy(joint, (i) => kept[i]!);
+    const left = Math.max(0, ownedRoom);
+    const jointPart = participant(-1, joint, { base: left, catchup: 0 });
+    const room = maxEmployeeFor(jointPart, left);
+    const total = sumBy(jointPart.rowIndex, (i) => kept[i]!);
     const factor = total > room ? room / total : 1;
+    for (const i of jointPart.rowIndex) kept[i] = kept[i]! * factor;
     for (const i of joint) {
-      kept[i] = kept[i]! * factor;
       limitOf[i] = household;
       maxOf[i] = room;
     }

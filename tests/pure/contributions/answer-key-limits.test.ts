@@ -279,7 +279,8 @@ describe("limits: several employers", () => {
       personId: 1,
       accountType: "401k",
       regularAnnual: 10_000,
-      employer: { key: 1, pay: 40_000, ended: true },
+      employer: { key: 1, pay: 40_000 },
+      alreadyIn: true,
     });
     const now = row({
       personId: 1,

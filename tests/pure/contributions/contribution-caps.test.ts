@@ -478,16 +478,15 @@ describe("capContributionsByLimitGroup — 402(g) room a pay bound frees", () =>
 
 describe("capContributionsByLimitGroup — money already in from an ended job", () => {
   const ended = (key: number, pay: number) => ({
-    key,
-    pay,
-    ended: true as const,
+    employer: { key, pay },
+    alreadyIn: true as const,
   });
   it("is never cut for the job held now; over on its own, it shows over", () => {
     const earlier = row({
       personId: 1,
       accountType: "401k",
       regularAnnual: 25000,
-      employer: ended(1, 60000),
+      ...ended(1, 60000),
     });
     const now = row({
       personId: 1,
@@ -513,7 +512,7 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
       accountType: "401k",
       regularAnnual: 20000,
       employerAnnual: 5000,
-      employer: ended(1, 20000),
+      ...ended(1, 20000),
     });
     const now = row({
       personId: 1,
@@ -525,6 +524,43 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     const r = cap([now, earlier], [person(1, 52, 120000)], "Single", lim);
     expect(r.get(earlier.id)!.cappedAnnual).toBe(20000);
     expect(r.get(now.id)!.cappedAnnual).toBeCloseTo(4000, 2);
+  });
+
+  it("a joint row's is never cut either: the row held now takes what the limit leaves", () => {
+    // One person, 40: the household's IRA limit is 6,000. An ended job's joint row put
+    // in 2,000, so the joint row held now keeps 6,000 − 2,000 = 4,000 of its 7,500.
+    const earlier = row({
+      personId: null,
+      accountType: "ira",
+      regularAnnual: 2000,
+      ...ended(1, 60000),
+    });
+    const now = row({
+      personId: null,
+      accountType: "ira",
+      regularAnnual: 7500,
+    });
+    const r = cap([now, earlier], [person(1, 40)]);
+    expect(r.get(earlier.id)!.cappedAnnual).toBe(2000);
+    expect(r.get(now.id)!.cappedAnnual).toBe(4000);
+  });
+
+  it("a joint row's over the household's limit on its own shows over", () => {
+    // The ended job's joint row put in 7,000 against the household's 6,000: it shows
+    // 1,000 over, as an owned row's would, and the joint row held now keeps nothing.
+    const earlier = row({
+      personId: null,
+      accountType: "ira",
+      regularAnnual: 7000,
+      ...ended(1, 60000),
+    });
+    const now = row({ personId: null, accountType: "ira", regularAnnual: 500 });
+    const r = cap([now, earlier], [person(1, 40)]);
+    expect(r.get(earlier.id)!).toMatchObject({
+      cappedAnnual: 6000,
+      overBy: 1000,
+    });
+    expect(r.get(now.id)!.cappedAnnual).toBe(0);
   });
 });
 

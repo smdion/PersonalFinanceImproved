@@ -12,7 +12,7 @@ import {
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
-import { jobPay, planEmployer } from "./annual-additions";
+import { jobPay, planFields } from "./annual-additions";
 import { computeGroupedEmployerMatch, storedMatchRate } from "./employer-match";
 import type { JobRef, ContributionRow } from "./contribution-rows";
 import {
@@ -125,7 +125,7 @@ export function capEffectiveContribs<R extends CapPassRow>(
       regularAnnual: annualById.get(c.id)!,
       bonusAnnual: 0,
       employerAnnual: matchAt1.get(c.id)!.matchAnnual,
-      employer: planEmployer(c.jobId, ctx.jobSalaries),
+      ...planFields(c.jobId, ctx.jobSalaries),
       // Pre-tax and HSA payroll money is left out of W-2 wages.
       reducesCompensation:
         isPaidThroughPayroll(c) &&

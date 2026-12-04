@@ -25,18 +25,17 @@ type JobPay = {
 /** A job's gross pay for the year: salary + bonus when known, else salary. */
 export const jobPay = (js: JobPay) => js.totalComp ?? js.salary;
 
-/** The employer of a row at `jobId` (none for a row with no job), with that job's pay and whether
- *  it ended before the date. */
-export function planEmployer(
+/** A row at `jobId`'s plan fields: its employer (none for a row with no job) with that job's pay,
+ *  and `alreadyIn` when the job ended before the date. */
+export function planFields(
   jobId: number | null,
   jobSalaries: readonly JobPay[],
-): PlanEmployer | undefined {
-  if (jobId === null) return undefined;
+): { employer?: PlanEmployer; alreadyIn?: true } {
+  if (jobId === null) return {};
   const js = jobSalaries.find((s) => s.job.id === jobId);
   return {
-    key: jobId,
-    pay: js ? jobPay(js) : null,
-    ...(js?.ended ? { ended: true as const } : {}),
+    employer: { key: jobId, pay: js ? jobPay(js) : null },
+    ...(js?.ended ? { alreadyIn: true as const } : {}),
   };
 }
 
