@@ -383,9 +383,9 @@ export async function computePaycheckSummary(
     rothIra,
     hsaBuffers,
     unknownTypeNotes: [...contributionAccounts.notes, ...tableNotesOf(priced)],
-    // The tax-data vintage this summary was priced under — for a
-    // "Tax data: YYYY" indicator, matching the retirement projection side.
+    // The tax year priced on, and the one with none picked (the year chips).
     taxYear,
+    defaultTaxYear: data.defaultTaxYear,
     taxParamsVersion: resolvedTax?.version ?? 0,
   };
 }

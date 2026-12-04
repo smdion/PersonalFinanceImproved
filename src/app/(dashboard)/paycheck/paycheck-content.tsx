@@ -200,8 +200,8 @@ export function PaycheckContent() {
   );
 
   // Tax years from contribution_limits only, like resolveTaxParams'
-  // candidateYears(): `requireLimit()` reads only that table, so a
-  // bracket-only year would throw when selected.
+  // candidateYears(): a bracket-only year prices empty. The chips mark the
+  // year the server priced on; none picked, its default (no client clock).
   const { data: contributionLimitsAll } =
     trpc.settings.contributionLimits.list.useQuery();
   const availableYears = (() => {
@@ -210,7 +210,7 @@ export function PaycheckContent() {
       for (const l of contributionLimitsAll) yrs.add(l.taxYear);
     return Array.from(yrs).sort((a, b) => b - a);
   })();
-  const currentYear = new Date().getFullYear();
+  const defaultTaxYear = rawData?.defaultTaxYear;
   const updateJob = trpc.jobs.update.useMutation({
     onSuccess: () => {
       utils.paycheck.invalidate();
@@ -279,11 +279,11 @@ export function PaycheckContent() {
                     key={year}
                     onClick={() =>
                       setTaxYearOverride(
-                        year === currentYear ? undefined : year,
+                        year === defaultTaxYear ? undefined : year,
                       )
                     }
                     className={`rounded-full px-2 py-0.5 text-xs transition-colors ${
-                      (taxYearOverride ?? currentYear) === year
+                      rawData?.taxYear === year
                         ? "bg-blue-600 text-white"
                         : "bg-surface-elevated text-muted hover:bg-surface-strong"
                     }`}
@@ -292,9 +292,9 @@ export function PaycheckContent() {
                   </button>
                 ))}
               </div>
-              {taxYearOverride && taxYearOverride !== currentYear && (
+              {rawData && rawData.taxYear !== defaultTaxYear && (
                 <span className="text-xs font-medium text-amber-600">
-                  Comparing {taxYearOverride} tables
+                  Comparing {rawData.taxYear} tables
                 </span>
               )}
             </div>

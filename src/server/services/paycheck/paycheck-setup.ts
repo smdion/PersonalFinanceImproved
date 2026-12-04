@@ -107,21 +107,25 @@ export async function loadPaycheckData(
   // Same resolver as the retirement engine: a picked year, never another
   // year's limits; with none picked, the as-of year's. A year with no
   // withholding tables yet reads the newest earlier year's, named in a note.
-  const resolvedTax = resolvePaycheckTaxParams(
-    {
-      vintage: allTaxParams,
-      contributionLimits: allLimitRows,
-      withholdingBrackets: allBracketRows,
-      ltcgBrackets: [],
-      irmaaBrackets: [],
-      fpl: [],
-    },
-    ctx.scope.asOf.getFullYear(),
-    input?.taxYearOverride,
-  );
-  // A picked year is the paycheck's year (shown empty with no tables stored);
-  // with none picked, `resolvedTax` is never null.
-  const taxYear = input?.taxYearOverride ?? resolvedTax!.resolvedYear;
+  const taxRows = {
+    vintage: allTaxParams,
+    contributionLimits: allLimitRows,
+    withholdingBrackets: allBracketRows,
+    ltcgBrackets: [],
+    irmaaBrackets: [],
+    fpl: [],
+  };
+  const asOfYear = ctx.scope.asOf.getFullYear();
+  const pickedYear = input?.taxYearOverride;
+  // The year none picked prices on; a picked year is the paycheck's year
+  // (shown empty with no tables stored).
+  const defaultTax = resolvePaycheckTaxParams(taxRows, asOfYear);
+  const resolvedTax =
+    pickedYear == null
+      ? defaultTax
+      : resolvePaycheckTaxParams(taxRows, asOfYear, pickedYear);
+  const defaultTaxYear = defaultTax.resolvedYear;
+  const taxYear = pickedYear ?? defaultTaxYear;
   const withholdingYear = resolvedTax?.sectionYears?.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
     allBracketRows.filter((b) => b.taxYear === withholdingYear),
@@ -180,7 +184,6 @@ export async function loadPaycheckData(
   const asOfDate = ctx.scope.asOf;
   // The IRS-limit cap pass: every figure below reads the capped value. A
   // picked year caps at its stored limits; none picked, at this year's.
-  const pickedYear = input?.taxYearOverride;
   const capHousehold = await loadCapHousehold(
     ctx.db,
     people,
@@ -206,6 +209,7 @@ export async function loadPaycheckData(
     allContributions,
     resolvedTax,
     taxYear,
+    defaultTaxYear,
     allBrackets,
     tableNotesOf,
     priced,
