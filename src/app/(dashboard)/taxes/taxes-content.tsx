@@ -4,7 +4,7 @@
 import { FocusTarget } from "@/components/ui/focus-target";
 import { PageHeader } from "@/components/ui/page-header";
 import { CardQueryBoundary, queryPending } from "@/components/dashboard/utils";
-import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
+import { useTaxesPageSummary } from "@/lib/hooks/use-household-income-summary";
 import { TaxBreakdown } from "@/components/taxes/tax-breakdown";
 import { RothIraSection } from "@/components/taxes/roth-ira-section";
 import { FilingStatusRow } from "@/components/taxes/filing-status-row";
@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card";
 import { useFullYearNote } from "@/lib/hooks/use-full-year-note";
 
 export function TaxesContent() {
-  const summary = useHouseholdIncomeSummary();
+  const summary = useTaxesPageSummary();
   const { data } = summary;
   const fullYearNote = useFullYearNote();
   return (
@@ -47,6 +47,7 @@ export function TaxesContent() {
           {data.householdTax && (
             <FocusTarget topic="rothIra">
               <RothIraSection
+                summary={summary}
                 wageAgi={data.householdTax.wageAgi}
                 people={data.people}
               />

@@ -36,8 +36,8 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
   const milestones = useMilestones();
   const { dismissals, today } = useRecommendationDismissals();
   const data = useDataSourceStatuses();
-  const roth = useRothIra();
   const income = useHouseholdIncomeSummary();
+  const roth = useRothIra(income);
   const cash = useInvestingFindings();
   const contribs = trpc.contribution.computeSummary.useQuery(
     useContributionSummaryInput(),

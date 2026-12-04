@@ -37,7 +37,7 @@ export function useInvestingFindings(): {
     enabled: available,
   });
   const summary = useHouseholdIncomeSummary();
-  const roth = useRothIra();
+  const roth = useRothIra(summary);
   const [bufferSetting] = usePersistedSetting<number | null>(
     SK_HSA_CASH_BUFFER,
     null,

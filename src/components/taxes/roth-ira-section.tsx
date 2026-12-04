@@ -10,6 +10,7 @@ import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency } from "@/lib/utils/format";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useRothIra } from "@/lib/hooks/use-roth-ira";
+import type { PaycheckSummaryQuery } from "@/lib/hooks/use-household-income-summary";
 import type { InvestmentIncomeBasis } from "@/lib/pure/investments/investment-income";
 import { filingStatusLabel } from "@/lib/config/display-labels";
 import { ROTH_IRA_MFS_PHASEOUT } from "@/lib/config/tax-params";
@@ -29,17 +30,22 @@ const BASIS_TEXT: Record<InvestmentIncomeBasis, string> = {
 const notCounted = () =>
   `Not counted: bank/HYSA interest, gains from selling investments, RSU/ESPP and other pay outside salary and bonus, a job change mid-year (only the current job), traditional IRA deductions. Married filing separately isn't modelled: its Roth IRA phase-out is ${formatCurrency(ROTH_IRA_MFS_PHASEOUT.start, 0)}–${formatCurrency(ROTH_IRA_MFS_PHASEOUT.end, 0)}.`;
 
-export function RothIraSection({
-  wageAgi,
-  people,
-}: {
+type RothIraSectionProps = {
+  /** The page's paycheck summary: the Roth IRA view reads its year. */
+  summary: PaycheckSummaryQuery;
   wageAgi: number;
   /** The paycheck summary's people: a second current job is noted. */
   people: RouterOutputs["paycheck"]["computeSummary"]["people"];
-}) {
+};
+
+export function RothIraSection({
+  summary,
+  wageAgi,
+  people,
+}: RothIraSectionProps) {
   const user = useUser();
   const { available, view, inputs, marginSetting, setMarginSetting } =
-    useRothIra();
+    useRothIra(summary);
 
   if (!available || !view) {
     return (

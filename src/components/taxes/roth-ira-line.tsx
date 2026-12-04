@@ -2,6 +2,7 @@
 import { FocusLink } from "@/components/ui/focus-link";
 import { formatCurrency } from "@/lib/utils/format";
 import { useRothIra } from "@/lib/hooks/use-roth-ira";
+import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
 
 /** Verdict in a few words — the dashboard line. */
 const SHORT_VERDICT = {
@@ -16,7 +17,7 @@ const SHORT_VERDICT = {
  * portfolio permission, the wage AGI.
  */
 export function RothIraLine({ wageAgi }: { wageAgi: number }) {
-  const { available, view } = useRothIra();
+  const { available, view } = useRothIra(useHouseholdIncomeSummary());
   const j = view?.judgement ?? null;
   return (
     <div className="flex justify-between">
