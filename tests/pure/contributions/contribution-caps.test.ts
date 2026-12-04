@@ -562,6 +562,33 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     });
     expect(r.get(now.id)!.cappedAnnual).toBe(0);
   });
+
+  it("a joint row's room prices the cut rows' match at their own factor, whatever the row order", () => {
+    // Person 1, self-only HSA 4,000: an ended job put in 500; the plan held now matches 1 per
+    // dollar on 5,000, so it keeps 1,750 (1,750 + 1,750 + 500 = 4,000). Person 2 put in 1,000.
+    // The household's 8,000 leaves the joint row 8,000 − 4,000 − 1,000 = 3,000.
+    const hsa = (personId: number | null, regularAnnual: number) =>
+      row({
+        personId,
+        accountType: "hsa",
+        hsaCoverageType: "self_only",
+        regularAnnual,
+      });
+    const earlier = { ...hsa(1, 500), ...ended(1, 60000) };
+    const now = { ...hsa(1, 5000), employerAnnual: 5000 };
+    const other = hsa(2, 1000);
+    const joint = hsa(null, 3500);
+    const out = capContributionsByLimitGroup([earlier, now, other, joint], {
+      taxYear: TAX_YEAR,
+      filingStatus: "Single",
+      limits,
+      people: [person(1, 40), person(2, 40)],
+      employerAt: (ids, f) => (ids.includes(now.id) ? 5000 * f : 0),
+    }).byRow;
+    expect(out.get(earlier.id)!.cappedAnnual).toBe(500);
+    expect(out.get(now.id)!.cappedAnnual).toBeCloseTo(1750, 2);
+    expect(out.get(joint.id)!.cappedAnnual).toBeCloseTo(3000, 2);
+  });
 });
 
 describe("capContributionsByLimitGroup — an HSA held to the months it covers", () => {

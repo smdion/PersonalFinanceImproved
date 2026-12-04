@@ -262,7 +262,7 @@
     "src/lib/pure/contributions/cap-pass.ts": 184,
     "src/lib/pure/contributions/category-totals.ts": 147,
     "src/lib/pure/contributions/contribution-amount.ts": 77,
-    "src/lib/pure/contributions/contribution-caps.ts": 563,
+    "src/lib/pure/contributions/contribution-caps.ts": 559,
     "src/lib/pure/contributions/contribution-caps.types.ts": 47,
     "src/lib/pure/contributions/contribution-order.ts": 83,
     "src/lib/pure/contributions/contribution-rows.ts": 111,
@@ -943,7 +943,7 @@
       "buildMilestoneInput": 212
     },
     "src/lib/pure/contributions/contribution-caps.ts": {
-      "capContributionsByLimitGroup": 230
+      "capContributionsByLimitGroup": 226
     },
     "src/lib/pure/contributions/profile-contrib-data.ts": {
       "buildProfileContribData": 219
