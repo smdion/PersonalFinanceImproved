@@ -9,7 +9,6 @@ import {
 } from "../contribution-projection";
 import { yearContributionTotals } from "./contribution-credits";
 import { roundToCents, sumBy } from "../../../utils/math";
-import type { AccumulationSlot } from "../types/routing";
 import { fundGapYearSaving } from "./gap-year-saving";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
@@ -55,25 +54,27 @@ export function sizeYearContributions(
   // Each owner's RMD owed this year: the year draws for it, gap year or not.
   const owed = rmdIncomeByOwner(ctx, state, year);
   const draws = setup.gapYear || (owed.rmdByPerson ?? []).length > 0;
-  // A gap year's need, from the pay and contributions before any is credited.
-  const needOf = (slots: AccumulationSlot[], ramp: number) =>
-    gapYearNeed(ctx, {
+  // A gap year's need, from the sized year's pay and contributions before any is credited.
+  const needOf = (sized: typeof first, ramp: number) => {
+    const { slots, proRate } = sized;
+    return gapYearNeed(ctx, {
       year,
       age,
-      fraction: first.proRate,
+      fraction: proRate,
       payByPerson: hasPerPersonSalary
         ? projectedSalaryByPerson
         : new Map([[input.salaryPersonId, projectedSalary]]),
-      budget: state.projectedExpenses * first.proRate,
+      budget: state.projectedExpenses * proRate,
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
       pretaxContributions: payrollTaxSkipped(slots),
-      saving: fullYearSkipped(slots, first.proRate, first.lateYearCut),
+      saving: fullYearSkipped(slots, proRate, sized.lateYearCut),
       tables: growYearTaxTables(ctx, state, year, age),
       balances: state.balances,
       gapYear: setup.gapYear,
       owed,
     });
+  };
   const firstRamp = yearRampAmount(
     yearIndex,
     input.brokerageContributionRamp,
@@ -85,7 +86,7 @@ export function sizeYearContributions(
         firstRamp,
         first,
         route,
-        (slots, ramp) => needOf(slots, ramp).need,
+        (sized, ramp) => needOf(sized, ramp).need,
       )
     : { specs, sized: first, ramp: firstRamp, skipped: 0 };
   const contributionSpecs = funded.specs;
@@ -128,7 +129,7 @@ export function sizeYearContributions(
     age,
   );
 
-  const gapNeed = draws ? needOf(slots, rampAmount) : null;
+  const gapNeed = draws ? needOf(funded.sized, rampAmount) : null;
   if (gapNeed) routeWarnings.push(...gapNeed.warnings);
 
   return {

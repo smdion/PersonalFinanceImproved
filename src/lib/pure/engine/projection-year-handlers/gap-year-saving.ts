@@ -61,7 +61,7 @@ export function fundGapYearSaving<Sized extends { slots: AccumulationSlot[] }>(
   ramp: number,
   sized: Sized,
   resize: (specs: ContributionSpec[] | undefined) => Sized,
-  needOf: (slots: AccumulationSlot[], ramp: number) => number,
+  needOf: (sized: Sized, ramp: number) => number,
 ) {
   const rampAt = (share: number) => roundToCents(ramp * share);
   const saving = portfolioSaving(sized.slots, rampAt(1));
@@ -69,7 +69,7 @@ export function fundGapYearSaving<Sized extends { slots: AccumulationSlot[] }>(
   let kept = saving;
   let yearSpecs = specs;
   for (let pass = 0; pass < MAX_PASSES && kept > 0; pass++) {
-    const need = needOf(sized.slots, rampAt(share));
+    const need = needOf(sized, rampAt(share));
     if (need < shortfallFloor(need)) break;
     share *= Math.max(0, kept - need) / kept;
     yearSpecs = specs?.map((s) =>
