@@ -302,7 +302,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "priorYearSsIncome",
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below 80% of the initial rate (portfolio doing well), increase spending 10%. If it exceeds 120% (portfolio struggling), cut spending 10%. Also skips inflation after loss years. The withdrawal rate is what the portfolio pays — spending less Social Security — over its balance, and the 10% moves are 10% of that draw; Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below 80% of the initial rate (portfolio doing well), increase spending 10%. If it exceeds 120% (portfolio struggling), cut spending 10%. Also skips inflation after loss years. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. The 10% moves are 10% of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
       strengths: [
         "Strong portfolio protection — 100% success rate in most scenarios",
         "Responds to both good and bad markets with clear, rule-based adjustments",
