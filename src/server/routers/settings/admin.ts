@@ -39,6 +39,7 @@ import {
   parseDismissals,
 } from "@/lib/pure/advice/recommendation-dismissals";
 import { isCalendarDate } from "@/lib/utils/date";
+import { zMoneyNumber } from "@/lib/utils/zod-fields";
 import {
   checkpointSourceSchema,
   customGoalsSchema,
@@ -78,8 +79,8 @@ const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_MILESTONE_SAVINGS_TARGET_SOURCE]: savingsTargetSourceSchema,
   [SK_RECOMMENDATION_DISMISSALS]: dismissalsSchema,
   [SK_CURRENT_GLIDE_PATH]: currentGlidePathSchema,
-  [SK_ROTH_IRA_DIRECT_MARGIN]: z.number().finite().nonnegative(),
-  [SK_HSA_CASH_BUFFER]: z.number().finite().nonnegative(),
+  [SK_ROTH_IRA_DIRECT_MARGIN]: zMoneyNumber.min(0).multipleOf(0.01),
+  [SK_HSA_CASH_BUFFER]: zMoneyNumber.min(0).multipleOf(0.01),
 };
 
 const planName = z.string().trim().min(1).max(100);

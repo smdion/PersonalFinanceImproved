@@ -279,6 +279,23 @@ describe("projection.computeRelocationAnalysis", () => {
       });
       expect(result).toBeDefined();
     });
+
+    it("refuses a purchase's loan rate over 1 or term over 50 years, as a save does", async () => {
+      const purchase = {
+        name: "House",
+        purchasePrice: 300000,
+        loanRate: 0.065,
+        loanTermYears: 30,
+        purchaseYear: 2030,
+      };
+      for (const bad of [{ loanRate: 6.5 }, { loanTermYears: 51 }])
+        await expect(
+          caller.projection.computeRelocationAnalysis({
+            ...minimalInput,
+            largePurchases: [{ ...purchase, ...bad }],
+          }),
+        ).rejects.toThrow(/too_big|Too big/i);
+    });
   });
 
   describe("auth", () => {

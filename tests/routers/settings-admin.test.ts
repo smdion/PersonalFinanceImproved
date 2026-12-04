@@ -134,6 +134,12 @@ describe("settings.appSettings", () => {
         await expect(
           caller.settings.appSettings.upsert({ key, value: "lots" }),
         ).rejects.toThrow(new RegExp(`Invalid ${key}`));
+        // Within a money column, in whole cents.
+        for (const value of [1e15, 12.345])
+          await expect(
+            caller.settings.appSettings.upsert({ key, value }),
+          ).rejects.toThrow(new RegExp(`Invalid ${key}`));
+        await caller.settings.appSettings.upsert({ key, value: 12.34 });
         await caller.settings.appSettings.upsert({ key, value: 2500 });
       }
     });

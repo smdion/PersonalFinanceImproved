@@ -32,8 +32,9 @@ function refuseOutOfRange(
   for (const [field, fits] of Object.entries(FIELD_FITS)) {
     const sent = entry[field];
     if (sent === undefined || sent === null) continue;
+    // Text that isn't a number is refused elsewhere; "Infinity" is out of range.
     const n = Number(sent);
-    if (Number.isFinite(n) && !fits(n))
+    if (!Number.isNaN(n) && !(Number.isFinite(n) && fits(n)))
       ctx.addIssue({ code: "custom", message: OUT_OF_RANGE, path: [field] });
   }
 }

@@ -374,6 +374,39 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       cleanup();
     }
   });
+
+  it("refuses a purchase's loan rate over 1 or term over 50 years, as a save does", async () => {
+    const { caller, cleanup } = await createTestCaller(adminSession);
+    try {
+      const purchase = {
+        purchaseYear: 2030,
+        purchasePrice: 300000,
+        downPaymentPercent: 0.2,
+        loanRate: 0.065,
+        loanTermYears: 30,
+        ongoingMonthlyCost: null,
+        saleProceeds: null,
+      };
+      for (const bad of [{ loanRate: 6.5 }, { loanTermYears: 51 }])
+        await expect(
+          caller.projection.computeRelocationFiProjection({
+            currentProfileId: 1,
+            currentBudgetColumn: 0,
+            currentExpenseOverride: null,
+            currentContributionProfileId: null,
+            relocationProfileId: 1,
+            relocationBudgetColumn: 0,
+            relocationExpenseOverride: null,
+            relocationContributionProfileId: null,
+            yearAdjustments: [],
+            largePurchases: [{ ...purchase, ...bad }],
+            moveYear: null,
+          }),
+        ).rejects.toThrow(/too_big|Too big/i);
+    } finally {
+      cleanup();
+    }
+  });
 });
 
 describe("projection.relocationScenarios", () => {

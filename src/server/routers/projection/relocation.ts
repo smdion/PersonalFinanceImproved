@@ -61,8 +61,8 @@ export const relocationProjectionRouter = createTRPCRouter({
                 .max(1)
                 .nullable()
                 .default(null),
-              loanRate: z.number().min(0).nullable().default(null),
-              loanTermYears: z.number().int().min(0).nullable().default(null),
+              loanRate: z.number().min(0).max(1).nullable().default(null),
+              loanTermYears: z.int().min(0).max(50).nullable().default(null),
               ongoingMonthlyCost: zMoneyNumber.min(0).nullable().default(null),
               saleProceeds: zMoneyNumber.min(0).nullable().default(null),
             }),
