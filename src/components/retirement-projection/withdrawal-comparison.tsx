@@ -137,7 +137,7 @@ export function WithdrawalComparisonCard({
                   </span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="% of scenarios where spending never drops below 75% of the strategy's own year-1 withdrawal (inflation-adjusted). Measures self-consistency.">
+                  <span title="% of scenarios where spending never drops below 75% of the strategy's own baseline: its year-by-year target, or, for a strategy without raises, its first drawing year's withdrawal (inflation-adjusted). Measures self-consistency.">
                     Stab. (Strat)
                   </span>
                 </th>

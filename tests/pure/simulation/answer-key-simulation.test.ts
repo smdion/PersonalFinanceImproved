@@ -415,6 +415,65 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       vsStrategy: 0,
     });
   });
+
+  // Invented household: Constant Percentage, 5% with a 90% floor, Social
+  // Security inside the amount. Roth 1,000,000, 3 years from 65, 0%
+  // inflation, Social Security 50,000 from 65 (provisional income 25,000,
+  // so the tax is 0). One class a year: +100% at 65, -40% at 66, 0% at 67.
+  //   2026: amount 5% × 1,000,000 = 50,000; Social Security pays it all,
+  //         draw 0; 1,000,000 × 2 = 2,000,000.
+  //   2027: amount 100,000, draw 50,000; 1,950,000 × 0.6 = 1,170,000.
+  //   2028: amount 58,500 (floor 45,000), draw 8,500.
+  // The strategy has no raise, so a year is measured against the first year
+  // that draws (2027: 50,000), kept up with inflation. 2026 drew nothing and
+  // asked nothing: ratio 1. 2027: 1. 2028: 8,500 / 50,000 = 0.17, under 75%:
+  // "vs strategy" 0 of 5 = 0%.
+  it("sim/T8 [SIM-11] a strategy without raises is measured from its first year that draws, not a year Social Security covers", () => {
+    const sim = flatSimulation(
+      { start: 1_000_000, spend: 40_000, years: 3, inflation: 0 },
+      0,
+    );
+    const r = calculateMonteCarlo({
+      ...sim,
+      assetClasses: [
+        { id: 1, name: "Up", meanReturn: 1, stdDev: 0 },
+        { id: 2, name: "Down", meanReturn: -0.4, stdDev: 0 },
+        { id: 3, name: "Flat", meanReturn: 0, stdDev: 0 },
+      ],
+      glidePath: [
+        { age: 65, allocations: { 1: 1 } },
+        { age: 66, allocations: { 2: 1 } },
+        { age: 67, allocations: { 3: 1 } },
+      ],
+      engineInput: {
+        ...sim.engineInput,
+        socialSecurityEntries: (
+          sim.engineInput.socialSecurityEntries ?? []
+        ).map((e) => ({ ...e, startAge: 65, annualAmount: 50_000 })),
+        decumulationDefaults: {
+          ...sim.engineInput.decumulationDefaults,
+          withdrawalStrategy: "constant_percentage",
+          strategyParams: {
+            constant_percentage: {
+              withdrawalPercent: 0.05,
+              floorPercent: 0.9,
+              ssInAmount: true,
+            },
+          },
+        },
+      },
+    });
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      p50: bands.map((b) => Math.round(b.p50 * 1e4) / 1e4),
+      success: r.successRate,
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      p50: [1, 1, 0.17],
+      success: 1,
+      vsStrategy: 0,
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

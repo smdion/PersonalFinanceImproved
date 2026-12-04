@@ -3,6 +3,7 @@
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   stabilityReading,
+  strategyBaselines,
   yearRatio,
 } from "@/lib/pure/simulation/stability-reading";
 import { useEffect, useRef } from "react";
@@ -90,19 +91,22 @@ export function SpendingStabilityChart({
     );
   }
 
-  const year1Withdrawal = readings[0]!.draw;
   const inflationRate = parseFloat(engineSettings.annualInflation);
 
   const isStrategy = view === "strategy";
   const baselineLabel = isStrategy ? "Strategy" : "Budget";
 
-  // As the Simulation's strategy ratios do (lib/pure/simulation/trial-run.ts):
-  // a strategy with usesPostRetirementRaise is measured against each year's
-  // raise-adjusted `targetWithdrawal`, not a flat CPI-inflated line off year 1.
+  // The Simulation's strategy baselines (strategyBaselines): a raise strategy's raise-adjusted
+  // target, else the first drawing year's draw grown by the plan's inflation.
   const activeStrategy =
     engineSettings.withdrawalStrategy as WithdrawalStrategyType;
   const usesPostRetirementRaise =
     storedStrategyConfig(activeStrategy)?.usesPostRetirementRaise ?? true;
+  const strategyBaseline = strategyBaselines(
+    readings,
+    usesPostRetirementRaise,
+    (from, to) => Math.pow(1 + inflationRate, to - from),
+  );
 
   const hasSimulationData = !!simulationStabilityBands;
   const simulationBandMap = isStrategy
@@ -123,17 +127,11 @@ export function SpendingStabilityChart({
         : { lo: "p25" as const, hi: "p75" as const };
 
   const chartData = readings
+    .map((entry, i) => ({ entry, strategyBase: strategyBaseline[i]! }))
     .filter((_, i) => i % 2 === 0 || i === readings.length - 1)
-    .map((entry) => {
+    .map(({ entry, strategyBase }) => {
       const yearRow = entry.row;
-      const decumulationIndex = yearRow.age - readings[0]!.row.age;
-      const inflationFactor = Math.pow(1 + inflationRate, decumulationIndex);
-
-      const baseline = isStrategy
-        ? usesPostRetirementRaise
-          ? entry.raiseBaseline
-          : year1Withdrawal * inflationFactor
-        : entry.budget;
+      const baseline = isStrategy ? strategyBase : entry.budget;
       // Budget view: spending vs budget; strategy view: withdrawal vs its baseline, each
       // read as the Simulation reads it (yearRatio). Only display dollars need `deflate`.
       const measured = isStrategy ? entry.draw : entry.spending;
@@ -192,16 +190,13 @@ export function SpendingStabilityChart({
       return datum;
     });
 
-  // Year-1 baseline for left axis dollar conversion (100% = this amount) —
-  // deflated at the first spending year's year so this label matches the Today's $ /
-  // Future $ toggle like the rest of the chart, not raw nominal dollars.
-  const year1Baseline = deflate(
-    isStrategy
-      ? usesPostRetirementRaise
-        ? readings[0]!.raiseBaseline
-        : year1Withdrawal
-      : readings[0]!.budget,
-    readings[0]!.row.year,
+  // The left axis's dollar conversion (100% = this amount): the first year with a baseline,
+  // deflated at its own year so the label follows the Today's $ / Future $ toggle.
+  const firstBaseline = strategyBaseline.findIndex((b) => b !== 0);
+  const axisIndex = isStrategy ? Math.max(0, firstBaseline) : 0;
+  const axisBaseline = deflate(
+    isStrategy ? strategyBaseline[axisIndex]! : readings[0]!.budget,
+    readings[axisIndex]!.row.year,
   );
 
   return (
@@ -217,7 +212,7 @@ export function SpendingStabilityChart({
             {isStrategy
               ? usesPostRetirementRaise
                 ? "the strategy's own year-by-year target"
-                : "year-1 amount"
+                : "the first drawing year's amount"
               : "Retirement budget"}{" "}
             (inflation-adjusted)
           </span>
@@ -270,7 +265,7 @@ export function SpendingStabilityChart({
             yAxisId="left"
             tick={{ fontSize: CHART_FONT.tiny, fill: "var(--text-faint)" }}
             tickFormatter={(v: number) => {
-              const dollars = (v / 100) * year1Baseline;
+              const dollars = (v / 100) * axisBaseline;
               return compactCurrency(dollars);
             }}
             domain={[

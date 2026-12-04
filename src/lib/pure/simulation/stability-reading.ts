@@ -1,7 +1,12 @@
 /** A projection's spending-stability reading: the retirement years that spend, each draw, raise
  *  baseline, spending and budget a rate a year (UD-01). One rule for the Simulation (trial-run.ts)
- *  and the stability chart; each grows the year-1 baseline by its own inflation. */
-import { spendingYears, yearlyDraw, yearlyRate } from "../engine";
+ *  and the stability chart; each grows the anchor year's draw by its own inflation. */
+import {
+  shortfallFloor,
+  spendingYears,
+  yearlyDraw,
+  yearlyRate,
+} from "../engine";
 import type { EngineYearProjection, ProjectionInput } from "../engine/types";
 import { strategySpending } from "../retirement/strategy-spending";
 
@@ -31,6 +36,32 @@ export function yearRatio(
 ) {
   if (baseline !== 0) return measured / baseline;
   return unmetNeed ? 0 : 1;
+}
+
+type StabilityReading = ReturnType<typeof stabilityReading>[number];
+
+/** Where a strategy without raises is measured from: the first spending year that draws over
+ *  its shortfall floor. An earlier year Social Security covers would anchor every baseline at 0.
+ *  -1: no year draws. */
+function stabilityAnchor(readings: readonly StabilityReading[]) {
+  return readings.findIndex((r) => r.draw >= shortfallFloor(r.spending));
+}
+
+/** Each spending year's "vs strategy" baseline: a raise strategy's raise baseline; otherwise
+ *  the anchor year's draw grown by `growth(anchorYear, year)` (inflation between two calendar
+ *  years), and 0 before the anchor. */
+export function strategyBaselines(
+  readings: readonly StabilityReading[],
+  usesRaise: boolean,
+  growth: (fromYear: number, toYear: number) => number,
+) {
+  if (usesRaise) return readings.map((r) => r.raiseBaseline);
+  const anchor = readings[stabilityAnchor(readings)];
+  return readings.map((r) =>
+    !anchor || r.row.year < anchor.row.year
+      ? 0
+      : anchor.draw * growth(anchor.row.year, r.row.year),
+  );
 }
 
 export function stabilityReading(years: readonly EngineYearProjection[]) {

@@ -33,4 +33,4 @@ export type {
   /** @public */ DrawState,
 } from "./draw-position";
 
-export { gapUnmetNeedMaterial } from "./gap-year-draw";
+export { gapUnmetNeedMaterial, shortfallFloor } from "./gap-year-draw";

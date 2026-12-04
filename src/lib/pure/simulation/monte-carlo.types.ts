@@ -154,7 +154,7 @@ export type MonteCarloResult = {
   /** Spending stability percentile bands as ratios to baseline (p25=0.82: the 25th percentile
    *  spent 82% of baseline). Null when there are no decumulation years. */
   spendingStabilityBands: {
-    /** Bands for vs-Strategy ratio (withdrawal / year-1 inflation-adjusted withdrawal). */
+    /** Bands for vs-Strategy ratio (withdrawal / the year's strategy baseline, strategyBaselines). */
     stratRatio: MonteCarloPercentileBand[];
     /** Bands for vs-Budget ratio (withdrawal / retirement budget inflation-adjusted). Null when no budget set. */
     budgetRatio: MonteCarloPercentileBand[] | null;

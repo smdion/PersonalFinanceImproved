@@ -2,7 +2,12 @@
 import { planEndAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
-import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
+import {
+  runPhases,
+  stabilityReading,
+  strategyBaselines,
+  yearRatio,
+} from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleBlendedReturn, sampleNormalMeanStd } from "./random";
@@ -205,30 +210,22 @@ export function runTrials(
     }
 
     // Spending stability: withdrawals ≥ the threshold share of baseline every year that spends,
-    // each a rate a year (stabilityReading, shared with the chart). Baseline: the raise baseline
-    // for post-retirement-raise strategies; otherwise year-1's draw grown by the trial's inflation.
+    // each a rate a year (stabilityReading and strategyBaselines, shared with the chart), the
+    // anchor's draw kept up with the inflation this trial saw.
     const anchor = strategyAnchorRate(strategy, result.projectionByYear);
     if (anchor !== null) gkAnchorRates.push(anchor);
     const readings = stabilityReading(result.projectionByYear);
     if (readings.length > 0) {
-      const year1Withdrawal = readings[0]!.draw;
-      // Year 1's withdrawal, kept up with the inflation this trial saw.
-      const firstDecumulationIndex =
-        readings[0]!.row.year - engineInput.asOfDate.getFullYear();
-      const inflatedYear1 = (i: number) =>
-        year1Withdrawal *
-        trialInflation.growthBetween(
-          firstDecumulationIndex,
-          firstDecumulationIndex + i,
-        );
-      const baselineOf = (entry: (typeof readings)[number], i: number) =>
-        strategyUsesRaise ? entry.raiseBaseline : inflatedYear1(i);
+      const asOf = engineInput.asOfDate.getFullYear();
+      const grown = (from: number, to: number) =>
+        trialInflation.growthBetween(from - asOf, to - asOf);
+      const baselines = strategyBaselines(readings, strategyUsesRaise, grown);
       // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.
       // Budget: strategySpending against the year's real budget (budgetOnlyExpenses, never
       // changed by a strategy's guardrails), so a budget year has no unmet-need reading.
       const stratRatios = readings.map((entry, i) => {
         const unmet = entry.row.unmetNeedMaterial === true;
-        return yearRatio(entry.draw, baselineOf(entry, i), unmet);
+        return yearRatio(entry.draw, baselines[i]!, unmet);
       });
       const budgetRatios = readings.map((entry) =>
         yearRatio(entry.spending, entry.budget, false),
