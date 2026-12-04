@@ -295,7 +295,6 @@ const UNBOUNDED_KNOWN = new Map<string, string>([
     "version.delete id",
     "version.restore id",
   ].map((p) => [p, PAST_INT4] as const),
-  ...json("budget.duplicateProfile", ["itemAmountActiveFields[].amount"]),
   ...json("settings.appSettings.upsert", ["value"]),
 ]);
 

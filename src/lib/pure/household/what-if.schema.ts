@@ -3,6 +3,7 @@
 import { z } from "zod/v4";
 import { accountCategoryEnum } from "@/lib/config/account-types";
 import { CONTRIBUTION_METHOD_VALUES } from "@/lib/config/enum-values";
+import { zCentsNumber } from "@/lib/utils/zod-fields";
 
 /** Guardrail on the sandbox record's size — see zSandboxSalaryEntries. */
 const MAX_SANDBOX_PEOPLE = 10;
@@ -29,8 +30,8 @@ export const zSandboxSalaryEntries = z
 
 /**
  * What-If budget item amounts by (itemId, colIndex), read by
- * `budget.computeActiveSummary` (server-side totals) and `budget.duplicateProfile`
- * (baked into the saved copy).
+ * `budget.computeActiveSummary` (server-side totals); a save reads
+ * zItemAmountWriteFields below.
  */
 export const zItemAmountActiveFields = z
   .array(
@@ -39,6 +40,14 @@ export const zItemAmountActiveFields = z
       colIndex: z.number().int(),
       amount: z.number(),
     }),
+  )
+  .optional();
+
+/** zItemAmountActiveFields as budget.duplicateProfile bakes them into its
+ *  copy: each amount a money column's, in whole cents. */
+export const zItemAmountWriteFields = z
+  .array(
+    zItemAmountActiveFields.unwrap().element.extend({ amount: zCentsNumber }),
   )
   .optional();
 

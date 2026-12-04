@@ -2268,7 +2268,7 @@ describe("budget router — duplicateProfile", () => {
         sourceProfileId: seed.profileId,
         name: "Edited Copy",
         itemAmountActiveFields: [
-          { itemId: seed.itemIds[0]!, colIndex: 0, amount: 2500 },
+          { itemId: seed.itemIds[0]!, colIndex: 0, amount: 2500.004 },
         ],
       });
 
@@ -2279,6 +2279,7 @@ describe("budget router — duplicateProfile", () => {
         .all();
       const rent = copiedItems.find((i) => i.subcategory === "Rent");
       const groceries = copiedItems.find((i) => i.subcategory === "Groceries");
+      // Baked in whole cents, as a money column stores it.
       expect((rent!.amounts as number[])[0]).toBe(2500);
       // Untouched items keep the source's raw amount.
       expect((groceries!.amounts as number[])[0]).toBe(600);
