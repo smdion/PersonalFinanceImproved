@@ -1,5 +1,6 @@
-/** The notes for stored data a page leaves out (an account type this version
- *  doesn't know, a row naming a gone row): each note names it. */
+/** The notes for stored data a page leaves out or can't count (an account type
+ *  this version doesn't know, a row naming a gone row, an owner not among the
+ *  people, a withholding table's warning): each note names it. */
 export function StoredDataNotes({ notes }: { notes: string[] }) {
   return (
     notes.length > 0 && (
