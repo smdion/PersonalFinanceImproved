@@ -77,7 +77,12 @@ export function runWorkingYearFlows(
   settle(ctx, state, "accumulation.contributions");
   const { gapRun, gapDraw } = yearGapDraw(ctx, state, gapNeed, routeWarnings);
   settle(ctx, state, "accumulation.gapDraw");
-  const wages = workingYearWages(ctx, setup, { slots, proRate, lateYearCut });
+  const wages = workingYearWages(
+    ctx,
+    setup,
+    { slots, proRate, lateYearCut },
+    sized.wagesBefore,
+  );
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun?.income),
     // The year's RMD money stays whole.

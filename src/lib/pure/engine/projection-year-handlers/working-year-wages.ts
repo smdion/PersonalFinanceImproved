@@ -129,7 +129,8 @@ export function workedYearWages(
 }
 
 /** A working year's wages as its whole tax year (`workedYearWages` of `fullYearWages`), from its
- *  salary and what its slots save: what its record writes and its draw's tax stacks on. */
+ *  salary, what its slots save and its `wagesBeforePlan` (`before`): what its record writes and
+ *  its draw's tax stacks on. */
 export function workingYearWages(
   ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
   setup: YearZeroSetup,
@@ -138,6 +139,7 @@ export function workingYearWages(
     proRate: number;
     lateYearCut: Readonly<Record<AccountCategory, number>>;
   },
+  before: number,
 ): number {
   const { slots, proRate, lateYearCut } = saved;
   const salary = setup.effectiveSalary;
@@ -147,7 +149,7 @@ export function workingYearWages(
     proRate,
     salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson),
   );
-  return roundToCents(worked + wagesBeforePlan(ctx, setup));
+  return roundToCents(worked + before);
 }
 
 type YearZeroSetup = Pick<

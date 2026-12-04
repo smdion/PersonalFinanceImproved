@@ -14,7 +14,11 @@ import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
 import { gapYearNeed } from "../gap-year-need";
 import { rmdIncomeByOwner } from "./decumulation-income";
 import { growYearTaxTables } from "./year-tax-tables";
-import { fullYearSkipped, workingYearWages } from "./working-year-wages";
+import {
+  fullYearSkipped,
+  wagesBeforePlan,
+  workingYearWages,
+} from "./working-year-wages";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import type {
   PreYearSetup,
@@ -54,6 +58,9 @@ export function sizeYearContributions(
   // Each owner's RMD owed this year: the year draws for it, gap year or not.
   const owed = rmdIncomeByOwner(ctx, state, year);
   const draws = setup.gapYear || (owed.rmdByPerson ?? []).length > 0;
+  // Neither changes as the year's saving is re-sized: the tables are grown at the first need.
+  const before = wagesBeforePlan(ctx, setup);
+  let tables: ReturnType<typeof growYearTaxTables> | undefined;
   // A gap year's need, from the sized year's pay and contributions before any is credited.
   const needOf = (sized: typeof first, ramp: number) => {
     const { slots, proRate } = sized;
@@ -67,9 +74,9 @@ export function sizeYearContributions(
       budget: state.projectedExpenses * proRate,
       employeeContributions:
         roundToCents(sumBy(slots, (s) => s.employeeContrib)) + ramp,
-      yearWages: workingYearWages(ctx, setup, sized),
+      yearWages: workingYearWages(ctx, setup, sized, before),
       saving: fullYearSkipped(slots, proRate, sized.lateYearCut),
-      tables: growYearTaxTables(ctx, state, year, age),
+      tables: (tables ??= growYearTaxTables(ctx, state, year, age)),
       balances: state.balances,
       gapYear: setup.gapYear,
       owed,
@@ -152,6 +159,8 @@ export function sizeYearContributions(
     contributionSpecs,
     cappedAmounts,
     specCuts,
+    /** Year 0's wages before the plan (`wagesBeforePlan`); 0 after year 0. */
+    wagesBefore: before,
   };
 }
 
