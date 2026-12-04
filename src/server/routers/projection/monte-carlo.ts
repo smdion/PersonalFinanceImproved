@@ -121,9 +121,6 @@ export const monteCarloRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const { db } = ctx;
-      // Delete existing custom glide path and replace
-      await db.delete(schema.glidePathAllocations);
       const rows: { age: number; assetClassId: number; allocation: string }[] =
         [];
       for (const entry of input.entries) {
@@ -138,9 +135,12 @@ export const monteCarloRouter = createTRPCRouter({
           }
         }
       }
-      if (rows.length > 0) {
-        await db.insert(schema.glidePathAllocations).values(rows);
-      }
+      // One transaction: a failed insert keeps the saved glide path.
+      await ctx.db.transaction(async (tx) => {
+        await tx.delete(schema.glidePathAllocations);
+        if (rows.length > 0)
+          await tx.insert(schema.glidePathAllocations).values(rows);
+      });
       return { updated: rows.length };
     }),
 

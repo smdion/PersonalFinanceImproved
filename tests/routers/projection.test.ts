@@ -91,6 +91,29 @@ describe("projection router — updateGlidePathAllocations", () => {
     }
   });
 
+  it("a save that fails keeps the saved glide path", async () => {
+    const { caller: c, db: testDb, cleanup } = await createTestCaller();
+    try {
+      seedAssetClasses(testDb);
+      await c.projection.updateGlidePathAllocations({
+        entries: [{ age: 40, allocations: { 1: 0.7, 2: 0.3 } }],
+      });
+      // No asset class 99: the insert breaks its foreign key.
+      await expect(
+        c.projection.updateGlidePathAllocations({
+          entries: [{ age: 40, allocations: { 1: 0.5, 99: 0.5 } }],
+        }),
+      ).rejects.toThrow();
+      const kept = testDb.select().from(schema.glidePathAllocations).all();
+      expect(kept.map((r) => [r.assetClassId, r.allocation]).sort()).toEqual([
+        [1, "0.7"],
+        [2, "0.3"],
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("clears the glide path when called with empty entries", async () => {
     const { caller: c, db: testDb, cleanup } = await createTestCaller();
     try {
