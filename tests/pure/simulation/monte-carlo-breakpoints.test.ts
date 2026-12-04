@@ -10,6 +10,7 @@ import {
   SimulationNotConfiguredError,
 } from "@/lib/pure/simulation/monte-carlo";
 import {
+  ASSET_CLASSES,
   makeTrinityInput,
   makeMCInput,
 } from "../../benchmarks/benchmark-helpers";
@@ -139,6 +140,21 @@ describe("the engine with nothing to draw returns from", () => {
   it("refuses to run without a glide path", () => {
     expect(() => calculateMonteCarlo(input({ glidePath: [] }))).toThrow(
       /No glide path/,
+    );
+  });
+
+  it("a pair naming a class that isn't active doesn't count as provided", () => {
+    // Two active classes need one pair; the only stored pair names class 9.
+    const { warnings } = calculateMonteCarlo(
+      input({
+        numTrials: 2,
+        assetClasses: [ASSET_CLASSES[0]!, ASSET_CLASSES[2]!],
+        correlations: [{ classAId: 1, classBId: 9, correlation: 0.5 }],
+        glidePath: [{ age: 30, allocations: { 1: 0.6, 3: 0.4 } }],
+      }),
+    );
+    expect(warnings).toContain(
+      "Missing 1 of 1 correlation pairs — missing pairs default to 0 (uncorrelated)",
     );
   });
 

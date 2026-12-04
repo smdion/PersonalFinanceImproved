@@ -376,3 +376,19 @@ export function buildCorrelationMatrix(
 
   return matrix;
 }
+
+/** How many distinct pairs of two different `assetClasses` the correlations give: the
+ *  off-diagonal cells of buildCorrelationMatrix they fill. A pair naming another class fills none. */
+export function correlationPairsProvided(
+  assetClasses: readonly { id: number }[],
+  correlations: Parameters<typeof buildCorrelationMatrix>[1],
+): number {
+  const ids = new Set(assetClasses.map((ac) => ac.id));
+  const pairs = correlations
+    .filter(
+      (c) =>
+        c.classAId !== c.classBId && ids.has(c.classAId) && ids.has(c.classBId),
+    )
+    .map((c) => [c.classAId, c.classBId].sort((a, b) => a - b).join("-"));
+  return new Set(pairs).size;
+}

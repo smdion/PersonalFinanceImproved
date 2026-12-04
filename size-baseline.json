@@ -346,7 +346,7 @@
     "src/lib/pure/paycheck/year-schedule.ts": 187,
     "src/lib/pure/retirement/relocation.ts": 469,
     "src/lib/pure/simulation/inflation-risk.ts": 23,
-    "src/lib/pure/simulation/monte-carlo.ts": 254,
+    "src/lib/pure/simulation/monte-carlo.ts": 255,
     "src/lib/pure/simulation/stress-test-run.ts": 108,
     "src/lib/pure/simulation/trial-run.ts": 296,
     "src/lib/pure/simulation/trial-summary.ts": 287,

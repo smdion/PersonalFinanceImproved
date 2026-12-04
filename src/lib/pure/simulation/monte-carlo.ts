@@ -7,6 +7,7 @@ import {
   choleskyDecomposition,
   choleskyFactor,
   buildCorrelationMatrix,
+  correlationPairsProvided,
   type GlidePathEntry,
 } from "./random";
 import type {
@@ -226,7 +227,7 @@ function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
   // Check for missing correlation pairs
   if (assetClasses.length > 1) {
     const expectedPairs = (assetClasses.length * (assetClasses.length - 1)) / 2;
-    const providedPairs = correlations.length;
+    const providedPairs = correlationPairsProvided(assetClasses, correlations);
     if (providedPairs < expectedPairs) {
       warnings.push(
         `Missing ${expectedPairs - providedPairs} of ${expectedPairs} correlation pairs — missing pairs default to 0 (uncorrelated)`,
