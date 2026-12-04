@@ -4,7 +4,7 @@ import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
-import { zItemAmountWriteFields } from "@/lib/pure/household/what-if.schema";
+import { zItemAmountWriteFields } from "@/lib/db/shapes/item-amount-write";
 import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
 import { canDeleteBudgetProfile } from "@/lib/pure/household/profiles";
