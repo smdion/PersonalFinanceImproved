@@ -83,12 +83,13 @@ describe("rerecordItems", () => {
             "Baseline-rerecord: tests/fixtures/x-rows.json — Q1 (owner Q12), EXPECTED.local only",
             "Baseline-rerecord: __baseline__/** — TX5, the 65+ add-on",
             "Baseline-rerecord: __text__/** — none, text only",
+            "Baseline-rerecord: __baseline__/** — Y0W, year 0's wages",
             "Baseline-rerecord: Q1",
             "Baseline-rerecord: __text__/** — owner-signed",
           ].join("\n"),
         ),
       ),
-    ).toEqual(["Q1", "TX5", "none", undefined, undefined]);
+    ).toEqual(["Q1", "TX5", "none", "Y0W", undefined, undefined]);
   });
 });
 
