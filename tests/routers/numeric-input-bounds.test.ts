@@ -27,13 +27,6 @@ const PAST_INT4 = "whole number past int4";
 
 const json = (procedure: string, paths: string[]) =>
   paths.map((p) => [`${procedure} ${p}`, HELD_IN_JSON] as const);
-const brackets = (table: string, fields: string[]) =>
-  ["create", "update"].flatMap((verb) =>
-    json(
-      `settings.${table}.${verb}`,
-      fields.map((f) => `brackets[].${f}`),
-    ),
-  );
 
 /** Mutation fields with no bound today, by "<procedure> <path>": each is
  *  held in JSON or is a whole number past int4. */
@@ -319,15 +312,6 @@ const UNBOUNDED_KNOWN = new Map<string, string>([
     "[].stdDev",
   ]),
   ...json("settings.appSettings.upsert", ["value"]),
-  ...["create", "update"].flatMap((verb) =>
-    json(
-      `settings.fplByHousehold.${verb}`,
-      [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `amounts.${n}`),
-    ),
-  ),
-  ...brackets("irmaaBrackets", ["annualSurcharge", "magiThreshold"]),
-  ...brackets("ltcgBrackets", ["rate", "threshold"]),
-  ...brackets("taxBrackets", ["baseWithholding", "rate", "threshold"]),
 ]);
 
 /** A field that takes a number, or a string only when it holds one. */

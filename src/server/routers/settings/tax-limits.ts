@@ -8,13 +8,13 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { zDecimalFor } from "@/lib/db/column-bounds";
-import { taxBracketsWriteSchema } from "@/lib/db/shapes/tax-bracket-write";
-import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
 import {
-  ltcgBracketsSchema,
-  irmaaBracketsSchema,
-  fplByHouseholdAmountsSchema,
-} from "@/lib/db/shapes/json-schemas";
+  fplByHouseholdAmountsWriteSchema,
+  irmaaBracketsWriteSchema,
+  ltcgBracketsWriteSchema,
+  taxBracketsWriteSchema,
+} from "@/lib/db/shapes/tax-bracket-write";
+import { withContinuityWarning } from "@/lib/pure/tax/withholding-continuity";
 import {
   sameReferenceValue,
   shippedReferenceRows,
@@ -212,18 +212,18 @@ const taxBracketInput = z.object({
 const ltcgBracketInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
   filingStatus: filing.taxTableRowSchema,
-  brackets: ltcgBracketsSchema,
+  brackets: ltcgBracketsWriteSchema,
 });
 
 const irmaaBracketInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
   filingStatus: filing.taxTableRowSchema,
-  brackets: irmaaBracketsSchema,
+  brackets: irmaaBracketsWriteSchema,
 });
 
 const fplByHouseholdInput = z.object({
   taxYear: z.number().int().min(2000).max(2100),
-  amounts: fplByHouseholdAmountsSchema,
+  amounts: fplByHouseholdAmountsWriteSchema,
 });
 
 // --- Procedures ---
