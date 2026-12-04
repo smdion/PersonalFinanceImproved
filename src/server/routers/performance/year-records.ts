@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { eq, inArray } from "drizzle-orm";
 import { performanceProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   captureYearRollups,
@@ -38,6 +39,7 @@ class DryRunRollback extends Error {}
 
 /** Optional decimal — for partial-update mutations. */
 const zDecimalOpt = zDecimal.optional();
+const accountRowBounds = fitsColumnsOf(schema.accountPerformance);
 
 const annualUpdateInput = z.object({
   id: z.number().int(),
@@ -87,7 +89,9 @@ export const yearRecordProcedures = {
    * Refuses a row that isn't stored and a rollup row (the server adds a rollup up).
    */
   updateAnnual: performanceProcedure
-    .input(annualUpdateInput)
+    .input(
+      annualUpdateInput.superRefine(fitsColumnsOf(schema.annualPerformance)),
+    )
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
       const updates: Record<string, string | null> = {};
@@ -130,10 +134,12 @@ export const yearRecordProcedures = {
    */
   updateAccount: performanceProcedure
     .input(
-      accountUpdateInput.extend({
-        chainNextYear: z.boolean().optional(),
-        dryRun: z.boolean().optional(),
-      }),
+      accountUpdateInput
+        .extend({
+          chainNextYear: z.boolean().optional(),
+          dryRun: z.boolean().optional(),
+        })
+        .superRefine(accountRowBounds),
     )
     .mutation(async ({ ctx, input }) => {
       const { id, chainNextYear, dryRun, annualReturnPct, ...fields } = input;
@@ -242,7 +248,7 @@ export const yearRecordProcedures = {
    * account; stamps the performance date and returns the row.
    */
   createAccount: performanceProcedure
-    .input(accountCreateInput)
+    .input(accountCreateInput.superRefine(accountRowBounds))
     .mutation(async ({ ctx, input }) => {
       // Look up master account to get denormalized fields
       const [master] = await ctx.db
@@ -289,21 +295,23 @@ export const yearRecordProcedures = {
     .input(
       z.object({
         accounts: z.array(
-          z.object({
-            id: z.number().int(),
-            /** Omitted: the stored beginning stays. */
-            beginningBalance: zDecimal.optional(),
-            /** Figures still estimated; omitted: the stored marks stay. */
-            estimatedFields: z.array(perfFieldSchema).optional(),
-            note: z.string().trim().max(PERF_NOTE_MAX).nullable().optional(),
-            totalContributions: zDecimal,
-            employerContributions: zDecimal,
-            distributions: zDecimal,
-            rollovers: zDecimal,
-            fees: zDecimal,
-            endingBalance: zDecimal,
-            yearlyGainLoss: zDecimal,
-          }),
+          z
+            .object({
+              id: z.number().int(),
+              /** Omitted: the stored beginning stays. */
+              beginningBalance: zDecimal.optional(),
+              /** Figures still estimated; omitted: the stored marks stay. */
+              estimatedFields: z.array(perfFieldSchema).optional(),
+              note: z.string().trim().max(PERF_NOTE_MAX).nullable().optional(),
+              totalContributions: zDecimal,
+              employerContributions: zDecimal,
+              distributions: zDecimal,
+              rollovers: zDecimal,
+              fees: zDecimal,
+              endingBalance: zDecimal,
+              yearlyGainLoss: zDecimal,
+            })
+            .superRefine(accountRowBounds),
         ),
         /** Set when the figures were filled from SimpleFIN: what they
          *  counted, so the next fill adds only what's new. */

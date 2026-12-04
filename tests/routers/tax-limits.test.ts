@@ -166,6 +166,37 @@ describe("settings.contributionLimits", () => {
     }
   });
 
+  it("refuses a value its column can't hold, on both databases, and keeps the largest it can", async () => {
+    const { caller, cleanup } = await createTestCaller(adminSession);
+    try {
+      // value is numeric(14,6): eight digits before the point.
+      const largest = await caller.settings.contributionLimits.create({
+        taxYear: 2099,
+        limitType: "ira_limit",
+        value: "99999999.999999",
+      });
+      expect(largest!.value).toBe("99999999.999999");
+      for (const value of ["100000000", "-100000000", "1e9"])
+        await expect(
+          caller.settings.contributionLimits.create({
+            taxYear: 2099,
+            limitType: "hsa_individual_limit",
+            value,
+          }),
+        ).rejects.toThrow(/at most 8 digits before the decimal point/);
+      await expect(
+        caller.settings.contributionLimits.update({
+          id: largest!.id,
+          taxYear: 2099,
+          limitType: "ira_limit",
+          value: "100000000",
+        }),
+      ).rejects.toThrow(/at most 8 digits before the decimal point/);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("rejects non-numeric value string", async () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {

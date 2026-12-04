@@ -6,6 +6,7 @@ import { z } from "zod/v4";
 import { zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
 import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { toNumber } from "@/lib/utils/numbers";
@@ -122,15 +123,17 @@ export const historicalRouter = createTRPCRouter({
     .input(
       z.object({
         year: zYear,
-        fields: z.object({
-          grossIncome: zMoneyNumber.optional(),
-          combinedAgi: zMoneyNumber.optional(),
-          ssaEarnings: zMoneyNumber.optional(),
-          effectiveTaxRate: z.number().optional(),
-          taxesPaid: zMoneyNumber.optional(),
-          propertyTaxes: zMoneyNumber.optional(),
-          otherLiabilities: zMoneyNumber.optional(),
-        }),
+        fields: z
+          .object({
+            grossIncome: zMoneyNumber.optional(),
+            combinedAgi: zMoneyNumber.optional(),
+            ssaEarnings: zMoneyNumber.optional(),
+            effectiveTaxRate: z.number().optional(),
+            taxesPaid: zMoneyNumber.optional(),
+            propertyTaxes: zMoneyNumber.optional(),
+            otherLiabilities: zMoneyNumber.optional(),
+          })
+          .superRefine(fitsColumnsOf(schema.netWorthAnnual)),
       }),
     )
     .mutation(async ({ ctx, input }) => {

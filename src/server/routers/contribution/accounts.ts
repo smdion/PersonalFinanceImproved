@@ -9,6 +9,7 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   accountCategoryEnum,
   getAccountTypeConfig,
@@ -66,6 +67,7 @@ export const contributionAccountInput = z.object({
   isPayrollDeducted: z.boolean().nullable().optional(),
   priorYearContribAmount: zDecimal.optional(),
 });
+const accountBounds = fitsColumnsOf(schema.contributionAccounts);
 
 // Downstream consumers treat personId === null as ownership === "joint"; enforce that
 // invariant at the write boundary.
@@ -133,7 +135,8 @@ export const contributionAccountsProcedures = {
         contributionAccountInput
           .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
           .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .refine(jointMatchIsDollar, jointMatchIsDollarIssue),
+          .refine(jointMatchIsDollar, jointMatchIsDollarIssue)
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input }) => {
         // When linked to a master account, sync parentCategory from its parentCategory
@@ -217,7 +220,8 @@ export const contributionAccountsProcedures = {
           .extend(contributionAccountInput.shape)
           .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
           .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .refine(jointMatchIsDollar, jointMatchIsDollarIssue),
+          .refine(jointMatchIsDollar, jointMatchIsDollarIssue)
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         // Validate priorYearContribAmount only allowed for eligible account types
@@ -324,10 +328,12 @@ export const contributionAccountsProcedures = {
      */
     setPriorYearAmount: adminProcedure
       .input(
-        z.object({
-          id: z.number().int(),
-          priorYearContribAmount: zDecimal,
-        }),
+        z
+          .object({
+            id: z.number().int(),
+            priorYearContribAmount: zDecimal,
+          })
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input }) => {
         // Look up the account type to validate eligibility

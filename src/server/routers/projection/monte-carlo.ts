@@ -14,6 +14,7 @@ import {
   expensiveRateLimitMiddleware,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumn } from "@/lib/db/column-bounds";
 import { getMonteCarloProgress } from "@/server/services/simulation/monte-carlo-worker-client";
 import {
   accumulationOverrideSchema,
@@ -25,6 +26,7 @@ import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.s
 import { upsertSetting } from "@/server/data/settings";
 import { computeMonteCarloProjection } from "@/server/services/simulation/monte-carlo-projection";
 
+const share = fitsColumn(schema.glidePathAllocations.allocation);
 export const monteCarloRouter = createTRPCRouter({
   /**
    * Runs N engine trials with returns drawn from correlated log-normal distributions
@@ -113,7 +115,7 @@ export const monteCarloRouter = createTRPCRouter({
         entries: z.array(
           z.object({
             age: z.number().int(),
-            allocations: z.record(z.string(), z.number()),
+            allocations: z.record(z.string(), z.number().refine(...share)),
           }),
         ),
       }),

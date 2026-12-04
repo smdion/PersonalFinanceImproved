@@ -3,8 +3,9 @@ import { and, asc, eq, sql } from "drizzle-orm";
 import { z } from "zod/v4";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
+import { zDecimalFor } from "@/lib/db/column-bounds";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { zYear } from "@/lib/utils/zod-fields";
 import {
   utilityKindSchema,
   utilityUnitSchema,
@@ -26,13 +27,13 @@ import type { Db } from "@/lib/db";
 
 // ── Shared field validators ──
 // CONTRIBUTING.md "Validation Consistency": years are zYear, months 1–12,
-// decimal columns the shared `zDecimal` (string input).
+// decimal columns `zDecimalFor` their column (string input).
 const monthSchema = z.number().int().min(1).max(12);
 
 /** Reading value fields, shared between upsertReading and updateReading. */
 const readingValueFields = {
-  cost: zDecimal,
-  usage: zDecimal.nullable().optional(),
+  cost: zDecimalFor(schema.utilityReading.cost),
+  usage: zDecimalFor(schema.utilityReading.usage).nullable().optional(),
   note: z.string().nullable().optional(),
 };
 

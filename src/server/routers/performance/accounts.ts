@@ -7,6 +7,7 @@ import {
   performanceProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { countRows } from "@/lib/db/compat";
 import { canDeletePerformanceAccount } from "@/lib/pure/household/profiles";
 import { buildAccountLabel } from "@/lib/utils/format";
@@ -50,14 +51,17 @@ const performanceAccountInput = z.object({
   isActive: z.boolean().default(true),
   displayOrder: z.number().int().default(0),
 });
+const accountBounds = fitsColumnsOf(schema.performanceAccounts);
 
 export const accountProcedures = {
   updateCostBasis: performanceProcedure
     .input(
-      z.object({
-        performanceAccountId: z.number().int(),
-        costBasis: zDecimal,
-      }),
+      z
+        .object({
+          performanceAccountId: z.number().int(),
+          costBasis: zDecimal,
+        })
+        .superRefine(accountBounds),
     )
     .mutation(async ({ ctx, input }) => {
       await ctx.db
@@ -86,7 +90,7 @@ export const accountProcedures = {
      * Add a performance account, its label built from owner, type and institution; returns it.
      */
     create: performanceProcedure
-      .input(performanceAccountInput)
+      .input(performanceAccountInput.superRefine(accountBounds))
       .mutation(async ({ ctx, input }) => {
         // Resolve owner name for programmatic label
         // Joint accounts always get "Joint" prefix; individual accounts get person name.
@@ -130,7 +134,8 @@ export const accountProcedures = {
           // Not sent = keep it. Cost basis has its own editor
           // (updateCostBasis); a card save that leaves it out used to
           // default it to 0 and wipe a brokerage's basis.
-          .extend({ costBasis: zDecimal.optional() }),
+          .extend({ costBasis: zDecimal.optional() })
+          .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         // Resolve owner name for programmatic label

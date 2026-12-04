@@ -75,6 +75,22 @@ describe("projection router — updateGlidePathAllocations", () => {
     }
   });
 
+  it("refuses an allocation its column can't hold, on both databases", async () => {
+    const { caller: c, db: testDb, cleanup } = await createTestCaller();
+    try {
+      seedAssetClasses(testDb);
+      // allocation is numeric(12,6): six digits before the point.
+      for (const share of [1e6, -1e6])
+        await expect(
+          c.projection.updateGlidePathAllocations({
+            entries: [{ age: 30, allocations: { 1: share } }],
+          }),
+        ).rejects.toThrow(/at most 6 digits before the decimal point/);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("clears the glide path when called with empty entries", async () => {
     const { caller: c, db: testDb, cleanup } = await createTestCaller();
     try {

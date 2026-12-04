@@ -8,6 +8,7 @@ import {
   type Context,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import {
   setBudgetItemLink,
@@ -49,6 +50,7 @@ const savingsGoalInput = z.object({
   isEmergencyFund: z.boolean().default(false),
   targetMode: targetModeSchema.default("fixed"),
 });
+const goalBounds = fitsColumnsOf(schema.savingsGoals);
 
 export const goalProcedures = {
   // ══ CONVERSION: BUDGET ITEM ↔ SAVINGS GOAL ══
@@ -56,16 +58,19 @@ export const goalProcedures = {
   /** Convert a budget item into a savings goal, transferring the API category link. */
   convertBudgetItemToGoal: savingsProcedure
     .input(
-      z.object({
-        budgetItemId: z.number().int(),
-        goalName: z.string().min(1),
-        monthlyContribution: zDecimal.default("0"),
-        targetAmount: zDecimal.nullable().optional(),
-        targetMode: targetModeSchema.default("ongoing"),
-        // Which service's link to carry over; omitted copies every service the item
-        // is linked to.
-        service: budgetApiServiceSchema.optional(),
-      }),
+      z
+        .object({
+          budgetItemId: z.number().int(),
+          goalName: z.string().min(1),
+          monthlyContribution: zDecimal.default("0"),
+          targetAmount: zDecimal.nullable().optional(),
+          targetMode: targetModeSchema.default("ongoing"),
+          // Which service's link to carry over; omitted copies every service the item
+          // is linked to.
+          service: budgetApiServiceSchema.optional(),
+        })
+        .superRefine(goalBounds)
+        .superRefine(fitsColumnsOf(schema.savingsGoalProfileAllocations)),
     )
     .mutation(async ({ ctx, input }) => {
       // Fetch the budget item
@@ -274,7 +279,7 @@ export const goalProcedures = {
      * Add a fund, with a $0 funding row in every Budget profile; returns the fund.
      */
     create: savingsProcedure
-      .input(savingsGoalInput)
+      .input(savingsGoalInput.superRefine(goalBounds))
       .mutation(async ({ ctx, input }) => {
         const goal = await ctx.db
           .insert(schema.savingsGoals)
@@ -300,7 +305,12 @@ export const goalProcedures = {
         return goal;
       }),
     update: savingsProcedure
-      .input(z.object({ id: z.number().int() }).extend(savingsGoalInput.shape))
+      .input(
+        z
+          .object({ id: z.number().int() })
+          .extend(savingsGoalInput.shape)
+          .superRefine(goalBounds),
+      )
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.savingsGoals)

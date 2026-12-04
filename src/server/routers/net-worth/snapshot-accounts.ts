@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   getLatestSnapshot,
   getLatestSnapshotId,
@@ -32,6 +33,7 @@ const snapshotAccountInput = z.object({
   ownerPersonId: z.number().int().nullable().optional(),
   performanceAccountId: z.number().int().nullable().optional(),
 });
+const accountBounds = fitsColumnsOf(schema.portfolioAccounts);
 
 export const snapshotAccountProcedures = {
   /**
@@ -41,16 +43,18 @@ export const snapshotAccountProcedures = {
    */
   updateAccount: portfolioProcedure
     .input(
-      z.object({
-        id: z.number().int(),
-        ownerPersonId: z.number().int().nullable().optional(),
-        isActive: z.boolean().optional(),
-        label: z.string().trim().nullable().optional(),
-        taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES).optional(),
-        /** Corrected balance. Latest snapshot only. Triggers the
-         *  performance recompute + budget-API resync. */
-        amount: zDecimal.optional(),
-      }),
+      z
+        .object({
+          id: z.number().int(),
+          ownerPersonId: z.number().int().nullable().optional(),
+          isActive: z.boolean().optional(),
+          label: z.string().trim().nullable().optional(),
+          taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES).optional(),
+          /** Corrected balance. Latest snapshot only. Triggers the
+           *  performance recompute + budget-API resync. */
+          amount: zDecimal.optional(),
+        })
+        .superRefine(accountBounds),
     )
     .mutation(async ({ ctx, input }) => {
       if (input.taxType !== undefined)
@@ -127,7 +131,7 @@ export const snapshotAccountProcedures = {
 
   /** Create a new sub-account row in the latest snapshot. */
   createAccount: portfolioProcedure
-    .input(snapshotAccountInput)
+    .input(snapshotAccountInput.superRefine(accountBounds))
     .mutation(async ({ ctx, input }) => {
       // Defensive: AddSubAccountForm never sends a performanceAccountId, but a
       // closed account must not get a new balance row out-of-band; an explicit add

@@ -7,11 +7,14 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import {
   retirementSettingsInput,
   upsertRetirementSettings,
 } from "@/server/services/profiles/retirement-settings";
+
+const settingsBounds = fitsColumnsOf(schema.retirementSettings);
 
 export const settingsProcedures = {
   retirementSettings: createTRPCRouter({
@@ -28,7 +31,7 @@ export const settingsProcedures = {
     // `profileId` omitted resolves to the globally-active profile; `null` scopes to the
     // null-profile rows via `isNull`. Never collapse the two with `??`.
     upsert: adminProcedure
-      .input(retirementSettingsInput)
+      .input(retirementSettingsInput.superRefine(settingsBounds))
       .mutation(({ ctx, input }) => upsertRetirementSettings(ctx, input)),
 
     // Writes only `salary_annual_increase` for one (profile, person), which the engine
@@ -36,11 +39,13 @@ export const settingsProcedures = {
     // guarantees the row, so a missing one is an error, not a guessed insert.
     upsertPersonRaiseRate: adminProcedure
       .input(
-        z.object({
-          profileId: z.number().int(),
-          personId: z.number().int(),
-          salaryAnnualIncrease: zDecimal,
-        }),
+        z
+          .object({
+            profileId: z.number().int(),
+            personId: z.number().int(),
+            salaryAnnualIncrease: zDecimal,
+          })
+          .superRefine(settingsBounds),
       )
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db

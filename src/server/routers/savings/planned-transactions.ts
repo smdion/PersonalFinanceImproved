@@ -7,6 +7,7 @@ import {
   savingsProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
 import { zCalendarDate, zDecimal, zMonthKey } from "@/lib/utils/zod-fields";
 import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
@@ -76,12 +77,13 @@ const plannedTransactionInput = z.object({
   isRecurring: z.boolean().default(false),
   recurrenceMonths: z.number().int().min(1).nullable().optional(),
 });
+const plannedBounds = fitsColumnsOf(schema.savingsPlannedTransactions);
 
 export const plannedTransactionProcedures = {
   // ══ PLANNED TRANSACTIONS ══
   plannedTransactions: createTRPCRouter({
     create: savingsProcedure
-      .input(plannedTransactionInput)
+      .input(plannedTransactionInput.superRefine(plannedBounds))
       .mutation(({ ctx, input }) =>
         ctx.db
           .insert(schema.savingsPlannedTransactions)
@@ -97,7 +99,8 @@ export const plannedTransactionProcedures = {
       .input(
         z
           .object({ id: z.number().int() })
-          .extend(plannedTransactionInput.shape),
+          .extend(plannedTransactionInput.shape)
+          .superRefine(plannedBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
         const [row] = await ctx.db

@@ -147,6 +147,37 @@ export function closedSetImportCases(fresh: () => Promise<FenceDb>) {
     }
   });
 
+  it("an import holding a number too large for its column is refused on PostgreSQL, and nothing is written; SQLite stores it", async () => {
+    const { db, done } = await fresh();
+    try {
+      const { exportBackup, importBackup } = await app();
+      const { isPostgres } = await import("@/lib/db/dialect");
+      const { NumericColumnRefusal } =
+        await import("@/lib/db/backup/numeric-columns");
+      await household(db);
+      const before = await stored(db);
+      const backup = JSON.parse(
+        JSON.stringify(await exportBackup(db, { asAdmin: true })),
+      ) as Backup;
+      // target_amount is numeric(14,2): twelve digits before the point.
+      setAll(backup, "savings_goals", "target_amount", "1000000000000");
+      setAll(backup, "savings_goals", "name", "Changed by the backup");
+
+      const imported = importBackup(db, backup as never, admin);
+      if (!isPostgres()) {
+        await expect(imported).resolves.toBeDefined();
+        return;
+      }
+      await expect(imported).rejects.toBeInstanceOf(NumericColumnRefusal);
+      await expect(imported).rejects.toThrow(
+        'savings_goals.target_amount = "1000000000000" (1 row; at most 12 digits before the decimal point)',
+      );
+      expect(await stored(db)).toEqual(before);
+    } finally {
+      await done();
+    }
+  });
+
   it("a restore of a version holding an unknown value takes the default, with a note", async () => {
     const { db, done } = await fresh();
     try {

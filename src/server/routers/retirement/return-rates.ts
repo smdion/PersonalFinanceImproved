@@ -7,14 +7,17 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 
-const returnRateInput = z.object({
-  age: z.number().int(),
-  rateOfReturn: zDecimal,
-});
+const returnRateInput = z
+  .object({
+    age: z.number().int(),
+    rateOfReturn: zDecimal,
+  })
+  .superRefine(fitsColumnsOf(schema.returnRateTable));
 
 /** Remove breakpoints that repeat the previous rate — one entry per run of
  *  equal rates (lib/pure/simulation/return-rate-breakpoints.ts). */

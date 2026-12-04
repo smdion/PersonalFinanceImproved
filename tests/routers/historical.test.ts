@@ -323,6 +323,16 @@ describe("historical router — update", () => {
     expect(result).toEqual({ ok: true });
   });
 
+  it("refuses a rate its column can't hold, on both databases", async () => {
+    // effective_tax_rate is numeric(8,6): two digits before the point.
+    await expect(
+      caller.historical.update({
+        year: 2023,
+        fields: { effectiveTaxRate: 100 },
+      }),
+    ).rejects.toThrow(/at most 2 digits before the decimal point/);
+  });
+
   it("updates otherLiabilities", async () => {
     const result = await caller.historical.update({
       year: 2023,

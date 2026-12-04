@@ -16,7 +16,7 @@ import { createVersion, restoreVersion } from "@/lib/db/backup/version-logic";
 import { versionRetention } from "@/lib/db/backup/version-retention";
 import { tablesLostOnRestore } from "@/lib/db/backup/restore-data-loss";
 import { previewedRows } from "@/lib/db/backup/installation-rows";
-import { ClosedSetRefusal } from "@/lib/db/backup/closed-set-columns";
+import { BackupRefusal } from "@/lib/db/backup/backup-refusal";
 import {
   VERSION_PREVIEW_WITHHELD_TABLES,
   VERSION_TABLE_NAMES,
@@ -145,7 +145,7 @@ export const versionRouter = createTRPCRouter({
         asAdmin: ctx.session.user.role === "admin",
         user: getSessionUserLabel(ctx.session),
       }).catch((err: unknown) => {
-        if (!(err instanceof ClosedSetRefusal)) throw err;
+        if (!(err instanceof BackupRefusal)) throw err;
         throw new TRPCError({ code: "BAD_REQUEST", message: err.message });
       });
       await settleFirstRunGate(ctx.db, "restore");
