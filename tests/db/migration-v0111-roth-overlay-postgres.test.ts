@@ -34,6 +34,8 @@ const SINCE = ROWS.filter((c) => c.overlay !== undefined);
 
 describe.skipIf(skipWithoutPostgres)(
   "the Roth-overlay tag through the real migrator (PostgreSQL)",
+  // Each test spawns the real migrator, which can take as long as its spawn allows.
+  { timeout: 180_000 },
   () => {
     let testDb: ReturnType<typeof pointAtTestDatabase>;
     let client: pg.Client;
