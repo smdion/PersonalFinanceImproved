@@ -500,7 +500,9 @@ export async function ingestInvestmentData(
     }
 
     const asOf = valuationDateFor(account.balanceDate ?? args.now);
-    await ingestHoldings(db, reg.id, account, asOf, label, summary);
+    // Holdings in a report the errlist names are as untrusted as its balance.
+    if (!untrusted)
+      await ingestHoldings(db, reg.id, account, asOf, label, summary);
 
     const redactCardSpending = redactsCardSpending(
       linked,

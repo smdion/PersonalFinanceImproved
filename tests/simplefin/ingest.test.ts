@@ -470,6 +470,31 @@ describe("ingestInvestmentData", () => {
     expect(reports()).toEqual(before);
   });
 
+  it("records no holdings for an account the response named in an error", async () => {
+    const before = observations(hsaId);
+    const summary = await run(
+      [
+        account({
+          id: "sf-hsa",
+          balanceDate: null,
+          holdings: [
+            {
+              symbol: "EXHSX",
+              description: "Example HSA Fund",
+              shares: 3,
+              marketValue: 300,
+              costBasisPerShare: null,
+            },
+          ],
+        }),
+      ],
+      ["sf-hsa"],
+      ["sf-hsa"],
+    );
+    expect(observations(hsaId)).toEqual(before);
+    expect(summary.holdingsRecorded).toBe(0);
+  });
+
   it("redacts stored card spending when an account is relinked to an HSA", async () => {
     const hsaPerf = registry.get("sf-hsa")!.linkedPerformanceAccountId!;
     ctx.db
