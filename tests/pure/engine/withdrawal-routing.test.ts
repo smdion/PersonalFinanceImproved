@@ -1,9 +1,13 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, expectTypeOf } from "vitest";
 import { routeWithdrawalsWaterfall } from "@/lib/pure/engine/withdrawal-routing/waterfall";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { routeWithdrawalsBracketFilling } from "@/lib/pure/engine/withdrawal-routing/bracket-filling";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeBracketTraditionalCap } from "@/lib/pure/engine/withdrawal-routing/caps";
+import {
+  traditionalCapUnmetWarning,
+  withoutUnmetWarning,
+} from "@/lib/pure/engine/withdrawal-routing/unmet-warning";
 import {
   makeDecumulationConfig,
   makeAccountBalances,
@@ -12,11 +16,28 @@ import {
 import { getAllCategories } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
-import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
+import type {
+  EligibilityRecord,
+  NonRetirementExclusion,
+} from "@/lib/pure/accounts/eligibility";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import { acct, household } from "../fixtures/two-person-household";
+import { runOneYear } from "../../fixtures/answer-key";
+import { noHeldRanking, noPortfolioMoney } from "../fixtures/no-held-ledger";
 
 /** Read only with a filing status; these tests mostly route without one. */
 const LTCG = shippedTaxTables().ltcgBrackets;
+
+/** The no-accounts ranking with every Roth dollar, `basis_first` or
+ *  `pro_rata`, priced as unqualified growth. */
+function allGrowthRanking(balances: AccountBalances, brokerageBasisRatio = 0) {
+  const ranking = noHeldRanking(balances, 2030, brokerageBasisRatio);
+  return {
+    ...ranking,
+    rothBasisAvailable: 0,
+    rothProRata: { ...ranking.rothProRata, basis: 0, qualifiedBalance: 0 },
+  };
+}
 
 function slotFor<T extends { category: string }>(slots: T[], cat: string) {
   return slots.find((s) => s.category === cat);
@@ -131,7 +152,26 @@ describe("waterfall routing", () => {
     expect(totalTrad).toBeLessThanOrEqual(20000);
   });
 
-  it("warns when withdrawal need is unmet", () => {
+  it("drops a pass's Traditional cap line and keeps its other lines", () => {
+    const config = makeDecumulationConfig({
+      withdrawalOrder: ["401k"],
+      withdrawalTaxTypeCaps: { traditional: 20000, roth: null },
+    });
+    const balances = makeAccountBalances({
+      preTax: 100000,
+      taxFree: 0,
+      hsa: 0,
+      afterTax: 0,
+      afterTaxBasis: 0,
+    });
+    const { warnings } = routeWithdrawalsWaterfall(30000, config, balances);
+    expect(warnings).toContain(traditionalCapUnmetWarning(10000, "401k"));
+    const other =
+      "401k withdrawal capped at $5,000 — $1,000 shifts to next account";
+    expect(withoutUnmetWarning([...warnings, other])).toEqual([other]);
+  });
+
+  it("returns an unmet need as a number, with no sentence about it", () => {
     const config = makeDecumulationConfig({
       withdrawalOrder: ["401k"],
     });
@@ -142,8 +182,14 @@ describe("waterfall routing", () => {
       afterTax: 0,
       afterTaxBasis: 0,
     });
-    const { warnings } = routeWithdrawalsWaterfall(100000, config, balances);
-    expect(warnings.some((w) => w.includes("unmet"))).toBe(true);
+    const { warnings, unmetNeed, slots } = routeWithdrawalsWaterfall(
+      100000,
+      config,
+      balances,
+    );
+    const drawn = slots.reduce((s, sl) => s + sl.withdrawal, 0);
+    expect(unmetNeed).toBeCloseTo(100000 - drawn, 2);
+    expect(warnings.some((w) => w.includes("unmet"))).toBe(false);
   });
 
   it("handles zero withdrawal target", () => {
@@ -234,7 +280,7 @@ describe("routeWithdrawalsPercentage", () => {
     expect(totalWithdrawn).toBeCloseTo(100000, -2);
   });
 
-  it("warns when insufficient funds across all accounts", () => {
+  it("returns what it couldn't draw as a number, with no sentence about it", () => {
     const config = makeDecumulationConfig({
       withdrawalSplits: {
         "401k": 1.0,
@@ -251,8 +297,15 @@ describe("routeWithdrawalsPercentage", () => {
       afterTax: 0,
       afterTaxBasis: 0,
     });
-    const { warnings } = routeWithdrawalsPercentage(100000, config, balances);
-    expect(warnings.some((w) => w.includes("unmet"))).toBe(true);
+    const { warnings, unmetNeed, slots } = routeWithdrawalsPercentage(
+      100000,
+      config,
+      balances,
+    );
+    // What it couldn't draw is a number; the year words it from its own unmetNeed.
+    const drawn = slots.reduce((s, sl) => s + sl.withdrawal, 0);
+    expect(unmetNeed).toBeCloseTo(100000 - drawn, 2);
+    expect(warnings.some((w) => w.includes("unmet"))).toBe(false);
   });
 
   it("returns slots for all categories", () => {
@@ -318,6 +371,36 @@ describe("routeWithdrawalsPercentage", () => {
     expect(total).toBeCloseTo(100000, 2);
     expect(result.unmetNeed).toBeUndefined();
   });
+
+  it("draws the target to the cent: the split and the brokerage's cut-off share don't round up", () => {
+    // 17,644.03 at .5/.3/.2 is 8,822.015 + 5,293.209 + 3,528.806, and the
+    // brokerage's cut-off 2,680.84 at .625/.375 is 1,675.525 + 1,005.315.
+    const config = makeDecumulationConfig({
+      withdrawalSplits: {
+        "401k": 0.5,
+        "403b": 0,
+        hsa: 0,
+        ira: 0.3,
+        brokerage: 0.2,
+      },
+    });
+    const balances = makeAccountBalances({
+      afterTax: 847.97,
+      afterTaxBasis: 847.97,
+    });
+    const { slots, unmetNeed } = routeWithdrawalsPercentage(
+      17644.03,
+      config,
+      balances,
+    );
+    const cents = slots.reduce(
+      (t, sl) => t + Math.round(sl.withdrawal * 100),
+      0,
+    );
+    expect(cents).toBe(1764403);
+    expect(slotFor(slots, "brokerage")!.withdrawal).toBe(847.97);
+    expect(unmetNeed).toBeUndefined();
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -333,10 +416,11 @@ describe("routeWithdrawalsBracketFilling", () => {
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
+      ranking: noHeldRanking(balances, 2030),
     });
     // Should produce valid slots (waterfall fallback)
     expect(result.slots.length).toBeGreaterThan(0);
-    expect(result.traditionalCap).toBeUndefined();
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("falls back to waterfall when no rothBracketTarget", () => {
@@ -344,11 +428,12 @@ describe("routeWithdrawalsBracketFilling", () => {
     const balances = makeAccountBalances();
     const result = routeWithdrawalsBracketFilling(50000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: undefined,
       taxableSS: 0,
     });
-    expect(result.traditionalCap).toBeUndefined();
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("caps traditional withdrawals at bracket target", () => {
@@ -361,17 +446,20 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(100000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 5000,
     });
-    expect(result.traditionalCap).toBeDefined();
+    expect(result.bracketRoom).toBeDefined();
     // Traditional cap should be bracket threshold minus taxable SS
     const totalTrad = result.slots.reduce(
       (s, sl) => s + sl.traditionalWithdrawal,
       0,
     );
-    expect(totalTrad).toBeLessThanOrEqual(result.traditionalCap! + 1); // +1 for rounding
+    expect(totalTrad).toBeLessThanOrEqual(
+      result.bracketRoom!.traditionalCap + 1,
+    ); // +1 for rounding
   });
 
   it("with Roth, brokerage and HSA empty, Traditional pays the rest above the bracket target", () => {
@@ -385,6 +473,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(150000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
@@ -393,7 +482,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       (s, sl) => s + sl.traditionalWithdrawal,
       0,
     );
-    expect(result.traditionalCap!).toBeLessThan(150000);
+    expect(result.bracketRoom!.traditionalCap).toBeLessThan(150000);
     expect(totalTrad).toBeCloseTo(150000, 2);
     expect(result.unmetNeed).toBeUndefined();
     // The bracket target didn't cap it in the end.
@@ -408,6 +497,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(200000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
@@ -426,6 +516,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(100000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
@@ -445,6 +536,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(60000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
@@ -458,6 +550,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     const balances = makeAccountBalances();
     const result = routeWithdrawalsBracketFilling(50000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.22,
       taxableSS: 0,
@@ -472,21 +565,25 @@ describe("routeWithdrawalsBracketFilling", () => {
     const balances = makeAccountBalances({ preTax: 500000 });
     const noSS = routeWithdrawalsBracketFilling(50000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.22,
       taxableSS: 0,
     });
     const withSS = routeWithdrawalsBracketFilling(50000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.22,
       taxableSS: 20000,
     });
     // More SS means less traditional cap room
-    expect(withSS.traditionalCap!).toBeLessThan(noSS.traditionalCap!);
+    expect(withSS.bracketRoom!.traditionalCap).toBeLessThan(
+      noSS.bracketRoom!.traditionalCap,
+    );
   });
 
-  it("warns when need is unmet", () => {
+  it("returns an unmet need as a number, with no sentence about it", () => {
     const config = makeDecumulationConfig();
     const balances = makeAccountBalances({
       preTax: 1000,
@@ -497,12 +594,13 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(100000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
     });
     expect(result.unmetNeed).toBeGreaterThan(0);
-    expect(result.warnings.some((w) => w.includes("unmet"))).toBe(true);
+    expect(result.warnings.some((w) => w.includes("unmet"))).toBe(false);
   });
 
   // -------------------------------------------------------------------------
@@ -539,6 +637,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12, // caps traditional well below either account's balance
       taxableSS: 0,
+      ranking: noHeldRanking(balances, 2030),
     };
 
     const defaultResult = routeWithdrawalsBracketFilling(
@@ -613,6 +712,7 @@ describe("routeWithdrawalsBracketFilling", () => {
         ltcgBrackets: shippedTaxTables().ltcgBrackets,
         rothBracketTarget: 0.12,
         taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
       },
     );
     // The FIX makes IRA (first in the reordered config) absorb the cap.
@@ -639,6 +739,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(100000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 5000,
@@ -647,12 +748,14 @@ describe("routeWithdrawalsBracketFilling", () => {
     // withdrawals at bracket target" test already checks -- confirms nothing
     // about the CAP computation itself moved, only which account (if there
     // were a choice) supplies it.
-    expect(result.traditionalCap).toBeDefined();
+    expect(result.bracketRoom).toBeDefined();
     const totalTrad = result.slots.reduce(
       (s, sl) => s + sl.traditionalWithdrawal,
       0,
     );
-    expect(totalTrad).toBeLessThanOrEqual(result.traditionalCap! + 1);
+    expect(totalTrad).toBeLessThanOrEqual(
+      result.bracketRoom!.traditionalCap + 1,
+    );
   });
 
   it("drawRothTierCapped (Phase 2's Roth tier) respects the same reordered account priority as Phase 1's Traditional tier", () => {
@@ -684,6 +787,7 @@ describe("routeWithdrawalsBracketFilling", () => {
         rothBracketTarget: 0.12,
         taxableSS: 0,
         filingStatus: "MFJ",
+        ranking: noHeldRanking(balances, 2030),
       },
     );
     // No Traditional or 0%-LTCG-brokerage capacity at all -- the full
@@ -701,26 +805,73 @@ describe("routeWithdrawalsBracketFilling", () => {
     const config = makeDecumulationConfig();
     const balances = makeAccountBalances({
       preTax: 10000,
-      taxFree: 100000,
+      taxFree: 0,
       afterTax: 100000,
       afterTaxBasis: 50000,
     });
+    // A basis_first Roth (an IRA), so its draw is Roth growth.
+    balances.ira = {
+      structure: "roth_traditional",
+      traditional: 0,
+      roth: 100000,
+    };
     const result = routeWithdrawalsBracketFilling(60000, config, balances, {
       taxBrackets: TEST_BRACKETS,
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
       filingStatus: "MFJ",
-      rothBasisAvailable: 0, // force any Roth draw to be growth
-      brokerageBasisRatio: 0.5,
+      ranking: allGrowthRanking(balances, 0.5), // force any Roth draw to be growth
     });
-    const rothSlot =
-      slotFor(result.slots, "401k") ?? slotFor(result.slots, "ira");
     const brokSlot = slotFor(result.slots, "brokerage")!;
     // 0%-LTCG brokerage room comfortably covers the remaining need here --
     // the cost-aware ranking should prefer it over taxable Roth growth.
     expect(brokSlot.withdrawal).toBeGreaterThan(0);
-    expect(rothSlot?.rothWithdrawal ?? 0).toBe(0);
+    expect(slotFor(result.slots, "ira")!.rothWithdrawal).toBe(0);
+  });
+
+  it("draws a pro_rata Roth 401(k) at its taxable share before Roth IRA growth", () => {
+    // 40% of a Roth 401(k) dollar is taxed growth (4.8% in the 12% bracket);
+    // every Roth IRA dollar is growth (12%).
+    const balances = makeAccountBalances({
+      preTax: 0,
+      taxFree: 0,
+      afterTax: 0,
+      afterTaxBasis: 0,
+      hsa: 0,
+    });
+    balances["401k"] = {
+      structure: "roth_traditional",
+      traditional: 0,
+      roth: 100000,
+    };
+    balances.ira = {
+      structure: "roth_traditional",
+      traditional: 0,
+      roth: 100000,
+    };
+    const result = routeWithdrawalsBracketFilling(
+      10000,
+      makeDecumulationConfig(),
+      balances,
+      {
+        taxBrackets: TEST_BRACKETS,
+        ltcgBrackets: shippedTaxTables().ltcgBrackets,
+        rothBracketTarget: 0.12,
+        taxableSS: 50000,
+        filingStatus: "MFJ",
+        ranking: {
+          ...noHeldRanking(balances, 2030),
+          rothBasisAvailable: 0,
+          rothProRata: { balance: 100000, basis: 60000, qualifiedBalance: 0 },
+        },
+      },
+    );
+    expect(slotFor(result.slots, "401k")!.rothWithdrawal).toBe(10000);
+    expect(slotFor(result.slots, "ira")!.rothWithdrawal).toBe(0);
+    expect(result.tierBreakdown).toEqual([
+      { source: "roth", costRate: expect.closeTo(0.048, 9), amount: 10000 },
+    ]);
   });
 
   it("draws brokerage instead of Roth once real ordinary income is high enough that Roth's REAL bracket rate exceeds LTCG (advisor review, 2026-08-29)", () => {
@@ -745,8 +896,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       rothBracketTarget: 0.1, // no longer read for Roth-growth pricing
       taxableSS: 700000, // real ordinary income lands in the 35% bracket
       filingStatus: "MFJ",
-      rothBasisAvailable: 0,
-      brokerageBasisRatio: 0,
+      ranking: allGrowthRanking(balances),
       magiBeforeThisDraw: 0, // keep NIIT out of it
     });
     const rothSlot =
@@ -769,6 +919,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     // instead of/before it.
     const result = routeWithdrawalsBracketFilling(120000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.12,
       taxableSS: 0,
@@ -789,6 +940,7 @@ describe("routeWithdrawalsBracketFilling", () => {
     });
     const result = routeWithdrawalsBracketFilling(80000, config, balances, {
       taxBrackets: TEST_BRACKETS,
+      ranking: noHeldRanking(balances, 2030),
       ltcgBrackets: shippedTaxTables().ltcgBrackets,
       rothBracketTarget: 0.1,
       taxableSS: 0,
@@ -830,8 +982,7 @@ describe("routeWithdrawalsBracketFilling", () => {
         conversionsEnabled: true,
         taxableSS: 40000,
         filingStatus: "MFJ",
-        rothBasisAvailable: 0,
-        brokerageBasisRatio: 0,
+        ranking: allGrowthRanking(balances),
         magiBeforeThisDraw: 0,
       });
 
@@ -841,19 +992,13 @@ describe("routeWithdrawalsBracketFilling", () => {
     // A materially lower real conversion target.
     const withLowerTarget = routeWith(0.1);
 
-    const controlRoth =
-      slotFor(control.slots, "401k")?.rothWithdrawal ??
-      slotFor(control.slots, "ira")?.rothWithdrawal ??
-      0;
-    const lowerTargetRoth =
-      slotFor(withLowerTarget.slots, "401k")?.rothWithdrawal ??
-      slotFor(withLowerTarget.slots, "ira")?.rothWithdrawal ??
-      0;
+    const rothCost = (r: typeof control) =>
+      r.tierBreakdown?.find((t) => t.source === "roth")?.costRate;
 
-    expect(lowerTargetRoth).not.toBe(controlRoth);
     // Lower reserved room -> lower ordinary-income floor -> Roth growth
-    // priced cheaper -> the ranking draws MORE from Roth, not less.
-    expect(lowerTargetRoth).toBeGreaterThan(controlRoth);
+    // priced at the 12% bracket it now lands in, not the 35% one.
+    expect(rothCost(control)).toBe(0.35);
+    expect(rothCost(withLowerTarget)).toBe(0.12);
   });
 
   it("omitting conversionTarget reproduces the exact same output as before this field existed (no regression for existing callers)", () => {
@@ -871,8 +1016,7 @@ describe("routeWithdrawalsBracketFilling", () => {
       conversionsEnabled: true,
       taxableSS: 40000,
       filingStatus: "MFJ" as const,
-      rothBasisAvailable: 0,
-      brokerageBasisRatio: 0,
+      ranking: allGrowthRanking(balances),
       magiBeforeThisDraw: 0,
     };
     const withoutField = routeWithdrawalsBracketFilling(
@@ -959,29 +1103,24 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       20000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility,
+      noPortfolioMoney(),
     );
     expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(20000);
   });
 
   it("draws exactly $0 from a fully-locked category in pass 1 when penaltyExposedTrad equals the category's real balance exactly (v0.7.8 indBal reconciliation follow-up)", () => {
-    // Regression for the live bug found on the real household:
-    // Before
-    // reconcileIndividualToAggregate existed, eligibility.penaltyExposedTrad[cat]
-    // (summed from indBalance-derived per-account locked amounts) could be a
-    // few cents LESS than balances[cat].traditional (the separately-
-    // maintained aggregate) even when the category was reported 100%
-    // locked -- subtractLocked would then leave that residual "eligible",
-    // and pass 1 would draw it from an account the engine had just
-    // declared locked. This test asserts subtractLocked's arithmetic is
-    // exact (draws exactly 0) when its two inputs agree exactly, which is
-    // the property reconciliation now guarantees upstream, in
-    // decumulation-year.ts, before eligibility is ever computed.
+    // subtractLocked's arithmetic is exact: a category whose locked amount
+    // equals its balance draws exactly $0 in pass 1. The two always agree,
+    // since the category is its parts' sum.
     const balances = lockedBalances().balances;
-    // Exactly equal to balances["401k"].traditional (100000) -- the
-    // no-drift case reconciliation guarantees.
+    // Exactly equal to balances["401k"].traditional (100000).
     const lockedTrad = {
       "401k": 100000,
       "403b": 0,
@@ -1026,8 +1165,13 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       20000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       fullyLockedEligibility,
+      noPortfolioMoney(),
     );
     expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(20000);
@@ -1051,8 +1195,13 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       90000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility,
+      noPortfolioMoney(),
     );
     expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
@@ -1075,8 +1224,13 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       20000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility,
+      noPortfolioMoney(),
     );
     // Configured order wins: 401k (first in withdrawalOrder) drawn from
     // directly, brokerage untouched — identical to passing no eligibility
@@ -1084,10 +1238,18 @@ describe("routeForMode (Tier B eligibility gate)", () => {
     expect(slotFor(result.slots, "401k")?.withdrawal).toBe(20000);
     expect(slotFor(result.slots, "brokerage")?.withdrawal ?? 0).toBe(0);
 
-    const withoutEligibility = routeForMode(20000, config, balances, {
-      ltcgBrackets: LTCG,
-      taxableSS: 0,
-    });
+    const withoutEligibility = routeForMode(
+      20000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(result.slots).toEqual(withoutEligibility.slots);
   });
 
@@ -1106,13 +1268,26 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       20000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       noLock,
+      noPortfolioMoney(),
     );
-    const withoutRecord = routeForMode(20000, config, balances, {
-      ltcgBrackets: LTCG,
-      taxableSS: 0,
-    });
+    const withoutRecord = routeForMode(
+      20000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(withRecord.slots).toEqual(withoutRecord.slots);
   });
 
@@ -1139,8 +1314,13 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       20000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility,
+      noPortfolioMoney(),
     );
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(10000);
     expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
@@ -1173,8 +1353,14 @@ describe("routeForMode (Tier B eligibility gate)", () => {
         90000,
         config,
         balances,
-        { ltcgBrackets: LTCG, taxableSS: 0, taxBrackets: TEST_BRACKETS },
+        {
+          ltcgBrackets: LTCG,
+          taxableSS: 0,
+          taxBrackets: TEST_BRACKETS,
+          ranking: noHeldRanking(balances, 2030),
+        },
         eligibility,
+        noPortfolioMoney(),
       );
       expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
       expect(result.unmetNeed).toBeGreaterThan(0);
@@ -1194,10 +1380,18 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       withdrawalRoutingMode: "waterfall",
       withdrawalOrder: ["401k"],
     });
-    const result = routeForMode(50000, config, balances, {
-      ltcgBrackets: LTCG,
-      taxableSS: 0,
-    });
+    const result = routeForMode(
+      50000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(result.unmetNeed).toBeGreaterThan(0);
     expect(result.penaltyAvoidedShortfall ?? 0).toBe(0);
   });
@@ -1235,13 +1429,26 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       50000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       zeroExposure,
+      noPortfolioMoney(),
     );
-    const withNoExposureArg = routeForMode(50000, config, balances, {
-      ltcgBrackets: LTCG,
-      taxableSS: 0,
-    });
+    const withNoExposureArg = routeForMode(
+      50000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(withZeroExposure.slots).toEqual(withNoExposureArg.slots);
     expect(withZeroExposure.warnings).toEqual(withNoExposureArg.warnings);
   });
@@ -1257,13 +1464,26 @@ describe("routeForMode (Tier B eligibility gate)", () => {
       50000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility,
+      noPortfolioMoney(),
     );
-    const withNoEligibilityArg = routeForMode(50000, config, balances, {
-      ltcgBrackets: LTCG,
-      taxableSS: 0,
-    });
+    const withNoEligibilityArg = routeForMode(
+      50000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(withEligibility.slots).toEqual(withNoEligibilityArg.slots);
     expect(withEligibility.penaltyAvoidedShortfall).toBeUndefined();
   });
@@ -1302,7 +1522,11 @@ describe("routeForMode (nonRetirement exclusion, R49)", () => {
       50000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       undefined,
       nonRetirement,
     );
@@ -1326,7 +1550,11 @@ describe("routeForMode (nonRetirement exclusion, R49)", () => {
       50000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility, // 401k fully penalty-exposed, still excluded
       nonRetirement, // brokerage 90% Portfolio-parented
     );
@@ -1344,35 +1572,97 @@ describe("routeForMode (nonRetirement exclusion, R49)", () => {
     );
   });
 
-  it("byte-identical fallthrough when nonRetirement is undefined or all-zero", () => {
+  it("a year with no Portfolio money passes a zero exclusion: nothing is held back and no shortfall is laid to it", () => {
     const balances = makeAccountBalances({ afterTax: 100000 });
     const config = makeDecumulationConfig({
       withdrawalRoutingMode: "waterfall",
       withdrawalOrder: ["brokerage"],
     });
-    const withUndefined = routeForMode(50000, config, balances, {
+    const info = {
       ltcgBrackets: LTCG,
       taxableSS: 0,
-    });
-    const withAllZero = routeForMode(
-      50000,
+      ranking: noHeldRanking(balances, 2030),
+    };
+    // Every year that routes has its exclusion.
+    expectTypeOf(routeForMode)
+      .parameter(5)
+      .toEqualTypeOf<NonRetirementExclusion>();
+    const result = routeForMode(
+      150000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      info,
       undefined,
-      nonRetirementFor("brokerage", 0),
+      noPortfolioMoney(),
     );
-    expect(withUndefined.slots).toEqual(withAllZero.slots);
-    expect(withAllZero.nonRetirementShortfall).toBeUndefined();
+    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(100000);
+    expect(result.unmetNeed).toBe(50000);
+    expect(result).not.toHaveProperty("nonRetirementShortfall");
+  });
+
+  it("a zero exclusion beside a penalty exclusion lays the whole shortfall to the penalty", () => {
+    const { balances, eligibility } = lockedBalances();
+    const config = makeDecumulationConfig({
+      withdrawalRoutingMode: "waterfall",
+      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+    });
+    const result = routeForMode(
+      80000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      eligibility,
+      noPortfolioMoney(),
+    );
+    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
+    expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
+    expect(result.unmetNeed).toBe(20000);
+    expect(result.penaltyAvoidedShortfall).toBe(20000);
+    expect(result).not.toHaveProperty("nonRetirementShortfall");
+  });
+
+  it("a zero exclusion on the last-resort path lays no shortfall to Portfolio money", () => {
+    const balances: AccountBalances = {
+      "401k": { structure: "roth_traditional", traditional: 100000, roth: 0 },
+      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+      hsa: { structure: "single_bucket", balance: 0 },
+      brokerage: { structure: "basis_tracking", balance: 60000, basis: 30000 },
+    };
+    const config = makeDecumulationConfig({
+      withdrawalRoutingMode: "waterfall",
+      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+    });
+    const result = routeForMode(
+      200000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      allowedAccountEligibility(),
+      noPortfolioMoney(),
+    );
+    expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
+    expect(slotFor(result.slots, "401k")?.withdrawal).toBe(100000);
+    expect(result.unmetNeed).toBe(40000);
+    expect(result.penaltyAvoidedShortfall).toBe(0);
+    expect(result).not.toHaveProperty("nonRetirementShortfall");
   });
 });
 
 // ---------------------------------------------------------------------------
-// Waterfall + Roth-bracket-overlay: bracketTraditionalCap surfaced
+// Waterfall + Roth-bracket-overlay: bracketRoom.traditionalCap surfaced
 // (deliberately NOT mode-gated).
 // ---------------------------------------------------------------------------
 
-describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditionalCap)", () => {
+describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketRoom.traditionalCap)", () => {
   const SD = 30000;
   const bracketInfo = {
     taxBrackets: TEST_BRACKETS,
@@ -1382,7 +1672,7 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
     standardDeduction: SD,
   };
 
-  it("populates traditionalCap for waterfall once the overlay applies, matching computeBracketTraditionalCap directly", () => {
+  it("populates bracketRoom for waterfall once the overlay applies, matching computeBracketTraditionalCap directly", () => {
     const config = makeDecumulationConfig({
       withdrawalRoutingMode: "waterfall",
       withdrawalOrder: ["brokerage", "401k", "ira", "403b", "hsa"], // deliberately NOT trad-first
@@ -1392,11 +1682,19 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       afterTax: 100000,
       afterTaxBasis: 100000,
     });
-    const result = routeForMode(80000, config, balances, bracketInfo);
-    expect(result.traditionalCap).toBe(
-      computeBracketTraditionalCap(bracketInfo),
+    const info = { ...bracketInfo, ranking: noHeldRanking(balances, 2030) };
+    const result = routeForMode(
+      80000,
+      config,
+      balances,
+      info,
+      undefined,
+      noPortfolioMoney(),
     );
-    expect(result.traditionalCap).toBeGreaterThan(0);
+    expect(result.bracketRoom?.traditionalCap).toBe(
+      computeBracketTraditionalCap(info),
+    );
+    expect(result.bracketRoom?.traditionalCap).toBeGreaterThan(0);
   });
 
   it("stays undefined when no rothBracketTarget is set (overlay never applies — byte-identical to pre-fix)", () => {
@@ -1404,11 +1702,19 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       withdrawalRoutingMode: "waterfall",
     });
     const balances = makeAccountBalances({ preTax: 300000 });
-    const result = routeForMode(80000, config, balances, {
-      ltcgBrackets: LTCG,
-      taxableSS: 0,
-    });
-    expect(result.traditionalCap).toBeUndefined();
+    const result = routeForMode(
+      80000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("stays undefined when there's no tax bracket data (overlay never applies)", () => {
@@ -1416,12 +1722,20 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       withdrawalRoutingMode: "waterfall",
     });
     const balances = makeAccountBalances({ preTax: 300000 });
-    const result = routeForMode(80000, config, balances, {
-      ltcgBrackets: LTCG,
-      rothBracketTarget: 0.22,
-      taxableSS: 0,
-    });
-    expect(result.traditionalCap).toBeUndefined();
+    const result = routeForMode(
+      80000,
+      config,
+      balances,
+      {
+        ltcgBrackets: LTCG,
+        rothBracketTarget: 0.22,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
+    expect(result.bracketRoom).toBeUndefined();
   });
 
   it("reports the SAME cap value as bracket_filling mode for identical bracket inputs (same underlying computeBracketTraditionalCap call)", () => {
@@ -1434,16 +1748,20 @@ describe("routeForMode (waterfall + Roth-bracket-overlay surfaces bracketTraditi
       80000,
       makeDecumulationConfig({ withdrawalRoutingMode: "waterfall" }),
       balances,
-      bracketInfo,
+      { ...bracketInfo, ranking: noHeldRanking(balances, 2030) },
+      undefined,
+      noPortfolioMoney(),
     );
     const bracketFillingResult = routeForMode(
       80000,
       makeDecumulationConfig({ withdrawalRoutingMode: "bracket_filling" }),
       balances,
-      bracketInfo,
+      { ...bracketInfo, ranking: noHeldRanking(balances, 2030) },
+      undefined,
+      noPortfolioMoney(),
     );
-    expect(waterfallResult.traditionalCap).toBe(
-      bracketFillingResult.traditionalCap,
+    expect(waterfallResult.bracketRoom).toEqual(
+      bracketFillingResult.bracketRoom,
     );
   });
 });
@@ -1500,8 +1818,13 @@ describe("routeForMode (R44 — true last-resort for R41-allowed penalty exposur
       20000, // well within brokerage's 60000 alone
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       allowedAccountEligibility(),
+      noPortfolioMoney(),
     );
     expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(20000);
@@ -1524,8 +1847,13 @@ describe("routeForMode (R44 — true last-resort for R41-allowed penalty exposur
       90000, // exceeds brokerage's 60000 alone by 30000
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       allowedAccountEligibility(),
+      noPortfolioMoney(),
     );
     // Every non-allowed dollar (brokerage) drawn first...
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
@@ -1568,8 +1896,13 @@ describe("routeForMode (R44 — true last-resort for R41-allowed penalty exposur
       100000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility,
+      noPortfolioMoney(),
     );
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(60000);
     expect(slotFor(result.slots, "401k")?.withdrawal).toBe(20000);
@@ -1594,8 +1927,13 @@ describe("routeForMode (R44 — true last-resort for R41-allowed penalty exposur
       90000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       allowedAccountEligibility(),
+      noPortfolioMoney(),
     );
     const totalDrawn = twoPass.slots.reduce((s, sl) => s + sl.withdrawal, 0);
     expect(totalDrawn).toBeCloseTo(90000, 2);
@@ -1662,8 +2000,10 @@ describe("routeForMode (R44 — true last-resort for R41-allowed penalty exposur
         rothBracketTarget: 0.12,
         ltcgBrackets: LTCG,
         taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
       },
       eligibility,
+      noPortfolioMoney(),
     );
     const total = (result.slots ?? []).reduce((s, sl) => s + sl.withdrawal, 0);
     expect(total).toBeCloseTo(60000, 2);
@@ -1682,10 +2022,85 @@ describe("routeForMode (R44 — true last-resort for R41-allowed penalty exposur
       20000,
       config,
       balances,
-      { ltcgBrackets: LTCG, taxableSS: 0 },
+      {
+        ltcgBrackets: LTCG,
+        taxableSS: 0,
+        ranking: noHeldRanking(balances, 2030),
+      },
       eligibility,
+      noPortfolioMoney(),
     );
     expect(slotFor(result.slots, "401k")?.withdrawal ?? 0).toBe(0);
     expect(slotFor(result.slots, "brokerage")?.withdrawal).toBe(20000);
+  });
+});
+
+describe("a Roth 401(k) under 59½, reached through Rule of 55", () => {
+  it("is drawn past the Traditional cap at its taxed-growth share of the ordinary rate", () => {
+    // Ann is 57 and separated in 2025. Her Roth 401(k) holds 200,000 with
+    // 120,000 of basis, so 40% of a dollar is taxed growth. Traditional fills
+    // the 12% bracket; past it each Roth 401(k) dollar costs 40% × 22%.
+    const roth401k = {
+      ...acct("Ann Roth 401k", "401k", 200_000, 1, "taxFree"),
+      ruleOf55: {
+        eligible: true,
+        separationYear: 2025,
+        source: "explicit" as const,
+        knownFutureSeparationYear: null,
+      },
+      rothBasisMeta: {
+        year: 2026,
+        contributionBasis: 120_000,
+        conversionBasis: 0,
+        latestConversionYear: null,
+        isSeeded: true,
+        updatedAt: new Date(2026, 0, 1),
+      },
+    };
+    const born = (personId: number) => ({
+      personId,
+      personName: personId === 1 ? "Ann" : "Bo",
+      birthYear: 1969,
+      startAge: 70,
+      annualAmount: 0,
+    });
+    const row = runOneYear(
+      household(
+        [
+          {
+            ...acct("Ann Traditional 401k", "401k", 300_000, 1),
+            ruleOf55: roth401k.ruleOf55,
+          },
+          roth401k,
+        ],
+        {
+          currentAge: 57,
+          birthYear: 1969,
+          perPersonBirthYears: [1969, 1969],
+          socialSecurityEntries: [born(1), born(2)],
+          annualExpenses: 200_000,
+          decumulationAnnualExpenses: 200_000,
+        },
+        {
+          withdrawalRoutingMode: "bracket_filling",
+          distributionTaxRates: {
+            rothBracketOverlay: true,
+            ...shippedTaxTables(),
+            traditionalFallbackRate: 0.22,
+            roth: 0,
+            hsa: 0,
+            brokerage: 0.15,
+            rothBracketTarget: 0.12,
+            taxBrackets: TEST_BRACKETS,
+          },
+        },
+      ),
+    );
+    if (row.phase !== "decumulation") throw new Error("the year isn't retired");
+    const roth = (row.discretionaryTierBreakdown ?? []).filter(
+      (t) => t.source === "roth",
+    );
+    expect(roth.length).toBeGreaterThan(0);
+    for (const tier of roth) expect(tier.costRate).toBeCloseTo(0.4 * 0.22, 6);
   });
 });

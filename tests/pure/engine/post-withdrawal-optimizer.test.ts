@@ -11,37 +11,101 @@ import {
   makeAccountBalances,
   makeIndividualAccount,
   TEST_BRACKETS,
+  makeAccumulationDefaults,
 } from "../fixtures/engine-fixtures";
 import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+import { declareOpeningParts } from "@/lib/pure/engine/opening-state";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import {
+  conversionParts,
+  partsExclusion,
+  settleConversion,
+  withIrmaaCap,
+} from "../fixtures/conversion-parts";
+
+/** No lump sums or other flows reach a slice the parts don't cover. */
+const NO_FLOWS = {
+  accumulationDefaults: makeAccumulationDefaults({ contributionRate: 0 }),
+  employerMatchRateByCategory: {
+    "401k": 0,
+    "403b": 0,
+    hsa: 0,
+    ira: 0,
+    brokerage: 0,
+  },
+  accumulationOverrides: [],
+  decumulationOverrides: [],
+};
 
 // ---------------------------------------------------------------------------
 // performRothConversion
 // ---------------------------------------------------------------------------
 
-function makeRothInput(
-  overrides: Partial<RothConversionInput> = {},
-): RothConversionInput {
-  return {
+/** Benefits already 85% taxable (IRC 86(a)(2)), so a conversion makes no
+ *  more of them taxable. */
+const fullyTaxedBenefits = (taxable: number) => ({
+  gross: Math.round((taxable / 0.85) * 100) / 100,
+  taxable,
+});
+
+/** A conversion's input; with no `parts` given, one Retirement-parented
+ *  account per bucket's money (`conversionParts`). `irmaaCap` turns the IRMAA
+ *  cap on under the shipped brackets, reading the input's own streams. */
+function makeRothInput({
+  irmaaCap = false,
+  ...overrides
+}: Partial<RothConversionInput> & {
+  irmaaCap?: boolean;
+} = {}): RothConversionInput {
+  const balances = overrides.balances ?? makeTaxBuckets();
+  const accountBalance = overrides.accountBalance ?? makeAccountBalances();
+  const parts = overrides.parts ?? conversionParts(balances, accountBalance);
+  const input: RothConversionInput = {
+    parts,
+    nonRetirement: partsExclusion(parts),
     enableRothConversions: true,
     taxBrackets: TEST_BRACKETS,
     taxMultiplier: 1.0,
     rothConversionTarget: undefined,
     rothBracketTarget: 0.22, // fill up to 22% bracket (cap at 96175)
     totalTraditionalWithdrawal: 40000,
-    taxableSS: 10000,
+    socialSecurity: fullyTaxedBenefits(10000),
+    wages: 0,
     rothTaxableGrowth: 0,
     brokerageGainsPortion: 5000,
     filingStatus: "MFJ",
-    irmaaBrackets: shippedTaxTables().irmaaBrackets,
-    balances: makeTaxBuckets(),
-    accountBalance: makeAccountBalances(),
     ...overrides,
+    balances,
+    accountBalance,
   };
+  return irmaaCap
+    ? withIrmaaCap(input, shippedTaxTables().irmaaBrackets)
+    : input;
 }
 
 describe("performRothConversion", () => {
+  it("the tax sells the brokerage account at its own cost, and the settled point gives the aggregate and the category that basis", () => {
+    // $100,000 held at $150,000 cost (ratio 1.5): each $1 of tax takes $1.50 of basis.
+    const balances = makeTaxBuckets({
+      afterTax: 100000,
+      afterTaxBasis: 150000,
+    });
+    const accountBalance = makeAccountBalances({
+      afterTax: 100000,
+      afterTaxBasis: 150000,
+    });
+    const input = makeRothInput({ balances, accountBalance });
+    const tax = performRothConversion(input).rothConversionTaxCost;
+    settleConversion(input);
+    expect(tax).toBeGreaterThan(0);
+    const basis = Math.round((150000 - tax * 1.5) * 100) / 100;
+    expect(balances.afterTaxBasis).toBe(basis);
+    expect(accountBalance.brokerage).toMatchObject({ basis });
+  });
+
   it("returns zero when disabled", () => {
     const result = performRothConversion(
       makeRothInput({ enableRothConversions: false }),
@@ -92,9 +156,9 @@ describe("performRothConversion", () => {
     // preTax balance = 500000 (default), so capped at conversionRoom
     const balances = makeTaxBuckets();
     const accountBalance = makeAccountBalances();
-    const result = performRothConversion(
-      makeRothInput({ balances, accountBalance }),
-    );
+    const input = makeRothInput({ balances, accountBalance });
+    const result = performRothConversion(input);
+    settleConversion(input);
     expect(result.rothConversionAmount).toBeCloseTo(151550, 0);
     expect(result.rothConversionTaxCost).toBeGreaterThan(0);
     // Traditional balance should decrease
@@ -136,24 +200,48 @@ describe("performRothConversion", () => {
     const result = performRothConversion(
       makeRothInput({
         totalTraditionalWithdrawal: 191550,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
       }),
     );
     expect(result.rothConversionAmount).toBe(0);
   });
 
-  it("skips conversion when brokerage can't cover tax cost", () => {
-    // Very small brokerage balance can't cover tax
+  it("shrinks the conversion to what the brokerage can pay the tax of (CV1)", () => {
+    // $1 of brokerage can't pay the ~46,175 conversion's tax; income
+    // 50,000 sits in the 12% band, so $1 pays the largest cent whose tax
+    // rounds to ≤ $1.00: 8.37 (1.0044 → $1.00; 8.38 costs 1.0056 → $1.01).
     const balances = makeTaxBuckets({ afterTax: 1, afterTaxBasis: 0 });
     const accountBalance = makeAccountBalances({
       afterTax: 1,
       afterTaxBasis: 0,
     });
-    const result = performRothConversion(
-      makeRothInput({ balances, accountBalance }),
-    );
-    // Conversion of ~46175 would have tax > $1
-    expect(result.rothConversionAmount).toBe(0);
+    const input = makeRothInput({ balances, accountBalance });
+    const result = performRothConversion(input);
+    settleConversion(input);
+    expect(result.rothConversionAmount).toBe(8.37);
+    expect(result.rothConversionTaxCost).toBe(1);
+    expect(balances.afterTax).toBe(0);
+  });
+
+  it("with an empty brokerage still converts the room that costs no tax (CV1), its $0 tax taken from nothing", () => {
+    // No income: the 32,200 deduction is room the conversion pays no tax on,
+    // so its $0 tax comes from the empty brokerage part without a throw.
+    const balances = makeTaxBuckets({ afterTax: 0, afterTaxBasis: 0 });
+    const accountBalance = makeAccountBalances({
+      afterTax: 0,
+      afterTaxBasis: 0,
+    });
+    const input = makeRothInput({
+      balances,
+      accountBalance,
+      totalTraditionalWithdrawal: 0,
+      socialSecurity: { gross: 0, taxable: 0 },
+      brokerageGainsPortion: 0,
+      standardDeduction: 32200,
+    });
+    const result = performRothConversion(input);
+    expect(result.rothConversionAmount).toBeGreaterThan(0);
+    expect(result.rothConversionTaxCost).toBe(0);
   });
 
   it("prefers rothConversionTarget over rothBracketTarget", () => {
@@ -195,9 +283,9 @@ describe("performRothConversion", () => {
     const accountBalance = makeAccountBalances();
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: true,
+        irmaaCap: true,
         totalTraditionalWithdrawal: 162000,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000,
         // MAGI without conversion = 162000 + 40000 + 10000 = 212000
         // Next IRMAA cliff = 218000 (CMS 2026, MFJ)
@@ -220,9 +308,9 @@ describe("performRothConversion", () => {
   it("flags rothConversionIrmaaCapped when the IRMAA clamp actually bites", () => {
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: true,
+        irmaaCap: true,
         totalTraditionalWithdrawal: 162000,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000, // MAGI w/o conversion = 212000
         rothBracketTarget: 0.35, // bracket cap far above the next cliff (218000)
       }),
@@ -239,10 +327,10 @@ describe("performRothConversion", () => {
     // MFJ tier's edge, with no room above it, so the conversion is $0.
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: true,
+        irmaaCap: true,
         totalTraditionalWithdrawal: 50944.48,
         brokerageGainsPortion: 49494.23,
-        taxableSS: 105244.31,
+        socialSecurity: fullyTaxedBenefits(105244.31),
         rothTaxableGrowth: 12316.98,
         rothBracketTarget: 0.35,
       }),
@@ -253,13 +341,13 @@ describe("performRothConversion", () => {
 
   it("leaves rothConversionIrmaaCapped unset when IRMAA awareness is off", () => {
     // Same capping-scale inputs as the test above, but the
-    // irmaaAwareRothConversions clamp is disabled — the flag must not
+    // IRMAA cap is off — the flag must not
     // appear (and the conversion is free to fill the bracket).
     const result = performRothConversion(
       makeRothInput({
-        irmaaAwareRothConversions: false,
+        irmaaCap: false,
         totalTraditionalWithdrawal: 150000,
-        taxableSS: 10000,
+        socialSecurity: fullyTaxedBenefits(10000),
         brokerageGainsPortion: 40000,
         rothBracketTarget: 0.35,
       }),
@@ -299,23 +387,17 @@ describe("performRothConversion", () => {
 
 function makeIrmaaInput(overrides: Partial<IrmaaInput> = {}): IrmaaInput {
   return {
-    enableIrmaaAwareness: true,
     filingStatus: "MFJ",
     anyPersonAge65: true,
     irmaaBrackets: shippedTaxTables().irmaaBrackets,
     projectedMagi: 250000,
+    magiTaxYear: 2026,
     rothConversionAmount: 0,
     ...overrides,
   };
 }
 
 describe("checkIrmaa", () => {
-  it("returns zero when disabled", () => {
-    const result = checkIrmaa(makeIrmaaInput({ enableIrmaaAwareness: false }));
-    expect(result.irmaaCost).toBe(0);
-    expect(result.warnings).toHaveLength(0);
-  });
-
   it("returns zero when no filing status", () => {
     const result = checkIrmaa(makeIrmaaInput({ filingStatus: null }));
     expect(result.irmaaCost).toBe(0);
@@ -350,7 +432,9 @@ describe("checkIrmaa", () => {
     expect(result.irmaaCost).toBeCloseTo(1148.4, 2);
     expect(result.warnings.length).toBeGreaterThan(0);
     expect(result.warnings[0]).toContain("IRMAA");
-    expect(result.warnings[0]).toContain("Roth conversion");
+    expect(result.warnings[0]).toBe(
+      "IRMAA: the 2026 Roth conversion of $20000 pushed 2026 MAGI over the $218,000 cliff — $1,148.4/yr surcharge a person",
+    );
   });
 
   it("warns when the conversion moves MAGI up a tier (271000 → 276000, tier 1 → tier 2)", () => {
@@ -435,7 +519,7 @@ function makeAcaInput(overrides: Partial<AcaFixture> = {}): AcaInput {
     ...rest
   }: AcaFixture = {
     enableAcaAwareness: true,
-    allPersonsUnder65: true,
+    anyPersonUnder65: true,
     householdSize: 2,
     totalTraditionalWithdrawal: 30000,
     rothConversionAmount: 0,
@@ -457,6 +541,7 @@ function makeAcaInput(overrides: Partial<AcaFixture> = {}): AcaInput {
       traditionalDraws: totalTraditionalWithdrawal,
       rothTaxableGrowth,
       rothConversions: rothConversionAmount,
+      wages: 0,
       realizedGains: brokerageGainsPortion,
       socialSecurity: { gross: ssIncome },
     },
@@ -464,28 +549,23 @@ function makeAcaInput(overrides: Partial<AcaFixture> = {}): AcaInput {
 }
 
 describe("checkAca", () => {
-  // Bug pin (verdict N8): "not checked" reads as "not preserved", and the
-  // report says the subsidy was lost. Changes on purpose with the v0.11
-  // Retirement rules item: ACA reported "lost" when never checked (a
-  // status of not checked, preserved or lost); answer-key ret/A31
-  // (`tests/pure/advice/report/aca-irmaa-narrative.test.ts`) holds the decided
-  // report.
-  it("returns false/0 when disabled", () => {
+  // Verdict N8: a check that didn't run says so, never "lost"; the report
+  // reads the status (answer-key ret/A31,
+  // `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
+  it("is not checked, with no headroom, when awareness is off", () => {
     const result = checkAca(makeAcaInput({ enableAcaAwareness: false }));
-    expect(result.acaSubsidyPreserved).toBe(false);
+    expect(result.acaStatus).toBe("not_checked");
     expect(result.acaMagiHeadroom).toBe(0);
     expect(result.warnings).toHaveLength(0);
   });
 
-  // Bug pin (verdicts N7 and N8): one spouse 65 or older skips the check
-  // for the other, who can keep a credit (IRC 36B(b)(3)(C); Reg.
-  // 1.36B-2(c)(2)). Changes on purpose with v0.11 Retirement rules "59½
-  // tested by year" (N7: one spouse on Medicare skips ACA for the other),
-  // where answer-key ret/A32 (`tests/pure/engine/answer-key-aca.test.ts`:
-  // kept, headroom 34,600) replaces it, and with the N8 status above.
-  it("returns false/0 when not all persons under 65", () => {
-    const result = checkAca(makeAcaInput({ allPersonsUnder65: false }));
-    expect(result.acaSubsidyPreserved).toBe(false);
+  // Medicare ends the credit only for the person on it (IRC 36B(c)(2)(B);
+  // Reg. 1.36B-2(c)(2)): a spouse under 65 is still checked (answer-key
+  // ret/A32, `tests/pure/engine/answer-key-aca.test.ts`), so only a
+  // household where everyone is 65+ goes unchecked.
+  it("is not checked, with no headroom, when everyone is 65 or older", () => {
+    const result = checkAca(makeAcaInput({ anyPersonUnder65: false }));
+    expect(result.acaStatus).toBe("not_checked");
     expect(result.acaMagiHeadroom).toBe(0);
   });
 
@@ -493,7 +573,7 @@ describe("checkAca", () => {
     // Household size 2: FPL = 21150, cliff = 84600
     // MAGI = 30000 + 0 + 5000 + 0 = 35000 < 84600
     const result = checkAca(makeAcaInput());
-    expect(result.acaSubsidyPreserved).toBe(true);
+    expect(result.acaStatus).toBe("kept");
     expect(result.acaMagiHeadroom).toBeCloseTo(84600 - 35000, 0);
     expect(result.warnings).toHaveLength(0);
   });
@@ -504,7 +584,7 @@ describe("checkAca", () => {
       makeAcaInput({ totalTraditionalWithdrawal: 80000 }),
     );
     // MAGI = 80000 + 0 + 5000 + 0 = 85000 > 84600
-    expect(result.acaSubsidyPreserved).toBe(false);
+    expect(result.acaStatus).toBe("lost");
     expect(result.acaMagiHeadroom).toBe(0);
     expect(result.warnings.length).toBeGreaterThan(0);
     expect(result.warnings[0]).toContain("ACA");
@@ -513,8 +593,8 @@ describe("checkAca", () => {
 
   it("reads the ACA MAGI to the cent, whatever the term order (exactly at the cliff)", () => {
     // MAGI is 84,600.00 to the cent (84600 or 84599.99999999999 by term
-    // order), the 2-person cliff, read as lost: this pins CALCULATIONS RET-17's
-    // Gap, not the law (IRC 36B(c)(1)(A) "does not exceed" keeps exactly 400%).
+    // order), the 2-person cliff: kept with no headroom (IRC 36B(c)(1)(A):
+    // "not more than" 400% keeps the credit).
     const result = checkAca(
       makeAcaInput({
         totalTraditionalWithdrawal: 15821.05,
@@ -524,7 +604,19 @@ describe("checkAca", () => {
         ssIncome: 11636.92,
       }),
     );
-    expect(result.acaSubsidyPreserved).toBe(false);
+    expect(result.acaStatus).toBe("kept");
+    expect(result.acaMagiHeadroom).toBe(0);
+  });
+
+  it("one cent over the cliff loses the credit", () => {
+    // 84,600.01 > 84,600 (IRC 36B(c)(1)(A)).
+    const result = checkAca(
+      makeAcaInput({
+        totalTraditionalWithdrawal: 79600.01,
+        brokerageGainsPortion: 5000,
+      }),
+    );
+    expect(result.acaStatus).toBe("lost");
     expect(result.acaMagiHeadroom).toBe(0);
   });
 
@@ -545,7 +637,7 @@ describe("checkAca", () => {
         brokerageGainsPortion: 0,
       }),
     );
-    expect(result.acaSubsidyPreserved).toBe(false);
+    expect(result.acaStatus).toBe("lost");
     expect(result.warnings[0]).not.toContain("sourcing");
   });
 
@@ -553,7 +645,7 @@ describe("checkAca", () => {
     // Base MAGI = 30000 + 5000 = 35000 (under cliff)
     // With 60000 conversion: 35000 + 60000 = 95000 (over 84600 cliff)
     const result = checkAca(makeAcaInput({ rothConversionAmount: 60000 }));
-    expect(result.acaSubsidyPreserved).toBe(false);
+    expect(result.acaStatus).toBe("lost");
   });
 
   it("includes full gross SS benefit (not just the taxable slice) in MAGI calculation", () => {
@@ -562,7 +654,7 @@ describe("checkAca", () => {
     // 0-85% taxable slice used for IRMAA/income tax: 35000 + 50000 = 85000
     // (over 84600 cliff)
     const result = checkAca(makeAcaInput({ ssIncome: 50000 }));
-    expect(result.acaSubsidyPreserved).toBe(false);
+    expect(result.acaStatus).toBe("lost");
   });
 
   it("includes non-qualified Roth growth income in MAGI (previously omitted here while currentYearMagi/NIIT already included it)", () => {
@@ -570,7 +662,7 @@ describe("checkAca", () => {
     // must push it over the same way rothConversionAmount/ssIncome already do:
     // 35000 + 50000 = 85000 (over 84600 cliff).
     const result = checkAca(makeAcaInput({ rothTaxableGrowth: 50000 }));
-    expect(result.acaSubsidyPreserved).toBe(false);
+    expect(result.acaStatus).toBe("lost");
   });
 
   it("adjusts cliff by household size (400% of the HHS 2025 guideline)", () => {
@@ -595,36 +687,46 @@ describe("checkAca", () => {
 describe("performRothConversion (nonRetirement scope)", () => {
   const indKey = makeIndKey();
 
+  // Each Roth-capable account's Roth part is declared, as the engine's
+  // opening state does.
   function accts(): IndividualAccountInput[] {
-    return [
-      makeIndividualAccount({
-        name: "Retirement 401k",
-        category: "401k",
-        taxType: "preTax",
-        startingBalance: 100000,
-        parentCategory: "Retirement",
-      }),
-      makeIndividualAccount({
-        name: "Portfolio 401k",
-        category: "401k",
-        taxType: "preTax",
-        startingBalance: 400000,
-        parentCategory: "Portfolio",
-      }),
-      makeIndividualAccount({
-        name: "Retirement Brokerage",
-        category: "brokerage",
-        taxType: "afterTax",
-        startingBalance: 300000,
-        parentCategory: "Retirement",
-      }),
-    ];
+    return declareOpeningParts(
+      [
+        makeIndividualAccount({
+          name: "Retirement 401k",
+          category: "401k",
+          taxType: "preTax",
+          startingBalance: 100000,
+          parentCategory: "Retirement",
+        }),
+        makeIndividualAccount({
+          name: "Portfolio 401k",
+          category: "401k",
+          taxType: "preTax",
+          startingBalance: 400000,
+          parentCategory: "Portfolio",
+        }),
+        makeIndividualAccount({
+          name: "Retirement Brokerage",
+          category: "brokerage",
+          taxType: "afterTax",
+          startingBalance: 300000,
+          parentCategory: "Retirement",
+        }),
+      ],
+      NO_FLOWS,
+    );
   }
 
   function indBalFor(ia: IndividualAccountInput[]) {
     const m = new Map<string, number>();
     for (const a of ia) m.set(indKey(a), a.startingBalance);
     return m;
+  }
+
+  /** Every part's tracked Roth basis, none yet (a conversion adds it). */
+  function rothBasisFor(ia: IndividualAccountInput[]) {
+    return new Map(ia.map((a) => [indKey(a), initRothBasisState(null, 2026)]));
   }
 
   function nonRetirementFor(trad401k: number) {
@@ -641,24 +743,20 @@ describe("performRothConversion (nonRetirement scope)", () => {
     // room is large (see makeRothInput's own comment: ~151550) -- without
     // the retirement-only cap, conversion would size against the full
     // blended balance.
-    const balances = makeTaxBuckets({ preTax: 500000, afterTax: 300000 });
-    const accountBalance = makeAccountBalances({
-      preTax: 500000,
-      afterTax: 300000,
-    });
-    accountBalance["401k"] = {
-      structure: "roth_traditional",
-      traditional: 500000,
-      roth: 0,
-    };
     const ia = accts();
+    const { balances, accountBalance } = openingTotals(ia);
     const result = performRothConversion(
       makeRothInput({
         balances,
         accountBalance,
-        indAccounts: ia,
-        indBalance: indBalFor(ia),
-        indKey,
+        parts: {
+          accounts: ia,
+          balances: indBalFor(ia),
+          keyOf: indKey,
+          basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
+        },
         nonRetirement: nonRetirementFor(400000), // Portfolio 401k's balance
       }),
     );
@@ -668,25 +766,21 @@ describe("performRothConversion (nonRetirement scope)", () => {
   });
 
   it("debits only the Retirement-parented account's indBal, leaving the Portfolio-parented account untouched", () => {
-    const balances = makeTaxBuckets({ preTax: 500000, afterTax: 300000 });
-    const accountBalance = makeAccountBalances({
-      preTax: 500000,
-      afterTax: 300000,
-    });
-    accountBalance["401k"] = {
-      structure: "roth_traditional",
-      traditional: 500000,
-      roth: 0,
-    };
     const ia = accts();
+    const { balances, accountBalance } = openingTotals(ia);
     const indBalance = indBalFor(ia);
     performRothConversion(
       makeRothInput({
         balances,
         accountBalance,
-        indAccounts: ia,
-        indBalance,
-        indKey,
+        parts: {
+          accounts: ia,
+          balances: indBalance,
+          keyOf: indKey,
+          basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
+        },
         nonRetirement: nonRetirementFor(400000),
       }),
     );
@@ -700,107 +794,93 @@ describe("performRothConversion (nonRetirement scope)", () => {
     // it's Retirement-parented) -- same as the blended total here, so this
     // asserts the gate doesn't spuriously fail when nonRetirement has
     // nothing to exclude from THIS category.
-    const balances = makeTaxBuckets({ preTax: 100000, afterTax: 300000 });
-    const accountBalance = makeAccountBalances({
-      preTax: 100000,
-      afterTax: 300000,
-    });
     const ia = accts().filter(
       (a) => a.category !== "401k" || a.parentCategory === "Retirement",
     );
+    const { balances, accountBalance } = openingTotals(ia);
     const result = performRothConversion(
       makeRothInput({
         balances,
         accountBalance,
-        indAccounts: ia,
-        indBalance: indBalFor(ia),
-        indKey,
+        parts: {
+          accounts: ia,
+          balances: indBalFor(ia),
+          keyOf: indKey,
+          basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
+        },
         nonRetirement: nonRetirementFor(0),
       }),
     );
     expect(result.rothConversionAmount).toBeGreaterThan(0);
   });
 
-  it("skips the conversion entirely when Retirement-only brokerage can't cover the tax cost, even though blended brokerage could", () => {
-    const balances = makeTaxBuckets({ preTax: 100000, afterTax: 300000 });
-    const accountBalance = makeAccountBalances({
-      preTax: 100000,
-      afterTax: 300000,
-    });
-    const ia = [
-      makeIndividualAccount({
-        name: "Retirement 401k",
-        category: "401k",
-        taxType: "preTax",
-        startingBalance: 100000,
-        parentCategory: "Retirement",
-      }),
-      makeIndividualAccount({
-        name: "Retirement Brokerage",
-        category: "brokerage",
-        taxType: "afterTax",
-        startingBalance: 500, // negligible -- can't cover any real tax cost
-        parentCategory: "Retirement",
-      }),
-      makeIndividualAccount({
-        name: "Portfolio Brokerage",
-        category: "brokerage",
-        taxType: "afterTax",
-        startingBalance: 299500, // makes blended afterTax look fully funded
-        parentCategory: "Portfolio",
-      }),
-    ];
+  it("shrinks the conversion to what the Retirement-only brokerage can pay, even though blended brokerage could pay it all", () => {
+    const ia = declareOpeningParts(
+      [
+        makeIndividualAccount({
+          name: "Retirement 401k",
+          category: "401k",
+          taxType: "preTax",
+          startingBalance: 100000,
+          parentCategory: "Retirement",
+        }),
+        makeIndividualAccount({
+          name: "Retirement Brokerage",
+          category: "brokerage",
+          taxType: "afterTax",
+          startingBalance: 500, // negligible -- can't cover any real tax cost
+          parentCategory: "Retirement",
+        }),
+        makeIndividualAccount({
+          name: "Portfolio Brokerage",
+          category: "brokerage",
+          taxType: "afterTax",
+          startingBalance: 299500, // makes blended afterTax look fully funded
+          parentCategory: "Portfolio",
+        }),
+      ],
+      NO_FLOWS,
+    );
     const nonRetirement = {
       total: { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 299500 },
       trad: { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
       roth: { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
       grandTotal: 299500,
     };
+    const { balances, accountBalance } = openingTotals(ia);
     const result = performRothConversion(
       makeRothInput({
         balances,
         accountBalance,
-        indAccounts: ia,
-        indBalance: indBalFor(ia),
-        indKey,
+        parts: {
+          accounts: ia,
+          balances: indBalFor(ia),
+          keyOf: indKey,
+          basis: new Map(),
+          rothBasis: rothBasisFor(ia),
+          year: 2026,
+        },
         nonRetirement,
       }),
     );
-    expect(result.rothConversionAmount).toBe(0);
-    expect(result.rothConversionTaxCost).toBe(0);
+    // Income 50,000 in the 12% band: the $500 Retirement brokerage pays
+    // the largest cent whose tax rounds to ≤ $500.00: 4,166.70 (500.004 →
+    // $500.00; 4,166.71 costs 500.0052 → $500.01); the Portfolio brokerage
+    // pays none of it.
+    expect(result.rothConversionAmount).toBe(4_166.7);
+    expect(result.rothConversionTaxCost).toBe(500);
   });
 
-  it("byte-identical to the prior behavior when nonRetirement (and ind* data) are omitted entirely -- the real call site's actual fallback shape", () => {
-    // decumulation-year.ts always computes nonRetirement and
-    // indAccounts/indBalance/indKey together, gated on the same
-    // hasIndividualAccounts check (see its own comment) -- so the real
-    // "not tracking individual accounts" fallback is ALL of these omitted
-    // together, not nonRetirement alone.
-    const balancesA = makeTaxBuckets();
-    const acctBalA = makeAccountBalances();
-    const balancesB = makeTaxBuckets();
-    const acctBalB = makeAccountBalances();
-    const resultA = performRothConversion(
-      makeRothInput({ balances: balancesA, accountBalance: acctBalA }),
-    );
-    const resultB = performRothConversion(
-      makeRothInput({ balances: balancesB, accountBalance: acctBalB }),
-    );
-    expect(resultA.rothConversionAmount).toBe(resultB.rothConversionAmount);
-    expect(resultA.rothConversionTaxCost).toBe(resultB.rothConversionTaxCost);
-  });
-
-  it("still caps the amount from nonRetirement alone even without indAccts/indBal/indKey -- capping doesn't require per-account debit capability", () => {
+  it("caps the amount by nonRetirement's Traditional exclusion alone", () => {
+    // The parts (conversionParts) hold the 500,000 in one 401(k); the
+    // exclusion's 400,000 leaves 100,000 to convert.
     const balances = makeTaxBuckets({ preTax: 500000, afterTax: 300000 });
     const accountBalance = makeAccountBalances({
       preTax: 500000,
       afterTax: 300000,
     });
-    accountBalance["401k"] = {
-      structure: "roth_traditional",
-      traditional: 500000,
-      roth: 0,
-    };
     const result = performRothConversion(
       makeRothInput({
         balances,
@@ -912,19 +992,57 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         rothConversionTarget: undefined,
         enableRothConversions: false,
         totalTraditionalWithdrawal: 10000,
-        taxableSS: 0,
+        socialSecurity: { gross: 0, taxable: 0 },
         rmdSmoothingTarget: 20000,
         rmdSmoothingMaxBracketTarget: 0.12,
       }),
     );
     // 10% bracket cap is 16550; 20000 needed pushes into the 12% bracket
-    // (cap 33725) -- conversionRoom at 12% = 33725-10000 = 23725. Existing
-    // bracket-fill behavior converts the FULL room once a target is
-    // active (no "stop exactly at the smoothing target" logic), so the
-    // actual conversion (23725) is >= the 20000 target -- fully achieved,
-    // with room to spare from the same bracket.
-    expect(result.rothConversionAmount).toBeGreaterThanOrEqual(20000);
+    // (cap 33725, room 23725). Owner Q-smoothing (2), 2026-11-24:
+    // smoothing converts its own target, stopping at income + target when
+    // it raised the bracket, not the raised bracket's top: 20000 exactly.
+    expect(result.rothConversionAmount).toBe(20000);
     expect(result.rmdSmoothingShortfall).toBe(0);
+  });
+
+  it("stops at income + target when a cent over the household's own bracket raises it (Q-smoothing (2))", () => {
+    // Income 50,000, own target 12% (top 96,175: room 46,175). A target
+    // of 46,175.01 raises the bracket to 22% (top 201,550), and before
+    // Q-smoothing filled to that top (151,550); now it converts the
+    // target, 46,175.01. A target of exactly 46,175 fits the household's
+    // own bracket and converts its own room, as before.
+    const at = (rmdSmoothingTarget: number) =>
+      performRothConversion(
+        makeRothInput({
+          balances: makeTaxBuckets(),
+          accountBalance: makeAccountBalances(),
+          rothBracketTarget: 0.12,
+          rmdSmoothingTarget,
+          rmdSmoothingMaxBracketTarget: 0.24,
+        }),
+      ).rothConversionAmount;
+    expect(at(46_175.01)).toBe(46_175.01);
+    expect(at(46_175)).toBe(46_175);
+  });
+
+  it("converts only the smoothing target when conversions are off, even under the household's own bracket (Q-smoothing (2))", () => {
+    // Conversions off, a 22% bracket target set for routing (top 201,550,
+    // room 151,550): before Q-smoothing a $1,000 smoothing target filled
+    // the whole room; now it converts $1,000. With conversions on, the
+    // household's own room (151,550) stays the floor.
+    const at = (enableRothConversions: boolean) =>
+      performRothConversion(
+        makeRothInput({
+          balances: makeTaxBuckets(),
+          accountBalance: makeAccountBalances(),
+          enableRothConversions,
+          rothBracketTarget: 0.22,
+          rmdSmoothingTarget: 1_000,
+          rmdSmoothingMaxBracketTarget: 0.24,
+        }),
+      ).rothConversionAmount;
+    expect(at(false)).toBe(1_000);
+    expect(at(true)).toBe(151_550);
   });
 
   it("reports a real, non-zero rmdSmoothingShortfall when even the elevated ceiling isn't enough", () => {
@@ -934,7 +1052,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         rothConversionTarget: undefined,
         enableRothConversions: false,
         totalTraditionalWithdrawal: 10000,
-        taxableSS: 0,
+        socialSecurity: { gross: 0, taxable: 0 },
         rmdSmoothingTarget: 1_000_000, // far more than even the 12% bracket allows
         rmdSmoothingMaxBracketTarget: 0.12,
       }),
@@ -942,6 +1060,31 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
     expect(result.rmdSmoothingShortfall).toBeGreaterThan(0);
     // 12% bracket cap is 33725; conversionRoom = 33725-10000 = 23725 max.
     expect(result.rothConversionAmount).toBeLessThan(1_000_000);
+  });
+
+  it("reports the whole target as the shortfall when every Traditional dollar is Portfolio-parented (known gap)", () => {
+    // Smoothing's target counts Portfolio-parented Traditional money (the
+    // RMD does), but a conversion draws Retirement money only: with all
+    // 500,000 Portfolio-parented, nothing converts and the whole 50,000
+    // target is reported as the shortfall. Pinned as today's behavior.
+    const result = performRothConversion(
+      makeRothInput({
+        balances: makeTaxBuckets(),
+        accountBalance: makeAccountBalances(),
+        enableRothConversions: false,
+        rothBracketTarget: undefined,
+        rmdSmoothingTarget: 50_000,
+        rmdSmoothingMaxBracketTarget: 0.24,
+        nonRetirement: {
+          total: { "401k": 500000, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
+          trad: { "401k": 500000, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
+          roth: { "401k": 0, "403b": 0, ira: 0, hsa: 0, brokerage: 0 },
+          grandTotal: 500000,
+        },
+      }),
+    );
+    expect(result.rothConversionAmount).toBe(0);
+    expect(result.rmdSmoothingShortfall).toBe(50_000);
   });
 
   it("still respects the Retirement-only capacity cap even when smoothing elevates the target rate", () => {
@@ -958,7 +1101,7 @@ describe("performRothConversion (RMD-smoothing elevated ceiling)", () => {
         rothConversionTarget: undefined,
         enableRothConversions: false,
         totalTraditionalWithdrawal: 0,
-        taxableSS: 0,
+        socialSecurity: { gross: 0, taxable: 0 },
         rmdSmoothingTarget: 400000,
         rmdSmoothingMaxBracketTarget: 0.37, // top bracket -- plenty of room by rate
         nonRetirement: {

@@ -101,6 +101,7 @@ beforeEach(() => {
     pushed: 2,
     service: "actual",
     skippedUnsupported: 1,
+    skipped: {},
   });
 });
 

@@ -25,6 +25,7 @@ import { useClickOutside } from "@/lib/hooks/use-click-outside";
 import { profilesHref } from "@/lib/config/profile-tabs";
 import type { PlanProfileKind } from "@/lib/config/plans";
 import { planSaveBlockedReason } from "@/lib/pure/household/plans";
+import { MissingActiveProfileNote } from "./missing-active-profile-note";
 
 const VIEW_MODES = [
   {
@@ -287,6 +288,7 @@ export function ScenarioBar() {
                   Active profiles — every page uses these, for everyone in the
                   household.
                 </p>
+                <MissingActiveProfileNote />
                 {kinds.map((k) => (
                   <label
                     key={k.kind}

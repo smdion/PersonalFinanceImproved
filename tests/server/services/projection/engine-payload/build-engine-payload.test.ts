@@ -34,6 +34,7 @@ import { fetchRetirementData } from "@/server/services/projection/engine-payload
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 
 async function getSchema() {
   return await import("@/lib/db/schema");
@@ -249,7 +250,10 @@ describe("buildEnginePayload — single-person household", () => {
     });
 
     expect(payload!.portfolioTotal).toBe(250000);
-    expect(payload!.baseEngineInput.startingBalances.preTax).toBe(250000);
+    expect(
+      openingTotals(payload!.baseEngineInput.individualAccounts).balances
+        .preTax,
+    ).toBe(250000);
   });
 
   it("builds a contribution spec with the seeded personId", async () => {
@@ -899,18 +903,13 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
     expect(sam.annualAmount).toBeCloseTo(24000, 2);
   });
 
-  // Bug pin (verdict N1): the spousal excess is lost for life here. In law
-  // it starts when the worker files (42 USC 402(b)(1), 402(r)(1); POMS GN
-  // 00204.035). Changes on purpose with v0.11 Retirement rules "Spousal
-  // excess is lost for life when the lower earner claims in an earlier
-  // year", where answer-key ret/S44 and ret/S45
-  // (`tests/pure/retirement/answer-key-social-security.test.ts`) replace it.
-  it("does NOT pay a spousal top-up for years before the worker has filed", async () => {
+  it("pays the spousal top-up from the worker's filing year, not before", async () => {
     const schema = await getSchema();
     const { eq } = await import("drizzle-orm");
     // Push Alex (the PIA worker) out to claim at 70, while Sam still claims
-    // at 67 — SSA pays no spousal benefit until the worker files, so Sam
-    // gets NO top-up and keeps their own flat $21600.
+    // at 67: SSA pays no spousal benefit until the worker files (42 USC
+    // 402(b)(1)), so Sam keeps their own flat $21600 until 2033 (Alex, born
+    // 1963, at 70), then 50% × $48000 = $24000 (Sam is past FRA then).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any)
       .update(schema.retirementProfilePeople)
@@ -924,6 +923,12 @@ describe("buildEnginePayload — socialSecurityPia, two-person household", () =>
       (e) => e.personId === personBId,
     )!;
     expect(sam.annualAmount).toBe(21600);
+    // From April 2033, Alex's birth month.
+    expect(sam.fromSpouseFiling).toEqual({
+      year: 2033,
+      month: 4,
+      annualAmount: 24000,
+    });
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (db as any)
@@ -1043,6 +1048,62 @@ describe("buildEnginePayload — spousal 'worker has filed' gate, mismatched bir
   });
 });
 
+describe("buildEnginePayload — an employer match saved below 0", () => {
+  let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let appDb: Db;
+  let cleanup: () => void;
+  let contributionProfileId: number;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    db = ctx.db;
+    appDb = ctx.rawDb;
+    cleanup = ctx.cleanup;
+    const personId = await seedPerson(db, "Alex", "1985-06-15");
+    await markPrimary(db, personId);
+    await seedRetirementSettings(db, personId);
+    const jobId = seedJob(db, personId, { annualSalary: "150000" });
+    const profileId = await insertBudgetProfile(db, "Main Budget");
+    await insertBudgetItem(db, profileId, "Essentials", "Rent", [3000]);
+    const perfAcctId = seedPerformanceAccount(db, {
+      parentCategory: "Retirement",
+      accountType: "401k",
+      ownerPersonId: personId,
+    });
+    seedSnapshot(db, "2025-06-15", [
+      { performanceAccountId: perfAcctId, amount: "250000", taxType: "preTax" },
+    ]);
+    const contribAcctId = await seedContributionAccount(
+      db,
+      personId,
+      jobId,
+      perfAcctId,
+      { employerMatchType: "dollar_match", employerMatchValue: "-1500" },
+    );
+    contributionProfileId = await seedContributionProfileForAccounts(db, [
+      contribAcctId,
+    ]);
+  });
+
+  afterAll(() => cleanup());
+
+  it("reads it as no match, and names the account in the setup notes", async () => {
+    const data = await fetchRetirementData(appDb, { contributionProfileId });
+    const payload = await buildEnginePayload(appDb, data, {
+      asOf: new Date(),
+      contributionProfileId,
+    });
+    expect(payload!.employerMatchByCategory["401k"]).toBe(0);
+    const notes = (payload!.baseEngineInput.inputWarnings ?? []).filter((w) =>
+      w.includes("is below 0, which no employer pays"),
+    );
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toMatch(
+      /^Alex .*'s employer match in the Contribution Profile "Test Contrib Profile"/,
+    );
+  });
+});
+
 describe("buildEnginePayload — job dates bound the years worked", () => {
   let db: BetterSQLite3Database<typeof sqliteSchema>;
   let appDb: Db;
@@ -1116,6 +1177,8 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
         .map(Number)
         .sort(),
     ).toEqual([personAId, personBId].sort());
+    // Two earners: each one's salary is their own, none the household's.
+    expect(bei.salaryPersonId).toBeUndefined();
     expect(payload.contributionSpecs.map((s) => s.personId).sort()).toEqual(
       [personAId, personBId].sort(),
     );
@@ -1223,5 +1286,73 @@ describe("each retirement profile stands alone", () => {
     const { householdRetirementYear } =
       await import("@/server/services/profiles/retirement-year");
     expect(await householdRetirementYear(appDb, new Date())).toBeNull();
+  });
+});
+
+describe("buildEnginePayload — a snapshot row linked to no account", () => {
+  let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let appDb: Db;
+  let cleanup: () => void;
+  let snapshotId: number;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    db = ctx.db;
+    appDb = ctx.rawDb;
+    cleanup = ctx.cleanup;
+    const personId = await seedPerson(db, "Alex", "1985-06-15");
+    await markPrimary(db, personId);
+    await seedRetirementSettings(db, personId);
+    seedJob(db, personId, { annualSalary: "150000" });
+    const budgetId = await insertBudgetProfile(db, "Main Budget");
+    await insertBudgetItem(db, budgetId, "Essentials", "Rent", [3000]);
+    const perfAcctId = seedPerformanceAccount(db, {
+      parentCategory: "Retirement",
+      accountType: "401k",
+      ownerPersonId: personId,
+    });
+    snapshotId = seedSnapshot(db, "2025-06-15", [
+      { performanceAccountId: perfAcctId, amount: "250000", taxType: "preTax" },
+    ]);
+  });
+
+  afterAll(() => cleanup());
+
+  const noteOf = async () => {
+    const data = await fetchRetirementData(appDb, {});
+    const payload = await buildEnginePayload(appDb, data, {
+      asOf: new Date(),
+    });
+    return (payload!.baseEngineInput.inputWarnings ?? []).filter((w) =>
+      w.includes("isn't linked to an account"),
+    );
+  };
+
+  it("puts the unlinked-row note in the projection's input warnings, and none while every row is linked", async () => {
+    expect(await noteOf()).toEqual([]);
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .insert(schema.portfolioAccounts)
+      .values({
+        snapshotId,
+        performanceAccountId: null,
+        amount: "1000",
+        taxType: "preTax",
+        institution: "Fidelity",
+        accountType: "401k",
+        ownerPersonId: null,
+      })
+      .run();
+    expect(await noteOf()).toEqual([
+      expect.stringMatching(/^1 snapshot row isn't linked to an account/),
+    ]);
+    // The note is marked as one describing the accounts (Simple leaves it out).
+    const data = await fetchRetirementData(appDb, {});
+    const input = (await buildEnginePayload(appDb, data, { asOf: new Date() }))!
+      .baseEngineInput;
+    expect(
+      (input.accountNoteAt ?? []).map((i) => input.inputWarnings![i]),
+    ).toEqual(await noteOf());
   });
 });

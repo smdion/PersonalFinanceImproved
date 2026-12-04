@@ -1,6 +1,6 @@
 /**
- * RMD enforcement for every routing mode: when routed Traditional withdrawals fall below the RMD,
- * the shortfall is spread proportionally across Traditional accounts.
+ * RMD enforcement for every routing mode, spread over Traditional accounts: on an empty draw, the
+ * RMD routing draws first (`yearRmdFloor`); on the routed draw, only an RMD past the year's target.
  */
 import type { DecumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
@@ -33,17 +33,21 @@ export interface RmdEnforcementInput {
   totalWithdrawal: number;
   accountBalance: AccountBalances;
   /** When provided, overrides the internal RMD calculation. Tests only:
-   *  multi-person households go through `enforceOwnerRmds`. */
+   *  a run with real accounts goes through `enforceOwnerRmds`. */
   overrideRmdRequired?: number;
+  /** The year's QCDs, which meet that much of the RMD (IRC 408(d)(8)). */
+  qcdCredit: number;
   /** Portfolio-parented exclusion for this year. The RMD requirement stays on the full balance;
    *  only the shortfall's per-category capacity is scoped, so Portfolio accounts never cover a
    *  Retirement-plan RMD shortfall. */
-  nonRetirement?: NonRetirementExclusion;
+  nonRetirement: NonRetirementExclusion;
 }
 
 interface RmdEnforcementResult {
   rmdAmount: number;
-  rmdOverrodeRouting: boolean;
+  /** Traditional dollars the RMD added to the draw (the most that can be RMD
+   *  money past the need); the row's `rmdOverrodeRouting` is `rmdAdded > 0`. */
+  rmdAdded: number;
   totalTraditionalWithdrawal: number;
   totalWithdrawal: number;
   warnings: string[];
@@ -72,10 +76,8 @@ function routedTraditionalDraw(slots: DecumulationSlot[]): number {
 }
 
 /**
- * Enforce IRS Required Minimum Distribution on Traditional withdrawals.
- *
- * Mutates `slots` in place (adds RMD shortfall to existing slots or creates
- * new ones). Returns updated totals and diagnostic info.
+ * Enforces the RMD on Traditional withdrawals. Mutates `slots` (adds the
+ * shortfall to existing slots or creates new ones); returns the totals.
  */
 export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
   const { age, rmdStartAge, priorYearEndTradBalance, slots, accountBalance } =
@@ -84,32 +86,31 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
 
   const warnings: string[] = [];
   let rmdAmount = 0;
-  let rmdOverrodeRouting = false;
+  let distributed = 0;
   let rmdShortfallAmount = 0;
 
   if (
     (input.overrideRmdRequired != null && input.overrideRmdRequired > 0) ||
     (rmdStartAge != null && age >= rmdStartAge && priorYearEndTradBalance > 0)
   ) {
-    const computedRmd = computeRmdAmount(priorYearEndTradBalance, age);
+    const computedRmd = computeRmdAmount(priorYearEndTradBalance, age, null);
     if (input.overrideRmdRequired != null || computedRmd != null) {
       const rmdRequired = input.overrideRmdRequired ?? computedRmd!;
       rmdAmount = rmdRequired;
+      const toDraw = roundToCents(Math.max(0, rmdRequired - input.qcdCredit));
       // Only Traditional money meets an RMD: an HSA draw also sits in the
       // total (single-bucket, pre-tax) but doesn't count toward it.
       const routedTraditional = routedTraditionalDraw(slots);
-      if (routedTraditional < rmdRequired) {
-        const rmdShortfall = roundToCents(rmdRequired - routedTraditional);
-        rmdOverrodeRouting = true;
-        // Distribute shortfall proportionally across roth_traditional accounts
-        // based on their current Traditional balance.
+      if (routedTraditional < toDraw) {
+        const rmdShortfall = roundToCents(toDraw - routedTraditional);
+        // Spread the shortfall over Traditional balances, by balance.
         const tradCategories = categoriesWithTaxPreference();
         // Compute available capacity per category: balance minus what routing already took
         const tradBalByCategory = tradCategories.map((cat) => {
           const fullBal = getTraditionalBalance(accountBalance[cat]);
           const alreadyRouted =
             slots.find((s) => s.category === cat)?.traditionalWithdrawal ?? 0;
-          const nonRetirementAmount = input.nonRetirement?.trad[cat] ?? 0;
+          const nonRetirementAmount = input.nonRetirement.trad[cat];
           return {
             cat,
             bal: Math.max(
@@ -119,7 +120,6 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
           };
         });
         const totalTradBal = tradBalByCategory.reduce((s, x) => s + x.bal, 0);
-        let distributed = 0;
         if (totalTradBal > 0) {
           // Multi-pass distribution: proportional allocation with cap redistribution.
           const allocated = new Map<AccountCategory, number>();
@@ -203,12 +203,12 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
           // What actually met the RMD: Traditional money only, not the HSA
           // draw counted in totalTraditionalWithdrawal.
           const met = roundToCents(routedTraditional + distributed);
-          rmdShortfallAmount = roundToCents(rmdRequired - met);
+          rmdShortfallAmount = roundToCents(toDraw - met);
           const penalty = roundToCents(
             rmdShortfallAmount * RMD_EXCISE_TAX_RATE,
           );
           warnings.push(
-            `RMD SHORTFALL: $${rmdRequired.toFixed(0)} of Traditional distribution still required this year but only $${met.toFixed(0)} available. ` +
+            `RMD SHORTFALL: $${toDraw.toFixed(0)} of Traditional distribution still required this year but only $${met.toFixed(0)} available. ` +
               `IRS penalty (25% excise tax) on the $${rmdShortfallAmount.toFixed(0)} shortfall would be ~$${penalty.toFixed(0)}. ` +
               `The rest of the balance is held as Portfolio money, in accounts Ledgr doesn't draw for retirement — take it from there to meet the RMD.`,
           );
@@ -219,7 +219,7 @@ export function enforceRmd(input: RmdEnforcementInput): RmdEnforcementResult {
 
   return {
     rmdAmount,
-    rmdOverrodeRouting,
+    rmdAdded: roundToCents(distributed),
     totalTraditionalWithdrawal,
     totalWithdrawal,
     warnings,
@@ -253,18 +253,13 @@ interface OwnerRmdInput {
   indAccounts: IndividualAccountInput[];
   indKey: IndKeyFn;
   indBalance: Map<string, number>;
-  nonRetirement?: NonRetirementExclusion;
+  nonRetirement: NonRetirementExclusion;
 }
 
-interface OwnerRmdResult {
+interface OwnerRmdResult extends Omit<RmdEnforcementResult, "rmdAmount"> {
   /** Account key → the Traditional draw that account must make for its
    *  owner's RMD (`distributeWithdrawals` applies these first). */
   pins: Map<string, number>;
-  rmdOverrodeRouting: boolean;
-  totalTraditionalWithdrawal: number;
-  totalWithdrawal: number;
-  warnings: string[];
-  rmdShortfallAmount: number;
   /** Each owner's part of the RMD their accounts couldn't pay. */
   shortfallByPerson: Map<number, number>;
   /** Traditional dollars moved between categories to fall on the right
@@ -288,7 +283,7 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
         0,
         roundToCents(
           getTraditionalBalance(accountBalance[cat]) -
-            (input.nonRetirement?.trad[cat] ?? 0),
+            input.nonRetirement.trad[cat],
         ),
       ),
     ]),
@@ -415,7 +410,7 @@ export function enforceOwnerRmds(input: OwnerRmdInput): OwnerRmdResult {
   const shortfalls = [...shortfallByPerson.values()];
   return {
     pins,
-    rmdOverrodeRouting: deficit > 0,
+    rmdAdded: deficit,
     totalTraditionalWithdrawal: roundToCents(
       input.totalTraditionalWithdrawal + deficit,
     ),

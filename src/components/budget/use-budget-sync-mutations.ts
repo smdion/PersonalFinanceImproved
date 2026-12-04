@@ -7,7 +7,11 @@
 
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
-import { formatSyncResultToast } from "@/components/ui/sync-result-toast";
+import {
+  formatSyncResultToast,
+  withUnreadableItems,
+  withUnwritableItems,
+} from "@/components/ui/sync-result-toast";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { useInvalidateBudget } from "./use-invalidate-budget";
 
@@ -19,10 +23,13 @@ export function useBudgetSyncMutations() {
     onSuccess: (data) => {
       invalidateSummary();
       toast.success(
-        formatSyncResultToast(
-          data.updated,
-          "pull",
-          budgetApiServiceLabel(activeBudgetApi),
+        withUnwritableItems(
+          formatSyncResultToast(
+            data.updated,
+            "pull",
+            budgetApiServiceLabel(activeBudgetApi),
+          ),
+          data.skippedUnwritable,
         ),
       );
     },
@@ -34,16 +41,19 @@ export function useBudgetSyncMutations() {
     onSuccess: (data) => {
       invalidateSummary();
       toast.success(
-        formatSyncResultToast(
-          data.pushed,
-          "push",
-          budgetApiServiceLabel(data.service),
-          data.skippedUnsupported,
-          0,
-          undefined,
-          // Same note-based-template caveat as savings' push — see
-          // formatSyncResultToast's requiresManualApply docblock.
-          data.service === "actual",
+        withUnreadableItems(
+          formatSyncResultToast(
+            data.pushed,
+            "push",
+            budgetApiServiceLabel(data.service),
+            data.skippedUnsupported,
+            0,
+            undefined,
+            // Same note-based-template caveat as savings' push — see
+            // formatSyncResultToast's requiresManualApply docblock.
+            data.service === "actual",
+          ),
+          data.skipped,
         ),
       );
     },

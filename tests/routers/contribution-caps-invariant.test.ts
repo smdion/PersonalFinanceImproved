@@ -27,7 +27,6 @@ import { applyContributionAccountEdit } from "@/server/services/contributions/ac
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import type { Db } from "@/lib/db";
 
 const FIXED_NOW = new Date("2026-04-14T12:00:00Z");
 const LIMIT = 24500;
@@ -148,7 +147,27 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     );
     const spec = payload.contributionSpecs.find((s) => s.category === "401k")!;
     expect(spec.baseAnnual).toBeCloseTo(LIMIT, 2);
-    expect(spec.configuredAnnual).toBeCloseTo(CONFIGURED, 2);
+    // A row on a job's schedule: year 0's money left is the capped amount
+    // less the configured amount's paid checks (LM3Y), not the configured
+    // amount sent to the engine. As of the 2025-01-15 snapshot, the job
+    // (biweekly from its 2020-01-01 start) pays Jan 8, 22, … Dec 31: 26
+    // checks, 1 paid. 24,500 − 36,000 × 1/26 = 23,115.38. The configured
+    // 30% (36,000) rides along: the engine caps it each year and the rest
+    // overflows (decision C4).
+    expect(spec.configured).toEqual({
+      value: expect.closeTo(0.3, 6),
+      baseAnnual: expect.closeTo(CONFIGURED, 2),
+    });
+    expect(spec.partYear).toEqual({
+      2025: {
+        share: expect.closeTo(25 / 26, 6),
+        // The 1 check paid by the as-of day, of the year's 26.
+        paid: expect.closeTo(1 / 26, 6),
+        left: expect.closeTo(23115.38, 2),
+        // 36,000 × 25/26 = 34,615.38 still to come less 23,115.38 = 11,500.
+        over: expect.closeTo(11500, 2),
+      },
+    });
   });
 
   it("the engine payload: the active profile capped at each later year's ages", async () => {
@@ -200,13 +219,9 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
   });
 
   it("the contribution mix", async () => {
-    const mix = (
-      await loadContributionMix(
-        // eslint-disable-next-line no-restricted-syntax -- the test SQLite db stands in for the app Db type (Drizzle dialect cast)
-        t.db as unknown as Db,
-        FIXED_NOW,
-      )
-    ).get(perfAcctId)!;
+    const mix = (await loadContributionMix(t.rawDb, FIXED_NOW)).get(
+      perfAcctId,
+    )!;
     expect(mix.employeePreTax).toBeCloseTo(LIMIT, 2);
   });
 
@@ -326,7 +341,7 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     it("a budget edit can't push a contribution over its limit", async () => {
       await expect(
         applyContributionAccountEdit(
-          t.db as never,
+          t.rawDb,
           iraId,
           1000, // 12,000 a year against a 7,500 IRA limit
           profileId,

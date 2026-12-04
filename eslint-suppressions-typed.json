@@ -24,11 +24,6 @@
       "count": 2
     }
   },
-  "src/components/profiles/contribution/profile-detail-panel.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/components/profiles/contribution/use-inline-editor.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -49,34 +44,19 @@
       "count": 1
     }
   },
-  "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/table/projection-table-accum-row.model.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
+  "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 4
     }
   },
-  "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 6
-    }
-  },
   "src/components/retirement-projection/table/projection-table-decum-row.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 16
+      "count": 9
     }
   },
   "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     }
   },
   "src/components/retirement-projection/spending-stability-chart.tsx": {
@@ -86,7 +66,7 @@
   },
   "src/components/retirement-projection/use-projection-derived.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 8
+      "count": 3
     }
   },
   "src/components/retirement-projection/table/projection-columns.ts": {
@@ -141,7 +121,7 @@
   },
   "src/lib/config/account-types.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/db/compat.ts": {
@@ -191,7 +171,12 @@
   },
   "src/lib/pure/engine/contribution-routing.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 4
+      "count": 3
+    }
+  },
+  "src/lib/pure/engine/spec-routing.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
     }
   },
   "src/lib/pure/engine/spending-strategies/endowment.ts": {
@@ -226,17 +211,7 @@
   },
   "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
-  "src/lib/pure/engine/withdrawal-routing/percentage.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
-    }
-  },
-  "src/lib/pure/simulation/monte-carlo.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
+      "count": 1
     }
   },
   "src/lib/pure/sync/budget-preview.ts": {
@@ -299,16 +274,6 @@
       "count": 2
     }
   },
-  "src/server/routers/retirement/profile-people.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
-  "src/server/routers/salary-profiles.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/server/routers/version.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
@@ -316,12 +281,17 @@
   },
   "src/server/services/net-worth/year-end-history.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     }
   },
   "src/server/services/performance/performance-edit.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
+    }
+  },
+  "src/server/services/profiles/retirement-profile-people.ts": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 1
     }
   },
   "src/server/services/projection/relocation-analysis.ts": {

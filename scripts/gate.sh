@@ -31,7 +31,7 @@ echo "== staged change"
 git diff --cached --shortstat
 src_lines=$(git diff --cached --numstat -- src/ ':(exclude)src/lib/db/sqlite/' ':(exclude)src/lib/db/schema-sqlite.ts' |
   awk '$1 != "-" { n += $1 + $2 } END { print n + 0 }')
-echo "   src/ lines changed (generated SQLite excluded): $src_lines (limit 400 unless Mechanical:)"
+echo "   src/ lines changed (generated SQLite excluded): $src_lines (limit 600 unless Mechanical:)"
 
 if [[ ${#lintable[@]} -gt 0 ]]; then
   step "eslint (staged files)" npx eslint --max-warnings 0 "${lintable[@]}"
@@ -39,12 +39,14 @@ fi
 # The type-aware ratchet CI runs (package.json lint:typed), on staged src files.
 mapfile -t typedlint < <(printf '%s\n' "${lintable[@]}" | grep -E '^src/')
 if [[ ${#typedlint[@]} -gt 0 ]]; then
-  step "lint:typed (staged src files)" npx eslint -c eslint.typed.config.mjs --no-inline-config \
+  step "lint:typed (staged src files)" npx eslint -c eslint.typed.config.mjs --no-inline-config --no-warn-ignored \
     --suppressions-location eslint-suppressions-typed.json --max-warnings 0 "${typedlint[@]}"
 fi
 step "prettier (staged files)" npx prettier --check --ignore-unknown "${staged[@]}"
 step "type-check" npx tsc --noEmit -p tsconfig.json
 step "type-check tests" pnpm -s check:types-tests
+# scripts/ type-checks apart from src and tests: a src signature change breaks a script only here.
+step "type-check scripts" pnpm -s check:types-scripts
 step "tests/lint" npx vitest run tests/lint
 if [[ ${#testable[@]} -gt 0 ]]; then
   step "tests related to the staged files" npx vitest related --run --project='!benchmarks' --passWithNoTests "${testable[@]}"

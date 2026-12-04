@@ -14,6 +14,7 @@ import {
   computeTaxableSS,
 } from "@/lib/pure/engine/tax-estimation";
 import { computeLtcgTax } from "@/lib/pure/tax/ltcg";
+import type { IrmaaBracketTable } from "@/lib/config/irmaa-tables";
 import { NIIT_THRESHOLDS } from "@/lib/config/niit";
 import { computeNiit } from "@/lib/pure/tax/niit";
 import {
@@ -24,6 +25,8 @@ import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
 /** The shipped 2026 tables these tests grow. */
 const SHIPPED = shippedTaxTables(2026);
@@ -257,9 +260,9 @@ const AS_OF = new Date("2025-03-07");
 const MFJ_BRACKETS = [
   { threshold: 0, baseWithholding: 0, rate: 0 },
   { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 2385, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 11157, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 35302, rate: 0.24 },
+  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
+  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
+  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
 ];
 
 function makeInput(
@@ -269,115 +272,119 @@ function makeInput(
     inflationRate?: number;
   } = {},
 ): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0.2,
-      accountSplits: {
-        "401k": 0.7,
-        "403b": 0,
-        hsa: 0.05,
-        ira: 0.05,
-        brokerage: 0.2,
+  return engineInput(
+    withCapsAge<FixtureInput>({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.2,
+        accountSplits: {
+          "401k": 0.7,
+          "403b": 0,
+          hsa: 0.05,
+          ira: 0.05,
+          brokerage: 0.2,
+        },
+        taxSplits: { "401k": 0.9, ira: 1.0 },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "bracket_filling",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.22,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          rothBracketTarget: 0.12,
+          taxBrackets: MFJ_BRACKETS,
+          standardDeduction: 32200,
+          enableRothConversions: false,
+          taxDataYear: overrides.taxDataYear,
+          taxBracketsYear: overrides.taxBracketsYear,
+        },
       },
-      taxSplits: { "401k": 0.9, ira: 1.0 },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "bracket_filling",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge: 60,
+      people: onePerson(AS_OF.getFullYear() - 60),
+      retirementYear: AS_OF.getFullYear() + 0,
+      projectionEndYear: AS_OF.getFullYear() + 15,
+      currentSalary: 0,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 60,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.22,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-        rothBracketTarget: 0.12,
-        taxBrackets: MFJ_BRACKETS,
-        standardDeduction: 32200,
-        enableRothConversions: false,
-        taxDataYear: overrides.taxDataYear,
-        taxBracketsYear: overrides.taxBracketsYear,
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 60,
-    retirementYear: AS_OF.getFullYear() + 0,
-    projectionEndYear: AS_OF.getFullYear() + 15,
-    currentSalary: 0,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 1600000,
+        taxFree: 80000,
+        afterTax: 150000,
+        afterTaxBasis: 100000,
+        hsa: 20000,
       },
-      currentAge: 60,
+      startingAccountBalances: {
+        "401k": {
+          structure: "roth_traditional",
+          traditional: 1400000,
+          roth: 80000,
+        },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 20000 },
+        ira: { structure: "roth_traditional", traditional: 200000, roth: 0 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 150000,
+          basis: 100000,
+        },
+      },
+      annualExpenses: 90000,
+      decumulationAnnualExpenses: 90000,
+      inflationRate: overrides.inflationRate ?? 0.03,
+      returnRates: [{ label: "6%", rate: 0.06 }],
+      birthYear: 1965,
+      socialSecurityAnnual: 0,
+      ssStartAge: 67,
+      asOfDate: AS_OF,
+      filingStatus: "MFJ",
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 1600000,
-      taxFree: 80000,
-      afterTax: 150000,
-      afterTaxBasis: 100000,
-      hsa: 20000,
-    },
-    startingAccountBalances: {
-      "401k": {
-        structure: "roth_traditional",
-        traditional: 1400000,
-        roth: 80000,
-      },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 20000 },
-      ira: { structure: "roth_traditional", traditional: 200000, roth: 0 },
-      brokerage: {
-        structure: "basis_tracking",
-        balance: 150000,
-        basis: 100000,
-      },
-    },
-    annualExpenses: 90000,
-    decumulationAnnualExpenses: 90000,
-    inflationRate: overrides.inflationRate ?? 0.03,
-    returnRates: [{ label: "6%", rate: 0.06 }],
-    birthYear: 1965,
-    socialSecurityAnnual: 0,
-    ssStartAge: 67,
-    asOfDate: AS_OF,
-    filingStatus: "MFJ",
-  }) as ProjectionInput;
+  );
 }
 
-describe("end-to-end: bracketTraditionalCap actually grows through the real engine", () => {
+describe("end-to-end: bracketRoom.traditionalCap actually grows through the real engine", () => {
   it("equals the base cap unchanged when taxDataYear is undefined (pre-fix behavior preserved)", () => {
     const result = calculateProjection(makeInput({ taxDataYear: undefined }));
     const firstDecumYear = result.projectionByYear.find(
@@ -392,20 +399,20 @@ describe("end-to-end: bracketTraditionalCap actually grows through the real engi
       (y): y is EngineDecumulationYear =>
         y.phase === "decumulation" && y.year === firstDecumYear.year + 10,
     )!;
-    expect(laterYear.bracketTraditionalCap).toBeCloseTo(
-      firstDecumYear.bracketTraditionalCap!,
+    expect(laterYear.bracketRoom?.traditionalCap).toBeCloseTo(
+      firstDecumYear.bracketRoom!.traditionalCap,
       2,
     );
   });
 
-  it("grows bracketTraditionalCap by (1+inflationRate)^(year - taxDataYear) when taxDataYear is set — the actual regression this test exists to catch", () => {
+  it("grows bracketRoom.traditionalCap by (1+inflationRate)^(year - taxDataYear) when taxDataYear is set — the actual regression this test exists to catch", () => {
     const inflationRate = 0.03;
     const baseResult = calculateProjection(
       makeInput({ taxDataYear: undefined, inflationRate }),
     );
     const baseCap = baseResult.projectionByYear.find(
       (y) => y.phase === "decumulation",
-    )!.bracketTraditionalCap!;
+    )!.bracketRoom!.traditionalCap;
 
     const firstDecumYearCalendarYear = baseResult.projectionByYear.find(
       (y) => y.phase === "decumulation",
@@ -418,20 +425,20 @@ describe("end-to-end: bracketTraditionalCap actually grows through the real engi
       (y) => y.phase === "decumulation",
     )!;
     const expectedCap = baseCap * Math.pow(1 + inflationRate, 10);
-    expect(grownYear.bracketTraditionalCap).toBeCloseTo(expectedCap, 0);
+    expect(grownYear.bracketRoom?.traditionalCap).toBeCloseTo(expectedCap, 0);
     // And it keeps growing further into the projection, not just a one-time bump.
     const laterGrownYear = grownResult.projectionByYear.find(
       (y): y is EngineDecumulationYear =>
         y.phase === "decumulation" && y.year === grownYear.year + 5,
     )!;
-    expect(laterGrownYear.bracketTraditionalCap!).toBeGreaterThan(
-      grownYear.bracketTraditionalCap!,
+    expect(laterGrownYear.bracketRoom!.traditionalCap).toBeGreaterThan(
+      grownYear.bracketRoom!.traditionalCap,
     );
   });
 });
 
 // Phase 2 end-to-end wiring guard (2026-08-31) — same reasoning as the
-// bracketTraditionalCap guard above, for LTCG brackets specifically.
+// bracketRoom.traditionalCap guard above, for LTCG brackets specifically.
 // Verified live against real production data first (a small-Traditional,
 // large-brokerage household): growing the LTCG threshold moved
 // discretionary brokerage draws that used to spill into the 15% bracket
@@ -446,113 +453,117 @@ function makeLtcgHeavyInput(
   afterTaxBasis = 500000,
   preTax = 200000,
 ): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0.2,
-      accountSplits: {
-        "401k": 0.2,
-        "403b": 0,
-        hsa: 0.05,
-        ira: 0.05,
-        brokerage: 0.7,
+  return engineInput(
+    withCapsAge<FixtureInput>({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.2,
+        accountSplits: {
+          "401k": 0.2,
+          "403b": 0,
+          hsa: 0.05,
+          ira: 0.05,
+          brokerage: 0.7,
+        },
+        taxSplits: { "401k": 0.9, ira: 1.0 },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "bracket_filling",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.1,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          rothBracketTarget: 0.1, // small target -> lots of discretionary need
+          taxBrackets: MFJ_BRACKETS,
+          standardDeduction: 32200,
+          enableRothConversions:
+            rothConversionOverrides.enableRothConversions ?? false,
+          rothConversionTarget: rothConversionOverrides.rothConversionTarget,
+          taxDataYear,
+          // The LTCG table as database data from the same (stale) year — the
+          // built-in table would grow from its own year instead.
+          ltcgBrackets: LTCG_BRACKETS,
+          ltcgBracketsYear: taxDataYear,
+        },
       },
-      taxSplits: { "401k": 0.9, ira: 1.0 },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "bracket_filling",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge: 60,
+      people: onePerson(AS_OF.getFullYear() - 60),
+      retirementYear: AS_OF.getFullYear() + 0,
+      projectionEndYear: AS_OF.getFullYear() + 20,
+      currentSalary: 0,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 60,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.1,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-        rothBracketTarget: 0.1, // small target -> lots of discretionary need
-        taxBrackets: MFJ_BRACKETS,
-        standardDeduction: 32200,
-        enableRothConversions:
-          rothConversionOverrides.enableRothConversions ?? false,
-        rothConversionTarget: rothConversionOverrides.rothConversionTarget,
-        taxDataYear,
-        // The LTCG table as database data from the same (stale) year — the
-        // built-in table would grow from its own year instead.
-        ltcgBrackets: LTCG_BRACKETS,
-        ltcgBracketsYear: taxDataYear,
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 60,
-    retirementYear: AS_OF.getFullYear() + 0,
-    projectionEndYear: AS_OF.getFullYear() + 20,
-    currentSalary: 0,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax, // small -> Traditional's own cap covers little
+        taxFree: 0,
+        afterTax: 3000000, // huge -> brokerage carries most of the burden
+        afterTaxBasis, // large realized-gains portion by default
+        hsa: 0,
       },
-      currentAge: 60,
+      startingAccountBalances: {
+        "401k": { structure: "roth_traditional", traditional: preTax, roth: 0 },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 0 },
+        ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 3000000,
+          basis: afterTaxBasis,
+        },
+      },
+      annualExpenses: 150000,
+      decumulationAnnualExpenses: 150000,
+      inflationRate: 0.03,
+      returnRates: [{ label: "6%", rate: 0.06 }],
+      birthYear: 1965,
+      socialSecurityAnnual: 0,
+      ssStartAge: 67,
+      asOfDate: AS_OF,
+      filingStatus: "MFJ",
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax, // small -> Traditional's own cap covers little
-      taxFree: 0,
-      afterTax: 3000000, // huge -> brokerage carries most of the burden
-      afterTaxBasis, // large realized-gains portion by default
-      hsa: 0,
-    },
-    startingAccountBalances: {
-      "401k": { structure: "roth_traditional", traditional: preTax, roth: 0 },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 0 },
-      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-      brokerage: {
-        structure: "basis_tracking",
-        balance: 3000000,
-        basis: afterTaxBasis,
-      },
-    },
-    annualExpenses: 150000,
-    decumulationAnnualExpenses: 150000,
-    inflationRate: 0.03,
-    returnRates: [{ label: "6%", rate: 0.06 }],
-    birthYear: 1965,
-    socialSecurityAnnual: 0,
-    ssStartAge: 67,
-    asOfDate: AS_OF,
-    filingStatus: "MFJ",
-  }) as ProjectionInput;
+  );
 }
 
 describe("end-to-end: LTCG brackets actually grow through the real engine", () => {
@@ -623,19 +634,17 @@ describe("end-to-end: LTCG brackets grow through the Roth-conversion recompute p
   it("the LTCG-driven portion of the base-vs-grown tax delta is real, not just the ordinary-bracket delta leaking through", () => {
     const opts = { enableRothConversions: true, rothConversionTarget: 0.22 };
     const preTax = 150000; // sized so the conversion lands ordinary income near the LTCG bracket boundary that growth actually moves
+    // Retiring next year, so the first retirement year converts a whole year.
+    const run = (taxDataYear: number | undefined, basis: number) =>
+      calculateProjection({
+        ...makeLtcgHeavyInput(taxDataYear, opts, basis, preTax),
+        retirementYear: AS_OF.getFullYear() + 1,
+      });
 
-    const largeGainsBase = calculateProjection(
-      makeLtcgHeavyInput(undefined, opts, 500000, preTax),
-    );
-    const largeGainsGrown = calculateProjection(
-      makeLtcgHeavyInput(2015, opts, 500000, preTax),
-    );
-    const nearZeroGainsBase = calculateProjection(
-      makeLtcgHeavyInput(undefined, opts, 2999000, preTax),
-    );
-    const nearZeroGainsGrown = calculateProjection(
-      makeLtcgHeavyInput(2015, opts, 2999000, preTax),
-    );
+    const largeGainsBase = run(undefined, 500000);
+    const largeGainsGrown = run(2015, 500000);
+    const nearZeroGainsBase = run(undefined, 2999000);
+    const nearZeroGainsGrown = run(2015, 2999000);
 
     // The small Traditional balance in this fixture converts almost
     // entirely in the FIRST decumulation year (there's little left to
@@ -681,12 +690,22 @@ describe("growIrmaaBrackets", () => {
   const DB_BRACKETS = {
     MFJ: [
       { magiThreshold: 206000, annualSurcharge: 1056 },
-      { magiThreshold: 258000, annualSurcharge: 2640 },
+      { magiThreshold: 750000, annualSurcharge: 2640 },
     ],
   };
+  /** A grown table's thresholds by row, and which row it marks as the top tier. */
+  const thresholds = (t: IrmaaBracketTable, row: string) =>
+    t[row]!.map((b) => b.magiThreshold);
+  const topTiers = (t: IrmaaBracketTable, row: string) =>
+    t[row]!.map((b) => b.topTier);
 
-  it("is a no-op at growthFactor 1", () => {
-    expect(growIrmaaBrackets(DB_BRACKETS, 1)).toEqual(DB_BRACKETS);
+  it("is a no-op at growthFactor 1, marking the top tier", () => {
+    expect(growIrmaaBrackets(DB_BRACKETS, 1, 1)).toEqual({
+      MFJ: [
+        { ...DB_BRACKETS.MFJ[0], topTier: false },
+        { ...DB_BRACKETS.MFJ[1], topTier: true },
+      ],
+    });
   });
 
   // Unlike growLtcgBrackets (threshold only), BOTH fields scale here --
@@ -694,16 +713,16 @@ describe("growIrmaaBrackets", () => {
   // weight in withdrawal-bracket-optimizer.ts's lifetimeTax objective
   // consistent with the now-grown taxCost/rothConversionTaxCost terms it's
   // summed against (see growIrmaaBrackets' own docblock).
-  it("scales both magiThreshold and annualSurcharge by the growth factor", () => {
-    const grown = growIrmaaBrackets(DB_BRACKETS, 1.5);
+  it("scales both magiThreshold and annualSurcharge by the growth factor, the top threshold by its own", () => {
+    const grown = growIrmaaBrackets(DB_BRACKETS, 1.5, 1.2);
     expect(grown.MFJ![0]!.magiThreshold).toBeCloseTo(206000 * 1.5, 5);
     expect(grown.MFJ![0]!.annualSurcharge).toBeCloseTo(1056 * 1.5, 5);
-    expect(grown.MFJ![1]!.magiThreshold).toBeCloseTo(258000 * 1.5, 5);
+    expect(grown.MFJ![1]!.magiThreshold).toBeCloseTo(750000 * 1.2, 5);
     expect(grown.MFJ![1]!.annualSurcharge).toBeCloseTo(2640 * 1.5, 5);
   });
 
   it("grows the shipped table", () => {
-    const grown = growIrmaaBrackets(IRMAA_BRACKETS, 1.5);
+    const grown = growIrmaaBrackets(IRMAA_BRACKETS, 1.5, 1.5);
     expect(grown.MFJ![0]!.magiThreshold).toBeCloseTo(
       IRMAA_BRACKETS.MFJ![0]!.magiThreshold * 1.5,
       5,
@@ -711,8 +730,96 @@ describe("growIrmaaBrackets", () => {
   });
 
   it("maps over every filing-status key, not just one", () => {
-    const grown = growIrmaaBrackets(IRMAA_BRACKETS, 1.5);
+    const grown = growIrmaaBrackets(IRMAA_BRACKETS, 1.5, 1.5);
     expect(Object.keys(grown).sort()).toEqual(["HOH", "MFJ", "Single"]);
+  });
+
+  // The statutory top tier is the last row when its threshold reaches the
+  // statute's floor for its row ($500,000; $750,000 jointly), never the last
+  // row by position: a table without it grows every row as an ordinary tier.
+  it.each([2025, 2026] as const)(
+    "holds the %i table's $500,000 / $750,000 row and grows the rest",
+    (year) => {
+      const shipped = shippedTaxTables(year).irmaaBrackets;
+      const grown = growIrmaaBrackets(shipped, 1.03, 1);
+      for (const [row, top] of [
+        ["Single", 500_000],
+        ["HOH", 500_000],
+        ["MFJ", 750_000],
+      ] as const) {
+        const stored = thresholds(shipped, row);
+        expect(thresholds(grown, row)).toEqual([
+          ...stored.slice(0, -1).map((t) => t * 1.03),
+          top,
+        ]);
+        expect(topTiers(grown, row)).toEqual([
+          false,
+          false,
+          false,
+          false,
+          true,
+        ]);
+      }
+    },
+  );
+
+  it("grows every row of a table without the top tier, its last row too", () => {
+    // 2026 Single without the $500,000 row, to 2027 at 3%: 205,000 grows to
+    // 211,150 (it was held, so MAGI 208,000 paid that tier).
+    const fourTiers = {
+      Single: IRMAA_BRACKETS.Single!.filter((b) => b.magiThreshold < 500_000),
+    };
+    const grown = growIrmaaBrackets(fourTiers, 1.03, 1);
+    expect(thresholds(grown, "Single")).toEqual(
+      [109_000, 137_000, 171_000, 205_000].map((t) => t * 1.03),
+    );
+    expect(grown.Single![3]!.magiThreshold).toBeCloseTo(211_150, 5);
+    expect(topTiers(grown, "Single")).toEqual([false, false, false, false]);
+  });
+
+  it("reads a one-row table by its threshold", () => {
+    const grown = growIrmaaBrackets(
+      {
+        Single: [{ magiThreshold: 205_000, annualSurcharge: 10 }],
+        MFJ: [{ magiThreshold: 750_000, annualSurcharge: 40 }],
+      },
+      2,
+      3,
+    );
+    expect(thresholds(grown, "Single")).toEqual([410_000]);
+    expect(topTiers(grown, "Single")).toEqual([false]);
+    expect(thresholds(grown, "MFJ")).toEqual([2_250_000]);
+    expect(topTiers(grown, "MFJ")).toEqual([true]);
+    expect(grown.MFJ![0]!.annualSurcharge).toBe(80);
+  });
+
+  it("grows every row of a year before the top tier existed", () => {
+    // 2018's thresholds (CMS 2018 fact sheet; surcharges here are
+    // placeholders): the last tier, above $160,000 / $320,000, is ordinary.
+    const y2018 = {
+      Single: tiers([85_000, 107_000, 133_000, 160_000], [1, 2, 3, 4]),
+      MFJ: tiers([170_000, 214_000, 266_000, 320_000], [1, 2, 3, 4]),
+    };
+    const grown = growIrmaaBrackets(y2018, 2, 1);
+    expect(thresholds(grown, "Single")).toEqual([
+      170_000, 214_000, 266_000, 320_000,
+    ]);
+    expect(thresholds(grown, "MFJ")).toEqual([
+      340_000, 428_000, 532_000, 640_000,
+    ]);
+    expect(topTiers(grown, "MFJ")).toEqual([false, false, false, false]);
+  });
+
+  it("takes an indexed top threshold above the floor as the top tier", () => {
+    // A table from 2028 on: the top tier indexed past $500,000.
+    const grown = growIrmaaBrackets(
+      { HOH: tiers([112_000, 515_000], [1, 2]) },
+      1.5,
+      1.2,
+    );
+    expect(grown.HOH![0]!.magiThreshold).toBeCloseTo(168_000, 5);
+    expect(grown.HOH![1]!.magiThreshold).toBeCloseTo(618_000, 5);
+    expect(topTiers(grown, "HOH")).toEqual([false, true]);
   });
 });
 
@@ -733,9 +840,9 @@ describe("growIrmaaBrackets", () => {
 // household's MAGI no longer clears the still-frozen cliff) while leaving
 // every rothConversionAmount byte-identical to the fixed run (this
 // mutation is fully isolated to the check side). Omitting
-// `irmaaBrackets: grownIrmaaBracketsForCap` from the performRothConversion
-// call site instead leaves year 2026's rothConversionAmount at $42,767.46
-// (vs. $3,312.86 fixed) -- and this one is NOT isolated: the much larger
+// `brackets: thisYear.tables.grownIrmaaBracketsForCap` from the cap's
+// terms (`irmaaCapTerms`, performRothConversion's `irmaa.brackets`) instead leaves year 2026's rothConversionAmount at $42,821.79
+// (vs. $3,367.19 fixed) -- and this one is NOT isolated: the much larger
 // conversion raises MAGI, which (via the module's own documented
 // Roth-conversions-affect-MAGI-affects-IRMAA feedback chain) ALSO flips
 // year 2028's irmaaCost away from its correctly-grown trajectory, so a
@@ -748,118 +855,126 @@ function makeIrmaaHouseholdInput(): ProjectionInput {
   const MFJ_BRACKETS = [
     { threshold: 0, baseWithholding: 0, rate: 0 },
     { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-    { threshold: 96950, baseWithholding: 2385, rate: 0.12 },
-    { threshold: 206700, baseWithholding: 11157, rate: 0.22 },
-    { threshold: 394600, baseWithholding: 35302, rate: 0.24 },
+    { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
+    { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
+    { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
   ];
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0.2,
-      accountSplits: {
-        "401k": 0.2,
-        "403b": 0,
-        hsa: 0.05,
-        ira: 0.05,
-        brokerage: 0.7,
+  return engineInput(
+    withCapsAge<FixtureInput>({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.2,
+        accountSplits: {
+          "401k": 0.2,
+          "403b": 0,
+          hsa: 0.05,
+          ira: 0.05,
+          brokerage: 0.7,
+        },
+        taxSplits: { "401k": 0.9, ira: 1.0 },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "bracket_filling",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          // A fixed table, not the shipped year's: this household's MAGI is
+          // placed between its first tier and that tier grown two years, and
+          // a tax-data update must not move it across.
+          irmaaBrackets: IRMAA_MECHANISM_BRACKETS,
+          traditionalFallbackRate: 0.15,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          rothBracketTarget: 0.22,
+          taxBrackets: MFJ_BRACKETS,
+          // The shipped tables are 2026's; projection years grow from it.
+          taxDataYear: DATA_YEAR,
+          standardDeduction: 32200,
+          enableRothConversions: true,
+          rothConversionTarget: 0.24,
+        },
       },
-      taxSplits: { "401k": 0.9, ira: 1.0 },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "bracket_filling",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge: 65,
+      people: onePerson(new Date("2025-03-07").getFullYear() - 65),
+      retirementYear: new Date("2025-03-07").getFullYear() + 0,
+      projectionEndYear: new Date("2025-03-07").getFullYear() + 30,
+      currentSalary: 0,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 65,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        // A fixed table, not the shipped year's: this household's MAGI is
-        // placed between its first tier and that tier grown two years, and
-        // a tax-data update must not move it across.
-        irmaaBrackets: IRMAA_MECHANISM_BRACKETS,
-        traditionalFallbackRate: 0.15,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-        rothBracketTarget: 0.22,
-        taxBrackets: MFJ_BRACKETS,
-        // The shipped tables are 2026's; projection years grow from it.
-        taxDataYear: DATA_YEAR,
-        standardDeduction: 32200,
-        enableRothConversions: true,
-        rothConversionTarget: 0.24,
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 65,
-    retirementYear: new Date("2025-03-07").getFullYear() + 0,
-    projectionEndYear: new Date("2025-03-07").getFullYear() + 30,
-    currentSalary: 0,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 1000000,
+        taxFree: 0,
+        afterTax: 500000,
+        afterTaxBasis: 300000,
+        hsa: 0,
       },
-      currentAge: 65,
+      startingAccountBalances: {
+        "401k": {
+          structure: "roth_traditional",
+          traditional: 1000000,
+          roth: 0,
+        },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 0 },
+        ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 500000,
+          basis: 300000,
+        },
+      },
+      annualExpenses: 189000,
+      decumulationAnnualExpenses: 189000,
+      inflationRate: 0.03,
+      returnRates: [{ label: "6%", rate: 0.06 }],
+      birthYear: 1960,
+      socialSecurityAnnual: 0,
+      ssStartAge: 67,
+      asOfDate: new Date("2025-03-07"),
+      filingStatus: "MFJ",
+      enableIrmaaAwareness: true,
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 1000000,
-      taxFree: 0,
-      afterTax: 500000,
-      afterTaxBasis: 300000,
-      hsa: 0,
-    },
-    startingAccountBalances: {
-      "401k": { structure: "roth_traditional", traditional: 1000000, roth: 0 },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 0 },
-      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-      brokerage: {
-        structure: "basis_tracking",
-        balance: 500000,
-        basis: 300000,
-      },
-    },
-    annualExpenses: 195000,
-    decumulationAnnualExpenses: 195000,
-    inflationRate: 0.03,
-    returnRates: [{ label: "6%", rate: 0.06 }],
-    birthYear: 1960,
-    socialSecurityAnnual: 0,
-    ssStartAge: 67,
-    asOfDate: new Date("2025-03-07"),
-    filingStatus: "MFJ",
-    enableIrmaaAwareness: true,
-  }) as ProjectionInput;
+  );
 }
 
 describe("end-to-end: IRMAA brackets grow through both the check and Roth-conversion-cap paths", () => {
@@ -883,10 +998,10 @@ describe("end-to-end: IRMAA brackets grow through both the check and Roth-conver
         y.phase === "decumulation" && y.year === 2026,
     )!;
     // Verified by mutation: with grownIrmaaBracketsForCap correctly wired,
-    // the cap allows $3,312.86 of conversion this year. Omitting the
+    // the cap allows $3,367.19 of conversion this year. Omitting the
     // wiring (capping against the ungrown, year-2026-vintage cliff instead
     // of the year-2028 one that actually governs this year's MAGI) instead
-    // allows $42,767.46 -- more than 10x as much. The mechanism is a TIER
+    // allows $42,821.79 -- more than 10x as much. The mechanism is a TIER
     // CHANGE, not a proportional gap: this household's pre-conversion MAGI
     // sits between the raw $206,000 first-tier threshold and its grown
     // ~$218,545 (year+2) value, so the ungrown cap sees MAGI already past
@@ -921,110 +1036,118 @@ function makeAcaHouseholdInput(): ProjectionInput {
   const MFJ_BRACKETS = [
     { threshold: 0, baseWithholding: 0, rate: 0 },
     { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-    { threshold: 96950, baseWithholding: 2385, rate: 0.12 },
-    { threshold: 206700, baseWithholding: 11157, rate: 0.22 },
-    { threshold: 394600, baseWithholding: 35302, rate: 0.24 },
+    { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
+    { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
+    { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
   ];
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0.2,
-      accountSplits: {
-        "401k": 0.2,
-        "403b": 0,
-        hsa: 0.05,
-        ira: 0.05,
-        brokerage: 0.7,
+  return engineInput(
+    withCapsAge<FixtureInput>({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.2,
+        accountSplits: {
+          "401k": 0.2,
+          "403b": 0,
+          hsa: 0.05,
+          ira: 0.05,
+          brokerage: 0.7,
+        },
+        taxSplits: { "401k": 0.9, ira: 1.0 },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "bracket_filling",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.15,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          rothBracketTarget: 0.12,
+          taxBrackets: MFJ_BRACKETS,
+          // The shipped tables are 2026's; projection years grow from it.
+          taxDataYear: DATA_YEAR,
+          standardDeduction: 32200,
+          enableRothConversions: false,
+        },
       },
-      taxSplits: { "401k": 0.9, ira: 1.0 },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "bracket_filling",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge: 60,
+      people: onePerson(new Date("2025-03-07").getFullYear() - 60),
+      retirementYear: new Date("2025-03-07").getFullYear() + 0,
+      projectionEndYear: new Date("2025-03-07").getFullYear() + 30,
+      currentSalary: 0,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 60,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.15,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-        rothBracketTarget: 0.12,
-        taxBrackets: MFJ_BRACKETS,
-        // The shipped tables are 2026's; projection years grow from it.
-        taxDataYear: DATA_YEAR,
-        standardDeduction: 32200,
-        enableRothConversions: false,
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 60,
-    retirementYear: new Date("2025-03-07").getFullYear() + 0,
-    projectionEndYear: new Date("2025-03-07").getFullYear() + 30,
-    currentSalary: 0,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 900000,
+        taxFree: 0,
+        afterTax: 100000,
+        afterTaxBasis: 80000,
+        hsa: 0,
       },
-      currentAge: 60,
+      startingAccountBalances: {
+        "401k": { structure: "roth_traditional", traditional: 900000, roth: 0 },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 0 },
+        ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 100000,
+          basis: 80000,
+        },
+      },
+      annualExpenses: 74000,
+      decumulationAnnualExpenses: 74000,
+      inflationRate: 0.03,
+      returnRates: [{ label: "6%", rate: 0.06 }],
+      birthYear: 1965,
+      socialSecurityAnnual: 0,
+      ssStartAge: 67,
+      asOfDate: new Date("2025-03-07"),
+      filingStatus: "MFJ",
+      enableAcaAwareness: true,
+      householdSize: 2,
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 900000,
-      taxFree: 0,
-      afterTax: 100000,
-      afterTaxBasis: 80000,
-      hsa: 0,
-    },
-    startingAccountBalances: {
-      "401k": { structure: "roth_traditional", traditional: 900000, roth: 0 },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 0 },
-      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-      brokerage: { structure: "basis_tracking", balance: 100000, basis: 80000 },
-    },
-    annualExpenses: 74000,
-    decumulationAnnualExpenses: 74000,
-    inflationRate: 0.03,
-    returnRates: [{ label: "6%", rate: 0.06 }],
-    birthYear: 1965,
-    socialSecurityAnnual: 0,
-    ssStartAge: 67,
-    asOfDate: new Date("2025-03-07"),
-    filingStatus: "MFJ",
-    enableAcaAwareness: true,
-    householdSize: 2,
-  }) as ProjectionInput;
+  );
 }
 
 describe("end-to-end: ACA subsidy cliff grows through checkAca", () => {
@@ -1040,7 +1163,24 @@ describe("end-to-end: ACA subsidy cliff grows through checkAca", () => {
     )!;
     expect(y2028.acaSubsidyPreserved).toBe(true);
     expect(y2029.acaSubsidyPreserved).toBe(true);
+    expect(y2028.acaStatus).toBe("kept");
     expect(y2028.acaMagiHeadroom).toBeGreaterThan(0);
+  });
+
+  it("with awareness off every year is not checked, not lost (verdict N8)", () => {
+    const r = calculateProjection({
+      ...makeAcaHouseholdInput(),
+      enableAcaAwareness: false,
+    });
+    const rows = r.projectionByYear.filter(
+      (y): y is EngineDecumulationYear => y.phase === "decumulation",
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    for (const y of rows) {
+      expect(y.acaStatus).toBe("not_checked");
+      expect(y.acaSubsidyPreserved).toBe(false);
+      expect(y.acaMagiHeadroom).toBe(0);
+    }
   });
 });
 
@@ -1092,8 +1232,8 @@ describe("end-to-end: withholding brackets grow from their own year", () => {
       makeInput({ taxDataYear: year, taxBracketsYear: year - 1 }),
     );
     const cap = (r: typeof sameYear) =>
-      r.projectionByYear.find((y) => y.phase === "decumulation")!
-        .bracketTraditionalCap!;
+      r.projectionByYear.find((y) => y.phase === "decumulation")!.bracketRoom!
+        .traditionalCap;
     expect(cap(olderBrackets)).toBeGreaterThan(cap(sameYear));
   });
 });

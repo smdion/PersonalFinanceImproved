@@ -1,12 +1,10 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, expectTypeOf } from "vitest";
 import {
   getRothBalance,
   getTraditionalBalance,
   getTotalBalance,
-  getBasis,
 } from "@/lib/pure/accounts/account-balance";
 import {
-  accountBalancesFromTaxBuckets,
   cloneAccountBalances,
   subtractPenaltyExposed,
   subtractExcluded,
@@ -22,6 +20,7 @@ import type {
   NonRetirementExclusion,
 } from "@/lib/pure/accounts/eligibility";
 import { getAllCategories } from "@/lib/config/account-types";
+import { accountBalancesFromTaxBuckets } from "../fixtures/tax-bucket-split";
 
 function makeBuckets(overrides: Partial<TaxBuckets> = {}): TaxBuckets {
   return {
@@ -53,7 +52,7 @@ describe("accountBalancesFromTaxBuckets", () => {
       makeBuckets({ afterTax: 50000, afterTaxBasis: 30000 }),
     );
     expect(getTotalBalance(result.brokerage)).toBe(50000);
-    expect(getBasis(result.brokerage)).toBe(30000);
+    expect(result.brokerage).toMatchObject({ basis: 30000 });
   });
 
   it("splits preTax across roth_traditional limit groups", () => {
@@ -104,7 +103,7 @@ describe("accountBalancesFromTaxBuckets", () => {
     );
     expect(getTotalBalance(result.hsa)).toBe(25000);
     expect(getTotalBalance(result.brokerage)).toBe(80000);
-    expect(getBasis(result.brokerage)).toBe(40000);
+    expect(result.brokerage).toMatchObject({ basis: 40000 });
     // preTax split across 2 groups: 100000 each
     expect(getTraditionalBalance(result["401k"])).toBe(100000);
     expect(getTraditionalBalance(result.ira)).toBe(100000);
@@ -305,21 +304,25 @@ describe("subtractExcluded (R49)", () => {
     expect(getTotalBalance(result.brokerage)).toBe(40000);
   });
 
-  it("subtracts only the penalty-exposure source when nonRetirement is omitted (matches subtractPenaltyExposed)", () => {
+  it("subtracts only the penalty-exposure source when nonRetirement is all-zero (matches subtractPenaltyExposed)", () => {
     const balances = accountBalancesFromTaxBuckets(
       makeBuckets({ afterTax: 100000 }),
     );
     const record = emptyRecord();
     record.penaltyExposedTotalStillExcluded.brokerage = 25000;
-    const result = subtractExcluded(balances, record, undefined);
+    const result = subtractExcluded(balances, record, emptyExclusion());
     expect(getTotalBalance(result.brokerage)).toBe(75000);
   });
 
-  it("no-op clone when both sources are omitted/all-zero", () => {
+  it("no-op clone when exposure is omitted and nonRetirement is all-zero", () => {
     const balances = accountBalancesFromTaxBuckets(
       makeBuckets({ afterTax: 100000 }),
     );
-    const result = subtractExcluded(balances, undefined, undefined);
+    // The exclusion is always the year's, never absent.
+    expectTypeOf(subtractExcluded)
+      .parameter(2)
+      .toEqualTypeOf<NonRetirementExclusion>();
+    const result = subtractExcluded(balances, undefined, emptyExclusion());
     expect(getTotalBalance(result.brokerage)).toBe(100000);
     expect(result).not.toBe(balances); // still a clone, not the same object
   });

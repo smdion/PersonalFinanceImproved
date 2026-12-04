@@ -13,6 +13,11 @@ import { firstRow } from "@/lib/utils/first-row";
 import { accountCategoryEnum } from "@/lib/config/account-types";
 import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import { accumulationOverrideArraySchema } from "@/server/services/projection/projection-run";
+import { editableSavedSet } from "@/server/services/projection/saved-override-rows";
+import {
+  storedSet,
+  storeSet,
+} from "@/server/services/projection/saved-override-store";
 
 /** What each kind's saved set reads as: the projection's override shapes
  *  (resolveProjectionOverrides) and the Brokerage page's planned events
@@ -28,11 +33,17 @@ function savedSetShape(kind: "accumulation" | "decumulation" | "brokerage") {
       targetAccount: z.enum(accountCategoryEnum()),
       targetAccountName: z.string(),
       targetOwnerName: z.string(),
+      targetPerformanceAccountId: z.number().int().nullable().optional(),
+      targetOwnerPersonId: z.number().int().nullable().optional(),
       taxType: z.enum(["traditional", "roth", ""]),
       label: z.string(),
     }),
   );
 }
+
+const savedSetKindInput = z.object({
+  overrideType: z.enum(["accumulation", "decumulation", "brokerage"]),
+});
 
 export const overrideProcedures = {
   retirementSalaryOverrides: createTRPCRouter({
@@ -148,25 +159,34 @@ export const overrideProcedures = {
   projectionOverrides: createTRPCRouter({
     /**
      * One kind's saved changes by year (accumulation, decumulation or brokerage); [] when none.
+     * An account type this version doesn't know is left out (`editableSavedSet`).
      */
     get: protectedProcedure
-      .input(
-        z.object({
-          overrideType: z.enum(["accumulation", "decumulation", "brokerage"]),
-        }),
-      )
-      .query(({ ctx, input }) =>
-        ctx.db
-          .select()
-          .from(schema.projectionOverrides)
-          .where(
-            eq(schema.projectionOverrides.overrideType, input.overrideType),
-          )
-          .then((r) => r[0]?.overrides ?? []),
+      .input(savedSetKindInput)
+      .query(
+        async ({ ctx, input }) =>
+          editableSavedSet(
+            input.overrideType,
+            await storedSet(ctx.db, input.overrideType),
+          ).rows,
+      ),
+    /**
+     * What `get` leaves out of one kind's saved set: a note per account type this version
+     * doesn't know (with each lump sum's or planned event's amount).
+     */
+    listUnknownTypeNotes: protectedProcedure
+      .input(savedSetKindInput)
+      .query(
+        async ({ ctx, input }) =>
+          editableSavedSet(
+            input.overrideType,
+            await storedSet(ctx.db, input.overrideType),
+          ).unknownTypeNotes,
       ),
     /**
      * Replace one kind's saved changes by year, at the brokerage permission for every kind;
-     * a set its kind's shape refuses is refused, and a set is stored as sent.
+     * a set its kind's shape refuses is refused. Stored entries for unknown account types are
+     * kept (`storeSet`); the notes name any a deleted row took.
      */
     save: brokerageProcedure
       .input(
@@ -185,26 +205,18 @@ export const overrideProcedures = {
               });
           }),
       )
-      .mutation(({ ctx, input }) =>
-        ctx.db
-          .insert(schema.projectionOverrides)
-          .values({
-            overrideType: input.overrideType,
-            overrides: input.overrides,
-            createdBy: getSessionUserLabel(ctx.session),
-          })
-          .onConflictDoUpdate({
-            target: schema.projectionOverrides.overrideType,
-            set: {
-              overrides: input.overrides,
-              updatedBy: getSessionUserLabel(ctx.session),
-            },
-          })
-          .returning()
-          .then(firstRow),
-      ),
+      .mutation(async ({ ctx, input }) => {
+        const { row, unknownTypeNotes } = await storeSet(
+          ctx.db,
+          getSessionUserLabel(ctx.session),
+          input.overrideType,
+          input.overrides,
+        );
+        return { ...row, unknownTypeNotes };
+      }),
     /**
-     * Delete one kind's saved changes by year, at the brokerage permission for every kind.
+     * Delete one kind's saved changes by year, at the brokerage permission for every kind; the
+     * Brokerage page's events to an account type this version doesn't know stay (`storeSet`).
      */
     clear: brokerageProcedure
       .input(
@@ -212,12 +224,15 @@ export const overrideProcedures = {
           overrideType: z.enum(["accumulation", "decumulation", "brokerage"]),
         }),
       )
-      .mutation(({ ctx, input }) =>
-        ctx.db
-          .delete(schema.projectionOverrides)
-          .where(
-            eq(schema.projectionOverrides.overrideType, input.overrideType),
-          ),
-      ),
+      .mutation(async ({ ctx, input }) => {
+        const { unknownTypeNotes } = await storeSet(
+          ctx.db,
+          getSessionUserLabel(ctx.session),
+          input.overrideType,
+          [],
+          true,
+        );
+        return { unknownTypeNotes };
+      }),
   }),
 };

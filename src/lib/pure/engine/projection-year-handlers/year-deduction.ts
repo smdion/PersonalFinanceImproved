@@ -1,5 +1,5 @@
-/** The decumulation year's standard deduction, grown to the year. */
-import { ADDITIONAL_STANDARD_DEDUCTION_AGE } from "../../../constants";
+/** A retired or gap year's standard deduction, grown to the year. */
+import { countReachingAgeRule } from "@/lib/pure/household/age";
 import { returnDeductions } from "@/lib/pure/tax/return-deductions";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { growAmount } from "../bracket-growth";
@@ -15,19 +15,15 @@ export function yearStandardDeduction(
   incomeHistory: ProjectionLoopState["incomeHistory"],
   taxGrowth: number,
 ) {
-  // Household members 65+ this year (one when birth years are missing and
-  // the household's age is 65+).
-  const seniorCount =
-    perPersonBirthYears && perPersonBirthYears.length > 0
-      ? perPersonBirthYears.filter(
-          (by) => year - by >= ADDITIONAL_STANDARD_DEDUCTION_AGE,
-        ).length
-      : age >= ADDITIONAL_STANDARD_DEDUCTION_AGE
-        ? 1
-        : 0;
-  // The senior deduction's phaseout reads last year's MAGI, unknown in the
-  // first decumulation year ($0 that year).
-  const lastYearIncome = incomeHistory.at(-1);
+  const seniorCount = countReachingAgeRule(
+    perPersonBirthYears,
+    age,
+    "taxAge65",
+    year,
+  );
+  // The senior deduction phases out on last year's recorded MAGI; with
+  // none, the MAGI is unknown and the deduction is $0.
+  const phaseoutIncome = incomeHistory.at(-1);
   const { standardDeduction, seniorDeduction } = returnDeductions({
     terms: {
       basic: taxRates.standardDeduction,
@@ -40,13 +36,12 @@ export function yearStandardDeduction(
       },
     },
     over65: seniorCount,
-    magi: lastYearIncome
-      ? { kind: "known", value: yearMagi(lastYearIncome, "seniorDeduction") }
+    magi: phaseoutIncome
+      ? { kind: "known", value: yearMagi(phaseoutIncome, "seniorDeduction") }
       : { kind: "unknown" },
     year,
   });
-  // The senior deduction is a fixed statutory figure, not CPI-indexed:
-  // added after the base and §63(f) add-on are grown, never grown with them.
+  // The senior deduction isn't CPI-indexed: added after the rest is grown.
   const grownBaseAndAddOn = growAmount(standardDeduction, taxGrowth);
   const grownStandardDeduction =
     grownBaseAndAddOn != null

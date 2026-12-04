@@ -1,111 +1,53 @@
-/** The decumulation year's tax: priced from its draws, then settled. */
+/** The decumulation year's tax, priced from its draws (`priceYearTax`), then settled. */
 import { roundToCents } from "../../../utils/math";
 import { ageInYear } from "../../../utils/date";
-import { isOverflowTarget, isPreTaxType } from "../../../config/account-types";
-import {
-  followDraws,
-  followInflows,
-  retirementBrokerageBasisRatio,
-} from "../brokerage-basis";
-import {
-  clampBalances,
-  deductWithdrawals,
-  reinvestRmdExcess,
-  trackDepletions,
-} from "../balance-deduction";
-import { clampIndividualBalances } from "../individual-accounts/reconcile";
+import { isOverflowTarget } from "../../../config/account-types";
+import { soleBeneficiarySpouseAges } from "../../../config/rmd-tables";
+import { followInflows } from "../brokerage-basis";
+import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
+import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
+import { conversionRate } from "../conversion-room";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import { computeRmdSmoothingTargets } from "../rmd-smoothing";
-import { computeTaxFromSlots, taxableSSFor } from "../tax-estimation";
-import type { resolveDecumulationConfig } from "../override-resolution";
+import { yearlyRate } from "../yearly-rate";
+import { surplusCreditFor } from "../draw-cost";
 import { applyLumpSums } from "./lump-sum";
-import type { routeForMode } from "../withdrawal-routing";
-import type { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
-import type {
-  growIrmaaBrackets,
-  growLtcgBrackets,
-  growWithholdingBrackets,
-} from "../bracket-growth";
+import { isRetirementTraditional, perOwnerRmds } from "./helpers";
+import { irmaaOutsideNeed } from "./irmaa-charge";
+import { irmaaCapTerms } from "./whole-tax-year";
+import { refreshViews } from "./settle";
+import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearNeed } from "./year-need";
+import type { priceYearTax, takeYearDraw } from "./draw-flow";
 import type {
-  PreYearSetup,
+  DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
 
-/** The year's tax from its routed (post-RMD) draws, with Social Security's
- *  taxable share re-derived from that income; priceTax re-prices it later. */
-export function priceYearTax(
-  slots: ReturnType<typeof routeForMode>["slots"],
-  balances: ProjectionLoopState["balances"],
-  taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
-  grownTaxBrackets: ReturnType<typeof growWithholdingBrackets> | undefined,
-  grownStandardDeduction: number | undefined,
-  grownLtcgBrackets: ReturnType<typeof growLtcgBrackets>,
-  filingStatus: ProjectionContext["input"]["filingStatus"],
-  totalTraditionalWithdrawal: number,
-  totalRothWithdrawal: number,
-  rothTaxSplit: { taxableGrowth: number },
-  earlyWithdrawalPenalty: { penaltyCost: number },
-  brokerageBasisRatio: ReturnType<
-    typeof deriveBasisRankingInputs
-  >["brokerageBasisRatio"],
-  taxEstimate: ReturnType<typeof yearNeed>["taxEstimate"],
-  ssIncome: number,
-) {
-  // One pricing call, shared with withdrawal-solver.ts's estimate and used
-  // again after the conversion (never a hand copy of its formula).
-  const priceTax = (ss: number, brokerageTaxCostOverride?: number) =>
-    computeTaxFromSlots({
-      slots,
-      taxableSS: ss,
-      balances,
-      taxRates: {
-        ...taxRates,
-        taxBrackets: grownTaxBrackets,
-        standardDeduction: grownStandardDeduction,
-        ltcgBrackets: grownLtcgBrackets,
-      },
-      filingStatus,
-      // The post-RMD totals, not re-derived from slots: RMD enforcement
-      // rounds as it adds, which a fresh sum over the slots wouldn't match.
-      totalTraditionalWithdrawal,
-      totalRothWithdrawal,
-      rothTaxableGrowth: rothTaxSplit.taxableGrowth,
-      penaltyCost: earlyWithdrawalPenalty.penaltyCost,
-      brokerageBasisRatio,
-      brokerageTaxCostOverride,
-    });
-  // Taxable Social Security from this year's post-RMD income (the first
-  // pass only supplies that income), then the year priced with it. Muni
-  // bond interest isn't tracked, so no taxExemptInterest is passed.
-  let { taxableSS } = taxEstimate;
-  let taxFromSlots = priceTax(taxableSS);
-  if (filingStatus && ssIncome > 0) {
-    taxableSS = taxableSSFor(ssIncome, taxFromSlots, filingStatus);
-    taxFromSlots = priceTax(taxableSS);
-  }
-
-  return { priceTax, taxableSS, taxFromSlots };
-}
+/** What a decumulation year's stages have settled so far, by stage (the draw's route,
+ *  RMD and accounts, `takeYearDraw`); each later stage takes the ones it reads (`Pick`). */
+export type DecumulationFlow = ReturnType<typeof takeYearDraw> & {
+  need: ReturnType<typeof yearNeed>;
+  priced: ReturnType<typeof priceYearTax>;
+  parts: ReturnType<typeof pricedYearParts>;
+  conversion: ReturnType<typeof yearRothConversion>;
+};
 
 /** The priced year's parts the settlement reads (the brokerage slot's basis
  *  and gains, penalty and SS tax, the surplus credit), and the post-RMD gross-up. */
 export function pricedYearParts(
-  taxFromSlots: ReturnType<typeof priceYearTax>["taxFromSlots"],
-  slots: ReturnType<typeof routeForMode>["slots"],
-  balances: ProjectionLoopState["balances"],
-  ssSurplus: number,
-  taxEstimate: ReturnType<typeof yearNeed>["taxEstimate"],
-  rmdOverrodeRouting: boolean,
-  afterTaxNeed: number,
   state: ProjectionLoopState,
+  flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced">,
 ) {
-  const brokerageBasisPortion = taxFromSlots.brokerageBasisPortion;
+  const { balances } = state;
+  const { taxFromSlots, cost } = flow.priced;
+  const { slots } = flow.route;
+  const { ssSurplus, taxEstimate, afterTaxNeed } = flow.need;
+  const { rmdOverrodeRouting } = flow.rmd;
   const brokerageGainsPortion = taxFromSlots.brokerageGainsPortion;
-  // This year's taxable income, non-qualified Roth growth included, as
-  // computeTaxFromSlots computed it (LTCG bracket selection and MAGI read it).
+  // This year's ordinary income, wages and non-qualified Roth growth included: the gains stack on it.
   const actualTaxableIncome = taxFromSlots.actualTaxableIncome;
   // The brokerage slot's basis and gains, under computeTaxFromSlots's own
   // gate (left undefined otherwise, never 0/0).
@@ -115,15 +57,13 @@ export function pricedYearParts(
     taxFromSlots.brokerageWithdrawal > 0 &&
     balances.afterTax > 0
   ) {
-    brokerageSlot.basisPortion = brokerageBasisPortion;
+    brokerageSlot.basisPortion = taxFromSlots.brokerageBasisPortion;
     brokerageSlot.gainsPortion = brokerageGainsPortion;
   }
 
   const penaltyCost = taxFromSlots.penaltyCost;
-  const ssTaxCost = taxFromSlots.ssTaxCost;
-  // Never more than the tax: the surplus isn't banked.
-  const surplusCredit = (tax: number) =>
-    roundToCents(Math.min(ssSurplus, Math.max(0, tax)));
+  const { ssTaxCost } = cost;
+  const surplusCredit = (tax: number) => surplusCreditFor(ssSurplus, tax);
 
   let { grossUpFactor } = taxEstimate;
   // grossUpFactor after the RMD (diagnostics): an RMD can add Traditional
@@ -134,7 +74,7 @@ export function pricedYearParts(
     afterTaxNeed > 0 &&
     state.portfolioWithdrawal === null
   ) {
-    const postRmdTotalCost = roundToCents(taxFromSlots.taxCost + penaltyCost);
+    const postRmdTotalCost = roundToCents(cost.incomeTax + penaltyCost);
     const postRmdEffRate = postRmdTotalCost / (afterTaxNeed + postRmdTotalCost);
     // Not safeDivide: the guard is `< 1`, and a rate above 1 (over-withheld)
     // is a distinct case from a zero denominator.
@@ -143,7 +83,6 @@ export function pricedYearParts(
   }
 
   return {
-    brokerageBasisPortion,
     brokerageGainsPortion,
     actualTaxableIncome,
     penaltyCost,
@@ -153,75 +92,50 @@ export function pricedYearParts(
   };
 }
 
-/** The year's draws settled: deducted, lump sums in, the RMD excess reinvested
- *  or spent (UD-04, pending D1: the RMD adds to the draw), depletions tracked. */
+/** The year's draws settled: landed on the accounts, lump sums in, the year's
+ *  excess found and the RMD's part reinvested (at most what it added),
+ *  the accounts floored, the categories refreshed, depletions tracked. */
 export function settleYearDraws(
-  slots: ReturnType<typeof routeForMode>["slots"],
-  balances: ProjectionLoopState["balances"],
-  accountBalance: ProjectionLoopState["accountBalance"],
-  brokerageBasisPortion: number,
-  indAccounts: ProjectionContext["indAccounts"],
-  indKey: ProjectionContext["indKey"],
-  indBalance: ProjectionLoopState["indBalance"],
-  brokBasis: ProjectionLoopState["brokBasis"],
-  config: ReturnType<typeof resolveDecumulationConfig>,
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  taxFromSlots: ReturnType<typeof priceYearTax>["taxFromSlots"],
-  surplusCredit: ReturnType<typeof pricedYearParts>["surplusCredit"],
-  rmdOverrodeRouting: boolean,
-  totalWithdrawal: number,
-  afterTaxNeed: number,
-  hasIndividualAccounts: boolean,
-  depletionTracked: ProjectionLoopState["depletionTracked"],
-  accountDepletions: ProjectionLoopState["accountDepletions"],
-  year: number,
-  age: number,
+  thisYear: DecumulationYear,
+  flow: Omit<DecumulationFlow, "conversion">,
 ) {
-  // Deduct withdrawals from tax buckets and per-account balances
-  deductWithdrawals({ slots, balances, accountBalance, brokerageBasisPortion });
-
-  // Ensure no negative balances
-  clampBalances(balances, accountBalance);
-
+  const { indAccounts, indKey } = ctx;
+  const { accountBalance, indBalance, brokBasis } = state;
+  const { depletionTracked, accountDepletions } = state;
+  const { config, year, age } = thisYear;
+  const { afterTaxNeed, irmaa, ssSurplus } = flow.need;
+  // Each account's draw (distributeYearDraws, on copies) lands.
+  for (const [k, v] of flow.drawn.ledger.indBalance) state.indBalance.set(k, v);
+  for (const [k, v] of flow.drawn.ledger.brokBasis) state.brokBasis.set(k, v);
+  for (const [k, v] of flow.drawn.ledger.indBasis) state.indBasis.set(k, v);
   // Lump sums (one-time, outside limits) are cash in: new basis in the
   // brokerage account they land in.
   followInflows(indAccounts, indKey, indBalance, brokBasis, () =>
     applyLumpSums(config.lumpSums, ctx, state),
   );
 
-  // RMD money past the need, shown in the UI; rmdExcessHandling reinvests it
-  // (cash in: new basis where it lands) or spends it. The withdrawal pays
-  // the tax less Social Security's surplus.
-  const withdrawalTax = roundToCents(
-    taxFromSlots.taxCost - surplusCredit(taxFromSlots.taxCost),
-  );
-  const rmdExcessAmount = followInflows(
+  // What is left past the need, the year-start charge and the draw's whole
+  // cost (tax, NIIT and penalty; the row's NIIT is charged in the re-price).
+  const excess = reinvestRmdExcess(
+    config.rmdExcessHandling,
+    {
+      // The RMD step's rmdAdded and totalWithdrawal.
+      ...flow.rmd,
+      afterTaxNeed: afterTaxNeed + irmaaOutsideNeed(irmaa, state),
+      ssSurplus,
+      cost: flow.priced.cost,
+    },
     indAccounts,
-    indKey,
     indBalance,
+    indKey,
     brokBasis,
-    () =>
-      reinvestRmdExcess(
-        config.rmdExcessHandling,
-        rmdOverrodeRouting,
-        totalWithdrawal,
-        afterTaxNeed,
-        withdrawalTax,
-        balances,
-        accountBalance,
-        hasIndividualAccounts ? indAccounts : undefined,
-        hasIndividualAccounts ? indBalance : undefined,
-        hasIndividualAccounts ? indKey : undefined,
-      ),
   );
 
-  // Clamp individual account balances
-  if (hasIndividualAccounts) {
-    followDraws(indAccounts, indKey, indBalance, brokBasis, () =>
-      clampIndividualBalances(indAccounts, indKey, indBalance),
-    );
-  }
+  floorParts(ctx, state);
+  // The categories from the parts before the depletions read them.
+  refreshViews(ctx, state);
 
   // Track per-account depletions
   trackDepletions(
@@ -232,55 +146,43 @@ export function settleYearDraws(
     age,
   );
 
-  return { rmdExcessAmount };
+  return excess;
 }
 
-/** RMD smoothing's target, then the year's Roth conversion, its tax paid from
- *  retirement brokerage money (UD-08, pending D4: today's tax source and sizing). */
+/** RMD smoothing's target, then the Roth conversion of Retirement money as it
+ *  stands after the year's lump sums, its tax paid from Retirement brokerage. */
 export function yearRothConversion(
-  config: ReturnType<typeof resolveDecumulationConfig>,
-  hasIndividualAccounts: boolean,
-  rmdStartAgeByPerson: ProjectionContext["rmdStartAgeByPerson"],
-  indAccounts: ProjectionContext["indAccounts"],
   ctx: ProjectionContext,
-  indBalance: ProjectionLoopState["indBalance"],
-  indKey: ProjectionContext["indKey"],
-  year: number,
-  balances: ProjectionLoopState["balances"],
-  totalTraditionalWithdrawal: number,
-  totalWithdrawal: number,
-  targetWithdrawal: number,
-  brokBasis: ProjectionLoopState["brokBasis"],
-  taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
-  grownTaxBrackets: ReturnType<typeof growWithholdingBrackets> | undefined,
-  grownStandardDeduction: number | undefined,
-  resolvedConversionTarget: number | undefined,
-  taxableSS: number,
-  taxFromSlots: ReturnType<typeof priceYearTax>["taxFromSlots"],
-  brokerageGainsPortion: number,
-  input: ProjectionContext["input"],
-  enableIrmaaAwareness: ProjectionContext["input"]["enableIrmaaAwareness"],
-  grownIrmaaBracketsForCap: ReturnType<typeof growIrmaaBrackets>,
-  filingStatus: ProjectionContext["input"]["filingStatus"],
-  accountBalance: ProjectionLoopState["accountBalance"],
-  nonRetirement: PreYearSetup["nonRetirement"],
+  state: ProjectionLoopState,
+  thisYear: DecumulationYear,
+  flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
 ) {
-  // RMD-aware conversion smoothing (rmd-smoothing.ts), sized each year from
-  // each owner's current Traditional balance (indBalance, after this year's
-  // draws); per owner, so only with tracked accounts.
+  const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
+  const { filingStatus } = input;
+  const { indBalance, balances, brokBasis, accountBalance } = state;
+  const { config, year, taxRates } = thisYear;
+  const nonRetirement = computeNonRetirementExclusion(
+    indAccounts,
+    indBalance,
+    indKey,
+  );
+  const { grownTaxBrackets } = thisYear.tables;
+  const { totalTraditionalWithdrawal } = flow.rmd;
+  const { targetWithdrawal, pay } = flow.need;
+  const { resolvedConversionTarget } = flow.route;
+  const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
+  const { brokerageGainsPortion } = flow.parts;
+  const share = thisYear.setup.spendingShare; // none past mid-December in year 0
+  // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
   let rmdSmoothingTarget: number | undefined;
-  if (
-    config.rmdSmoothingEnabled &&
-    hasIndividualAccounts &&
-    rmdStartAgeByPerson.size > 0
-  ) {
+  if (config.rmdSmoothingEnabled && perOwnerRmds(ctx) && share > 0) {
     const smoothingPeople = Array.from(rmdStartAgeByPerson.entries()).map(
       ([personId, { startAge, birthYear }]) => {
         const personTraditionalBalance = indAccounts
           .filter(
             (ia) =>
               rmdOwnerOf(ia, ctx.primaryPersonId) === personId &&
-              isPreTaxType(ia.taxType),
+              isRetirementTraditional(ia),
           )
           .reduce(
             (s, ia) => s + Math.max(0, indBalance.get(indKey(ia)) ?? 0),
@@ -297,14 +199,17 @@ export function yearRothConversion(
     const smoothingResult = computeRmdSmoothingTargets({
       enabled: true,
       people: smoothingPeople,
+      spouses: soleBeneficiarySpouseAges(
+        filingStatus,
+        rmdStartAgeByPerson,
+        year,
+      ),
       householdTraditionalBalance: balances.preTax,
       returnRateMap: ctx.returnRateMap,
-      totalTraditionalWithdrawal,
-      totalWithdrawal,
-      // What leaves the portfolio this year — not spending, which Social
-      // Security partly covers (and which a portfolio-sized strategy with
-      // Social Security on top doesn't size at all).
-      currentProjectedAnnualSpendingNeed: targetWithdrawal,
+      // Retirement money's Traditional share, never this year's draw mix.
+      traditionalShare: thisYear.estTraditionalPortion,
+      // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
+      currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
       postRetirementInflationRate: ctx.validatedPostRetirementInflation,
     });
     if (smoothingResult.householdSmoothingTarget > 0) {
@@ -312,64 +217,36 @@ export function yearRothConversion(
     }
   }
 
-  // The Roth conversion (roth-conversion.ts); its tax is paid from
-  // retirement brokerage money (basis leaves at the account's own ratio).
-  const rothResult = followDraws(
-    indAccounts,
-    indKey,
-    indBalance,
-    brokBasis,
-    () =>
-      performRothConversion({
-        // The conversion's tax comes out of retirement brokerage money.
-        brokerageBasisRatio: hasIndividualAccounts
-          ? retirementBrokerageBasisRatio(
-              indAccounts,
-              indKey,
-              indBalance,
-              brokBasis,
-            )
-          : undefined,
-        enableRothConversions: taxRates.enableRothConversions,
-        taxBrackets: grownTaxBrackets,
-        taxMultiplier: taxRates.taxMultiplier,
-        standardDeduction: grownStandardDeduction,
-        rothConversionTarget: config.rothConversionTarget,
-        // The fallback when config.rothConversionTarget is unset:
-        // resolvedConversionTarget, the same chain the routing reservation used
-        // (engine-snapshot fixtures 31/41/54/55/61 pin its order).
-        rothBracketTarget: resolvedConversionTarget,
-        totalTraditionalWithdrawal,
-        taxableSS,
-        rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
-        brokerageGainsPortion,
-        irmaaAwareRothConversions:
-          input.irmaaAwareRothConversions ??
-          (enableIrmaaAwareness ? true : undefined),
-        irmaaBrackets: grownIrmaaBracketsForCap,
-        filingStatus,
-        balances,
-        accountBalance,
-        // Portfolio-parented money stays out of the conversion and its tax.
-        nonRetirement,
-        indAccounts: hasIndividualAccounts ? indAccounts : undefined,
-        indBalance: hasIndividualAccounts ? indBalance : undefined,
-        indKey: hasIndividualAccounts ? indKey : undefined,
-        rmdSmoothingTarget,
-        rmdSmoothingMaxBracketTarget: config.rmdSmoothingMaxBracketTarget,
-      }),
-  );
-  const {
-    rothConversionAmount,
-    rothConversionTaxCost,
-    rmdSmoothingShortfall,
-    rothConversionIrmaaCapped,
-  } = rothResult;
-
-  return {
-    rothConversionAmount,
-    rothConversionTaxCost,
-    rmdSmoothingShortfall,
-    rothConversionIrmaaCapped,
-  };
+  // The Roth conversion; its tax is paid from retirement brokerage money.
+  return performRothConversion({
+    enableRothConversions: taxRates.enableRothConversions,
+    taxBrackets: grownTaxBrackets,
+    taxMultiplier: taxRates.taxMultiplier,
+    standardDeduction,
+    rothConversionTarget: conversionRate(config, taxRates),
+    // The fallback with no conversion rate: conversionRoutingInputs' resolved target
+    // (engine-snapshot fixtures 31/41/54/55/61 pin its order).
+    rothBracketTarget: resolvedConversionTarget,
+    totalTraditionalWithdrawal: totalTraditionalWithdrawal + pay.portfolioRmd,
+    socialSecurity: { gross: thisYear.ssIncome, taxable: taxableSS },
+    wages: pay.wages,
+    rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
+    brokerageGainsPortion,
+    irmaa: irmaaCapTerms(ctx, thisYear, flow),
+    filingStatus,
+    balances,
+    accountBalance,
+    // Portfolio-parented money stays out of the conversion and its tax.
+    nonRetirement,
+    parts: {
+      accounts: indAccounts,
+      balances: indBalance,
+      keyOf: indKey,
+      basis: brokBasis,
+      rothBasis: state.indBasis,
+      year,
+    },
+    rmdSmoothingTarget,
+    rmdSmoothingMaxBracketTarget: config.rmdSmoothingMaxBracketTarget,
+  });
 }

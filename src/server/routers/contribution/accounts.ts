@@ -1,7 +1,5 @@
-import {
-  assertWithinIrsLimits,
-  type ContribRowPatch,
-} from "@/server/services/contributions/caps";
+import type { ContribRowPatch } from "@/server/services/contributions/caps";
+import { assertContributionSave } from "@/server/services/contributions/profile-entry-checks";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { eq, asc, and, sql } from "drizzle-orm";
@@ -14,6 +12,7 @@ import * as schema from "@/lib/db/schema";
 import {
   accountCategoryEnum,
   getAccountTypeConfig,
+  getParentCategory,
   parentCategoryEnum,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
@@ -26,6 +25,7 @@ import {
   type AccountOwnership,
 } from "@/lib/config/enum-values";
 import { zDecimal, zFraction } from "@/lib/utils/zod-fields";
+import { zMatchFigure } from "@/lib/db/shapes/match-write";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 import {
   accountMatchWrite,
@@ -43,12 +43,13 @@ export const contributionAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
-  parentCategory: z.enum(parentCategoryEnum()).default("Retirement"),
+  /** Omitted: the account type's parent category. */
+  parentCategory: z.enum(parentCategoryEnum()).optional(),
   taxTreatment: z.enum(TAX_TREATMENT_VALUES),
   employerMatchType: z.enum(EMPLOYER_MATCH_TYPE_VALUES),
-  employerMatchValue: zDecimal.nullable().optional(),
+  employerMatchValue: zMatchFigure.nullable().optional(),
   // A percent match as a fraction (0.5 = 50%); the value follows it.
-  employerMatchRate: zDecimal.nullable().optional(),
+  employerMatchRate: zMatchFigure.nullable().optional(),
   // A fraction of pay (0.06 = 6%); the form converts the percent typed.
   employerMaxMatchPct: zFraction.nullable().optional(),
   employerMatchTaxTreatment: z
@@ -136,7 +137,8 @@ export const contributionAccountsProcedures = {
       )
       .mutation(async ({ ctx, input }) => {
         // When linked to a master account, sync parentCategory from its parentCategory
-        let resolvedParentCategory = input.parentCategory;
+        let resolvedParentCategory =
+          input.parentCategory ?? getParentCategory(input.accountType);
         if (input.performanceAccountId) {
           const [master] = await ctx.db
             .select({
@@ -252,6 +254,8 @@ export const contributionAccountsProcedures = {
         // When linked to a master account, sync parentCategory from its parentCategory
         const resolvedData = {
           ...data,
+          parentCategory:
+            data.parentCategory ?? getParentCategory(data.accountType),
           ...accountMatchWrite(data.employerMatchType, data, stored ?? null),
         };
         if (perfAccountId) {
@@ -268,8 +272,8 @@ export const contributionAccountsProcedures = {
 
         // A change to the account itself (type, owner, coverage, job,
         // bonus or payroll election) can push its contribution over the
-        // IRS limit — refused like a value change.
-        await assertWithinIrsLimits(
+        // IRS limit, or add a matched split to a profile — refused.
+        await assertContributionSave(
           ctx.db,
           {
             profileId: null,
@@ -297,9 +301,9 @@ export const contributionAccountsProcedures = {
       .input(z.object({ id: z.number().int(), isActive: z.boolean() }))
       .mutation(async ({ ctx, input }) => {
         // Turning an account back on brings its contribution back — refused
-        // if that puts it over its IRS limit.
+        // if that puts it over its IRS limit or adds a matched split.
         if (input.isActive)
-          await assertWithinIrsLimits(
+          await assertContributionSave(
             ctx.db,
             {
               profileId: null,

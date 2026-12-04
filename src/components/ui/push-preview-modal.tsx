@@ -5,6 +5,11 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { CHANGE_DETECTION_THRESHOLD } from "@/lib/constants";
 import { Button } from "./button";
 import { Modal, ModalCancel } from "./modal";
+import {
+  PUSH_SKIP_REASONS,
+  PUSH_SKIP_WHY,
+  type PushSkipReason,
+} from "@/lib/config/push-skip-labels";
 
 export type PushPreviewItem = {
   name: string;
@@ -14,7 +19,84 @@ export type PushPreviewItem = {
   /** A percentage-based goal whose stored amount differs from a live recalc (e.g. income
    *  changed), so the user can recalculate before pushing. */
   stale?: boolean;
+  /** Why it's skipped, so named, never shown as $0: a push's (PushSkipReason, from
+   *  budgetPushAmount); a pull's saved amounts have no column to write into ("missing"). */
+  skipReason?: PushSkipReason;
+  /** Pull only: why its saved amount can't be read, shown as such; the pull fills it in. */
+  currentReason?: "unreadable" | "missing";
 };
+
+/** The items the push or pull skips, named. */
+function UnreadableItemsNote({
+  items,
+  isPull,
+}: {
+  items: PushPreviewItem[];
+  isPull: boolean;
+}) {
+  const skipped = items.filter((i) => i.skipReason);
+  const notes: [string, PushPreviewItem[]][] = isPull
+    ? [["not pulled — saved amounts have no column to write into", skipped]]
+    : PUSH_SKIP_REASONS.map((reason) => [
+        `not pushed — ${PUSH_SKIP_WHY[reason]}`,
+        skipped.filter((i) => i.skipReason === reason),
+      ]);
+  return notes.map(([why, named]) =>
+    named.length === 0 ? null : (
+      <p key={why} className="text-caption mt-2 text-amber-600">
+        {`${named.length} item${named.length !== 1 ? "s" : ""} ${why}: ${named.map((i) => i.name).join(", ")}.`}
+      </p>
+    ),
+  );
+}
+
+/** One changed item: before, new value and the change. */
+function PreviewRow({
+  item,
+  formatValue,
+}: {
+  item: PushPreviewItem;
+  formatValue: (n: number) => string;
+}) {
+  const delta = item.newValue - item.currentYnab;
+  const unread = item.currentReason !== undefined;
+  const current =
+    item.currentReason === "unreadable"
+      ? "not a number"
+      : item.currentReason === "missing"
+        ? "no saved amount"
+        : formatValue(item.currentYnab);
+  return (
+    <tr className="border-subtle border-b">
+      <td
+        className="text-secondary max-w-[140px] truncate py-1.5 pr-2"
+        title={item.name}
+      >
+        {item.name}
+        {item.stale && (
+          <span
+            className="ml-1 text-amber-600"
+            title="Stale vs. current income — recalculate before pushing"
+          >
+            ⚠
+          </span>
+        )}
+      </td>
+      <td className="text-muted py-1.5 pr-2">{item.field}</td>
+      <td className="text-muted py-1.5 pr-2 text-right tabular-nums">
+        {current}
+      </td>
+      <td className="text-primary py-1.5 pr-2 text-right font-medium tabular-nums">
+        {formatValue(item.newValue)}
+      </td>
+      <td
+        className={`py-1.5 text-right font-medium tabular-nums ${delta >= 0 ? "text-green-600" : "text-red-600"}`}
+      >
+        {unread ? "—" : `${delta >= 0 ? "+" : ""}${formatValue(delta)}`}
+      </td>
+    </tr>
+  );
+}
 
 export function PushPreviewModal({
   title,
@@ -39,12 +121,13 @@ export function PushPreviewModal({
 }) {
   const formatValue = (n: number) =>
     valueFormat === "percent" ? formatPercent(n / 100, 3) : formatCurrency(n);
-  const changed = items.filter(
-    (i) => Math.abs(i.newValue - i.currentYnab) >= CHANGE_DETECTION_THRESHOLD,
-  );
-  const unchanged = items.filter(
-    (i) => Math.abs(i.newValue - i.currentYnab) < CHANGE_DETECTION_THRESHOLD,
-  );
+  const readable = items.filter((i) => !i.skipReason);
+  // A pull always fills in an amount it can't read.
+  const isChange = (i: PushPreviewItem) =>
+    i.currentReason !== undefined ||
+    Math.abs(i.newValue - i.currentYnab) >= CHANGE_DETECTION_THRESHOLD;
+  const changed = readable.filter(isChange);
+  const unchanged = readable.filter((i) => !isChange(i));
   const staleItems = items.filter((i) => i.stale);
   const isPull = direction === "pull";
   const isRecalculate = direction === "recalculate";
@@ -135,43 +218,13 @@ export function PushPreviewModal({
               </tr>
             </thead>
             <tbody>
-              {changed.map((item) => {
-                const delta = item.newValue - item.currentYnab;
-                return (
-                  <tr
-                    key={`${item.name}-${item.field}`}
-                    className="border-subtle border-b"
-                  >
-                    <td
-                      className="text-secondary max-w-[140px] truncate py-1.5 pr-2"
-                      title={item.name}
-                    >
-                      {item.name}
-                      {item.stale && (
-                        <span
-                          className="ml-1 text-amber-600"
-                          title="Stale vs. current income — recalculate before pushing"
-                        >
-                          ⚠
-                        </span>
-                      )}
-                    </td>
-                    <td className="text-muted py-1.5 pr-2">{item.field}</td>
-                    <td className="text-muted py-1.5 pr-2 text-right tabular-nums">
-                      {formatValue(item.currentYnab)}
-                    </td>
-                    <td className="text-primary py-1.5 pr-2 text-right font-medium tabular-nums">
-                      {formatValue(item.newValue)}
-                    </td>
-                    <td
-                      className={`py-1.5 text-right font-medium tabular-nums ${delta >= 0 ? "text-green-600" : "text-red-600"}`}
-                    >
-                      {delta >= 0 ? "+" : ""}
-                      {formatValue(delta)}
-                    </td>
-                  </tr>
-                );
-              })}
+              {changed.map((item) => (
+                <PreviewRow
+                  key={`${item.name}-${item.field}`}
+                  item={item}
+                  formatValue={formatValue}
+                />
+              ))}
             </tbody>
           </table>
         )}
@@ -182,6 +235,7 @@ export function PushPreviewModal({
             (already match {applyTarget}).
           </p>
         )}
+        <UnreadableItemsNote items={items} isPull={isPull} />
       </div>
 
       <div className="flex items-center justify-end gap-2">

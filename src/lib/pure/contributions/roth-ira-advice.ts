@@ -1,5 +1,6 @@
 import type { RothIraView } from "@/lib/pure/contributions/roth-ira";
-import { formatCurrency, formatList } from "@/lib/utils/format";
+import { formatCurrency } from "@/lib/utils/format";
+import { formatList } from "@/lib/utils/format-list";
 
 /**
  * The verdict as each person's contribution route, worded once: `action` one line (null when

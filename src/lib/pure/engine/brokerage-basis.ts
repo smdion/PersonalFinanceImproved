@@ -8,15 +8,34 @@ import {
   getAccountTypeConfig,
   isRetirementMoney,
 } from "../../config/account-types";
-import { setBasis } from "../accounts/account-balance";
-import type {
-  AccountBalances,
-  IndividualAccountInput,
-  TaxBuckets,
-} from "../accounts/account-balances.types";
+import type { IndividualAccountInput } from "../accounts/account-balances.types";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 
 export type BrokerageBasis = Map<string, number>;
+
+/** Average cost (IRC § 1012): the basis a draw of `amount` takes from money whose basis ÷ balance
+ *  is `ratio`, unrounded. Uncapped, so money holding more basis than balance gives it up in
+ *  proportion and an emptied account keeps none. */
+export function basisOut(amount: number, ratio: number): number {
+  return amount * ratio;
+}
+
+/** A draw's taxable gain once `out` (its basis out, in cents) is taken: never below 0, the one
+ *  place the ratio caps at 1. */
+function taxableGain(amount: number, out: number): number {
+  return roundToCents(amount - Math.min(amount, out));
+}
+
+/** A brokerage sale of `amount` at basis ÷ balance `ratio`: the basis it takes out (cents), the
+ *  part of the sale that returns basis, and the taxable gain. */
+export function sellAtCost(amount: number, ratio: number) {
+  const out = roundToCents(basisOut(amount, ratio));
+  return {
+    basisOut: out,
+    basisPortion: Math.min(amount, out),
+    gainsPortion: taxableGain(amount, out),
+  };
+}
 
 /** Accounts whose balance structure tracks cost basis (brokerage). */
 function basisTrackedAccounts(
@@ -29,7 +48,7 @@ function basisTrackedAccounts(
 }
 
 /**
- * Starting basis per account: its own `startingBasis` (capped at balance); accounts without one
+ * Starting basis per account: its own `startingBasis` (none on a $0 account); accounts without one
  * share the rest of the aggregate basis by starting balance.
  */
 export function seedBrokerageBasis(
@@ -42,9 +61,8 @@ export function seedBrokerageBasis(
   let known = 0;
   for (const ia of accounts) {
     if (ia.startingBasis == null) continue;
-    const b = roundToCents(
-      Math.max(0, Math.min(ia.startingBasis, Math.max(0, ia.startingBalance))),
-    );
+    const b =
+      ia.startingBalance > 0 ? roundToCents(Math.max(0, ia.startingBasis)) : 0;
     basis.set(indKey(ia), b);
     known += b;
   }
@@ -64,9 +82,8 @@ export function seedBrokerageBasis(
   return basis;
 }
 
-/** Basis ÷ balance over the given accounts (0..1); undefined when they
- *  hold nothing (callers fall back to the aggregate ratio — a 0 would price
- *  any unattributed money as all gain). */
+/** Basis ÷ balance over the given accounts (average cost, uncapped); undefined when they
+ *  hold nothing (see `retirementBrokerageBasisRatio` for how each reader takes it). */
 export function groupBasisRatio(
   accounts: readonly IndividualAccountInput[],
   indKey: IndKeyFn,
@@ -80,7 +97,7 @@ export function groupBasisRatio(
     balance += Math.max(0, indBalance.get(k) ?? 0);
     b += basis.get(k) ?? 0;
   }
-  return balance > 0 ? Math.min(1, Math.max(0, b / balance)) : undefined;
+  return balance > 0 ? Math.max(0, b / balance) : undefined;
 }
 
 function brokerageBalances(
@@ -111,9 +128,30 @@ export function followDraws<T>(
     const now = Math.max(0, indBalance.get(k) ?? 0);
     if (now >= was || was <= 0) continue;
     const b = basis.get(k) ?? 0;
-    basis.set(k, roundToCents(Math.max(0, b - (was - now) * (b / was))));
+    basis.set(k, roundToCents(Math.max(0, b - basisOut(was - now, b / was))));
   }
   return result;
+}
+
+/** `followDraws` on copies of `balances` and `basis`; `land` then writes the
+ *  copies into the same maps. */
+export function followDrawsOnCopies<T>(
+  accounts: readonly IndividualAccountInput[],
+  keyOf: IndKeyFn,
+  balances: Map<string, number>,
+  basis: BrokerageBasis,
+  mutate: (drawn: Map<string, number>) => T,
+): { result: T; land: () => void } {
+  const drawn = new Map(balances);
+  const drawnBasis = new Map(basis);
+  const result = followDraws(accounts, keyOf, drawn, drawnBasis, () =>
+    mutate(drawn),
+  );
+  const land = () => {
+    for (const [k, v] of drawn) balances.set(k, v);
+    for (const [k, v] of drawnBasis) basis.set(k, v);
+  };
+  return { result, land };
 }
 
 /** Run `mutate` (money in); every brokerage account's increase is new
@@ -134,94 +172,9 @@ export function followInflows<T>(
   return result;
 }
 
-/**
- * Runs the yearly reconciliation (`mutate`). Lowered accounts give up basis at their ratio;
- * raised ones receive the aggregate's basis surplus, by and at most their increase.
- */
-export function followReconciliation<T>(
-  indAccounts: readonly IndividualAccountInput[],
-  indKey: IndKeyFn,
-  indBalance: Map<string, number>,
-  basis: BrokerageBasis,
-  aggregateBasis: number,
-  mutate: () => T,
-): T {
-  const before = brokerageBalances(indAccounts, indKey, indBalance);
-  const result = followDraws(indAccounts, indKey, indBalance, basis, mutate);
-  const raised = [...before]
-    .map(([k, was]) => [k, Math.max(0, indBalance.get(k) ?? 0) - was] as const)
-    .filter(([, inc]) => inc > 0);
-  if (raised.length === 0) return result;
-  let accountsBasis = 0;
-  for (const k of before.keys()) accountsBasis += basis.get(k) ?? 0;
-  const surplus = aggregateBasis - accountsBasis;
-  if (surplus <= 0) return result;
-  const totalInc = raised.reduce((s, [, inc]) => s + inc, 0);
-  for (const [k, inc] of raised)
-    basis.set(
-      k,
-      roundToCents(
-        (basis.get(k) ?? 0) + Math.min(inc, surplus * (inc / totalInc)),
-      ),
-    );
-  return result;
-}
-
-/**
- * Year end: basis is capped at balance, and when the accounts hold all brokerage money the
- * aggregate basis is their sum. Drift over $1 is surfaced as a diagnostic.
- */
-export function syncAggregateBasis(
-  indAccounts: readonly IndividualAccountInput[],
-  indKey: IndKeyFn,
-  indBalance: Map<string, number>,
-  basis: BrokerageBasis,
-  balances: TaxBuckets,
-  accountBalance: AccountBalances,
-  diagnostics: string[],
-): void {
-  const accounts = basisTrackedAccounts(indAccounts);
-  if (accounts.length === 0) return;
-  // The accounts' sum is the truth only when they hold all the brokerage
-  // money; otherwise keep the aggregate's basis and say so rather than
-  // price the rest as all gain.
-  const held = accounts.reduce(
-    (s, ia) => s + Math.max(0, indBalance.get(indKey(ia)) ?? 0),
-    0,
-  );
-  if (Math.abs(held - balances.afterTax) > 1) {
-    diagnostics.push(
-      `[DIAG] brokerage basis: accounts hold $${held.toFixed(2)} of $${balances.afterTax.toFixed(2)} brokerage — aggregate basis kept`,
-    );
-    return;
-  }
-  let total = 0;
-  const byCategory = new Map<string, number>();
-  for (const ia of accounts) {
-    const k = indKey(ia);
-    const b = roundToCents(
-      Math.min(basis.get(k) ?? 0, Math.max(0, indBalance.get(k) ?? 0)),
-    );
-    basis.set(k, b);
-    total += b;
-    byCategory.set(ia.category, (byCategory.get(ia.category) ?? 0) + b);
-  }
-  total = roundToCents(total);
-  const drift = roundToCents(balances.afterTaxBasis - total);
-  if (Math.abs(drift) > 1)
-    diagnostics.push(
-      `[DIAG] brokerage basis: aggregate $${balances.afterTaxBasis.toFixed(2)} vs accounts $${total.toFixed(2)} (drift $${drift.toFixed(2)})`,
-    );
-  balances.afterTaxBasis = Math.min(total, balances.afterTax);
-  for (const [cat, b] of byCategory) {
-    const balance = accountBalance[cat as keyof AccountBalances];
-    if (balance.structure === "basis_tracking")
-      setBasis(balance, roundToCents(Math.min(b, balance.balance)));
-  }
-}
-
 /** Basis ratio for a retirement brokerage withdrawal: Retirement-parented brokerages' basis ÷
- *  balance. Undefined with no Retirement brokerage; callers then use the aggregate ratio. */
+ *  balance. Undefined with no Retirement brokerage: the cost ranking then prices brokerage as
+ *  all gain, and the tax estimate reads the aggregate ratio. */
 export function retirementBrokerageBasisRatio(
   indAccounts: readonly IndividualAccountInput[],
   indKey: IndKeyFn,

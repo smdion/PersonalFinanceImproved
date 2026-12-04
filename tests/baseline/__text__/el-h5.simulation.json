@@ -30,6 +30,7 @@
        "category": "hsa"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
        "balanceByAccount": {
@@ -59,7 +60,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -86,9 +86,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
-       "phase": "accumulation"
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ]
       },
       {
        "balanceByAccount": {
@@ -118,7 +147,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -145,9 +173,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -204,7 +261,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -231,9 +287,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -290,7 +375,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -317,9 +401,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -376,7 +489,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -403,9 +515,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -462,7 +603,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -489,9 +629,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -548,7 +717,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -575,9 +743,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -634,7 +831,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -661,9 +857,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -720,7 +945,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -747,9 +971,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -806,7 +1059,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -833,9 +1085,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -892,7 +1173,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -919,9 +1199,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -978,7 +1287,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -1005,9 +1313,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1064,7 +1401,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -1091,9 +1427,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1123,6 +1488,7 @@
        ]
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1147,6 +1513,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -1202,6 +1569,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -1223,6 +1604,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1254,6 +1657,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1278,6 +1682,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -1333,6 +1738,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -1354,6 +1773,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1385,6 +1826,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1409,6 +1851,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -1464,6 +1907,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -1485,6 +1942,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1516,6 +1995,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1540,6 +2020,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -1595,6 +2076,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -1616,6 +2111,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1647,6 +2164,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1671,6 +2189,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -1726,6 +2245,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -1747,6 +2280,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1778,6 +2333,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1802,6 +2358,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -1857,6 +2414,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -1878,6 +2449,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1909,6 +2502,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1933,6 +2527,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -1988,6 +2583,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2009,6 +2618,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2040,6 +2671,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2064,6 +2696,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -2119,6 +2752,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2140,6 +2787,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2171,6 +2840,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2195,6 +2865,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -2250,6 +2921,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2271,6 +2956,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2302,6 +3009,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2326,6 +3034,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -2381,6 +3090,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2402,6 +3125,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2433,6 +3178,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2457,6 +3203,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -2512,6 +3259,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2533,6 +3294,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2564,6 +3347,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2588,6 +3372,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -2643,6 +3428,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2664,6 +3463,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2695,6 +3516,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2719,6 +3541,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -2774,6 +3597,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2795,6 +3632,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2826,6 +3685,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2850,6 +3710,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -2905,6 +3766,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -2926,6 +3801,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2957,6 +3854,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2981,6 +3879,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -3036,6 +3935,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -3057,6 +3970,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3088,6 +4023,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3112,6 +4048,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -3167,6 +4104,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -3187,7 +4138,34 @@
          "structure": "roth_traditional"
         }
        },
+       "rmdByPerson": [
+        {
+         "personName": "Emery"
+        }
+       ],
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3219,6 +4197,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3243,6 +4222,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -3298,6 +4278,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -3318,7 +4312,208 @@
          "structure": "roth_traditional"
         }
        },
+       "rmdByPerson": [
+        {
+         "personName": "Emery"
+        }
+       ],
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        }
+       ],
+       "unmetNeedMaterial": false,
+       "withdrawalSized": false
+      },
+      {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
+         "401k",
+         "brokerage",
+         "403b",
+         "ira",
+         "hsa"
+        ],
+        "withdrawalRoutingMode": "waterfall"
+       },
+       "hasBudgetOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "rule_of_55"
+          }
+         },
+         "name": "Emery 401k (Plan Co 401(k))",
+         "ownerName": "Emery",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "rule_of_55"
+          }
+         },
+         "name": "Emery 401k (Plan Co 401(k))",
+         "ownerName": "Emery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdByPerson": [
+        {
+         "personName": "Emery"
+        }
+       ],
+       "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3380,6 +4575,7 @@
        "category": "hsa"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
        "balanceByAccount": {
@@ -3409,7 +4605,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3436,9 +4631,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3480,7 +4704,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3507,9 +4730,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3551,7 +4803,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3578,9 +4829,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3622,7 +4902,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3649,9 +4928,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3693,7 +5001,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3720,9 +5027,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3764,7 +5100,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3791,9 +5126,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3850,7 +5214,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3877,9 +5240,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3936,7 +5328,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -3963,9 +5354,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4022,7 +5442,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -4049,9 +5468,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4108,7 +5556,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -4135,9 +5582,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4194,7 +5670,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -4221,9 +5696,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4280,7 +5784,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -4307,9 +5810,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4366,7 +5898,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBonusAdjustment": false,
        "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "individualAccountBalances": [
@@ -4393,9 +5924,38 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4425,6 +5985,7 @@
        ]
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4449,6 +6010,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -4504,6 +6066,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -4525,6 +6101,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4556,6 +6154,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4580,6 +6179,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -4635,6 +6235,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -4656,6 +6270,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4687,6 +6323,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4711,6 +6348,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -4766,6 +6404,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -4787,6 +6439,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4818,6 +6492,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4842,6 +6517,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -4897,6 +6573,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -4918,6 +6608,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4949,6 +6661,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4973,6 +6686,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5028,6 +6742,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5049,6 +6777,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5080,6 +6830,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -5104,6 +6855,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5159,6 +6911,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5180,6 +6946,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5211,6 +6999,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -5235,6 +7024,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5290,6 +7080,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5311,6 +7115,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5342,6 +7168,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -5366,6 +7193,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5421,6 +7249,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5442,6 +7284,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5473,6 +7337,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -5497,6 +7362,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5552,6 +7418,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5573,6 +7453,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5604,6 +7506,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -5628,6 +7531,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5683,6 +7587,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5704,6 +7622,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5735,6 +7675,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -5759,6 +7700,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5814,6 +7756,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5835,6 +7791,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5866,6 +7844,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -5890,6 +7869,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -5945,6 +7925,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -5966,6 +7960,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -5997,6 +8013,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -6021,6 +8038,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -6076,6 +8094,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6097,6 +8129,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6128,6 +8182,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -6152,6 +8207,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -6207,6 +8263,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6228,6 +8298,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6259,6 +8351,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -6283,6 +8376,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -6338,6 +8432,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6359,6 +8467,28 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6390,6 +8520,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -6414,6 +8545,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -6469,6 +8601,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6489,7 +8635,34 @@
          "structure": "roth_traditional"
         }
        },
+       "rmdByPerson": [
+        {
+         "personName": "Emery"
+        }
+       ],
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6521,6 +8694,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -6545,6 +8719,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "401k",
          "brokerage",
@@ -6600,6 +8775,20 @@
          "ownerName": "Emery",
          "parentCategory": "Retirement",
          "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -6620,7 +8809,208 @@
          "structure": "roth_traditional"
         }
        },
+       "rmdByPerson": [
+        {
+         "personName": "Emery"
+        }
+       ],
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        }
+       ],
+       "unmetNeedMaterial": false,
+       "withdrawalSized": false
+      },
+      {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
+         "401k",
+         "brokerage",
+         "403b",
+         "ira",
+         "hsa"
+        ],
+        "withdrawalRoutingMode": "waterfall"
+       },
+       "hasBudgetOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "rule_of_55"
+          }
+         },
+         "name": "Emery 401k (Plan Co 401(k))",
+         "ownerName": "Emery",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "rule_of_55"
+          }
+         },
+         "name": "Emery 401k (Plan Co 401(k))",
+         "ownerName": "Emery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Emery Brokerage (Index Funds Brokerage)",
+         "ownerName": "Emery",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdByPerson": [
+        {
+         "personName": "Emery"
+        }
+       ],
+       "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -6681,6 +9071,7 @@
       "category": "hsa"
      }
     ],
+    "holdsRealAccount": true,
     "projectionByYear": [
      {
       "balanceByAccount": {
@@ -6710,7 +9101,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -6737,9 +9127,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6781,7 +9200,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -6808,9 +9226,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6852,7 +9299,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -6879,9 +9325,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6923,7 +9398,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -6950,9 +9424,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6994,7 +9497,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7021,9 +9523,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7065,7 +9596,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7092,9 +9622,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7136,7 +9695,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7163,9 +9721,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7207,7 +9794,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7234,9 +9820,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7278,7 +9893,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7305,9 +9919,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7349,7 +9992,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7376,9 +10018,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7420,7 +10091,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7447,9 +10117,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7491,7 +10190,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7518,9 +10216,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7562,7 +10289,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBonusAdjustment": false,
       "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "individualAccountBalances": [
@@ -7589,9 +10315,38 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7606,6 +10361,7 @@
       ]
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7630,6 +10386,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -7685,6 +10442,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -7706,6 +10477,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7737,6 +10530,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7761,6 +10555,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -7816,6 +10611,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -7837,6 +10646,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7868,6 +10699,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7892,6 +10724,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -7947,6 +10780,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -7968,6 +10815,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7999,6 +10868,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8023,6 +10893,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8078,6 +10949,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -8099,6 +10984,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8130,6 +11037,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8154,6 +11062,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8209,6 +11118,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -8230,6 +11153,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8261,6 +11206,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8285,6 +11231,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8340,6 +11287,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -8361,6 +11322,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8392,6 +11375,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8416,6 +11400,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8471,6 +11456,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -8492,6 +11491,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8523,6 +11544,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8547,6 +11569,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8602,6 +11625,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -8623,6 +11660,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8654,6 +11713,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8678,6 +11738,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8733,6 +11794,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -8754,6 +11829,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8785,6 +11882,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8809,6 +11907,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8864,6 +11963,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -8885,6 +11998,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8916,6 +12051,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8940,6 +12076,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -8995,6 +12132,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9016,6 +12167,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -9047,6 +12220,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -9071,6 +12245,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -9126,6 +12301,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9147,6 +12336,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -9178,6 +12389,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -9202,6 +12414,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -9257,6 +12470,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9278,6 +12505,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -9309,6 +12558,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -9333,6 +12583,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -9388,6 +12639,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9409,6 +12674,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -9440,6 +12727,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -9464,6 +12752,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -9519,6 +12808,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9540,6 +12843,28 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -9571,6 +12896,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -9595,6 +12921,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -9650,6 +12977,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9670,7 +13011,34 @@
         "structure": "roth_traditional"
        }
       },
+      "rmdByPerson": [
+       {
+        "personName": "Emery"
+       }
+      ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -9702,6 +13070,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -9726,6 +13095,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "401k",
         "brokerage",
@@ -9781,6 +13151,20 @@
         "ownerName": "Emery",
         "parentCategory": "Retirement",
         "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -9801,7 +13185,208 @@
         "structure": "roth_traditional"
        }
       },
+      "rmdByPerson": [
+       {
+        "personName": "Emery"
+       }
+      ],
       "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "brokerage",
+        "403b",
+        "ira",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Emery 401k (Plan Co 401(k))",
+        "ownerName": "Emery",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "rule_of_55"
+         }
+        },
+        "name": "Emery 401k (Plan Co 401(k))",
+        "ownerName": "Emery",
+        "parentCategory": "Retirement",
+        "roth": {
+         "basisUncertain": false
+        },
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Emery Brokerage (Index Funds Brokerage)",
+        "ownerName": "Emery",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdByPerson": [
+       {
+        "personName": "Emery"
+       }
+      ],
+      "rmdOverrodeRouting": true,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,

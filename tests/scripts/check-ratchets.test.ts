@@ -456,6 +456,18 @@ describe("trailers", () => {
     });
   });
 
+  it("splits scopes on commas outside braces only", () => {
+    expect(
+      trailerScopes(
+        "x\n\nBaseline-rerecord: tests/baseline/__baseline__/{el-h4,el-h6}/**, b.json — reason",
+        "Baseline-rerecord",
+      ),
+    ).toEqual({
+      scopes: ["tests/baseline/__baseline__/{el-h4,el-h6}/**", "b.json"],
+      problems: [],
+    });
+  });
+
   it("excuses a re-recorded baseline file matched by the trailer's glob", () => {
     const file = "tests/baseline/__baseline__/el-h1/paycheck.json";
     const rerecord = (scope: string) =>

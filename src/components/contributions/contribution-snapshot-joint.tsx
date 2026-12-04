@@ -19,10 +19,10 @@ export function renderJointAccount(
     >["jointAccountTypes"]
   >,
   periodSuffix: string,
-  type: string,
+  groupKey: string,
 ) {
   // Use joint account data from household-level response
-  const jat = jointAccountTypes.find((a) => a.accountType === type);
+  const jat = jointAccountTypes.find((a) => a.groupKey === groupKey);
   if (!jat) return null;
   const totalEmployee = jat.employeeContrib * householdMult;
   const totalMatch = jat.employerMatch * householdMult;

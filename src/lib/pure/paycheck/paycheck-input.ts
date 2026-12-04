@@ -13,6 +13,7 @@ import type {
 } from "@/lib/pure/paycheck/paycheck.types";
 import { toNumber } from "@/lib/utils/numbers";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
+import { checkBasis } from "@/lib/pure/paycheck/year-paydays";
 
 /**
  * Fields from the resolved Salary Profile entry (`startDate` from the job). Callers pass only a
@@ -21,6 +22,8 @@ import { requireLimit } from "@/lib/pure/tax/tax-limits";
  */
 export interface JobForPaycheckInput {
   payPeriod: PaycheckInput["payPeriod"] | undefined;
+  /** Optional in the entry: absent is the pay schedule's usual periods. */
+  salaryDivisor?: PaycheckInput["salaryDivisor"];
   payWeek: PaycheckInput["payWeek"] | undefined;
   anchorPayDate: string | Date | null | undefined;
   startDate: string | Date;
@@ -57,6 +60,7 @@ export function buildPaycheckInputForJob(
   return {
     annualSalary: resolved.salary,
     payPeriod: job.payPeriod!,
+    ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),
     payWeek: job.payWeek!,
     ...jobScheduleDates(job),
     supplementalTaxRate: requireLimit(
@@ -99,4 +103,21 @@ export function jobScheduleDates(
       ? new Date(`${job.endDate.slice(0, 10)}T12:00:00Z`)
       : null,
   };
+}
+
+/** A job's check basis in `asOfDate`'s year (checkBasis): its contribution accounts are built
+ *  before its paycheck input. */
+export function jobCheckBasis(
+  job: Pick<
+    JobForPaycheckInput,
+    "payPeriod" | "salaryDivisor" | "anchorPayDate" | "startDate" | "endDate"
+  >,
+  asOfDate: Date,
+) {
+  return checkBasis({
+    asOfDate,
+    payPeriod: job.payPeriod!,
+    anchorPayDate: jobScheduleDates(job).anchorPayDate,
+    ...(job.salaryDivisor ? { salaryDivisor: job.salaryDivisor } : {}),
+  });
 }

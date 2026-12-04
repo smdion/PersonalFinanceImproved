@@ -17,10 +17,11 @@ function contributionTooltip(yearRow: BrokerageGoalYear): TooltipData {
     matchLabel: "employer match",
     color: "blue" as const,
   }));
+  const ramp = { label: "Annual increase", amount: yearRow.ramp };
   return {
     kind: "money",
     header: "Brokerage Contributions",
-    items,
+    items: yearRow.ramp > 0 ? [...items, { ...ramp, color: "blue" }] : items,
     total: {
       label: "Total",
       amount: yearRow.contribution,
@@ -74,7 +75,8 @@ function growthTooltip(yearRow: BrokerageGoalYear): TooltipData {
 }
 
 function withdrawalTooltip(yearRow: BrokerageGoalYear): TooltipData {
-  const items = yearRow.goalWithdrawals.map((gw) => ({
+  const draws = [...yearRow.plannedWithdrawals, ...yearRow.goalWithdrawals];
+  const items = draws.map((gw) => ({
     label: gw.name,
     amount: gw.amount,
     prefix: "-" as const,
@@ -95,7 +97,7 @@ function withdrawalTooltip(yearRow: BrokerageGoalYear): TooltipData {
   }));
   return {
     kind: "money",
-    header: "Goal Withdrawals",
+    header: "Withdrawals",
     items,
     withdrawals: {
       amount: yearRow.totalWithdrawal,

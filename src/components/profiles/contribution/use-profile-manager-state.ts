@@ -61,8 +61,8 @@ export function useProfileManagerState() {
   });
   const { clone: cloneProfile } = useCloneProfile(duplicateMutation);
 
-  // Local selection, else the active profile (a real row: useActiveContributionProfile
-  // repairs the setting if that row ever goes missing).
+  // Local selection, else the active profile (a gone row reads as none:
+  // useActiveContributionProfile, and nothing writes another id).
   const { profileId: effectiveSelectedId, source: effectiveSelectedSource } =
     useEffectiveProfileId("contribution", {
       validIds: profiles?.map((p) => p.id),

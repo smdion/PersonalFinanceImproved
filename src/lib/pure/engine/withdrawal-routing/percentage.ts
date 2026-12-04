@@ -4,6 +4,8 @@ import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import type { AccountBalances } from "../../accounts/account-balances.types";
 import type { AccountCategory } from "../../../config/account-types";
 import { roundToCents } from "../../../utils/math";
+import { placeWhole } from "../../accounts/place-whole";
+import { splitShares } from "./split-shares";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -15,7 +17,8 @@ import {
 } from "../../accounts/account-balance";
 
 /**
- * Route withdrawals by percentage split across accounts.
+ * Route withdrawals by percentage split across accounts: each account's
+ * share of the need is its split's part of the year's splits (`splitShares`).
  * If an account has insufficient funds, its shortfall redistributes proportionally.
  */
 export function routeWithdrawalsPercentage(
@@ -24,22 +27,23 @@ export function routeWithdrawalsPercentage(
   balances: AccountBalances,
 ): { slots: DecumulationSlot[]; warnings: string[]; unmetNeed?: number } {
   const warnings: string[] = [];
+  const shares = splitShares(config.withdrawalSplits, warnings);
 
-  // Calculate available balance per account
   const available: Record<AccountCategory, number> = Object.fromEntries(
     getAllCategories().map((cat) => [cat, getTotalBalance(balances[cat])]),
   ) as Record<AccountCategory, number>;
 
-  // Initial allocation by split percentage
+  // Placed whole: rounded one by one, the shares can overdraw the target.
+  const anyShare = Object.values(shares).some((s) => s > 0);
+  const raw = getAllCategories().map((c) => targetWithdrawal * shares[c]);
+  const split = anyShare ? placeWhole(targetWithdrawal, raw) : raw;
   const targets: Record<AccountCategory, number> = Object.fromEntries(
-    getAllCategories().map((cat) => [
-      cat,
-      roundToCents(targetWithdrawal * (config.withdrawalSplits[cat] ?? 0)),
-    ]),
+    getAllCategories().map((c, i) => [c, split[i]]),
   ) as Record<AccountCategory, number>;
 
-  // Apply account caps and clamp to available balance
-  let excess = 0;
+  // Apply account caps and clamp to available balance; with every share 0,
+  // the whole need is placed below by room (0%-share accounts' rule).
+  let excess = anyShare ? 0 : targetWithdrawal;
   const cappedAccounts = new Set<AccountCategory>();
   for (const cat of getAllCategories()) {
     const accountCap = config.withdrawalAccountCaps[cat];
@@ -70,29 +74,24 @@ export function routeWithdrawalsPercentage(
   const placeExcess = () => {
     for (
       let pass = 0;
-      excess > 0.01 && pass < getAllCategories().length * 2;
+      excess > 0.005 && pass < getAllCategories().length * 2;
       pass++
     ) {
       const withRoom = getAllCategories().filter((c) => roomOf(c) > 0);
       if (withRoom.length === 0) break;
-      const splitWeighted = withRoom.filter(
-        (c) => (config.withdrawalSplits[c] ?? 0) > 0,
-      );
+      const splitWeighted = withRoom.filter((c) => shares[c] > 0);
       const pool = splitWeighted.length > 0 ? splitWeighted : withRoom;
       const weightOf = (c: AccountCategory) =>
-        splitWeighted.length > 0
-          ? (config.withdrawalSplits[c] ?? 0)
-          : roomOf(c);
+        splitWeighted.length > 0 ? shares[c] : roomOf(c);
       const totalWeight = pool.reduce((t, c) => t + weightOf(c), 0);
       if (totalWeight <= 0) break;
-      const toPlace = excess;
-      for (const cat of pool) {
-        const extra = roundToCents(
-          Math.min(toPlace * (weightOf(cat) / totalWeight), roomOf(cat)),
-        );
-        targets[cat] = roundToCents(targets[cat] + extra);
+      const raw = pool.map((c) => excess * (weightOf(c) / totalWeight));
+      const parts = placeWhole(excess, raw);
+      pool.forEach((c, i) => {
+        const extra = Math.min(parts[i]!, roomOf(c));
+        targets[c] = roundToCents(targets[c] + extra);
         excess = roundToCents(excess - extra);
-      }
+      });
     }
   };
   placeExcess();
@@ -185,7 +184,7 @@ export function routeWithdrawalsPercentage(
   let builtSlots = buildSlots();
   for (let pass = 0; pass < getAllCategories().length * 2; pass++) {
     const cut = builtSlots.filter(
-      (s) => targets[s.category] - s.withdrawal > 0.01,
+      (s) => targets[s.category] - s.withdrawal > 0.005,
     );
     if (cut.length === 0) break;
     for (const s of cut) {
@@ -195,11 +194,6 @@ export function routeWithdrawalsPercentage(
     }
     placeExcess();
     builtSlots = buildSlots();
-  }
-  if (excess > 0) {
-    warnings.push(
-      `$${excess.toLocaleString()} withdrawal need unmet — insufficient funds across all accounts`,
-    );
   }
   const unmetNeed = excess > 0 ? roundToCents(excess) : undefined;
   return { slots: builtSlots, warnings, unmetNeed };

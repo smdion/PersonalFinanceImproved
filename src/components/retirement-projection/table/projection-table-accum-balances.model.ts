@@ -2,20 +2,23 @@
  *  tooltips, from the engine's year with the page's formatters. */
 import type { EngineAccumulationYear } from "@/lib/pure/engine/types";
 import type { ProjectionState } from "../projection-table-types";
-import type { TipColor, TooltipLineItem } from "../types";
+import type { TooltipLineItem } from "../types";
 import type { computeAccountSplits } from "./projection-columns";
+import type { columnChangeParts } from "./column-year.model";
 import {
   contributionTaxTypeTotals,
   gapDrawnItems,
+  gapDrawnShown,
 } from "./projection-table-accum-row.model";
+import { contributionShown, proRateShown } from "./contribution-total.model";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { itemTaxType, percentOf, proRateMonths } from "./projection-columns";
-import { shortfallFloor } from "@/lib/pure/engine";
+import { itemTaxType, percentOf } from "./projection-columns";
+import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
+import { rowsShown, shownTotal } from "./parts-shown.model";
 
 /** The contribution total's tooltip: what went in, what came out, growth and budget. */
 export function totalContributionTooltip(
   yearRow: EngineAccumulationYear,
-  pt: ReturnType<ProjectionState["getPersonYearTotals"]>,
   personFilter: ProjectionState["personFilter"],
   accumulationBudgetProfileId: number | undefined,
   budgetProfileSummaries: ProjectionState["budgetProfileSummaries"],
@@ -23,12 +26,6 @@ export function totalContributionTooltip(
   accumulationExpenseOverride: number | undefined,
   budgetOverrideNotes: string | null | undefined,
   accumulationBudgetColumn: number | undefined,
-  drawnTotal: (
-    rows: NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
-  ) => number,
-  scopedIabs: (
-    rows: NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
-  ) => NonNullable<EngineAccumulationYear["individualAccountBalances"]>,
   renderTooltip: ProjectionState["renderTooltip"],
   isPersonFiltered: ProjectionState["isPersonFiltered"],
   personFilterName: ProjectionState["personFilterName"],
@@ -36,29 +33,17 @@ export function totalContributionTooltip(
   accumOverrides: ProjectionState["accumOverrides"],
   contributionSpecs: ProjectionState["contribSpecs"],
 ) {
-  const iabs = yearRow.individualAccountBalances ?? [];
-  const totalGrowth = (
-    pt ? iabs.filter((ia) => ia.ownerPersonId === personFilter) : iabs
-  ).reduce((s, ia) => s + ia.growth, 0);
+  const totalGrowth = shownTotal(yearRow, personFilter, "growth");
   const accBudgetProfile =
     accumulationBudgetProfileId != null
       ? budgetProfileSummaries?.find(
           (p) => p.id === accumulationBudgetProfileId,
         )
       : undefined;
-  const mine = pt ? iabs.filter((ia) => ia.ownerPersonId === personFilter) : [];
-  const empAmount = deflate(
-    pt ? pt.contribution : yearRow.totalEmployee,
-    yearRow.year,
-  );
-  const matchAmount = pt
-    ? deflate(
-        mine.reduce((s, ia) => s + ia.employerMatch, 0),
-        yearRow.year,
-      )
-    : yearRow.totalEmployer > 0
-      ? deflate(yearRow.totalEmployer, yearRow.year)
-      : 0;
+  const mine = rowsShown(yearRow, personFilter);
+  const shown = contributionShown(yearRow, personFilter);
+  const empAmount = deflate(shown.ownSaving, yearRow.year);
+  const matchAmount = deflate(shown.match, yearRow.year);
   const budgetProfileName =
     accumulationExpenseOverride != null
       ? `Set for this year${yearRow.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
@@ -73,19 +58,17 @@ export function totalContributionTooltip(
       amount: matchAmount,
       color: "green",
     });
-  inOutItems.push(...contributionTaxTypeTotals(yearRow, pt, mine, deflate));
-  // A year a paycheck is gone: money comes out as well as in. With
-  // a person or category filter only the accounts shown count, and
-  // the household's figures (tax, the why) are left out.
+  inOutItems.push(...contributionTaxTypeTotals(yearRow, personFilter, deflate));
+  // A year a paycheck is gone: money comes out as well as in. When the shown
+  // accounts don't hold the whole draw, the household's figures are left out.
   const gap = yearRow.gapDraw;
-  const gapScoped = !!gap && drawnTotal(iabs) < gap.withdrawal - 0.5;
-  if (gap) {
-    inOutItems.push(...gapDrawnItems(yearRow, scopedIabs(iabs), deflate));
-  }
+  const gapScoped =
+    !!gap && gapDrawnShown(yearRow, personFilter) < gap.withdrawal - 0.5;
+  if (gap) inOutItems.push(...gapDrawnItems(yearRow, mine, deflate));
   const money = (v: number) => formatCurrency(deflate(v, yearRow.year));
   const gapMeta = gap
     ? gap.withdrawal > 0
-      ? `A paycheck is gone: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
+      ? `A paycheck is gone: pay ${money(gap.pay)}${gap.ssIncome > 0 ? ` and Social Security ${money(gap.ssIncome)}` : ""}, less ${money(gap.taxOnIncome)} tax${gap.paycheckDeductions > 0 ? `, ${money(gap.paycheckDeductions)} of paycheck deductions` : ""} and what's saved, leave spending ${money(gap.need)} short, so it's withdrawn`
       : gap.spendingCut > 0
         ? `A paycheck is gone: you chose not to withdraw, so spending runs ${money(gap.spendingCut)} under budget`
         : undefined
@@ -95,7 +78,7 @@ export function totalContributionTooltip(
     header: `${isPersonFiltered ? personFilterName : "Employee"}: ${formatCurrency(empAmount)}`,
     meta: gapScoped ? undefined : gapMeta,
     shortfall:
-      gap && !gapScoped && gap.unmetNeed >= shortfallFloor(gap.need)
+      gap && !gapScoped && gapUnmetNeedMaterial(gap)
         ? { amount: deflate(gap.unmetNeed, yearRow.year) }
         : undefined,
     withdrawals:
@@ -125,31 +108,14 @@ export function totalContributionTooltip(
       )
         ? `Changed this year: ${accumOverrideNotes}`
         : undefined,
-    proRate:
-      yearRow.proRateFraction != null
-        ? (() => {
-            const totalAnnual =
-              contributionSpecs?.reduce(
-                (s, sp) => s + (sp.baseAnnual || 0),
-                0,
-              ) ?? 0;
-            return totalAnnual > 0
-              ? {
-                  months: proRateMonths(yearRow.proRateFraction),
-                  annualAmount: deflate(totalAnnual, yearRow.year),
-                  proRatedAmount: empAmount,
-                }
-              : undefined;
-          })()
-        : undefined,
+    proRate: proRateShown(yearRow, personFilter, contributionSpecs, deflate),
   });
 }
 
 /** One balance column's tooltip, per account. */
 export function accountBalanceTooltip(
-  colDisplayContribution: number,
-  colDisplayGrowth: number,
-  splits: ReturnType<typeof computeAccountSplits>["splits"],
+  colChangeParts: ReturnType<typeof columnChangeParts>,
+  splits: ReturnType<typeof computeAccountSplits>,
   colSplitsTotal: number,
   deflate: ProjectionState["deflate"],
   yearRow: EngineAccumulationYear,
@@ -161,23 +127,6 @@ export function accountBalanceTooltip(
   colDeflatedBalance: number,
   colDisplayChange: number,
 ) {
-  const colChangeParts: {
-    label: string;
-    amount: number;
-    color: TipColor;
-  }[] = [];
-  if (colDisplayContribution > 0)
-    colChangeParts.push({
-      label: "contrib",
-      amount: colDisplayContribution,
-      color: "green",
-    });
-  if (Math.abs(colDisplayGrowth) > 1)
-    colChangeParts.push({
-      label: "growth",
-      amount: colDisplayGrowth,
-      color: colDisplayGrowth >= 0 ? "blue" : "red",
-    });
   const splitItems: TooltipLineItem[] = splits.map(
     ({
       name: accountName,

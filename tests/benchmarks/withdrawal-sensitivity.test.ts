@@ -11,7 +11,7 @@ import {
   makeMCInput,
   IBBOTSON_CLASSES,
   make7525GlidePath,
-  AS_OF,
+  trinityHorizon,
 } from "./benchmark-helpers";
 import { shippedTaxTables } from "../helpers/tax-data";
 
@@ -40,6 +40,7 @@ describe("Withdrawal rate sensitivity", () => {
           },
           withdrawalTaxPreference: {},
           distributionTaxRates: {
+            rothBracketOverlay: true,
             ...shippedTaxTables(),
             traditionalFallbackRate: 0,
             roth: 0,
@@ -48,6 +49,7 @@ describe("Withdrawal rate sensitivity", () => {
           },
         },
         annualExpenses: 1000000 * swr,
+        decumulationAnnualExpenses: 1000000 * swr,
       });
       const mc = makeMCInput(engine, {
         numTrials: 3000,
@@ -95,19 +97,16 @@ describe("Withdrawal rate sensitivity", () => {
 
   describe("Time horizon sweep — monotonically decreasing success rates", () => {
     const horizons = [
-      { label: "20yr", endAge: 85 },
-      { label: "25yr", endAge: 90 },
-      { label: "30yr", endAge: 95 },
-      { label: "35yr", endAge: 100 },
-      { label: "40yr", endAge: 105 },
+      { label: "20yr", years: 20 },
+      { label: "25yr", years: 25 },
+      { label: "30yr", years: 30 },
+      { label: "35yr", years: 35 },
+      { label: "40yr", years: 40 },
     ];
-    const results: { label: string; endAge: number; successRate: number }[] =
-      [];
+    const results: { label: string; years: number; successRate: number }[] = [];
 
     for (const h of horizons) {
-      const engine = makeTrinityInput({
-        projectionEndYear: AS_OF.getFullYear() + h.endAge - 65,
-      });
+      const engine = makeTrinityInput(trinityHorizon(h.years));
       const mc = makeMCInput(engine, {
         numTrials: 3000,
         seed: 42,
@@ -118,7 +117,7 @@ describe("Withdrawal rate sensitivity", () => {
       const result = calculateMonteCarlo(mc);
       results.push({
         label: h.label,
-        endAge: h.endAge,
+        years: h.years,
         successRate: result.successRate,
       });
     }

@@ -10,7 +10,6 @@ import {
   getAllCategories,
 } from "@/lib/config/account-types";
 import type { AccountOwnership } from "@/lib/config/enum-values";
-import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import { type CapPassed, computeValue } from "./contribution-caps";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
@@ -21,8 +20,8 @@ import {
 } from "./contribution-rows";
 import { rowPaySchedule } from "./row-pay";
 import { aggregateContributionsByCategory } from "./category-totals";
-import { matchAccountForContribution } from "./account-match";
-import { yearZeroFields } from "./cap-request";
+import { configuredFields, partYearFields } from "./cap-request";
+import { specAccountOf } from "./spec-account";
 
 /** Context needed from the main buildEnginePayload for spec building. */
 type ProfileContributionContext = {
@@ -30,16 +29,7 @@ type ProfileContributionContext = {
   perfRetirementBehaviorMap: Map<number, string>;
   perfContributionScalingMap: Map<number, string>;
   personNameById: Map<number, string>;
-  accountBreakdownByCategory: Record<
-    string,
-    {
-      name: string;
-      taxType: string;
-      accountType?: string;
-      ownerName?: string;
-      parentCategory?: string;
-    }[]
-  >;
+  splitYear?: Parameters<typeof partYearFields>[1];
 };
 
 /** Result of building engine contribution data from a resolved profile. */
@@ -78,14 +68,14 @@ type ContributionInputRow = {
   isPayrollDeducted?: boolean | null;
   /** Also taken from bonus checks (Contribution Profile election). */
   fromBonus: boolean | undefined;
-  performanceAccountId?: number | null;
+  performanceAccountId: number | null;
   targetAnnual?: string | number | null;
   allocationPriority: number;
   ownership: AccountOwnership;
   hsaCoverageType?: string | null;
   /** Set by the IRS-limit cap pass; calculations read computeValue(c). */
   cappedValue?: number;
-  leftThisYear?: number;
+  partYear?: ContributionSpec["partYear"];
 };
 
 /**
@@ -116,6 +106,7 @@ export function buildProfileContribData(
       id: c.id,
       personId: c.personId,
       jobId: c.jobId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       subType: c.subType,
       label: c.label ?? null,
@@ -229,23 +220,13 @@ export function buildProfileContribData(
         );
       }
 
-      // Match contribution to its individual account
       const contribOwner =
         c.personId != null ? ctx.personNameById.get(c.personId) : undefined;
-      const matchTaxType =
-        portfolioTaxTypeOf(c.taxTreatment ?? "pre_tax") ?? c.taxTreatment;
-      const catAccounts = ctx.accountBreakdownByCategory[cat] ?? [];
       const contribParentCat =
         c.parentCategory ??
         (c.performanceAccountId
           ? ctx.perfCategoryMap.get(c.performanceAccountId)
           : undefined);
-      const matchedAccount = matchAccountForContribution(catAccounts, {
-        contribOwner,
-        matchTaxType,
-        accountType: c.accountType,
-        contribParentCat,
-      });
 
       return {
         category: cat,
@@ -260,14 +241,11 @@ export function buildProfileContribData(
           "pre_tax") as ContributionSpec["taxTreatment"],
         personId: c.personId,
         ownerName: contribOwner,
-        accountName: matchedAccount?.name,
+        contributionAccountId: c.id,
+        account: specAccountOf(c.performanceAccountId),
         targetAnnual: c.targetAnnual ? Number(c.targetAnnual) : null,
         allocationPriority: c.allocationPriority,
-        parentCategory:
-          c.parentCategory ??
-          (c.performanceAccountId
-            ? ctx.perfCategoryMap.get(c.performanceAccountId)
-            : undefined),
+        parentCategory: contribParentCat,
         ownership: c.ownership,
         retirementBehavior: (c.performanceAccountId
           ? ctx.perfRetirementBehaviorMap.get(c.performanceAccountId)
@@ -276,7 +254,8 @@ export function buildProfileContribData(
           ? ctx.perfContributionScalingMap.get(c.performanceAccountId)
           : undefined) as ContributionSpec["contributionScaling"],
         hsaCoverageType: c.hsaCoverageType ?? null,
-        ...yearZeroFields(c),
+        ...partYearFields(c, ctx.splitYear),
+        ...configuredFields(c, method),
         employerShare: safeDivide(
           employerMatchById.get(c.id) ?? 0,
           employerMatchByCategory[cat],

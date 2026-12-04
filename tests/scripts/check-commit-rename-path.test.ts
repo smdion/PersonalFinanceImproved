@@ -21,8 +21,8 @@ import {
 
 const facts = (raw: string, over: Partial<CommitFacts> = {}): CommitFacts => ({
   message: parseMessage(raw),
-  // Over the 400-line limit, so the size rule shows whether it's exempt.
-  files: [{ file: "src/components/a.tsx", added: 300, deleted: 300 }],
+  // Over the 600-line limit, so the size rule shows whether it's exempt.
+  files: [{ file: "src/components/a.tsx", added: 400, deleted: 300 }],
   spots: [],
   priorFixes: new Map(),
   ...over,

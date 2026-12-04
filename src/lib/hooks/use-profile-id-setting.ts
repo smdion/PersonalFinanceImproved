@@ -31,10 +31,17 @@ export function useIntegerSetting(
 }
 
 /** A profile-id setting: an integer setting, null when unset, so
- *  `p.id === id` holds for either stored form. */
+ *  `p.id === id` holds for either stored form; the last item says a saved
+ *  value isn't an id (it reads as null). */
 export function useProfileIdSetting(
   key: string,
   options?: Write<number | null>,
-): [number | null, (value: number | null) => void, boolean] {
-  return useIntegerSetting(key, null, options);
+): [number | null, (value: number | null) => void, boolean, boolean] {
+  const [value, setValue, loaded] = usePersistedSetting<number | null>(
+    key,
+    null,
+    options,
+  );
+  const id = storedInteger(value, null);
+  return [id, setValue, loaded, value != null && id === null];
 }

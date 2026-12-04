@@ -28,6 +28,7 @@ import { suggestSnapshotAmounts } from "@/lib/pure/net-worth/snapshot-suggestion
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
 import { loadFillRecord } from "@/server/services/sync/fill-ledger";
 import { toNumber } from "@/lib/utils/numbers";
+import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   loadAccounts,
   loadClassifiedTransactions,
@@ -185,28 +186,28 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             .where(eq(schema.accountBasis.year, input.year - 1)),
         ]);
       const perAccount = rowsPerAccount(basisRows);
+      const figures = (row: typeof schema.accountBasis.$inferSelect) =>
+        readStoredRothBasis({
+          contributionBasis: toNumber(row.contributionBasis),
+          conversionBasis: toNumber(row.conversionBasis),
+        });
       const accounts = basisRows.map((r) => {
         const prior = priorRows.find(
           (p) =>
             p.performanceAccountId === r.performanceAccountId &&
             p.ownerPersonId === r.ownerPersonId,
         );
-        return suggestBasisRow(
+        const { belowZero, ...own } = figures(r);
+        const suggestion = suggestBasisRow(
           {
             id: r.id,
             performanceAccountId: r.performanceAccountId,
             ownerPersonId: r.ownerPersonId,
-            contributionBasis: toNumber(r.contributionBasis),
-            conversionBasis: toNumber(r.conversionBasis),
+            ...own,
             latestConversionYear: r.latestConversionYear,
             isSeeded: r.isSeeded,
             updatedDay: utcDayOf(r.updatedAt),
-            prior: prior
-              ? {
-                  contributionBasis: toNumber(prior.contributionBasis),
-                  conversionBasis: toNumber(prior.conversionBasis),
-                }
-              : null,
+            prior: prior ? figures(prior) : null,
           },
           {
             year: input.year,
@@ -220,6 +221,8 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             isRothTaxType: isTaxFreeBucket,
           },
         );
+        // The stored figures below zero the suggestion builds on as 0.
+        return { ...suggestion, ...(belowZero ? { belowZero } : {}) };
       });
       return { year: input.year, accounts };
     }),

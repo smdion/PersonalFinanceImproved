@@ -37,7 +37,7 @@ export function HealthcareSection({
         <div>
           <span className="text-muted">
             IRMAA (65+)
-            <HelpTip text="Medicare Part B+D surcharges triggered by MAGI cliffs. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. Engine warns when Roth conversions or withdrawals approach a cliff." />
+            <HelpTip text="Medicare Part B+D surcharges triggered by MAGI cliffs. Crossing a cliff by $1 costs $1,000-$6,900+/year per person. The projection charges the surcharge for anyone 65+ whether this is on or off, except in Simple tax mode, which has no filing status and charges none. On: Roth conversions stop below the next cliff." />
           </span>
           <div className="font-medium">
             <button
@@ -59,32 +59,29 @@ export function HealthcareSection({
             </button>
           </div>
         </div>
-        {/* Without awareness there's no surcharge to place. */}
-        {settings.enableIrmaaAwareness && (
-          <div>
-            <span className="text-muted">
-              IRMAA surcharge
-              <HelpTip text="Covers only the income-based surcharge. Standard Part B and D premiums aren't modeled: put them in your budget. On top of your budget, the surcharge raises what the year needs from the portfolio; with a percentage-of-balance strategy it comes out of what the withdrawal delivers, and Guyton-Klinger's withdrawal rate doesn't count it." />
-            </span>
-            <div className="font-medium">
-              <button
-                onClick={() => {
-                  upsertSettings.mutate(
-                    buildSettingsPatch(settings, {
-                      irmaaOnTopOfBudget: !settings.irmaaOnTopOfBudget,
-                    }),
-                  );
-                }}
-                disabled={!isEditable}
-                className="bg-surface-elevated text-secondary rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {settings.irmaaOnTopOfBudget
-                  ? "On top of my budget"
-                  : "In my budget"}
-              </button>
-            </div>
+        <div>
+          <span className="text-muted">
+            IRMAA surcharge
+            <HelpTip text="Covers only the income-based surcharge. Standard Part B and D premiums aren't modeled: put them in your budget. On top of your budget, the surcharge raises what the year needs from the portfolio; with a percentage-of-balance strategy it comes out of what the withdrawal delivers, and Guyton-Klinger's withdrawal rate doesn't count it." />
+          </span>
+          <div className="font-medium">
+            <button
+              onClick={() => {
+                upsertSettings.mutate(
+                  buildSettingsPatch(settings, {
+                    irmaaOnTopOfBudget: !settings.irmaaOnTopOfBudget,
+                  }),
+                );
+              }}
+              disabled={!isEditable}
+              className="bg-surface-elevated text-secondary rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {settings.irmaaOnTopOfBudget
+                ? "On top of my budget"
+                : "In my budget"}
+            </button>
           </div>
-        )}
+        </div>
         <div>
           <span className="text-muted">
             ACA Subsidy (Pre-65)

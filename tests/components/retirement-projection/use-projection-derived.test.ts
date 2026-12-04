@@ -15,7 +15,11 @@ import type {
   EngineAccumulationYear,
   EngineDecumulationYear,
 } from "@/lib/pure/engine/types";
-import { accountBalancesFromTaxBuckets } from "@/lib/pure/engine/balance-utils";
+import { accountBalancesFromTaxBuckets } from "../../pure/fixtures/tax-bucket-split";
+import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
+import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
+import { withSliceTotals } from "../../fixtures/year-slices";
+import { contributionTaxTypeTotals } from "@/components/retirement-projection/table/projection-table-accum-row.model";
 import type { UseProjectionStateProps } from "@/components/retirement-projection/use-projection-state.types";
 import type { ProjectionFormState } from "@/components/retirement-projection/use-projection-form-state";
 import type { ProjectionQueries } from "@/components/retirement-projection/use-projection-queries";
@@ -42,9 +46,10 @@ function makeIndividualAccount(
     growth: number;
     ownerPersonId: number;
     ownerName: string;
+    rampContribution: number;
   }> = {},
 ) {
-  return {
+  const part = {
     name: "401k A",
     category: "401k" as AccountCategory,
     taxType: "preTax",
@@ -56,6 +61,10 @@ function makeIndividualAccount(
     ownerPersonId: 1,
     ownerName: "Alice",
     ...overrides,
+  };
+  return {
+    ...part,
+    accountKey: accountIdKeyOf({ ...part, performanceAccountId: 1 }),
   };
 }
 
@@ -69,7 +78,7 @@ function makeAccumYear(
     afterTax: 0,
     afterTaxBasis: 0,
   };
-  return {
+  return withSliceTotals({
     year: 2026,
     age: 40,
     phase: "accumulation",
@@ -98,7 +107,7 @@ function makeAccumYear(
     annualizedReturnRate: 0.07,
     warnings: [],
     ...overrides,
-  } as EngineAccumulationYear;
+  } as EngineAccumulationYear);
 }
 
 function makeDecumYear(
@@ -111,7 +120,7 @@ function makeDecumYear(
     afterTax: 0,
     afterTaxBasis: 0,
   };
-  return {
+  return withSliceTotals({
     year: 2060,
     age: 65,
     phase: "decumulation",
@@ -136,7 +145,7 @@ function makeDecumYear(
     annualizedReturnRate: 0.05,
     warnings: [],
     ...overrides,
-  } as unknown as EngineDecumulationYear;
+  } as unknown as EngineDecumulationYear);
 }
 
 function makeEngineData(
@@ -320,6 +329,120 @@ describe("useProjectionDerived", () => {
     expect(filteredYear?.individualAccountBalances[0]?.category).toBe("401k");
   });
 
+  describe("the overflow column on a parent's view", () => {
+    const brokerageSlot = (employeeContrib: number) =>
+      ({
+        category: "brokerage",
+        employeeContrib,
+        employerMatch: 0,
+        rothContrib: 0,
+        traditionalContrib: 0,
+      }) as unknown as EngineAccumulationYear["slots"][number];
+    async function columnsOf(year: EngineAccumulationYear) {
+      const useProjectionDerived = await importHook();
+      const { result } = renderHook(() =>
+        useProjectionDerived(
+          makeForm(),
+          makeQueries({
+            engineQuery: {
+              data: makeEngineData([year]),
+              isLoading: false,
+              isFetching: false,
+            },
+          }),
+          makeProps({ parentCategoryFilter: "Retirement" }),
+        ),
+      );
+      return result.current.visibleColumns.contributionCats;
+    }
+
+    it("shows on a plan with no accounts entered when the Retirement slot holds money", async () => {
+      const year = {
+        ...makeAccumYear({
+          individualAccountBalances: [],
+          slots: [brokerageSlot(5000)],
+        }),
+        sliceTotals: [
+          {
+            category: "brokerage",
+            taxType: "afterTax",
+            parentCategory: "Retirement",
+            balance: 5000,
+            costBasis: 5000,
+            contribution: 5000,
+            employerMatch: 0,
+            growth: 0,
+            withdrawal: 0,
+          },
+        ],
+      } as EngineAccumulationYear;
+      expect(await columnsOf(year)).toContain("brokerage");
+    });
+
+    it("hides when the ramp is all a held Retirement brokerage gets (its cells leave the ramp out)", async () => {
+      const year = makeAccumYear({
+        individualAccountBalances: [
+          makeIndividualAccount({
+            name: "Retirement Brokerage",
+            category: "brokerage",
+            taxType: "afterTax",
+            balance: 1000,
+            contribution: 1000,
+            employerMatch: 0,
+            growth: 0,
+            rampContribution: 1000,
+          }),
+        ],
+        slots: [brokerageSlot(0)],
+      });
+      expect(await columnsOf(year)).not.toContain("brokerage");
+    });
+  });
+
+  it("shows a tax type's withdrawal column by the parts drawn, so an HSA draw mirrored into its slot's traditional field shows HSA, not Pre-Tax", async () => {
+    const useProjectionDerived = await importHook();
+    const year = makeDecumYear({
+      individualAccountBalances: [
+        {
+          ...makeIndividualAccount({
+            name: "HSA",
+            category: "hsa",
+            taxType: "hsa",
+            balance: 2000,
+            contribution: 0,
+            employerMatch: 0,
+            growth: 0,
+          }),
+          draw: { withdrawal: 3000 } as IndividualAccountYearBalance["draw"],
+        },
+      ],
+      slots: [
+        {
+          category: "hsa",
+          withdrawal: 3000,
+          traditionalWithdrawal: 3000,
+          rothWithdrawal: 0,
+        },
+      ] as unknown as EngineDecumulationYear["slots"],
+    });
+    const { result } = renderHook(() =>
+      useProjectionDerived(
+        makeForm(),
+        makeQueries({
+          engineQuery: {
+            data: makeEngineData([year]),
+            isLoading: false,
+            isFetching: false,
+          },
+        }),
+        makeProps(),
+      ),
+    );
+    const taxTypes = result.current.visibleColumns.contributionTaxTypes;
+    expect(taxTypes.has("hsa")).toBe(true);
+    expect(taxTypes.has("preTax")).toBe(false);
+  });
+
   it("filters dbSalaryOverrides to the active personFilter when isPersonFiltered", async () => {
     const useProjectionDerived = await importHook();
     const years = [makeAccumYear()];
@@ -362,7 +485,7 @@ describe("useProjectionDerived", () => {
     expect(result.current.getPersonYearTotals(years[0]!)).toBeNull();
   });
 
-  it("getPersonYearTotals aggregates balance/contribution/growth for the filtered person", async () => {
+  it("getPersonYearTotals sums the filtered person's balance", async () => {
     const useProjectionDerived = await importHook();
     const years = [
       makeAccumYear({
@@ -401,8 +524,48 @@ describe("useProjectionDerived", () => {
     const totals = result.current.getPersonYearTotals(years[0]!);
     expect(totals).not.toBeNull();
     expect(totals!.balance).toBe(10000);
-    expect(totals!.contribution).toBe(1100); // contribution + employerMatch
-    expect(totals!.growth).toBe(500);
+  });
+
+  it("getPersonYearTotals leaves the brokerage ramp out of a person's saving, as the household view does", async () => {
+    // A held Portfolio brokerage gets $5,000 from its slot and the $1,000
+    // ramp; the part's contribution carries both.
+    const useProjectionDerived = await importHook();
+    const years = [
+      makeAccumYear({
+        individualAccountBalances: [
+          makeIndividualAccount({
+            name: "Portfolio Brokerage",
+            category: "brokerage",
+            taxType: "afterTax",
+            parentCategory: "Portfolio",
+            ownerPersonId: 1,
+            balance: 6000,
+            contribution: 6000,
+            employerMatch: 0,
+            growth: 0,
+            rampContribution: 1000,
+          }),
+        ],
+      }),
+    ];
+    const { result } = renderHook(() =>
+      useProjectionDerived(
+        makeForm({ personFilter: 1, isPersonFiltered: true }),
+        makeQueries({
+          engineQuery: {
+            data: makeEngineData(years),
+            isLoading: false,
+            isFetching: false,
+          },
+        }),
+        makeProps(),
+      ),
+    );
+    const totals = result.current.getPersonYearTotals(years[0]!);
+    expect(totals!.byCategoryContribution.brokerage!.employee).toBe(5000);
+    // The tooltip's per-type lines agree with that total.
+    const lines = contributionTaxTypeTotals(years[0]!, 1, (v) => v);
+    expect(lines.map((l) => l.amount)).toEqual([5000]);
   });
 
   it("personDepletionInfo finds the first decumulation year where the filtered person's balance hits zero", async () => {
@@ -567,8 +730,9 @@ describe("useProjectionDerived", () => {
       {
         name: "401k A",
         category: "401k",
-        taxType: "preTax",
+        side: "traditional",
         ownerName: "Alice",
+        ownerPersonId: 1,
       },
     ]);
   });

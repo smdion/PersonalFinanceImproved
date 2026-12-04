@@ -10,7 +10,6 @@ import {
   RMD_EXCISE_TAX_RATE,
   ROTH_CONVERSION_SEASONING_YEARS,
   RULE_OF_55_AGE,
-  ADDITIONAL_STANDARD_DEDUCTION_AGE,
 } from "@/lib/constants";
 import { AGE_RULES } from "./age-rules";
 import { NIIT_RATE, NIIT_THRESHOLDS } from "./niit";
@@ -147,7 +146,7 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
         },
         {
           label: "Additional standard deduction from",
-          value: `${ADDITIONAL_STANDARD_DEDUCTION_AGE}`,
+          value: `${AGE_RULES.taxAge65.age}`,
           citation: "IRC §63(f)",
         },
         {
@@ -157,12 +156,12 @@ export function fixedByLawGroups(): FixedByLawGroup[] {
         },
         {
           label: "HSA non-medical withdrawals penalty-free from",
-          value: `${HSA_NON_MEDICAL_PENALTY_AGE}`,
+          value: `${HSA_NON_MEDICAL_PENALTY_AGE} (Ledgr counts from the year after you reach it)`,
           citation: "IRC §223(f)(4)(C)",
         },
         {
           label: "Charitable distributions (QCDs) from IRAs",
-          value: `70½ (Ledgr counts from the year you turn ${AGE_RULES.qcd.age})`,
+          value: "70½ (Ledgr counts from the year you reach it)",
           citation: "IRC §408(d)(8)(B)(ii)",
         },
         {

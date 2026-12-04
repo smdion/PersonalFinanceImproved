@@ -6,15 +6,13 @@
 import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import { strategySpending } from "./strategy-spending";
 import { assessPlan } from "./plan-outcome";
-import { calculateProjection, projectionPriceLevel } from "../engine";
+import { calculateProjection, firstSpendingYear, yearlyRate } from "../engine";
 import type { AccountCategory } from "../../config/account-types";
 import type {
-  EngineDecumulationYear,
   ProfileSwitch,
   ProjectionInput,
   ProjectionResult,
 } from "../engine/types";
-import { roundToCents } from "../../utils/math";
 import { getAllCategories } from "../../config/account-types";
 
 type CoastFireStatus = "already_coast" | "found" | "unreachable";
@@ -39,7 +37,7 @@ type CoastFireResult = {
   retired: boolean;
 };
 
-/** Dollars of rounding slack in the no-stated-need fallback check (see passes()). */
+/** Dollars of rounding slack when the first year's spending meets the stated need. */
 const NET_WITHDRAWAL_ROUNDING_TOLERANCE = 1;
 
 const UNREACHABLE: CoastFireResult = {
@@ -61,16 +59,23 @@ function resultFrom(
   projection: ProjectionResult,
   retired: boolean,
 ): CoastFireResult {
-  const retirementYear = firstRetirementYear(projection);
+  const retirementYear = firstSpendingYear(projection.projectionByYear);
   const finalYear =
     projection.projectionByYear[projection.projectionByYear.length - 1];
-  // What the household spends — with Social Security on top of a
-  // portfolio-sized withdrawal that's not the strategy's amount.
-  const expenses = retirementYear ? strategySpending(retirementYear) : 0;
+  // What the household spends a year — with Social Security on top of a
+  // portfolio-sized withdrawal that's not the strategy's amount; a part year's as a rate a year.
+  const expenses = retirementYear
+    ? yearlyRate(
+        strategySpending(retirementYear),
+        retirementYear.proRateFraction,
+      )
+    : 0;
   const endBalance = finalYear?.retirementBalance ?? 0;
-  const level = projectionPriceLevel(input);
-  // Never retiring in the window: the withdrawal is the retirement year's.
-  const atRetirement = level(retirementYear?.year ?? input.retirementYear);
+  // The row the sustainable withdrawal comes from (projection.ts): the first
+  // spending year, else the retirement year's; none when it's past the run.
+  const withdrawalYear =
+    retirementYear ??
+    projection.projectionByYear.find((y) => y.year === input.retirementYear);
   return {
     coastFireAge,
     status,
@@ -78,10 +83,14 @@ function resultFrom(
     sustainableWithdrawal: projection.sustainableWithdrawal,
     projectedExpensesAtRetirement: expenses,
     endRetirementBalanceToday: finalYear
-      ? endBalance / level(finalYear.year)
+      ? endBalance / finalYear.priceLevel
       : 0,
-    sustainableWithdrawalToday: projection.sustainableWithdrawal / atRetirement,
-    projectedExpensesAtRetirementToday: expenses / atRetirement,
+    sustainableWithdrawalToday: withdrawalYear
+      ? projection.sustainableWithdrawal / withdrawalYear.priceLevel
+      : 0,
+    projectedExpensesAtRetirementToday: retirementYear
+      ? expenses / retirementYear.priceLevel
+      : 0,
     retired,
   };
 }
@@ -99,29 +108,14 @@ function passes(projection: ProjectionResult): boolean {
 /** Coast FIRE's own test on top of survival: the strategy's first
  *  retirement year spends at least the household's stated need. */
 export function meetsFirstYearNeed(projection: ProjectionResult): boolean {
-  const retirementYear = firstRetirementYear(projection);
-  if (!retirementYear) return false;
-  // Against the stated need, never `sustainableWithdrawal`. With no retirement budget set
-  // there's no stated need, so the withdrawal is compared instead (no spurious failure).
-  if (projection.firstDecumulationYearStatedNeed == null) {
-    // `sustainableWithdrawal` is gross of tax and net of Social Security; undo both so it's in
-    // the same total-spending terms as `strategySpending`.
-    const netSustainableWithdrawal = roundToCents(
-      projection.sustainableWithdrawal -
-        retirementYear.taxCost +
-        retirementYear.ssIncome,
-    );
-    // The two sides can be one figure rebuilt from separately-rounded parts, a cent apart,
-    // so compare with a $1 tolerance.
-    return (
-      netSustainableWithdrawal >=
-      strategySpending(retirementYear) - NET_WITHDRAWAL_ROUNDING_TOLERANCE
-    );
-  }
+  const retirementYear = firstSpendingYear(projection.projectionByYear);
+  // Set in the first retirement year from the Retirement budget; null only
+  // when the plan never retires.
+  const need = projection.firstDecumulationYearStatedNeed;
+  if (!retirementYear || need == null) return false;
+  // Against the stated need, never `sustainableWithdrawal`.
   return (
-    strategySpending(retirementYear) >=
-    projection.firstDecumulationYearStatedNeed -
-      NET_WITHDRAWAL_ROUNDING_TOLERANCE
+    strategySpending(retirementYear) >= need - NET_WITHDRAWAL_ROUNDING_TOLERANCE
   );
 }
 
@@ -135,14 +129,6 @@ export function simulatedCoastFirePasses(
   return (
     run.successRate >= threshold &&
     meetsFirstYearNeed(run.deterministicProjection)
-  );
-}
-
-function firstRetirementYear(
-  projection: ProjectionResult,
-): EngineDecumulationYear | undefined {
-  return projection.projectionByYear.find(
-    (y): y is EngineDecumulationYear => y.phase === "decumulation",
   );
 }
 

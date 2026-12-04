@@ -19,6 +19,7 @@ import {
 } from "@/lib/config/account-types";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import type { ProjectionState } from "../projection-table-types";
+import { specsShown } from "./parts-shown.model";
 
 type ContributionMethodologyProps = {
   state: ProjectionState;
@@ -82,7 +83,7 @@ export function ContributionMethodologySection({
                   <HelpTip
                     text={
                       isPersonFiltered
-                        ? `Based on ${personFilterName}'s paycheck/contributions settings. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded.`
+                        ? `The paycheck/contributions settings that pay ${personFilterName}'s own accounts, whoever set them up; joint accounts show with no person chosen. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded.`
                         : "Based on your paycheck/contributions settings. Includes Retirement (401k, IRA, Retirement Brokerage) and HSA categories. Brokerage-category accounts (ESPP, Long Term Brokerage) are excluded."
                     }
                   />
@@ -100,54 +101,48 @@ export function ContributionMethodologySection({
                     </tr>
                   </thead>
                   <tbody>
-                    {contribSpecs!
-                      .filter(
-                        (spec) =>
-                          personFilter === "all" ||
-                          spec.personId === personFilter,
-                      )
-                      .map((spec) => {
-                        const bucket =
-                          portfolioTaxTypeOf(spec.taxTreatment) ??
-                          spec.taxTreatment;
-                        return (
-                          <tr
-                            key={`${spec.category}-${spec.taxTreatment}-${spec.personId ?? spec.ownerName}`}
-                            className="border-t border-blue-100/60"
+                    {specsShown(contribSpecs!, personFilter).map((spec) => {
+                      const bucket =
+                        portfolioTaxTypeOf(spec.taxTreatment) ??
+                        spec.taxTreatment;
+                      return (
+                        <tr
+                          key={`${spec.category}-${spec.taxTreatment}-${spec.personId ?? spec.ownerName}`}
+                          className="border-t border-blue-100/60"
+                        >
+                          <td className="py-1 pr-2">
+                            <div className="flex items-center gap-1.5">
+                              <span
+                                className={`inline-block h-1.5 w-1.5 rounded-full ${accountColor(spec.category)}`}
+                              />
+                              <span className="font-medium">
+                                {spec.accountDisplayName ?? spec.name}
+                              </span>
+                            </div>
+                          </td>
+                          <td
+                            className={`text-caption py-1 whitespace-nowrap ${taxTypeTextColor(bucket)}`}
                           >
-                            <td className="py-1 pr-2">
-                              <div className="flex items-center gap-1.5">
-                                <span
-                                  className={`inline-block h-1.5 w-1.5 rounded-full ${accountColor(spec.category)}`}
-                                />
-                                <span className="font-medium">
-                                  {spec.accountDisplayName ?? spec.name}
-                                </span>
-                              </div>
-                            </td>
-                            <td
-                              className={`text-caption py-1 whitespace-nowrap ${taxTypeTextColor(bucket)}`}
-                            >
-                              {taxTypeLabel(bucket)}
-                            </td>
-                            <td className="py-1 text-right whitespace-nowrap">
-                              {spec.method === "percent_of_salary"
-                                ? `${formatPercent(spec.value, 1)} of salary`
-                                : `${formatCurrency(spec.baseAnnual)}/yr`}
-                            </td>
-                            <td className="py-1 text-right whitespace-nowrap text-emerald-600">
-                              {(spec.matchAnnual ?? 0) > 0 ? (
-                                `+${formatCurrency(spec.matchAnnual!)}`
-                              ) : (
-                                <span className="text-faint">—</span>
-                              )}
-                            </td>
-                            <td className="text-faint py-1 pl-2 whitespace-nowrap">
-                              {specScalingLabel(spec)}
-                            </td>
-                          </tr>
-                        );
-                      })}
+                            {taxTypeLabel(bucket)}
+                          </td>
+                          <td className="py-1 text-right whitespace-nowrap">
+                            {spec.method === "percent_of_salary"
+                              ? `${formatPercent(spec.value, 1)} of salary`
+                              : `${formatCurrency(spec.baseAnnual)}/yr`}
+                          </td>
+                          <td className="py-1 text-right whitespace-nowrap text-emerald-600">
+                            {(spec.matchAnnual ?? 0) > 0 ? (
+                              `+${formatCurrency(spec.matchAnnual!)}`
+                            ) : (
+                              <span className="text-faint">—</span>
+                            )}
+                          </td>
+                          <td className="text-faint py-1 pl-2 whitespace-nowrap">
+                            {specScalingLabel(spec)}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
                 {realDefaults && renderMatchNote(realDefaults)}
@@ -255,21 +250,17 @@ export function ContributionMethodologySection({
   );
 }
 
-/** How a contribution spec grows: with salary, with IRS limits, both, or fixed. */
+/** How a contribution spec grows, as the engine grows it (`growth`): with salary (under an IRS
+ *  cap where its type has one), with IRS limits, or fixed. */
 function specScalingLabel(
   spec: NonNullable<ProjectionState["contribSpecs"]>[number],
 ) {
-  const scalesWithSalary =
-    spec.method === "percent_of_salary" ||
-    (spec.category in ACCOUNT_TYPE_CONFIG &&
-      ACCOUNT_TYPE_CONFIG[spec.category as AccountCategory]
-        .fixedContribScalesWithSalary);
   const hasIrsLimit =
     spec.category in ACCOUNT_TYPE_CONFIG &&
     ACCOUNT_TYPE_CONFIG[spec.category as AccountCategory].hasIrsLimit;
-  if (scalesWithSalary && hasIrsLimit) return "Salary + IRS cap";
-  if (scalesWithSalary) return "Scales w/ salary";
-  if (hasIrsLimit) return "Scales w/ IRS limits";
+  if (spec.growth === "pay")
+    return hasIrsLimit ? "Salary + IRS cap" : "Scales w/ salary";
+  if (spec.growth === "irs_limits") return "Scales w/ IRS limits";
   return "Fixed";
 }
 

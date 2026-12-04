@@ -9,6 +9,7 @@ import type { ExpenseEnding } from "@/lib/pure/engine/types";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { buildMortgageInputs } from "@/lib/pure/debts/mortgage-balance";
 import { toNumber } from "@/lib/utils/numbers";
+import { calendarYear } from "@/lib/utils/date";
 import type { Db } from "@/lib/db";
 
 type Loan = typeof schema.mortgageLoans.$inferSelect;
@@ -89,7 +90,11 @@ export async function loadExpenseEndings(
     if (!payoff) return [];
     return [
       {
-        year: new Date(payoff).getFullYear() + 1,
+        // A stored day's year is its text; a schedule's payoff is a UTC-day Date.
+        year:
+          (typeof payoff === "string"
+            ? calendarYear(payoff)
+            : payoff.getUTCFullYear()) + 1,
         accumulation: shareOf(loan, accumulation),
         decumulation: shareOf(loan, decumulation),
       },

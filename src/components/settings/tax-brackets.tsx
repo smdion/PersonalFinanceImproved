@@ -13,6 +13,7 @@ import {
   type W4FilingStatus,
 } from "@/lib/config/filing-status";
 import { FILING_STATUS_LABELS } from "@/lib/config/display-labels";
+import { BracketSaveNotes } from "./bracket-save-notes";
 
 type BracketEntry = {
   threshold: number;
@@ -160,6 +161,7 @@ export function TaxBracketsSettings({ year }: { year: number }) {
   return (
     <div>
       <h2 className="mb-4 text-lg font-semibold">Tax Brackets</h2>
+      <BracketSaveNotes saves={[updateMutation, createMutation]} />
 
       {/* Delete year confirmation */}
       {confirmDelete === activeYear && (

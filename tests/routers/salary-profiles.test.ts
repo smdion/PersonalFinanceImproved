@@ -597,6 +597,61 @@ describe("salaryProfile router", () => {
       }
     });
 
+    it("copies an entry it can't read as stored, routing and all", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const readable = seedJob(db, personId);
+        const unreadable = seedJob(db, personId);
+        const sourceId = seedSalaryProfile(db, {
+          salaries: {
+            [String(readable)]: entry({ salary: 1 }),
+            // eslint-disable-next-line no-restricted-syntax -- a stored entry of another shape, as the column can hold it
+            [String(unreadable)]: 7 as unknown as SalaryEntry,
+          },
+        });
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        const created = await caller.salaryProfile.duplicate({
+          sourceProfileId: sourceId,
+          name: "Clone of odd",
+        });
+        expect(created.salaries).toEqual({
+          [String(readable)]: entry({ salary: 1 }),
+          [String(unreadable)]: 7,
+        });
+      } finally {
+        cleanup();
+        vi.restoreAllMocks();
+      }
+    });
+
+    it("refuses to copy a profile whose saved salaries can't be read at all, and writes nothing", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const sourceId = seedSalaryProfile(db, {
+          name: "Odd root",
+          // eslint-disable-next-line no-restricted-syntax -- a stored root of another shape, as the column can hold it
+          salaries: [1] as unknown as Record<string, SalaryEntry>,
+        });
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        const before = db.select().from(sqliteSchema.salaryProfiles).all();
+        await expect(
+          caller.salaryProfile.duplicate({
+            sourceProfileId: sourceId,
+            name: "Clone of odd root",
+          }),
+        ).rejects.toThrow(
+          "The saved salaries in Salary Profile \"Odd root\" can't be read by this version of Ledgr, so it can't be copied.",
+        );
+        expect(db.select().from(sqliteSchema.salaryProfiles).all()).toEqual(
+          before,
+        );
+      } finally {
+        cleanup();
+        vi.restoreAllMocks();
+      }
+    });
+
     it("throws when the source profile doesn't exist", async () => {
       const { caller, cleanup } = await createTestCaller(adminSession);
       try {
@@ -638,6 +693,102 @@ describe("salaryProfile router", () => {
         )[String(jobId)]!;
         expect(saved.salary).toBe(175000);
         expect(saved.bonusPercent).toBe(0.1);
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("reads past an entry's key from a newer Ledgr and keeps it on a patch", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const jobId = seedJob(db, personId, { annualSalary: "100000" });
+        // A newer Ledgr's entry: one key this version doesn't know.
+        const newer = { ...entry({ salary: 150000 }), stockGrants: 3 };
+        const profileId = seedSalaryProfile(db, {
+          name: "Newer keys",
+          salaries: { [String(jobId)]: newer },
+        });
+        const listed = await caller.salaryProfile.list();
+        expect(
+          listed.find((p: { name: string }) => p.name === "Newer keys")!
+            .pinnedSalaryTotal,
+        ).toBe(150000);
+
+        const updated = await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId,
+          fields: { salary: 175000 },
+        });
+        expect(
+          (updated.salaries as Record<string, Record<string, unknown>>)[
+            String(jobId)
+          ],
+        ).toMatchObject({ salary: 175000, stockGrants: 3 });
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("leaves out an entry it can't read, names it, and keeps it stored through every write", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const readable = seedJob(db, personId, { employerName: "Readable Co" });
+        const unreadable = seedJob(db, personId, { employerName: "Odd Co" });
+        // An entry of another shape: a pay schedule this version doesn't know.
+        const odd = { ...entry({ salary: 99000 }), payPeriod: "fortnightly" };
+        const profileId = seedSalaryProfile(db, {
+          name: "Mixed",
+          salaries: {
+            [String(readable)]: entry({ salary: 80000 }),
+            // eslint-disable-next-line no-restricted-syntax -- a stored entry of another shape, as the column can hold it
+            [String(unreadable)]: odd as unknown as SalaryEntry,
+          },
+        });
+
+        const detail = await caller.salaryProfile.getById({ id: profileId });
+        expect(Object.keys(detail!.salaries)).toEqual([String(readable)]);
+        expect(detail!.notes).toEqual([
+          expect.stringContaining(
+            'salary for Odd Co in Salary Profile "Mixed"',
+          ),
+        ]);
+        expect(detail).not.toHaveProperty("unreadable.entries");
+
+        const stored = async () =>
+          db
+            .select()
+            .from(sqliteSchema.salaryProfiles)
+            .where(eq(sqliteSchema.salaryProfiles.id, profileId))
+            .get()!.salaries[String(unreadable)];
+        await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId: readable,
+          fields: { salary: 85000 },
+        });
+        expect(await stored()).toEqual(odd);
+        await caller.salaryProfile.update({
+          id: profileId,
+          salaries: { [String(readable)]: entry({ salary: 86000 }) },
+        });
+        expect(await stored()).toEqual(odd);
+        await caller.salaryProfile.removeEntry({
+          id: profileId,
+          jobId: readable,
+        });
+        expect(await stored()).toEqual(odd);
+
+        // A save that sets that job replaces it.
+        await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId: unreadable,
+          fields: entry({ salary: 70000 }),
+        });
+        expect(await stored()).toMatchObject({
+          salary: 70000,
+          payPeriod: "biweekly",
+        });
       } finally {
         cleanup();
       }
@@ -813,30 +964,23 @@ describe("salary profile merge helpers", () => {
   });
 
   it("treats null/undefined as 'no profile selected', a missing id as not found", async () => {
-    const { db, cleanup } = await createTestCaller(adminSession);
+    const { rawDb, cleanup } = await createTestCaller(adminSession);
     try {
-      // Drizzle ORM: the helper is typed against the Postgres db instance,
-      // but the test harness's SQLite instance is structurally compatible
-      // for the simple select/insert calls these helpers make.
-      // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM dual-driver test harness
-      const dbAny = db as unknown as Parameters<typeof fetchSalaryProfile>[0];
-      expect(await fetchSalaryProfile(dbAny, null)).toBeNull();
-      expect(await fetchSalaryProfile(dbAny, undefined)).toBeNull();
+      expect(await fetchSalaryProfile(rawDb, null)).toBeNull();
+      expect(await fetchSalaryProfile(rawDb, undefined)).toBeNull();
       // 0 is no longer a sentinel — it's just an id that doesn't exist.
-      expect(await fetchSalaryProfile(dbAny, 0)).toBeNull();
+      expect(await fetchSalaryProfile(rawDb, 0)).toBeNull();
 
-      expect((await loadAndApplySalaryProfile(dbAny, null)).size).toBe(0);
-      expect((await loadAndApplySalaryProfile(dbAny, 9999)).size).toBe(0);
+      expect((await loadAndApplySalaryProfile(rawDb, null)).size).toBe(0);
+      expect((await loadAndApplySalaryProfile(rawDb, 9999)).size).toBe(0);
     } finally {
       cleanup();
     }
   });
 
   it("loads a stored profile into a jobId-keyed map", async () => {
-    const { db, cleanup } = await createTestCaller(adminSession);
+    const { db, rawDb, cleanup } = await createTestCaller(adminSession);
     try {
-      // eslint-disable-next-line no-restricted-syntax -- Drizzle ORM dual-driver test harness
-      const dbAny = db as unknown as Parameters<typeof fetchSalaryProfile>[0];
       const profileId = seedSalaryProfile(db, {
         name: "Loaded",
         salaries: {
@@ -844,7 +988,7 @@ describe("salary profile merge helpers", () => {
           "202": entry({ salary: 90000 }),
         },
       });
-      const map = await loadAndApplySalaryProfile(dbAny, profileId);
+      const map = await loadAndApplySalaryProfile(rawDb, profileId);
       expect(map.get(201)?.salary).toBe(200000);
       expect(map.get(202)?.salary).toBe(90000);
       expect(map.has(203)).toBe(false);

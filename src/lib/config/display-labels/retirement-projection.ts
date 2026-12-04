@@ -1,0 +1,89 @@
+// Retirement projection labels: the projected brokerage, the table's notes
+// (unmet need, household draw, pay left out) and salary cell, the bridge's
+// sources, and the note on a lump sum that picks no account.
+
+/** The projection-only retirement brokerage the engine declares when the
+ *  household has no Retirement brokerage (engine/opening-state.ts). */
+export const PROJECTED_RETIREMENT_BROKERAGE_LABEL =
+  "Retirement brokerage (projected)";
+
+/** Each unmet-need part's noun and tooltip line: they overlap, never added. */
+export const UNMET_PART_LABEL = {
+  penaltyAvoided: "penalty-locked money",
+  nonRetirement: "Portfolio money",
+} as const;
+export const UNMET_PART_LINE = {
+  penaltyAvoided: `· ${UNMET_PART_LABEL.penaltyAvoided} could cover`,
+  nonRetirement: `· ${UNMET_PART_LABEL.nonRetirement} could cover`,
+} as const;
+
+/** The household facts a retirement year's withdrawal total names beside
+ *  one person's draws under a person filter. */
+export const HOUSEHOLD_DRAW_NOTE = {
+  tax: "Household tax on its draws",
+  short: "The household drew less than its target",
+  others:
+    "Social Security, RMD, unmet need, budget and lump sums here are the household's",
+} as const;
+
+/** The projection table's salary cell in a retirement year: no pay, a split
+ *  year's work-months pay, or that pay under a person filter when the
+ *  engine doesn't keep it per person. */
+export const RETIREMENT_SALARY_TOOLTIP = {
+  none: "No salary income during retirement",
+  workPay: "Pay for the work months, not drawn for spending",
+  notByPerson: "This year's work pay isn't split by person",
+} as const;
+
+/** Why a lump sum picks no single account, by the engine's reason. */
+const UNRESOLVED_LUMP_SUM_REASON = {
+  accountGone: (name?: string) =>
+    name ? `its saved account "${name}" is gone` : "its saved account is gone",
+  nameMatchesNone: (name?: string) => `no account is named "${name}"`,
+  nameMatchesSeveral: (name?: string) => `several accounts are named "${name}"`,
+} as const;
+
+/** The Retirement page's note on a lump sum that picks no single account:
+ *  the lump sum, why, and the accounts that share it by balance. `shown`
+ *  holds the formatted amount and the accounts' labels (tax side: two-sided types). */
+export function unresolvedLumpSumNote(
+  lumpSum: {
+    year: number;
+    reason: keyof typeof UNRESOLVED_LUMP_SUM_REASON;
+    targetAccountName?: string;
+    label?: string;
+  },
+  shown: {
+    amount: string;
+    typeLabel: string;
+    sideLabel: string | null;
+    parentLabel: string;
+  },
+): string {
+  const named = lumpSum.label ? `Lump sum "${lumpSum.label}"` : "A lump sum";
+  const why = UNRESOLVED_LUMP_SUM_REASON[lumpSum.reason](
+    lumpSum.targetAccountName,
+  );
+  const type = shown.sideLabel
+    ? `${shown.sideLabel} ${shown.typeLabel}`
+    : shown.typeLabel;
+  return `${named} of ${shown.amount} in ${lumpSum.year} matches no single account: ${why}. It is shared by balance among the ${type} accounts in ${shown.parentLabel}.`;
+}
+
+/** The note on year 0 when it is the retirement year and paid, but no job ends in it
+ *  (the row's `payLeftOut`). */
+export const PAY_LEFT_OUT_NOTE =
+  "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
+
+/** Where penalty-free money sits at the start of the retirement bridge
+ *  (lib/pure/retirement/retirement-bridge.ts). */
+export const BRIDGE_SOURCE_LABELS: Record<
+  "brokerage" | "roth" | "workplacePlan" | "traditionalIra" | "other",
+  string
+> = {
+  brokerage: "Brokerage",
+  roth: "Roth",
+  workplacePlan: "Workplace plan (Rule of 55)",
+  traditionalIra: "Traditional IRA",
+  other: "Other",
+};

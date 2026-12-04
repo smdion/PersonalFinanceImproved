@@ -2,15 +2,11 @@
 // year-by-year brokerage projection and tax breakdowns. The engine tracks balances and goal
 // withdrawals; this adds the goal-oriented view.
 
-import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
-import {
-  isOverflowTarget,
-  isRetirementMoney,
-} from "@/lib/config/account-types";
-import type { AccountCategory } from "@/lib/config/account-types";
+import { roundToCents, sumBy } from "@/lib/utils/math";
+import { isRetirementMoney, tracksCostBasis } from "@/lib/config/account-types";
 import type {
+  BrokerageDraw,
   EngineAccumulationYear,
-  EngineDecumulationYear,
   EngineYearProjection,
 } from "../engine/types";
 
@@ -42,6 +38,9 @@ type BrokerageGoalWithdrawal = {
   taxCost: number;
 };
 
+/** A planned withdrawal's draw, named by its label. */
+type BrokeragePlannedWithdrawal = Omit<BrokerageGoalWithdrawal, "goalId">;
+
 type BrokerageIndividualAccount = {
   name: string;
   category: string;
@@ -55,20 +54,28 @@ type BrokerageIndividualAccount = {
 
 export type BrokerageGoalYear = {
   year: number;
-  /** Intentional brokerage contribution from engine (employee + match). */
+  /** The year's saving into the brokerage: the intentional contributions
+   *  (employee + match) and the annual increase. */
   contribution: number;
   /** Employer match total (subset of contribution, shown separately in tooltips). */
   employerMatch: number;
   /** IRS limit overflow routed to brokerage by the engine. */
   overflow: number;
-  /** Investment growth (balance change minus net contributions/withdrawals). */
+  /** A working year's annual increase (the ramp), within `contribution`. */
+  ramp: number;
+  /** Investment growth: the Portfolio parts' growth this year. */
   growth: number;
   /** Goal withdrawals processed by the engine this year. */
   goalWithdrawals: BrokerageGoalWithdrawal[];
+  /** Planned withdrawals drawn this year, before the goals. */
+  plannedWithdrawals: BrokeragePlannedWithdrawal[];
+  /** Planned and goal withdrawals together, and their tax. */
   totalWithdrawal: number;
   totalTaxCost: number;
   endBalance: number;
+  /** Cost basis: what was paid, above `endBalance` after a loss. */
   endBasis: number;
+  /** `endBalance - endBasis`; negative when the brokerage sits below cost. */
   unrealizedGain: number;
   /** Pro-rate fraction for first year (e.g. 0.833 = 10/12 months). null for full years. */
   proRateFraction: number | null;
@@ -103,11 +110,47 @@ type BrokerageGoalsResult = {
 
 // --- Calculator ---
 
+/** A working year's draws as the page lists them: each goal's, and each
+ *  planned withdrawal's under its label. */
+function yearDraws(y: EngineAccumulationYear) {
+  const view = (d: BrokerageDraw) => ({
+    amount: d.amount,
+    basisPortion: d.basisPortion,
+    gainsPortion: d.gainsPortion,
+    taxCost: d.taxCost,
+  });
+  return {
+    goalWithdrawals: y.brokerageGoalWithdrawals.map((gw) => ({
+      goalId: gw.goalId,
+      name: gw.name,
+      ...view(gw),
+    })),
+    plannedWithdrawals: (y.brokerageWithdrawals ?? []).map((w) => ({
+      name: w.label ?? "Planned withdrawal",
+      ...view(w),
+    })),
+  };
+}
+
+/** The Brokerage view counts Portfolio money only, the money goals draw:
+ *  the year's slices outside Retirement, with or without accounts entered. */
+const portfolioOf = (yearRow: EngineYearProjection) =>
+  yearRow.sliceTotals.filter(
+    (slice) => !isRetirementMoney(slice.parentCategory),
+  );
+
 export function calculateBrokerageGoals(
   input: BrokerageGoalsInput,
 ): BrokerageGoalsResult {
   const { goals, engineYears } = input;
   const warnings: string[] = [];
+  if (
+    engineYears.length > 0 &&
+    engineYears.every((yearRow) => portfolioOf(yearRow).length === 0)
+  )
+    warnings.push(
+      "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
+    );
 
   // Build goal status map from engine's accumulation years
   const goalStatusMap = new Map<number, BrokerageGoalStatus>();
@@ -127,48 +170,34 @@ export function calculateBrokerageGoals(
 
   // Extract brokerage-focused view from engine years
   const projectionByYear: BrokerageGoalYear[] = [];
-  let prevBalance = 0;
 
-  for (let i = 0; i < engineYears.length; i++) {
-    const yearRow = engineYears[i]!;
-    // Derive afterTax from Portfolio-category individual accounts so the
-    // brokerage page only reflects portfolio accounts, not all parentCategories.
-    // Falls back to the aggregate bucket when no individual balances are present.
-    let afterTax: number;
-    let afterTaxBasis: number;
-    if (yearRow.individualAccountBalances.length > 0) {
-      const filtered = yearRow.individualAccountBalances.filter(
-        (ia) => !isRetirementMoney(ia.parentCategory),
-      );
-      if (filtered.length === 0 && i === 0) {
-        warnings.push(
-          "No Portfolio-category accounts found — brokerage goals will show as shortfalls",
-        );
-      }
-      afterTax = roundToCents(sumBy(filtered, (ia) => ia.balance));
-      // The engine tracks basis per account; an older result without it
-      // falls back to a proportional estimate.
-      if (filtered.every((ia) => ia.costBasis != null)) {
-        afterTaxBasis = roundToCents(sumBy(filtered, (ia) => ia.costBasis!));
-      } else {
-        const ratio = safeDivide(
-          afterTax,
-          yearRow.balanceByTaxType.afterTax,
-          0,
-        );
-        afterTaxBasis = roundToCents(
-          yearRow.balanceByTaxType.afterTaxBasis * ratio,
-        );
-      }
-    } else {
-      afterTax = yearRow.balanceByTaxType.afterTax;
-      afterTaxBasis = yearRow.balanceByTaxType.afterTaxBasis;
-    }
+  for (const yearRow of engineYears) {
+    const portfolio = portfolioOf(yearRow);
+    const afterTax = roundToCents(sumBy(portfolio, (slice) => slice.balance));
+    const afterTaxBasis = roundToCents(
+      sumBy(
+        portfolio.filter((slice) => tracksCostBasis(slice.category)),
+        (slice) => slice.costBasis!,
+      ),
+    );
 
-    let contribution = 0;
-    let employerMatch = 0;
-    let overflow = 0;
+    const contribution = roundToCents(
+      sumBy(
+        portfolio,
+        (slice) => slice.intentionalContribution ?? slice.contribution,
+      ),
+    );
+    const employerMatch = roundToCents(
+      sumBy(portfolio, (slice) => slice.employerMatch),
+    );
+    const growth = roundToCents(sumBy(portfolio, (slice) => slice.growth));
+    // Every year's overflow target slices state their overflow and ramp; other slices state none.
+    const stated = (field: "overflowContribution" | "rampContribution") =>
+      roundToCents(sumBy(portfolio, (slice) => slice[field] ?? 0));
+    const overflow = stated("overflowContribution");
+    const ramp = stated("rampContribution");
     let goalWithdrawals: BrokerageGoalWithdrawal[] = [];
+    let plannedWithdrawals: BrokeragePlannedWithdrawal[] = [];
     let totalWithdrawal = 0;
     let totalTaxCost = 0;
     let proRateFraction: number | null = null;
@@ -177,50 +206,10 @@ export function calculateBrokerageGoals(
       const accumulationYear = yearRow as EngineAccumulationYear;
       proRateFraction = accumulationYear.proRateFraction;
 
-      if (yearRow.individualAccountBalances.length > 0) {
-        // Derive contribution/overflow from Portfolio-category individual accounts.
-        const filtered = yearRow.individualAccountBalances.filter(
-          (ia) => !isRetirementMoney(ia.parentCategory),
-        );
-        contribution = roundToCents(
-          sumBy(
-            filtered,
-            (ia) => ia.intentionalContribution ?? ia.contribution,
-          ),
-        );
-        employerMatch = roundToCents(sumBy(filtered, (ia) => ia.employerMatch));
-        overflow = roundToCents(
-          sumBy(filtered, (ia) => ia.overflowContribution ?? 0),
-        );
-      } else {
-        // Brokerage contribution = brokerage slot's employee + employer + ramp
-        const brokerageSlot = accumulationYear.slots.find((s) =>
-          isOverflowTarget(s.category as AccountCategory),
-        );
-        contribution = brokerageSlot
-          ? roundToCents(
-              brokerageSlot.employeeContrib +
-                brokerageSlot.employerMatch +
-                accumulationYear.brokerageRampContribution,
-            )
-          : roundToCents(accumulationYear.brokerageRampContribution);
-        employerMatch = brokerageSlot
-          ? roundToCents(brokerageSlot.employerMatch)
-          : 0;
-        overflow = accumulationYear.overflowToBrokerage;
-      }
-
-      // Goal withdrawals from engine
-      goalWithdrawals = accumulationYear.brokerageGoalWithdrawals.map((gw) => ({
-        goalId: gw.goalId,
-        name: gw.name,
-        amount: gw.amount,
-        basisPortion: gw.basisPortion,
-        gainsPortion: gw.gainsPortion,
-        taxCost: gw.taxCost,
-      }));
-      totalWithdrawal = roundToCents(sumBy(goalWithdrawals, (gw) => gw.amount));
-      totalTaxCost = roundToCents(sumBy(goalWithdrawals, (gw) => gw.taxCost));
+      ({ goalWithdrawals, plannedWithdrawals } = yearDraws(accumulationYear));
+      const draws = [...plannedWithdrawals, ...goalWithdrawals];
+      totalWithdrawal = roundToCents(sumBy(draws, (gw) => gw.amount));
+      totalTaxCost = roundToCents(sumBy(draws, (gw) => gw.taxCost));
 
       // Update goal statuses
       for (const gw of accumulationYear.brokerageGoalWithdrawals) {
@@ -234,46 +223,22 @@ export function calculateBrokerageGoals(
         status.funded = status.shortfall === 0;
         status.taxCost = gw.taxCost;
       }
-    } else {
-      // Brokerage contributions continue post-retirement (fixed-dollar only)
-      const decumulationYear = yearRow as EngineDecumulationYear;
-      contribution = roundToCents(decumulationYear.brokerageContribution);
-      if (yearRow.individualAccountBalances.length > 0) {
-        const filtered = yearRow.individualAccountBalances.filter(
-          (ia) => !isRetirementMoney(ia.parentCategory),
-        );
-        employerMatch = roundToCents(sumBy(filtered, (ia) => ia.employerMatch));
-      }
-    }
-
-    // Growth: use Portfolio-category individual accounts' growth field directly
-    // when available; otherwise derive from net inflow.
-    let growth: number;
-    if (yearRow.individualAccountBalances.length > 0) {
-      const filtered = yearRow.individualAccountBalances.filter(
-        (ia) => !isRetirementMoney(ia.parentCategory),
-      );
-      growth = roundToCents(sumBy(filtered, (ia) => ia.growth));
-    } else {
-      const netInflow = contribution - totalWithdrawal;
-      growth = roundToCents(afterTax - prevBalance - netInflow);
     }
 
     // Build per-account breakdown for tooltips — Portfolio accounts only
-    const filteredAccounts =
-      yearRow.individualAccountBalances.length > 0
-        ? yearRow.individualAccountBalances.filter(
-            (ia) => !isRetirementMoney(ia.parentCategory),
-          )
-        : yearRow.individualAccountBalances;
+    const filteredAccounts = yearRow.individualAccountBalances.filter(
+      (ia) => !isRetirementMoney(ia.parentCategory),
+    );
 
     projectionByYear.push({
       year: yearRow.year,
-      contribution,
+      contribution: roundToCents(contribution + ramp),
       employerMatch,
       overflow,
+      ramp,
       growth,
       goalWithdrawals,
+      plannedWithdrawals,
       totalWithdrawal,
       totalTaxCost,
       endBalance: roundToCents(afterTax),
@@ -292,8 +257,6 @@ export function calculateBrokerageGoals(
         overflowContribution: ia.overflowContribution,
       })),
     });
-
-    prevBalance = afterTax;
   }
 
   // Check for goals with target years beyond projection range

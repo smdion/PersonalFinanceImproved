@@ -134,6 +134,15 @@ function isJobCurrent(job: Omit<JobLike, "personId">, asOf: Date): boolean {
   );
 }
 
+/** Jobs in a person's order: started first, then the lower id, whatever order rows arrive in. */
+export function startedFirst(
+  a: { startDate: string; id: number },
+  b: { startDate: string; id: number },
+): number {
+  if (a.startDate === b.startDate) return a.id - b.id;
+  return a.startDate < b.startDate ? -1 : 1;
+}
+
 /** The person's current job on `asOf` (isJobCurrent). With two current,
  *  the one started first (then the lower id), whatever order rows arrive in. */
 export function findActiveJob<T extends JobLike & { id: number }>(
@@ -143,13 +152,7 @@ export function findActiveJob<T extends JobLike & { id: number }>(
 ): T | undefined {
   return jobs
     .filter((j) => j.personId === personId && isJobCurrent(j, asOf))
-    .sort((a, b) =>
-      a.startDate === b.startDate
-        ? a.id - b.id
-        : a.startDate < b.startDate
-          ? -1
-          : 1,
-    )[0];
+    .sort(startedFirst)[0];
 }
 
 /** A job's What-If tweak: the person's current job's only (findActiveJob, as Paycheck reads it);
@@ -180,12 +183,22 @@ export function otherCurrentJobs<T extends JobLike & { employerName: string }>(
     .map((j) => j.employerName);
 }
 
-/** Every current job on `asOf` (isJobCurrent). */
-export function filterActiveJobs<T extends Omit<JobLike, "personId">>(
-  jobs: readonly T[],
-  asOf: Date,
-): T[] {
-  return jobs.filter((j) => isJobCurrent(j, asOf));
+/** A person's job in a list of jobs (or of their pay): the first of theirs. Job lists come in
+ *  findActiveJob's order (filterActiveJobs), so it is the job Paycheck shows for them. */
+export function personJobIn<T>(
+  items: readonly T[],
+  personId: number | null,
+  personOf: (item: T) => number,
+): T | undefined {
+  return items.find((x) => personOf(x) === personId);
+}
+
+/** Every current job on `asOf` (isJobCurrent), in findActiveJob's order (startedFirst): a
+ *  person's first is the job Paycheck shows. */
+export function filterActiveJobs<
+  T extends Omit<JobLike, "personId"> & { id: number },
+>(jobs: readonly T[], asOf: Date): T[] {
+  return jobs.filter((j) => isJobCurrent(j, asOf)).sort(startedFirst);
 }
 
 /**
@@ -231,8 +244,9 @@ export function workingYears(
   return start === null && end === null ? null : { start, end };
 }
 
-/** The projection's note on job dates it rounds to whole years (null when
- *  every job runs throughout). */
+/** The projection's note on job dates: whole years, except a job ending in
+ *  the retirement year, which counts its months (null when every job runs
+ *  throughout). */
 export function jobYearsNote(
   working: Readonly<
     Record<number, { start: number | null; end: number | null }>
@@ -249,7 +263,7 @@ export function jobYearsNote(
   });
   return parts.length === 0
     ? null
-    : `${parts.join("; ")} — counted in whole years.`;
+    : `${parts.join("; ")} — counted in whole years, except a job ending in the retirement year, which counts its months.`;
 }
 
 // --- Contribution account per-profile active-field resolution (concept 4) ---
@@ -294,19 +308,6 @@ export function resolveContributionFieldDisplayState(
 
   return { hasValue, isDisabled, value, methodSuffix };
 }
-
-/**
- * Why a linked budget item's contribution account resolved to $0 for a column:
- * a real zero or one of five "no value" causes. Computed only by
- * classifyContributionResolution (contributions/profile-fields.ts).
- */
-export type ContribResolutionStatus =
-  | "ok"
-  | "not_in_profile"
-  | "inactive_in_profile"
-  | "inactive_in_sandbox"
-  | "no_pay_period"
-  | "account_unavailable";
 
 // --- Performance account deletion guard ---
 

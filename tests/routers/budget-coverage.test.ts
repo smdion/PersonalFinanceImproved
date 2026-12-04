@@ -855,10 +855,11 @@ describe("budget router — syncBudgetFromApi", () => {
         sqlite: { exec: (sql: string) => void },
         itemIds: number[],
       ) => void,
+      service: "ynab" | "actual" = "ynab",
     ) {
       const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
       (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
-        "ynab",
+        service,
       );
       (cacheGet as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         data: { categories },
@@ -868,13 +869,13 @@ describe("budget router — syncBudgetFromApi", () => {
       try {
         const seed = seedStandardDataset(db);
         sqlite.exec(
-          `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, ${linkedColumnIndex})`,
+          `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, ${linkedColumnIndex})`,
         );
         setup(sqlite, seed.itemIds);
         for (const [i, c] of categories.entries()) {
           await caller.budget.linkToApi({
             budgetItemId: seed.itemIds[i]!,
-            service: "ynab",
+            service,
             apiCategoryId: c.id as string,
             apiCategoryName: "Linked",
             syncDirection: "pull",
@@ -927,6 +928,37 @@ describe("budget router — syncBudgetFromApi", () => {
       expect(result.updated).toBe(0);
       expect(amountsOf(itemIds[0]!)).toEqual([]);
     });
+
+    it("keeps a text amount in another column as stored", async () => {
+      const { result, amountsOf, itemIds } = await pullWith(
+        [{ id: "c1", goalTarget: 1500 }],
+        1,
+        (sqlite, ids) =>
+          sqlite.exec(
+            `UPDATE budget_items SET amounts = '["100","abc",300]' WHERE id = ${ids[0]}`,
+          ),
+      );
+      expect(result.updated).toBe(1);
+      expect(amountsOf(itemIds[0]!)).toEqual(["100", 1500, 300]);
+    });
+
+    it.each(["ynab", "actual"] as const)(
+      "%s: skips and names an item whose amounts stop short of the linked column, never writing another column",
+      async (service) => {
+        const { result, amountsOf, itemIds } = await pullWith(
+          [{ id: "c1", goalTarget: 1500 }],
+          2,
+          (sqlite, ids) =>
+            sqlite.exec(
+              `UPDATE budget_items SET amounts = '[100,200]' WHERE id = ${ids[0]}`,
+            ),
+          service,
+        );
+        expect(result.updated).toBe(0);
+        expect(result.skippedUnwritable).toEqual(["Rent"]);
+        expect(amountsOf(itemIds[0]!)).toEqual([100, 200]);
+      },
+    );
   });
 
   it("uses linked profile from apiConnections when configured", async () => {
@@ -1032,6 +1064,66 @@ describe("budget router — syncBudgetToApi", () => {
       // Push must refresh budget_api_cache so subsequent previews don't
       // show stale pre-push diffs (see refreshCategoryCache doc comment).
       expect(refreshCategoryCache).toHaveBeenCalledTimes(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("skips an item whose stored amount isn't a number, naming it, and never pushes $0 over the app's target", async () => {
+    const { getActiveBudgetApi, getClientForService } =
+      await import("@/lib/budget-api");
+    const mockUpdateGoal = vi.fn().mockResolvedValue(undefined);
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      "ynab",
+    );
+    (getClientForService as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      goalClient(mockUpdateGoal),
+    );
+
+    const { caller, db, sqlite, cleanup } =
+      await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      sqlite.exec(
+        `UPDATE budget_items SET amounts = '["abc"]' WHERE id = ${seed.itemIds[0]}`,
+      );
+      await caller.budget.linkToApi({
+        budgetItemId: seed.itemIds[0]!,
+        service: "ynab",
+        apiCategoryId: "api-push-cat",
+        apiCategoryName: "Push Cat",
+        syncDirection: "push",
+      });
+
+      // Saved amounts that stop before the column: skipped, named apart.
+      sqlite.exec(
+        `UPDATE budget_items SET amounts = '[]' WHERE id = ${seed.itemIds[1]}`,
+      );
+      await caller.budget.linkToApi({
+        budgetItemId: seed.itemIds[1]!,
+        service: "ynab",
+        apiCategoryId: "api-push-short",
+        apiCategoryName: "Push Short",
+        syncDirection: "push",
+      });
+
+      // A stored null in the column: no saved amount there either.
+      sqlite.exec(
+        `UPDATE budget_items SET amounts = '[null]' WHERE id = ${seed.itemIds[2]}`,
+      );
+      await caller.budget.linkToApi({
+        budgetItemId: seed.itemIds[2]!,
+        service: "ynab",
+        apiCategoryId: "api-push-null",
+        apiCategoryName: "Push Null",
+        syncDirection: "push",
+      });
+
+      const result = await caller.budget.syncBudgetToApi();
+      expect(result.pushed).toBe(0);
+      expect(result.skipped.unreadable).toEqual(["Rent"]);
+      expect(result.skipped.missing).toEqual(["Groceries", "Dining"]);
+      expect(mockUpdateGoal).not.toHaveBeenCalled();
     } finally {
       cleanup();
     }
@@ -1345,6 +1437,119 @@ describe("budget router — syncBudgetToApi", () => {
       expect(mockUpdateGoal).toHaveBeenCalledWith("api-brokerage-cat", 75);
     } finally {
       cleanup();
+    }
+  });
+
+  // A linked item whose Contribution Profile amount this version can't read
+  // is $0 in totals and never pushed: the push names it, the preview shows
+  // no amount for it, and a readable linked item beside it still pushes.
+  it("never pushes a linked item whose amount is unknown (a profile amount it can't read, no pay period), naming each", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const { getActiveBudgetApi, getClientForService, cacheGet } =
+      await import("@/lib/budget-api");
+    const mockUpdateGoal = vi.fn().mockResolvedValue(undefined);
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValue("ynab");
+    (getClientForService as ReturnType<typeof vi.fn>).mockResolvedValue(
+      goalClient(mockUpdateGoal),
+    );
+    (cacheGet as ReturnType<typeof vi.fn>).mockImplementation(
+      async (_db: unknown, _service: unknown, key: string) => {
+        if (key === "accounts") return { data: [], fetchedAt: new Date() };
+        if (key === "categories")
+          return {
+            data: [
+              {
+                id: "g1",
+                name: "Investing",
+                hidden: false,
+                categories: [
+                  { id: "api-unread-cat", name: "Unread", hidden: false },
+                  { id: "api-read-cat", name: "Read", hidden: false },
+                  { id: "api-nopay-cat", name: "No Pay", hidden: false },
+                ],
+              },
+            ],
+            fetchedAt: new Date(),
+          };
+        return null;
+      },
+    );
+
+    const { caller, db, sqlite, cleanup } =
+      await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      const unread = await seedContribAccount(db, seed.personId);
+      const readable = await seedContribAccount(db, seed.personId);
+      // A per-check account of a person with no job: no pay period.
+      const jobless = await seedPerson(db, "Push Test Jobless");
+      const noPay = await seedContribAccount(db, jobless);
+      const links = [
+        [seed.itemIds[0]!, unread.id, "api-unread-cat", "Unread"],
+        [seed.itemIds[1]!, readable.id, "api-read-cat", "Read"],
+        [seed.itemIds[2]!, noPay.id, "api-nopay-cat", "No Pay"],
+      ] as const;
+      for (const [
+        budgetItemId,
+        contributionAccountId,
+        catId,
+        catName,
+      ] of links) {
+        await caller.budget.linkContributionAccount({
+          budgetItemId,
+          contributionAccountId,
+        });
+        await caller.budget.linkToApi({
+          budgetItemId,
+          service: "ynab",
+          apiCategoryId: catId,
+          apiCategoryName: catName,
+          syncDirection: "push",
+        });
+      }
+      const profileId = seedContributionProfile(db, {
+        name: "Newer Ledgr Profile For Push Test",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [String(unread.id)]: {
+              contributionValue: "900",
+              contributionMethod: "from_a_newer_ledgr",
+            },
+            [String(readable.id)]: {
+              contributionValue: "1200",
+              contributionMethod: "fixed_annual",
+            },
+            [String(noPay.id)]: {
+              contributionValue: "50",
+              contributionMethod: "fixed_per_period",
+            },
+          },
+        },
+      });
+      sqlite.exec(
+        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
+      );
+      sqlite.exec(
+        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 0)`,
+      );
+
+      const preview = await caller.sync.getPreview({ service: "ynab" });
+      if (!preview.synced) throw new Error("expected synced:true");
+      const ledgrAmount = (id: number) =>
+        preview.budget.matches.find((m) => m.budgetItemId === id)!.ledgrAmount;
+      expect(ledgrAmount(seed.itemIds[0]!)).toBeNull();
+      expect(ledgrAmount(seed.itemIds[1]!)).toBe(100);
+      expect(ledgrAmount(seed.itemIds[2]!)).toBeNull();
+
+      const pushResult = await caller.budget.syncBudgetToApi();
+      expect(pushResult.pushed).toBe(1);
+      expect(pushResult.skipped.unreadable_in_profile).toEqual(["Rent"]);
+      expect(pushResult.skipped.no_pay_period).toEqual(["Dining"]);
+      expect(mockUpdateGoal).toHaveBeenCalledTimes(1);
+      expect(mockUpdateGoal).toHaveBeenCalledWith("api-read-cat", 100);
+    } finally {
+      cleanup();
+      logSpy.mockRestore();
     }
   });
 });

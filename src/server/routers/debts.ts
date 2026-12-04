@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
 import { debtKindSchema } from "@/lib/config/enum-values.schema";
 import { isCalendarDate } from "@/lib/utils/date";
 import { debtPayoffEstimate } from "@/lib/pure/debts/debts";
@@ -17,25 +17,22 @@ const zDate = z.string().refine(isCalendarDate, "Not a date (YYYY-MM-DD)");
 const zRate = zDecimal.refine((v) => Number(v) >= 0 && Number(v) < 1, {
   message: "Enter the rate as a fraction (6.5% is 0.065)",
 });
-const zMoney = zDecimal.refine((v) => Number(v) >= 0, {
-  message: "Must be zero or more",
-});
 
 const debtFields = {
   name: z.string().trim().min(1),
   kind: debtKindSchema,
   ownerPersonId: z.number().int().positive().nullable(),
-  balance: zMoney,
+  balance: zNonNegativeDecimal,
   balanceAsOf: zDate,
-  originalAmount: zMoney.nullable().optional(),
+  originalAmount: zNonNegativeDecimal.nullable().optional(),
   interestRate: zRate.nullable().optional(),
-  monthlyPayment: zMoney.nullable().optional(),
+  monthlyPayment: zNonNegativeDecimal.nullable().optional(),
   openedDate: zDate.nullable().optional(),
   paidOffDate: zDate.nullable().optional(),
   notes: z.string().nullable().optional(),
   sortOrder: z.number().int().optional(),
   /** What the loan bought cost (a car's price) — 20/3/8's down payment. */
-  purchasePrice: zMoney.nullable().optional(),
+  purchasePrice: zNonNegativeDecimal.nullable().optional(),
   termMonths: z.number().int().positive().max(600).nullable().optional(),
 };
 

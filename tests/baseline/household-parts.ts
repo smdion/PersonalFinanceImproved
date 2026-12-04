@@ -57,7 +57,8 @@ export function ledgerSettings(
     withdrawalStrategy: "fixed",
     withdrawalRoutingMode: "waterfall",
     withdrawalOrder,
-    rothBracketTarget: null,
+    // As tag 0022 left a row saved before it: an empty target reads 12%.
+    rothBracketTarget: "0.12",
     enableRothConversions: false,
   };
 }

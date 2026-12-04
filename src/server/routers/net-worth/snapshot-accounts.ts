@@ -3,12 +3,18 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { getLatestSnapshotId } from "@/server/data/snapshots";
+import {
+  getLatestSnapshot,
+  getLatestSnapshotId,
+} from "@/server/data/snapshots";
+import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
+import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
+  getParentCategory,
   parentCategoryEnum,
 } from "@/lib/config/account-types";
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
@@ -21,7 +27,8 @@ const snapshotAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().trim().nullable().optional(),
-  parentCategory: z.enum(parentCategoryEnum()).default("Retirement"),
+  /** Omitted: the account type's parent category. */
+  parentCategory: z.enum(parentCategoryEnum()).optional(),
   ownerPersonId: z.number().int().nullable().optional(),
   performanceAccountId: z.number().int().nullable().optional(),
 });
@@ -46,6 +53,8 @@ export const snapshotAccountProcedures = {
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      if (input.taxType !== undefined)
+        await refuseTaxTypeEdit(ctx.db, input.id, input.taxType);
       const metaUpdates: Record<string, unknown> = {};
       if (input.ownerPersonId !== undefined)
         metaUpdates.ownerPersonId = input.ownerPersonId;
@@ -104,13 +113,7 @@ export const snapshotAccountProcedures = {
           .set({ ...metaUpdates, amount: input.amount })
           .where(eq(schema.portfolioAccounts.id, input.id));
 
-        const allRows = await tx
-          .select({
-            performanceAccountId: schema.portfolioAccounts.performanceAccountId,
-            amount: schema.portfolioAccounts.amount,
-          })
-          .from(schema.portfolioAccounts)
-          .where(eq(schema.portfolioAccounts.snapshotId, snap.id));
+        const allRows = await getSnapshotRows(tx, snap.id);
 
         return refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
       });
@@ -144,11 +147,20 @@ export const snapshotAccountProcedures = {
           code: "PRECONDITION_FAILED",
           message: "Accounts can only be added to the most recent snapshot.",
         });
+      refuseUnheldTaxType(
+        {
+          ...input,
+          subType: input.subType ?? null,
+          performanceAccountId: input.performanceAccountId ?? null,
+        },
+        (await getLatestSnapshot(ctx.db, snap.id))?.accounts ?? [],
+      );
 
       // A row linked to a master takes the master's parent category, as
       // every other write does, so Net Worth and Performance group it
       // the same way.
-      let parentCategory: string = input.parentCategory;
+      let parentCategory: string =
+        input.parentCategory ?? getParentCategory(input.accountType);
       if (input.performanceAccountId != null) {
         const [master] = await ctx.db
           .select({
@@ -188,13 +200,7 @@ export const snapshotAccountProcedures = {
           .returning();
         // The year's ending balances follow the snapshot, same shared
         // path as create/updateAccount.
-        const allRows = await tx
-          .select({
-            performanceAccountId: schema.portfolioAccounts.performanceAccountId,
-            amount: schema.portfolioAccounts.amount,
-          })
-          .from(schema.portfolioAccounts)
-          .where(eq(schema.portfolioAccounts.snapshotId, snap.id));
+        const allRows = await getSnapshotRows(tx, snap.id);
         await refreshSnapshotYearDerivatives(tx, snap.snapshotDate, allRows);
         return inserted!;
       });

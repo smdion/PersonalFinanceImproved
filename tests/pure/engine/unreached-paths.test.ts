@@ -21,6 +21,12 @@ import type {
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { roundToCents } from "@/lib/utils/math";
 import { acct, household } from "../fixtures/two-person-household";
+import {
+  makeAccumulationDefaults,
+  paysInto,
+} from "../fixtures/engine-fixtures";
+import { withAccountId } from "../fixtures/engine-input";
+import { matchWithoutPool } from "../fixtures/match-without-pool";
 
 const FILE = path.join(__dirname, "__pins__", "unreached-paths.json");
 const WRITE = process.env.LEDGR_BASELINE_WRITE === "1";
@@ -143,6 +149,7 @@ describe("RMD money past the need, Social Security covering part of the tax (A2 
       ],
       {
         annualExpenses: 29000,
+        decumulationAnnualExpenses: 29000,
         socialSecurityEntries: [ss(1, 1948, 30000), ss(2, 1961)],
       },
       { rmdExcessHandling: "reinvest" },
@@ -164,9 +171,9 @@ describe("RMD money past the need, Social Security covering part of the tax (A2 
   it("pins the year", () => pin("rmd-excess-ss-surplus", [y]));
 });
 
-describe("two owners' RMDs, one short and one met (A2 L3.2)", () => {
-  // Ann's IRA is Portfolio money, so her RMD can't be drawn from the plan;
-  // Bo (76) meets his from his 401k.
+describe("two owners' RMDs, one paid from Portfolio money (A2 L3.2)", () => {
+  // Ann's IRA is Portfolio money: it pays her RMD itself, outside the
+  // routed draw; Bo (76) meets his from his 401k. Neither owner is short.
   const years = decum(
     household(
       [
@@ -181,20 +188,23 @@ describe("two owners' RMDs, one short and one met (A2 L3.2)", () => {
   );
   const y = years[0]!;
 
-  it("takes the path: the short row ends with its shortfall, the met row has none", () => {
+  it("takes the path: both rows owe an RMD and neither has a shortfall", () => {
     const [ann, bo] = [1, 2].map((id) =>
       y.rmdByPerson!.find((p) => p.personId === id)!,
     );
-    expect(Object.keys(ann!).at(-1)).toBe("shortfall");
-    expect(ann!.shortfall).toBe(ann!.amount);
+    expect(ann!.amount).toBeGreaterThan(0);
+    expect(bo!.amount).toBeGreaterThan(0);
+    expect("shortfall" in ann!).toBe(false);
     expect("shortfall" in bo!).toBe(false);
-    expect(y.rmdShortfallAmount).toBe(ann!.shortfall);
+    expect(y.rmdShortfallAmount).toBe(0);
   });
 
-  it("pins the year", () => pin("rmd-two-owners-short-and-met", [y]));
+  it("pins the year", () => pin("rmd-two-owners-portfolio-and-met", [y]));
 });
 
-describe("routing drew the wrong owner: the RMD is reassigned (A2 L3, rmdReassignedAmount)", () => {
+// The order puts the wrong owner first. The RMD is routed first from its
+// owner's IRA (decision D1), so `rmdReassignedAmount` has nothing to move.
+describe("the order names the other owner first: the RMD is drawn from its owner first (A2 L3)", () => {
   const y = decum(
     household([
       acct("Ann IRA", "ira", 500000, 1),
@@ -202,12 +212,13 @@ describe("routing drew the wrong owner: the RMD is reassigned (A2 L3, rmdReassig
     ]),
   )[0]!;
 
-  it("takes the path: money moved between owners, none added", () => {
-    expect(y.rmdReassignedAmount).toBeGreaterThan(0);
+  it("takes the path: the RMD drawn first, nothing moved between owners, none added", () => {
+    expect(y.rmdAmount).toBeGreaterThan(0);
+    expect(y.rmdReassignedAmount ?? 0).toBe(0);
     expect(y.rmdOverrodeRouting).toBe(false);
   });
 
-  it("pins the year", () => pin("rmd-reassigned", [y]));
+  it("pins the year", () => pin("rmd-owner-first", [y]));
 });
 
 describe("a QCD (A2 L3)", () => {
@@ -216,6 +227,7 @@ describe("a QCD (A2 L3)", () => {
       [acct("Ann IRA", "ira", 500000, 1), acct("Bo 401k", "401k", 500000, 2)],
       {
         annualExpenses: 1000,
+        decumulationAnnualExpenses: 1000,
         socialSecurityEntries: [ss(1, 1948), ss(2, 1950)],
         perPersonBirthYears: [1948, 1950],
       },
@@ -241,6 +253,7 @@ describe("IRMAA paid on top of the budget (A2 L3)", () => {
       ],
       {
         annualExpenses: 400000,
+        decumulationAnnualExpenses: 400000,
         enableIrmaaAwareness: true,
         irmaaOnTopOfBudget: true,
         socialSecurityEntries: [ss(1, 1948), ss(2, 1951)],
@@ -276,6 +289,7 @@ describe("a Roth conversion year with brokerage gains and NIIT (A2 L3.4)", () =>
     ],
     {
       annualExpenses: 120000,
+      decumulationAnnualExpenses: 120000,
       currentAge: 66,
       birthYear: 1960,
       perPersonBirthYears: [1960, 1961],
@@ -289,15 +303,6 @@ describe("a Roth conversion year with brokerage gains and NIIT (A2 L3.4)", () =>
   const d = base.decumulationDefaults;
   const input: ProjectionInput = {
     ...base,
-    startingAccountBalances: {
-      ...base.startingAccountBalances!,
-      brokerage: {
-        structure: "basis_tracking",
-        balance: 1500000,
-        basis: 150000,
-      },
-    },
-    startingBalances: { ...base.startingBalances, afterTaxBasis: 150000 },
     decumulationDefaults: {
       ...d,
       distributionTaxRates: {
@@ -334,7 +339,6 @@ describe("the five eligibility reasons no household shows (B L3)", () => {
   // and her other 401k didn't. Bo's 401k has the Rule of 55 turned off.
   const roth = (name: string, balance: number, basis: number) => ({
     ...acct(name, "ira", balance, 1, "taxFree"),
-    ownerBirthYear: 1974,
     rothBasisMeta: {
       year: 2026,
       contributionBasis: basis,
@@ -349,7 +353,6 @@ describe("the five eligibility reasons no household shows (B L3)", () => {
     roth("Ann Roth part basis", 200000, 50000),
     {
       ...acct("Ann 401k R55", "401k", 300000, 1),
-      ownerBirthYear: 1974,
       ruleOf55: {
         eligible: true,
         separationYear: null,
@@ -359,12 +362,10 @@ describe("the five eligibility reasons no household shows (B L3)", () => {
     },
     {
       ...acct("Ann 401k", "401k", 300000, 1),
-      ownerBirthYear: 1974,
       ruleOf55: null,
     },
     {
       ...acct("Bo 401k", "401k", 300000, 2),
-      ownerBirthYear: 1972,
       ruleOf55ForceIneligible: true,
     },
     acct("Joint brokerage", "brokerage", 400000, undefined, "afterTax"),
@@ -376,6 +377,7 @@ describe("the five eligibility reasons no household shows (B L3)", () => {
       perPersonBirthYears: [1974, 1972],
       socialSecurityEntries: [ss(1, 1974), ss(2, 1972)],
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
     }),
   )[0]!;
 
@@ -424,6 +426,7 @@ function worker(
     currentSalary: 100000,
     salaryGrowthRate: 0,
     annualExpenses: 50000,
+    decumulationAnnualExpenses: 50000,
     ...overrides,
   });
 }
@@ -431,7 +434,6 @@ const specs = [
   {
     category: "401k",
     name: "Ann 401k",
-    accountName: "Ann 401k",
     method: "percent_of_salary",
     value: 0.1,
     salaryFraction: 1,
@@ -440,11 +442,13 @@ const specs = [
     personId: 1,
     ownerName: "Ann",
     parentCategory: "Retirement",
+    allocationPriority: 0,
+    contributionAccountId: 1,
+    account: paysInto(withAccountId(acct("Ann 401k", "401k", 0, 1))),
   },
   {
     category: "brokerage",
     name: "Ann brokerage",
-    accountName: "Ann brokerage",
     method: "fixed_monthly",
     value: 500,
     salaryFraction: 1,
@@ -453,8 +457,16 @@ const specs = [
     personId: 1,
     ownerName: "Ann",
     parentCategory: "Portfolio",
+    allocationPriority: 0,
+    contributionAccountId: 2,
+    account: paysInto(
+      withAccountId({
+        ...acct("Ann brokerage", "brokerage", 0, 1, "afterTax"),
+        parentCategory: "Portfolio",
+      }),
+    ),
   },
-] as ProjectionInput["contributionSpecs"];
+] satisfies ProjectionInput["contributionSpecs"];
 const atRate = (contributionRate: number) => {
   const base = worker({ contributionSpecs: specs });
   return {
@@ -496,10 +508,9 @@ describe("a gap year in year 0 (A2 L3.5)", () => {
   // brokerage (her 401k is locked at 50).
   const y = accum(
     worker({ workingYearsByPerson: { 1: { start: null, end: 2025 } } }, [
-      { ...acct("Ann 401k", "401k", 200000, 1), ownerBirthYear: 1976 },
+      acct("Ann 401k", "401k", 200000, 1),
       {
         ...retirementBrokerage("Ann brokerage", 300000, 1),
-        ownerBirthYear: 1976,
       },
     ]),
     2026,
@@ -519,12 +530,12 @@ describe("a gap year in year 0 (A2 L3.5)", () => {
   it("pins the year", () => pin("gap-year-0", [y]));
 });
 
-describe("a gap year in year 0, drawn from a 401k with no owner's age", () => {
-  // The same year from a 401k whose owner has no birth year on record
-  // (nothing gates it): taxed at the fallback rate.
+describe("a gap year in year 0, drawn from a 401k with no owner", () => {
+  // The same year from a 401k with no owner, so no age gates it: taxed at
+  // the fallback rate.
   const y = accum(
     worker({ workingYearsByPerson: { 1: { start: null, end: 2025 } } }, [
-      acct("Ann 401k", "401k", 200000, 1),
+      acct("Ann 401k", "401k", 200000, undefined),
       retirementBrokerage("Ann brokerage", 300000, 1),
     ]),
     2026,
@@ -537,4 +548,147 @@ describe("a gap year in year 0, drawn from a 401k with no owner's age", () => {
   });
 
   it("pins the year", () => pin("gap-year-0-unowned", [y]));
+});
+
+describe("an RMD paid whole from Portfolio money adds nothing to the draw (RX1)", () => {
+  // Ann's only Traditional money is a Portfolio IRA: it pays her whole RMD
+  // beside the draw, so the RMD adds $0 to it. The draw is brokerage money
+  // with gains (basis 1,000,000 of 5,000,000) large enough to owe NIIT, so a
+  // post-RMD gross-up recomputed without the NIIT would differ.
+  const base = household(
+    [
+      { ...acct("Ann IRA", "ira", 500000, 1), parentCategory: "Portfolio" },
+      retirementBrokerage("Ann brokerage", 5000000, 1),
+    ],
+    {
+      annualExpenses: 400000,
+      decumulationAnnualExpenses: 400000,
+      socialSecurityEntries: undefined,
+      perPersonBirthYears: [1948],
+    },
+    {
+      rmdExcessHandling: "reinvest",
+      withdrawalOrder: ["brokerage", "401k", "403b", "ira", "hsa"],
+    },
+  );
+  const input: ProjectionInput = {
+    ...base,
+    individualAccounts: base.individualAccounts.map((p) =>
+      p.category === "brokerage" ? { ...p, startingBasis: 1000000 } : p,
+    ),
+  };
+  const y = decum(input)[0]!;
+
+  it("takes the path: an RMD is due, the draw holds none of it, no shortfall", () => {
+    expect(y.rmdAmount).toBeGreaterThan(0);
+    expect(y.rmdByPerson?.[0]).not.toHaveProperty("shortfall");
+    expect(y.rmdShortfallAmount).toBe(0);
+    expect(y.totalTraditionalWithdrawal).toBe(0);
+    expect(y.niitAmount).toBeGreaterThan(0);
+    expect(y.warnings.some((w) => w.startsWith("RMD SHORTFALL"))).toBe(false);
+  });
+
+  it("D1: nothing was added, so routing wasn't overridden and nothing is RMD excess", () => {
+    expect(y.rmdOverrodeRouting).toBe(false);
+    expect(y.rmdExcessAmount).toBe(0);
+    // The estimate's gross-up (need and the draw's whole cost, NIIT
+    // included), not a post-RMD recompute.
+    const cost = y.taxCost + (y.penaltyCost ?? 0);
+    expect(y.grossUpFactor).toBeCloseTo(
+      1 / (1 - cost / (y.afterTaxNeed + cost)),
+      6,
+    );
+  });
+});
+
+describe("a run whose parts are all synthetic takes the household path", () => {
+  // Unreached until such a run keeps its own ledger: per-owner RMDs, QCDs,
+  // penalty eligibility and RMD smoothing, and a synthetic part's hidden row.
+  const parts = (owned: boolean) =>
+    [
+      acct("Ann IRA", "ira", 500000, owned ? 1 : undefined),
+      acct("Bo 401k", "401k", 500000, owned ? 2 : undefined),
+    ].map((p) => ({ ...p, parentCategory: "Retirement" }));
+  // The household as built with its accounts held, then the same parts
+  // marked synthetic: the money is unchanged, no real account (no id) stands
+  // behind it.
+  const synthetic = (input: ProjectionInput): ProjectionInput => ({
+    ...input,
+    individualAccounts: input.individualAccounts.map(
+      ({ performanceAccountId: _id, ...p }) => ({
+        ...p,
+        origin: "synthetic" as const,
+      }),
+    ),
+  });
+  const retired = (owned: boolean) =>
+    household(
+      parts(owned),
+      {
+        socialSecurityEntries: [ss(1, 1948), ss(2, 1950)],
+        perPersonBirthYears: [1948, 1950],
+      },
+      { qcdMaximize: true, rmdSmoothingEnabled: true },
+    );
+  const working = (owned: boolean) =>
+    household(parts(owned), {
+      currentAge: 50,
+      birthYear: 1976,
+      retirementYear: 2036,
+      projectionEndYear: 2030,
+      currentSalary: 100000,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.1,
+        accountSplits: {
+          "401k": 0.5,
+          "403b": 0,
+          hsa: 0,
+          ira: 0.5,
+          brokerage: 0,
+        },
+        taxSplits: { "401k": 0.5, ira: 1 },
+      }),
+      socialSecurityEntries: [ss(1, 1976), ss(2, 1977)],
+      perPersonBirthYears: [1976, 1977],
+    });
+
+  it.each([
+    ["retired, RMDs, QCDs and smoothing on", retired],
+    ["working, saving with no specs", working],
+  ])("%s: owners change nothing and no per-account row shows", (_, make) => {
+    const years = run(synthetic(make(true)));
+    expect(years).toEqual(run(synthetic(make(false))));
+    for (const y of years) expect(y.individualAccountBalances).toEqual([]);
+    for (const y of years.filter(
+      (r): r is EngineDecumulationYear => r.phase === "decumulation",
+    )) {
+      expect(y.rmdByPerson).toBeUndefined();
+      expect(y.qcdByPerson).toBeUndefined();
+    }
+  });
+});
+
+describe("a match whose pool has no part (spreadMatch over none)", () => {
+  // Unreached: the opening state declares each match's slice, so the pool
+  // is never empty. A 401(k) match where no one holds a 401(k), with and
+  // without specs, lands whole on parts every year.
+  const input = matchWithoutPool;
+
+  it.each([false, true])(
+    "specs %s: every match dollar lands on a part",
+    (specs) => {
+      const years = run(input(specs)).filter(
+        (y): y is EngineAccumulationYear => y.phase === "accumulation",
+      );
+      expect(years.length).toBeGreaterThan(0);
+      for (const y of years) {
+        expect(y.totalEmployer).toBeGreaterThan(0);
+        const landed = y.individualAccountBalances.reduce(
+          (s, a) => s + a.employerMatch,
+          0,
+        );
+        expect(landed).toBeCloseTo(y.totalEmployer, 2);
+      }
+    },
+  );
 });

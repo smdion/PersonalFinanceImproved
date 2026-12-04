@@ -3,6 +3,7 @@ import {
   type CapPassed,
   capContributionsByLimitGroup,
 } from "./contribution-caps";
+import { keptShare } from "./kept-share";
 import {
   isPreTaxTreatment,
   isHsaTreatment,
@@ -44,6 +45,7 @@ export type CapPassRow = {
   id: number;
   personId: number | null;
   jobId: number | null;
+  performanceAccountId: number | null;
   accountType: string;
   subType?: string | null;
   label?: string | null;
@@ -101,6 +103,7 @@ export function capEffectiveContribs<R extends CapPassRow>(
       id: c.id,
       jobId: c.jobId,
       personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       parentCategory: c.parentCategory ?? "",
       annual: annualById.get(c.id)! * (scaled.has(c.id) ? factor : 1),
@@ -164,7 +167,7 @@ export function capEffectiveContribs<R extends CapPassRow>(
     const cap = byRow.get(c.id)!;
     if (!getLimitGroup(c.accountType)) return { ...c, capPassed: true };
     const value = Number(c.contributionValue ?? 0);
-    const factor = cap.annual > 0 ? cap.cappedAnnual / cap.annual : 1;
+    const factor = keptShare(cap);
     const others = configuredByGroup.get(groupKey(c))! - cap.annual;
     const rowMost =
       cap.maxEmployee === null ? null : Math.max(0, cap.maxEmployee - others);

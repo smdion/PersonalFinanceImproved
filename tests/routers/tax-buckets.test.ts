@@ -15,7 +15,9 @@ import {
   viewerSession,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
-import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import * as sqliteSchema from "@/lib/db/schema-sqlite";
+
+const { accountBasis } = sqliteSchema;
 
 describe("taxBuckets router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -363,6 +365,101 @@ describe("taxBuckets router", () => {
       const after = await fresh.caller.settings.getDataFreshness();
       expect(after.basisDate).not.toBeNull();
       expect(new Date(after.basisDate!).getTime()).not.toBeNaN();
+    } finally {
+      fresh.cleanup();
+    }
+  });
+
+  it.each([
+    {
+      field: "contributionBasis",
+      contributionBasis: "-500",
+      conversionBasis: "0",
+    },
+    {
+      field: "conversionBasis",
+      contributionBasis: "5000",
+      conversionBasis: "-0.01",
+    },
+  ])(
+    "updateRothBasis refuses a negative $field and stores nothing",
+    async ({ contributionBasis, conversionBasis }) => {
+      const fresh = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(fresh.db, "Below Zero", "1980-01-01");
+        const acctId = seedPerformanceAccount(fresh.db, {
+          institution: "Vanguard",
+          accountType: "ira",
+          ownerPersonId: personId,
+          ownershipType: "individual",
+        });
+        await expect(
+          fresh.caller.taxBuckets.updateRothBasis({
+            performanceAccountId: acctId,
+            ownerPersonId: personId,
+            contributionBasis,
+            conversionBasis,
+            latestConversionYear: null,
+          }),
+        ).rejects.toThrow(/zero or more/);
+        expect(fresh.db.select().from(accountBasis).all()).toEqual([]);
+      } finally {
+        fresh.cleanup();
+      }
+    },
+  );
+
+  it("updateRothBasis refuses a basis past what a money column holds", async () => {
+    await expect(
+      caller.taxBuckets.updateRothBasis({
+        performanceAccountId: 1,
+        ownerPersonId: 1,
+        contributionBasis: "1000000000000",
+        conversionBasis: "0",
+        latestConversionYear: null,
+      }),
+    ).rejects.toThrow(/Too large for a dollar amount/);
+  });
+
+  it("batchUpdateRothBasis refuses the whole save when one entry is negative", async () => {
+    const fresh = await createTestCaller(adminSession);
+    try {
+      const personId = await seedPerson(fresh.db, "Batch Below", "1980-01-01");
+      const acctA = seedPerformanceAccount(fresh.db, {
+        institution: "Schwab",
+        accountType: "ira",
+        ownerPersonId: personId,
+        ownershipType: "individual",
+      });
+      const acctB = seedPerformanceAccount(fresh.db, {
+        institution: "Fidelity",
+        accountType: "ira",
+        ownerPersonId: personId,
+        ownershipType: "individual",
+      });
+      await expect(
+        fresh.caller.taxBuckets.batchUpdateRothBasis({
+          entries: [
+            {
+              performanceAccountId: acctA,
+              ownerPersonId: personId,
+              year: 2026,
+              contributionBasis: "5000",
+              conversionBasis: "0",
+              latestConversionYear: null,
+            },
+            {
+              performanceAccountId: acctB,
+              ownerPersonId: personId,
+              year: 2026,
+              contributionBasis: "1000",
+              conversionBasis: "-500",
+              latestConversionYear: 2025,
+            },
+          ],
+        }),
+      ).rejects.toThrow(/zero or more/);
+      expect(fresh.db.select().from(accountBasis).all()).toEqual([]);
     } finally {
       fresh.cleanup();
     }

@@ -1,17 +1,21 @@
 // Create, duplicate, delete and make active for Contribution, Salary and
 // Retirement Profiles, each kind keeping its router's own rules. Permission
 // checks stay in each router's procedure type.
-import { asc, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
+import {
+  duplicateRetirementProfile,
+  type DuplicateInput,
+  type RetirementProfile,
+} from "@/server/services/profiles/duplicate-retirement-profile";
 import {
   canDeleteContributionProfile,
   canDeleteRetirementProfile,
   canDeleteSalaryProfile,
 } from "@/lib/pure/household/profiles";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-profile";
 import {
   PROFILE_TABLE,
@@ -24,13 +28,17 @@ import {
 } from "@/server/data/active-profile";
 import { refuseEntriesWithoutJobs } from "@/server/services/profiles/salary-entry-writes";
 import { firstRow } from "@/lib/utils/first-row";
+import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import {
+  checkSalaryEntries,
+  withUnreadableEntries,
+} from "@/lib/db/stored-salary-entries";
 import type { Ack } from "@/lib/http/probe-result";
 
 export type LifecycleKind = "contribution" | "salary" | "retirement";
 
 type ContributionProfile = typeof schema.contributionProfiles.$inferSelect;
 type SalaryProfile = typeof schema.salaryProfiles.$inferSelect;
-type RetirementProfile = typeof schema.retirementProfiles.$inferSelect;
 type ContributionActiveFields = ContributionProfile["contributionActiveFields"];
 
 const CAN_DELETE = {
@@ -137,8 +145,6 @@ export async function createProfile(
 
 // ── duplicate ──
 
-type DuplicateInput = { sourceProfileId: number; name: string };
-
 export function duplicateProfile(
   db: Db,
   kind: "contribution",
@@ -172,8 +178,13 @@ export async function duplicateProfile(
       .where(eq(schema.contributionProfiles.id, input.sourceProfileId))
       .then(firstRow);
     if (!source) throw sourceNotFound();
+    const read = readContributionActiveFields(
+      source.contributionActiveFields,
+      source.id,
+    );
+    if (read.unreadable.root) throw uncopiable("contributions", source.name);
 
-    const contributionActiveFields = orEmpty(source.contributionActiveFields);
+    const contributionActiveFields = source.contributionActiveFields;
     await checkCopy?.(contributionActiveFields);
 
     const rows = await db
@@ -195,12 +206,16 @@ export async function duplicateProfile(
       .then(firstRow);
     if (!source) throw sourceNotFound();
 
-    const sourceSalaries: SalaryEntryMap = orEmpty(source.salaries);
-    const salaries: SalaryEntryMap = Object.fromEntries(
-      Object.entries(sourceSalaries).map(([jobId, entry]) => [
-        jobId,
-        { ...entry, extraPaycheckRouting: null },
-      ]),
+    const read = checkSalaryEntries(source);
+    if (read.unreadable.root) throw uncopiable("salaries", source.name);
+    const salaries = withUnreadableEntries(
+      read.unreadable,
+      Object.fromEntries(
+        Object.entries(read.salaries).map(([jobId, entry]) => [
+          jobId,
+          { ...entry, extraPaycheckRouting: null },
+        ]),
+      ),
     );
     await refuseEntriesWithoutJobs(tx, Object.keys(salaries));
 
@@ -216,107 +231,23 @@ export async function duplicateProfile(
   });
 }
 
-/** A stored JSON `null` reads back as null although the column is NOT NULL. */
-function orEmpty<T extends object>(stored: T | null): T | Record<never, never> {
-  return stored ?? {};
+/** One copy rule for both kinds: a copy of a root this version can't read would hold
+ *  none, so the duplicate is refused, naming the profile. */
+function uncopiable(
+  what: "contributions" | "salaries",
+  name: string,
+): TRPCError {
+  const kind = what === "salaries" ? "Salary" : "Contribution";
+  return new TRPCError({
+    code: "BAD_REQUEST",
+    message: `The saved ${what} in ${kind} Profile "${name}" can't be read by this version of Ledgr, so it can't be copied. Update Ledgr, or enter them again.`,
+  });
 }
 
 function sourceNotFound(): TRPCError {
   return new TRPCError({
     code: "NOT_FOUND",
     message: "Source profile not found",
-  });
-}
-
-/** Each person's own source rows into the new profile; the primary
- *  person's row for anyone with none of their own. */
-function duplicateRetirementProfile(
-  db: Db,
-  input: DuplicateInput & { description?: string },
-): Promise<RetirementProfile> {
-  return db.transaction(async (tx) => {
-    const people = await tx
-      .select()
-      .from(schema.people)
-      .orderBy(asc(schema.people.id));
-    if (people.length === 0) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "No people exist to seed the new profile with.",
-      });
-    }
-    const primaryPerson = getPrimaryPerson(people);
-
-    const sourceSettings = await tx
-      .select()
-      .from(schema.retirementSettings)
-      .where(eq(schema.retirementSettings.profileId, input.sourceProfileId));
-    const sourceHousehold =
-      (primaryPerson
-        ? sourceSettings.find((s) => s.personId === primaryPerson.id)
-        : undefined) ?? sourceSettings[0];
-    if (!sourceHousehold) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Source profile has no settings to clone.",
-      });
-    }
-
-    const sourcePeopleRows = await tx
-      .select()
-      .from(schema.retirementProfilePeople)
-      .where(
-        eq(schema.retirementProfilePeople.profileId, input.sourceProfileId),
-      );
-    const sourcePrimaryPeopleRow =
-      (primaryPerson
-        ? sourcePeopleRows.find((r) => r.personId === primaryPerson.id)
-        : undefined) ?? sourcePeopleRows[0];
-
-    const [newProfile] = await tx
-      .insert(schema.retirementProfiles)
-      .values({
-        name: input.name,
-        description: input.description ?? null,
-      })
-      .returning();
-    if (!newProfile) throw new Error("Failed to create profile.");
-
-    const sourceSettingsByPerson = new Map(
-      sourceSettings.map((s) => [s.personId, s]),
-    );
-    await tx.insert(schema.retirementSettings).values(
-      people.map((p) => {
-        const src = sourceSettingsByPerson.get(p.id) ?? sourceHousehold;
-        const {
-          id: _hhId,
-          personId: _hhPersonId,
-          profileId: _hhProfileId,
-          ...fields
-        } = src;
-        return { ...fields, personId: p.id, profileId: newProfile.id };
-      }),
-    );
-
-    if (sourcePrimaryPeopleRow) {
-      const sourcePeopleByPerson = new Map(
-        sourcePeopleRows.map((r) => [r.personId, r]),
-      );
-      await tx.insert(schema.retirementProfilePeople).values(
-        people.map((p) => {
-          const src = sourcePeopleByPerson.get(p.id) ?? sourcePrimaryPeopleRow;
-          const {
-            id: _ppId,
-            personId: _ppPersonId,
-            profileId: _ppProfileId,
-            ...fields
-          } = src;
-          return { ...fields, personId: p.id, profileId: newProfile.id };
-        }),
-      );
-    }
-
-    return newProfile;
   });
 }
 

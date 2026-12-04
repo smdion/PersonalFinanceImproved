@@ -6,6 +6,7 @@ import type {
   BracketOptimizerCandidate,
 } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 
 const RATE_EPSILON = 0.0005;
 
@@ -16,35 +17,34 @@ function findCandidate(
   return candidates.find((c) => Math.abs(c.target - target) < RATE_EPSILON);
 }
 
-/** This year's `bracketTraditionalCap` (dollar room left for Traditional withdrawals) and
- *  `taxableSS` (taxable Social Security in that bracket), plus the household's
- *  `standardDeduction`, which the engine output doesn't store per year. */
-type BracketCeilingMathInput = {
-  bracketTraditionalCap: number;
-  taxableSS: number;
+/** This year's `bracketRoom` (the bracket's ceiling in gross income, the year's other taxable
+ *  income and the Traditional room left) and its grown `standardDeduction`. */
+type BracketCeilingMathInput = NonNullable<
+  EngineDecumulationYear["bracketRoom"]
+> & {
   standardDeduction?: number | null;
 };
 
 /**
- * The math behind `bracketTraditionalCap`: the bracket ceiling in gross-income terms (plus
- * the standard deduction) minus taxable Social Security. undefined without `standardDeduction`.
+ * The math behind `bracketRoom.traditionalCap`: the target bracket's ceiling with the standard
+ * deduction, the year's other taxable income and the room left, as routing measured them.
+ * undefined without `standardDeduction`.
  */
 export function describeBracketCeilingMath(
   currentTargetPercent: number,
   input?: BracketCeilingMathInput | null,
 ): string | undefined {
   if (!input || input.standardDeduction == null) return undefined;
-  // The cap is clamped to >= 0 upstream, so when taxable SS alone exceeds the bracket
-  // the true ceiling can't be recovered; state that fact instead of a number.
-  if (input.bracketTraditionalCap <= 0 && input.taxableSS > 0) {
-    return `Your taxable Social Security income alone (${formatCurrency(input.taxableSS)}) already fills the ${formatPercent(currentTargetPercent, 0)} bracket's room once your ${formatCurrency(input.standardDeduction)} standard deduction is factored in, leaving no room for Traditional withdrawals at this target.`;
+  const percent = formatPercent(currentTargetPercent, 0);
+  const deduction = formatCurrency(input.standardDeduction);
+  const otherIncome = `Your other taxable income this year is ${formatCurrency(input.otherTaxableIncome)}: taxable Social Security, and pay in a year you still work.`;
+  if (input.traditionalCap <= 0 && input.otherTaxableIncome > 0) {
+    return `${otherIncome} After it and your ${deduction} standard deduction, the ${percent} bracket has no room left for Traditional withdrawals at this target.`;
   }
-  const incomeCap = input.bracketTraditionalCap + input.taxableSS;
-  const ssClause =
-    input.taxableSS > 0
-      ? ` ${formatCurrency(input.taxableSS)} of that room is already used by taxable Social Security this year, leaving ${formatCurrency(input.bracketTraditionalCap)} available for Traditional withdrawals.`
-      : ` With no taxable Social Security this year, the full ${formatCurrency(input.bracketTraditionalCap)} is available for Traditional withdrawals.`;
-  return `The ${formatPercent(currentTargetPercent, 0)} bracket's ceiling sits at about ${formatCurrency(incomeCap)} in gross income once your ${formatCurrency(input.standardDeduction)} standard deduction is factored in.${ssClause}`;
+  const ceiling = `The ${percent} bracket's ceiling sits at about ${formatCurrency(input.incomeCeiling)} in gross income once your ${deduction} standard deduction is factored in.`;
+  return input.otherTaxableIncome > 0
+    ? `${ceiling} ${otherIncome} That leaves ${formatCurrency(input.traditionalCap)} for Traditional withdrawals.`
+    : `${ceiling} With no other taxable income this year, the full ${formatCurrency(input.traditionalCap)} is available for Traditional withdrawals.`;
 }
 
 /** Qualitative-only fallback — the strategy's general rationale, no
@@ -137,14 +137,14 @@ export function describeBracketTargetChoice(
 type DiscretionaryCapacityInput = {
   rothBasisCapacity: number;
   /** Withdrawal dollars, not LTCG gains room: adjusted for the brokerage basis ratio
-   *  (see `RankedWithdrawalTiers`). */
+   *  (see `freeDrawCapacities`). */
   brokerageZeroLtcgCapacity: number;
 };
 
 /**
  * This year's room, use and unused room in both zero-cost discretionary tiers, plus the order
- * setting. Numbers only, never a cause. undefined with no discretionary draw, or in an RMD
- * override year (capacities predate RMD enforcement and would overstate the room).
+ * setting. Numbers only, never a cause. undefined with no discretionary draw, or in a year the
+ * RMD drew past the target (the RMD covered the need, so no room was passed over by choice).
  */
 export function describeDiscretionaryCapacityMath(
   capacities: DiscretionaryCapacityInput | undefined | null,
@@ -168,14 +168,14 @@ export function describeDiscretionaryCapacityMath(
   }
 
   // Numbers only, no cause: a per-category cap can cut a draw short of capacity.
-  // lint-violation-ok: `source` is WithdrawalTier's cost-ranking kind, not an AccountCategory.
+  // lint-violation-ok: `source` is a `WithdrawalSourceKind`, not an AccountCategory.
   const rothZeroUsedRaw = tierBreakdown
     .filter((t) => t.source === "roth" && t.costRate === 0)
     .reduce((s, t) => s + t.amount, 0);
   // Capped at rothBasisCapacity: a $0-cost Roth entry may be growth in the 0% bracket,
   // so "used" must not exceed the basis.
   const rothZeroUsed = Math.min(rothZeroUsedRaw, rothBasisCapacity);
-  // lint-violation-ok: `source` is WithdrawalTier's kind, not an AccountCategory.
+  // lint-violation-ok: `source` is a `WithdrawalSourceKind`, not an AccountCategory.
   const brokerageZeroUsed = tierBreakdown
     .filter((t) => t.source === "brokerage" && t.costRate === 0)
     .reduce((s, t) => s + t.amount, 0);

@@ -19,117 +19,130 @@ import {
   make5050GlidePath,
 } from "../../benchmarks/benchmark-helpers";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
+import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 const STOCK_BOND_CORRELATIONS = [
   { classAId: 1, classBId: 3, correlation: -0.1 },
 ];
 
-function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0.29,
-      accountSplits: {
-        "401k": 0.5,
-        "403b": 0,
-        hsa: 0.05,
-        ira: 0.15,
-        brokerage: 0.3,
+function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 37;
+  return engineInput(
+    withCapsAge<FixtureInput>({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.29,
+        accountSplits: {
+          "401k": 0.5,
+          "403b": 0,
+          hsa: 0.05,
+          ira: 0.15,
+          brokerage: 0.3,
+        },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "percentage",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          ...shippedTaxTables(),
+          rothBracketOverlay: true,
+          traditionalFallbackRate: 0.22,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+        },
+        avoidPenalizedWithdrawals: true,
       },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "percentage",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge,
+      people: onePerson(AS_OF.getFullYear() - currentAge),
+      retirementYear: AS_OF.getFullYear() + 18,
+      projectionEndYear: AS_OF.getFullYear() + 58,
+      currentSalary: 300000,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 37,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.22,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-      },
-      avoidPenalizedWithdrawals: true,
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 37,
-    retirementYear: AS_OF.getFullYear() + 18,
-    projectionEndYear: AS_OF.getFullYear() + 58,
-    currentSalary: 300000,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 900000,
+        taxFree: 1700000,
+        afterTax: 30000,
+        afterTaxBasis: 20000,
+        hsa: 260000,
       },
-      currentAge: 37,
+      startingAccountBalances: {
+        "401k": { structure: "roth_traditional", traditional: 900000, roth: 0 },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 260000 },
+        ira: { structure: "roth_traditional", traditional: 0, roth: 1700000 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 30000,
+          basis: 20000,
+        },
+      },
+      annualExpenses: 94000,
+      decumulationAnnualExpenses: 94000,
+      inflationRate: 0.03,
+      returnRates: [{ label: "7%", rate: 0.0727 }],
+      socialSecurityAnnual: 0,
+      ssStartAge: 67,
+      asOfDate: AS_OF,
+      ...overrides,
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 900000,
-      taxFree: 1700000,
-      afterTax: 30000,
-      afterTaxBasis: 20000,
-      hsa: 260000,
-    },
-    startingAccountBalances: {
-      "401k": { structure: "roth_traditional", traditional: 900000, roth: 0 },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 260000 },
-      ira: { structure: "roth_traditional", traditional: 0, roth: 1700000 },
-      brokerage: { structure: "basis_tracking", balance: 30000, basis: 20000 },
-    },
-    annualExpenses: 94000,
-    inflationRate: 0.03,
-    returnRates: [{ label: "7%", rate: 0.0727 }],
-    socialSecurityAnnual: 0,
-    ssStartAge: 67,
-    asOfDate: AS_OF,
-    ...overrides,
-  }) as ProjectionInput;
+  );
 }
 
 /** Every account tracked, so the 401(k) (locked until 59½) and the HSA
  *  (non-medical penalty until 65) are penalty-exposed like the Roth growth:
  *  only the brokerage and the Roth basis are reachable before 59½ — a real
  *  gap. (Untracked, the aggregate 401(k)/HSA read as reachable money.) */
-function makeRothIndividualAccounts(ownerBirthYear: number) {
+function makeRothIndividualAccounts(): IndividualAccountInput[] {
   const owner = {
     ownerName: "Owner",
     ownerPersonId: 1,
-    ownerBirthYear,
     parentCategory: "Retirement",
   };
   return [
@@ -164,7 +177,6 @@ function makeRothIndividualAccounts(ownerBirthYear: number) {
       startingBalance: 1700000,
       ownerName: "Owner",
       ownerPersonId: 1,
-      ownerBirthYear,
       parentCategory: "Retirement",
       rothBasisMeta: {
         year: 2025,
@@ -185,7 +197,7 @@ describe("Monte Carlo honesty (acceptance criterion 11)", () => {
       // the 55→59½ gap is real (the brokerage and Roth basis can't cover it).
       currentAge: 54,
       retirementYear: AS_OF.getFullYear() + 1,
-      individualAccounts: makeRothIndividualAccounts(1971),
+      individualAccounts: makeRothIndividualAccounts(),
     });
     const mcOpts = {
       numTrials: 100,
@@ -231,7 +243,7 @@ describe("Monte Carlo honesty (acceptance criterion 11)", () => {
         makeInput({
           currentAge: 54,
           retirementYear: AS_OF.getFullYear() + 1,
-          individualAccounts: makeRothIndividualAccounts(1971),
+          individualAccounts: makeRothIndividualAccounts(),
         }),
         {
           numTrials: 20,

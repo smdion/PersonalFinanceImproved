@@ -35,7 +35,7 @@
  *   (the Retirement budget in the payload): `tests/server/services/projection/engine-payload/answer-key-payload.test.ts`.
  * - The ledgers H1–H7 and E3: `answer-key-ledgers.test.ts`.
  */
-import { describe, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
   EngineDecumulationYear,
@@ -53,8 +53,6 @@ import {
 const GROSS_UP = 1;
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
-const NIIT_UNFUNDED = `v0.11 Engine "NIIT unfunded when RMD money is reinvested"`;
-const END_YEAR = `v0.11 Engine "Plan 'to 95' stops at 94" (D10: run the end year)`;
 const BUDGET_CHANGES = `v0.11 Engine "Budget changes by year are in today's dollars" (decision: the engine inflates them; D12.11)`;
 const BUDGET_LINE = `v0.11 Simulation "Success isn't comparable across strategies" (decision: the budget line grows with inflation for every strategy)`;
 
@@ -314,17 +312,15 @@ describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", 
   // spending 150,000; 5% return, 3% inflation (2026 is year 0: neither
   // moves its figures); the production 12% Roth bracket target, every
   // category in the draw order (waterfall alone draws 417,999.82). 2026,
-  // both routing modes, each: RMD 6,000,000 / 23.7 = 253,164.56, plus
-  // 100,867.06 from the brokerage (gain 90,780.35): W 354,031.62. Ordinary
-  // TI 253,164.56 − 18,150 (no senior amount: MAGI 343,944.91) =
-  // 235,014.56, tax 51,660.66; gains 15% × 90,780.35 = 13,617.05; NIIT
-  // 3.8% × min(90,780.35, 343,944.91 − 200,000) = 3,449.65 (IRC 1411;
-  // Form 8960); total 68,727.36. Decided: spend the full 150,000 and
-  // reinvest what's left after all tax: 354,031.62 − 150,000 − 68,727.36
-  // = 135,304.26, unmet 0. Today the NIIT isn't funded before the
-  // reinvestment: spending 146,550.35 (short by exactly the NIIT),
-  // reinvested 138,753.91, no unmet need shown. Key: W moved +$0.01 with
-  // 5f379577, so ±$1.
+  // both routing modes, each: RMD 6,000,000 / 23.7 = 253,164.56. Ordinary
+  // TI 253,164.56 − 18,150 (no senior amount: MAGI 253,164.56) =
+  // 235,014.56, tax 51,660.66; net 201,503.90 covers the need alone, so
+  // (D1: RMD dollars count toward the need first) nothing is sold from the
+  // brokerage, no gain is realized and the NIIT is 0. Decided: spend the
+  // full 150,000 and reinvest what's left after tax: 253,164.56 − 150,000
+  // − 51,660.66 = 51,503.90, unmet 0. (Before D1, routing also sold
+  // 100,867.06 of brokerage, gain 90,780.35, NIIT 3,449.65, and 135,304.26
+  // was reinvested; before EN6 that NIIT went unfunded.) ±$1.
   const e6 = (routing: "waterfall" | "bracket_filling") =>
     retired(
       household({
@@ -342,37 +338,135 @@ describe("answer key: NIIT funded before RMD money is reinvested (verdict E6)", 
     );
 
   describe("engine/E6", () => {
-    xfail({
-      id: "engine/E6 [TAX-20]",
-      todo: NIIT_UNFUNDED,
-      run: () => {
-        const out: Record<string, number> = {};
-        for (const mode of ["waterfall", "bracket_filling"] as const) {
-          const r = e6(mode);
-          out[`${mode}.spending`] = r.spending;
-          out[`${mode}.niit`] = r.niitAmount;
-          out[`${mode}.reinvested`] = r.rmdExcessAmount;
-          out[`${mode}.unmet`] = r.unmetNeed ?? 0;
-        }
-        return out;
+    it("engine/E6 [TAX-20] an RMD that covers the need sells no brokerage: no NIIT, the excess reinvested", () => {
+      const out: Record<string, number> = {};
+      for (const mode of ["waterfall", "bracket_filling"] as const) {
+        const r = e6(mode);
+        out[`${mode}.spending`] = r.spending;
+        out[`${mode}.niit`] = r.niitAmount;
+        out[`${mode}.reinvested`] = r.rmdExcessAmount;
+        out[`${mode}.unmet`] = r.unmetNeed ?? 0;
+      }
+      cents(
+        out,
+        {
+          "waterfall.spending": 150_000,
+          "waterfall.niit": 0,
+          "waterfall.reinvested": 51_503.9,
+          "waterfall.unmet": 0,
+          "bracket_filling.spending": 150_000,
+          "bracket_filling.niit": 0,
+          "bracket_filling.reinvested": 51_503.9,
+          "bracket_filling.unmet": 0,
+        },
+        GROSS_UP,
+      );
+    });
+  });
+});
+
+describe("answer key: the early-withdrawal penalty is paid before RMD money is reinvested (D1)", () => {
+  // MFJ: A born 1950 (76) holds a Traditional IRA of 1,000,000; B born 1975
+  // (51) holds an HSA of 1,000,000, first in the waterfall, penalized draws
+  // allowed; spending 60,000; no Social Security; 0% return and inflation.
+  // 2026: A's RMD (Table II, B is over 10 years younger: 1,000,000 / 35.7
+  // = 28,011.20, Reg. 1.401(a)(9)-9(d)) counts toward the need first (D1);
+  // B's HSA covers the rest, grossed up for its tax and the 20% additional
+  // tax on a non-medical draw before 65 (IRC 223(f)(4)). Decided: spend the
+  // full 60,000, unmet 0. (Before the penalty entered the excess test, part
+  // of it was reinvested as RMD money and spending fell short: 56,638.65.)
+  const penaltyYear = (
+    routing: "waterfall" | "bracket_filling",
+    penalized: Pick<LedgerAccount, "category" | "tax"> = {
+      category: "hsa",
+      tax: "hsa",
+    },
+  ) =>
+    retired(
+      household({
+        status: "MFJ",
+        people: [
+          { id: "A", birthYear: 1950 },
+          { id: "B", birthYear: 1975 },
+        ],
+        accounts: [
+          {
+            id: `B-${penalized.category}`,
+            owner: "B",
+            ...penalized,
+            parent: "Retirement",
+            balance: 1_000_000,
+          },
+          ira("A", 1_000_000),
+        ],
+        spending: 60_000,
+        endYear: 2028,
+        routing,
+      }),
+      2026,
+      { allowPenalizedWithdrawals: true },
+      (input) => {
+        input.decumulationDefaults.avoidPenalizedWithdrawals = false;
       },
-      expected: {
-        "waterfall.spending": 150_000,
-        "waterfall.niit": 3_449.65,
-        "waterfall.reinvested": 135_304.26,
+    );
+
+  it("engine/RX1-P [RET-06] an RMD year that pays an early-draw penalty spends the whole budget", () => {
+    const out: Record<string, number> = {};
+    for (const mode of ["waterfall", "bracket_filling"] as const) {
+      const r = penaltyYear(mode);
+      // The path: a penalty paid beside the RMD drawn first.
+      if (!((r.penaltyCost ?? 0) > 0 && r.rmdAmount > 0))
+        throw new Error(`${mode}: not a penalty year with an RMD`);
+      cents(r.rmdAmount, 28_011.2);
+      out[`${mode}.spending`] = r.spending;
+      out[`${mode}.unmet`] = r.unmetNeed ?? 0;
+    }
+    cents(
+      out,
+      {
+        "waterfall.spending": 60_000,
         "waterfall.unmet": 0,
-        "bracket_filling.spending": 150_000,
-        "bracket_filling.niit": 3_449.65,
-        "bracket_filling.reinvested": 135_304.26,
+        "bracket_filling.spending": 60_000,
         "bracket_filling.unmet": 0,
       },
-      today: {
-        "waterfall.spending": 146_550.35,
-        "waterfall.reinvested": 138_753.91,
-        "bracket_filling.spending": 146_550.35,
-        "bracket_filling.reinvested": 138_753.91,
-      },
-      tolerance: GROSS_UP,
+      GROSS_UP,
+    );
+  });
+
+  describe("engine/RX1-R", () => {
+    // The same household with B's 1,000,000 in a Traditional 401(k)
+    // instead of the HSA: B's draws pay the 10% additional tax before 59½
+    // (IRC 72(t)). D1 (DECISIONS § November review decisions; UD-04): A's
+    // RMD (28,011.20, as above) counts toward the need first, from A's IRA
+    // with no penalty; B's 401(k) covers only what's left, grossed up for
+    // its tax and penalty. So the draw is sized for the penalty it pays, and
+    // spending is the need: 60,000, unmet 0. (Before D1, routing drew all
+    // from B's 401(k) and the RMD reshape moved 28,011.20 of it onto A's
+    // IRA, so 2,801.12 of the penalty sized for was spent: 62,801.12.)
+    it("engine/RX1-R [WDR-06] the RMD is drawn first, and B's penalized 401(k) covers the rest", () => {
+      const out: Record<string, number> = {};
+      for (const mode of ["waterfall", "bracket_filling"] as const) {
+        const r = penaltyYear(mode, { category: "401k", tax: "traditional" });
+        // The path: a penalized draw beside the RMD, nothing moved.
+        if (!((r.penaltyCost ?? 0) > 0 && r.rmdAmount > 0))
+          throw new Error(`${mode}: not a penalty year with an RMD`);
+        cents(r.rmdAmount, 28_011.2);
+        out[`${mode}.spending`] = r.spending;
+        out[`${mode}.unmet`] = r.unmetNeed ?? 0;
+        out[`${mode}.moved`] = r.rmdReassignedAmount ?? 0;
+      }
+      cents(
+        out,
+        {
+          "waterfall.spending": 60_000,
+          "waterfall.unmet": 0,
+          "waterfall.moved": 0,
+          "bracket_filling.spending": 60_000,
+          "bracket_filling.unmet": 0,
+          "bracket_filling.moved": 0,
+        },
+        GROSS_UP,
+      );
     });
   });
 });
@@ -382,28 +476,48 @@ describe("answer key: the plan's last year (verdict E7)", () => {
   // (engine/ARCHITECTURE.md: "runs to the last person's end age"). Single,
   // born 1961, end age 95: projectionEndYear 2056 (birth year + end age,
   // as `householdTimeline` sets it). Rows 2026–2056 = 31, the last at 95.
-  // Today the engine stops at 2055 (age 94): 30 rows.
-  describe("engine/E7", () => {
-    xfail({
-      id: "engine/E7 [ENG-01]",
-      todo: END_YEAR,
-      run: () => {
-        const rows = calculateProjection(
-          ledgerInput(
-            household({
-              status: "Single",
-              people: [{ id: "A", birthYear: 1961 }],
-              accounts: [ira("A", 2_000_000, "roth")],
-              spending: 50_000,
-              endYear: 1961 + 95,
-            }),
-          ),
-        ).projectionByYear;
-        return { rows: rows.length, lastAge: rows.at(-1)!.age };
-      },
-      expected: { rows: 31, lastAge: 95 },
-      today: { rows: 30, lastAge: 94 },
-    });
+  it("engine/E7 [ENG-01] a plan to 95 runs its end year", () => {
+    const rows = calculateProjection(
+      ledgerInput(
+        household({
+          status: "Single",
+          people: [{ id: "A", birthYear: 1961 }],
+          accounts: [ira("A", 2_000_000, "roth")],
+          spending: 50_000,
+          endYear: 1961 + 95,
+        }),
+      ),
+    ).projectionByYear;
+    expect(rows).toHaveLength(31);
+    expect(rows.at(-1)!.year).toBe(2056);
+    expect(rows.at(-1)!.age).toBe(95);
+  });
+
+  const single = (endYear: number) =>
+    ledgerInput(
+      household({
+        status: "Single",
+        people: [{ id: "A", birthYear: 1961 }],
+        accounts: [ira("A", 2_000_000, "roth")],
+        spending: 50_000,
+        endYear,
+      }),
+    );
+
+  it("engine/E7-asof [ENG-01] a plan whose end year is the as-of year runs that one year", () => {
+    const rows = calculateProjection(single(2026)).projectionByYear;
+    expect(rows.map((r) => r.year)).toEqual([2026]);
+  });
+
+  it("engine/E7-retire [ENG-01] retiring in the end year spends that one year", () => {
+    // Retirement year 2040 is the end year: 2026–2039 save, 2040 spends.
+    const input = { ...single(2040), retirementYear: 2040 };
+    const result = calculateProjection(input);
+    const spending = result.projectionByYear.filter(
+      (r) => r.phase === "decumulation",
+    );
+    expect(spending.map((r) => r.year)).toEqual([2040]);
+    expect(result.warnings.join()).not.toMatch(/never be reached/);
   });
 });
 

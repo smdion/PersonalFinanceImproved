@@ -13,13 +13,18 @@ import type {
   AccumulationSlot,
   DecumulationSlot,
   ContributionSpec,
+  ContributionSpecAccount,
   AccumulationDefaults,
   DecumulationDefaults,
 } from "@/lib/pure/engine/types";
 import type { AccountCategory } from "@/lib/config/account-types";
-import { accountBalancesFromTaxBuckets } from "@/lib/pure/engine/balance-utils";
+import { accountBalancesFromTaxBuckets } from "./tax-bucket-split";
 import { buildCategoryRecord } from "@/lib/config/account-types";
+export { retirementOverflow } from "@/lib/pure/engine/overflow-by-parent";
 import { roundToCents } from "@/lib/utils/math";
+import { projectSpecAmount } from "@/lib/pure/engine/contribution-projection";
+import type { ProjectionInput } from "@/lib/pure/engine/types";
+import { engineInput, withAccountId, type FixtureInput } from "./engine-input";
 import { RMD_SMOOTHING_MAX_BRACKET_TARGET_FALLBACK } from "@/lib/constants";
 import type { WithholdingBracket } from "@/lib/pure/engine/tax-estimation";
 
@@ -104,7 +109,9 @@ export function makeDecumulationConfig(
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
     lumpSums: [],
-    // Resolved defaults (resolveDecumulationConfig).
+    // Resolved defaults (resolveDecumulationConfig): the overlay on, as on
+    // every install saved before its switch existed.
+    rothBracketOverlay: true,
     avoidPenalizedWithdrawals: true,
     rmdExcessHandling: "reinvest",
     qcdMaximize: false,
@@ -252,6 +259,8 @@ export function makeDecumulationDefaults(
       hsa: null,
       brokerage: null,
     } as Record<AccountCategory, "traditional" | "roth" | null>,
+    // Only the switch: what config resolution reads from the rates.
+    distributionTaxRates: { rothBracketOverlay: true },
     ...overrides,
   } as DecumulationDefaults;
 }
@@ -260,8 +269,39 @@ export function makeDecumulationDefaults(
 // ContributionSpec
 // ---------------------------------------------------------------------------
 
+/** The account a fixture spec pays into: the given fixture account's
+ *  performance account (one it holds, or one it names with no part yet). */
+export function paysInto(
+  account: Pick<IndividualAccountInput, "performanceAccountId">,
+): ContributionSpecAccount {
+  if (account.performanceAccountId == null)
+    throw new Error("paysInto: the fixture account has no performance account");
+  return {
+    kind: "performance",
+    performanceAccountId: account.performanceAccountId,
+  };
+}
+
+/** A fixture spec in a run with no account parts: it pays the synthetic pot. */
+export const ON_THE_POT: ContributionSpecAccount = { kind: "synthetic" };
+
+/** Each spec's full-year money as capSpecs rounds it, for specs under their
+ *  IRS limits (`cappedAmounts` of distributeContributions). */
+export function uncappedAmounts(
+  specs: readonly ContributionSpec[],
+  pay: {
+    projectedSalary: number;
+    salaryBase: number;
+    limitGrowthFactor: number;
+  },
+): number[] {
+  return specs.map((spec) => roundToCents(projectSpecAmount(spec, pay)));
+}
+
+/** A fixture spec; it states its identity and the account it pays into. */
 export function makeContributionSpec(
-  overrides: Partial<ContributionSpec> = {},
+  overrides: Partial<ContributionSpec> &
+    Pick<ContributionSpec, "contributionAccountId" | "account">,
 ): ContributionSpec {
   return {
     category: "401k",
@@ -283,13 +323,13 @@ export function makeContributionSpec(
 export function makeIndividualAccount(
   overrides: Partial<IndividualAccountInput> = {},
 ): IndividualAccountInput {
-  return {
+  return withAccountId({
     name: "401k Account",
     category: "401k" as AccountCategory,
     taxType: "preTax",
     startingBalance: 100000,
     ...overrides,
-  };
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -381,38 +421,26 @@ function rescaleAccountBalances(
 }
 
 /**
- * A test input whose starting money says the same thing in each form the
- * engine reads — the tax buckets and the per-category balances (the engine
- * flags any gap with a `[DIAG] starting balances` warning, and routing
- * treats it as money it may never reach). `input` is the merged fixture,
- * `overrides` what the test set: buckets set alone rescale the fixture's
- * per-category balances to them; per-category balances set alone set the
- * buckets. Setting both keeps both — the test's own choice.
- * `individualAccounts` are left as given; `startingBalanceGaps` (asserted
- * by the engine suites) catches any that disagree.
+ * A fixture whose starting money says the same thing in each form: `input`
+ * is the merged fixture, `overrides` what the test set. Buckets set alone
+ * rescale the fixture's per-category balances to them; per-category
+ * balances set alone set the buckets. Setting both keeps both.
  */
-export function withConsistentStart<
-  T extends {
-    startingBalances: TaxBuckets;
-    startingAccountBalances?: AccountBalances;
-  },
->(
-  input: T,
+export function consistentStart(
+  input: FixtureInput,
   overrides: {
     startingBalances?: TaxBuckets;
     startingAccountBalances?: AccountBalances;
   },
-): T {
+): FixtureInput {
   if (overrides.startingBalances && !overrides.startingAccountBalances)
-    return input.startingAccountBalances
-      ? {
-          ...input,
-          startingAccountBalances: rescaleAccountBalances(
-            input.startingAccountBalances,
-            input.startingBalances,
-          ),
-        }
-      : input;
+    return {
+      ...input,
+      startingAccountBalances: rescaleAccountBalances(
+        input.startingAccountBalances,
+        input.startingBalances,
+      ),
+    };
   if (overrides.startingAccountBalances && !overrides.startingBalances)
     return {
       ...input,
@@ -423,11 +451,14 @@ export function withConsistentStart<
   return input;
 }
 
-/** The engine's starting-balance gap warnings (`[DIAG] starting
- *  balances`): a fixture whose money disagrees with itself. Engine suites
- *  assert none, so a gap can't creep back into a fixture. */
-export function startingBalanceGaps(result: { warnings: string[] }): string[] {
-  return result.warnings.filter((w) =>
-    w.startsWith("[DIAG] starting balances"),
-  );
+/** `consistentStart`, as the engine input (its starting money as account
+ *  parts, `engineInput`). */
+export function withConsistentStart(
+  input: FixtureInput,
+  overrides: {
+    startingBalances?: TaxBuckets;
+    startingAccountBalances?: AccountBalances;
+  },
+): ProjectionInput {
+  return engineInput(consistentStart(input, overrides));
 }

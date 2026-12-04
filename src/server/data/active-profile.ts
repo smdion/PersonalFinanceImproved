@@ -1,6 +1,6 @@
 /** Which Contribution or Salary Profile is active: the one reader of its stored id. */
 import { eq } from "drizzle-orm";
-import { TRPCError } from "@trpc/server";
+import { logWarnOnce } from "@/lib/logger";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import {
@@ -17,21 +17,44 @@ export const ACTIVE_SETTING_KEY = {
   retirement: SK_ACTIVE_RETIREMENT_PROFILE_ID,
 } as const;
 
+type Kind = "contribution" | "salary";
+const storedValue = (
+  rows: readonly { key: string; value: unknown }[],
+  kind: Kind,
+) => rows.find((r) => r.key === ACTIVE_SETTING_KEY[kind])?.value;
+
 /** The active Contribution or Salary Profile's id among app settings rows: null when none is
- *  set; a stored value that isn't a whole id is refused (BAD_REQUEST), never read as none. */
+ *  set, and when the stored value isn't a whole id (logged once; it stays as stored). */
 export function activeProfileIdFrom(
   rows: readonly { key: string; value: unknown }[],
-  kind: "contribution" | "salary",
+  kind: Kind,
 ): number | null {
-  const raw = rows.find((r) => r.key === ACTIVE_SETTING_KEY[kind])?.value;
+  const raw = storedValue(rows, kind);
   if (raw == null) return null;
   const id = storedInteger(raw, null);
   if (id === null)
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `The stored active ${kind} profile isn't a profile id: pick the active profile again.`,
+    logWarnOnce("active_profile_id_unreadable", `${kind}:${String(raw)}`, {
+      kind,
+      stored: raw,
     });
   return id;
+}
+
+/** The note for a saved active profile the read found no row for (gone, or not
+ *  an id): none is active. Nothing when none is saved or the row was found. */
+export function activeProfileNotes(
+  rows: readonly { key: string; value: unknown }[],
+  kind: Kind,
+  found: boolean,
+): string[] {
+  if (found || storedValue(rows, kind) == null) return [];
+  const [title, counted] =
+    kind === "contribution"
+      ? ["Contribution Profile", "contributions"]
+      : ["Salary Profile", "salaries"];
+  return [
+    `The saved active ${title} is gone or can't be read, so none is active and no ${counted} are counted. Make one active in Profiles and Plans.`,
+  ];
 }
 
 /** The active Contribution or Salary Profile's id, read from its setting (activeProfileIdFrom). */

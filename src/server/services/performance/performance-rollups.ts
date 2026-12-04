@@ -3,7 +3,7 @@
  * before the write, `syncYearRollups` after, same transaction. An open year is rebuilt from the
  * account rows; a finalized year (authoritative) moves only by the edit's change, lifetime onward.
  */
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, lt } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
 import {
@@ -19,12 +19,19 @@ import {
   type Rollup,
 } from "@/lib/pure/investments/returns";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
+import {
+  latestByCategory,
+  lifetimeAfter,
+  lifetimeFrom,
+  portfolioRow,
+  rowColumns,
+  type YearRow,
+} from "@/lib/pure/investments/year-row-values";
 import type { DbOrTx } from "@/lib/db";
 import { lockForTransaction } from "@/server/data/lock-row";
 import {
   buildPerfAccountLookups,
   getEffectiveCategory,
-  rollupColumns,
   money,
   rowRollup,
   pct,
@@ -74,37 +81,36 @@ export async function syncYearRollups(
   const prevRows = await tx
     .select()
     .from(schema.annualPerformance)
-    .where(eq(schema.annualPerformance.year, year - 1));
+    .where(lt(schema.annualPerformance.year, year));
   const finalized = yearRows.some((r) => r.isFinalized);
   if (finalized) {
     await carryEditIntoLockedYear(tx, year, before, after, yearRows, prevRows);
   } else {
-    await rebuildOpenYear(tx, year, after, yearRows, prevRows);
+    await rebuildOpenYear(tx, year, before, after, yearRows, prevRows);
   }
 }
 
 async function rebuildOpenYear(
   tx: DbOrTx,
   year: number,
+  before: YearRollups,
   after: YearRollups,
   yearRows: AnnualRow[],
   prevRows: AnnualRow[],
 ): Promise<void> {
-  if (after.byCategory.size === 0) return;
   const existing = new Map(yearRows.map((r) => [r.category, r]));
-  const prev = new Map(prevRows.map((r) => [r.category, r]));
+  // A stored category the edit left with no account rows (an account changed
+  // type) is rebuilt with no flows, as a finalized year's carried edit leaves it.
+  const rebuilt = new Map(after.byCategory);
+  for (const category of before.byCategory.keys())
+    if (!rebuilt.has(category) && existing.has(category))
+      rebuilt.set(category, sumAccounts([]));
+  if (rebuilt.size === 0) return;
+  const prev = latestByCategory(prevRows);
   const isCurrentYear = yearRows.some((r) => r.isCurrentYear);
 
-  const upsert = async (category: string, sums: Rollup) => {
-    const p = prev.get(category);
-    const values = {
-      ...rollupColumns(sums),
-      lifetimeGains: money(toNumber(p?.lifetimeGains) + sums.gainLoss),
-      lifetimeContributions: money(
-        toNumber(p?.lifetimeContributions) + sums.contribs,
-      ),
-      lifetimeMatch: money(toNumber(p?.lifetimeMatch) + sums.employer),
-    };
+  const upsert = async (category: string, yearRow: YearRow) => {
+    const values = rowColumns(yearRow);
     const row = existing.get(category);
     if (row) {
       await tx
@@ -118,22 +124,20 @@ async function rebuildOpenYear(
     }
   };
 
-  for (const [category, sums] of after.byCategory) await upsert(category, sums);
-
-  // Portfolio sums every category row of the year — including one that
-  // has no account rows (history kept only at the category level).
-  const categoryTotals = new Map(after.byCategory);
-  for (const r of yearRows) {
-    if (
-      r.category !== PERF_CATEGORY_PORTFOLIO &&
-      r.category !== PERF_CATEGORY_RETIREMENT &&
-      !categoryTotals.has(r.category)
-    )
-      categoryTotals.set(r.category, rowRollup(r));
+  const categories = new Map<string, YearRow>();
+  for (const [category, sums] of rebuilt) {
+    const lifetime = lifetimeFrom(
+      prev.get(category),
+      existing.get(category),
+      sums,
+    );
+    const row = { sums, lifetime };
+    categories.set(category, row);
+    await upsert(category, row);
   }
   await upsert(
     PERF_CATEGORY_PORTFOLIO,
-    Array.from(categoryTotals.values()).reduce(addRollups, sumAccounts([])),
+    portfolioRow(categories, yearRows, prevRows),
   );
 
   // Retirement is a read-time rollup over account-type categories; a stored
@@ -156,7 +160,7 @@ async function carryEditIntoLockedYear(
   const deltas = rollupDeltas(before.byCategory, after.byCategory);
   if (deltas.size === 0) return;
   const existing = new Map(yearRows.map((r) => [r.category, r]));
-  const prev = new Map(prevRows.map((r) => [r.category, r]));
+  const prev = latestByCategory(prevRows);
 
   const carry = async (category: string, d: Rollup) => {
     const row = existing.get(category);
@@ -164,16 +168,13 @@ async function carryEditIntoLockedYear(
       // The edit put money in a category the locked year has no row for
       // (an account moved there): the row is just that category's figures.
       const sums = after.byCategory.get(category) ?? d;
-      const p = prev.get(category);
       await tx.insert(schema.annualPerformance).values({
         year,
         category,
-        ...rollupColumns(sums),
-        lifetimeGains: money(toNumber(p?.lifetimeGains) + sums.gainLoss),
-        lifetimeContributions: money(
-          toNumber(p?.lifetimeContributions) + sums.contribs,
-        ),
-        lifetimeMatch: money(toNumber(p?.lifetimeMatch) + sums.employer),
+        ...rowColumns({
+          sums,
+          lifetime: lifetimeAfter(prev.get(category), sums),
+        }),
         isFinalized: true,
         isImmutable: yearRows.some((r) => r.isImmutable),
       });
@@ -205,11 +206,7 @@ async function carryEditIntoLockedYear(
               d,
             ),
           ),
-          lifetimeGains: money(toNumber(row.lifetimeGains) + d.gainLoss),
-          lifetimeContributions: money(
-            toNumber(row.lifetimeContributions) + d.contribs,
-          ),
-          lifetimeMatch: money(toNumber(row.lifetimeMatch) + d.employer),
+          ...lifetimeMovedBy(row, d),
         })
         .where(eq(schema.annualPerformance.id, row.id));
     }
@@ -261,13 +258,42 @@ async function carryLifetimeForward(
   for (const r of later) {
     await tx
       .update(schema.annualPerformance)
-      .set({
-        lifetimeGains: money(toNumber(r.lifetimeGains) + d.gainLoss),
-        lifetimeContributions: money(
-          toNumber(r.lifetimeContributions) + d.contribs,
-        ),
-        lifetimeMatch: money(toNumber(r.lifetimeMatch) + d.employer),
-      })
+      .set(lifetimeMovedBy(r, d))
       .where(eq(schema.annualPerformance.id, r.id));
   }
+}
+
+/** A row's stored lifetime moved by a change in its year's flows: the one
+ *  step a locked year's edit and an open row's edit both take. */
+function lifetimeMovedBy(row: AnnualRow, d: Rollup) {
+  return {
+    lifetimeGains: money(toNumber(row.lifetimeGains) + d.gainLoss),
+    lifetimeContributions: money(
+      toNumber(row.lifetimeContributions) + d.contribs,
+    ),
+    lifetimeMatch: money(toNumber(row.lifetimeMatch) + d.employer),
+  };
+}
+
+/** After an edit to an open annual row's flows, its lifetime moves by the
+ *  same change, so what it carried in (lifetime − flows) stays put. */
+export async function keepCarriedIn(
+  tx: DbOrTx,
+  before: AnnualRow | undefined,
+): Promise<void> {
+  if (!before || before.isFinalized) return;
+  const [after] = await tx
+    .select()
+    .from(schema.annualPerformance)
+    .where(eq(schema.annualPerformance.id, before.id));
+  if (!after) return;
+  const d = rollupDeltas(
+    new Map([[before.category, rowRollup(before)]]),
+    new Map([[before.category, rowRollup(after)]]),
+  ).get(before.category);
+  if (d)
+    await tx
+      .update(schema.annualPerformance)
+      .set(lifetimeMovedBy(after, d))
+      .where(eq(schema.annualPerformance.id, before.id));
 }

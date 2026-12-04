@@ -1,10 +1,6 @@
 /** The decumulation row's withdrawal total and tax-type balance tooltips,
  *  from the engine's year with the page's formatters. */
-import type { AccountCategory } from "@/lib/config/account-types";
-import type {
-  DecumulationSlot,
-  EngineDecumulationYear,
-} from "@/lib/pure/engine/types";
+import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
@@ -15,20 +11,23 @@ import {
 } from "../projection-display";
 import { lumpSumsForBucket } from "./lump-sums";
 import { itemTaxType } from "./projection-columns";
-import { bucketSlotMap, slotBucketWithdrawal } from "./bucket-slots";
+import { bucketSlotMap } from "./bucket-slots";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { isAfterTaxType, isPreTaxType } from "@/lib/config/account-types";
 import { ownerAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
-import { totalWithdrawalItems } from "./projection-table-decum-row.model";
+import {
+  reinvestedItems,
+  totalWithdrawalItems,
+} from "./projection-table-decum-row.model";
+import { withdrawnShown } from "./withdrawal-total.model";
+import { shownTotal } from "./parts-shown.model";
 
 /** The withdrawal total's tooltip: draws, Social Security, RMD, budget. */
 export function totalWithdrawalTooltip(
   yearRow: EngineDecumulationYear,
-  dpt: ReturnType<ProjectionState["getPersonYearTotals"]>,
   personFilter: ProjectionState["personFilter"],
   dyr: EngineDecumulationYear,
-  dSlotMap: Map<AccountCategory, DecumulationSlot>,
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
   deflate: ProjectionState["deflate"],
   noteFor: (ia: IndividualAccountYearBalance) => {
@@ -46,20 +45,14 @@ export function totalWithdrawalTooltip(
   engineSettings: ProjectionState["engineSettings"],
   decumOverrideNotes: string | undefined,
 ) {
-  const iabs = yearRow.individualAccountBalances ?? [];
-  const filteredIabs = dpt
-    ? iabs.filter((ia) => ia.ownerPersonId === personFilter)
-    : iabs;
   const items = totalWithdrawalItems(
-    dyr,
     yearRow,
-    filteredIabs,
-    dSlotMap,
+    personFilter,
     yearLumpSums,
     deflate,
     noteFor,
   );
-  const totalGrowth = filteredIabs.reduce((s, ia) => s + ia.growth, 0);
+  const totalGrowth = shownTotal(yearRow, personFilter, "growth");
   const decumulationBudgetProfile =
     decumulationBudgetProfileId != null
       ? budgetProfileSummaries?.find(
@@ -99,6 +92,7 @@ export function totalWithdrawalTooltip(
     kind: "money",
     header: "Total Withdrawals",
     meta: ssMeta,
+    reinvested: reinvestedItems(dyr, deflate),
     shortfall: dyr.unmetNeedMaterial
       ? {
           amount: deflate(dyr.unmetNeed ?? 0, yearRow.year),
@@ -119,10 +113,6 @@ export function totalWithdrawalTooltip(
           satisfiedNotably: rmdSatisfied,
           shortfallAmount: deflate(rmdShortfallAmount, yearRow.year),
           excessAmount: deflate(rmdExcessAmount, yearRow.year),
-          excessMode:
-            engineSettings?.rmdExcessHandling === "spend"
-              ? "spend"
-              : "reinvest",
           qcdAmount:
             (dyr.qcdAmount ?? 0) > 0
               ? deflate(dyr.qcdAmount!, yearRow.year)
@@ -144,13 +134,16 @@ export function totalWithdrawalTooltip(
             amount: deflate(totalGrowth, yearRow.year),
           }
         : undefined,
-    withdrawals:
-      dyr.taxCost > 0
-        ? {
-            amount: deflate(dyr.totalWithdrawal, yearRow.year),
-            taxCost: deflate(dyr.taxCost, yearRow.year),
-          }
-        : undefined,
+    ...withdrawnShown(
+      yearRow,
+      personFilter,
+      deflate,
+      ssMeta != null ||
+        hasRmd ||
+        dyr.unmetNeedMaterial === true ||
+        (budgetProfileName != null && !dyr.withdrawalSized) ||
+        yearLumpSums.length > 0,
+    ),
     // A withdrawal-sized year isn't driven by the budget.
     budget:
       budgetProfileName && !dyr.withdrawalSized
@@ -167,16 +160,11 @@ export function totalWithdrawalTooltip(
 
 /** One tax type's balance tooltip: draws, lump sums, RMD excess, QCD. */
 export function taxTypeBalanceTooltip(
-  bucketAccounts: NonNullable<
-    EngineDecumulationYear["individualAccountBalances"]
-  >,
+  bucketAccounts: EngineDecumulationYear["individualAccountBalances"],
   bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   deflate: ProjectionState["deflate"],
   yearRow: EngineDecumulationYear,
-  dpt: ReturnType<ProjectionState["getPersonYearTotals"]>,
-  dyr: EngineDecumulationYear,
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  engineSettings: ProjectionState["engineSettings"],
   renderTooltip: ProjectionState["renderTooltip"],
   pct: number,
   bucketGrowth: number,
@@ -203,23 +191,6 @@ export function taxTypeBalanceTooltip(
         });
       }
     }
-  } else if (!dpt) {
-    // Fallback when no individual-account data exists.
-    const bucketTaxField = bucketSlotMap[bucket]?.taxField;
-    for (const slot of dyr.slots) {
-      const withdrawal = slotBucketWithdrawal(slot, bucket);
-      if (withdrawal > 0) {
-        withdrawalLineItems.push({
-          label: catDisplayLabel[slot.category] ?? slot.category,
-          amount: deflate(withdrawal, yearRow.year),
-          prefix: "-",
-          taxType: bucketTaxField
-            ? itemTaxType(slot.category, bucketTaxField)
-            : undefined,
-          color: "red",
-        });
-      }
-    }
   }
   // Add lump sum items for this bucket
   const bucketLumps = lumpSumsForBucket(yearLumpSums, bucket);
@@ -231,27 +202,10 @@ export function taxTypeBalanceTooltip(
       color: "emerald",
     });
   }
-  // RMD-excess / QCD lines so the balance tooltip explains its own number:
-  // afterTax is where reinvested excess lands (or would, under "spend");
-  // preTax is where QCD money left from.
-  const bucketRmdExcess = yearRow.rmdExcessAmount ?? 0;
-  const bucketRmdMode = engineSettings?.rmdExcessHandling;
-  if (isAfterTaxType(bucket) && bucketRmdExcess > 0.01) {
-    if (bucketRmdMode === "spend") {
-      withdrawalLineItems.push({
-        label: "RMD excess spent (not reinvested)",
-        amount: deflate(bucketRmdExcess, yearRow.year),
-        color: "gray",
-      });
-    } else {
-      withdrawalLineItems.push({
-        label: "RMD excess reinvested",
-        amount: deflate(bucketRmdExcess, yearRow.year),
-        prefix: "+",
-        color: "amber",
-      });
-    }
-  }
+  // Reinvested-money / QCD lines so the balance tooltip explains its own
+  // number: afterTax is where the excess lands; preTax is where QCD money left from.
+  if (isAfterTaxType(bucket))
+    withdrawalLineItems.push(...reinvestedItems(yearRow, deflate));
   const bucketQcd = yearRow.qcdAmount ?? 0;
   if (isPreTaxType(bucket) && bucketQcd > 0.01) {
     withdrawalLineItems.push({

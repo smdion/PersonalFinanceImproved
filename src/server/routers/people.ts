@@ -6,6 +6,7 @@ import * as schema from "@/lib/db/schema";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople } from "@/server/data/people";
+import { storeSpousePair } from "@/server/services/household/spouse-pair";
 import {
   addPersonToRetirementProfile,
   lockFirstRetirementProfile,
@@ -79,6 +80,20 @@ export const peopleProcedures = {
           .where(eq(schema.people.id, id))
           .returning()
           .then(firstRow),
+      ),
+    /**
+     * Stores (or with null clears) a person's spouse on the household's joint return: one pair,
+     * each row naming the other; linking replaces any earlier pair. Returns everyone.
+     */
+    setSpouse: adminProcedure
+      .input(
+        z.object({
+          id: z.number().int(),
+          spousePersonId: z.number().int().nullable(),
+        }),
+      )
+      .mutation(({ ctx, input: { id, spousePersonId } }) =>
+        storeSpousePair(ctx.db, id, spousePersonId),
       ),
     /**
      * Refused while they own a debt, are the primary person, or have a real job or Roth basis;

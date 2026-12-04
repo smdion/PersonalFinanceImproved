@@ -53,10 +53,9 @@ import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-his
 import { RBAC_SETTINGS_PREFIX, RBAC_ADMIN_GROUP_KEY } from "@/server/auth";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingValue } from "./_shared";
-import { applyPlan } from "@/server/services/profiles/plans";
+import { applyPlan, assertPlanSave } from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import type { Db } from "@/lib/db";
 import { mergeSettingAtomically, upsertSetting } from "@/server/data/settings";
 import { firstRow } from "@/lib/utils/first-row";
 import { writeStamp } from "@/lib/utils/clock";
@@ -92,23 +91,6 @@ const planProfileIdsInput = z.object({
   budgetProfileId: z.number().int(),
   retirementProfileId: z.number().int(),
 });
-
-/** Plan names are unique, like profile names. */
-async function assertPlanNameFree(
-  db: Db,
-  name: string,
-  exceptId?: number,
-): Promise<void> {
-  const [clash] = await db
-    .select({ id: schema.scenarios.id })
-    .from(schema.scenarios)
-    .where(eq(schema.scenarios.name, name));
-  if (clash && clash.id !== exceptId)
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: `A Plan named "${name}" already exists.`,
-    });
-}
 
 export const adminProcedures = {
   // ══ DATA FRESHNESS ══
@@ -333,7 +315,7 @@ export const adminProcedures = {
         }),
       )
       .mutation(async ({ ctx, input }) => {
-        await assertPlanNameFree(ctx.db, input.name);
+        await assertPlanSave(ctx.db, input);
         return ctx.db
           .insert(schema.scenarios)
           .values(input)
@@ -351,8 +333,7 @@ export const adminProcedures = {
         }),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        if (data.name !== undefined)
-          await assertPlanNameFree(ctx.db, data.name, id);
+        await assertPlanSave(ctx.db, data, id);
         return ctx.db
           .update(schema.scenarios)
           .set({ ...data, updatedAt: writeStamp() })

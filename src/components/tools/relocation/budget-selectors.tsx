@@ -7,6 +7,7 @@
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
+import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
 import { formatCurrency } from "@/lib/utils/format";
 import type {
   RelocationBudgetInfo,
@@ -282,6 +283,7 @@ export function RelocationBudgetSelectors({
                     Incomplete
                   </span>
                 )}
+                <UnknownTypeNotes notes={currentContribProfile.notes} />
               </div>
             )}
           </div>
@@ -332,6 +334,7 @@ export function RelocationBudgetSelectors({
                     Incomplete
                   </span>
                 )}
+                <UnknownTypeNotes notes={relocationContribProfile.notes} />
               </div>
             )}
           </div>

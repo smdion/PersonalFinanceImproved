@@ -33,6 +33,7 @@ function k401(
     id: 1,
     personId: 1,
     jobId: 1 as number | null,
+    performanceAccountId: null,
     accountType: "401k" as AccountCategory,
     subType: null,
     label: null,
@@ -261,7 +262,7 @@ describe("employer match — each account's own election", () => {
       ],
       [],
       SALARY,
-      26,
+      { periodsPerYear: 26, salaryDivisor: 26 },
       { limits, ageAtYearEnd: 40 },
       BONUS,
     );

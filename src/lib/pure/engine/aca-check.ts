@@ -2,11 +2,12 @@
 import { roundToCents } from "../../utils/math";
 import { getAcaSubsidyCliff } from "../../config/aca-tables";
 import { yearMagi, type MagiIncome } from "@/lib/pure/tax/year-income";
+import type { EngineDecumulationYear } from "./types/projection-result";
 
 export interface AcaInput {
   enableAcaAwareness: boolean | undefined;
-  /** Whether ALL household members are <65. */
-  allPersonsUnder65: boolean;
+  /** Anyone under 65 (Medicare ends the credit only for the person on it). */
+  anyPersonUnder65: boolean;
   householdSize: number;
   /** The year's income; ACA's MAGI adds the whole Social Security benefit. */
   income: MagiIncome<"aca">;
@@ -18,7 +19,7 @@ export interface AcaInput {
 }
 
 interface AcaResult {
-  acaSubsidyPreserved: boolean;
+  acaStatus: EngineDecumulationYear["acaStatus"];
   acaMagiHeadroom: number;
   warnings: string[];
 }
@@ -30,7 +31,7 @@ interface AcaResult {
 export function checkAca(input: AcaInput): AcaResult {
   const {
     enableAcaAwareness,
-    allPersonsUnder65,
+    anyPersonUnder65,
     householdSize,
     income,
     fplGrowthFactor,
@@ -39,19 +40,20 @@ export function checkAca(input: AcaInput): AcaResult {
 
   const warnings: string[] = [];
 
-  if (!enableAcaAwareness || !allPersonsUnder65) {
-    return { acaSubsidyPreserved: false, acaMagiHeadroom: 0, warnings };
+  if (!enableAcaAwareness || !anyPersonUnder65) {
+    return { acaStatus: "not_checked", acaMagiHeadroom: 0, warnings };
   }
 
-  // Grow the 400%-FPL cliff forward (same as growing each FPL cell first);
-  // `fplByHousehold` is the coverage year's poverty levels.
-  const acaCliff =
-    getAcaSubsidyCliff(householdSize, fplByHousehold) * fplGrowthFactor;
+  // The coverage year's 400%-FPL cliff, grown forward.
+  const acaCliff = roundToCents(
+    getAcaSubsidyCliff(householdSize, fplByHousehold) * fplGrowthFactor,
+  );
   const projectedMagi = yearMagi(income, "aca");
   const acaMagiHeadroom = roundToCents(Math.max(0, acaCliff - projectedMagi));
-  const acaSubsidyPreserved = projectedMagi < acaCliff;
+  // Not more than 400% keeps the credit (IRC 36B(c)(1)(A)), to the cent.
+  const acaStatus = projectedMagi <= acaCliff ? "kept" : "lost";
 
-  if (!acaSubsidyPreserved) {
+  if (acaStatus === "lost") {
     const overage = roundToCents(projectedMagi - acaCliff);
     // Brokerage gains also erode the premium credit below the cliff, so the
     // engine doesn't re-rank withdrawals; it reports whether sourcing the
@@ -61,12 +63,10 @@ export function checkAca(input: AcaInput): AcaResult {
       ? ` — sourcing $${overage.toFixed(0)} less from brokerage (and more from Roth) would keep MAGI under the cliff`
       : "";
     warnings.push(
-      // acaCliff is a grown (non-integer) float: round it so this sentence
-      // doesn't mix cents with the whole-dollar MAGI/overage figures
-      // either side of it.
+      // Whole dollars, as the MAGI and overage beside it.
       `ACA: MAGI $${projectedMagi.toFixed(0)} exceeds $${Math.round(acaCliff).toLocaleString()} cliff by $${overage.toFixed(0)} — subsidy lost${attribution}`,
     );
   }
 
-  return { acaSubsidyPreserved, acaMagiHeadroom, warnings };
+  return { acaStatus, acaMagiHeadroom, warnings };
 }

@@ -312,9 +312,7 @@ function checkGolden(id: string): void {
   const result = calculateProjection(g.input);
   const rows = result.projectionByYear;
   for (const want of g.years) {
-    // Found by year: the end year isn't run yet (RULES § Known Gaps,
-    // decision D10), so each fixture's end year is one past its last
-    // worked year and holds either way.
+    // Found by year: each fixture's worked years end before its end year.
     const row = rows.find((r) => r.year === want.year);
     if (!row) throw new Error(`no ${want.year} in the projection`);
     const got: Record<string, number> = {

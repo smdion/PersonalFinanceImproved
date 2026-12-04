@@ -10,6 +10,7 @@
  * computeWithdrawalEligibility and getRmdStartAge.
  */
 import { describeEligibility } from "@/lib/config/eligibility-labels";
+import { formatCurrency } from "@/lib/utils/format";
 import { describe, it, expect } from "vitest";
 import {
   computeWithdrawalEligibility,
@@ -17,6 +18,8 @@ import {
 } from "@/lib/pure/accounts/eligibility";
 import { getRmdStartAge } from "@/lib/config/rmd-tables";
 import { PENALTY_FREE_AGE } from "@/lib/constants";
+import type { RothBasisMeta } from "@/lib/pure/accounts/account-balances.types";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 
 const indKey = (ia: {
   name: string;
@@ -34,9 +37,17 @@ function account(
     category: "ira",
     taxType: "taxFree",
     ownerPersonId: 1,
-    ownerBirthYear: 1990,
+    ownerBirth: { year: 1990, month: 1 },
     ...overrides,
   };
+}
+
+/** Each Roth part's tracked basis in 2026, seeded from its stored basis as a
+ *  run seeds it. */
+function seededBasis(...parts: [EligibilityAccountInput, RothBasisMeta][]) {
+  return new Map(
+    parts.map(([ia, meta]) => [indKey(ia), initRothBasisState(meta, 2026)]),
+  );
 }
 
 describe("penalty-hard-exclusion acceptance criteria", () => {
@@ -57,21 +68,24 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   it("criterion 3 (the reported case): a pre-59½ Roth IRA's penalty-free capacity is exactly its basis, not its whole balance", () => {
     const ia = account({
       name: "Roth IRA",
-      ownerBirthYear: 2000, // well under 59.5
-      rothBasisMeta: {
-        year: 2024,
-        contributionBasis: 40000,
-        conversionBasis: 0,
-        latestConversionYear: null,
-        isSeeded: false,
-        updatedAt: new Date("2024-01-01"),
-      },
+      ownerBirth: { year: 2000, month: 1 }, // well under 59.5
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 100000]]),
       indKey,
+      indBasis: seededBasis([
+        ia,
+        {
+          year: 2024,
+          contributionBasis: 40000,
+          conversionBasis: 0,
+          latestConversionYear: null,
+          isSeeded: false,
+          updatedAt: new Date("2024-01-01"),
+        },
+      ]),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyFreeAmount).toBe(40000);
@@ -93,15 +107,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   it("criterion 4 (prefix rule): an unseasoned conversion sitting behind contribution basis blocks penalty-free access to itself and to growth behind it", () => {
     const ia = account({
       name: "Roth IRA",
-      ownerBirthYear: 2000,
-      rothBasisMeta: {
-        year: 2024,
-        contributionBasis: 20000,
-        conversionBasis: 30000,
-        latestConversionYear: 2026, // converted THIS year -- not yet seasoned
-        isSeeded: false,
-        updatedAt: new Date("2024-01-01"),
-      },
+      ownerBirth: { year: 2000, month: 1 },
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
@@ -109,6 +115,17 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       // balance = 20k contribution + 30k conversion + 25k growth
       indBalance: new Map([[indKey(ia), 75000]]),
       indKey,
+      indBasis: seededBasis([
+        ia,
+        {
+          year: 2024,
+          contributionBasis: 20000,
+          conversionBasis: 30000,
+          latestConversionYear: 2026, // converted THIS year -- not yet seasoned
+          isSeeded: false,
+          updatedAt: new Date("2024-01-01"),
+        },
+      ]),
     });
     const entry = record.byKey.get(indKey(ia))!;
     // Only the contribution-basis prefix is penalty-free -- the unseasoned
@@ -120,6 +137,10 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   // Criterion 9: conservation. penaltyFreeAmount + penaltyExposedAmount ===
   // balance, for every account shape this gate handles.
   it("criterion 9 (conservation): penaltyFreeAmount + penaltyExposedAmount === balance across every branch", () => {
+    const oldRoth = account({
+      name: "Old Roth IRA",
+      ownerBirth: { year: 1950, month: 1 },
+    });
     const fixtures: { ia: EligibilityAccountInput; balance: number }[] = [
       {
         ia: account({
@@ -129,27 +150,13 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
         }),
         balance: 200000,
       },
-      {
-        ia: account({
-          name: "Old Roth IRA",
-          ownerBirthYear: 1950,
-          rothBasisMeta: {
-            year: 2020,
-            contributionBasis: 10000,
-            conversionBasis: 0,
-            latestConversionYear: null,
-            isSeeded: false,
-            updatedAt: new Date("2020-01-01"),
-          },
-        }),
-        balance: 300000,
-      },
+      { ia: oldRoth, balance: 300000 },
       {
         ia: account({
           name: "HSA",
           category: "hsa",
           taxType: "preTax",
-          ownerBirthYear: 1995,
+          ownerBirth: { year: 1995, month: 1 },
         }),
         balance: 40000,
       },
@@ -167,7 +174,7 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
           category: "brokerage",
           taxType: "afterTax",
           ownerPersonId: undefined,
-          ownerBirthYear: undefined,
+          ownerBirth: undefined,
         }),
         balance: 50000,
       },
@@ -178,6 +185,17 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       indAccounts: fixtures.map((f) => f.ia),
       indBalance,
       indKey,
+      indBasis: seededBasis([
+        oldRoth,
+        {
+          year: 2020,
+          contributionBasis: 10000,
+          conversionBasis: 0,
+          latestConversionYear: null,
+          isSeeded: false,
+          updatedAt: new Date("2020-01-01"),
+        },
+      ]),
     });
     for (const f of fixtures) {
       const entry = record.byKey.get(indKey(f.ia))!;
@@ -195,28 +213,31 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
   it("criterion 2 (set containment): an account with zero penalty-free capacity is exposed on its entire balance, matching the old whole-account-locked verdict", () => {
     const ia = account({
       name: "All-growth Roth IRA",
-      ownerBirthYear: 2000,
-      rothBasisMeta: {
-        year: 2024,
-        contributionBasis: 0,
-        conversionBasis: 0,
-        latestConversionYear: null,
-        isSeeded: false,
-        updatedAt: new Date("2024-01-01"),
-      },
+      ownerBirth: { year: 2000, month: 1 },
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 80000]]),
       indKey,
+      indBasis: seededBasis([
+        ia,
+        {
+          year: 2024,
+          contributionBasis: 0,
+          conversionBasis: 0,
+          latestConversionYear: null,
+          isSeeded: false,
+          updatedAt: new Date("2024-01-01"),
+        },
+      ]),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyFreeAmount).toBe(0);
     expect(entry.penaltyExposedAmount).toBe(80000);
   });
 
-  // Criterion 13: joint accounts. No ownerBirthYear ⇒ no age to gate on ⇒
+  // Criterion 13: joint accounts. No ownerBirth ⇒ no age to gate on ⇒
   // fully penalty-free, and the reason string says so plainly rather than
   // silently defaulting.
   it("criterion 13 (joint accounts): an account with no resolvable owner is fully penalty-free", () => {
@@ -225,18 +246,19 @@ describe("penalty-hard-exclusion acceptance criteria", () => {
       category: "brokerage",
       taxType: "afterTax",
       ownerPersonId: undefined,
-      ownerBirthYear: undefined,
+      ownerBirth: undefined,
     });
     const record = computeWithdrawalEligibility({
       year: 2026,
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), 60000]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
     expect(entry.penaltyFreeAmount).toBe(60000);
     expect(entry.penaltyExposedAmount).toBe(0);
-    expect(describeEligibility(entry.reason)).toBe(
+    expect(describeEligibility(entry.reason!, formatCurrency)).toBe(
       "No individual eligibility rule (joint account)",
     );
   });

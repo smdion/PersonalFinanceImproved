@@ -1,8 +1,9 @@
 /**
  * A Contribution Profile whose contribution_active_fields holds a JSON null
- * (a hand edit since the stored-JSON migration, which stores `{}`) throws,
- * naming the profile, in net pay per check, the IRS-limit check and the
- * removal of a deleted row's entries; an object root reads as before.
+ * (a hand edit since the stored-JSON migration, which stores `{}`) reads as
+ * setting nothing in net pay per check and the IRS-limit check, and the
+ * removal of a deleted row's entries leaves it as stored; an object root
+ * reads as before.
  */
 import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
@@ -53,10 +54,18 @@ async function underRoot(root: "null" | "{}") {
         "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",
       )
       .run(root, profileId);
+    let netPayNotes: string[] = [];
     return {
-      netPay: await outcome(() =>
-        computeJobNetPayPerCheck(rawDb, jobId, AS_OF),
-      ),
+      netPay: await outcome(async () => {
+        const { unstorableNotes, ...figures } = await computeJobNetPayPerCheck(
+          rawDb,
+          jobId,
+          AS_OF,
+        );
+        netPayNotes = unstorableNotes;
+        return figures;
+      }),
+      netPayNotes,
       capCheck: await outcome(() =>
         assertWithinIrsLimits(
           rawDb,
@@ -72,15 +81,19 @@ async function underRoot(root: "null" | "{}") {
 }
 
 describe("a JSON-null contribution_active_fields root", () => {
-  it("throws in net pay and the IRS-limit check, naming the profile", async () => {
-    expect((await underRoot("{}")).netPay).toHaveProperty("value");
-    const refused = await underRoot("null");
-    for (const result of [refused.netPay, refused.capCheck])
-      expect(result).toEqual({
-        error: expect.stringMatching(
-          /^Contribution Profile \d+: its stored active fields don't fit their shape$/,
-        ),
-      });
+  it("reads as setting nothing in net pay and the IRS-limit check, as an empty root does", async () => {
+    const empty = await underRoot("{}");
+    const nullRoot = await underRoot("null");
+    expect(nullRoot.netPay).toEqual(empty.netPay);
+    // A root this version can't read is named, so the net pay isn't stored.
+    expect(empty.netPayNotes).toEqual([]);
+    expect(nullRoot.netPayNotes).toEqual([
+      expect.stringMatching(
+        /^The saved contributions and deductions in Contribution Profile "Hand edited" can't be read/,
+      ),
+    ]);
+    expect(nullRoot.capCheck).toEqual(empty.capCheck);
+    expect(nullRoot.netPay).toHaveProperty("value");
   });
 });
 
@@ -111,10 +124,24 @@ describe("dropContributionActiveFields", () => {
     }
   }
 
-  it("throws over a JSON-null root, naming the profile", async () => {
-    await expect(dropOver("null")).rejects.toThrow(
-      /^Contribution Profile \d+: its stored active fields don't fit their shape$/,
+  it.each(["null", "[1]", JSON.stringify({ contributionAccounts: "odd" })])(
+    "leaves a root or bucket that isn't an object as stored: %s",
+    async (root) => {
+      expect(JSON.parse(await dropOver(root))).toEqual(JSON.parse(root));
+    },
+  );
+
+  it("drops the row's entry and keeps an entry it can't read as stored", async () => {
+    const after = await dropOver(
+      JSON.stringify({
+        contributionAccounts: { "7": {}, "8": { contributionMethod: "x" } },
+        newerBucket: { a: 1 },
+      }),
     );
+    expect(JSON.parse(after)).toEqual({
+      contributionAccounts: { "8": { contributionMethod: "x" } },
+      newerBucket: { a: 1 },
+    });
   });
 
   it("drops the row's entry from an object root, keeping the rest", async () => {

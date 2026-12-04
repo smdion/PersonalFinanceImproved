@@ -6,15 +6,9 @@
  * (upsert/delete/deleteMonth), linkGoalToApi, unlinkGoalFromApi,
  * convertBudgetItemToGoal, convertGoalToBudgetItem, linkReimbursementCategory,
  * transfers (create/delete), and computeSummary.
- *
- * computeSummary uses db.execute(sql`...`) with dialect branching.
- * The dialect mock returns isPostgres=false so the SQLite GROUP BY branch runs.
- * We patch rawDb.execute() via SQLiteSyncDialect to handle the raw query.
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
-import { SQLiteSyncDialect } from "drizzle-orm/sqlite-core";
-import type { SQL } from "drizzle-orm";
 import {
   createTestCaller,
   seedStandardDataset,
@@ -52,25 +46,6 @@ vi.mock("@/lib/budget-api", async () => {
     isTransientError: actual.isTransientError,
   };
 });
-
-/**
- * Patch rawDb.execute so computeSummary's raw balance query works in SQLite.
- * Drizzle's execute() is Postgres-only in the type system; we bridge it via
- * SQLiteSyncDialect + better-sqlite3's $client.
- */
-function patchExecute(
-  rawDb: Record<string, unknown>,
-  sqliteClient: {
-    prepare: (sql: string) => { all: (...params: unknown[]) => unknown[] };
-  },
-): void {
-  const dialect = new SQLiteSyncDialect();
-  rawDb["execute"] = (sqlObj: SQL) => {
-    const { sql: queryStr, params } = dialect.sqlToQuery(sqlObj);
-    const rows = sqliteClient.prepare(queryStr).all(...params);
-    return { rows };
-  };
-}
 
 // ══════════════════════════════════════════════════════════════════════════════
 // plannedTransactions
@@ -487,6 +462,7 @@ describe("savings.allocationOverrides", () => {
 describe("savings.linkGoalToApi / unlinkGoalFromApi", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let rawDb: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
   let goalId: number;
 
@@ -494,6 +470,7 @@ describe("savings.linkGoalToApi / unlinkGoalFromApi", () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     db = ctx.db;
+    rawDb = ctx.rawDb;
     cleanup = ctx.cleanup;
     goalId = seedSavingsGoal(db, {
       name: "Sinking Fund",
@@ -578,7 +555,6 @@ describe("savings.linkGoalToApi / unlinkGoalFromApi", () => {
 
       const { loadSavingsGoalLinks } =
         await import("@/server/data/category-links");
-      const rawDb = db as unknown as Parameters<typeof loadSavingsGoalLinks>[0];
       const ynabLinks = await loadSavingsGoalLinks(
         rawDb,
         [dualGoalId],
@@ -633,6 +609,7 @@ describe("savings.linkGoalToApi / unlinkGoalFromApi", () => {
 describe("savings.convertBudgetItemToGoal", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let rawDb: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
   let profileId: number;
 
@@ -640,6 +617,7 @@ describe("savings.convertBudgetItemToGoal", () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     db = ctx.db;
+    rawDb = ctx.rawDb;
     cleanup = ctx.cleanup;
     profileId = await seedBudgetProfile(db, "Conversion Budget", true);
   });
@@ -674,7 +652,6 @@ describe("savings.convertBudgetItemToGoal", () => {
 
     const { loadSavingsGoalLinks } =
       await import("@/server/data/category-links");
-    const rawDb = db as unknown as Parameters<typeof loadSavingsGoalLinks>[0];
     const links = await loadSavingsGoalLinks(
       rawDb,
       [result!.id],
@@ -705,7 +682,6 @@ describe("savings.convertBudgetItemToGoal", () => {
 
     const { loadSavingsGoalLinks } =
       await import("@/server/data/category-links");
-    const rawDb = db as unknown as Parameters<typeof loadSavingsGoalLinks>[0];
     const links = await loadSavingsGoalLinks(
       rawDb,
       [result!.id],
@@ -787,12 +763,14 @@ describe("savings.convertBudgetItemToGoal", () => {
 describe("savings.convertGoalToBudgetItem", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let rawDb: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
 
   beforeAll(async () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     db = ctx.db;
+    rawDb = ctx.rawDb;
     cleanup = ctx.cleanup;
   });
 
@@ -846,7 +824,6 @@ describe("savings.convertGoalToBudgetItem", () => {
 
     const { loadBudgetItemLinks } =
       await import("@/server/data/category-links");
-    const rawDb = db as unknown as Parameters<typeof loadBudgetItemLinks>[0];
     const links = await loadBudgetItemLinks(rawDb, [result!.id], "ynab");
     expect(links.get(result!.id)).toMatchObject({
       categoryId: "ynab-savings-001",
@@ -949,6 +926,7 @@ describe("savings.convertGoalToBudgetItem", () => {
 describe("savings.linkReimbursementCategory", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let rawDb: Awaited<ReturnType<typeof createTestCaller>>["rawDb"];
   let cleanup: () => void;
   let efundGoalId: number;
 
@@ -956,6 +934,7 @@ describe("savings.linkReimbursementCategory", () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     db = ctx.db;
+    rawDb = ctx.rawDb;
     cleanup = ctx.cleanup;
     efundGoalId = seedSavingsGoal(db, {
       name: "Emergency Fund",
@@ -1030,7 +1009,6 @@ describe("savings.linkReimbursementCategory", () => {
     });
     const { loadSavingsGoalLinks } =
       await import("@/server/data/category-links");
-    const rawDb = db as unknown as Parameters<typeof loadSavingsGoalLinks>[0];
     const ynabLinks = await loadSavingsGoalLinks(
       rawDb,
       [efundGoalId],
@@ -1287,13 +1265,6 @@ describe("savings.computeSummary", () => {
     db = ctx.db;
     cleanup = ctx.cleanup;
 
-    // Patch rawDb.execute so the SQLite raw balance query in computeSummary works
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sqliteClient = (ctx.db as any).$client as {
-      prepare: (sql: string) => { all: (...params: unknown[]) => unknown[] };
-    };
-    patchExecute(ctx.rawDb as unknown as Record<string, unknown>, sqliteClient);
-
     // Seed a standard dataset: budget profile + budget items + savings goal
     seedStandardDataset(db);
   });
@@ -1392,14 +1363,6 @@ describe("savings.computeSummary", () => {
 
   it("returns efund populated when an emergency fund goal is present", async () => {
     const freshCtx = await createTestCaller();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sqliteClient = (freshCtx.db as any).$client as {
-      prepare: (sql: string) => { all: (...params: unknown[]) => unknown[] };
-    };
-    patchExecute(
-      freshCtx.rawDb as unknown as Record<string, unknown>,
-      sqliteClient,
-    );
     try {
       await seedBudgetProfile(freshCtx.db, "EFund Budget", true);
       seedSavingsGoal(freshCtx.db, {
@@ -1419,14 +1382,6 @@ describe("savings.computeSummary", () => {
 
   it("newly created planned transactions appear in the next computeSummary call", async () => {
     const freshCtx = await createTestCaller();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sqliteClient = (freshCtx.db as any).$client as {
-      prepare: (sql: string) => { all: (...params: unknown[]) => unknown[] };
-    };
-    patchExecute(
-      freshCtx.rawDb as unknown as Record<string, unknown>,
-      sqliteClient,
-    );
     try {
       const goalId = seedSavingsGoal(freshCtx.db, {
         name: "Goal With TX",
@@ -1452,14 +1407,6 @@ describe("savings.computeSummary", () => {
 
   it("upserted allocation overrides appear in the next computeSummary call", async () => {
     const freshCtx = await createTestCaller();
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const sqliteClient = (freshCtx.db as any).$client as {
-      prepare: (sql: string) => { all: (...params: unknown[]) => unknown[] };
-    };
-    patchExecute(
-      freshCtx.rawDb as unknown as Record<string, unknown>,
-      sqliteClient,
-    );
     try {
       const goalId = seedSavingsGoal(freshCtx.db, {
         name: "Goal With Override",
@@ -1484,14 +1431,6 @@ describe("savings.computeSummary: self-loans", () => {
   it("keeps a partly repaid self-loan outstanding ($1,000 with $500 repaid)", async () => {
     const ctx = await createTestCaller();
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const sqliteClient = (ctx.db as any).$client as {
-        prepare: (sql: string) => { all: (...params: unknown[]) => unknown[] };
-      };
-      patchExecute(
-        ctx.rawDb as unknown as Record<string, unknown>,
-        sqliteClient,
-      );
       seedStandardDataset(ctx.db);
       const efund = seedSavingsGoal(ctx.db, {
         name: "Invented reserve",

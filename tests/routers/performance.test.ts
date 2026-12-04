@@ -449,6 +449,22 @@ describe("performance router", () => {
       // Should be a valid ISO timestamp
       expect(new Date(String(updated!.value)).getTime()).not.toBeNaN();
     });
+
+    it.each([
+      ["a figure", { fees: "250" }],
+      ["a figure, as a preview", { fees: "250", dryRun: true }],
+      ["the return only", { annualReturnPct: "0.05" }],
+    ])(
+      "refuses an edit to %s on a row that isn't stored, never answers ok",
+      async (_, edit) => {
+        await expect(
+          caller.performance.updateAccount({ id: 999_999, ...edit }),
+        ).rejects.toMatchObject({
+          code: "NOT_FOUND",
+          message: "That Performance row no longer exists.",
+        });
+      },
+    );
   });
 
   // ── updateAnnual ──
@@ -590,6 +606,57 @@ describe("performance router", () => {
       expect(updated).toBeDefined();
       expect(new Date(String(updated!.value)).getTime()).not.toBeNaN();
     });
+
+    it.each([
+      ["a row that isn't stored", 999_999],
+      ["a row built on read (id -1)", -1],
+    ])("refuses %s, never answers ok", async (_, id) => {
+      await expect(
+        caller.performance.updateAnnual({ id, fees: "800" }),
+      ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    });
+
+    it.each(["Portfolio", "Retirement"])(
+      "refuses a stored %s row: a rollup adds up its categories",
+      async (category) => {
+        const { id } = db
+          .insert(schema.annualPerformance)
+          .values({
+            year: 2018,
+            category,
+            beginningBalance: "100",
+            totalContributions: "10",
+            yearlyGainLoss: "5",
+            endingBalance: "115",
+            employerContributions: "0",
+            distributions: "0",
+            fees: "0",
+            rollovers: "0",
+            lifetimeGains: "5",
+            lifetimeContributions: "10",
+            lifetimeMatch: "0",
+            isCurrentYear: false,
+            isFinalized: false,
+          })
+          .returning({ id: schema.annualPerformance.id })
+          .get();
+        await expect(
+          caller.performance.updateAnnual({ id, totalContributions: "99" }),
+        ).rejects.toMatchObject({
+          code: "BAD_REQUEST",
+          message: expect.stringMatching(/adds up the account categories/),
+        });
+        const stored = db
+          .select()
+          .from(schema.annualPerformance)
+          .where(eq(schema.annualPerformance.id, id))
+          .get();
+        expect(stored!.totalContributions).toBe("10");
+        db.delete(schema.annualPerformance)
+          .where(eq(schema.annualPerformance.id, id))
+          .run();
+      },
+    );
   });
 
   // ── deleteAccount (account_performance) ──
@@ -872,7 +939,7 @@ describe("performance router", () => {
         .run();
     });
 
-    it("fills in null annualReturnPct via Modified Dietz formula", async () => {
+    it("fills in null annualReturnPct via Simple Dietz formula", async () => {
       const summary = await caller.performance.computeSummary();
       const row = summary.annualRows.find(
         (r: { year: number; category: string }) =>
@@ -2073,20 +2140,17 @@ describe("performance.computeSummary — Retirement rollup", () => {
     expect(typeof retRow!.annualReturnPct).toBe("number");
   });
 
-  it("Retirement rollup accumulates lifetime values across years", async () => {
+  it("Retirement rollup rows carry no lifetime of their own", async () => {
     const summary = await caller.performance.computeSummary();
-    const retRows = summary.annualRows
-      .filter((r: { category: string }) => r.category === "Retirement")
-      .sort((a: { year: number }, b: { year: number }) => a.year - b.year);
-
-    if (retRows.length >= 2) {
-      const first = retRows[0]!;
-      const second = retRows[1]!;
-      // Lifetime gains should accumulate
-      expect(second.lifetimeGains).toBeGreaterThanOrEqual(first.lifetimeGains);
-    }
-    // At minimum we should have at least one Retirement row
+    const retRows = summary.annualRows.filter(
+      (r: { category: string }) => r.category === "Retirement",
+    );
     expect(retRows.length).toBeGreaterThanOrEqual(1);
+    for (const r of retRows) {
+      expect(r.lifetimeGains).toBeNull();
+      expect(r.lifetimeContributions).toBeNull();
+      expect(r.lifetimeMatch).toBeNull();
+    }
   });
 });
 
@@ -2199,7 +2263,7 @@ import {
 } from "@/lib/pure/investments/returns";
 
 describe("finalizeYear — pure computation logic", () => {
-  describe("computeReturn (Modified Dietz)", () => {
+  describe("computeReturn (Simple Dietz)", () => {
     it("computes return for typical account data", () => {
       // contribs = totalContributions (employee + employer combined) = 25000
       // gainLoss / (beginBal + (contribs + rollovers - distributions - fees) / 2)

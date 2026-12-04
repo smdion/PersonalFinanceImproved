@@ -1,7 +1,7 @@
 /**
  * Tests for roth-distribution-tax.ts. Acceptance criteria exercised here:
  * conservation, the qualified test matching PENALTY_FREE_AGE exactly (no
- * second "59.5" definition), and joint accounts (no ownerBirthYear) treated
+ * second "59.5" definition), and joint accounts (no ownerBirth) treated
  * as qualified — matching withdrawal-eligibility.ts's identical handling.
  */
 import { describe, it, expect } from "vitest";
@@ -21,7 +21,7 @@ function makeDraw(overrides: Partial<BasisDraw> = {}): BasisDraw {
 describe("splitRothWithdrawalForTax", () => {
   it("an account with no BasisDraw this year contributes nothing", () => {
     const result = splitRothWithdrawalForTax({
-      accounts: [{ indKey: "a", ownerBirthYear: 1990 }],
+      accounts: [{ indKey: "a", ownerBirth: { year: 1990, month: 1 } }],
       draws: new Map(),
       year: 2026,
     });
@@ -36,7 +36,7 @@ describe("splitRothWithdrawalForTax", () => {
       ["a", makeDraw({ contributionDrawn: 1000, growthDrawn: 5000 })],
     ]);
     const result = splitRothWithdrawalForTax({
-      accounts: [{ indKey: "a", ownerBirthYear: birthYear }],
+      accounts: [{ indKey: "a", ownerBirth: { year: birthYear, month: 1 } }],
       draws,
       year: 2026,
     });
@@ -61,7 +61,7 @@ describe("splitRothWithdrawalForTax", () => {
       ],
     ]);
     const result = splitRothWithdrawalForTax({
-      accounts: [{ indKey: "a", ownerBirthYear: birthYear }],
+      accounts: [{ indKey: "a", ownerBirth: { year: birthYear, month: 1 } }],
       draws,
       year: 2026,
     });
@@ -82,14 +82,18 @@ describe("splitRothWithdrawalForTax", () => {
     const draws = new Map([["a", makeDraw({ growthDrawn: 1000 })]]);
 
     const age59Result = splitRothWithdrawalForTax({
-      accounts: [{ indKey: "a", ownerBirthYear: yearAge59Birth }],
+      accounts: [
+        { indKey: "a", ownerBirth: { year: yearAge59Birth, month: 1 } },
+      ],
       draws,
       year: 2026,
     });
     expect(age59Result.byKey.get("a")?.qualified).toBe(false);
 
     const age60Result = splitRothWithdrawalForTax({
-      accounts: [{ indKey: "a", ownerBirthYear: yearAge60Birth }],
+      accounts: [
+        { indKey: "a", ownerBirth: { year: yearAge60Birth, month: 1 } },
+      ],
       draws,
       year: 2026,
     });
@@ -97,7 +101,22 @@ describe("splitRothWithdrawalForTax", () => {
     expect(PENALTY_FREE_AGE).toBe(59.5);
   });
 
-  it("joint account (no ownerBirthYear) is treated as qualified", () => {
+  it("in the year 59½ falls, the growth drawn before it is income: its share of the year's months", () => {
+    // Born May 1967: 59½ in November 2026, January–November before it.
+    const draws = new Map([["a", makeDraw({ growthDrawn: 1200 })]]);
+    const result = splitRothWithdrawalForTax({
+      accounts: [{ indKey: "a", ownerBirth: { year: 1967, month: 5 } }],
+      draws,
+      year: 2026,
+    });
+    expect(result.byKey.get("a")).toEqual({
+      taxableGrowth: 1100,
+      qualified: false,
+    });
+    expect(result.taxFreeAmount).toBe(100);
+  });
+
+  it("joint account (no ownerBirth) is treated as qualified", () => {
     const draws = new Map([["a", makeDraw({ growthDrawn: 3000 })]]);
     const result = splitRothWithdrawalForTax({
       accounts: [{ indKey: "a" }],
@@ -129,8 +148,8 @@ describe("splitRothWithdrawalForTax", () => {
     );
     const result = splitRothWithdrawalForTax({
       accounts: [
-        { indKey: "young", ownerBirthYear: 2026 - 45 },
-        { indKey: "old", ownerBirthYear: 2026 - 70 },
+        { indKey: "young", ownerBirth: { year: 2026 - 45, month: 1 } },
+        { indKey: "old", ownerBirth: { year: 2026 - 70, month: 1 } },
         { indKey: "joint" },
       ],
       draws,
@@ -149,8 +168,8 @@ describe("splitRothWithdrawalForTax", () => {
     ]);
     const result = splitRothWithdrawalForTax({
       accounts: [
-        { indKey: "a", ownerBirthYear: 2026 - 40 },
-        { indKey: "b", ownerBirthYear: 2026 - 45 },
+        { indKey: "a", ownerBirth: { year: 2026 - 40, month: 1 } },
+        { indKey: "b", ownerBirth: { year: 2026 - 45, month: 1 } },
       ],
       draws,
       year: 2026,
@@ -167,7 +186,7 @@ describe("Rule of 55 and Roth 401(k) earnings", () => {
   } as BasisDraw;
   const split = (year: number) =>
     splitRothWithdrawalForTax({
-      accounts: [{ indKey: "roth-401k", ownerBirthYear: 1987 }],
+      accounts: [{ indKey: "roth-401k", ownerBirth: { year: 1987, month: 1 } }],
       draws: new Map([["roth-401k", draw]]),
       year,
     });
@@ -179,8 +198,8 @@ describe("Rule of 55 and Roth 401(k) earnings", () => {
     expect(r.byKey.get("roth-401k")?.qualified).toBe(false);
   });
 
-  it("the year the owner counts as past 59½, it's tax-free", () => {
-    expect(split(2046).taxableGrowth).toBe(50000);
+  it("in the year of 59½ (July 2046) January–July's growth is income; after that year, none", () => {
+    expect(split(2046).taxableGrowth).toBe(29166.67);
     expect(split(2047).taxableGrowth).toBe(0);
   });
 });

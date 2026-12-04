@@ -51,8 +51,14 @@
  * Blocked with an item that unblocks them: the `it.todo`s at the end.
  */
 import { describe, expect, it } from "vitest";
-import { cents, runOneYear, xfail } from "../fixtures/answer-key";
-import { getIrmaaCost, getNextIrmaaCliff } from "@/lib/config/irmaa-tables";
+import { cents, runOneYear } from "../fixtures/answer-key";
+import { calculateProjection } from "@/lib/pure/engine";
+import {
+  getIrmaaCost,
+  getNextIrmaaCliff,
+  irmaaTopTierVintage,
+} from "@/lib/config/irmaa-tables";
+import { growIrmaaBrackets } from "@/lib/pure/engine/bracket-growth";
 import { engineHousehold } from "../fixtures/answer-key-household";
 import { shippedTaxTables } from "../helpers/tax-data";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -70,19 +76,13 @@ const irmaa = (
 const nextCliff = (magi: number, status: ReturnFilingStatus) =>
   getNextIrmaaCliff(magi, status, shippedTaxTables(2026).irmaaBrackets);
 
-/** The top tier compares with `>`, so MAGI exactly at 500,000 / 750,000
- *  lands a tier low (verdict K-D). The fix is placed in v0.10.x "Split
- *  IRMAA into Part B and D" and ships with v0.11's IRMAA items. */
-const TOP_TIER =
-  'v0.11 Retirement rules "top IRMAA tier grown until 2027.json ships" (verdict K-D: the top tier starts at its threshold)';
-
 // ---------------------------------------------------------------------------
 // A. Single, 2026: every tier edge
 // ---------------------------------------------------------------------------
 
 describe("answer key: IRMAA tiers, Single, 2026 (CMS26)", () => {
   it("ret/I1 [RET-14] MAGI exactly 109,000: 0 (the first tier is greater than 109,000)", () => {
-    // 418.1115(b)(1): no adjustment at "less than or equal to" 109,000.
+    // 418.1115(b)(3)(i): the first tier is "greater than" 109,000, so none at it.
     // Audit RT30 (`>` → `>=` on the lower tiers) fails here.
     cents(irmaa(109_000, "Single"), 0);
   });
@@ -120,24 +120,29 @@ describe("answer key: IRMAA tiers, Single, 2026 (CMS26)", () => {
     cents(irmaa(499_999, "Single"), 6355.2);
   });
 
-  describe("ret/I8 [RET-14]", () => {
-    // 418.1115(b)(5): the top tier is MAGI "greater than or equal to"
-    // 500,000: 578.00 a month × 12 = 6,936.00. Today the tier below,
-    // 6,355.20 (580.80 a person short; spec "Wrong, reusing greater
-    // than").
-    xfail({
-      id: "ret/I8 [RET-14]",
-      todo: TOP_TIER,
-      run: () => irmaa(500_000, "Single"),
-      expected: 6936,
-      today: 6355.2,
-    });
+  it("ret/I8 [RET-14] 500,000: 6,936.00 (the top tier starts at its threshold; 578.00 a month)", () => {
+    // 418.1115(b)(3)(v): the top tier is MAGI "greater than or equal to"
+    // 500,000: 578.00 a month × 12 = 6,936.00.
+    cents(irmaa(500_000, "Single"), 6936);
+  });
+
+  it("ret/I8:cliff [RET-14] below the top tier the most MAGI that stays under it is 499,999.99", () => {
+    // The top tier starts at 500,000 itself, so the cliff a conversion may
+    // reach is a cent below it; at 500,000 there is no cliff above.
+    expect(nextCliff(499_999, "Single")).toBe(499_999.99);
+    expect(nextCliff(500_000, "Single")).toBeNull();
   });
 
   it("ret/I15 [RET-14] head of household, 150,000: the individual table, 2,884.80", () => {
     // 418.1120(b): HOH is an individual return; 137,000 < 150,000 ≤
     // 171,000 is the second tier.
     cents(irmaa(150_000, "HOH"), 2884.8);
+  });
+
+  it("ret/I14 [RET-14] qualifying surviving spouse, 150,000: the individual table, 2,884.80", () => {
+    // 418.1120(b): QSS uses the individual table, not the joint one (which
+    // would charge 0 at 150,000); the second tier, as I15.
+    cents(irmaa(150_000, "QSS"), 2884.8);
   });
 });
 
@@ -147,7 +152,7 @@ describe("answer key: IRMAA tiers, Single, 2026 (CMS26)", () => {
 
 describe("answer key: IRMAA tiers, married filing jointly, 2026 (CMS26)", () => {
   it("ret/I9 [RET-14] MAGI exactly 218,000: 0 (the first joint tier is greater than 218,000)", () => {
-    // 418.1115(c)(1). RT30 fails here too.
+    // 418.1115(c)(3)(i). RT30 fails here too.
     cents(irmaa(218_000, "MFJ"), 0);
   });
 
@@ -174,15 +179,110 @@ describe("answer key: IRMAA tiers, married filing jointly, 2026 (CMS26)", () => 
     cents(irmaa(749_999, "MFJ"), 6355.2);
   });
 
-  describe("ret/I13 [RET-14]", () => {
-    // 418.1115(c)(5): "greater than or equal to" 750,000: 6,936.00 each.
-    xfail({
-      id: "ret/I13 [RET-14]",
-      todo: TOP_TIER,
-      run: () => irmaa(750_000, "MFJ"),
-      expected: 6936,
-      today: 6355.2,
-    });
+  it("ret/I13 [RET-14] 750,000: 6,936.00 each (the top joint tier starts at its threshold)", () => {
+    // 418.1115(c)(3)(v): "greater than or equal to" 750,000: 6,936.00 each.
+    cents(irmaa(750_000, "MFJ"), 6936);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// B2. A year whose table hasn't shipped: the top tier is held through 2027
+// ---------------------------------------------------------------------------
+
+describe("answer key: the top tier's threshold before indexing starts", () => {
+  it("ret/IM21:2027 [RET-16] 2027 premiums from the 2026 table at 3% inflation, Single 505,000: the top tier, 7,144.08", () => {
+    // 42 USC 1395r(i)(5)(C) (spec IM-21): 500,000 and 750,000 aren't
+    // indexed before 2028, so a 2027 premium year keeps 500,000 while the
+    // lower thresholds grow (205,000 × 1.03 = 211,150). 505,000 ≥ 500,000
+    // is the top tier; Ledgr grows the surcharge with inflation like every
+    // other tier: 6,936.00 × 1.03 = 7,144.08. Growing the top threshold too
+    // (515,000) would put 505,000 in the fourth tier, 6,355.20 × 1.03 =
+    // 6,545.86.
+    const tables = shippedTaxTables(2026).irmaaBrackets;
+    const vintage = irmaaTopTierVintage(2026);
+    expect(vintage).toBe(2027);
+    const topGrowth = Math.pow(1.03, Math.max(0, 2027 - vintage!));
+    const grown = growIrmaaBrackets(tables, 1.03, topGrowth);
+    cents(getIrmaaCost(505_000, "Single", grown), 7144.08);
+    // From 2028 the top tier indexes from 2027's: a 2027 table grows it
+    // like the rest, and a current table (no year) doesn't grow at all.
+    expect(irmaaTopTierVintage(2028)).toBe(2028);
+    expect(irmaaTopTierVintage(undefined)).toBeUndefined();
+  });
+
+  it("through the engine: a 2027 year read from the 2026 table keeps the top threshold at 500,000", () => {
+    // Single, 69 in 2027, 3% inflation, the 2026 tables: the year's own
+    // MAGI (no lookback yet) is its IRA draw, between 500,000 and 515,000.
+    const year = runOneYear(
+      {
+        ...engineHousehold({
+          status: "Single",
+          people: [{ birthYear: 1958 }],
+          traditionalIra: 10_000_000,
+          spending: 355_000,
+          endYear: 2028,
+        }),
+        inflationRate: 0.03,
+      },
+      2027,
+    );
+    if (year.phase !== "decumulation") throw new Error("not retired");
+    expect(year.totalTraditionalWithdrawal).toBeGreaterThanOrEqual(500_000);
+    expect(year.totalTraditionalWithdrawal).toBeLessThan(515_000);
+    cents(year.irmaaCost, 7144.08);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// B3. A stored table without the top tier: every tier is ordinary
+// ---------------------------------------------------------------------------
+
+describe("answer key: a table without the top tier", () => {
+  // The top tier is the $500,000 / $750,000 row (20 CFR 418.1115(b)(3)(v),
+  // (c)(3)(v)); a table a user stored without it (or an older year's) has only
+  // "greater than" tiers that index each year (42 USC 1395r(i)(5)(A)).
+  const fourTiers = () => {
+    const shipped = shippedTaxTables(2026).irmaaBrackets;
+    return {
+      Single: shipped.Single!.filter((b) => b.magiThreshold < 500_000),
+      MFJ: shipped.MFJ!.filter((b) => b.magiThreshold < 750_000),
+    };
+  };
+
+  it("ret/IM21:no-top-row [RET-16] 2027 premiums from the 2026 Single table without its top row, 3%, MAGI 208,000: the third tier, 4,758.60", () => {
+    // 171,000 × 1.03 = 176,130 < 208,000 ≤ 205,000 × 1.03 = 211,150: the
+    // third tier, 4,620.00 × 1.03 = 4,758.60. Holding 205,000 as if it were
+    // the top tier charged the fourth, 6,355.20 × 1.03 = 6,545.86.
+    const grown = growIrmaaBrackets(fourTiers(), 1.03, 1);
+    cents(getIrmaaCost(208_000, "Single", grown), 4758.6);
+    // The next cliff is the grown fourth threshold itself, not a cent under.
+    cents(getNextIrmaaCliff(208_000, "Single", grown)!, 211_150);
+  });
+
+  it("ret/IM7:no-top-row [RET-14] the last row starts above its threshold: Single 205,000 pays the third tier, 4,620.00", () => {
+    cents(getIrmaaCost(205_000, "Single", fourTiers()), 4620);
+    cents(getIrmaaCost(205_001, "Single", fourTiers()), 6355.2);
+    cents(getNextIrmaaCliff(200_000, "Single", fourTiers())!, 205_000);
+    expect(getNextIrmaaCliff(205_001, "Single", fourTiers())).toBeNull();
+  });
+
+  it("ret/IM21:grown-ordinary [RET-16] a grown table keeps each row's tier: an ordinary last row grown past 750,000 still starts above it", () => {
+    // MFJ without its top row, grown ×2: 410,000 → 820,000, still ordinary.
+    const grown = growIrmaaBrackets(fourTiers(), 2, 1);
+    cents(getIrmaaCost(820_000, "MFJ", grown), 4620 * 2);
+    cents(getNextIrmaaCliff(800_000, "MFJ", grown)!, 820_000);
+  });
+
+  it("ret/IM21:grown-deflation [RET-16] a grown statutory table keeps its top tier when it grows below the floor", () => {
+    // A Simulation trial's deflation (×0.9): 750,000 → 675,000, still the top
+    // tier, at or above it: 6,936.00 × 0.95.
+    const grown = growIrmaaBrackets(
+      shippedTaxTables(2026).irmaaBrackets,
+      0.95,
+      0.9,
+    );
+    cents(getIrmaaCost(675_000, "MFJ", grown), 6936 * 0.95);
+    cents(getNextIrmaaCliff(600_000, "MFJ", grown)!, 674_999.99);
   });
 });
 
@@ -280,6 +380,81 @@ describe("answer key: the two-year lookback", () => {
     if (year.phase !== "decumulation") return;
     cents(year.irmaaCost, 2884.8);
   });
+
+  it("ret/I30:engine [RET-16] through the engine: the first two retired years read the working years' wages", () => {
+    // Invented: Single, born 1962, paid 300,000 a year through 2027 (no
+    // pre-tax deferrals, so AGI = MAGI = 300,000), retired from 2028 (66),
+    // spending 60,000 from a Traditional IRA, no Social Security, the 2026
+    // tables at 0% inflation, the surcharge on top of the budget.
+    //
+    // IM-2 and IM-16 (1395r(i)(4)(B)(i), 418.1135(a)): 2028 reads 2026 and
+    // 2029 reads 2027, both working years: 205,000 < 300,000 < 500,000 is
+    // the individual table's fourth tier, (446.30 + 83.30) × 12 =
+    // 6,355.20. 2030 reads 2028, whose MAGI is its IRA draw: spending
+    // 60,000 plus the 6,355.20 on top, grossed up for tax, is far below
+    // 109,000, so 0. On top of the budget, a surcharge joins the year's
+    // need (decision E1): 2028's after-tax need is 60,000 + 6,355.20.
+    const years = calculateProjection({
+      ...engineHousehold({
+        status: "Single",
+        people: [{ birthYear: 1962, job: { salary: 300_000, lastYear: 2027 } }],
+        traditionalIra: 1_000_000,
+        spending: 60_000,
+        endYear: 2031,
+      }),
+      irmaaOnTopOfBudget: true,
+    }).projectionByYear;
+    const retired = (y: number) => {
+      const row = years.find((r) => r.year === y);
+      if (row?.phase !== "decumulation") throw new Error(`${y} not retired`);
+      return row;
+    };
+    cents(retired(2028).irmaaCost, 6355.2);
+    cents(retired(2028).irmaaPaid ?? Number.NaN, 6355.2);
+    cents(retired(2028).afterTaxNeed, 66_355.2);
+    cents(retired(2029).irmaaCost, 6355.2);
+    expect(retired(2028).totalTraditionalWithdrawal).toBeLessThan(109_000);
+    cents(retired(2030).irmaaCost, 0);
+  });
+
+  it("ret/I30:gap [RET-16] through the engine: a gap year's tax year holds the retired spouse's Social Security as well as the other's wages", () => {
+    // Invented: MFJ. A, born 1959, stopped work before 2026 and claims
+    // 40,000 a year of Social Security; B, born 1962, is paid 200,000 a
+    // year through 2027 (no pre-tax deferrals); spending 100,000, which pay
+    // and Social Security cover, so no gap-year draw; 2026 tables, 0%
+    // inflation and COLA; the surcharge on top.
+    //
+    // 2026 and 2027 are gap years. Their MAGI (418.1010): wages 200,000
+    // plus taxable Social Security, 85% of 40,000 = 34,000 (provisional
+    // income far over 44,000, IRC 86(a)(2)) = 234,000, over the joint
+    // first tier's 218,000 and under 274,000: 1,148.40 a person. 2028 and
+    // 2029 read 2026 and 2027 with both 65+: 2 × 1,148.40 = 2,296.80
+    // (reading the wages alone, 200,000, would charge nothing).
+    const years = calculateProjection({
+      ...engineHousehold({
+        status: "MFJ",
+        people: [
+          {
+            birthYear: 1959,
+            socialSecurity: 40_000,
+            job: { salary: 0, lastYear: 2025 },
+          },
+          { birthYear: 1962, job: { salary: 200_000, lastYear: 2027 } },
+        ],
+        traditionalIra: 1_000_000,
+        spending: 100_000,
+        endYear: 2031,
+      }),
+      irmaaOnTopOfBudget: true,
+    }).projectionByYear;
+    const retired = (y: number) => {
+      const row = years.find((r) => r.year === y);
+      if (row?.phase !== "decumulation") throw new Error(`${y} not retired`);
+      return row;
+    };
+    cents(retired(2028).irmaaCost, 2296.8);
+    cents(retired(2029).irmaaCost, 2296.8);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -302,9 +477,4 @@ describe("answer key: IRMAA cases blocked on a feature", () => {
   it.todo(`ret/I33: blocked on ${PREMIUM_INPUT}`);
   it.todo(`ret/I34: blocked on ${PREMIUM_INPUT}`);
   it.todo(`ret/P26: blocked on ${PREMIUM_INPUT}`);
-  // I14: QSS 150,000, the individual table: 2,884.80 (no QSS status yet;
-  // decision B2 adds QSS rows with QSS).
-  it.todo(
-    'ret/I14: blocked on v0.11 Retirement rules "Add: survivor benefit and first death" (QSS IRMAA, with the filing status rework)',
-  );
 });

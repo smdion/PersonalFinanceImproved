@@ -8,7 +8,7 @@ import {
   CHART_COLORS,
   chartLinePalette,
 } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { taxTypeLabel, UNMET_PART_LINE } from "@/lib/config/display-labels";
 import { useTheme } from "@/lib/hooks/use-theme";
 import {
   formatCurrency,
@@ -41,6 +41,8 @@ import { TOOLTIP_SURFACE_CLASSES } from "@/components/ui/tooltip";
 import { Badge } from "@/components/ui/badge";
 import type { ProjectionState } from "./projection-table-types";
 import { renderRetirementLine } from "./retirement-year-line";
+import { reinvestedItems } from "./table/projection-table-decum-row.model";
+import { ReinvestedLines } from "./reinvested-lines";
 
 // The sporadic per-strategy spending adjustments worth marking, read by both
 // the chart-data pinning pass and the marker/tooltip build. RMD-Based and
@@ -82,6 +84,14 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   // Bars always show standalone deterministic projection.
   // MC fan bands + median line overlay on top via simulationBandsByYear.
   const years = result.projectionByYear;
+  // Each retirement year's reinvested-money lines, built once.
+  const reinvestedByYear = new Map(
+    years.flatMap((y) =>
+      y.phase === "decumulation" ? [[y.year, reinvestedItems(y, deflate)]] : [],
+    ),
+  );
+  const reinvestedLines = (year: unknown) =>
+    reinvestedByYear.get(Number(year)) ?? [];
   // As the engine reads them: no post-retirement rate = the general rate.
   const generalInflation = Number(engineSettings.annualInflation);
   const postRetirementInflation = engineSettings.postRetirementInflation
@@ -242,9 +252,6 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
       // grossUpForTaxes): the "Income" overlay series, alongside SS.
       datum._totalWithdrawal = deflate(yearRow.totalWithdrawal, yearRow.year);
       datum._rmdAmount = deflate(yearRow.rmdAmount, yearRow.year);
-      // RMD-forced excess reinvested into brokerage; unlike `_rmdStart` it can
-      // be nonzero in any decumulation year, so it shows on hover when it occurs.
-      datum._rmdExcessAmount = deflate(yearRow.rmdExcessAmount, yearRow.year);
       // QCD — sent directly to charity, satisfying part of the RMD without
       // taxable income. It bypasses withdrawal routing, so no line item
       // would show it otherwise.
@@ -563,7 +570,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                       Number(d._rmdStart) === 1 ||
                       Number(d._ssIncome) > 0 ||
                       Number(d._rmdAmount) > 0 ||
-                      Number(d._rmdExcessAmount) > 0 ||
+                      reinvestedLines(d.year).length > 0 ||
                       Number(d._qcdAmount) > 0 ||
                       Number(d._totalWithdrawal) > 0 ||
                       Number(d._unmetNeedMaterial) === 1 ||
@@ -597,12 +604,8 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                             </div>
                             {Number(d._unmetNeedNonRetirement) > 0 && (
                               <div className="text-caption flex justify-between gap-4 text-red-400/70">
-                                <span>
-                                  · excluding non-retirement (Portfolio)
-                                  accounts
-                                </span>
+                                <span>{UNMET_PART_LINE.nonRetirement}</span>
                                 <span className="tabular-nums">
-                                  -
                                   {formatCurrency(
                                     Number(d._unmetNeedNonRetirement),
                                   )}
@@ -611,9 +614,8 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                             )}
                             {Number(d._unmetNeedPenaltyAvoided) > 0 && (
                               <div className="text-caption flex justify-between gap-4 text-red-400/70">
-                                <span>· excluding penalty-exposed money</span>
+                                <span>{UNMET_PART_LINE.penaltyAvoided}</span>
                                 <span className="tabular-nums">
-                                  -
                                   {formatCurrency(
                                     Number(d._unmetNeedPenaltyAvoided),
                                   )}
@@ -699,26 +701,9 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                             met · 25% excise tax risk
                           </div>
                         )}
-                        {/* RMD-forced excess beyond what the strategy needed;
-                            can recur every RMD year. Wording follows
-                            rmdExcessHandling (nothing is reinvested on "spend"). */}
-                        {Number(d._rmdExcessAmount) > 0 && (
-                          <div
-                            className={`flex justify-between gap-4 ${tipColorClass.amber}/70 text-caption`}
-                          >
-                            <span>
-                              {engineSettings.rmdExcessHandling === "spend"
-                                ? "RMD excess spent"
-                                : "RMD excess reinvested"}
-                            </span>
-                            <span className="tabular-nums">
-                              {engineSettings.rmdExcessHandling === "spend"
-                                ? ""
-                                : "+"}
-                              {formatCurrency(Number(d._rmdExcessAmount))}
-                            </span>
-                          </div>
-                        )}
+                        {/* The RMD's excess (reinvested or spent) and Social
+                            Security above spending, as the table shows them. */}
+                        <ReinvestedLines items={reinvestedLines(d.year)} />
                         {/* QCD — sent directly to charity, satisfying part
                             of the RMD without becoming taxable income. */}
                         {Number(d._qcdAmount) > 0 && (

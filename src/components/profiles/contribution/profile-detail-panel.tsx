@@ -1,8 +1,10 @@
 import { trpc } from "@/lib/trpc";
 import { formatCurrency } from "@/lib/utils/format";
 import { renderDetailAccountRows } from "./profile-detail-rows";
-import type { ActiveFieldsRoot, DeductionRow } from "./account-row-types";
+import type { DeductionRow } from "./account-row-types";
 import { AccountFieldHeaders } from "./account-fields";
+import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
+import { unsetLabel } from "./missing-entries";
 
 export function ProfileDetailPanel({ profileId }: { profileId: number }) {
   const { data: profile, isLoading } =
@@ -33,6 +35,7 @@ export function ProfileDetailPanel({ profileId }: { profileId: number }) {
         )}
       </div>
 
+      <UnknownTypeNotes notes={profile.notes} />
       {/* Contributions section — salary is entirely the Salary Profiles
           tab's domain now, so it is deliberately not shown here. */}
       <div>
@@ -73,12 +76,9 @@ export function ProfileDetailPanel({ profileId }: { profileId: number }) {
             </thead>
             <tbody>
               {deductionRows.map((d: DeductionRow, rowIndex: number) => {
-                const activeFieldsRoot = (profile.contributionActiveFields ?? // Stored jsonb, typed by $type only: kept guarded.
-                  {}) as ActiveFieldsRoot;
-                const af = activeFieldsRoot.deductions?.[String(d.id)] as
-                  Record<string, unknown> | undefined;
-                const activeAmount = af?.amountPerPeriod as
-                  string | number | undefined;
+                const activeAmount =
+                  profile.contributionActiveFields.deductions[String(d.id)]
+                    ?.amountPerPeriod;
                 const personName =
                   profile.deductionDetails.find((dd) => dd.id === d.id)
                     ?.employerName ?? `Job ${d.jobId}`;
@@ -108,7 +108,9 @@ export function ProfileDetailPanel({ profileId }: { profileId: number }) {
                       {activeAmount !== undefined ? (
                         formatCurrency(parseFloat(String(activeAmount)))
                       ) : (
-                        <span className="text-faint italic">Not set</span>
+                        <span className="text-faint italic">
+                          {unsetLabel(profile, "deductions", d.id)}
+                        </span>
                       )}
                     </td>
                   </tr>

@@ -1,6 +1,8 @@
 /** The engine payload's tax year. */
+import { filingRules } from "@/lib/config/filing-status";
 import type { retirementFilingStatus } from "@/lib/pure/tax/filing-status";
 import {
+  readWithholdingTables,
   resolveTaxParams,
   type TaxParamsRowSets,
   type TaxSection,
@@ -72,13 +74,24 @@ export function resolveTaxYear(
     );
 
   // A complete year has every status's table: never a guessed empty one.
-  const withholding = resolvedTax.withholdingBrackets?.[filingStatus]?.false;
+  const withholding =
+    resolvedTax.withholdingBrackets?.[filingRules(filingStatus).survivorRow]
+      ?.false;
   if (!withholding) throw new Error(`No ${filingStatus} withholding table.`);
-  const bracketData = withholding as {
-    threshold: number;
-    baseWithholding: number;
-    rate: number;
-  }[];
+  // The paycheck's reader too: a negative rate reads as 0% with a note;
+  // the stored table is kept as it is.
+  const { tables, rateNotes } = readWithholdingTables([
+    {
+      filingStatus,
+      w4Checkbox: false,
+      brackets: withholding as {
+        threshold: number;
+        baseWithholding: number;
+        rate: number;
+      }[],
+    },
+  ]);
+  const bracketData = tables[0]!.brackets;
 
   return {
     resolvedTax,
@@ -92,6 +105,7 @@ export function resolveTaxYear(
     irmaaBracketData,
     fplByHouseholdData,
     bracketData,
+    rateNotes,
   };
 }
 

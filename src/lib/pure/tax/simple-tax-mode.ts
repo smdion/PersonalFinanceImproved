@@ -1,27 +1,24 @@
 /**
  * Simple tax mode (simulation only, cFIREsim-comparable): retirement money as one tax-free pot,
  * with nothing that lands in Portfolio money in the Advanced projection. Built from the Advanced
- * input while it has its accounts, so lump sums follow `resolveLumpSumTarget`.
+ * input while it has its accounts; a lump sum is judged by its own parent.
  */
 import {
-  getAllCategories,
+  buildCategoryRecord,
   isOverflowTarget,
   isRetirementMoney,
   zeroBalance,
 } from "../../config/account-types";
+import { PERF_CATEGORY_RETIREMENT } from "../../config/display-labels";
 import { roundToCents } from "../../utils/math";
-import { resolveLumpSumTarget } from "../engine/projection-year-handlers/lump-sum";
-import type { AccountBalance } from "../../config/account-types.types";
-import type { AccountCategory } from "../../config/account-types";
+import { syntheticOpeningParts } from "../engine";
 import type {
   AccumulationDefaults,
+  ContributionSpec,
   ProjectionInput,
   RetirementContributionSlice,
 } from "../engine/types";
-import type {
-  IndividualAccountInput,
-  TaxBuckets,
-} from "../accounts/account-balances.types";
+import type { TaxBuckets } from "../accounts/account-balances.types";
 import type { LumpSum } from "../engine/types";
 export type SimpleTaxModeParts = {
   /** Starting balances of retirement money (by tax type). */
@@ -34,22 +31,23 @@ export type SimpleTaxModeParts = {
   };
 };
 
-/** Lump sums that stay retirement money: the account they'd land in is
- *  retirement money; with no individual account to judge by, unless they
- *  are marked as Portfolio savings. */
+/** A spec in Simple pays the synthetic pot: Simple discards account
+ *  identity, for specs as for parts. */
+function onThePot(spec: ContributionSpec): ContributionSpec {
+  return { ...spec, account: { kind: "synthetic" } };
+}
+
+/** Lump sums that stay retirement money: a lump sum is its parent's money
+ *  (unset: Retirement's), wherever it lands. */
 function withRetirementLumpSums<T extends { lumpSums?: LumpSum[] }>(
   override: T,
-  indAccounts: readonly IndividualAccountInput[],
 ): T {
   if (!override.lumpSums) return override;
   return {
     ...override,
-    lumpSums: override.lumpSums.filter((ls) => {
-      const target = resolveLumpSumTarget(ls, indAccounts);
-      return target
-        ? isRetirementMoney(target.parentCategory)
-        : isRetirementMoney(ls.targetParentCategory);
-    }),
+    lumpSums: override.lumpSums.filter((ls) =>
+      isRetirementMoney(ls.targetParentCategory),
+    ),
   };
 }
 
@@ -57,42 +55,23 @@ export function toSimpleTaxMode(
   input: ProjectionInput,
   parts: SimpleTaxModeParts,
 ): ProjectionInput {
-  const indAccounts = input.individualAccounts ?? [];
   const b = parts.retirementBuckets;
   const total = roundToCents(b.preTax + b.taxFree + b.hsa + b.afterTax);
   const isRetirementSpec = (s: { parentCategory?: string }) =>
     isRetirementMoney(s.parentCategory);
-  // The ramp is Portfolio savings whenever there's a real Portfolio
-  // brokerage to hold it (the engine's rule); otherwise retirement money.
-  const hasPortfolioBrokerage = indAccounts.some(
-    (ia) =>
-      isOverflowTarget(ia.category) &&
-      !ia.projectedOnly &&
-      !isRetirementMoney(ia.parentCategory),
-  );
+  // The notes describing the household's accounts don't apply to the pot.
+  const { accountNoteAt, ...rest } = input;
+  const accountNotes = new Set(accountNoteAt);
 
   return {
-    ...input,
-    // One tax-free pot: every retirement dollar in the brokerage bucket.
-    startingBalances: {
-      preTax: 0,
-      taxFree: 0,
-      hsa: 0,
-      afterTax: total,
-      afterTaxBasis: total,
-    },
-    startingAccountBalances: Object.fromEntries(
-      getAllCategories().map((cat) => [
-        cat,
-        isOverflowTarget(cat)
-          ? {
-              structure: "basis_tracking" as const,
-              balance: total,
-              basis: total,
-            }
-          : zeroBalance(cat),
-      ]),
-    ) as Record<AccountCategory, AccountBalance>,
+    ...rest,
+    ...(input.inputWarnings
+      ? {
+          inputWarnings: input.inputWarnings.filter(
+            (_, i) => !accountNotes.has(i),
+          ),
+        }
+      : {}),
     accumulationDefaults: {
       ...input.accumulationDefaults,
       accountSplits: parts.defaults.accountSplits,
@@ -109,7 +88,9 @@ export function toSimpleTaxMode(
         grossUpForTaxes: false,
       },
     },
-    contributionSpecs: input.contributionSpecs?.filter(isRetirementSpec),
+    contributionSpecs: input.contributionSpecs
+      ?.filter(isRetirementSpec)
+      .map(onThePot),
     baseYearContributions: parts.defaults.baseYearContributions,
     baseYearEmployerMatch: parts.defaults.baseYearEmployerMatch,
     employerMatchRateByCategory: parts.defaults.employerMatchRateByCategory,
@@ -122,7 +103,9 @@ export function toSimpleTaxMode(
         );
       return {
         ...sw,
-        contributionSpecs: sw.contributionSpecs.filter(isRetirementSpec),
+        contributionSpecs: sw.contributionSpecs
+          .filter(isRetirementSpec)
+          .map(onThePot),
         ...sw.retirementOnly,
       };
     }),
@@ -133,18 +116,28 @@ export function toSimpleTaxMode(
     irmaaAwareRothConversions: false,
     enableAcaAwareness: false,
     brokerageGoals: [],
-    brokerageContributionRamp: hasPortfolioBrokerage
-      ? 0
-      : input.brokerageContributionRamp,
+    // The ramp is Portfolio saving, which the pot leaves out.
+    brokerageContributionRamp: 0,
     accumulationOverrides: input.accumulationOverrides.map((o) =>
-      withRetirementLumpSums(o, indAccounts),
+      withRetirementLumpSums(o),
     ),
     decumulationOverrides: input.decumulationOverrides.map((o) =>
-      withRetirementLumpSums(o, indAccounts),
+      withRetirementLumpSums(o),
     ),
-    // Simple discards account identity: the one pot is the only
-    // representation (per-account tracking would route withdrawals against
-    // real accounts the aggregate doesn't have).
-    individualAccounts: [],
+    // Simple discards account identity: one tax-free pot, every retirement
+    // dollar in the brokerage category, held by synthetic parts (the
+    // household's rules, no per-account rows).
+    individualAccounts: syntheticOpeningParts(
+      buildCategoryRecord((cat) =>
+        isOverflowTarget(cat)
+          ? {
+              structure: "basis_tracking" as const,
+              balance: total,
+              basis: total,
+            }
+          : zeroBalance(cat),
+      ),
+      () => PERF_CATEGORY_RETIREMENT,
+    ),
   };
 }

@@ -347,6 +347,32 @@ describe("investment suggestions", () => {
     });
   });
 
+  it("builds on a stored conversion basis below zero as 0, so the suggestion is one a save takes, and names the stored figure", async () => {
+    const setConversion = (value: string) =>
+      ctx.db
+        .update(sqliteSchema.accountBasis)
+        .set({ conversionBasis: value })
+        .where(eq(sqliteSchema.accountBasis.id, basis.alice!))
+        .run();
+    setConversion("-500");
+    try {
+      const s = await ctx.caller.investments.listBasisSuggestions({
+        year: 2026,
+      });
+      const row = s.accounts.find((a) => a.ownerPersonId === alice);
+      expect(row?.suggested).toMatchObject({
+        contributionBasis: 2000,
+        conversionBasis: 500,
+      });
+      expect(row?.belowZero).toEqual({ conversionBasis: -500 });
+      expect(
+        s.accounts.find((a) => a.ownerPersonId === bob),
+      ).not.toHaveProperty("belowZero");
+    } finally {
+      setConversion("1000");
+    }
+  });
+
   it("records a basis fill so it isn't offered again", async () => {
     const s = await ctx.caller.investments.listBasisSuggestions({ year: 2026 });
     const row = s.accounts.find((a) => a.ownerPersonId === bob)!;
@@ -567,9 +593,9 @@ describe("investment suggestions", () => {
       const row = perf.accounts.find(
         (a) => a.accountPerformanceId === ap.brokerage,
       )!;
-      const live = (
-        await loadLiveContributions(ctx.db as never, new Date())
-      ).find((c) => c.performanceAccountId === row.performanceAccountId)!;
+      const live = (await loadLiveContributions(ctx.rawDb, new Date())).find(
+        (c) => c.performanceAccountId === row.performanceAccountId,
+      )!;
       // Performance's figures split employee / employer, plus exactly what
       // the Performance fill would add now (the same loader).
       expect(live.recorded.employer).toBeGreaterThan(0);

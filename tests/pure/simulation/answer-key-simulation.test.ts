@@ -198,8 +198,7 @@ describe("answer key: the plan judge and today's dollars", () => {
     // - 1,195,000: 1,195,000 − 29 × 40,000 = 35,000 left for year 30
     //   (2055, age 94), $5,000 short ≥ $400 with the money gone: fails,
     //   `depleted`.
-    // The engine stops a year early (E7), so the fixture pads the end year
-    // and the run has its 30 rows; after D10 the pad goes.
+    // The run's 30 rows end in its end year, 2055.
     const judge = (start: number) => {
       const r = calculateProjection(
         retiree({ start, spend: 40_000, years: 30, inflation: 0 }),
@@ -287,6 +286,27 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       },
       expected: { vsBudget: 0, year3: 0.5, year4: 0 },
       today: { vsBudget: 1, year3: 1, year4: 1 },
+    });
+
+    // The stability bands are labelled by the years they read: the
+    // retirement years that spend, from the first one. Retired in 2020, the
+    // plan starts in 2026 at 65, so the first band is 2026 at 65 (not the
+    // retirement year, 2020 at 59), and there are 30 of them, one a year.
+    it("sim/T5-labels [SIM-11] a household retired before the plan starts: the first stability band is 2026 at 65, 30 bands", () => {
+      const sim = flatSimulation(
+        { start: 2_000_000, spend: 40_000, years: 30, inflation: 0 },
+        0,
+      );
+      const r = calculateMonteCarlo({
+        ...sim,
+        engineInput: { ...sim.engineInput, retirementYear: 2020 },
+      });
+      const bands = r.spendingStabilityBands?.stratRatio ?? [];
+      expect({
+        year: bands[0]?.year,
+        age: bands[0]?.age,
+        count: bands.length,
+      }).toEqual({ year: 2026, age: 65, count: 30 });
     });
   });
 });

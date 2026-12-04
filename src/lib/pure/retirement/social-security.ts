@@ -8,6 +8,7 @@ import { calculateProjection } from "../engine";
 import type { ProjectionInput } from "../engine/types";
 import {
   type FullRetirementAge,
+  fraBirthYear,
   fraToMonths,
   getFullRetirementAge,
   SPOUSAL_BENEFIT_BASE_RATE,
@@ -21,38 +22,42 @@ import {
  */
 export function computeAdjustedBenefit(
   pia: number,
-  birthYear: number,
+  cohortYear: number,
   claimingAgeMonths: number,
 ): number {
-  const fra = getFullRetirementAge(birthYear);
+  const fra = getFullRetirementAge(cohortYear);
   return pia * getClaimingAdjustmentMultiplier(fra, claimingAgeMonths);
 }
 
 /**
- * The claiming spouse's annual benefit: own plus any spousal top-up, never two. The spousal
- * reduction runs on the CLAIMING spouse's FRA (POMS RS 00202.001). With `spouseOwnPia`, SSA's
- * reducedOwn + reducedExcess; without, max(own, reduced spousal), which can only understate.
+ * The claiming spouse's annual benefit: own (reduced at the claim age) plus any spousal top-up
+ * (reduced at `excessStartAgeMonths`, on the CLAIMING spouse's FRA; POMS RS 00202.001).
+ * Without `spouseOwnPia`, max(own, reduced spousal), which can only understate.
  */
 export function computeSpousalBenefit(
   ownAdjustedBenefit: number,
   workerPia: number,
-  spouseBirthYear: number,
+  spouseCohortYear: number,
   spouseClaimingAgeMonths: number,
   spouseOwnPia?: number,
+  excessStartAgeMonths = spouseClaimingAgeMonths,
 ): number {
-  const spouseFra = getFullRetirementAge(spouseBirthYear);
+  const spouseFra = getFullRetirementAge(spouseCohortYear);
   const spousalMultiplier = getSpousalAdjustmentMultiplier(
     spouseFra,
-    spouseClaimingAgeMonths,
+    excessStartAgeMonths,
   );
 
   if (spouseOwnPia != null) {
     const reducedOwn =
       spouseOwnPia *
       getClaimingAdjustmentMultiplier(spouseFra, spouseClaimingAgeMonths);
+    // Less the own benefit as payable with delayed credits, never below the PIA: an early
+    // claim's reduction stays out of it (402(k)(3)(A); 20 CFR 404.407(a)).
     const excess = Math.max(
       0,
-      SPOUSAL_BENEFIT_BASE_RATE * workerPia - spouseOwnPia,
+      SPOUSAL_BENEFIT_BASE_RATE * workerPia -
+        Math.max(spouseOwnPia, reducedOwn),
     );
     return reducedOwn + excess * spousalMultiplier;
   }
@@ -75,8 +80,8 @@ type ClaimingAgeSweepCandidate = {
 };
 
 type ClaimingAgeSweepResult = {
-  /** The claiming age that scores best among the candidates. `null` when
-   *  every candidate fails (nothing safe to recommend). */
+  /** `pickClaimingAge`'s: the earliest age within $1 of the best final net
+   *  worth. `null` when every candidate fails (nothing safe to recommend). */
   recommendedAge: number | null;
   /** Sorted by rank (`compareCandidates`), not claiming age; an age-ordered table must sort by
    *  `claimingAge` itself. */
@@ -91,7 +96,8 @@ type ClaimingAgeSweepOptions = {
   personId: number;
   /** This person's PIA (annual benefit at FRA). */
   pia: number;
-  birthYear: number;
+  /** Stored `YYYY-MM-DD`; the FRA table reads `fraBirthYear(dateOfBirth)`. */
+  dateOfBirth: string;
   /** Claiming ages to test, in whole years. Defaults to every age 62-70. */
   ages?: number[];
   /** Builds each candidate's input from a claiming age. Required for a multi-person household
@@ -129,8 +135,7 @@ function buildDefaultCandidateInput(
       "sweepClaimingAges: a multi-person household (socialSecurityEntries present) requires an explicit buildCandidateInput — the default builder only patches one entry and would leave a spouse's spousal top-up frozen.",
     );
   }
-  // Single person: the scalar path, as build-engine-payload.ts does. A synthesized
-  // socialSecurityEntries array would switch on per-person RMD tracking production never uses.
+  // Single person: the scalar path, as build-engine-payload.ts does.
   return {
     ...input,
     socialSecurityAnnual: adjustedAnnualBenefit,
@@ -157,14 +162,36 @@ function compareCandidates(
   return b.finalNetWorth - a.finalNetWorth;
 }
 
+/** Final net worth within this many dollars of the best counts as a tie. */
+const CLAIMING_TIE_DOLLARS = 1;
+
+/** The recommended claiming age: among the candidates whose plan holds, the
+ *  earliest age whose final net worth is within $1 of the best. `null` when
+ *  every candidate fails or none has a finite final net worth. */
+export function pickClaimingAge(
+  candidates: readonly ClaimingAgeSweepCandidate[],
+): number | null {
+  const holding = candidates.filter(
+    (c) => !c.fails && Number.isFinite(c.finalNetWorth),
+  );
+  if (holding.length === 0) return null;
+  const best = Math.max(...holding.map((c) => c.finalNetWorth));
+  return Math.min(
+    ...holding
+      .filter((c) => c.finalNetWorth >= best - CLAIMING_TIE_DOLLARS)
+      .map((c) => c.claimingAge),
+  );
+}
+
 /**
- * Sweeps one person's claiming age over 62-70 (or a given subset) for the highest end-of-plan
- * household net worth, excluding failing candidates. One `calculateProjection` per age.
+ * Sweeps one person's claiming age over 62-70 (or a given subset) by end-of-plan household net
+ * worth, recommending by `pickClaimingAge`. One `calculateProjection` per age.
  */
 export function sweepClaimingAges(
   options: ClaimingAgeSweepOptions,
 ): ClaimingAgeSweepResult {
-  const { input, pia, birthYear } = options;
+  const { input, pia } = options;
+  const birthCohort = fraBirthYear(options.dateOfBirth);
   const ages = options.ages ?? defaultCandidateAges();
   const buildInput =
     options.buildCandidateInput ??
@@ -175,7 +202,7 @@ export function sweepClaimingAges(
     .map((claimingAge) => {
       const adjustedAnnualBenefit = computeAdjustedBenefit(
         pia,
-        birthYear,
+        birthCohort,
         claimingAge * 12,
       );
       const candidateInput = buildInput(claimingAge, adjustedAnnualBenefit);
@@ -189,11 +216,7 @@ export function sweepClaimingAges(
     })
     .sort(compareCandidates);
 
-  const best = candidates[0];
-  const recommendedAge =
-    best === undefined || best.fails ? null : best.claimingAge;
-
-  return { recommendedAge, candidates };
+  return { recommendedAge: pickClaimingAge(candidates), candidates };
 }
 
 /**

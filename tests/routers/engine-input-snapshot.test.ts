@@ -173,7 +173,6 @@ describe("engine input snapshot guard", () => {
         "contributionSpecs",
         "currentAge",
         "currentSalary",
-        "currentYearBonusAdjustment",
         "decumulationAnnualExpenses",
         "employerMatchByParentCat",
         "employerMatchRateByCategory",
@@ -189,7 +188,8 @@ describe("engine input snapshot guard", () => {
         "irmaaOnTopOfBudget",
         "irsLimitCaps",
         "limitGrowthRate",
-        "payrollTax",
+        "paychecks",
+        "people",
         "perPersonBirthYears",
         "perPersonSalaryOverrides",
         "postRetirementInflationRate",
@@ -204,15 +204,22 @@ describe("engine input snapshot guard", () => {
         "salaryGrowthRate",
         "salaryGrowthRateByPerson",
         "salaryOverrides",
+        "salaryPersonId",
         "socialSecurityAnnual",
         "socialSecurityEntries",
         "ssStartAge",
-        "startingAccountBalances",
-        "startingBalances",
         "stockShareByAge",
         "workingYearsByPerson",
       ]
     `);
+
+    // The standard dataset's person, born 1990-06-15, is the one person listed.
+    expect(bei.people.map((p) => [p.birthYear, p.birthMonth])).toEqual([
+      [1990, 6],
+    ]);
+    // One earner: the household salary is that person's.
+    expect(bei.salaryByPerson).toBeUndefined();
+    expect(bei.salaryPersonId).toBe(bei.people[0]!.personId);
 
     // Shape-only invariants — field types, not values. The `currentAge`
     // field was originally in this snapshot but it's not a good drift
@@ -235,7 +242,7 @@ describe("engine input snapshot guard", () => {
 
   it("individualAccounts entries carry ruleOf55/rothBasisMeta (v0.7.8 Group 1.1)", () => {
     const bei = payload.baseEngineInput;
-    const acct = bei.individualAccounts?.find((a) => a.category === "401k");
+    const acct = bei.individualAccounts.find((a) => a.category === "401k");
     expect(acct).toBeDefined();
     expect(acct!.ownerPersonId).toBe(1);
 

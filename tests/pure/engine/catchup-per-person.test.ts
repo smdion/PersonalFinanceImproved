@@ -18,103 +18,119 @@ import type {
 import type { AccountCategory } from "@/lib/config/account-types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
-import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import {
+  makeAccumulationDefaults,
+  ON_THE_POT,
+} from "../fixtures/engine-fixtures";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-01-01");
 
-function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      accountSplits: {
-        "401k": 0.4,
-        "403b": 0,
-        hsa: 0.1,
-        ira: 0.15,
-        brokerage: 0.35,
+function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 40;
+  return engineInput(
+    withCapsAge({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        accountSplits: {
+          "401k": 0.4,
+          "403b": 0,
+          hsa: 0.1,
+          ira: 0.15,
+          brokerage: 0.35,
+        },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "waterfall",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.22,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+        },
       },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "waterfall",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge,
+      people: onePerson(AS_OF.getFullYear() - currentAge),
+      retirementYear: AS_OF.getFullYear() + 25,
+      projectionEndYear: AS_OF.getFullYear() + 50,
+      currentSalary: 150000,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 40,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.22,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 40,
-    retirementYear: AS_OF.getFullYear() + 25,
-    projectionEndYear: AS_OF.getFullYear() + 50,
-    currentSalary: 150000,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 110000,
+        taxFree: 40000,
+        afterTax: 30000,
+        afterTaxBasis: 20000,
+        hsa: 15000,
       },
-      currentAge: 40,
+      startingAccountBalances: {
+        "401k": {
+          structure: "roth_traditional",
+          traditional: 80000,
+          roth: 20000,
+        },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 15000 },
+        ira: { structure: "roth_traditional", traditional: 30000, roth: 20000 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 30000,
+          basis: 20000,
+        },
+      },
+      annualExpenses: 72000,
+      decumulationAnnualExpenses: 72000,
+      inflationRate: 0.025,
+      returnRates: [{ label: "7%", rate: 0.07 }],
+      socialSecurityAnnual: 36000,
+      ssStartAge: 67,
+      asOfDate: AS_OF,
+      ...overrides,
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 110000,
-      taxFree: 40000,
-      afterTax: 30000,
-      afterTaxBasis: 20000,
-      hsa: 15000,
-    },
-    startingAccountBalances: {
-      "401k": {
-        structure: "roth_traditional",
-        traditional: 80000,
-        roth: 20000,
-      },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 15000 },
-      ira: { structure: "roth_traditional", traditional: 30000, roth: 20000 },
-      brokerage: { structure: "basis_tracking", balance: 30000, basis: 20000 },
-    },
-    annualExpenses: 72000,
-    inflationRate: 0.025,
-    returnRates: [{ label: "7%", rate: 0.07 }],
-    socialSecurityAnnual: 36000,
-    ssStartAge: 67,
-    asOfDate: AS_OF,
-    ...overrides,
-  });
+  );
 }
 
 describe("T24 — per-person catch-up gating (H10)", () => {
@@ -134,6 +150,8 @@ describe("T24 — per-person catch-up gating (H10)", () => {
         taxTreatment: "pre_tax",
         allocationPriority: 0,
         personId: 1,
+        contributionAccountId: 1,
+        account: ON_THE_POT,
       },
       {
         category: "401k" as AccountCategory,
@@ -146,6 +164,8 @@ describe("T24 — per-person catch-up gating (H10)", () => {
         taxTreatment: "pre_tax",
         allocationPriority: 0,
         personId: 2,
+        contributionAccountId: 2,
+        account: ON_THE_POT,
       },
     ];
 
@@ -188,6 +208,8 @@ describe("T24 — per-person catch-up gating (H10)", () => {
         baseAnnual: 24000,
         taxTreatment: "pre_tax",
         allocationPriority: 0,
+        contributionAccountId: 1,
+        account: ON_THE_POT,
       },
     ];
 
@@ -219,7 +241,16 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
       taxTreatment: "pre_tax",
       allocationPriority: 0,
       personId: 1,
-      ...(configuredAnnual !== undefined ? { configuredAnnual } : {}),
+      contributionAccountId: 1,
+      account: ON_THE_POT,
+      ...(configuredAnnual !== undefined
+        ? {
+            configured: {
+              value: configuredAnnual / 12,
+              baseAnnual: configuredAnnual,
+            },
+          }
+        : {}),
     });
     const zero = { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 };
     const run = (s: ContributionSpec) => {
@@ -245,8 +276,32 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
     expect(run(spec(200000))).toBe(0);
     // A job starting or ending this year: year 0 is the money its checks have left this year,
     // more or less than the months left would give.
-    expect(run({ ...spec(), leftThisYear: 15000 })).toBeCloseTo(15000, 1);
-    expect(run({ ...spec(30000), leftThisYear: 1000 })).toBeCloseTo(1000, 1);
+    const left = (n: number) => ({
+      partYear: { 2025: { share: 0.5, left: n } },
+    });
+    expect(run({ ...spec(), ...left(15000) })).toBeCloseTo(15000, 1);
+    expect(run({ ...spec(30000), ...left(1000) })).toBeCloseTo(1000, 1);
+
+    // Decision C4: what the configured rate puts in over the months left,
+    // less what the 401(k) still holds, overflows to brokerage.
+    const overflow = (s: ContributionSpec) => {
+      const year0 = calculateProjection(
+        makeInput({
+          asOfDate: new Date("2025-10-01"),
+          contributionSpecs: [s],
+          baseYearContributions: { ...zero, "401k": 23500 },
+          baseYearEmployerMatch: zero,
+        }),
+      ).projectionByYear[0]!;
+      if (year0.phase !== "accumulation") throw new Error("accumulation");
+      return year0.overflowToBrokerage;
+    };
+    expect(overflow(spec())).toBe(0);
+    expect(overflow(spec(30000))).toBeCloseTo(
+      30000 * proRate - Math.max(0, 23500 - 30000 * (1 - proRate)),
+      1,
+    );
+    expect(overflow(spec(200000))).toBeCloseTo(200000 * proRate, 1);
   });
 
   it("saving stopped in a gap year: a spec keeps nothing, whatever it had left", () => {
@@ -265,7 +320,9 @@ describe("year 0 — a contribution over its IRS limit, late in the year", () =>
               taxTreatment: "pre_tax",
               allocationPriority: 0,
               personId: 1,
-              leftThisYear: 5000,
+              contributionAccountId: 1,
+              account: ON_THE_POT,
+              partYear: { 2025: { share: 0.5, left: 5000 } },
             },
           ],
           salaryByPerson: { 1: 100000, 2: 50000 },

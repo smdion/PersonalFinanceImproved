@@ -11,9 +11,9 @@ import { makeSettings } from "./fixtures/retirement-settings";
 
 // A stored withdrawal strategy that names no current strategy (a restored
 // backup can carry one): the Retirement settings tab and the assumptions
-// band show their strategy picker with nothing selected and a note naming
-// the key, render none of the strategy's sections, and save a pick through
-// retirementSettings.upsert. A known key renders as before.
+// band show their strategy picker on "Unknown (key)" with a note naming the
+// key, show the inputs of Fixed (what the projection runs it as), and save a
+// pick through retirementSettings.upsert. A known key renders as before.
 
 let currentRole: "admin" | "viewer" = "admin";
 
@@ -163,15 +163,18 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
       holdMutation(path);
   });
 
-  it("settings tab: the picker selects nothing, names the key, and hides the strategy's sections", async () => {
+  it("settings tab: the picker shows the key as unknown, names it, and shows Fixed's inputs", async () => {
     await renderTab("retired_strategy");
     const select = strategySelect();
-    expect(select.value).toBe("");
+    expect(select.value).toBe("retired_strategy");
+    expect(select.selectedOptions[0]?.textContent).toBe(
+      "Unknown (retired_strategy)",
+    );
     expect(select.selectedOptions[0]?.disabled).toBe(true);
     expect(select).not.toBeDisabled();
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
-    expect(screen.queryByText("Post-Retirement Raise")).toBeNull();
-    expect(screen.queryByText("Budget Source")).toBeNull();
+    expect(screen.getByText("Post-Retirement Raise")).toBeInTheDocument();
+    expect(screen.getByText("Budget Source")).toBeInTheDocument();
     // The rest of the tab still renders.
     expect(screen.getByText("Plan Assumptions")).toBeInTheDocument();
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
@@ -209,13 +212,12 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
     expect(screen.getByText("Budget Source")).toBeInTheDocument();
   });
 
-  it("assumptions band: nothing selected, the note, no rate chips; a pick saves", async () => {
+  it("assumptions band: the key as unknown, the note, Fixed's chips; a pick saves", async () => {
     await renderBand("retired_strategy");
     const select = strategySelect();
-    expect(select.value).toBe("");
+    expect(select.value).toBe("retired_strategy");
     expect(screen.getByText(/Your saved strategy/).textContent).toBe(NOTE);
-    expect(screen.queryByText("Withdrawal Rate")).toBeNull();
-    expect(screen.queryByText("Raise")).toBeNull();
+    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
     fireEvent.change(select, { target: { value: "fixed" } });
     expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([
       expect.objectContaining({ profileId: 1, withdrawalStrategy: "fixed" }),

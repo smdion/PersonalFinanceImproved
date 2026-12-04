@@ -5,11 +5,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
-import {
-  formatCurrency,
-  formatPercent,
-  maskAmountsInText,
-} from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   EngineAccumulationYear,
@@ -19,35 +15,24 @@ import {
   getAccountSegments,
   getAllCategories,
   getAccountTypeConfig,
-  getDisplayConfig,
   isOverflowTarget,
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
-import type { TipColor, TooltipLineItem } from "../types";
+import type { TooltipLineItem } from "../types";
 import { catDisplayLabel } from "../projection-display";
 import { rowTotal } from "../parent-category-filter";
 import {
   itemTaxType,
   colKeyParts,
   colBalance,
-  colEngineTaxType,
-  slotsColumnBalanceInflow,
   percentOf,
   proRateMonths,
-  specFrac,
-  matchFracOf,
-  computeColumnChange,
   computeAccountSplits,
 } from "./projection-columns";
-import {
-  bucketSlotMap,
-  _singleBucketCategories,
-  slotBucketContribution,
-  slotsBucketBalanceInflow,
-  filterSpecsForBucket,
-  iaBelongsToBucket,
-} from "./bucket-slots";
+import { columnChangeParts, columnYear } from "./column-year.model";
 import { safeDivide } from "@/lib/utils/math";
+import { yearNotices } from "./year-notices.model";
+import { YearNoticesBadge } from "./year-notices-badge";
 import type { ProjectionState } from "../projection-table-types";
 import {
   renderSimulationCell,
@@ -58,16 +43,26 @@ import {
   salaryTooltip,
   displaySalary,
   savingsRateTooltip,
+  gapDrawnShown,
 } from "./projection-table-accum-row.model";
+import {
+  contributionShown,
+  proRateShown,
+  savingsRateShown,
+} from "./contribution-total.model";
 import {
   categoryContributionTooltip,
   overflowContributionTooltip,
-  taxTypeContributionTooltip,
 } from "./projection-table-accum-contributions.model";
+import {
+  taxTypeContributionShown,
+  taxTypeContributionTooltip,
+} from "./tax-type-contribution.model";
 import {
   totalContributionTooltip,
   accountBalanceTooltip,
 } from "./projection-table-accum-balances.model";
+import { inColumn, inTaxBucket, rowsShown } from "./parts-shown.model";
 
 type AccumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -110,6 +105,7 @@ function GapYearPhase({ yearRow }: { yearRow: EngineAccumulationYear }) {
 /** The portfolio total's tooltip, by tax type. */
 function portfolioBalanceTooltip(
   pt: ReturnType<ProjectionState["getPersonYearTotals"]>,
+  personFilter: ProjectionState["personFilter"],
   yearRow: EngineAccumulationYear,
   deflate: ProjectionState["deflate"],
   renderTooltip: ProjectionState["renderTooltip"],
@@ -130,23 +126,7 @@ function portfolioBalanceTooltip(
     kind: "money",
     header: "Portfolio Balance",
     items,
-    proRate:
-      yearRow.proRateFraction != null
-        ? (() => {
-            const totalAnnual =
-              contributionSpecs?.reduce(
-                (s, sp) => s + (sp.baseAnnual || 0),
-                0,
-              ) ?? 0;
-            return totalAnnual > 0
-              ? {
-                  months: proRateMonths(yearRow.proRateFraction),
-                  annualAmount: deflate(totalAnnual, yearRow.year),
-                  proRatedAmount: deflate(yearRow.totalEmployee, yearRow.year),
-                }
-              : undefined;
-          })()
-        : undefined,
+    proRate: proRateShown(yearRow, personFilter, contributionSpecs, deflate),
   });
 }
 
@@ -197,19 +177,9 @@ export function AccumulationRow({
     yr.slots.map((s) => [s.category, s]),
   );
   const pt = getPersonYearTotals(yr);
-  // The accounts the row is showing (a person filter narrows them).
-  const scopedIabs = (
-    rows: NonNullable<typeof yr.individualAccountBalances>,
-  ) => (pt ? rows.filter((ia) => ia.ownerPersonId === personFilter) : rows);
-  const drawnTotal = (rows: NonNullable<typeof yr.individualAccountBalances>) =>
-    scopedIabs(rows).reduce((t, ia) => t + (ia.draw?.withdrawal ?? 0), 0);
-  const gapOut = yr.gapDraw
-    ? (yr.individualAccountBalances?.length ?? 0) > 0
-      ? drawnTotal(yr.individualAccountBalances!)
-      : pt
-        ? 0
-        : yr.gapDraw.withdrawal
-    : 0;
+  const gapOut = gapDrawnShown(yr, personFilter);
+  const saved = contributionShown(yr, personFilter);
+  const rate = savingsRateShown(yr, personFilter, rateIncludesMatch);
   return (
     <tr
       ref={rowRef}
@@ -261,20 +231,15 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-muted px-2 py-1.5 text-right">
-          {displaySalary(
-            yr,
-            isPersonFiltered,
-            enginePeople,
-            personFilter,
-            deflate,
-          )}
+          {displaySalary(yr, personFilter, deflate)}
         </td>
       </Tooltip>
       <Tooltip
         content={
-          yr.projectedSalary > 0
+          rate.fullSalary > 0
             ? savingsRateTooltip(
                 yr,
+                rate,
                 rateIncludesMatch,
                 deflate,
                 parentCategoryFilter,
@@ -287,17 +252,7 @@ export function AccumulationRow({
         side="top"
       >
         <td className="text-faint px-2 py-1.5 text-right">
-          {yr.projectedSalary > 0
-            ? formatPercent(
-                safeDivide(
-                  yr.totalEmployee + (rateIncludesMatch ? yr.totalEmployer : 0),
-                  yr.proRateFraction != null && yr.proRateFraction > 0
-                    ? yr.projectedSalary * yr.proRateFraction
-                    : yr.projectedSalary,
-                ),
-                1,
-              )
-            : "---"}
+          {rate.fullSalary > 0 ? formatPercent(rate.rate, 1) : "---"}
         </td>
       </Tooltip>
       {contributionView === "account" ? (
@@ -327,7 +282,6 @@ export function AccumulationRow({
                 emp > 0 || match > 0
                   ? categoryContributionTooltip(
                       catSpecs,
-                      isPersonFiltered,
                       personFilter,
                       specTotal,
                       rawEmp,
@@ -388,6 +342,7 @@ export function AccumulationRow({
                 bSlot && (ofEmp > 0 || ofMatch > 0)
                   ? overflowContributionTooltip(
                       ofSpecs,
+                      personFilter,
                       ofEmp,
                       ofMatch,
                       deflate,
@@ -420,118 +375,31 @@ export function AccumulationRow({
         (["preTax", "taxFree", "hsa", "afterTax"] as const)
           .filter((t) => visibleColumns.contributionTaxTypes.has(t))
           .map((bucket) => {
-            // Build per-spec items for this tax bucket
-            let bucketTotal = 0;
-            let bucketMatch = 0;
-            let bucketAssocMatch = 0;
-            const items: TooltipLineItem[] = [];
-            for (const slot of yr.slots) {
-              const cat = slot.category;
-              const allCatSpecs =
-                contribSpecs?.filter((s) => s.category === cat) ?? [];
-              const allMatchAnnual = allCatSpecs.reduce(
-                (s, sp) => s + (sp.matchAnnual ?? 0),
-                0,
-              );
-              // Determine which specs and slot amounts apply to this bucket (data-driven via bucketSlotMap)
-              const slotEmp = slotBucketContribution(slot, bucket);
-              const slotMatch = slot.employerMatch;
-              const bucketSpecs = filterSpecsForBucket(allCatSpecs, bucket);
-              const isAssoc = bucketSlotMap[bucket]?.matchIsAssociated ?? false;
-              if (slotEmp === 0 && slotMatch === 0) continue;
-              if (bucketSpecs.length === 0) continue;
-              // Distribute slot amounts proportionally across specs
-              const specBaseTotal = bucketSpecs.reduce(
-                (s, sp) => s + (sp.baseAnnual || 0),
-                0,
-              );
-              const catLabel = catDisplayLabel[cat] ?? cat;
-              for (const sp of bucketSpecs) {
-                if (isPersonFiltered && sp.personId !== personFilter) continue;
-                const frac = specFrac({
-                  baseAnnual: sp.baseAnnual || 0,
-                  specTotal: specBaseTotal,
-                  specCount: bucketSpecs.length,
-                });
-                const emp = slotEmp * frac;
-                const mFrac = matchFracOf({
-                  matchAnnual: sp.matchAnnual ?? 0,
-                  allMatchAnnual,
-                });
-                let mtch = 0;
-                let assocMtch = 0;
-                if (isAssoc) {
-                  assocMtch = slotMatch * mFrac;
-                } else {
-                  mtch = slotMatch * mFrac;
-                }
-                if (emp > 0 || mtch > 0 || assocMtch > 0) {
-                  items.push({
-                    label: sp.ownerName
-                      ? `${sp.ownerName} ${catLabel}`
-                      : catLabel,
-                    amount: deflate(emp, yr.year),
-                    taxType: itemTaxType(cat, sp.taxTreatment),
-                    match: mtch > 0 ? deflate(mtch, yr.year) : undefined,
-                    matchLabel: getDisplayConfig(
-                      cat,
-                      sp.name !== cat ? sp.name : undefined,
-                    ).employerMatchLabel,
-                    associatedMatch:
-                      assocMtch > 0 ? deflate(assocMtch, yr.year) : undefined,
-                  });
-                  bucketTotal += emp;
-                  bucketMatch += mtch;
-                  bucketAssocMatch += assocMtch;
-                }
-              }
-            }
-            const total = bucketTotal + bucketMatch;
-            // Compute annual (full-year) amount from specs for this bucket (data-driven)
-            let bucketAnnual = 0;
-            const bMap = bucketSlotMap[bucket];
-            for (const slot of yr.slots) {
-              // Skip slots that don't contribute to this bucket
-              if (bMap?.categoryFilter && slot.category !== bMap.categoryFilter)
-                continue;
-              if (
-                !bMap?.categoryFilter &&
-                _singleBucketCategories.has(slot.category)
-              )
-                continue;
-              const catSpAll =
-                contribSpecs?.filter((s) => s.category === slot.category) ?? [];
-              const filtered = filterSpecsForBucket(catSpAll, bucket);
-              bucketAnnual += filtered.reduce(
-                (s, sp) => s + (sp.baseAnnual || 0),
-                0,
-              );
-            }
+            const shown = taxTypeContributionShown(
+              yr,
+              personFilter,
+              bucket,
+              contribSpecs,
+              deflate,
+            );
+            const total = shown.saving + shown.match;
             return (
               <Tooltip
                 key={bucket}
-                content={
-                  items.length > 0
-                    ? taxTypeContributionTooltip(
-                        renderTooltip,
-                        bucket,
-                        items,
-                        deflate,
-                        bucketTotal,
-                        yr,
-                        bucketMatch,
-                        bucketAssocMatch,
-                        bucketAnnual,
-                      )
-                    : undefined
-                }
+                content={taxTypeContributionTooltip(
+                  shown,
+                  bucket,
+                  yr,
+                  deflate,
+                  renderTooltip,
+                )}
                 side="top"
               >
                 <td
                   className={`px-2 py-1.5 text-right ${taxTypeTextColor(bucket)}`}
                 >
                   {total > 0 ? formatCurrency(deflate(total, yr.year)) : "---"}
-                  {(bucketMatch > 0 || bucketAssocMatch > 0) && (
+                  {shown.match > 0 && (
                     <span className="text-micro ml-px align-super text-green-600">
                       +m
                     </span>
@@ -544,7 +412,6 @@ export function AccumulationRow({
       <Tooltip
         content={totalContributionTooltip(
           yr,
-          pt,
           personFilter,
           accumulationBudgetProfileId,
           budgetProfileSummaries,
@@ -552,8 +419,6 @@ export function AccumulationRow({
           accumulationExpenseOverride,
           budgetOverrideNotes,
           accumulationBudgetColumn,
-          drawnTotal,
-          scopedIabs,
           renderTooltip,
           isPersonFiltered,
           personFilterName,
@@ -564,13 +429,8 @@ export function AccumulationRow({
         side="top"
       >
         <td className="px-2 py-1.5 text-right font-medium">
-          {formatCurrency(
-            deflate(
-              pt ? pt.contribution : yr.totalEmployee + yr.totalEmployer,
-              yr.year,
-            ),
-          )}
-          {yr.totalEmployer > 0 && (
+          {formatCurrency(deflate(saved.ownSaving + saved.match, yr.year))}
+          {saved.match > 0 && (
             <span className="text-micro ml-px align-super text-green-600">
               +m
             </span>
@@ -603,19 +463,10 @@ export function AccumulationRow({
                 ? prevPt.byTaxType[bucket]
                 : previousYear.balanceByTaxType[bucket]
               : 0;
-            // Compute splitContribution from authoritative slot data (mirrors engine balance routing)
-            const splitContribution = slotsBucketBalanceInflow(
-              yr.slots,
-              bucket,
+            const bucketAccounts = rowsShown(yr, personFilter).filter(
+              inTaxBucket(bucket),
             );
-            // Build per-account items from individual account balances (for balance/growth detail)
-            const bucketAccounts = (yr.individualAccountBalances ?? []).filter(
-              (ia) =>
-                iaBelongsToBucket(ia, bucket) &&
-                (!isPersonFiltered || ia.ownerPersonId === personFilter),
-            );
-            const { splits: bucketSplits, splitGrowth } =
-              computeAccountSplits(bucketAccounts);
+            const bucketSplits = computeAccountSplits(bucketAccounts);
             const accountItems: TooltipLineItem[] = bucketSplits.map((sp) => {
               const subItems: TooltipLineItem[] = [];
               if (sp.contribution > 1)
@@ -640,41 +491,21 @@ export function AccumulationRow({
               };
             });
             const deflatedBalance = deflate(balance, yr.year);
-            const {
-              displayChange,
-              displayContribution,
-              displayGrowth,
-              boyBalance,
-            } = computeColumnChange({
+            const bucketYear = columnYear({
+              yearRow: yr,
+              personFilter,
+              keep: inTaxBucket(bucket),
               deflate,
               balance,
-              year: yr.year,
               prev: previousYear
                 ? {
                     balance: prevBucketBalance,
                     year: previousYear.year,
                   }
                 : null,
-              splitContribution,
-              splitGrowth,
             });
-            const changeParts: {
-              label: string;
-              amount: number;
-              color: TipColor;
-            }[] = [];
-            if (displayContribution > 0)
-              changeParts.push({
-                label: "contrib",
-                amount: displayContribution,
-                color: "green",
-              });
-            if (Math.abs(displayGrowth) > 1)
-              changeParts.push({
-                label: "growth",
-                amount: displayGrowth,
-                color: displayGrowth >= 0 ? "blue" : "red",
-              });
+            const { displayChange, boyBalance, moneyIn } = bucketYear;
+            const changeParts = columnChangeParts(bucketYear);
             const tooltipContent =
               accountItems.length > 0
                 ? renderTooltip({
@@ -693,10 +524,10 @@ export function AccumulationRow({
                         ? {
                             months: proRateMonths(yr.proRateFraction),
                             annualAmount: deflate(
-                              safeDivide(splitContribution, yr.proRateFraction),
+                              safeDivide(moneyIn, yr.proRateFraction),
                               yr.year,
                             ),
-                            proRatedAmount: deflate(splitContribution, yr.year),
+                            proRatedAmount: deflate(moneyIn, yr.year),
                           }
                         : undefined,
                     legend: [
@@ -735,16 +566,8 @@ export function AccumulationRow({
               const balance = pt ? (pt.byAccount[col.key] ?? 0) : col.val;
               const totalBalance = pt ? pt.balance : rowTotal(yr);
               const pct = percentOf(balance, totalBalance);
-              // Filter by the exact taxType this column represents
-              const colTaxType = colEngineTaxType(col.key);
-              // Use engine's individualAccountBalances — includes all accounts
-              // (not just snapshot), so contributions to new tax types appear.
-              const colIabs = (yr.individualAccountBalances ?? []).filter(
-                (ia) =>
-                  ia.category === catKey &&
-                  (colTaxType == null || ia.taxType === colTaxType) &&
-                  (!isPersonFiltered || ia.ownerPersonId === personFilter),
-              );
+              const inThisColumn = inColumn(col.key);
+              const colIabs = rowsShown(yr, personFilter).filter(inThisColumn);
               // Get previous year's value for this column from the engine
               const columnPreviousYear = result.projectionByYear.find(
                 (y) => y.year === yr.year - 1,
@@ -757,43 +580,33 @@ export function AccumulationRow({
                   ? (colPrevPt.byAccount[col.key] ?? 0)
                   : colBalance(columnPreviousYear.balanceByAccount, col.key)
                 : 0;
-              // splitContribution from authoritative slot data (mirrors engine balance routing)
-              const colSplitContribution = slotsColumnBalanceInflow(
-                yr.slots,
-                col.key,
-              );
-              // Per-account splits for balance/growth detail
-              const { splits, splitGrowth: colSplitGrowth } =
-                computeAccountSplits(colIabs);
+              const splits = computeAccountSplits(colIabs);
               const colSplitsTotal = splits.reduce(
                 (s, sp) => s + sp.balance,
                 0,
               );
-              // Total change = difference of deflated balances (matches table rows)
-              const {
-                displayChange: colDisplayChange,
-                displayContribution: colDisplayContribution,
-                displayGrowth: colDisplayGrowth,
-                boyBalance: colBoyBalance,
-              } = computeColumnChange({
+              const colYear = columnYear({
+                yearRow: yr,
+                personFilter,
+                keep: inThisColumn,
                 deflate,
                 balance,
-                year: yr.year,
                 prev: columnPreviousYear
                   ? {
                       balance: colPrevVal,
                       year: columnPreviousYear.year,
                     }
                   : null,
-                splitContribution: colSplitContribution,
-                splitGrowth: colSplitGrowth,
               });
+              const {
+                displayChange: colDisplayChange,
+                boyBalance: colBoyBalance,
+              } = colYear;
               const colDeflatedBalance = deflate(balance, yr.year);
               const tooltipContent =
                 splits.length > 0
                   ? accountBalanceTooltip(
-                      colDisplayContribution,
-                      colDisplayGrowth,
+                      columnChangeParts(colYear),
                       splits,
                       colSplitsTotal,
                       deflate,
@@ -823,6 +636,7 @@ export function AccumulationRow({
           rowTotal(yr) > 0
             ? portfolioBalanceTooltip(
                 pt,
+                personFilter,
                 yr,
                 deflate,
                 renderTooltip,
@@ -866,23 +680,10 @@ export function AccumulationRow({
             </span>
           </Tooltip>
         )}
-        {yr.warnings.length > 0 && (
-          <Tooltip
-            content={renderTooltip({
-              kind: "info",
-              lines: yr.warnings.map((w) => ({
-                text: maskAmountsInText(w),
-                style: "note" as const,
-              })),
-            })}
-            side="left"
-          >
-            <span className="ml-1 text-amber-500">
-              {yr.warnings.length} warning
-              {yr.warnings.length > 1 ? "s" : ""}
-            </span>
-          </Tooltip>
-        )}
+        <YearNoticesBadge
+          notices={yearNotices(yr, deflate)}
+          renderTooltip={renderTooltip}
+        />
       </td>
     </tr>
   );

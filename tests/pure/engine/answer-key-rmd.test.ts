@@ -38,9 +38,10 @@
  * checked cell by cell in `tests/config/rmd-tables.test.ts`; the cases
  * here test the functions.
  *
- * The engine judges age as `year − birthYear` (no birth date), so a case
- * whose rule turns on a date (Q1-Q3, the QCD's 70½) enters only through
- * its year; the date is in the comment. The QCD age gate lives in the
+ * The engine judges age as `year − birthYear`, plus the birth month for
+ * the QCD's 70½ (reached by Dec 31: a QCD that year can follow the date),
+ * so a QCD age case (Q2, Q3) enters through its year and birth month; the
+ * date is in the comment. The QCD age gate lives in the
  * engine (`decumulation-year.ts`), so the QCD age cases run one engine
  * year; the limit cases call `computeQcdAmounts` with the shipped
  * year's limit.
@@ -58,13 +59,25 @@
  * Blocked with an item that unblocks them: the `it.todo`s at the end.
  */
 import { describe, expect, it } from "vitest";
-import { cents, runOneYear, xfail } from "../../fixtures/answer-key";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import {
   computeRmdAmount,
   getRmdFactor,
   getRmdStartAge,
 } from "@/lib/config/rmd-tables";
-import { enforceOwnerRmds } from "@/lib/pure/engine/rmd-enforcement";
+import {
+  enforceOwnerRmds,
+  enforceRmd,
+} from "@/lib/pure/engine/rmd-enforcement";
+import {
+  reinvestExcess,
+  yearExcess,
+} from "@/lib/pure/engine/balance-deduction";
+import {
+  makeAccountBalances,
+  makeIndividualAccount,
+} from "../fixtures/engine-fixtures";
+import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
 import { computeQcdAmounts, totalQcdAmount } from "@/lib/pure/engine/qcd";
 import type {
   AccountBalances,
@@ -76,6 +89,7 @@ import type {
 } from "@/lib/pure/engine/types";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { acct, household } from "../fixtures/two-person-household";
+import { noPortfolioMoney } from "../fixtures/no-held-ledger";
 
 // ---------------------------------------------------------------------------
 // Inputs: invented owners
@@ -101,28 +115,47 @@ const qcdOf = (iraBalance: number, year: 2025 | 2026) =>
 
 /** One engine year (2026, the fixture's first) for owners with the given
  *  birth years, `qcdMaximize` on, flat returns and no Social Security.
+ *  `onePerson`: the input a one-person household's payload builds, with no
+ *  Social Security entries, so the household RMD path runs.
  *  Spending comes from a large brokerage first, so the Traditional
  *  balances move only by the RMD and the QCD. */
 function engineYear(
-  people: { personId: number; name: string; birthYear: number }[],
+  people: {
+    personId: number;
+    name: string;
+    birthYear: number;
+    birthMonth?: number;
+    spousePersonId?: number;
+  }[],
   accounts: IndividualAccountInput[],
   year = 2026,
+  onePerson = false,
 ): EngineDecumulationYear {
   const input = household(
     [...accounts, acct("Brokerage", "brokerage", 2_000_000, 1, "afterTax")],
     {
       birthYear: people[0]!.birthYear,
       currentAge: 2026 - people[0]!.birthYear,
-      socialSecurityEntries: people.map((p) => ({
-        personId: p.personId,
-        personName: p.name,
-        birthYear: p.birthYear,
-        startAge: 70,
-        annualAmount: 0,
-      })),
+      socialSecurityEntries: onePerson
+        ? undefined
+        : people.map((p) => ({
+            personId: p.personId,
+            personName: p.name,
+            birthYear: p.birthYear,
+            startAge: 70,
+            annualAmount: 0,
+            ...(p.spousePersonId ? { spousePersonId: p.spousePersonId } : {}),
+          })),
       perPersonBirthYears: people.map((p) => p.birthYear),
+      people: people.map((p) => ({
+        personId: p.personId,
+        birthYear: p.birthYear,
+        // A case that states no month is born in January (70½ in the year of 70).
+        birthMonth: p.birthMonth ?? 1,
+      })),
       filingStatus: people.length > 1 ? "MFJ" : "Single",
       annualExpenses: 10_000,
+      decumulationAnnualExpenses: 10_000,
     },
     {
       qcdMaximize: true,
@@ -135,7 +168,9 @@ function engineYear(
   return row as EngineDecumulationYear;
 }
 
-const ann = (birthYear: number) => [{ personId: 1, name: "Ann", birthYear }];
+const ann = (birthYear: number, birthMonth?: number) => [
+  { personId: 1, name: "Ann", birthYear, birthMonth },
+];
 
 /** Account balances for `enforceOwnerRmds`: Traditional IRA money only. */
 function iraBalances(traditional: number): AccountBalances {
@@ -179,13 +214,9 @@ function ownerRmds(
     indAccounts: accounts,
     indKey,
     indBalance: new Map(accounts.map((a) => [a.name, a.startingBalance])),
+    nonRetirement: noPortfolioMoney(),
   });
 }
-
-const NO_JOINT_LIFE =
-  'v0.11 Retirement rules "Retirement rules the skeptic confirmed" (verdict K-A: no Joint Life table)';
-const QCD_AGE =
-  'v0.11 Retirement rules "Retirement rules the skeptic confirmed" (verdict K-C: QCD gate is 70 in the year, not 70½ on the date)';
 
 // ---------------------------------------------------------------------------
 // A. When RMDs start (IRC 401(a)(9)(C)(v); SECURE 2.0 § 107)
@@ -239,7 +270,7 @@ describe("answer key: RMD start age and first distribution year", () => {
     // 1,000 ÷ 26.5 = 37.735… → 37.74. Ledgr gives no one the deferral
     // (ret/R8, ret/R10 are out), so this owner's answer is the plain one.
     expect(fdcy(1953)).toBe(2026);
-    cents(computeRmdAmount(1_000, 2026 - 1953)!, 37.74);
+    cents(computeRmdAmount(1_000, 2026 - 1953, null)!, 37.74);
   });
 });
 
@@ -251,21 +282,16 @@ describe("answer key: the RMD amount", () => {
   it("ret/P1 [RET-02] 100,000 at 75, spouse 6 years younger: 4,065.04 (Pub 590-B p.8 prints 4,065)", () => {
     // Spouse sole beneficiary but only 6 years younger: Table III.
     // 100,000 ÷ 24.6 = 4,065.040… → 4,065.04.
-    expect(getRmdFactor(75)).toBe(24.6);
-    cents(computeRmdAmount(100_000, 75)!, 4_065.04);
+    expect(getRmdFactor(75, null)).toBe(24.6);
+    cents(computeRmdAmount(100_000, 75, null)!, 4_065.04);
   });
 
-  describe("ret/P2 [RET-02]", () => {
+  it("ret/P2 [RET-02] 100,000 at 75, spouse 64 and sole beneficiary: 3,952.57 (Pub 590-B p.8 prints 3,953)", () => {
     // Same, spouse 64, 11 years younger and sole beneficiary: Table II
     // 75/64 = 25.3 (Pub 590-B p.8's own example). 100,000 ÷ 25.3 =
-    // 3,952.569… → 3,952.57 (Pub prints 3,953). Today Table III: 4,065.04.
-    xfail({
-      id: "ret/P2 [RET-02]",
-      todo: NO_JOINT_LIFE,
-      run: () => computeRmdAmount(100_000, 75)!,
-      expected: 3_952.57,
-      today: 4_065.04,
-    });
+    // 3,952.569… → 3,952.57 (Pub prints 3,953). Table III gave 4,065.04.
+    expect(getRmdFactor(75, 64)).toBe(25.3);
+    cents(computeRmdAmount(100_000, 75, 64)!, 3_952.57);
   });
 
   it("ret/P3 [RET-03] Justin, 73 on 12/15/2025, 2024 balance 38,400: 1,449.06 (Pub 590-B p.12 prints 1,450)", () => {
@@ -273,15 +299,15 @@ describe("answer key: the RMD amount", () => {
     // 1,449.056… → 1,449.06; the Pub rounds up to 1,450 (spec RMD-21: no
     // rounding is required, the rule is "at least").
     expect(fdcy(1952)).toBe(2025);
-    cents(computeRmdAmount(38_400, 73)!, 1_449.06);
+    cents(computeRmdAmount(38_400, 73, null)!, 1_449.06);
   });
 
   it("ret/P4 [RET-03] Justin 2026, balance 34,800 at 74: 1,364.71, not the Pub's 1,313 (DOC-1)", () => {
     // He is 74 in 2026: 34,800 ÷ 25.5 = 1,364.705… → 1,364.71. Pub 590-B
     // p.12 divides by 26.5 again (1,313), a Pub error: the factor is
     // looked up fresh each year (Reg. -5(c)(1)).
-    expect(getRmdFactor(74)).toBe(25.5);
-    cents(computeRmdAmount(34_800, 74)!, 1_364.71);
+    expect(getRmdFactor(74, null)).toBe(25.5);
+    cents(computeRmdAmount(34_800, 74, null)!, 1_364.71);
   });
 
   it("ret/R11 [RET-03] born 1951, retires 2027, 401(k) 600,000 at 12/31/2026, 76 in 2027: 25,316.46", () => {
@@ -290,8 +316,8 @@ describe("answer key: the RMD amount", () => {
     // 600,000 ÷ 23.7 = 25,316.455… → 25,316.46. Ledgr has no
     // still-working input (it would have taken RMDs from 2024), but on
     // the 12/31/2026 balance the 2027 figure is the same.
-    expect(getRmdFactor(76)).toBe(23.7);
-    cents(computeRmdAmount(600_000, 2027 - 1951)!, 25_316.46);
+    expect(getRmdFactor(76, null)).toBe(23.7);
+    cents(computeRmdAmount(600_000, 2027 - 1951, null)!, 25_316.46);
   });
 
   it("ret/R13 [RET-03] H 80 with IRA 300,000, W 78 with IRA 100,000, 2026: 19,396.94 (pooled at H's age: 19,801.98)", () => {
@@ -342,82 +368,108 @@ describe("answer key: the RMD amount", () => {
     // owner's IRAs (Reg. 1.408-8(e)(1)(i); Pub 590-B p.12). Routing that
     // drew it all from the IRA category meets it: no override, no extra
     // draw, no shortfall.
-    cents(computeRmdAmount(60_000, 75)!, 2_439.02);
-    cents(computeRmdAmount(40_000, 75)!, 1_626.02);
-    cents(computeRmdAmount(100_000, 75)!, 4_065.04);
+    cents(computeRmdAmount(60_000, 75, null)!, 2_439.02);
+    cents(computeRmdAmount(40_000, 75, null)!, 1_626.02);
+    cents(computeRmdAmount(100_000, 75, null)!, 4_065.04);
     const r = ownerRmds(
       [{ personId: 1, required: 4_065.04 }],
       [acct("IRA A", "ira", 60_000, 1), acct("IRA B", "ira", 40_000, 1)],
       4_065.04,
     );
-    expect(r.rmdOverrodeRouting).toBe(false);
+    cents(r.rmdAdded, 0);
     cents(r.totalTraditionalWithdrawal, 4_065.04);
     cents(r.rmdShortfallAmount, 0);
   });
 
-  describe("ret/R18 [RET-02]", () => {
-    // Owner 80, spouse 69, sole beneficiary: 11 years, so Table II 80/69
-    // = 20.9. 1,000,000 ÷ 20.9 = 47,846.889… → 47,846.89. Today Table III
-    // 20.2: 49,504.95.
-    xfail({
-      id: "ret/R18 [RET-02]",
-      todo: NO_JOINT_LIFE,
-      run: () => computeRmdAmount(1_000_000, 80)!,
-      expected: 47_846.89,
-      today: 49_504.95,
-    });
+  it("ret/R18 [RET-02] owner 80, spouse 69, sole beneficiary: 47,846.89, and through the engine", () => {
+    // 11 years, so Table II 80/69 = 20.9. 1,000,000 ÷ 20.9 = 47,846.889…
+    // → 47,846.89. Table III 20.2 gave 49,504.95.
+    cents(computeRmdAmount(1_000_000, 80, 69)!, 47_846.89);
+    // The engine takes the other spouse on a joint return as the sole
+    // beneficiary (Ledgr has no beneficiary input). Owner born 1946 (80 in
+    // 2026), spouse 1957 (69, no RMD of her own): Table II 80/69 = 20.9,
+    // 1,000,000 ÷ 20.9 = 47,846.89.
+    const year = engineYear(
+      [
+        { personId: 1, name: "Ann", birthYear: 1946 },
+        { personId: 2, name: "Bo", birthYear: 1957 },
+      ],
+      [acct("H IRA", "ira", 1_000_000, 1)],
+    );
+    expect(year.rmdByPerson).toHaveLength(1);
+    expect(year.rmdByPerson![0]!.divisor).toBe(20.9);
+    cents(year.rmdByPerson![0]!.amount, 47_846.89);
+    cents(year.rmdAmount, 47_846.89);
+  });
+
+  it("ret/R33 [RET-02] owner 80, spouse 69, and a third adult: the stored pair keeps Table II, 47,846.89", () => {
+    // The couple above, with a third adult (born 1990) in the household. The
+    // spouse is still the owner's sole beneficiary (Reg. 1.401(a)(9)-5(c)(2)),
+    // so Table II 80/69 = 20.9: 1,000,000 ÷ 20.9 = 47,846.89. With no pair
+    // stored, Ledgr can't tell who the spouse is and takes Table III 20.2:
+    // 1,000,000 ÷ 20.2 = 49,504.95 (RULES § Known Gaps, the fallback).
+    const household = (linked: boolean) => [
+      {
+        personId: 1,
+        name: "Ann",
+        birthYear: 1946,
+        ...(linked ? { spousePersonId: 2 } : {}),
+      },
+      {
+        personId: 2,
+        name: "Bo",
+        birthYear: 1957,
+        ...(linked ? { spousePersonId: 1 } : {}),
+      },
+      { personId: 3, name: "Cy", birthYear: 1990 },
+    ];
+    const ira = () => [acct("H IRA", "ira", 1_000_000, 1)];
+    const stored = engineYear(household(true), ira());
+    expect(stored.rmdByPerson![0]!.divisor).toBe(20.9);
+    cents(stored.rmdAmount, 47_846.89);
+    const none = engineYear(household(false), ira());
+    expect(none.rmdByPerson![0]!.divisor).toBe(20.2);
+    cents(none.rmdAmount, 49_504.95);
   });
 
   it("ret/R19 [RET-02] owner 80, spouse 70, exactly 10 years: Table III, 49,504.95", () => {
     // Table II needs more than 10 years (Reg. -5(c)(2)(ii)): 1,000,000 ÷
     // 20.2 = 49,504.950… → 49,504.95.
-    cents(computeRmdAmount(1_000_000, 80)!, 49_504.95);
+    cents(computeRmdAmount(1_000_000, 80, 70)!, 49_504.95);
   });
 
-  describe("ret/R20 [RET-02]", () => {
-    // Owner 73, spouse 62, sole beneficiary: 11 years, Table II 73/62 =
-    // 27.2 (both the regulation and the Pub). 800,000 ÷ 27.2 = 29,411.764…
-    // → 29,411.76. Today Table III 26.5: 30,188.68.
-    xfail({
-      id: "ret/R20 [RET-02]",
-      todo: NO_JOINT_LIFE,
-      run: () => computeRmdAmount(800_000, 73)!,
-      expected: 29_411.76,
-      today: 30_188.68,
-    });
+  it("ret/R20 [RET-02] owner 73, spouse 62, sole beneficiary: 29,411.76", () => {
+    // 11 years, Table II 73/62 = 27.2 (both the regulation and the Pub).
+    // 800,000 ÷ 27.2 = 29,411.764… → 29,411.76. Table III 26.5 gave
+    // 30,188.68.
+    cents(computeRmdAmount(800_000, 73, 62)!, 29_411.76);
   });
 
   it("ret/R21 [RET-02] owner 73, spouse 63, 10 years: 30,188.68", () => {
     // Table III: 800,000 ÷ 26.5 = 30,188.679… → 30,188.68.
-    cents(computeRmdAmount(800_000, 73)!, 30_188.68);
+    cents(computeRmdAmount(800_000, 73, 63)!, 30_188.68);
   });
 
   it("ret/R22 [RET-02] owner 80, spouse 69, spouse and a child co-beneficiaries: 49,504.95", () => {
     // Not the sole beneficiary, so Table III whatever the gap (Reg.
     // -5(c)(2)(i)): 1,000,000 ÷ 20.2 = 49,504.95.
-    cents(computeRmdAmount(1_000_000, 80)!, 49_504.95);
+    cents(computeRmdAmount(1_000_000, 80, null)!, 49_504.95);
   });
 
-  describe("ret/R24 [RET-02]", () => {
-    // Owner 90, spouse 76, sole beneficiary: Table II. The regulation's
-    // cell is 14.7 (Reg. -9(d)); Pub 590-B Table II prints 14.8 (DOC-3;
-    // the regulation governs). 500,000 ÷ 14.7 = 34,013.605… → 34,013.61
-    // (the Pub cell would give 33,783.78). Today Table III 12.2:
-    // 500,000 ÷ 12.2 = 40,983.606… → 40,983.61.
-    xfail({
-      id: "ret/R24 [RET-02]",
-      todo: NO_JOINT_LIFE,
-      run: () => computeRmdAmount(500_000, 90)!,
-      expected: 34_013.61,
-      today: 40_983.61,
-    });
+  it("ret/R24 [RET-02] owner 90, spouse 76, sole beneficiary: 34,013.61 (the regulation's 14.7, not the Pub's 14.8)", () => {
+    // Table II. The regulation's cell is 14.7 (Reg. -9(d)); Pub 590-B
+    // Table II prints 14.8 (DOC-3; the regulation governs). 500,000 ÷ 14.7
+    // = 34,013.605… → 34,013.61 (the Pub cell would give 33,783.78).
+    // Table III 12.2 gave 500,000 ÷ 12.2 = 40,983.606… → 40,983.61.
+    expect(getRmdFactor(90, 76)).toBe(14.7);
+    cents(computeRmdAmount(500_000, 90, 76)!, 34_013.61);
   });
 
   it("ret/R25 [RET-02] age 120, 100,000: 50,000", () => {
     // Table III's last row is "120 and over", 2.0: 100,000 ÷ 2.0 =
     // 50,000, and the same at 121.
-    cents(computeRmdAmount(100_000, 120)!, 50_000);
-    cents(computeRmdAmount(100_000, 121)!, 50_000);
+    cents(computeRmdAmount(100_000, 120, null)!, 50_000);
+    cents(computeRmdAmount(100_000, 121, null)!, 50_000);
   });
 
   it("ret/R26 [RET-03] Roth IRA 1,000,000 at 80 and Roth 401(k) 200,000: 0", () => {
@@ -438,8 +490,8 @@ describe("answer key: the RMD amount", () => {
     // An excess earns no credit in a later year (Reg. -5(a)(6)): with no
     // growth, 2027 is 370,000 at 76, 370,000 ÷ 23.7 = 15,611.814… →
     // 15,611.81, not 15,611.81 − 13,739.84 = 1,871.97.
-    cents(computeRmdAmount(400_000, 75)!, 16_260.16);
-    cents(computeRmdAmount(370_000, 76)!, 15_611.81);
+    cents(computeRmdAmount(400_000, 75, null)!, 16_260.16);
+    cents(computeRmdAmount(370_000, 76, null)!, 15_611.81);
   });
 
   it("ret/R28 [RET-07] shortfall 10,000: excise 2,500", () => {
@@ -469,25 +521,24 @@ describe("answer key: the RMD amount", () => {
 
 describe("answer key: QCD at 70½", () => {
   // Each owner holds a 5,000 IRA and gives it all, in 2026. The engine's
-  // gate is 70 in the year (`AGE_RULES.qcd`, disclosed at
-  // `fixed-by-law.ts:175`): owners born in 1956 or earlier get the QCD.
+  // gate is 70½ reached by Dec 31 (`AGE_RULES.qcd`, by birth month; verdict
+  // K-C fixed): born January–June 1956 or earlier, a QCD in 2026.
   it("ret/Q2 [RET-09] DOB 1955-08-15, QCD on 2026-02-15 (70½ that day): a QCD", () => {
     // 70½ on 2026-02-15 (six months after the 70th birthday on
     // 2025-08-15; the day itself is UNSOURCED-1): a QCD of 5,000. Ledgr
-    // gets it by the year model (2026 − 1955 = 71), and still would with
-    // a month split (decision D12.4).
+    // gets it: 70½ falls in 2026.
     cents(
-      engineYear(ann(1955), [acct("IRA", "ira", 5_000, 1)]).qcdAmount,
+      engineYear(ann(1955, 8), [acct("IRA", "ira", 5_000, 1)]).qcdAmount,
       5_000,
     );
   });
 
   it("ret/Q2:70 [RET-09] DOB 1956-03-01, QCD in December 2026, 70 in the year: a QCD (RT11)", () => {
     // 70 on 2026-03-01, 70½ on 2026-09-01: a December QCD is allowed in
-    // the year of 70. With Q2:69 this pins the year the engine's gate
-    // opens: a gate moved to 71 (the RT11 mutant) gives 0 here.
+    // the year of 70. With Q2:69 and Q3 this pins the year the engine's
+    // gate opens: a gate moved to 71 (the RT11 mutant) gives 0 here.
     cents(
-      engineYear(ann(1956), [acct("IRA", "ira", 5_000, 1)]).qcdAmount,
+      engineYear(ann(1956, 3), [acct("IRA", "ira", 5_000, 1)]).qcdAmount,
       5_000,
     );
   });
@@ -495,7 +546,10 @@ describe("answer key: QCD at 70½", () => {
   it("ret/Q2:69 [RET-09] DOB 1957-03-01, 69 in 2026: no QCD", () => {
     // 70½ on 2027-09-01: no date in 2026 qualifies under any reading, so
     // nothing comes out as a QCD.
-    cents(engineYear(ann(1957), [acct("IRA", "ira", 5_000, 1)]).qcdAmount, 0);
+    cents(
+      engineYear(ann(1957, 3), [acct("IRA", "ira", 5_000, 1)]).qcdAmount,
+      0,
+    );
   });
 
   // ret/Q1 [RET-09]: same owner as Q2, QCD on 2026-02-14, a day before
@@ -509,18 +563,47 @@ describe("answer key: QCD at 70½", () => {
     'ret/Q1: blocked on v0.11 Retirement rules "Add: survivor benefit and first death" (its "a chosen QCD amount", with the QCD date), then v0.11 "Retirement rules the skeptic confirmed" (K-C)',
   );
 
-  describe("ret/Q3 [RET-09]", () => {
-    // DOB 1956-11-20, QCD in December 2026: 70 on 2026-11-20, 70½ only on
-    // 2027-05-20, so not a QCD. The year model's "70 in the year" passes
-    // it (a July-December birth gets one year of QCD the law bars): 5,000.
-    xfail({
-      id: "ret/Q3 [RET-09]",
-      todo: QCD_AGE,
-      run: () =>
-        engineYear(ann(1956), [acct("IRA", "ira", 5_000, 1)]).qcdAmount,
-      expected: 0,
-      today: 5_000,
-    });
+  it("ret/Q3 [RET-09] DOB 1956-11-20, QCD in December 2026 (70, not yet 70½): no QCD", () => {
+    // 70 on 2026-11-20, 70½ only on 2027-05-20, so no December 2026 QCD
+    // (408(d)(8)(B)(ii)). The year model's "70 in the year" passed it (a
+    // July-December birth got one year of QCD the law bars): 5,000.
+    cents(
+      engineYear(ann(1956, 11), [acct("IRA", "ira", 5_000, 1)]).qcdAmount,
+      0,
+    );
+  });
+
+  it("ret/QS1 [RET-09] one person, DOB 1955-08-15, 70½ in February 2026, IRA 5,000: a QCD of 5,000", () => {
+    // A one-person household (no Social Security entries, as its payload
+    // sends): 70½ on 2026-02-15, so the whole 5,000 IRA is given
+    // (408(d)(8)(B)(ii)); 71 is before the first RMD (73 for 1955), so no
+    // RMD. One person once got no QCD at all: 0.
+    const row = engineYear(
+      ann(1955, 8),
+      [acct("IRA", "ira", 5_000, 1)],
+      2026,
+      true,
+    );
+    cents(row.qcdAmount, 5_000);
+    cents(row.rmdAmount, 0);
+  });
+
+  it("ret/QS2 [RET-09] one person at 75, IRA 3,000,000: QCD 111,000 counts toward the 121,951.22 RMD", () => {
+    // Born 1951-03-10: 75 in 2026, RMD from 73 (born 1951). RMD = 3,000,000
+    // ÷ 24.6 (Table III, 75) = 121,951.219… → 121,951.22. The QCD is the
+    // 2026 limit, 111,000 (Notice 2025-67), and counts toward the RMD
+    // (Pub 590-B), so only 121,951.22 − 111,000 = 10,951.22 is drawn as
+    // Traditional; spending comes from the brokerage. Not the full RMD
+    // plus the QCD.
+    const row = engineYear(
+      ann(1951, 3),
+      [acct("IRA", "ira", 3_000_000, 1)],
+      2026,
+      true,
+    );
+    cents(row.qcdAmount, 111_000);
+    cents(row.rmdAmount, 121_951.22);
+    cents(row.totalTraditionalWithdrawal, 10_951.22);
   });
 
   it("ret/Q9 [RET-09] 72, before the FDCY, QCD 10,000 in 2026: allowed, and no credit against the 2027 RMD", () => {
@@ -606,6 +689,62 @@ describe("answer key: the QCD limit", () => {
     // has no status test): 50,000 under 111,000, all excluded.
     // `computeQcdAmounts` takes no status.
     cents(qcdOf(50_000, 2026), 50_000);
+  });
+});
+
+// ── RMD money past the need (D1) ────────────────────────────────────────
+
+describe("answer key: the RMD excess is what the RMD added (D1)", () => {
+  // D1 (owner 2026-11-02; spec UD-04): RMD dollars count toward the year's
+  // need first and any excess is reinvested, so the excess is RMD dollars
+  // beyond the need, never more than the RMD added to the draw (E0 ruling
+  // 2026-11-23, RX1). Invented year: routing drew 63,588.65 against a need
+  // of 50,000 and a tax of 10,000 (3,588.65 over, from a draw the RMD didn't
+  // make); the RMD of 4,065.04 (100,000 ÷ 24.6 at 75, Table III) finds
+  // only 0.01 of Traditional money left in reach. It adds 0.01, so the draw
+  // is 63,588.66 and the excess is min(0.01, 63,588.66 − 50,000 − 10,000)
+  // = 0.01 reinvested, not 3,588.66.
+  it("ret/RX1 [RET-06] an RMD that adds 0.01 to a draw 3,588.65 over the need reinvests 0.01", () => {
+    const accountBalance = makeAccountBalances({ preTax: 0, afterTax: 0 });
+    accountBalance.ira = {
+      structure: "roth_traditional",
+      traditional: 0.01,
+      roth: 0,
+    };
+    const rmd = enforceRmd({
+      age: 75,
+      rmdStartAge: 73,
+      priorYearEndTradBalance: 100_000,
+      slots: [],
+      totalTraditionalWithdrawal: 0,
+      totalWithdrawal: 63_588.65,
+      accountBalance,
+      qcdCredit: 0,
+      nonRetirement: noPortfolioMoney(),
+    });
+    cents(rmd.rmdAmount, 4_065.04);
+    cents(rmd.rmdAdded, 0.01);
+    cents(rmd.totalWithdrawal, 63_588.66);
+    // An empty Retirement brokerage takes it.
+    const brokerage = makeIndividualAccount({
+      name: "Brokerage",
+      category: "brokerage",
+      taxType: "afterTax",
+      startingBalance: 0,
+      parentCategory: "Retirement",
+    });
+    const indKey = makeIndKey();
+    const indBalance = new Map([[indKey(brokerage), 0]]);
+    const excess = yearExcess({
+      rmdAdded: rmd.rmdAdded,
+      totalWithdrawal: rmd.totalWithdrawal,
+      afterTaxNeed: 50_000,
+      ssSurplus: 0,
+      cost: { netCost: 10_000, taxCost: 10_000 },
+    });
+    cents(excess.rmd, 0.01);
+    reinvestExcess(excess.rmd, [brokerage], indBalance, indKey, new Map());
+    cents(indBalance.get(indKey(brokerage))!, 0.01);
   });
 });
 

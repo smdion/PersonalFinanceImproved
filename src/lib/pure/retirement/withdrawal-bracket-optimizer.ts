@@ -4,7 +4,11 @@
  * Calls `calculateProjection()` as a black box via `decumulationOverrides`; no engine changes.
  */
 import { withControlledOverrides } from "@/lib/pure/contributions/controlled-overrides";
-import { calculateProjection } from "../engine";
+import {
+  calculateProjection,
+  conversionOff,
+  resolveDecumulationConfig,
+} from "../engine";
 import type {
   ProjectionInput,
   DecumulationOverride,
@@ -81,7 +85,11 @@ function buildCandidateInput(
   const override: DecumulationOverride = {
     year: firstDecumulationYear(input),
     rothBracketTarget: target,
-    ...(distributionTaxRates.enableRothConversions
+    // A 0% target leaves the conversion rate unset: a rate of 0 is off, a 0% bracket converts.
+    // A saved rate of 0 stays: the household's conversions are off, so its candidates are too.
+    ...(distributionTaxRates.enableRothConversions &&
+    target > 0 &&
+    !conversionOff(distributionTaxRates.rothConversionTarget)
       ? { rothConversionTarget: target }
       : {}),
     ...(input.decumulationDefaults.rmdSmoothingEnabled
@@ -94,9 +102,39 @@ function buildCandidateInput(
     // row must not quietly undo the target being scored.
     decumulationOverrides: withControlledOverrides(
       input.decumulationOverrides,
-      [override],
+      [override, ...savedRateRows(input, override)],
     ),
   };
+}
+
+/** withControlledOverrides strips the saved rows' rates; savedRateRows puts back, at the
+ *  candidate's first year and each later saved row's year, the rate the engine's resolver reads
+ *  there: 0 stays off, any other rate becomes the candidate's. */
+function savedRateRows(
+  input: ProjectionInput,
+  override: DecumulationOverride,
+): DecumulationOverride[] {
+  const rate = override.rothConversionTarget;
+  if (rate === undefined) return [];
+  const saved = [...input.decumulationOverrides].sort(
+    (a, b) => a.year - b.year,
+  );
+  const years = [
+    override.year,
+    ...new Set(saved.map((o) => o.year).filter((y) => y > override.year)),
+  ];
+  const live = years.map((year) => ({
+    year,
+    off: conversionOff(
+      resolveDecumulationConfig(year, input.decumulationDefaults, saved)
+        .rothConversionTarget,
+    ),
+  }));
+  if (!live.some((l) => l.off)) return [];
+  return live.map((l) => ({
+    year: l.year,
+    rothConversionTarget: l.off ? 0 : rate,
+  }));
 }
 
 function decumulationYears(

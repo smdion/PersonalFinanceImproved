@@ -230,14 +230,7 @@ export async function loadAndApplyContribProfile(
   allJobs: (typeof schema.jobs.$inferSelect)[],
   salaryProfileActiveMap: SalaryProfileActiveMap,
   allDeductions?: (typeof schema.paycheckDeductions.$inferSelect)[],
-): Promise<{
-  contribs: ContribRowWithActiveFields[];
-  jobs: ReturnType<
-    typeof mergeSalaryProfileJobFields<(typeof allJobs)[number]>
-  >;
-  deductions: DeductionRowWithActiveFields[];
-  contribActiveFields: Record<string, Record<string, unknown>>;
-}> {
+): Promise<ReturnType<typeof applyContribProfileRow>> {
   const profile = await fetchContributionProfile(db, profileId);
   return applyContribProfileRow(
     profile,
@@ -264,6 +257,7 @@ export function applyContribProfileRow(
   >;
   deductions: DeductionRowWithActiveFields[];
   contribActiveFields: Record<string, Record<string, unknown>>;
+  unreadable: ReturnType<typeof readContributionActiveFields>["unreadable"];
 } {
   const jobs = mergeSalaryProfileJobFields(allJobs, salaryProfileActiveMap);
   if (!profile) {
@@ -274,6 +268,7 @@ export function applyContribProfileRow(
       jobs,
       deductions: [],
       contribActiveFields: {},
+      unreadable: { root: false, buckets: [], entries: [] },
     };
   }
   const activeFieldsRoot = readContributionActiveFields(
@@ -285,5 +280,6 @@ export function applyContribProfileRow(
   const deductions = allDeductions
     ? applyDeductionActiveFields(allDeductions, activeFieldsRoot.deductions)
     : [];
-  return { contribs, jobs, deductions, contribActiveFields };
+  const { unreadable } = activeFieldsRoot;
+  return { contribs, jobs, deductions, contribActiveFields, unreadable };
 }

@@ -12,6 +12,7 @@ import type { ProjectionInput } from "@/lib/pure/engine/types";
 import {
   prepareEngineInput,
   prepareProjectionRun,
+  setupNotes,
 } from "@/server/services/projection/projection-run";
 import {
   buildSocialSecurityEntries,
@@ -91,10 +92,13 @@ export const socialSecurityRouter = createTRPCRouter({
           input: engineInput,
           personId: person.personId,
           pia: input.pia,
-          birthYear: person.birthYear,
+          dateOfBirth: person.dateOfBirth,
           ages: input.ages,
           buildCandidateInput,
         }),
+        // The input's setup notes (inputWarnings), each once: the same
+        // notes the projection shows.
+        notes: setupNotes([engineInput], []),
       };
     }),
 });

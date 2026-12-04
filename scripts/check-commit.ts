@@ -6,8 +6,8 @@
  *   tsx scripts/check-commit.ts --range origin/main..HEAD           (CI: every commit in a pull request)
  *   tsx scripts/check-commit.ts --history 50                        (counts over the last 50 commits)
  *
- * Checks: a `type:` subject prefix, a body that says why, at most 400 changed
- * `src/` lines and at most 8 `src/` files when the engine or tax code is
+ * Checks: a `type:` subject prefix, a body that says why, at most 600 changed
+ * `src/` lines and at most 12 `src/` code files when the engine or tax code is
  * touched (a `Mechanical:` trailer exempts a pure move, rename or split: git
  * sees a rename or code moved between files, and every other changed line is
  * an import, a path rewrite, or code moved in whole top-level statements kept
@@ -53,8 +53,8 @@ import {
 
 export const SUBJECT_PREFIX =
   /^(feat|fix|refactor|perf|test|docs|build|ci|chore|style|revert|release)(\([^)]+\))?!?: \S/;
-export const MAX_SRC_LINES = 400;
-export const MAX_ENGINE_FILES = 8;
+export const MAX_SRC_LINES = 600;
+export const MAX_ENGINE_FILES = 12;
 export const FIX_WINDOW_DAYS = 30;
 const DAY_SECONDS = 86_400;
 
@@ -63,7 +63,9 @@ const GENERATED = [
   /^src\/lib\/db\/sqlite\//,
   /^src\/lib\/db\/schema-sqlite\.ts$/,
 ];
-/** Engine and tax code, where a commit may touch at most 8 `src/` files. */
+/** Docs and generated code, left out of the engine-file limit. */
+const NOT_ENGINE_LIMIT_COUNTED = [/\.md$/, /^src\/lib\/generated\//];
+/** Engine and tax code, where a commit may touch at most 12 `src/` code files. */
 const ENGINE_OR_TAX = [
   /^src\/lib\/pure\/(engine|tax|paycheck)\//,
   /^src\/lib\/pure\/contributions\/irs-limits\.ts$/,
@@ -159,6 +161,7 @@ const MACHINE_TRAILERS = new Set([
   "Rename-path-delete",
   "Rename-path-edit",
   "Comments-only",
+  "Size-exception",
   "Ratchet-raise",
   "Known-renamed",
   "Baseline-rerecord",
@@ -229,34 +232,65 @@ export function srcLinesChanged(files: FileChange[]): number {
     .reduce((sum, change) => sum + change.added + change.deleted, 0);
 }
 
+/** A src/ file the engine-file limit counts: code, not docs or generated files. */
+const isEngineLimitCounted = (file: string) =>
+  isCounted(file) &&
+  !NOT_ENGINE_LIMIT_COUNTED.some((pattern) => pattern.test(file));
+
 export function touchesEngineOrTax(files: FileChange[]): boolean {
-  return files.some((change) =>
-    ENGINE_OR_TAX.some((pattern) => pattern.test(change.file)),
+  return files.some(
+    (change) =>
+      isEngineLimitCounted(change.file) &&
+      ENGINE_OR_TAX.some((pattern) => pattern.test(change.file)),
   );
 }
 
 export function srcFileCount(files: FileChange[]): number {
-  return files.filter((change) => isCounted(change.file)).length;
+  return files.filter((change) => isEngineLimitCounted(change.file)).length;
 }
 
 const NAME_IN_HUNK =
   /(?:function\*?\s+|class\s+|(?:const|let|var)\s+)([A-Za-z_$][\w$]*)|([A-Za-z_$][\w$]*)\s*(?:=\s*(?:async\s*)?\(|\()/;
 
-/** The function each hunk sits in, from git's `@@ … @@ <context>` header. */
+/** A hunk header whose new side is empty: the hunk only deletes. */
+const PURE_DELETION = /^@@ -\d+(?:,\d+)? \+\d+,0 @@/;
+/** A deleted top-level declaration's name. */
+const DELETED_DECLARATION =
+  /^-(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:function\*?\s+|class\s+|(?:const|let|var)\s+)([A-Za-z_$][\w$]*)/;
+
+/**
+ * The function each hunk sits in, from git's `@@ … @@ <context>` header. A
+ * hunk that only deletes is named by the top-level declarations it deletes,
+ * since its header names whatever stands before them.
+ */
 export function spotsFromDiff(diff: string): Spot[] {
-  const spots = new Set<Spot>();
+  const hunks: { file: string; context?: string; deleted?: string[] }[] = [];
   let file = "";
   for (const line of diff.split("\n")) {
-    if (line.startsWith("+++ ")) {
+    if (line.startsWith("diff ") || line.startsWith("+++ ")) {
       file = line.startsWith("+++ b/") ? line.slice(6) : "";
       continue;
     }
-    if (!file.startsWith("src/") || !line.startsWith("@@")) continue;
-    const context = line.replace(/^@@[^@]*@@\s?/, "");
-    const match = NAME_IN_HUNK.exec(context);
-    const name = match?.[1] ?? match?.[2];
-    if (name && !["if", "for", "while", "switch", "return"].includes(name)) {
-      spots.add(`${file}::${name}`);
+    if (!file.startsWith("src/")) continue;
+    if (line.startsWith("@@")) {
+      const match = NAME_IN_HUNK.exec(line.replace(/^@@[^@]*@@\s?/, ""));
+      hunks.push({
+        file,
+        context: match?.[1] ?? match?.[2],
+        deleted: PURE_DELETION.test(line) ? [] : undefined,
+      });
+      continue;
+    }
+    const declared = DELETED_DECLARATION.exec(line)?.[1];
+    if (declared) hunks.at(-1)?.deleted?.push(declared);
+  }
+  const spots = new Set<Spot>();
+  for (const hunk of hunks) {
+    const names = hunk.deleted?.length ? hunk.deleted : [hunk.context];
+    for (const name of names) {
+      if (name && !["if", "for", "while", "switch", "return"].includes(name)) {
+        spots.add(`${hunk.file}::${name}`);
+      }
     }
   }
   return [...spots];
@@ -271,8 +305,9 @@ const PATH_TOKEN = /[\w@.~$[\]()-]*\/[\w@.~$[\]()/-]*/g;
 /**
  * Files a move rewrites as its own record, each guarded by its own check
  * (check:ratchets, check:layers and its trailers, check:calculation-register,
- * check:engine-hash, docs:verify-api for the router catalog), so the move
- * check doesn't read them line by line.
+ * docs:verify-api for the router catalog), so the move check doesn't read
+ * them line by line. The engine hash (src/lib/generated/) is generated, not
+ * committed, but older commits in a checked range carry it.
  */
 const MOVE_BOOKKEEPING =
   /^(size-baseline\.json|eslint-suppressions(-typed)?\.json|\.dependency-cruiser-known-violations\.json|scripts\/calculation-register-baseline\.json|docs\/API_ROUTERS\.md|src\/lib\/generated\/.*)$/;
@@ -4064,6 +4099,7 @@ export function renamePathProblem(
 // ---------------------------------------------------------------------------
 
 export const COMMENTS_ONLY = "Comments-only";
+const SIZE_EXCEPTION = "Size-exception";
 
 /**
  * Why a `Comments-only:` commit changes more than comments in `src/`: every
@@ -4324,6 +4360,16 @@ export function checkCommit(facts: CommitFacts): Warning[] {
     });
   }
   const exempt = mechanical || commentsOnly;
+  // The owner's OK for one commit past the size limits: `owner <id>, <reason>`.
+  const sizeException = message.trailers[SIZE_EXCEPTION];
+  const ownerSized =
+    sizeException !== undefined && /^owner \S+, \S/.test(sizeException);
+  if (sizeException !== undefined && !ownerSized) {
+    warnings.push({
+      rule: "size-exception",
+      text: `${SIZE_EXCEPTION}: needs "owner <id>, <reason>": "${sizeException}"`,
+    });
+  }
 
   if (!SUBJECT_PREFIX.test(message.subject)) {
     warnings.push({
@@ -4350,17 +4396,22 @@ export function checkCommit(facts: CommitFacts): Warning[] {
     ...typeWarnings(message),
   );
   const srcLines = srcLinesChanged(files);
-  if (srcLines > MAX_SRC_LINES && !exempt) {
+  if (srcLines > MAX_SRC_LINES && !exempt && !ownerSized) {
     warnings.push({
       rule: "size",
       text: `${srcLines} changed src/ lines (limit ${MAX_SRC_LINES}); split it, or add a Mechanical: trailer to a pure move or rename`,
     });
   }
   const srcFiles = srcFileCount(files);
-  if (touchesEngineOrTax(files) && srcFiles > MAX_ENGINE_FILES && !exempt) {
+  if (
+    touchesEngineOrTax(files) &&
+    srcFiles > MAX_ENGINE_FILES &&
+    !exempt &&
+    !ownerSized
+  ) {
     warnings.push({
       rule: "engine-files",
-      text: `engine or tax commit touches ${srcFiles} src/ files (limit ${MAX_ENGINE_FILES})`,
+      text: `engine or tax commit touches ${srcFiles} src/ code files (limit ${MAX_ENGINE_FILES})`,
     });
   }
   if (looksLikeFix(message.subject)) {

@@ -13,17 +13,16 @@ import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { BulkRothBasisForm } from "./tax-buckets-bulk-basis";
-import { TaxBucketSummary } from "./tax-buckets-sections";
-import { TaxBucketKpis } from "./tax-buckets-sections";
+import { TaxBucketKpis, TaxBucketSummary } from "./tax-buckets-sections";
 import { TaxBucketsRetirementNotes } from "./tax-buckets-sections";
 import { TaxBucketsHeader } from "./tax-buckets-sections";
+import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
 import { buildBuckets } from "./tax-buckets-grouping";
 import { useTaxBucketsProjection } from "./use-tax-buckets-projection";
 
 export function TaxBucketsContent() {
   const user = useUser();
   const canEdit = hasPermission(user, "performance");
-  const utils = trpc.useUtils();
 
   const [showBulkBasis, setShowBulkBasis] = useState(false);
   // A link to early access opens "At Retirement" (lib/config/focus-topics).
@@ -43,19 +42,14 @@ export function TaxBucketsContent() {
     updateSeparationDate,
     batchUpdateRothBasis,
     projection,
-  } = useTaxBucketsProjection(view, utils, setShowBulkBasis, data);
+  } = useTaxBucketsProjection(view, setShowBulkBasis);
 
   // Same deflation formula as the Retirement page's own dollarMode —
   // real (today's $) divides out inflation between now and the
   // transition year; nominal shows the figure exactly as projected.
-  const projectionSettings =
-    projectionQuery.data && "settings" in projectionQuery.data
-      ? projectionQuery.data.settings
-      : undefined;
+  const annualInflation = projectionQuery.data?.annualInflation;
   const inflationRate =
-    projectionSettings?.annualInflation != null
-      ? Number(projectionSettings.annualInflation)
-      : DEFAULT_INFLATION_RATE;
+    annualInflation != null ? Number(annualInflation) : DEFAULT_INFLATION_RATE;
   const deflator = flatDeflator(new Date().getFullYear(), inflationRate);
   const deflate = (amount: number) =>
     dollarMode === "nominal" || !projection?.transitionYear
@@ -80,9 +74,8 @@ export function TaxBucketsContent() {
     );
   }
 
-  // Never merge the two views' entries — "At Retirement" only renders once
-  // its own projection has actually resolved, so a stale "now" number can
-  // never masquerade as a projected one.
+  // Never merge the two views' entries: "At Retirement" renders only once its
+  // own projection resolves, so a stale "now" number never passes as projected.
   const activeEntries =
     view === "now" ? data.accounts : (projection?.entries ?? null);
   const { buckets, householdTotal, householdAccessible, householdLocked } =
@@ -105,6 +98,7 @@ export function TaxBucketsContent() {
         projectionQuery={projectionQuery}
         view={view}
       />
+      <UnknownTypeNotes notes={data.unknownTypeNotes} />
 
       <TaxBucketKpis
         activeEntries={activeEntries}

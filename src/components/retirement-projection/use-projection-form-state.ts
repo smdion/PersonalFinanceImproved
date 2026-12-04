@@ -17,14 +17,11 @@ import {
   getDefaultDecumulationOrder,
   DEFAULT_WITHDRAWAL_SPLITS,
 } from "@/lib/config/account-types";
-import { DEFAULT_WITHDRAWAL_ROUTING_MODE } from "@/lib/config/withdrawal-routing";
-import type {
-  AccumOverrideForm,
-  DecumOverrideForm,
-  AccumOverride,
-  DecumOverride,
-} from "./types";
-import { emptyAccumForm, emptyDecumForm } from "./types";
+import {
+  DEFAULT_WITHDRAWAL_ROUTING_MODE,
+  type WithdrawalRoutingMode,
+} from "@/lib/config/withdrawal-routing";
+import type { AccumOverride, DecumOverride } from "./types";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
 import { SIMULATION_DEFAULT_TRIALS } from "@/lib/constants";
 import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
@@ -33,18 +30,14 @@ export function useProjectionFormState() {
   // --- Withdrawal config --- (seeded from defaultDecumulationConfig())
   // Routing mode is sent only once touched; until then the server resolves
   // the persisted `withdrawal_routing_mode`, so the initial value is unused.
-  const [withdrawalRoutingMode, setWithdrawalRoutingModeRaw] = useState<
-    "bracket_filling" | "waterfall" | "percentage"
-  >(DEFAULT_WITHDRAWAL_ROUTING_MODE);
+  const [withdrawalRoutingMode, setWithdrawalRoutingModeRaw] =
+    useState<WithdrawalRoutingMode>(DEFAULT_WITHDRAWAL_ROUTING_MODE);
   const [withdrawalRoutingModeTouched, setWithdrawalRoutingModeTouched] =
     useState(false);
-  const setWithdrawalRoutingMode = useCallback(
-    (v: "bracket_filling" | "waterfall" | "percentage") => {
-      setWithdrawalRoutingModeRaw(v);
-      setWithdrawalRoutingModeTouched(true);
-    },
-    [],
-  );
+  const setWithdrawalRoutingMode = useCallback((v: WithdrawalRoutingMode) => {
+    setWithdrawalRoutingModeRaw(v);
+    setWithdrawalRoutingModeTouched(true);
+  }, []);
   // Touched-gated like `withdrawalRoutingMode`: order/splits are sent only once
   // edited this session; until then the server resolves the persisted
   // `withdrawal_order` / `withdrawal_splits`.
@@ -126,16 +119,6 @@ export function useProjectionFormState() {
       return typeof updater === "function" ? updater(prev) : updater;
     });
   };
-
-  // --- Override form UI state ---
-  const [showAccumForm, setShowAccumForm] = useState(false);
-  const [accumForm, setAccumForm] = useState<AccumOverrideForm>({
-    ...emptyAccumForm,
-  });
-  const [showDecumForm, setShowDecumForm] = useState(false);
-  const [decumForm, setDecumForm] = useState<DecumOverrideForm>({
-    ...emptyDecumForm,
-  });
 
   // --- View state ---
   const [projectionMode, setProjectionMode] = useState<
@@ -252,14 +235,6 @@ export function useProjectionFormState() {
     setAccumOverrides,
     decumOverrides,
     setDecumOverrides,
-    showAccumForm,
-    setShowAccumForm,
-    accumForm,
-    setAccumForm,
-    showDecumForm,
-    setShowDecumForm,
-    decumForm,
-    setDecumForm,
     projectionMode,
     setProjectionMode,
     simulationTrials,

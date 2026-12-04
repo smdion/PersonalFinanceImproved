@@ -4,8 +4,8 @@
  */
 import { toNumber } from "@/lib/utils/numbers";
 import type * as schema from "@/lib/db/schema";
-import { calendarYear } from "@/lib/utils/date";
-import type { fetchRetirementData } from "./load";
+import { calendarMonth, calendarYear } from "@/lib/utils/date";
+import type { RetirementData } from "./load";
 
 type SettingsRow = typeof schema.retirementSettings.$inferSelect;
 type ProfilePersonRow = typeof schema.retirementProfilePeople.$inferSelect;
@@ -61,7 +61,7 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
  * age display and editing), with the what-if retirement age applied.
  */
 export function perPersonSettingsFor(
-  people: Awaited<ReturnType<typeof fetchRetirementData>>["people"],
+  people: RetirementData["people"],
   activeProfileRows: ActiveProfileRows,
   opts: { retirementAgeDelta?: number },
 ) {
@@ -71,6 +71,7 @@ export function perPersonSettingsFor(
       personId: p.id,
       name: p.name,
       birthYear: calendarYear(p.dateOfBirth),
+      dateOfBirth: p.dateOfBirth,
       retirementAge: own.retirementAge + (opts.retirementAgeDelta ?? 0),
       endAge: own.endAge,
       // The effective raise rate: the per-person control edits it directly.
@@ -79,8 +80,16 @@ export function perPersonSettingsFor(
       socialSecurityPia: own.socialSecurityPia,
       ssStartAge: own.ssStartAge,
       ruleOf55Override: own.ruleOf55Override,
+      // The stored spouse, only when one is stored (spousePair falls back without it).
+      ...(p.spousePersonId != null ? { spousePersonId: p.spousePersonId } : {}),
     };
   });
 
-  return { perPersonSettings };
+  // The engine's list of the household's people, one person included.
+  const enginePeople = perPersonSettings.map((p) => ({
+    personId: p.personId,
+    birthYear: p.birthYear,
+    birthMonth: calendarMonth(p.dateOfBirth),
+  }));
+  return { perPersonSettings, enginePeople };
 }

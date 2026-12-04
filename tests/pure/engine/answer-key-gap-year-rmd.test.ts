@@ -16,8 +16,8 @@
  * The owner's decision D5 (UD-05) adopts the same reading: the exception
  * covers the current employer's plan only.
  */
-import { describe } from "vitest";
-import { xfail, runOneYear } from "../../fixtures/answer-key";
+import { describe, it } from "vitest";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import {
   engineHousehold,
   type KeyHousehold,
@@ -32,9 +32,6 @@ import {
 // and the IRA has no still-working exception (it isn't an employer plan,
 // and the one working is the spouse). RMD 246,000 / 24.6 = 10,000.00, so
 // the IRA ends 2026 at 236,000.00.
-// Today a gap year only warns ("a required minimum distribution falls
-// due before withdrawals start"): nothing leaves the IRA, which ends at
-// 246,000.00, $10,000 of required income (and its tax) missing.
 const household: KeyHousehold = {
   status: "MFJ",
   people: [
@@ -54,12 +51,7 @@ function iraEnd2026(): number {
 }
 
 describe("answer key: an RMD in a year a spouse still works", () => {
-  xfail({
-    id: "ret/RET05-1 [RET-05]",
-    todo: 'v0.11 Retirement rules "RMDs skipped before the plan\'s withdrawal year" (decision D5)',
-    run: iraEnd2026,
-    expected: 236_000,
-    today: 246_000,
-    tolerance: 1,
+  it("ret/RET05-1 [RET-05] the retired owner's IRA pays its RMD", () => {
+    cents(iraEnd2026(), 236_000, 1);
   });
 });

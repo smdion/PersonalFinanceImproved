@@ -35,11 +35,9 @@ describe("resolveRmdExcessTarget", () => {
       resolveRmdExcessTarget({
         ...household,
         targetPerformanceAccountId: null,
-        reinvest: true,
       }),
     ).toEqual({
       targetPerformanceAccountId: null,
-      addProjectedBrokerage: false,
       warning: null,
     });
   });
@@ -49,7 +47,6 @@ describe("resolveRmdExcessTarget", () => {
       resolveRmdExcessTarget({
         ...household,
         targetPerformanceAccountId: 1,
-        reinvest: true,
       }).targetPerformanceAccountId,
     ).toBe(1);
   });
@@ -65,7 +62,6 @@ describe("resolveRmdExcessTarget", () => {
         entries: household.entries,
         perfAccounts,
         targetPerformanceAccountId: id,
-        reinvest: true,
       });
       expect(r.targetPerformanceAccountId, `pick ${id}`).toBeNull();
       expect(r.warning, `pick ${id}`).toMatch(
@@ -74,28 +70,24 @@ describe("resolveRmdExcessTarget", () => {
     }
   });
 
-  it("no Retirement brokerage: a projection-only one, whatever the RMD setting (overflow lands there too)", () => {
-    const noRetirementBrokerage = {
-      entries: [entry(2, "Portfolio")],
-      perfAccounts: [perf(2, "Portfolio")],
-      targetPerformanceAccountId: null,
-    };
-    for (const reinvest of [true, false])
-      expect(
-        resolveRmdExcessTarget({ ...noRetirementBrokerage, reinvest })
-          .addProjectedBrokerage,
-      ).toBe(true);
-  });
-
-  it("the performance account's parent decides, not the snapshot row's copy", () => {
-    // Re-parented to Retirement after the last snapshot.
+  it("no Retirement brokerage: the warning names the projected one", () => {
     const r = resolveRmdExcessTarget({
       entries: [entry(2, "Portfolio")],
+      perfAccounts: [perf(2, "Portfolio")],
+      targetPerformanceAccountId: 2,
+    });
+    expect(r.warning).toMatch(/projected retirement brokerage/);
+  });
+
+  it("an entry carries the loader's parent, the performance account's first", () => {
+    // Re-parented to Retirement after the last snapshot: the loader hands
+    // the entry the performance account's parent.
+    const r = resolveRmdExcessTarget({
+      entries: [entry(2, "Retirement")],
       perfAccounts: [perf(2, "Retirement")],
       targetPerformanceAccountId: 2,
-      reinvest: true,
     });
-    expect(r.addProjectedBrokerage).toBe(false);
+    expect(r.warning).toBeNull();
     expect(r.targetPerformanceAccountId).toBe(2);
   });
 });

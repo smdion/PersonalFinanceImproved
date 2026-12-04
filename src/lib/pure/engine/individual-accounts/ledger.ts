@@ -2,11 +2,8 @@
  *  credits, the year's growth and tracked Roth basis. */
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
 import { roundToCents } from "../../../utils/math";
-import {
-  getAccountTypeConfig,
-  isRetirementMoney,
-} from "../../../config/account-types";
-import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
+import { getAccountTypeConfig } from "../../../config/account-types";
+import { accountIdKeyOf, type IndKeyFn } from "../../accounts/account-part";
 import {
   accrueContributionBasis,
   drawFromBasis,
@@ -15,34 +12,9 @@ import {
   type BasisDraw,
 } from "@/lib/pure/accounts/roth-basis-tracking";
 
-/** The inverse of retirementFirst: Portfolio-parented items first, every
- *  item when there are none — for Portfolio money (the Brokerage page's
- *  contribution ramp and lump sums). */
-export function portfolioFirst<T>(
-  items: readonly T[],
-  parentOf: (item: T) => string | undefined,
-): T[] {
-  const portfolio = items.filter((x) => !isRetirementMoney(parentOf(x)));
-  return portfolio.length > 0 ? portfolio : [...items];
-}
-
-/**
- * Retirement money first: items that aren't Portfolio-parented, or all items when none are.
- * Retirement-routed money must land where retirement spending can withdraw it.
- */
-export function retirementFirst<T>(
-  items: readonly T[],
-  parentOf: (item: T) => string | undefined,
-): T[] {
-  const retirement = items.filter((x) => isRetirementMoney(parentOf(x)));
-  return retirement.length > 0 ? retirement : [...items];
-}
-
-/** The standard composite key. Includes `ownerPersonId`, so two people's same-named accounts
- *  stay apart (eligibility is per owner too); a joint account keys on `"joint"`. */
+/** The ledger's key function: each account part's id key (`accountIdKeyOf`). */
 export function makeIndKey(): IndKeyFn {
-  return (ia) =>
-    `${ia.name}::${ia.category}::${ia.taxType}::${ia.ownerPersonId ?? "joint"}`;
+  return accountIdKeyOf;
 }
 
 /** Adds `amount` to account `account` in each of the year's maps `into`
@@ -55,20 +27,14 @@ export function credit(
   for (const map of into) map.set(account, (map.get(account) ?? 0) + amount);
 }
 
-/** Creates spec key from contribution spec fields. */
-export function specKeyOf(spec: {
-  name: string;
-  personId?: number | null;
-  taxTreatment: string;
-}): string {
-  return spec.personId != null
-    ? `${spec.name}::${spec.personId}::${spec.taxTreatment}`
-    : `${spec.name}::${spec.taxTreatment}`;
+/** A spec's key: its identity, its contribution account's id. */
+export function specKeyOf(spec: { contributionAccountId: number }): string {
+  return `spec:${spec.contributionAccountId}`;
 }
 
 /**
  * Apply growth to individual account balances.
- * Mutates `indBalance` in place. Returns per-account growth amounts.
+ * Lands each grown part in `landed` (`indBalance`). Returns per-account growth.
  */
 export function applyIndividualGrowth(
   indAccounts: IndividualAccountInput[],
@@ -76,16 +42,16 @@ export function applyIndividualGrowth(
   indBalance: Map<string, number>,
   effectiveReturn: number,
   clampNegative: boolean = false,
+  landed: Map<string, number> = indBalance,
 ): Map<string, number> {
   const growthMap = new Map<string, number>();
   for (const ia of indAccounts) {
     const k = indKey(ia);
-    const prevBalance = clampNegative
-      ? Math.max(0, indBalance.get(k) ?? 0)
-      : (indBalance.get(k) ?? 0);
+    const held = (landed.has(k) ? landed : indBalance).get(k) ?? 0;
+    const prevBalance = clampNegative ? Math.max(0, held) : held;
     const growth = roundToCents(prevBalance * effectiveReturn);
     growthMap.set(k, growth);
-    indBalance.set(k, roundToCents(prevBalance + growth));
+    landed.set(k, roundToCents(prevBalance + growth));
   }
   return growthMap;
 }
@@ -114,7 +80,7 @@ export function accrueIndividualBasis(
 
 /**
  * Depletes tracked basis by the basis share of each withdrawal (`rothOrderingRules`). Run after
- * `distributeWithdrawals`. Mutates `indBasis`; returns the `BasisDraw`s (`roth.basisDrawn`).
+ * `distributeWithdrawals`. Mutates `indBasis`; returns the `BasisDraw`s (`roth.drawn`).
  */
 export function depleteIndividualBasis(input: {
   indAccounts: IndividualAccountInput[];

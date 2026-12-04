@@ -1,59 +1,45 @@
 /** The decumulation year's IRMAA and ACA cliff checks. */
-import { yearMagi, type YearIncome } from "@/lib/pure/tax/year-income";
-import type { growIrmaaBrackets } from "../bracket-growth";
-import { checkHouseholdIrmaa } from "../household-irmaa";
 import { checkAca } from "../aca-check";
-import type { ProjectionContext, ProjectionLoopState } from "./types";
+import { acaHouseholdSize } from "@/lib/config/aca-tables";
+import type {
+  DecumulationYear,
+  ProjectionContext,
+  ProjectionLoopState,
+} from "./types";
+import type { RepricedFlow } from "./conversion-year-reprice";
+import { settleIrmaaCharge, type IrmaaCharge } from "./irmaa-charge";
+import { recordRetiredTaxYear } from "./whole-tax-year";
 
-/** This year's income recorded for later lookbacks, then IRMAA from the
- *  year-N-2 MAGI (this year's for the first two) and the ACA cliff check. */
+/** The year's IRMAA charge (the year-start one, else settled from the tax
+ *  year it records) and the ACA cliff. */
 export function yearCliffChecks(
-  incomeHistory: ProjectionLoopState["incomeHistory"],
-  income: YearIncome,
-  enableIrmaaAwareness: ProjectionContext["input"]["enableIrmaaAwareness"],
-  filingStatus: ProjectionContext["input"]["filingStatus"],
-  personsAge65Plus: number,
-  rothConversionAmount: number,
-  grownIrmaaBracketsForCheck: ReturnType<typeof growIrmaaBrackets>,
-  input: ProjectionContext["input"],
-  routeWarnings: string[],
-  enableAcaAwareness: ProjectionContext["input"]["enableAcaAwareness"],
-  householdSize: ProjectionContext["input"]["householdSize"],
-  fplGrowthFactor: number,
-  taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  thisYear: DecumulationYear,
+  flow: RepricedFlow,
+  yearStartIrmaa: IrmaaCharge | undefined,
 ) {
-  // IRMAA: this year's income is recorded for the next years' lookbacks.
-  incomeHistory.push(income);
-  // IRMAA uses year N-2 MAGI per IRS rules; fall back to current year for first 2 years.
-  const irmaaLookbackMagi = yearMagi(
-    incomeHistory.length > 2 ? incomeHistory.at(-3)! : income,
-    "irmaa",
-  );
-  const irmaaResult = checkHouseholdIrmaa({
-    enableIrmaaAwareness,
-    filingStatus,
-    personsAge65Plus,
-    projectedMagi: irmaaLookbackMagi,
-    rothConversionAmount,
-    irmaaBrackets: grownIrmaaBracketsForCheck,
-  });
-  const irmaaCost = irmaaResult.irmaaCost;
-  const irmaaPaid = input.irmaaOnTopOfBudget === true ? irmaaCost : 0;
-  routeWarnings.push(...irmaaResult.warnings);
+  const { input } = ctx;
+  const { personsUnder65 } = thisYear;
+  const { routeWarnings } = flow.route;
+  const { income, taxYear } = recordRetiredTaxYear(ctx, state, thisYear, flow);
+  const irmaa = yearStartIrmaa ?? settleIrmaaCharge(ctx, thisYear, taxYear);
+  routeWarnings.push(...irmaa.warnings);
 
-  // ACA: everyone under 65 is the subsidy test, the same Medicare-eligibility
-  // event the IRMAA check counts (AGE_RULES.medicare).
-  const allPersonsUnder65 = personsAge65Plus === 0;
+  // ACA: checked while anyone is under 65 (AGE_RULES.medicare, as IRMAA), on
+  // the whole tax year, as the IRMAA tiers are.
   const acaResult = checkAca({
-    enableAcaAwareness,
-    allPersonsUnder65,
-    householdSize: householdSize ?? 2,
+    enableAcaAwareness: input.enableAcaAwareness,
+    anyPersonUnder65: personsUnder65 > 0,
+    householdSize:
+      input.householdSize ??
+      acaHouseholdSize(input.perPersonBirthYears?.length, input.filingStatus),
     income,
-    fplGrowthFactor,
-    fplByHousehold: taxRates.fplByHousehold,
+    fplGrowthFactor: thisYear.tables.fplGrowthFactor,
+    fplByHousehold: thisYear.taxRates.fplByHousehold,
   });
-  const { acaSubsidyPreserved, acaMagiHeadroom } = acaResult;
+  const { acaStatus, acaMagiHeadroom } = acaResult;
   routeWarnings.push(...acaResult.warnings);
 
-  return { irmaaCost, irmaaPaid, acaSubsidyPreserved, acaMagiHeadroom };
+  return { irmaa, acaStatus, acaMagiHeadroom };
 }

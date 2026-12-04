@@ -45,8 +45,8 @@ vi.mock("@/lib/budget-api", () => ({
 // run here cost minutes. The real engine still runs, so results are real;
 // `mcRuns` counts runs so cache tests can prove a hit doesn't recompute.
 const mcRuns = vi.hoisted(() => ({ count: 0 }));
-// The cache blocks count runs and compare results, never a rate, so they
-// run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
+// Blocks that never read a rate's value (the cache blocks, the strategy
+// comparison) run 5 trials (`fewTrialsForCacheTests`); every other case runs 25.
 const mcTrialCap = vi.hoisted(() => ({ value: 25 }));
 vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
   const { calculateMonteCarlo } =
@@ -69,7 +69,8 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
 // Helpers
 // ---------------------------------------------------------------------------
 
-/** For a cache describe block: its cases run 5 trials, then back to 25. */
+/** For a describe block that never reads a rate's value: its cases run 5
+ *  trials, then back to 25. */
 function fewTrialsForCacheTests() {
   beforeEach(() => {
     mcTrialCap.value = 5;
@@ -327,6 +328,7 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       expect(await caller.projection.computeCoastFire({})).toEqual({
         result: null,
         notConfigured: "no_return_rate",
+        notes: [],
       });
     } finally {
       cleanup();
@@ -1261,6 +1263,7 @@ describe("projection router — computeSimulation cache", () => {
 // ---------------------------------------------------------------------------
 
 describe("projection router — computeStrategyComparison", () => {
+  fewTrialsForCacheTests();
   type Comparison = Awaited<
     ReturnType<Caller["projection"]["computeStrategyComparison"]>
   >;
@@ -1770,13 +1773,13 @@ describe("projection router — computeProjection edge cases", () => {
 
 describe("projection router — MC edge cases", () => {
   it("every shipped preset can run", async () => {
-    const { db, cleanup } = await createTestCaller(adminSession);
+    const { rawDb, cleanup } = await createTestCaller(adminSession);
     try {
       const { buildSimulationInputs } =
         await import("@/server/services/simulation/mc-inputs");
       for (const key of ["aggressive", "default", "conservative"] as const)
         expect(
-          (await buildSimulationInputs(db as never, key)).notConfigured,
+          (await buildSimulationInputs(rawDb, key)).notConfigured,
           key,
         ).toBeNull();
     } finally {
@@ -2115,7 +2118,7 @@ describe("projection router — computeCoastFire", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const response = await caller.projection.computeCoastFire({});
-      expect(response).toEqual({ result: null });
+      expect(response).toEqual({ result: null, notes: [] });
     } finally {
       cleanup();
     }

@@ -1,6 +1,6 @@
 "use client";
 
-import { BasisCell } from "./basis-cell";
+import { BasisCell, BasisTotalCell } from "./basis-cell";
 import React from "react";
 import {
   formatCurrency,
@@ -10,7 +10,7 @@ import {
 import { sumBy } from "@/lib/utils/math";
 import { EditableCell } from "./editable-cell";
 import {
-  PARENT_CATEGORY_ROLLUPS,
+  isRollupCategory,
   CASH_BASIS_HELP,
   combineCashBasisGainLoss,
 } from "@/lib/config/display-labels";
@@ -20,6 +20,7 @@ import {
   tracksRothBasis,
 } from "@/lib/config/account-types";
 import { CheckBadge } from "./check-badge";
+import { UncountedNote } from "./uncounted-note";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import type { AccountRow, YearRowProps } from "./types";
@@ -49,17 +50,13 @@ export function YearRow({
   onOpenNotes,
 }: YearRowProps) {
   const gainColor = row.yearlyGainLoss >= 0 ? "text-green-600" : "text-red-600";
-  // Per-account gate, never by category (Brokerage can mix in after-tax sub-types).
-  // Rollup categories are excluded: they blend discount- and match-type employer
-  // money, which would need a labeled basis toggle rather than a silent figure.
+  // Per account, never by category (Brokerage mixes after-tax sub-types). Not on
+  // rollups: they blend discount and match employer money, needing a labeled toggle.
   const discountAccountsForYear = accounts.filter((a) =>
     isDiscountBasisEmployerContribution(a.accountType ?? "", a.subType),
   );
-  const isRollupCategory = (
-    PARENT_CATEGORY_ROLLUPS as readonly string[]
-  ).includes(row.category);
   const yearCashBasisAnnotation =
-    !isRollupCategory && discountAccountsForYear.length > 0 ? (
+    !isRollupCategory(row.category) && discountAccountsForYear.length > 0 ? (
       <HelpTip
         text={`${formatCurrency(
           combineCashBasisGainLoss(
@@ -72,9 +69,8 @@ export function YearRow({
         )} ${CASH_BASIS_HELP}`}
       />
     ) : undefined;
-  // Year-level basis rollups over this year's real accounts, not AnnualRow's
-  // lifetime fields (which blend account types). Shown on every category tab;
-  // only account type decides whether an account carries a basis figure.
+  // Basis over this year's accounts, not AnnualRow's lifetime (blends account
+  // types); on every tab, and only account type decides who carries a basis.
   const costBasisAccountsForYear = accounts.filter((a) =>
     tracksCostBasis(a.accountType ?? ""),
   );
@@ -88,15 +84,8 @@ export function YearRow({
   );
   const yearUnrealized = yearCostBasisEnding - yearCostBasis;
   const rothBasisAccountsForYear = accounts.filter(hasRothBasis);
-  const yearContributionBasis = sumBy(
-    rothBasisAccountsForYear,
-    (a) => a.contributionBasis ?? 0,
-  );
-  const yearConversionBasis = sumBy(
-    rothBasisAccountsForYear,
-    (a) => a.conversionBasis ?? 0,
-  );
-  const isEditable = canEdit;
+  // A rollup adds up its categories, and a row built on read (id -1) isn't stored.
+  const isEditable = canEdit && !isRollupCategory(row.category) && row.id >= 0;
   const openChecks = accounts.reduce(
     (n, a) => n + (a.checks ?? []).filter((c) => !c.accepted).length,
     0,
@@ -149,6 +138,7 @@ export function YearRow({
                 {openChecks} to check
               </Badge>
             )}
+            {!onlyBasis && <UncountedNote row={row} />}
           </span>
         </td>
         {!onlyBasis && (
@@ -329,16 +319,14 @@ export function YearRow({
                 ? formatCurrency(yearCostBasis)
                 : "—"}
             </td>
-            <td className="text-muted px-4 py-3 text-right">
-              {rothBasisAccountsForYear.length > 0
-                ? formatCurrency(yearContributionBasis)
-                : "—"}
-            </td>
-            <td className="text-muted px-4 py-3 text-right">
-              {rothBasisAccountsForYear.length > 0
-                ? formatCurrency(yearConversionBasis)
-                : "—"}
-            </td>
+            <BasisTotalCell
+              accounts={rothBasisAccountsForYear}
+              field="contributionBasis"
+            />
+            <BasisTotalCell
+              accounts={rothBasisAccountsForYear}
+              field="conversionBasis"
+            />
           </>
         )}
         {showUnrealized && (
@@ -635,8 +623,7 @@ export function YearRow({
                   );
                   const basis = Number(master?.costBasis ?? 0);
                   const unrealized = a.endingBalance - basis;
-                  // Roth basis is per person: shown for each person with a
-                  // basis row on this account (see BasisCell).
+                  // Roth basis is per person: shown per person with a basis row (BasisCell).
                   const rothTracked = hasRothBasis(a);
                   return (
                     <>

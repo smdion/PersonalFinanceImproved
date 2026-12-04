@@ -1,5 +1,5 @@
 import type { RouterOutputs } from "@/lib/trpc";
-import type { ContribResolutionStatus } from "@/lib/pure/household/profiles";
+import type { ContributionResolutionStatus } from "@/lib/config/contribution-resolution-labels";
 
 export type RawItem = {
   id: number;
@@ -23,8 +23,8 @@ export type RawItem = {
   /** Linked contribution account ID */
   contributionAccountId?: number | null;
   /** Per-column reason a linked item's amount is $0 — see
-   *  ContribResolutionStatus. Null when unlinked. Index i is column i. */
-  contribStatus?: ContribResolutionStatus[] | null;
+   *  ContributionResolutionStatus. Null when unlinked. Index i is column i. */
+  contribStatus?: ContributionResolutionStatus[] | null;
 };
 
 export type PayrollBreakdown = {

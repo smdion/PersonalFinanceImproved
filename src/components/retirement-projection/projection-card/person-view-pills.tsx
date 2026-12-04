@@ -1,6 +1,7 @@
 /** The toolbar's person view pills: Joint and each person. */
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
+import { noRowsNote } from "../no-rows-note";
 
 export function PersonViewPills({
   state,
@@ -16,11 +17,11 @@ export function PersonViewPills({
     hasIndividualAccountData,
   } = state;
   const pp = people ?? enginePeople;
-  // A scenario from a Simple-tax-mode simulation has no per-person balances,
-  // so the person pills are disabled rather than showing $0 everywhere.
+  // A run with no account rows has no per-person balances, so the person
+  // pills are disabled rather than showing $0 everywhere.
   const personViewDisabledTitle = hasIndividualAccountData
     ? undefined
-    : "Per-person breakdown isn't available for this scenario — it uses Simple tax mode, which doesn't track individual accounts. Switch to Advanced tax mode or view Joint totals.";
+    : noRowsNote(state, "personView");
   return (
     <>
       {pp && pp.length > 1 && (

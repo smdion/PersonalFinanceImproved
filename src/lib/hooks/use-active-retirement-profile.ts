@@ -2,16 +2,19 @@
 
 import { trpc } from "@/lib/trpc";
 import { useProfileIdSetting } from "@/lib/hooks/use-profile-id-setting";
-import { useActiveProfileRepair } from "./use-active-profile-repair";
+import {
+  resolveRetirementProfileIdFrom,
+  retirementProfileIsFallback,
+} from "@/lib/pure/household/retirement-profile";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 
-/**
- * The active Retirement Profile ID from app_settings, repaired to a real row
- * when the stored id is gone or absent. Use this instead of usePersistedSetting.
- */
+/** The active Retirement Profile ID, read as the server reads it (resolveRetirementProfileIdFrom):
+ *  a saved id that names no profile reads as the lowest-id one, and the last item says so, as
+ *  the Projection's setup notes do. Use this instead of usePersistedSetting. */
 export function useActiveRetirementProfile(): [
   number | null,
   (id: number | null) => void,
+  boolean,
 ] {
   const utils = trpc.useUtils();
   // Retirement Profile CRUD is admin-only, so the admin-gated generic upsert is
@@ -30,7 +33,7 @@ export function useActiveRetirementProfile(): [
         utils.savings.invalidate(),
       ]),
   });
-  const [activeId, setActiveId] = useProfileIdSetting(
+  const [savedId, setActiveId] = useProfileIdSetting(
     SK_ACTIVE_RETIREMENT_PROFILE_ID,
     {
       writeVia: (id) =>
@@ -41,8 +44,11 @@ export function useActiveRetirementProfile(): [
     },
   );
   const { data: profiles } = trpc.retirement.retirementProfiles.list.useQuery();
-
-  useActiveProfileRepair("retirement", activeId, profiles, setActiveId);
-
-  return [activeId, setActiveId];
+  const saved = [{ key: SK_ACTIVE_RETIREMENT_PROFILE_ID, value: savedId }];
+  if (!profiles) return [savedId, setActiveId, false];
+  return [
+    resolveRetirementProfileIdFrom(saved, profiles),
+    setActiveId,
+    retirementProfileIsFallback(saved, profiles),
+  ];
 }

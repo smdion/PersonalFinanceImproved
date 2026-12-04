@@ -4,6 +4,8 @@ import { runStressTestScenarios } from "@/lib/pure/simulation/stress-test-run";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput } from "../fixtures/engine-input";
 
 type ProjectionInputArg = Parameters<
   typeof runStressTestScenarios
@@ -19,95 +21,101 @@ describe("runStressTestScenarios (M2)", () => {
           ...makeBaseInput(),
           inflationRate,
           postRetirementInflationRate,
-        } as ProjectionInputArg,
+        },
         decumulationDefaults: makeDecumulationDefaults(),
-      } as never).map((r) => r.sustainableWithdrawal);
+      }).map((r) => r.sustainableWithdrawal);
     // The scenario sets inflation, so plans with one gap read the same.
     expect(run(0.03, 0.02)).toEqual(run(0.035, 0.025));
   });
 
-  function makeBaseInput(): Omit<
-    ProjectionInput,
-    "decumulationDefaults" | "accumulationOverrides" | "decumulationOverrides"
-  > {
-    return withCapsAge({
-      budgetContributionLines: 0,
-      accumulationDefaults: makeAccumulationDefaults({
-        contributionRate: 0.15,
-        accountOrder: ["401k", "hsa", "ira", "brokerage"],
-        accountSplits: {
-          "401k": 0.5,
+  function makeBaseInput() {
+    return engineInput(
+      withCapsAge({
+        budgetContributionLines: 0,
+        accumulationDefaults: makeAccumulationDefaults({
+          contributionRate: 0.15,
+          accountOrder: ["401k", "hsa", "ira", "brokerage"],
+          accountSplits: {
+            "401k": 0.5,
+            "403b": 0,
+            hsa: 0.1,
+            ira: 0.1,
+            brokerage: 0.3,
+          },
+        }),
+        currentAge: 35,
+        people: onePerson(AS_OF.getFullYear() - 35),
+        retirementYear: AS_OF.getFullYear() + 30,
+        projectionEndYear: AS_OF.getFullYear() + 55,
+        currentSalary: 150000,
+        salaryGrowthRate: 0.03,
+        salaryCap: null,
+        salaryOverrides: [],
+        budgetOverrides: [],
+        irsLimitCaps: capsFromBaseLimits({
+          baseLimits: {
+            "401k": 23500,
+            "403b": 23500,
+            hsa: 4300,
+            ira: 7000,
+            brokerage: 0,
+          },
+          catchupLimits: {
+            "401k": 7500,
+            ira: 1000,
+            hsa: 1000,
+            "401k_super": 11250,
+          },
+          currentAge: 35,
+        }),
+        limitGrowthRate: 0.02,
+
+        employerMatchRateByCategory: {
+          "401k": 0.03,
           "403b": 0,
-          hsa: 0.1,
-          ira: 0.1,
-          brokerage: 0.3,
-        },
-      }),
-      currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
-      projectionEndYear: AS_OF.getFullYear() + 55,
-      currentSalary: 150000,
-      salaryGrowthRate: 0.03,
-      salaryCap: null,
-      salaryOverrides: [],
-      budgetOverrides: [],
-      irsLimitCaps: capsFromBaseLimits({
-        baseLimits: {
-          "401k": 23500,
-          "403b": 23500,
-          hsa: 4300,
-          ira: 7000,
+          hsa: 0,
+          ira: 0,
           brokerage: 0,
         },
-        catchupLimits: {
-          "401k": 7500,
-          ira: 1000,
-          hsa: 1000,
-          "401k_super": 11250,
+        startingBalances: {
+          preTax: 110000,
+          taxFree: 40000,
+          afterTax: 30000,
+          afterTaxBasis: 20000,
+          hsa: 15000,
         },
-        currentAge: 35,
+        startingAccountBalances: {
+          "401k": {
+            structure: "roth_traditional",
+            traditional: 80000,
+            roth: 20000,
+          },
+          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+          hsa: { structure: "single_bucket", balance: 15000 },
+          ira: {
+            structure: "roth_traditional",
+            traditional: 30000,
+            roth: 20000,
+          },
+          brokerage: {
+            structure: "basis_tracking",
+            balance: 30000,
+            basis: 20000,
+          },
+        },
+        annualExpenses: 72000,
+        decumulationAnnualExpenses: 72000,
+        inflationRate: 0.025,
+        returnRates: [{ label: "7%", rate: 0.07 }],
+        socialSecurityAnnual: 36000,
+        ssStartAge: 67,
+        asOfDate: AS_OF,
       }),
-      limitGrowthRate: 0.02,
-
-      employerMatchRateByCategory: {
-        "401k": 0.03,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-      startingBalances: {
-        preTax: 110000,
-        taxFree: 40000,
-        afterTax: 30000,
-        afterTaxBasis: 20000,
-        hsa: 15000,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 80000,
-          roth: 20000,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 15000 },
-        ira: { structure: "roth_traditional", traditional: 30000, roth: 20000 },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 30000,
-          basis: 20000,
-        },
-      },
-      annualExpenses: 72000,
-      inflationRate: 0.025,
-      returnRates: [{ label: "7%", rate: 0.07 }],
-      socialSecurityAnnual: 36000,
-      ssStartAge: 67,
-      asOfDate: AS_OF,
-    });
+    );
   }
 
   const distributionTaxRates = {
+    rothBracketOverlay: true,
     ...shippedTaxTables(),
     traditionalFallbackRate: 0.22,
     roth: 0,
@@ -209,9 +217,9 @@ describe("runStressTestScenarios (M2)", () => {
     // the "fixed" strategy under test,
     // sustainableWithdrawal is the strategy's actual first decumulation
     // year withdrawal, not a `balance × withdrawalRate` reference figure.
-    // makeBaseInput() sets no `decumulationAnnualExpenses`, so year-1
-    // spending is whatever accumulation-phase `annualExpenses` inflates to
-    // by retirement — 30 years compounded at each SCENARIO's OWN
+    // makeBaseInput()'s Retirement budget equals `annualExpenses`, so year-1
+    // spending is that budget inflated to retirement — 30 years compounded
+    // at each SCENARIO's OWN
     // inflationRate (conservative 4% vs optimistic 2%, see
     // lib/pure/simulation/stress-test.ts). Higher assumed inflation produces a bigger
     // nominal-dollar year-1 budget regardless of portfolio size, so
@@ -243,6 +251,7 @@ describe("runStressTestScenarios (M2)", () => {
       baseEngineInput: {
         ...base,
         currentAge: 68,
+        people: onePerson(AS_OF.getFullYear() - 68),
         retirementYear: AS_OF.getFullYear() - 3,
       },
       decumulationDefaults: makeDecumulationDefaults(),

@@ -17,6 +17,17 @@ import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/bud
 import type { DbOrTx } from "@/lib/db";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 
+/** A job's net pay, refused (naming each account or deduction) when it leaves out an
+ *  unknown-type account's deduction or an entry this version can't read: wrong to store. */
+function storableNetPay<T extends { unstorableNotes: string[] }>(pay: T): T {
+  if (pay.unstorableNotes.length > 0)
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: pay.unstorableNotes.join(" "),
+    });
+  return pay;
+}
+
 /**
  * Write a job's extraPaycheckRouting into the globally-ACTIVE Salary Profile only, so
  * comparing profiles never rewrites materialized transactions. PRECONDITION_FAILED with
@@ -169,13 +180,19 @@ export const extraPaycheckRoutingProcedures = {
           netPayPerCheck: baseNetPayPerCheck,
           payPeriod,
           anchorPayDate,
-        } = await computeJobNetPayPerCheck(ctx.db, input.jobId, ctx.scope.asOf);
+        } = storableNetPay(
+          await computeJobNetPayPerCheck(ctx.db, input.jobId, ctx.scope.asOf),
+        );
         const nowYear = ctx.scope.asOf.getFullYear();
         await writeJobExtraPaycheckRouting(
           ctx.db,
           input.jobId,
           input.rules.length > 0
             ? {
+                // A newer Ledgr's routing key stays (setEnabled, saveGrowth
+                // too); a pause doesn't, as before (saving rules resumes).
+                ...existing,
+                enabled: undefined,
                 rules: input.rules,
                 overrides: existingOverrides,
                 baseNetPayPerCheck,
@@ -220,7 +237,9 @@ export const extraPaycheckRoutingProcedures = {
           netPayPerCheck: baseNetPayPerCheck,
           payPeriod,
           anchorPayDate,
-        } = await computeJobNetPayPerCheck(ctx.db, input.jobId, ctx.scope.asOf);
+        } = storableNetPay(
+          await computeJobNetPayPerCheck(ctx.db, input.jobId, ctx.scope.asOf),
+        );
         const nowYear = ctx.scope.asOf.getFullYear();
         await writeJobExtraPaycheckRouting(ctx.db, input.jobId, {
           ...existing,

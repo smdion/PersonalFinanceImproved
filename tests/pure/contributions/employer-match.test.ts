@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import {
   computeEmployerMatch,
   computeGroupedEmployerMatch,
+  matchedSiblings,
+  newMatchedSiblings,
   type GroupableMatchRow,
 } from "@/lib/pure/contributions/employer-match";
 
@@ -103,7 +105,7 @@ describe("computeEmployerMatch", () => {
     ).toBe(3000);
   });
 
-  // Guard for src/lib/config/display-labels.ts's EMPLOYER_MATCH_VALUE_UNIT
+  // Guard for src/lib/config/display-labels/contributions.ts's EMPLOYER_MATCH_VALUE_UNIT
   // table (unit-glyph-only, no cap concept for dollar_match/fixed_annual):
   // if this ever goes false, that table's "no cap" assumption has silently
   // drifted from the calculator, and the UI would start hiding a cap field
@@ -158,6 +160,7 @@ describe("computeGroupedEmployerMatch", () => {
       id: 1,
       jobId: 1,
       personId: 1,
+      performanceAccountId: null,
       accountType: "401k",
       parentCategory: "Retirement",
       annual: 0,
@@ -266,15 +269,8 @@ describe("computeGroupedEmployerMatch", () => {
     expect(totalMatch).toBeCloseTo(7200);
   });
 
-  it("throws when more than one row in a group carries real match config", () => {
+  it("matches a group by its lowest-id configured row when more than one carries match config, and names the rest", () => {
     const rows = [
-      makeRow({
-        id: 1,
-        annual: 12000,
-        employerMatchType: "percent_of_contribution",
-        employerMatchValue: 100,
-        employerMaxMatchPct: 0.06,
-      }),
       makeRow({
         id: 2,
         annual: 6000,
@@ -282,10 +278,55 @@ describe("computeGroupedEmployerMatch", () => {
         employerMatchValue: 50,
         employerMaxMatchPct: 0.03,
       }),
+      makeRow({
+        id: 1,
+        annual: 12000,
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: 100,
+        employerMaxMatchPct: 0.06,
+      }),
     ];
-    expect(() => computeGroupedEmployerMatch(rows)).toThrow(
-      /independently carry employer match config/,
+    const result = computeGroupedEmployerMatch(rows);
+    // Row 1's terms on the group's 18000 of 120000 pay: capped at 6% → 7200.
+    expect(result.get(1)!.matchAnnual + result.get(2)!.matchAnnual).toBeCloseTo(
+      7200,
     );
+    expect(matchedSiblings(rows)).toEqual([{ used: 1, ignored: [2] }]);
+  });
+
+  it("names no group whose match config sits on one row", () => {
+    const rows = [
+      makeRow({
+        id: 1,
+        annual: 1,
+        employerMatchType: "percent_of_contribution",
+      }),
+      makeRow({ id: 2, annual: 1 }),
+    ];
+    expect(matchedSiblings(rows)).toEqual([]);
+  });
+
+  it("lists a matched group as new only when no group before holds it whole", () => {
+    const matched = (id: number) =>
+      makeRow({ id, employerMatchType: "percent_of_contribution" });
+    const plain = (id: number) => makeRow({ id });
+    // New: one matched split becomes two.
+    expect(
+      newMatchedSiblings([matched(1), plain(2)], [matched(1), matched(2)]),
+    ).toEqual([{ used: 1, ignored: [2] }]);
+    // Grown: two become three.
+    expect(
+      newMatchedSiblings(
+        [matched(1), matched(2), plain(3)],
+        [matched(1), matched(2), matched(3)],
+      ),
+    ).toEqual([{ used: 1, ignored: [2, 3] }]);
+    // Kept or shrunk: not listed.
+    const stored = [matched(1), matched(2), matched(3)];
+    expect(newMatchedSiblings(stored, stored)).toEqual([]);
+    expect(
+      newMatchedSiblings(stored, [matched(1), matched(2), plain(3)]),
+    ).toEqual([]);
   });
 
   it("does not merge two concurrent jobs' same-accountType caps into one group", () => {
@@ -317,6 +358,31 @@ describe("computeGroupedEmployerMatch", () => {
     expect(result.get(1)!.matchAnnual).toBeCloseTo(5000);
     // Job 20: 80000 * min(0.075, 0.08) * 1.0 = 6000
     expect(result.get(2)!.matchAnnual).toBeCloseTo(6000);
+  });
+
+  it("keeps two joint accounts with no job apart, by the tracked account each pays into", () => {
+    const joint = (id: number, performanceAccountId: number | null) =>
+      makeRow({
+        id,
+        jobId: null,
+        personId: null,
+        performanceAccountId,
+        annual: 6000,
+        employerMatchType: "dollar_match",
+        employerMatchValue: 1000 * id,
+      });
+    const apart = computeGroupedEmployerMatch([joint(1, 101), joint(2, 102)]);
+    expect(apart.get(1)!.matchAnnual).toBe(1000);
+    expect(apart.get(2)!.matchAnnual).toBe(2000);
+    expect(matchedSiblings([joint(1, 101), joint(2, 102)])).toEqual([]);
+    // Splits of one tracked account stay one group.
+    expect(matchedSiblings([joint(1, 101), joint(2, 101)])).toEqual([
+      { used: 1, ignored: [2] },
+    ]);
+    // Unlinked, the account each pays into is unknown: they keep one key.
+    expect(matchedSiblings([joint(1, null), joint(2, null)])).toEqual([
+      { used: 1, ignored: [2] },
+    ]);
   });
 
   it("computes a flat dollar_match once per group, not once per row", () => {

@@ -18,6 +18,8 @@ export type DetailRowProps = {
   activeValue: string | number | undefined;
   matchSource: AccountDetail;
   isCombined: boolean;
+  /** The profile sets an amount this version can't read (isMissingEntry). */
+  isMissing: boolean;
 };
 
 function DetailAccountCell({
@@ -77,6 +79,7 @@ function DetailValueCell({
   isProfileDisabled,
   methodSuffix,
   activeValue,
+  isMissing,
 }: DetailRowProps) {
   return (
     <td
@@ -93,7 +96,9 @@ function DetailValueCell({
           formatCurrency(parseFloat(String(activeValue)))
         )
       ) : (
-        <span className="text-faint italic">Not set</span>
+        <span className="text-faint italic">
+          {isMissing ? "Missing" : "Not set"}
+        </span>
       )}
     </td>
   );

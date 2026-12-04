@@ -6,16 +6,20 @@
  */
 import { useEffect, useRef } from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { sumBy } from "@/lib/utils/math";
+import {
+  belowZeroFigure,
+  figuresBelowZeroNote,
+  type BasisField,
+} from "./basis-below-zero";
 import type { AccountRow } from "./types";
 
-type Field = "contributionBasis" | "conversionBasis";
-
-const basisEditField = (field: Field, ownerPersonId: number) =>
+const basisEditField = (field: BasisField, ownerPersonId: number) =>
   `${field}:${ownerPersonId}`;
 
 export function parseBasisEditField(
   value: string,
-): { field: Field; ownerPersonId: number } | null {
+): { field: BasisField; ownerPersonId: number } | null {
   const [field, owner] = value.split(":");
   if (field !== "contributionBasis" && field !== "conversionBasis") return null;
   const ownerPersonId = Number(owner);
@@ -34,7 +38,7 @@ export function BasisCell({
   onKeyDown,
 }: {
   row: AccountRow;
-  field: Field;
+  field: BasisField;
   editable: boolean;
   /** The basis field being edited on this row, if any. */
   editingField: string | null;
@@ -55,7 +59,12 @@ export function BasisCell({
     <td className="text-muted px-4 py-2 text-right whitespace-nowrap">
       {owners.map((o) => {
         const key = basisEditField(field, o.ownerPersonId);
-        const value = o[field];
+        // A saved figure below zero shows as stored, named; it counts as $0.
+        const stored = o.belowZero?.[field];
+        const value = stored ?? o[field];
+        const note = stored != null && figuresBelowZeroNote([[field, stored]]);
+        const tone =
+          o.recorded === false ? "text-faint" : note ? "text-amber-600" : "";
         return (
           <div key={o.ownerPersonId}>
             {named && (
@@ -75,24 +84,49 @@ export function BasisCell({
             ) : editable ? (
               <button
                 type="button"
-                className={`rounded px-1 hover:bg-blue-50 ${o.recorded === false ? "text-faint" : ""}`}
+                className={`rounded px-1 hover:bg-blue-50 ${tone}`}
                 title={
                   o.recorded === false
                     ? "No basis recorded for this year — click to enter it"
-                    : undefined
+                    : note || undefined
                 }
                 onClick={() => onStartEdit(key, value)}
               >
                 {o.recorded === false ? "not recorded" : formatCurrency(value)}
               </button>
             ) : (
-              <span className={o.recorded === false ? "text-faint" : ""}>
+              <span className={tone} title={note || undefined}>
                 {o.recorded === false ? "not recorded" : formatCurrency(value)}
               </span>
             )}
           </div>
         );
       })}
+    </td>
+  );
+}
+
+/** A year's Roth basis total over its accounts ("—" with none). A saved figure
+ *  below zero counts as $0 in it, so the total names each one. */
+export function BasisTotalCell({
+  accounts,
+  field,
+}: {
+  accounts: AccountRow[];
+  field: BasisField;
+}) {
+  const below = accounts.flatMap((a) =>
+    (a.basisByOwner ?? []).flatMap((o) => belowZeroFigure(o.belowZero, field)),
+  );
+  const note = below.length > 0 ? figuresBelowZeroNote(below) : undefined;
+  return (
+    <td
+      className={`px-4 py-3 text-right ${note ? "text-amber-600" : "text-muted"}`}
+      title={note}
+    >
+      {accounts.length > 0
+        ? formatCurrency(sumBy(accounts, (a) => a[field] ?? 0))
+        : "—"}
     </td>
   );
 }

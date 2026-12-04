@@ -1,18 +1,16 @@
 /**
  * Taxes in Retirement panel, a presentational leaf (props in, JSX out): the parent owns every
- * query, including `bracketOptimizerResult`. `selectedScenario` supplies the brokerage LTCG rate.
+ * query, including the bracket `optimizer`. `selectedScenario` supplies the brokerage LTCG rate.
  */
 "use client";
 
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   parseReturnFilingStatus,
-  RETURN_FILING_STATUS_VALUES,
+  PROJECTION_FILING_STATUSES,
 } from "@/lib/config/filing-status";
-import {
-  FILING_STATUS_LABELS,
-  filingStatusLabel,
-} from "@/lib/config/display-labels";
+import { filingStatusLabel } from "@/lib/config/display-labels";
+import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { useId, useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
@@ -28,7 +26,8 @@ import {
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { WithdrawalOrderEditor } from "@/components/retirement/withdrawal-order-editor";
-import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
+import type { RouterOutputs } from "@/lib/trpc";
+import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 import type {
   Settings,
   SelectedScenario,
@@ -37,22 +36,23 @@ import type {
 } from "./types";
 import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
+import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
+import { RoutingModeOptions } from "./routing-mode-options";
 import {
-  WITHDRAWAL_ROUTING_MODES,
-  WITHDRAWAL_ROUTING_MODE_LABELS,
-  WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS,
-  DEFAULT_WITHDRAWAL_ROUTING_MODE,
-} from "@/lib/config/withdrawal-routing";
+  CeilingOptions,
+  ConversionRateOptions,
+  conversionRateValue,
+} from "./rate-options";
 
 type Props = {
   settings: Settings;
   selectedScenario: SelectedScenario;
   upsertSettings: UpsertSettingsMutation;
   isEditable: IsEditable;
-  /** Multi-year withdrawal-policy optimizer result, or undefined while the
-   *  parent's query hasn't resolved yet — either way, no recommendation is
-   *  shown until a real, non-null `recommendedTarget` arrives. */
-  bracketOptimizerResult?: BracketOptimizerResult | null;
+  /** Multi-year withdrawal-policy optimizer's response (its setup notes shown),
+   *  undefined until it resolves: no recommendation is shown until a real,
+   *  non-null `recommendedTarget` arrives. */
+  optimizer?: RouterOutputs["projection"]["computeWithdrawalBracketOptimizer"];
 };
 
 export function TaxesSection({
@@ -60,7 +60,7 @@ export function TaxesSection({
   selectedScenario,
   upsertSettings,
   isEditable,
-  bracketOptimizerResult,
+  optimizer,
 }: Props) {
   const id = useId();
   const filingStatus = settings.filingStatus;
@@ -87,7 +87,7 @@ export function TaxesSection({
   // The withdrawal-policy optimizer's recommendation beside the Bracket
   // Ceiling, whatever the toggles: rothBracketTarget also sets RMD
   // smoothing's ceiling and, under bracket filling, distribution routing.
-  const recommendedTarget = bracketOptimizerResult?.recommendedTarget ?? null;
+  const recommendedTarget = optimizer?.result?.recommendedTarget ?? null;
   const willChangeSmoothingCeiling =
     recommendedTarget != null && settings.rmdSmoothingEnabled;
 
@@ -98,8 +98,11 @@ export function TaxesSection({
       buildSettingsPatch(settings, {
         rothBracketTarget: target,
         // Moved together as the optimizer scores a candidate
-        // (buildCandidateInput), each on its own toggle.
-        ...(settings.enableRothConversions
+        // (buildCandidateInput), each on its own toggle. Only a saved rate above 0 moves: an unset
+        // rate stays unset, a saved 0 stays off, and a 0% target leaves the rate.
+        ...(settings.enableRothConversions &&
+        Number(settings.rothConversionTarget) > 0 &&
+        recommendedTarget > 0
           ? { rothConversionTarget: target }
           : {}),
         ...(settings.rmdSmoothingEnabled
@@ -133,14 +136,14 @@ export function TaxesSection({
             {/* null after an "Auto" save, in the optimistic update until the refetch */}
             Auto ({filingStatusLabel(filingStatus ?? "")})
           </option>
-          {RETURN_FILING_STATUS_VALUES.map((s) => (
+          {PROJECTION_FILING_STATUSES.map((s) => (
             <option key={s} value={s}>
-              {FILING_STATUS_LABELS[s]}
+              {filingStatusLabel(s)}
             </option>
           ))}
         </select>
         <span className="text-caption text-faint">brackets</span>
-        <HelpTip text="Tax filing status used for retirement tax estimates — affects federal brackets, LTCG rates, IRMAA thresholds, and Social Security taxation. Change it here if your filing status will change in retirement. This year's return has its own filing status on the Taxes page. Ledgr doesn't model married filing separately." />
+        <HelpTip text="Tax filing status used for retirement tax estimates — affects federal brackets, LTCG rates, IRMAA thresholds, and Social Security taxation. Change it here if your filing status will change in retirement. This year's return has its own filing status on the Taxes page; a qualifying surviving spouse's lasts two years, so retirement years file as Single. Ledgr doesn't model married filing separately." />
         <Badge color="indigo">Baseline + Simulation</Badge>
         <div className="flex-1 border-t" />
       </div>
@@ -261,12 +264,12 @@ export function TaxesSection({
               disabled={!isEditable}
               className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <option value="0.1">10% (~$30k MFJ)</option>
-              <option value="0.12">12% (~$116k MFJ)</option>
-              <option value="0.22">22% (~$226k MFJ)</option>
-              <option value="0.24">24% (~$414k MFJ)</option>
-              <option value="0.32">32% (~$526k MFJ)</option>
+              <CeilingOptions
+                saved={rothTargetOf(settings.rothBracketTarget)}
+                withIncome
+              />
             </select>
+            <EngineWarnings warnings={optimizer?.notes ?? []} />
             {recommendedTarget != null && (
               <div className="text-caption mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <span className="text-faint">
@@ -320,11 +323,7 @@ export function TaxesSection({
             {settings.enableRothConversions && (
               <select
                 aria-label="Roth conversion target bracket"
-                value={String(
-                  rothTargetOf(
-                    settings.rothConversionTarget ?? settings.rothBracketTarget,
-                  ),
-                )}
+                value={conversionRateValue(settings.rothConversionTarget)}
                 onChange={(e) => {
                   upsertSettings.mutate(
                     buildSettingsPatch(settings, {
@@ -335,10 +334,10 @@ export function TaxesSection({
                 disabled={!isEditable}
                 className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
-                <option value="0.1">10%</option>
-                <option value="0.12">12%</option>
-                <option value="0.22">22%</option>
-                <option value="0.24">24%</option>
+                <ConversionRateOptions
+                  saved={settings.rothConversionTarget}
+                  ceiling={rothTargetOf(settings.rothBracketTarget)}
+                />
               </select>
             )}
           </div>
@@ -346,7 +345,7 @@ export function TaxesSection({
         <div>
           <label htmlFor={`${id}-order`} className="text-muted">
             Discretionary Withdrawal Order
-            <HelpTip text="Beyond your Traditional bracket target, which free source drains first: Roth basis (default) or brokerage's 0%-capital-gains room. Brokerage-first uses up the 0% room sooner, but a brokerage gain still counts toward MAGI for ACA/IRMAA even when it's taxed at 0% federally — Roth withdrawals never touch MAGI. If you have ACA or IRMAA awareness on, brokerage-first trades subsidy/surcharge risk for using that room sooner." />
+            <HelpTip text="Beyond your Traditional bracket target, which free source drains first: Roth basis (default) or brokerage's 0%-capital-gains room. Brokerage-first uses up the 0% room sooner, but a brokerage gain still counts toward MAGI for ACA/IRMAA even when it's taxed at 0% federally — Roth withdrawals never touch MAGI. So brokerage-first can raise the IRMAA surcharge the projection charges from 65, whether IRMAA awareness is on or off, and with awareness on it leaves less room for Roth conversions below the next cliff. Before 65 it can cost you an ACA subsidy." />
           </label>
           <div className="font-medium">
             <select
@@ -365,16 +364,11 @@ export function TaxesSection({
               <option value="roth_first">Roth basis first (default)</option>
               <option value="brokerage_first">Brokerage 0% room first</option>
             </select>
-            {settings.discretionaryWithdrawalOrder === "brokerage_first" &&
-              (settings.enableAcaAwareness ||
-                settings.enableIrmaaAwareness) && (
-                <div className="text-caption mt-1.5 text-amber-700">
-                  ACA/IRMAA awareness is on — brokerage-first will realize
-                  MAGI-counted gains sooner each year, which can reduce ACA
-                  subsidy or bring you closer to an IRMAA surcharge tier even
-                  though those gains are taxed at 0% federally.
-                </div>
-              )}
+            {settings.discretionaryWithdrawalOrder === "brokerage_first" && (
+              <div className="text-caption mt-1.5 text-amber-700">
+                {BROKERAGE_FIRST_MAGI_NOTE}
+              </div>
+            )}
           </div>
         </div>
         <div>
@@ -398,12 +392,7 @@ export function TaxesSection({
               disabled={!isEditable}
               className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {WITHDRAWAL_ROUTING_MODES.map((mode) => (
-                <option key={mode} value={mode}>
-                  {WITHDRAWAL_ROUTING_MODE_LABELS[mode]}
-                  {mode === DEFAULT_WITHDRAWAL_ROUTING_MODE ? " (default)" : ""}
-                </option>
-              ))}
+              <RoutingModeOptions stored={settings.withdrawalRoutingMode} />
             </select>
           </div>
         </div>
@@ -533,8 +522,8 @@ export function TaxesSection({
  *  up then. */
 function withdrawalSized(settings: Settings | undefined): boolean {
   if (!settings) return false;
-  const meta = storedStrategyConfig(settings.withdrawalStrategy);
-  const field = meta?.paramFields.find((f) => f.key === "ssInAmount");
+  const meta = runningStrategyConfig(settings.withdrawalStrategy);
+  const field = meta.paramFields.find((f) => f.key === "ssInAmount");
   if (!field) return false;
   const stored = (settings as Record<string, unknown>)[field.column];
   return stored == null ? field.default !== true : stored !== true;

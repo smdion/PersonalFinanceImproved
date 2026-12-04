@@ -41,50 +41,10 @@
        "category": "brokerage"
       }
      ],
+     "holdsRealAccount": true,
      "projectionByYear": [
       {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
-        "routingMode": "waterfall"
-       },
-       "hasBonusAdjustment": false,
-       "hasBudgetOverride": false,
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "brokerage",
-         "name": "Drew Brokerage (Vanguard)",
-         "ownerName": "Drew",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "accumulation"
-      },
-      {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -109,6 +69,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -154,6 +115,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -185,6 +153,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -209,6 +178,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -254,6 +224,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -285,6 +262,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -309,6 +287,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -354,6 +333,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -385,6 +371,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -409,6 +396,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -454,6 +442,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -485,6 +480,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -509,6 +505,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -554,6 +551,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -585,6 +589,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -609,6 +614,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -654,6 +660,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -685,6 +698,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -709,6 +723,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -754,6 +769,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -785,6 +807,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -809,6 +832,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -854,6 +878,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -885,6 +916,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -909,6 +941,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -954,6 +987,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -985,6 +1025,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1009,6 +1050,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1054,6 +1096,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1085,6 +1134,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1109,6 +1159,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1154,6 +1205,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1185,6 +1243,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1209,6 +1268,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1254,6 +1314,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1285,6 +1352,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1309,6 +1377,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1354,6 +1423,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1385,6 +1461,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1409,6 +1486,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1454,6 +1532,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1485,6 +1570,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1509,6 +1595,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1554,6 +1641,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1585,6 +1679,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1609,6 +1704,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1654,6 +1750,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1685,6 +1788,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1709,6 +1813,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1754,6 +1859,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1785,6 +1897,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1809,6 +1922,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1854,6 +1968,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1885,6 +2006,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -1909,6 +2031,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -1954,6 +2077,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -1985,6 +2115,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2009,6 +2140,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2054,6 +2186,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2085,6 +2224,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2109,6 +2249,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2154,6 +2295,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2185,6 +2333,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2209,6 +2358,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2254,6 +2404,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2285,6 +2442,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2309,6 +2467,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2354,6 +2513,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2385,6 +2551,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2409,6 +2576,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2454,6 +2622,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2485,6 +2660,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2509,6 +2685,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2554,6 +2731,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2585,6 +2769,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2609,6 +2794,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2654,6 +2840,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2685,6 +2878,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2709,6 +2903,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2754,6 +2949,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2785,6 +2987,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2809,6 +3012,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2854,6 +3058,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2885,6 +3096,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -2909,6 +3121,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -2954,6 +3167,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -2985,6 +3205,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3009,6 +3230,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3054,6 +3276,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3085,6 +3314,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3109,6 +3339,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3154,6 +3385,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3185,6 +3423,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3209,6 +3448,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3254,6 +3494,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3285,6 +3532,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3309,6 +3557,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3354,6 +3603,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3385,6 +3641,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3409,6 +3666,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3454,6 +3712,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3485,6 +3750,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3509,6 +3775,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3554,6 +3821,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3585,6 +3859,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3609,6 +3884,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3654,6 +3930,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3685,6 +3968,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3709,6 +3993,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3754,6 +4039,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3785,6 +4077,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3809,6 +4102,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3854,6 +4148,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3885,6 +4186,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -3909,6 +4211,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -3954,6 +4257,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -3985,6 +4295,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4009,6 +4320,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -4054,6 +4366,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4085,6 +4404,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4109,6 +4429,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -4154,6 +4475,13 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4185,6 +4513,7 @@
        "withdrawalSized": false
       },
       {
+       "acaStatus": "not_checked",
        "acaSubsidyPreserved": false,
        "balanceByAccount": {
         "401k": {
@@ -4209,6 +4538,7 @@
         "qcdMaximize": false,
         "rmdExcessHandling": "reinvest",
         "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
         "withdrawalOrder": [
          "brokerage",
          "401k",
@@ -4254,6 +4584,231 @@
         }
        },
        "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        }
+       ],
+       "unmetNeedMaterial": true,
+       "withdrawalSized": false
+      },
+      {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
+         "brokerage",
+         "401k",
+         "403b",
+         "ira",
+         "hsa"
+        ],
+        "withdrawalRoutingMode": "waterfall"
+       },
+       "hasBudgetOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Drew Brokerage (Vanguard)",
+         "ownerName": "Drew",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        }
+       ],
+       "unmetNeedMaterial": true,
+       "withdrawalSized": false
+      },
+      {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
+         "brokerage",
+         "401k",
+         "403b",
+         "ira",
+         "hsa"
+        ],
+        "withdrawalRoutingMode": "waterfall"
+       },
+       "hasBudgetOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "brokerage",
+         "draw": {
+          "allowPenalizedWithdrawals": false,
+          "eligibilityLocked": false,
+          "reason": {
+           "kind": "always_available"
+          }
+         },
+         "name": "Drew Brokerage (Vanguard)",
+         "ownerName": "Drew",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
        "slots": [
         {
          "cappedByAccount": false,
@@ -4325,50 +4880,10 @@
       "category": "hsa"
      }
     ],
+    "holdsRealAccount": true,
     "projectionByYear": [
      {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBonusAdjustment": false,
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "brokerage",
-        "name": "Drew Brokerage (Vanguard)",
-        "ownerName": "Drew",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation"
-     },
-     {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -4393,6 +4908,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -4438,6 +4954,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4469,6 +4992,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -4493,6 +5017,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -4538,6 +5063,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4569,6 +5101,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -4593,6 +5126,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -4638,6 +5172,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4669,6 +5210,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -4693,6 +5235,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -4738,6 +5281,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4769,6 +5319,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -4793,6 +5344,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -4838,6 +5390,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4869,6 +5428,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -4893,6 +5453,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -4938,6 +5499,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -4969,6 +5537,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -4993,6 +5562,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5038,6 +5608,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5069,6 +5646,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5093,6 +5671,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5138,6 +5717,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5169,6 +5755,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5193,6 +5780,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5238,6 +5826,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5269,6 +5864,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5293,6 +5889,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5338,6 +5935,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5369,6 +5973,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5393,6 +5998,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5438,6 +6044,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5469,6 +6082,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5493,6 +6107,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5538,6 +6153,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5569,6 +6191,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5593,6 +6216,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5638,6 +6262,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5669,6 +6300,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5693,6 +6325,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5738,6 +6371,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5769,6 +6409,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5793,6 +6434,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5838,6 +6480,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5869,6 +6518,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5893,6 +6543,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -5938,6 +6589,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -5969,6 +6627,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -5993,6 +6652,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6038,6 +6698,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6069,6 +6736,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6093,6 +6761,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6138,6 +6807,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6169,6 +6845,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6193,6 +6870,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6238,6 +6916,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6269,6 +6954,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6293,6 +6979,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6338,6 +7025,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6369,6 +7063,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6393,6 +7088,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6438,6 +7134,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6469,6 +7172,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6493,6 +7197,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6538,6 +7243,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6569,6 +7281,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6593,6 +7306,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6638,6 +7352,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6669,6 +7390,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6693,6 +7415,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6738,6 +7461,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6769,6 +7499,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6793,6 +7524,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6838,6 +7570,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6869,6 +7608,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6893,6 +7633,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -6938,6 +7679,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -6969,6 +7717,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -6993,6 +7742,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7038,6 +7788,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7069,6 +7826,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7093,6 +7851,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7138,6 +7897,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7169,6 +7935,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7193,6 +7960,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7238,6 +8006,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7269,6 +8044,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7293,6 +8069,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7338,6 +8115,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7369,6 +8153,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7393,6 +8178,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7438,6 +8224,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7469,6 +8262,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7493,6 +8287,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7538,6 +8333,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7569,6 +8371,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7593,6 +8396,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7638,6 +8442,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7669,6 +8480,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7693,6 +8505,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7738,6 +8551,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7769,6 +8589,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7793,6 +8614,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7838,6 +8660,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7869,6 +8698,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7893,6 +8723,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -7938,6 +8769,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -7969,6 +8807,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -7993,6 +8832,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -8038,6 +8878,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8069,6 +8916,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8093,6 +8941,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -8138,6 +8987,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8169,6 +9025,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8193,6 +9050,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -8238,6 +9096,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8269,6 +9134,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8293,6 +9159,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -8338,6 +9205,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8369,6 +9243,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8393,6 +9268,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -8438,6 +9314,13 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,
@@ -8469,6 +9352,7 @@
       "withdrawalSized": false
      },
      {
+      "acaStatus": "not_checked",
       "acaSubsidyPreserved": false,
       "balanceByAccount": {
        "401k": {
@@ -8493,6 +9377,7 @@
        "qcdMaximize": false,
        "rmdExcessHandling": "reinvest",
        "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
        "withdrawalOrder": [
         "brokerage",
         "401k",
@@ -8538,6 +9423,231 @@
        }
       },
       "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "brokerage",
+        "401k",
+        "403b",
+        "ira",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Drew Brokerage (Vanguard)",
+        "ownerName": "Drew",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": false
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "brokerage",
+        "401k",
+        "403b",
+        "ira",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "brokerage",
+        "draw": {
+         "allowPenalizedWithdrawals": false,
+         "eligibilityLocked": false,
+         "reason": {
+          "kind": "always_available"
+         }
+        },
+        "name": "Drew Brokerage (Vanguard)",
+        "ownerName": "Drew",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
       "slots": [
        {
         "cappedByAccount": false,

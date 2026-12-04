@@ -26,7 +26,10 @@ import {
   isQcdEligible,
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
-import { categoryWithdrawalItems } from "./projection-table-decum-row.model";
+import {
+  categoryWithdrawalItems,
+  reinvestedItems,
+} from "./projection-table-decum-row.model";
 import { ownerAccountLabel } from "./account-notes";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 
@@ -35,9 +38,7 @@ export function categoryWithdrawalTooltip(
   dSlotMap: Map<AccountCategory, DecumulationSlot>,
   cat: AccountCategory,
   withdrawal: number,
-  categoryAccounts: NonNullable<
-    EngineDecumulationYear["individualAccountBalances"]
-  >,
+  categoryAccounts: EngineDecumulationYear["individualAccountBalances"],
   yearRow: EngineDecumulationYear,
   deflate: ProjectionState["deflate"],
   noteFor: (ia: IndividualAccountYearBalance) => {
@@ -45,7 +46,6 @@ export function categoryWithdrawalTooltip(
     noteLocked?: boolean;
   },
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  engineSettings: ProjectionState["engineSettings"],
   renderTooltip: ProjectionState["renderTooltip"],
   catGrowth: number,
   catBalance: number,
@@ -71,27 +71,11 @@ export function categoryWithdrawalTooltip(
       color: "emerald",
     });
   }
-  // RMD-forced excess beyond the spending need. Under "reinvest" (default) it
-  // credits the overflow target (brokerage) as a "+" line; under "spend" no
-  // account is credited, so it shows as an informational note.
-  const rmdExcess = yearRow.rmdExcessAmount ?? 0;
-  const rmdMode = engineSettings?.rmdExcessHandling;
-  if (rmdExcess > 0.01 && isOverflowTarget(cat)) {
-    if (rmdMode === "spend") {
-      items.push({
-        label: "RMD excess spent (not reinvested)",
-        amount: deflate(rmdExcess, yearRow.year),
-        color: "gray",
-      });
-    } else {
-      items.push({
-        label: "RMD excess reinvested",
-        amount: deflate(rmdExcess, yearRow.year),
-        prefix: "+",
-        color: "amber",
-      });
-    }
-  }
+  // The year's excess lands in the overflow target (brokerage).
+  const reinvested = isOverflowTarget(cat)
+    ? reinvestedItems(yearRow, deflate)
+    : [];
+  items.push(...reinvested);
   // QCD: money sent from this account to charity, part of
   // the RMD but not taxable income. Deducted before routing
   // runs, so no slot line shows it; `qcdEligible` types only (by law).
@@ -118,7 +102,7 @@ export function categoryWithdrawalTooltip(
   );
   return renderTooltip({
     kind: "money",
-    header: `${catDisplayLabel[cat] ?? cat}${catLumpTotal > 0 || rmdExcess > 0.01 || qcdAmount > 0.01 ? " Activity" : " Withdrawals"}`,
+    header: `${catDisplayLabel[cat] ?? cat}${catLumpTotal > 0 || reinvested.length > 0 || qcdAmount > 0.01 ? " Activity" : " Withdrawals"}`,
     items: items.length > 0 ? items : undefined,
     withdrawals:
       withdrawal > 0 && items.length === 0
@@ -146,9 +130,7 @@ export function categoryWithdrawalTooltip(
 export function taxTypeWithdrawalTooltip(
   bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
-  withdrawingAccounts: NonNullable<
-    EngineDecumulationYear["individualAccountBalances"]
-  >,
+  withdrawingAccounts: EngineDecumulationYear["individualAccountBalances"],
   deflate: ProjectionState["deflate"],
   yearRow: EngineDecumulationYear,
   noteFor: (ia: IndividualAccountYearBalance) => {

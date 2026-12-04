@@ -1,13 +1,14 @@
 import { and, inArray, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { W4FilingStatus } from "@/lib/config/filing-status";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import {
   applySalaryProfileRow,
   type SalaryProfileActiveMap,
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
 import { fetchSalaryProfile } from "@/server/data/salaries";
+import { unreadableSalaryNotes } from "@/lib/db/stored-salary-entries";
 import { activeProfileId } from "@/server/data/active-profile";
 import { DEFAULT_BONUS_DESTINATION } from "@/lib/config/enum-values";
 import {
@@ -20,27 +21,24 @@ import {
  * id is null/undefined or the profile doesn't exist.
  */
 export async function loadAndApplySalaryProfile(
-  db: Db,
+  db: DbOrTx,
   salaryProfileId: number | undefined | null,
 ): Promise<SalaryProfileActiveMap> {
   const profile = await fetchSalaryProfile(db, salaryProfileId);
   return applySalaryProfileRow(profile);
 }
 
-/**
- * loadAndApplySalaryProfile, falling back to the active Salary Profile when
- * no id is given: for callers that aren't showing a profile of their own.
- */
-export async function loadEffectiveSalaryProfile(
-  db: Db,
-  salaryProfileId: number | null | undefined,
-): Promise<SalaryProfileActiveMap> {
-  if (salaryProfileId != null) {
-    return loadAndApplySalaryProfile(db, salaryProfileId);
-  }
-  const activeId = await activeProfileId(db, "salary");
-  return activeId != null ? loadAndApplySalaryProfile(db, activeId) : new Map();
-}
+/** The Salary Profile `id` names, else the active one; loadEffectiveSalaryProfile
+ *  applies it, for callers that aren't showing a profile of their own. */
+export const fetchEffectiveSalaryProfile = async (
+  db: DbOrTx,
+  id?: number | null,
+) => fetchSalaryProfile(db, id ?? (await activeProfileId(db, "salary")));
+
+export const loadEffectiveSalaryProfile = async (
+  db: DbOrTx,
+  id?: number | null,
+) => applySalaryProfileRow(await fetchEffectiveSalaryProfile(db, id));
 
 /**
  * W-4 filing status of the first of `personIds` with a non-speculative job in `asOf`'s year, from
@@ -48,7 +46,7 @@ export async function loadEffectiveSalaryProfile(
  * stand-in for the household's filing status (a W-4 status is a withholding choice).
  */
 export async function w4FilingStatusOf(
-  db: Db,
+  db: DbOrTx,
   personIds: readonly number[],
   asOf: Date,
   salaryProfileActiveMap?: SalaryProfileActiveMap,
@@ -199,7 +197,9 @@ export async function loadSalaryProfileDetail(
 
   return {
     ...profile,
+    unreadable: undefined,
     salaries,
+    notes: unreadableSalaryNotes(profile, allJobs),
     createdAt: profile.createdAt.toISOString(),
     salaryDetails,
     combinedIncome,

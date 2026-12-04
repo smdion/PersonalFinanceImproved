@@ -9,16 +9,15 @@ import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { calculateProjection } from "@/lib/pure/engine";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { firstBreakEvenYear } from "@/lib/pure/retirement/conversion-break-even";
-import type {
-  DecumulationOverride,
-  RoutingMode,
-} from "@/lib/pure/engine/types";
+import type { DecumulationOverride } from "@/lib/pure/engine/types";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types/index";
 import { taxYearFlags } from "@/lib/pure/advice/report/year-table";
 import { accountCategoryEnum } from "@/lib/config/account-types";
+import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import {
   prepareEngineInput,
   prepareProjectionRun,
+  setupNotes,
 } from "@/server/services/projection/projection-run";
 import {
   accumulationOverrideSchema,
@@ -27,24 +26,7 @@ import {
 import { decumulationDefaultsInputSchema } from "@/lib/pure/engine/types";
 import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 
-/**
- * `RoutingMode` as a Zod enum (never `z.string()`, `docs/RULES.md`); `satisfies`
- * ties the tuple to the engine's `RoutingMode` union.
- */
-const ROUTING_MODES = [
-  "waterfall",
-  "percentage",
-  "bracket_filling",
-] as const satisfies readonly RoutingMode[];
-// Exhaustiveness the other direction: every RoutingMode is listed above.
-type _RoutingModeCovered =
-  Exclude<RoutingMode, (typeof ROUTING_MODES)[number]> extends never
-    ? true
-    : ["RoutingMode has a value missing from ROUTING_MODES", RoutingMode];
-const _routingModeCovered: _RoutingModeCovered = true;
-void _routingModeCovered;
-
-const zRoutingMode = z.enum(ROUTING_MODES);
+const zRoutingMode = z.enum(WITHDRAWAL_ROUTING_MODES);
 
 /**
  * Which profile(s) / budget / snapshot to project, mirroring `computeProjection`'s
@@ -154,8 +136,7 @@ function lifetimeTax(years: EngineDecumulationYear[]): number {
 type TaxYearRow = {
   year: number;
   age: number;
-  /** Where the year's money comes from (nominal $). No salary/pension line
-   *  — the engine models neither in decumulation. */
+  /** The year's income by source (nominal $); none from salary or pension. */
   income: {
     socialSecurity: number;
     traditionalWithdrawal: number;
@@ -180,9 +161,10 @@ type TaxYearRow = {
   rmdShortfall: number;
   rmdExcess: number;
   unmetNeed: number;
+  /** @deprecated Read `acaStatus`. */
   acaSubsidyPreserved: boolean;
+  acaStatus: EngineDecumulationYear["acaStatus"];
   acaMagiHeadroom: number;
-  /** Set once Group D lands; harmless (undefined) until then. */
   rothConversionIrmaaCapped?: boolean;
   flags: string[];
 };
@@ -221,6 +203,7 @@ function toTaxYearRow(
     rmdExcess: y.rmdExcessAmount,
     unmetNeed: y.unmetNeedMaterial ? (y.unmetNeed ?? 0) : 0,
     acaSubsidyPreserved: y.acaSubsidyPreserved,
+    acaStatus: y.acaStatus,
     acaMagiHeadroom: y.acaMagiHeadroom,
     rothConversionIrmaaCapped: y.rothConversionIrmaaCapped,
     flags: taxYearFlags(y),
@@ -247,14 +230,14 @@ export const taxOptimizationRouter = createTRPCRouter({
       const years = decumulationYears(run.result.projectionByYear);
       let cumulative = 0;
       const rows = years.map((y) => {
-        // `y.taxCost` already includes NIIT — don't add `y.niitAmount`
-        // again (that was double-counting it into the running total).
+        // `y.taxCost` already includes NIIT; don't add `y.niitAmount`.
         cumulative += y.taxCost + y.irmaaCost + y.rothConversionTaxCost;
         return toTaxYearRow(y, cumulative);
       });
 
       return {
         rows,
+        notes: setupNotes([run.engineInput], []),
         meta: {
           bracketsThroughYear: run.taxBracketsYear,
           taxParamsVersion: run.taxParamsVersion,

@@ -18,7 +18,11 @@ import {
 } from "@/lib/config/withdrawal-strategies";
 import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-specs";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
-import type { prepareProjectionRun } from "@/server/services/projection/projection-run";
+import { contributionGrowth, specOwners } from "@/lib/pure/engine";
+import {
+  knownSavedRouting,
+  type prepareProjectionRun,
+} from "@/server/services/projection/projection-run";
 
 type Run = Awaited<ReturnType<typeof prepareProjectionRun>>;
 /** A built payload (not null), notConfigured or ready. */
@@ -35,7 +39,8 @@ function pickStrategyParamColumns<
 }
 
 /** Per-account contribution specs used for projection, each with its
- *  parent category and account display name. */
+ *  parent category, account display name and the owners of the parts it
+ *  pays (`specOwners`: none for a joint part, null when unsettled). */
 export function projectionContributionSpecs(
   payload: Payload,
   nameMap: Map<number, string>,
@@ -48,7 +53,12 @@ export function projectionContributionSpecs(
     perfCategoryMap,
     perfAccountMap,
     accountBreakdownByCategory,
+    baseEngineInput,
   } = payload;
+  const owners = specOwners(
+    baseEngineInput.individualAccounts,
+    baseEngineInput,
+  );
   return buildContributionDisplaySpecs(
     activeContribs,
     people,
@@ -101,9 +111,15 @@ export function projectionContributionSpecs(
     return {
       ...rest,
       personId,
+      accountOwnerPersonIds: owners.get(id),
       parentCategory,
       // Prefer perf account name, fall back to portfolio match name
       accountDisplayName: perfFallback ?? matchedAccount?.name,
+      // What the engine grows the row's yearly amount with (its account's scaling).
+      growth: contributionGrowth({
+        ...rest,
+        contributionScaling: perfAccount?.contributionScaling,
+      }),
     };
   });
 }
@@ -118,6 +134,7 @@ export function projectionSettings(payload: Payload) {
     filingStatus,
     distributionTaxRates,
   } = payload;
+  const savedRouting = knownSavedRouting(settings);
   return {
     // The plan's ages, on the same scale as each row's age. Not anyone's
     // setting: a save sends back ownRetirementAge / ownEndAge.
@@ -147,8 +164,10 @@ export function projectionSettings(payload: Payload) {
     withdrawalStrategy: settings.withdrawalStrategy,
     discretionaryWithdrawalOrder: settings.discretionaryWithdrawalOrder,
     withdrawalRoutingMode: settings.withdrawalRoutingMode,
-    withdrawalOrder: settings.withdrawalOrder,
-    withdrawalSplits: settings.withdrawalSplits,
+    // As the projection reads them: an account type this version doesn't
+    // know left out (the page labels each category it shows).
+    withdrawalOrder: savedRouting.withdrawalOrder,
+    withdrawalSplits: savedRouting.withdrawalSplits,
     ...pickStrategyParamColumns(settings),
     rmdExcessHandling: settings.rmdExcessHandling,
     rmdExcessTargetPerformanceAccountId:
@@ -244,7 +263,8 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
   const nameMap = new Map(people.map((p) => [p.id, p.name] as const));
 
   return {
-    /** Job start/end dates the projection counts in whole years. */
+    /** Job start/end dates the projection counts in whole years, except a job
+     *  ending in the retirement year, which counts its months. */
     jobYearsNote: jobYearsNote(
       baseEngineInput.workingYearsByPerson ?? {},
       (id) => nameMap.get(id) ?? "",

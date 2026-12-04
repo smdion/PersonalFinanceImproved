@@ -66,13 +66,13 @@ export function RmdHandlingSection({
             Excess RMD money
             <HelpTip
               text={
-                "Required Minimum Distributions are forced out of Traditional " +
-                "accounts regardless of what your withdrawal strategy actually " +
-                "needs. When the RMD exceeds your stated spending need (after " +
-                "any QCD reduces it first), this controls what happens to the " +
-                "leftover: reinvest it into a taxable brokerage account (the " +
-                "realistic default — the money stays yours, just taxable now), " +
-                "or model it as spent (net worth ends up lower, on purpose)."
+                "Required Minimum Distributions are forced out of Traditional accounts " +
+                "regardless of what your withdrawal strategy actually needs. When the RMD " +
+                "exceeds your stated spending need (after any QCD reduces it first), this " +
+                "controls what happens to the leftover: reinvest it into a taxable brokerage " +
+                "account (the realistic default — the money stays yours, just taxable now), " +
+                "or model it as spent (net worth ends up lower, on purpose). Social Security " +
+                "above your spending and its tax is always reinvested, whichever you pick."
               }
             />
           </label>
@@ -100,8 +100,8 @@ export function RmdHandlingSection({
             Reinvested into
             <HelpTip
               text={
-                "Which retirement brokerage receives reinvested RMD money. It " +
-                "stays retirement money, so it never goes to a Portfolio " +
+                "Which retirement brokerage receives reinvested RMD money and Social Security " +
+                "above your spending. It stays retirement money, so it never goes to a Portfolio " +
                 "account. By default it's spread across your Retirement " +
                 "brokerages by balance."
               }
@@ -116,7 +116,7 @@ export function RmdHandlingSection({
             ) : (
               <select
                 value={rmdExcessTarget ?? ""}
-                aria-label="Reinvested RMD money goes to"
+                aria-label="Reinvested RMD and Social Security money goes to"
                 onChange={(e) => {
                   upsertSettings.mutate(
                     buildSettingsPatch(settings, {
@@ -126,7 +126,7 @@ export function RmdHandlingSection({
                     }),
                   );
                 }}
-                disabled={!isEditable || rmdExcessHandling === "spend"}
+                disabled={!isEditable}
                 className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="">Spread across Retirement brokerages</option>
@@ -150,7 +150,8 @@ export function RmdHandlingSection({
                 "your situation allows each year (capped by the IRS annual " +
                 "per-person limit and your IRA-only Traditional balance — an " +
                 "approximation, not exact IRS per-account-type RMD math; see " +
-                "the Decumulation Methodology page). Only takes effect once " +
+                "the Decumulation Methodology page). The gift sits on top of your " +
+                "Retirement budget; it is not paid out of it. Only takes effect once " +
                 "RMDs are active."
               }
             />

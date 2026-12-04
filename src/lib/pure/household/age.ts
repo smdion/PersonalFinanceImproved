@@ -8,13 +8,53 @@ import {
   parseLocalDateOnly,
 } from "@/lib/utils/date";
 
-/** Whether someone born in `birthYear` meets `rule` in `year`. */
+/** A person's birth year and month (1–12), as `people` holds them; the day
+ *  isn't read. */
+export type Birth = { year: number; month: number };
+
+/** Whether someone born in `birthYear` (and `birthMonth`, 1–12, when
+ *  known) meets `rule` by Dec 31 of `year`. */
 export function reachesAgeRule(
   birthYear: number,
   rule: AgeRuleKey,
   year: number,
+  birthMonth?: number,
 ): boolean {
-  return ageInYear(birthYear, year) >= AGE_RULES[rule].age;
+  const { age, measuredOn } = AGE_RULES[rule];
+  if (measuredOn === "dec31") return ageInYear(birthYear, year) >= age;
+  if (birthMonth == null)
+    throw new Error(`reachesAgeRule: "${rule}" is measured by birth month`);
+  return (
+    monthsOfAgeAtYearEnd({ year: birthYear, month: birthMonth }, year) >=
+    age * 12
+  );
+}
+
+/** Whole months of age at Dec 31 of `year`, counting from the birth month. */
+function monthsOfAgeAtYearEnd(birth: Birth, year: number): number {
+  return ageInYear(birth.year, year) * 12 + 12 - birth.month;
+}
+
+/** The share of `year`'s months before someone reaches `rule`'s age: 1 before
+ *  that year, 0 after; in it, the months up to and including the one the age
+ *  is reached in (its day isn't read, so that month counts as before). */
+export function shareOfYearBeforeAge(
+  birth: Birth,
+  rule: AgeRuleKey,
+  year: number,
+): number {
+  const monthsBefore =
+    12 - (monthsOfAgeAtYearEnd(birth, year) - AGE_RULES[rule].age * 12);
+  return Math.min(12, Math.max(0, monthsBefore)) / 12;
+}
+
+/** How many people the household has: one per birth year, else one. */
+export function countPeople(
+  perPersonBirthYears: readonly number[] | undefined,
+): number {
+  return perPersonBirthYears && perPersonBirthYears.length > 0
+    ? perPersonBirthYears.length
+    : 1;
 }
 
 /**

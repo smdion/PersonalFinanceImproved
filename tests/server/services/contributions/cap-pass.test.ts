@@ -21,6 +21,7 @@ import {
   type ContributionRow,
 } from "@/lib/pure/contributions/contribution-rows";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
+import { getAllCategories, getLimitGroup } from "@/lib/config/account-types";
 
 const limits = {
   "401k_employee_limit": 20000,
@@ -55,6 +56,7 @@ function row(
     id: nextId++,
     personId: 1,
     jobId: 10,
+    performanceAccountId: null,
     accountType: "401k",
     subType: null,
     label: null,
@@ -191,7 +193,7 @@ describe("capEffectiveContribs", () => {
       [{ ...out!, isActive: true } as never],
       [],
       60000,
-      12,
+      { periodsPerYear: 12, salaryDivisor: 12 },
       { limits, ageAtYearEnd: 40 },
       0,
     );
@@ -234,6 +236,7 @@ const planRow = (id: number, jobId: number | null, value: number) => ({
   id,
   personId: 1,
   jobId,
+  performanceAccountId: null,
   accountType: jobId === null ? "ira" : "401k",
   contributionMethod: "fixed_annual" as const,
   contributionValue: String(value),
@@ -301,6 +304,7 @@ describe("capForRequest — this tax year's checks", () => {
     rows: ReturnType<typeof perCheck>[],
     jobs: ReturnType<typeof jobAt>[],
     pass = capForRequest<ReturnType<typeof perCheck>>,
+    asOf = new Date(2030, 7, 14),
   ) =>
     pass(
       rows,
@@ -313,7 +317,7 @@ describe("capForRequest — this tax year's checks", () => {
         },
         filingStatus: "Single",
         taxYear: 2030,
-        asOf: new Date(2030, 7, 14),
+        asOf,
       },
       jobs,
       new Map(jobs.map((j) => [j.id, salaryEntry(120000)])),
@@ -335,6 +339,25 @@ describe("capForRequest — this tax year's checks", () => {
       2,
     );
   });
+
+  it.each(["Pacific/Auckland", "America/Chicago"])(
+    "as of Jan 1 the year's checks are that year's: the July job's six checks fit (%s)",
+    (tz) => {
+      // Auckland's local midnight on Jan 1, 2030 is Dec 31, 2029 in UTC. The
+      // pay calendar reads the local day, so the checks are 2030's: six of
+      // 500 = 3,000 fit under 4,000, as in the case above.
+      const zone = process.env.TZ;
+      process.env.TZ = tz;
+      try {
+        const rows = [perCheck(1, 1, "hsa", 500)];
+        const jobs = [monthly(1, "2030-07-01")];
+        const [hsa] = run(rows, jobs, capForRequest, new Date(2030, 0, 1));
+        expect(hsa!.cappedValue).toBeCloseTo(500, 2);
+      } finally {
+        process.env.TZ = zone;
+      }
+    },
+  );
 
   it("an ended job's checks are already in: never cut, and the job held now takes the rest", () => {
     // January to April at job 1: 4 × 2,500 = 10,000 already in. Job 2 from May: 8 × 2,500 =
@@ -382,12 +405,22 @@ describe("withLeftThisYear — engine year 0 for a job starting or ending this y
       [job],
       [pay],
     );
-    return row!.leftThisYear;
+    return row!.partYear?.[2030]?.left;
   };
   it("a job started July 1: this year's 3,000, less two of its six checks paid by August 14", () => {
     expect(left("2030-07-01")).toBeCloseTo(2000, 2);
   });
-  it("a job held all year has none: its year 0 prorates by months", () => {
-    expect(left("2020-01-01")).toBeUndefined();
+  // A job held all year is counted by its checks too: limits/LM3Y-held-all-year
+  // in answer-key-lm3y.test.ts.
+});
+
+// The paycheck's extra-check rule reads `cap` as "the row is in an IRS limit group".
+describe("the cap pass gives a row a verdict exactly when its type has a limit group", () => {
+  it.each(getAllCategories())("%s", (accountType) => {
+    const [out] = capEffectiveContribs(
+      [row({ accountType, hsaCoverageType: "self_only" })],
+      ctx,
+    );
+    expect(out!.cap !== undefined).toBe(getLimitGroup(accountType) !== null);
   });
 });

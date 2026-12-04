@@ -6,6 +6,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { accountTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
+import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { formatPercent } from "@/lib/utils/format";
 import {
   getAccountTypeConfig,
@@ -19,11 +20,12 @@ import {
   WITHDRAWAL_ROUTING_MODE_LABELS,
   WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS,
   DEFAULT_WITHDRAWAL_ROUTING_MODE,
+  knownRoutingMode,
+  type WithdrawalRoutingMode,
 } from "@/lib/config/withdrawal-routing";
 import { WithdrawalOrderEditor } from "@/components/retirement/withdrawal-order-editor";
 import { renderSplitsTotalWarning } from "./withdrawal-splits-warning";
 
-type RoutingModeLiteral = "bracket_filling" | "waterfall" | "percentage";
 /** Shared small heading for the config sub-sections below. (Formerly lived
  *  in overrides-panel.tsx alongside a since-deleted unified panel; that
  *  file's only remaining export, so folded in here — its one consumer.) */
@@ -52,8 +54,8 @@ type DecumulationConfigProps = {
   personFilterName: string;
   showDecumConfig: boolean;
   setShowDecumConfig: (v: boolean) => void;
-  withdrawalRoutingMode: RoutingModeLiteral;
-  setWithdrawalRoutingMode: (v: RoutingModeLiteral) => void;
+  withdrawalRoutingMode: WithdrawalRoutingMode;
+  setWithdrawalRoutingMode: (v: WithdrawalRoutingMode) => void;
   /** Whether the user clicked a mode button this session. Gates only what this panel
    *  displays, not what's sent (use-projection-queries.ts); untouched, display derives
    *  from `persistedWithdrawalRoutingMode`, since `withdrawalRoutingMode` is a seed literal. */
@@ -64,10 +66,10 @@ type DecumulationConfigProps = {
    *  shows `persistedWithdrawalOrder`, not the local `withdrawalOrder` seed
    *  (display only, like `withdrawalRoutingModeTouched`). */
   withdrawalOrderTouched: boolean;
-  /** The household's PERSISTED withdrawal-order default
-   *  (`retirement_settings.withdrawal_order`), or null/undefined when never
-   *  customized (→ config default). Drives `displayedOrder`. */
-  persistedWithdrawalOrder?: string[] | null;
+  /** The household's PERSISTED withdrawal order as the projection reads it
+   *  (`knownSavedRouting`), or null/undefined when never customized
+   *  (→ config default). Drives `displayedOrder`. */
+  persistedWithdrawalOrder?: AccountCategory[] | null;
   withdrawalSplits: Record<AccountCategory, number>;
   setWithdrawalSplits: React.Dispatch<
     React.SetStateAction<Record<AccountCategory, number>>
@@ -94,8 +96,6 @@ type DecumulationConfigProps = {
    *  `withdrawalRoutingModeTouched`, so an untouched session shows the real plan default.
    *  Display only: what's sent is gated in use-projection-queries.ts. */
   persistedWithdrawalRoutingMode?: string | null;
-  enableAcaAwareness?: boolean;
-  enableIrmaaAwareness?: boolean;
 };
 
 /**
@@ -122,29 +122,21 @@ export function DecumulationConfig({
   activeSpendingStrategy,
   discretionaryWithdrawalOrder,
   persistedWithdrawalRoutingMode,
-  enableAcaAwareness,
-  enableIrmaaAwareness,
 }: DecumulationConfigProps) {
   const strategyKey = (activeSpendingStrategy ??
     "fixed") as WithdrawalStrategyType;
   const strategyCfg = storedStrategyConfig(strategyKey);
   const isDynamic = strategyKey !== "fixed";
+  // A saved mode this version doesn't know runs as the default (setup notes).
+  const knownMode = knownRoutingMode(persistedWithdrawalRoutingMode);
   const persistedModeLabel =
-    persistedWithdrawalRoutingMode &&
-    persistedWithdrawalRoutingMode in WITHDRAWAL_ROUTING_MODE_LABELS
-      ? WITHDRAWAL_ROUTING_MODE_LABELS[
-          persistedWithdrawalRoutingMode as keyof typeof WITHDRAWAL_ROUTING_MODE_LABELS
-        ]
-      : null;
-  const persistedMode: RoutingModeLiteral =
-    persistedWithdrawalRoutingMode &&
-    persistedWithdrawalRoutingMode in WITHDRAWAL_ROUTING_MODE_LABELS
-      ? (persistedWithdrawalRoutingMode as RoutingModeLiteral)
-      : DEFAULT_WITHDRAWAL_ROUTING_MODE;
+    knownMode && WITHDRAWAL_ROUTING_MODE_LABELS[knownMode];
+  const persistedMode: WithdrawalRoutingMode =
+    knownMode ?? DEFAULT_WITHDRAWAL_ROUTING_MODE;
   // What this panel shows: the plan default until the user clicks a mode this session, then
   // their choice (the untouched `withdrawalRoutingMode` is a seed literal and could show the
   // wrong editor). Display only; what's sent is gated on `touched` in use-projection-queries.ts.
-  const displayedMode: RoutingModeLiteral = withdrawalRoutingModeTouched
+  const displayedMode: WithdrawalRoutingMode = withdrawalRoutingModeTouched
     ? withdrawalRoutingMode
     : persistedMode;
   const modeLabel = WITHDRAWAL_ROUTING_MODE_LABELS[displayedMode];
@@ -157,8 +149,7 @@ export function DecumulationConfig({
   // config-default seed.
   const displayedOrder: AccountCategory[] = withdrawalOrderTouched
     ? withdrawalOrder
-    : ((persistedWithdrawalOrder as AccountCategory[] | null | undefined) ??
-      withdrawalOrder);
+    : (persistedWithdrawalOrder ?? withdrawalOrder);
   const displayedSplits: Record<AccountCategory, number> =
     withdrawalSplitsTouched
       ? withdrawalSplits
@@ -237,7 +228,7 @@ export function DecumulationConfig({
             <div className="bg-surface-primary inline-flex rounded-md border p-0.5">
               {(
                 Object.entries(WITHDRAWAL_ROUTING_MODE_LABELS) as [
-                  "bracket_filling" | "waterfall" | "percentage",
+                  WithdrawalRoutingMode,
                   string,
                 ][]
               ).map(([key, label]) => (
@@ -324,14 +315,11 @@ export function DecumulationConfig({
                     — edit in Retirement Settings &rarr; Taxes in Retirement.
                   </span>
                 </div>
-                {discretionaryWithdrawalOrder === "brokerage_first" &&
-                  (enableAcaAwareness || enableIrmaaAwareness) && (
-                    <p className="text-caption mt-1 text-amber-700">
-                      ACA/IRMAA awareness is on — this will realize MAGI-counted
-                      gains sooner each year, which can reduce ACA subsidy or
-                      bring you closer to an IRMAA surcharge tier.
-                    </p>
-                  )}
+                {discretionaryWithdrawalOrder === "brokerage_first" && (
+                  <p className="text-caption mt-1 text-amber-700">
+                    {BROKERAGE_FIRST_MAGI_NOTE}
+                  </p>
+                )}
               </div>
             </div>
           )}

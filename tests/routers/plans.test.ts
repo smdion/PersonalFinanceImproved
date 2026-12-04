@@ -86,6 +86,28 @@ describe("Plans", () => {
     await ctx.caller.settings.scenarios.update({ id: two!.id, name: "Two" });
   });
 
+  it("refuses a profile that doesn't exist, on create and update", async () => {
+    const ids = await seedProfiles(ctx.db, "Gone");
+    const gone = /The contribution profile this Plan names doesn't exist/;
+    await expect(
+      ctx.caller.settings.scenarios.create({
+        name: "Gone",
+        ...ids,
+        contributionProfileId: 999_999,
+      }),
+    ).rejects.toThrow(gone);
+    const plan = await ctx.caller.settings.scenarios.create({
+      name: "Kept",
+      ...ids,
+    });
+    await expect(
+      ctx.caller.settings.scenarios.update({
+        id: plan!.id,
+        contributionProfileId: 999_999,
+      }),
+    ).rejects.toThrow(gone);
+  });
+
   it("activate makes the Plan's profiles the active ones and remembers it", async () => {
     await seedProfiles(ctx.db, "Current", true);
     const ids = await seedProfiles(ctx.db, "Plan");
@@ -170,7 +192,7 @@ describe("Plans", () => {
       "contributionProfile",
     ]).user;
     await expect(
-      applyPlan(ctx.db as never, viewer, plan!.id, "Viewer"),
+      applyPlan(ctx.rawDb, viewer, plan!.id, "Viewer"),
     ).rejects.toThrow(/retirement/);
     expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).not.toBe(
       ids.salaryProfileId,
@@ -203,7 +225,7 @@ describe("Plans", () => {
       "budget",
       "contributionProfile",
     ]).user;
-    await applyPlan(ctx.db as never, viewer, plan!.id, "Viewer");
+    await applyPlan(ctx.rawDb, viewer, plan!.id, "Viewer");
     expect(setting(ctx.db, SK_ACTIVE_SALARY_PROFILE_ID)).toBe(
       ids.salaryProfileId,
     );

@@ -1,12 +1,11 @@
 /** This year's household return, as the Taxes page shows it. */
 import type * as schema from "@/lib/db/schema";
 import {
-  FILING_STATUS_RULES,
-  filingTable,
+  filingRules,
   parseReturnFilingStatus,
 } from "@/lib/config/filing-status";
-import { ADDITIONAL_STANDARD_DEDUCTION_AGE } from "@/lib/constants";
-import { limitAge } from "@/lib/pure/household/age";
+import { reachesAgeRule } from "@/lib/pure/household/age";
+import { calendarYear } from "@/lib/utils/date";
 import { medicareLiabilityKey } from "@/lib/config/tax-params";
 import { returnDeductionTerms } from "@/lib/pure/tax/return-deductions";
 import { calculateHouseholdTax } from "@/lib/pure/tax/tax";
@@ -24,26 +23,29 @@ export function householdReturnTax(
   limitsMap: Map<string, number>,
   limitsRecord: Record<string, number>,
   taxYear: number,
+  /** Collects the withholding table it prices the return on. */
+  priced: Set<typeof schema.taxBrackets.$inferSelect>,
 ) {
+  const status = parseReturnFilingStatus(filingStatus);
+  if (!status) return null;
+  const row = filingRules(status).survivorRow;
   const bracketRow = allBrackets.find(
-    (b) => b.filingStatus === filingStatus && b.w4Checkbox === false,
+    (b) => b.filingStatus === row && b.w4Checkbox === false,
   );
   if (!bracketRow) return null;
-  const status = parseReturnFilingStatus(filingStatus);
-  // People 65+ at Dec 31 of the tax year, at most as many as the return has.
+  priced.add(bracketRow);
+  // People 65+ in the tax year, at most as many as the return has.
   const over65 = Math.min(
-    results.filter(
-      (r) =>
-        limitAge(r.person.dateOfBirth, taxYear) >=
-        ADDITIONAL_STANDARD_DEDUCTION_AGE,
+    results.filter((r) =>
+      reachesAgeRule(calendarYear(r.person.dateOfBirth), "taxAge65", taxYear),
     ).length,
-    status ? filingTable(FILING_STATUS_RULES, status).peopleOnReturn : 0,
+    filingRules(status).peopleOnReturn,
   );
   return calculateHouseholdTax({
     people: results.flatMap((r) => (r.earnings ? [r.earnings] : [])),
     taxBrackets: liabilityBracketInput(bracketRow, limitsMap),
     medicareLiabilityThreshold:
-      limitsRecord[medicareLiabilityKey(filingStatus)] ?? null,
+      limitsRecord[medicareLiabilityKey(status)] ?? null,
     ageDeductions: {
       terms: returnDeductionTerms(limitsRecord, status),
       over65,

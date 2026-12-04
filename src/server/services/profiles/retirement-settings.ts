@@ -1,4 +1,4 @@
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import { HOUSEHOLD_SIZE_MAX } from "@/lib/config/aca-tables";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { eq, ne, and, isNull } from "drizzle-orm";
@@ -14,6 +14,7 @@ import {
   tracksCostBasis,
 } from "@/lib/config/account-types";
 import { withdrawalStrategyEnum } from "@/lib/config/withdrawal-strategies";
+import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
@@ -21,7 +22,19 @@ import {
   adoptFirstRetirementProfile,
   lockFirstRetirementProfile,
 } from "@/server/services/profiles/first-retirement-profile";
+import { syncProfilePerson } from "@/server/services/profiles/retirement-profile-people";
 import { firstRow } from "@/lib/utils/first-row";
+import { lockedRow } from "@/server/data/lock-row";
+import {
+  isRecord,
+  withStoredUnknownEntries,
+} from "@/server/services/projection/saved-override-rows";
+import {
+  DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
+  DEFAULT_ROTH_BRACKET_OVERLAY,
+  newRowAcaHouseholdSize,
+  type RetirementSettingsInsert,
+} from "@/server/services/profiles/retirement-settings-row";
 
 // --- CRUD Zod schemas ---
 
@@ -42,16 +55,19 @@ export const retirementSettingsInput = z.object({
   withdrawalRate: zDecimal.optional(),
   taxMultiplier: zDecimal.optional(),
   grossUpForTaxes: z.boolean().optional(),
+  /** `null` turns the Roth bracket overlay off and keeps the stored target
+   *  (the column's old "Null = disabled"); omit the key to leave it. */
   rothBracketTarget: zDecimal.nullable().optional(),
+  /** Whether waterfall routing caps Traditional draws at the target's
+   *  bracket. Omit the key to leave it; a new row starts off. */
+  rothBracketOverlay: z.boolean().optional(),
   enableRothConversions: z.boolean().optional(),
   rothConversionTarget: zDecimal.nullable().optional(),
   withdrawalStrategy: z.enum(withdrawalStrategyEnum()).optional(),
   discretionaryWithdrawalOrder: z
     .enum(["roth_first", "brokerage_first"])
     .optional(),
-  withdrawalRoutingMode: z
-    .enum(["bracket_filling", "waterfall", "percentage"])
-    .optional(),
+  withdrawalRoutingMode: z.enum(WITHDRAWAL_ROUTING_MODES).optional(),
   /** Persisted household default for the withdrawal ORDER. `null` clears it
    *  back to `getDefaultDecumulationOrder()`; omit the key to leave it. */
   withdrawalOrder: storedWithdrawalOrderSchema.nullable().optional(),
@@ -83,8 +99,44 @@ export const retirementSettingsInput = z.object({
   filingStatus: returnFilingStatusSchema.nullable().optional(),
 });
 
+type SavedRouting = Partial<
+  Pick<RetirementSettingsInsert, "withdrawalOrder" | "withdrawalSplits">
+>;
+
+/** The sent order and splits, each with the stored row's (read under its
+ *  lock) entries for types this version doesn't know merged back. An omitted
+ *  one is kept as stored; `null` (Reset to default) clears them with it. */
+async function withStoredRouting(
+  tx: DbOrTx,
+  sent: SavedRouting,
+  storedRow: { id: number } | undefined,
+): Promise<SavedRouting> {
+  const stored: SavedRouting =
+    (storedRow &&
+      (await lockedRow(tx, schema.retirementSettings, storedRow.id))) ??
+    {};
+  const fields = (["withdrawalOrder", "withdrawalSplits"] as const).filter(
+    (field) => sent[field] != null,
+  );
+  const { withdrawalOrder: order, withdrawalSplits: splits } =
+    withStoredUnknownEntries(sent, stored, fields);
+  // Only a sent one is a list or record here (another is left as sent).
+  return {
+    ...(Array.isArray(order) && {
+      withdrawalOrder: order.filter((e): e is string => typeof e === "string"),
+    }),
+    ...(isRecord(splits) && {
+      withdrawalSplits: Object.fromEntries(
+        Object.entries(splits).filter(
+          (e): e is [string, number] => typeof e[1] === "number",
+        ),
+      ),
+    }),
+  };
+}
+
 export async function upsertRetirementSettings(
-  ctx: { db: Db },
+  ctx: { db: Db; scope: { asOf: Date } },
   input: z.output<typeof retirementSettingsInput>,
 ) {
   // Unspent RMD money is retirement money: only an active Retirement
@@ -144,15 +196,37 @@ export async function upsertRetirementSettings(
     // filing_status: null = "Auto" (follow this year's filing status,
     // resolved when read — lib/pure/tax/filing-status.ts); not sent = keep
     // what's stored. Never defaulted here.
-    const { profileId: _profileIdKey, ...inputFields } = input;
+    const {
+      profileId: _profileIdKey,
+      rothBracketTarget,
+      ...inputFields
+    } = input;
     const resolvedInput = {
       ...inputFields,
+      ...(await withStoredRouting(tx, inputFields, existing[0])),
+      ...(rothBracketTarget === null
+        ? { rothBracketOverlay: false }
+        : { rothBracketTarget }),
       profileId: resolvedProfileId,
       filingStatus:
         input.filingStatus === undefined
           ? (existing[0]?.filingStatus ?? null)
           : input.filingStatus,
     };
+    const newRowHouseholdSize =
+      existing.length > 0 || resolvedInput.householdSize !== undefined
+        ? resolvedInput.householdSize
+        : await newRowAcaHouseholdSize(tx, {
+            rowStatus: resolvedInput.filingStatus,
+            people: await tx
+              .select({
+                id: schema.people.id,
+                isPrimaryUser: schema.people.isPrimaryUser,
+              })
+              .from(schema.people),
+            appSettings: await tx.select().from(schema.appSettings),
+            asOf: ctx.scope.asOf,
+          });
     const saved =
       existing.length > 0
         ? await tx
@@ -168,7 +242,16 @@ export async function upsertRetirementSettings(
             .then(firstRow)
         : await tx
             .insert(schema.retirementSettings)
-            .values(resolvedInput)
+            .values({
+              ...resolvedInput,
+              householdSize: newRowHouseholdSize,
+              rothBracketOverlay:
+                resolvedInput.rothBracketOverlay ??
+                DEFAULT_ROTH_BRACKET_OVERLAY,
+              irmaaOnTopOfBudget:
+                resolvedInput.irmaaOnTopOfBudget ??
+                DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
+            } satisfies RetirementSettingsInsert)
             .returning()
             .then(firstRow);
 
@@ -193,6 +276,7 @@ export async function upsertRetirementSettings(
         );
     }
 
+    await syncProfilePerson(tx, resolvedProfileId, saved!, existing[0], input);
     if (firstSave && resolvedProfileId == null) {
       const adopted = await adoptFirstRetirementProfile(tx);
       if (adopted != null) return { ...saved!, profileId: adopted };

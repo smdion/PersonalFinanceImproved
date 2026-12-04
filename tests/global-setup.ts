@@ -5,13 +5,16 @@
  * today's engine code, not a stale bundle left over from an older
  * `pnpm dev`, and so a clean checkout (CI) has it at all. esbuild takes
  * well under a second, so always rebuilding beats a staleness check.
+ * It writes the engine hash too (`src/lib/generated/engine-hash.ts`, also
+ * gitignored), which the projection cache imports.
  */
 import { execFileSync } from "node:child_process";
 
 export default function setup() {
   // Output to stderr only, so stdout stays vitest's own (its JSON reporter
   // writes there).
-  execFileSync("pnpm", ["-s", "build:mc-worker"], {
-    stdio: ["ignore", process.stderr, process.stderr],
-  });
+  for (const script of ["engine-hash", "build:mc-worker"])
+    execFileSync("pnpm", ["-s", script], {
+      stdio: ["ignore", process.stderr, process.stderr],
+    });
 }

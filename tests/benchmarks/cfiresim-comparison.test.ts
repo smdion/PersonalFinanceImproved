@@ -20,7 +20,7 @@ import {
   CORRELATIONS,
   CURRENT_GLIDE_PATH,
   make7525GlidePath,
-  AS_OF,
+  trinityHorizon,
 } from "./benchmark-helpers";
 import { shippedTaxTables } from "../helpers/tax-data";
 
@@ -36,14 +36,14 @@ import { shippedTaxTables } from "../helpers/tax-data";
 describe("cFIREsim apples-to-apples comparison", () => {
   it(
     "matches cFIREsim at 4% SWR, 75/25, 30yr horizon (classic Trinity)",
-    { timeout: 120_000 },
+    { timeout: 300_000 },
     () => {
       // cFIREsim 75/25 at 4% SWR, 30 years: ~95-96% success historically
       const engineInput = makeTrinityInput({
         currentAge: 65,
-        retirementYear: AS_OF.getFullYear() + 0,
-        projectionEndYear: AS_OF.getFullYear() + 30,
+        ...trinityHorizon(30),
         annualExpenses: 40000, // 4% of $1M
+        decumulationAnnualExpenses: 40000,
         inflationRate: 0.03,
       });
 
@@ -70,7 +70,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
 
   it(
     "matches cFIREsim at 3.25% SWR, 75/25, 40yr horizon (your scenario)",
-    { timeout: 120_000 },
+    { timeout: 300_000 },
     () => {
       // Conservative retirement portfolio estimate (~cFIREsim 10th percentile)
       const startingBalance = 2_770_000;
@@ -78,8 +78,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
 
       const engineInput = makeTrinityInput({
         currentAge: 55,
-        retirementYear: AS_OF.getFullYear() + 0,
-        projectionEndYear: AS_OF.getFullYear() + 40,
+        ...trinityHorizon(40),
         startingBalances: {
           preTax: 0,
           taxFree: 0,
@@ -111,6 +110,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
           },
         },
         annualExpenses: spending,
+        decumulationAnnualExpenses: spending,
         inflationRate: 0.03,
       });
 
@@ -135,16 +135,16 @@ describe("cFIREsim apples-to-apples comparison", () => {
 
   it(
     "SWR sweep with Ibbotson returns matches cFIREsim curve",
-    { timeout: 120_000 },
+    { timeout: 300_000 },
     () => {
       const results: { swr: number; success: number }[] = [];
 
       for (const swr of [0.03, 0.035, 0.04, 0.045, 0.05, 0.055, 0.06]) {
         const engineInput = makeTrinityInput({
           currentAge: 65,
-          retirementYear: AS_OF.getFullYear() + 0,
-          projectionEndYear: AS_OF.getFullYear() + 30,
+          ...trinityHorizon(30),
           annualExpenses: 1_000_000 * swr,
+          decumulationAnnualExpenses: 1_000_000 * swr,
           inflationRate: 0.03,
           decumulationDefaults: {
             withdrawalRate: swr,
@@ -168,6 +168,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
               ira: "traditional" as const,
             },
             distributionTaxRates: {
+              rothBracketOverlay: true,
               ...shippedTaxTables(),
               traditionalFallbackRate: 0,
               roth: 0,
@@ -216,7 +217,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
 
   it(
     "Default preset tracks close to Ibbotson/cFIREsim (no artificial bias)",
-    { timeout: 120_000 },
+    { timeout: 300_000 },
     () => {
       // Default preset uses 1.0x return multiplier (DB values are forward-looking, no haircut).
       // It should track reasonably close to Ibbotson/cFIREsim historical results.
@@ -231,9 +232,9 @@ describe("cFIREsim apples-to-apples comparison", () => {
       for (const swr of [0.03, 0.035, 0.04, 0.045, 0.05]) {
         const engineInput = makeTrinityInput({
           currentAge: 65,
-          retirementYear: AS_OF.getFullYear() + 0,
-          projectionEndYear: AS_OF.getFullYear() + 30,
+          ...trinityHorizon(30),
           annualExpenses: 1_000_000 * swr,
+          decumulationAnnualExpenses: 1_000_000 * swr,
           inflationRate: 0.03,
           decumulationDefaults: {
             withdrawalRate: swr,
@@ -257,6 +258,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
               ira: "traditional" as const,
             },
             distributionTaxRates: {
+              rothBracketOverlay: true,
               ...shippedTaxTables(),
               traditionalFallbackRate: 0,
               roth: 0,

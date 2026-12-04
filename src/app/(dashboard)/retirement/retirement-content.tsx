@@ -25,6 +25,7 @@ import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { ProjectionCard } from "@/components/retirement-projection";
 import { AssumptionsBand } from "@/components/retirement/assumptions-band";
+import { RetirementPageTabs } from "./retirement-page-tabs";
 
 // Code-split the recharts-heavy withdrawal comparison card. Loads on
 // retirement page mount; ssr:false because
@@ -40,6 +41,7 @@ const WithdrawalComparisonCard = dynamic(
 );
 import { CardBoundary } from "@/components/dashboard/utils";
 import { PlanHealthCard } from "@/components/retirement/plan-health";
+import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
 
 export function RetirementContent() {
@@ -169,50 +171,11 @@ export function RetirementContent() {
       </div>
 
       {/* Page-level tabs */}
-      <div className="bg-surface-primary/60 mb-4 flex w-fit max-w-full flex-wrap rounded-md border p-0.5 print:hidden">
-        <button
-          type="button"
-          onClick={() => setPageTab("projection")}
-          className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-            pageTab === "projection"
-              ? "bg-surface-primary text-primary border shadow-sm"
-              : "text-muted hover:text-secondary"
-          }`}
-        >
-          Projection
-        </button>
-        <button
-          type="button"
-          aria-label="Strategy Comparison"
-          onClick={() => {
-            setPageTab("comparison");
-            setComparisonExpanded(true);
-          }}
-          className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-            pageTab === "comparison"
-              ? "bg-surface-primary text-primary border shadow-sm"
-              : "text-muted hover:text-secondary"
-          }`}
-        >
-          <span aria-hidden="true" className="sm:hidden">
-            Comparison
-          </span>
-          <span aria-hidden="true" className="hidden sm:inline">
-            Strategy Comparison
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setPageTab("planHealth")}
-          className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-            pageTab === "planHealth"
-              ? "bg-surface-primary text-primary border shadow-sm"
-              : "text-muted hover:text-secondary"
-          }`}
-        >
-          Projection Health
-        </button>
-      </div>
+      <RetirementPageTabs
+        pageTab={pageTab}
+        setPageTab={setPageTab}
+        setComparisonExpanded={setComparisonExpanded}
+      />
 
       {/* Snapshot selector */}
       {snapshotOptions.length > 1 && (
@@ -283,10 +246,7 @@ export function RetirementContent() {
           </div>
         ) : comparisonData && "retirementAge" in comparisonData ? (
           <WithdrawalComparisonCard
-            strategies={comparisonData.strategies}
-            activeStrategy={comparisonData.activeStrategy}
-            presetLabel={comparisonData.presetLabel}
-            notConfigured={comparisonData.notConfigured}
+            comparison={comparisonData}
             dollarMode={dollarMode}
             onDollarModeChange={setDollarMode}
             inflationRate={parseFloat(settings.annualInflation)}
@@ -330,12 +290,7 @@ export function RetirementContent() {
               onDollarModeChange={setDollarMode}
             />
           </CardBoundary>
-
-          {/* Strategy Comparison moved to page-level tab */}
-
-          {/* Projection Assumptions moved to Budget page's Retirement
-              Profile tab — see
-              src/components/profiles/retirement/retirement-profile-tab.tsx. */}
+          <PlanExclusions />
         </>
       )}
       {/* Projection Health's card carries its own. */}

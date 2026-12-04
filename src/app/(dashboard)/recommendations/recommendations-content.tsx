@@ -26,6 +26,7 @@ import {
   type Recommendation,
 } from "@/lib/pure/advice/recommendations";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
+import { yearSaving } from "@/lib/pure/retirement/year-saving";
 
 /** How many lead the page before the full list. */
 const TOP_COUNT = 3;
@@ -37,17 +38,17 @@ export function RecommendationsContent() {
   const milestoneOf = new Map(
     results.map((m) => [m.id, { id: m.id, title: m.title }]),
   );
-  // A yearly amount in retirement terms, at the plan's own return rates.
+  // A yearly amount in retirement terms, at the return rates of the plan's years that save.
   const planYears = useDashboardProjection().data?.result?.projectionByYear;
-  const saving = (planYears ?? []).filter((y) => y.phase === "accumulation");
-  const retirementYear = saving.at(-1)?.year;
+  const saving = (planYears ?? []).filter((y) => yearSaving(y) !== null);
+  const firstRetired = planYears?.find((y) => y.phase === "decumulation");
   const retirementOf = (r: Recommendation) => {
     const amount = retirementValue(
       r,
       saving.map((y) => y.annualizedReturnRate),
     );
-    if (amount === null || retirementYear === undefined) return null;
-    return { amount: Math.round(amount / 100) * 100, year: retirementYear + 1 };
+    if (amount === null || firstRetired === undefined) return null;
+    return { amount: Math.round(amount / 100) * 100, year: firstRetired.year };
   };
   const fromOf = (r: Recommendation) =>
     r.source === "ledgr" ? null : (milestoneOf.get(r.id) ?? null);

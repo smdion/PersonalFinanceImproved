@@ -89,7 +89,7 @@ describe("buildContributionDisplaySpecs", () => {
     expect(specs[0]!.matchAnnual).toBeCloseTo(specs[1]!.matchAnnual * 2, 0);
   });
 
-  it("throws when two sibling rows both carry real match config", () => {
+  it("matches two sibling rows that both carry match config once, on the lower id's terms", () => {
     const contribs = [
       makeContribRow({
         id: 1,
@@ -107,13 +107,14 @@ describe("buildContributionDisplaySpecs", () => {
         employerMaxMatchPct: "0.06",
       }),
     ];
-    expect(() =>
-      buildContributionDisplaySpecs(
-        contribs,
-        [{ id: 1, name: "Alice" }],
-        [makeJob()],
-        [makeJobSalary()],
-      ),
-    ).toThrow(/independently carry employer match config/);
+    const specs = buildContributionDisplaySpecs(
+      contribs,
+      [{ id: 1, name: "Alice" }],
+      [makeJob()],
+      [makeJobSalary()],
+    );
+    // 15% of pay in, matched 100% up to 6%: 7200 once, not per row.
+    const totalMatch = specs.reduce((s, sp) => s + sp.matchAnnual, 0);
+    expect(totalMatch).toBeCloseTo(7200);
   });
 });

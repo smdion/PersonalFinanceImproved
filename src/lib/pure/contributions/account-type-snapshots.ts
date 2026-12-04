@@ -10,52 +10,18 @@ import {
   capMessage,
   combinedCoverage,
 } from "@/lib/pure/contributions/contribution-caps";
-import { computeViewAwareAccountMetrics } from "@/lib/pure/contributions/view-metrics";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
+import {
+  groupViews,
+  typeSums,
+  withTypeRoom,
+  type ContributionGroupEntry as GroupEntry,
+} from "@/lib/pure/contributions/contribution-group";
 import type {
   AccountTypeSnapshot,
   PerContributionData,
 } from "@/lib/pure/contributions/summary.types";
-
-export function newCategoryMap() {
-  const categoryMap = new Map<
-    string,
-    {
-      employee: number;
-      match: number;
-      matchAvailable: number;
-      trad: number;
-      taxFree: number;
-      afterTax: number;
-      hsa: number;
-      nonPayroll: number;
-      payrollDeducted: number;
-      isJoint: boolean;
-      parentCategory: string;
-      hasDiscountBar: boolean;
-      employerMatchLabel: string;
-      categoryKey: string;
-      targetAnnual: number | null;
-      allocationPriority: number;
-      priorYearAmount: number;
-      priorYearContributions: { id: number; amount: number }[];
-      ytdContributions: number;
-      ytdEmployerMatch: number;
-      blendedEmployee: number;
-      blendedMatch: number;
-      ytdDataStale: boolean;
-      performanceAccountIds: Set<number>;
-      /** Sum of this account's percent-of-pay elections; null once any of its contributions is a fixed amount. */
-      electedPercent: number | null;
-      /** What the bonus check takes for it (bonusCheckContribution). */
-      bonus: number;
-      fullMatchShareOfPay: number | null;
-    }
-  >();
-
-  return { categoryMap };
-}
 
 export function accountTypeSnapshots(
   rawContribs: ContributionAccountRow[],
@@ -63,7 +29,7 @@ export function accountTypeSnapshots(
     accountType: string,
     hsaCoverageType: string | null,
   ) => number,
-  categoryMap: ReturnType<typeof newCategoryMap>["categoryMap"],
+  categoryMap: Map<string, GroupEntry>,
   salary: number,
   inPriorYearWindow: boolean,
   resolveContributionPriorYearLimit: (
@@ -81,7 +47,7 @@ export function accountTypeSnapshots(
     resolveContributionLimit(rawCat, coverageFor(rawCat));
 
   const accountTypes: AccountTypeSnapshot[] = [];
-  for (const [cat, data] of Array.from(categoryMap)) {
+  for (const [groupKey, data] of Array.from(categoryMap)) {
     const limit = getLimitForCategory(data.categoryKey);
     const employeeContrib = roundToCents(data.employee);
     const employerMatch = roundToCents(data.match);
@@ -96,30 +62,12 @@ export function accountTypeSnapshots(
     // salary — that ratio mixed in bonus-check money and differed
     // from what the household actually elects.
     const currentPctOfSalary = data.electedPercent;
-
-    const ytdActualForCategory =
-      data.ytdContributions > 0 || data.ytdEmployerMatch > 0
-        ? {
-            contributions: data.ytdContributions,
-            employerMatch: data.ytdEmployerMatch,
-          }
-        : null;
-    const blendedEmployee = roundToCents(data.blendedEmployee);
-    const blendedMatch = roundToCents(data.blendedMatch);
-    const views = computeViewAwareAccountMetrics({
-      projected: {
-        employeeContrib: totalEmployee,
-        employerMatch,
-      },
-      blended: {
-        employeeContrib: blendedEmployee,
-        employerMatch: blendedMatch,
-      },
-      ytdActual: ytdActualForCategory,
-      limit,
-      salary,
-      matchCountsTowardLimit: cfg?.matchCountsTowardLimit ?? false,
-    });
+    const ofType = typeSums(categoryMap, data.categoryKey);
+    const matchCounts = cfg?.matchCountsTowardLimit ?? false;
+    const views = withTypeRoom(
+      groupViews(data, limit, salary, matchCounts),
+      groupViews(ofType, limit, salary, matchCounts),
+    );
 
     // Prior-year contribution data (only during IRS window for eligible types)
     let priorYearSnapshot: AccountTypeSnapshot["priorYear"];
@@ -129,11 +77,12 @@ export function accountTypeSnapshots(
         coverageFor(data.categoryKey),
       );
       if (pyLimit > 0) {
+        const amount = roundToCents(ofType.priorYearAmount);
         priorYearSnapshot = {
-          amount: roundToCents(data.priorYearAmount),
+          amount,
           limit: pyLimit,
-          remaining: Math.max(0, pyLimit - roundToCents(data.priorYearAmount)),
-          contribs: data.priorYearContributions,
+          remaining: Math.max(0, pyLimit - amount),
+          contribs: ofType.priorYearContributions,
         };
       }
     }
@@ -142,7 +91,8 @@ export function accountTypeSnapshots(
       (c) => c.accountType === data.categoryKey,
     );
     accountTypes.push({
-      accountType: cat,
+      accountType: data.label,
+      groupKey,
       categoryKey: data.categoryKey,
       performanceAccountIds: [...data.performanceAccountIds],
       parentCategory: data.parentCategory,
@@ -200,7 +150,7 @@ export function contributionTotals(
   accountTypes: AccountTypeSnapshot[],
   perContribData: PerContributionData[],
   rawContribs: ContributionAccountRow[],
-  categoryMap: ReturnType<typeof newCategoryMap>["categoryMap"],
+  categoryMap: Map<string, GroupEntry>,
 ) {
   const retirement = accountTypes.filter((a) =>
     isRetirementParent(a.parentCategory),

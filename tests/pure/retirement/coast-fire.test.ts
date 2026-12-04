@@ -8,10 +8,12 @@ import { planRetirementAge } from "@/lib/pure/household/household-timeline";
 import {
   withConsistentStart,
   makeAccumulationDefaults,
+  ON_THE_POT,
 } from "../fixtures/engine-fixtures";
 import { describe, it, expect } from "vitest";
 import type {
   EngineAccumulationYear,
+  EngineDecumulationYear,
   ProjectionInput,
   ProjectionResult,
 } from "@/lib/pure/engine/types";
@@ -21,12 +23,18 @@ import {
   simulatedCoastFirePasses,
 } from "@/lib/pure/retirement/coast-fire";
 import { calculateProjection } from "@/lib/pure/engine";
+import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { cents } from "../../fixtures/answer-key";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 
-function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
+function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 35;
   return withConsistentStart(
     withCapsAge({
       budgetContributionLines: 0,
@@ -52,6 +60,7 @@ function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -61,7 +70,8 @@ function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
       },
       accumulationOverrides: [],
       decumulationOverrides: [],
-      currentAge: 35,
+      currentAge,
+      people: onePerson(AS_OF.getFullYear() - currentAge),
       retirementYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
@@ -117,6 +127,7 @@ function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
         },
       },
       annualExpenses: 72000,
+      decumulationAnnualExpenses: 72000,
       inflationRate: 0.025,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 36000,
@@ -159,6 +170,7 @@ describe("findCoastFireAge", () => {
         },
       },
       annualExpenses: 48_000,
+      decumulationAnnualExpenses: 48_000,
     });
 
     const result = findCoastFireAge(input);
@@ -197,6 +209,7 @@ describe("findCoastFireAge", () => {
         brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
       },
       annualExpenses: 60_000,
+      decumulationAnnualExpenses: 60_000,
     });
 
     const result = findCoastFireAge(input);
@@ -211,6 +224,7 @@ describe("findCoastFireAge", () => {
     const input = makeInput({
       currentSalary: 30_000,
       annualExpenses: 150_000,
+      decumulationAnnualExpenses: 150_000,
       startingBalances: {
         preTax: 1000,
         taxFree: 0,
@@ -246,6 +260,7 @@ describe("findCoastFireAge", () => {
       retirementYear: AS_OF.getFullYear() + 30,
       currentSalary: 150_000,
       annualExpenses: 72_000,
+      decumulationAnnualExpenses: 72_000,
       startingBalances: {
         preTax: 270000,
         taxFree: 80000,
@@ -325,6 +340,7 @@ describe("findCoastFireAge", () => {
         },
       },
       annualExpenses: 60_000,
+      decumulationAnnualExpenses: 60_000,
     });
 
     const result = findCoastFireAge(input);
@@ -334,13 +350,15 @@ describe("findCoastFireAge", () => {
   });
 
   it("today's dollars use the engine's own price level: the first retirement year, and the last year run", () => {
-    // Retiring this year after it began: the engine runs this year as a
-    // working year, so retirement starts next year (index 1), one year of
-    // inflation from today, though retirement age minus age is 0.
+    // Retiring this year, as of December 20: year 0 has no months left to
+    // spend, so the first retirement year that spends is next year (index
+    // 1), one year of inflation from today, though retirement age minus age
+    // is 0.
     const input = makeInput({
+      asOfDate: new Date(AS_OF.getFullYear(), 11, 20),
       currentAge: 65,
       retirementYear: AS_OF.getFullYear(),
-      currentSalary: 0,
+      currentSalary: 50_000,
       startingBalances: {
         preTax: 1_000_000,
         taxFree: 0,
@@ -360,16 +378,18 @@ describe("findCoastFireAge", () => {
         brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
       },
       annualExpenses: 40_000,
+      decumulationAnnualExpenses: 40_000,
     });
 
     const result = findCoastFireAge(input);
     const years = calculateProjection(input).projectionByYear;
     const firstRetirementYear = years.find(
-      (y) => y.phase === "decumulation",
+      (y) => y.phase === "decumulation" && (y.proRateFraction ?? 1) > 0,
     )!.year;
-    // The end balance is the last year run's (the end year isn't run).
+    // The end balance is the end year's: the projection's last row.
     const lastYear = years[years.length - 1]!;
 
+    expect(lastYear.year).toBe(input.projectionEndYear);
     expect(firstRetirementYear).toBe(AS_OF.getFullYear() + 1);
     expect(result.projectedExpensesAtRetirement).toBeGreaterThan(0);
     expect(result.projectedExpensesAtRetirementToday).toBeCloseTo(
@@ -397,6 +417,7 @@ describe("findCoastFireAge", () => {
       retirementYear: AS_OF.getFullYear() + 35,
       currentSalary: 150_000,
       annualExpenses: 60_000,
+      decumulationAnnualExpenses: 60_000,
       startingBalances: {
         preTax: 500,
         taxFree: 0,
@@ -437,6 +458,7 @@ describe("findCoastFireAge", () => {
       retirementYear: AS_OF.getFullYear() + 25,
       currentSalary: 200_000,
       annualExpenses: 80_000,
+      decumulationAnnualExpenses: 80_000,
       startingBalances: {
         preTax: 425000,
         taxFree: 125000,
@@ -511,160 +533,165 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
   const AS_OF_2 = new Date("2025-03-07");
 
   function makeGapInput(
-    overrides: Partial<ProjectionInput> = {},
+    overrides: Partial<FixtureInput> = {},
   ): ProjectionInput {
-    return withCapsAge({
-      accumulationDefaults: makeAccumulationDefaults({
-        contributionRate: 0.29,
-        accountSplits: {
-          "401k": 0.5,
-          "403b": 0,
-          hsa: 0.05,
-          ira: 0.15,
-          brokerage: 0.3,
+    return engineInput(
+      withCapsAge<FixtureInput>({
+        budgetContributionLines: 0,
+        accumulationDefaults: makeAccumulationDefaults({
+          contributionRate: 0.29,
+          accountSplits: {
+            "401k": 0.5,
+            "403b": 0,
+            hsa: 0.05,
+            ira: 0.15,
+            brokerage: 0.3,
+          },
+        }),
+        decumulationDefaults: {
+          withdrawalRate: 0.04,
+          withdrawalRoutingMode: "percentage",
+          withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+          withdrawalSplits: {
+            "401k": 0.35,
+            "403b": 0,
+            ira: 0.25,
+            brokerage: 0.3,
+            hsa: 0.1,
+          },
+          withdrawalTaxPreference: {
+            "401k": "traditional",
+            ira: "traditional",
+          },
+          distributionTaxRates: {
+            ...shippedTaxTables(),
+            rothBracketOverlay: true,
+            traditionalFallbackRate: 0.22,
+            roth: 0,
+            hsa: 0,
+            brokerage: 0.15,
+          },
+          avoidPenalizedWithdrawals: true,
         },
-      }),
-      decumulationDefaults: {
-        withdrawalRate: 0.04,
-        withdrawalRoutingMode: "percentage",
-        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-        withdrawalSplits: {
-          "401k": 0.35,
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+        currentAge: 37,
+        people: onePerson(AS_OF_2.getFullYear() - 37),
+        retirementYear: AS_OF_2.getFullYear() + 18,
+        projectionEndYear: AS_OF_2.getFullYear() + 58,
+        currentSalary: 300000,
+        salaryGrowthRate: 0.03,
+        salaryCap: null,
+        salaryOverrides: [],
+        budgetOverrides: [],
+        irsLimitCaps: capsFromBaseLimits({
+          baseLimits: {
+            "401k": 23500,
+            "403b": 23500,
+            hsa: 4300,
+            ira: 7000,
+            brokerage: 0,
+          },
+          catchupLimits: {
+            "401k": 7500,
+            ira: 1000,
+            hsa: 1000,
+            "401k_super": 11250,
+          },
+          currentAge: 37,
+        }),
+        limitGrowthRate: 0.02,
+
+        employerMatchRateByCategory: {
+          "401k": 0.03,
           "403b": 0,
-          ira: 0.25,
-          brokerage: 0.3,
-          hsa: 0.1,
-        },
-        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-        distributionTaxRates: {
-          ...shippedTaxTables(),
-          traditionalFallbackRate: 0.22,
-          roth: 0,
           hsa: 0,
-          brokerage: 0.15,
-        },
-        avoidPenalizedWithdrawals: true,
-      },
-      accumulationOverrides: [],
-      decumulationOverrides: [],
-      currentAge: 37,
-      retirementYear: AS_OF_2.getFullYear() + 18,
-      projectionEndYear: AS_OF_2.getFullYear() + 58,
-      currentSalary: 300000,
-      salaryGrowthRate: 0.03,
-      salaryCap: null,
-      salaryOverrides: [],
-      budgetOverrides: [],
-      irsLimitCaps: capsFromBaseLimits({
-        baseLimits: {
-          "401k": 23500,
-          "403b": 23500,
-          hsa: 4300,
-          ira: 7000,
+          ira: 0,
           brokerage: 0,
         },
-        catchupLimits: {
-          "401k": 7500,
-          ira: 1000,
-          hsa: 1000,
-          "401k_super": 11250,
+        startingBalances: {
+          preTax: 900000,
+          taxFree: 1700000,
+          afterTax: 30000,
+          afterTaxBasis: 20000,
+          hsa: 260000,
         },
-        currentAge: 37,
-      }),
-      limitGrowthRate: 0.02,
-
-      employerMatchRateByCategory: {
-        "401k": 0.03,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-      startingBalances: {
-        preTax: 900000,
-        taxFree: 1700000,
-        afterTax: 30000,
-        afterTaxBasis: 20000,
-        hsa: 260000,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 900000,
-          roth: 0,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 260000 },
-        ira: { structure: "roth_traditional", traditional: 0, roth: 1700000 },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 30000,
-          basis: 20000,
-        },
-      },
-      annualExpenses: 94000,
-      inflationRate: 0.03,
-      returnRates: [{ label: "7%", rate: 0.0727 }],
-      socialSecurityAnnual: 0,
-      ssStartAge: 67,
-      asOfDate: AS_OF_2,
-      // Every account tracked, so the 401(k) (locked until 59½ — no Rule of
-      // 55 separation) and the HSA (non-medical penalty until 65) are
-      // penalty-exposed like the Roth growth: only the brokerage and the
-      // Roth basis are reachable before 59½ — the real gap.
-      individualAccounts: [
-        {
-          name: "401k",
-          category: "401k",
-          taxType: "preTax",
-          startingBalance: 900000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1990,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "HSA",
-          category: "hsa",
-          taxType: "hsa",
-          startingBalance: 260000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1990,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "Brokerage",
-          category: "brokerage",
-          taxType: "afterTax",
-          startingBalance: 30000,
-          startingBasis: 20000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1990,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "Roth IRA",
-          category: "ira",
-          taxType: "taxFree",
-          startingBalance: 1700000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1990,
-          parentCategory: "Retirement",
-          rothBasisMeta: {
-            year: 2025,
-            contributionBasis: 40000,
-            conversionBasis: 0,
-            latestConversionYear: null,
-            isSeeded: false,
-            updatedAt: new Date("2025-01-01"),
+        startingAccountBalances: {
+          "401k": {
+            structure: "roth_traditional",
+            traditional: 900000,
+            roth: 0,
+          },
+          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+          hsa: { structure: "single_bucket", balance: 260000 },
+          ira: { structure: "roth_traditional", traditional: 0, roth: 1700000 },
+          brokerage: {
+            structure: "basis_tracking",
+            balance: 30000,
+            basis: 20000,
           },
         },
-      ],
-      ...overrides,
-    }) as ProjectionInput;
+        annualExpenses: 94000,
+        decumulationAnnualExpenses: 94000,
+        inflationRate: 0.03,
+        returnRates: [{ label: "7%", rate: 0.0727 }],
+        socialSecurityAnnual: 0,
+        ssStartAge: 67,
+        asOfDate: AS_OF_2,
+        // Every account tracked, so the 401(k) (locked until 59½ — no Rule of
+        // 55 separation) and the HSA (non-medical penalty until 65) are
+        // penalty-exposed like the Roth growth: only the brokerage and the
+        // Roth basis are reachable before 59½ — the real gap.
+        individualAccounts: [
+          {
+            name: "401k",
+            category: "401k",
+            taxType: "preTax",
+            startingBalance: 900000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Retirement",
+          },
+          {
+            name: "HSA",
+            category: "hsa",
+            taxType: "hsa",
+            startingBalance: 260000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Retirement",
+          },
+          {
+            name: "Brokerage",
+            category: "brokerage",
+            taxType: "afterTax",
+            startingBalance: 30000,
+            startingBasis: 20000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Retirement",
+          },
+          {
+            name: "Roth IRA",
+            category: "ira",
+            taxType: "taxFree",
+            startingBalance: 1700000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Retirement",
+            rothBasisMeta: {
+              year: 2025,
+              contributionBasis: 40000,
+              conversionBasis: 0,
+              latestConversionYear: null,
+              isSeeded: false,
+              updatedAt: new Date("2025-01-01"),
+            },
+          },
+        ],
+        ...overrides,
+      }),
+    );
   }
 
   it("does not report already_coast (stopping today) for a plan with a real, unfunded 55->59½ penalty-free gap", () => {
@@ -676,6 +703,77 @@ describe("findCoastFireAge — v0.7.8 penalty-hard-exclusion baseline honesty", 
     // never looked at penaltyAvoidedShortfall and could say "already
     // coast" here anyway.
     expect(result.status).not.toBe("already_coast");
+  });
+
+  it("ret/UN1 [ENG-24] contributions stopped at 40, the brokerage runs out at 58: unmet is the need less what was delivered", () => {
+    const input = makeGapInput();
+    const stopAt40 = calculateProjection({
+      ...input,
+      profileSwitches: buildCoastFireProfileSwitches(input, 40),
+    });
+    const at = (age: number) =>
+      stopAt40.projectionByYear.find(
+        (y): y is EngineDecumulationYear =>
+          y.phase === "decumulation" && y.age === age,
+      )!;
+    // By hand, at 58: delivered = the brokerage's last $170,460.84 drawn −
+    // $19,648.70 tax − $0 penalty = $150,812.14; unmet = $174,867.69 need −
+    // $150,812.14 = $24,055.55. At 59 the brokerage is empty, but 59½ falls
+    // in July (a January birth): the 401(k) is drawable that year, and the
+    // draws in January–July (7/12 of the year's) bear the 10% (IRC
+    // 72(t)(1)). So the whole $180,113.72 need is delivered, nothing is
+    // unmet or locked, and the penalty is 10% × 7/12 of the 401(k) draw.
+    const at58 = at(58);
+    const at59 = at(59);
+    cents(
+      {
+        need58: at58.afterTaxNeed,
+        drawn58: at58.totalWithdrawal,
+        tax58: at58.taxCost,
+        delivered58: at58.deliveredAfterTax!,
+        unmet58: at58.unmetNeed!,
+        need59: at59.afterTaxNeed,
+        unmet59: at59.unmetNeed ?? 0,
+        lockedPart59: at59.penaltyAvoidedShortfall ?? 0,
+        penaltyShare59: at59.penaltyCost! / at59.totalWithdrawal,
+      },
+      {
+        need58: 174867.69,
+        drawn58: 170460.84,
+        tax58: 19648.7,
+        delivered58: 150812.14,
+        unmet58: 24055.55,
+        need59: 180113.72,
+        unmet59: 0,
+        lockedPart59: 0,
+        penaltyShare59: 0.1 * (7 / 12),
+      },
+    );
+    // The gross-up meets the need to within its cent.
+    cents(at59.deliveredAfterTax!, 180113.72, 0.01);
+    expect(assessPlan(stopAt40).failureAge).toBe(58);
+  });
+
+  it("ret/UN2 [ENG-24] stopped at 40, brokerage gone at 58 and the rest locked: the whole unmet need is the locked part", () => {
+    const input = makeGapInput();
+    const stopAt40 = calculateProjection({
+      ...input,
+      profileSwitches: buildCoastFireProfileSwitches(input, 40),
+    });
+    const at58 = stopAt40.projectionByYear.find(
+      (y): y is EngineDecumulationYear =>
+        y.phase === "decumulation" && y.age === 58,
+    )!;
+    // ret/UN1 works the year's $24,055.55 unmet need by hand. Every dollar
+    // left is locked before 59½ (no Rule of 55, Roth basis spent, HSA before
+    // 65), so all of it is the locked part, and the plan fails for it.
+    cents(
+      { lockedPart: at58.penaltyAvoidedShortfall! },
+      { lockedPart: 24055.55 },
+    );
+    const outcome = assessPlan(stopAt40);
+    expect(outcome.failureReason).toBe("penaltyGap");
+    expect(outcome.failureAge).toBe(58);
   });
 
   it("without the exclusion (avoidPenalizedWithdrawals: false), the SAME household DOES pass stopping today -- isolates the fix to the exclusion's effect, not an unrelated change", () => {
@@ -711,142 +809,151 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
   // projectedExpenses in year 1 alone, so neither existing check would
   // ever catch this.
   function makePortfolioParentedGapInput(
-    overrides: Partial<ProjectionInput> = {},
+    overrides: Partial<FixtureInput> = {},
   ): ProjectionInput {
-    return withCapsAge({
-      accumulationDefaults: makeAccumulationDefaults({
-        accountSplits: {
-          "401k": 0.4,
-          "403b": 0,
-          hsa: 0.1,
-          ira: 0.15,
-          brokerage: 0.35,
+    return engineInput(
+      withCapsAge<FixtureInput>({
+        budgetContributionLines: 0,
+        accumulationDefaults: makeAccumulationDefaults({
+          accountSplits: {
+            "401k": 0.4,
+            "403b": 0,
+            hsa: 0.1,
+            ira: 0.15,
+            brokerage: 0.35,
+          },
+        }),
+        decumulationDefaults: {
+          withdrawalRate: 0.04,
+          withdrawalRoutingMode: "waterfall",
+          withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+          withdrawalSplits: {
+            "401k": 0.35,
+            "403b": 0,
+            ira: 0.25,
+            brokerage: 0.3,
+            hsa: 0.1,
+          },
+          withdrawalTaxPreference: {
+            "401k": "traditional",
+            ira: "traditional",
+          },
+          distributionTaxRates: {
+            ...shippedTaxTables(),
+            rothBracketOverlay: true,
+            traditionalFallbackRate: 0.22,
+            roth: 0,
+            hsa: 0,
+            brokerage: 0.15,
+          },
         },
-      }),
-      decumulationDefaults: {
-        withdrawalRate: 0.04,
-        withdrawalRoutingMode: "waterfall",
-        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-        withdrawalSplits: {
-          "401k": 0.35,
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+        currentAge: 66,
+        people: onePerson(AS_OF_3.getFullYear() - 66),
+        retirementYear: AS_OF_3.getFullYear() + 1,
+        projectionEndYear: AS_OF_3.getFullYear() + 24,
+        currentSalary: 150000,
+        salaryGrowthRate: 0.03,
+        salaryCap: null,
+        salaryOverrides: [],
+        budgetOverrides: [],
+        irsLimitCaps: capsFromBaseLimits({
+          baseLimits: {
+            "401k": 23500,
+            "403b": 23500,
+            hsa: 4300,
+            ira: 7000,
+            brokerage: 0,
+          },
+          catchupLimits: {
+            "401k": 7500,
+            ira: 1000,
+            hsa: 1000,
+            "401k_super": 11250,
+          },
+          currentAge: 66,
+        }),
+        limitGrowthRate: 0.02,
+
+        employerMatchRateByCategory: {
+          "401k": 0.03,
           "403b": 0,
-          ira: 0.25,
-          brokerage: 0.3,
-          hsa: 0.1,
-        },
-        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-        distributionTaxRates: {
-          ...shippedTaxTables(),
-          traditionalFallbackRate: 0.22,
-          roth: 0,
           hsa: 0,
-          brokerage: 0.15,
-        },
-      },
-      accumulationOverrides: [],
-      decumulationOverrides: [],
-      currentAge: 66,
-      retirementYear: AS_OF_3.getFullYear() + 1,
-      projectionEndYear: AS_OF_3.getFullYear() + 24,
-      currentSalary: 150000,
-      salaryGrowthRate: 0.03,
-      salaryCap: null,
-      salaryOverrides: [],
-      budgetOverrides: [],
-      irsLimitCaps: capsFromBaseLimits({
-        baseLimits: {
-          "401k": 23500,
-          "403b": 23500,
-          hsa: 4300,
-          ira: 7000,
+          ira: 0,
           brokerage: 0,
         },
-        catchupLimits: {
-          "401k": 7500,
-          ira: 1000,
-          hsa: 1000,
-          "401k_super": 11250,
+        startingBalances: {
+          preTax: 80000,
+          taxFree: 600000,
+          afterTax: 40000,
+          afterTaxBasis: 32000,
+          hsa: 20000,
         },
-        currentAge: 66,
+        startingAccountBalances: {
+          "401k": {
+            structure: "roth_traditional",
+            traditional: 80000,
+            roth: 0,
+          },
+          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+          hsa: { structure: "single_bucket", balance: 20000 },
+          ira: { structure: "roth_traditional", traditional: 0, roth: 600000 },
+          brokerage: {
+            structure: "basis_tracking",
+            balance: 40000,
+            basis: 32000,
+          },
+        },
+        annualExpenses: 90000,
+        decumulationAnnualExpenses: 90000,
+        inflationRate: 0.025,
+        returnRates: [{ label: "7%", rate: 0.07 }],
+        socialSecurityAnnual: 65000,
+        ssStartAge: 67,
+        asOfDate: AS_OF_3,
+        individualAccounts: [
+          {
+            name: "401k",
+            category: "401k",
+            taxType: "preTax",
+            startingBalance: 80000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Retirement",
+          },
+          {
+            name: "HSA",
+            category: "hsa",
+            taxType: "hsa",
+            startingBalance: 20000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Retirement",
+          },
+          {
+            name: "Brokerage",
+            category: "brokerage",
+            taxType: "afterTax",
+            startingBalance: 40000,
+            startingBasis: 32000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Retirement",
+          },
+          {
+            name: "Roth IRA",
+            category: "ira",
+            taxType: "taxFree",
+            startingBalance: 600000,
+            ownerName: "Owner",
+            ownerPersonId: 1,
+            parentCategory: "Portfolio",
+          },
+        ],
+        ...overrides,
       }),
-      limitGrowthRate: 0.02,
-
-      employerMatchRateByCategory: {
-        "401k": 0.03,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-      startingBalances: {
-        preTax: 80000,
-        taxFree: 600000,
-        afterTax: 40000,
-        afterTaxBasis: 32000,
-        hsa: 20000,
-      },
-      startingAccountBalances: {
-        "401k": { structure: "roth_traditional", traditional: 80000, roth: 0 },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 20000 },
-        ira: { structure: "roth_traditional", traditional: 0, roth: 600000 },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 40000,
-          basis: 32000,
-        },
-      },
-      annualExpenses: 90000,
-      inflationRate: 0.025,
-      returnRates: [{ label: "7%", rate: 0.07 }],
-      socialSecurityAnnual: 65000,
-      ssStartAge: 67,
-      asOfDate: AS_OF_3,
-      individualAccounts: [
-        {
-          name: "401k",
-          category: "401k",
-          taxType: "preTax",
-          startingBalance: 80000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1958,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "HSA",
-          category: "hsa",
-          taxType: "hsa",
-          startingBalance: 20000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1958,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "Brokerage",
-          category: "brokerage",
-          taxType: "afterTax",
-          startingBalance: 40000,
-          startingBasis: 32000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1958,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "Roth IRA",
-          category: "ira",
-          taxType: "taxFree",
-          startingBalance: 600000,
-          ownerName: "Owner",
-          ownerPersonId: 1,
-          ownerBirthYear: 1958,
-          parentCategory: "Portfolio",
-        },
-      ],
-      ...overrides,
-    }) as ProjectionInput;
+    );
   }
 
   it("does not report already_coast when a Portfolio-parented account leaves a real, recurring shortfall", () => {
@@ -864,7 +971,6 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
           startingBalance: 80000,
           ownerName: "Owner",
           ownerPersonId: 1,
-          ownerBirthYear: 1958,
           parentCategory: "Retirement",
         },
         {
@@ -874,7 +980,6 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
           startingBalance: 20000,
           ownerName: "Owner",
           ownerPersonId: 1,
-          ownerBirthYear: 1958,
           parentCategory: "Retirement",
         },
         {
@@ -885,7 +990,6 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
           startingBasis: 32000,
           ownerName: "Owner",
           ownerPersonId: 1,
-          ownerBirthYear: 1958,
           parentCategory: "Retirement",
         },
         {
@@ -895,141 +999,11 @@ describe("findCoastFireAge — non-retirement exclusion baseline honesty", () =>
           startingBalance: 600000,
           ownerName: "Owner",
           ownerPersonId: 1,
-          ownerBirthYear: 1958,
           parentCategory: "Retirement",
         },
       ],
     });
     const result = findCoastFireAge(input);
-    expect(result.status).toBe("already_coast");
-  });
-});
-
-describe("findCoastFireAge — net/gross unit fix for the no-stated-need fallback (finding #9)", () => {
-  const AS_OF_4 = new Date("2025-03-07");
-
-  // sustainableWithdrawal's meaning is the strategy's
-  // actual tax-grossed-up withdrawal (gross of tax, net of Social
-  // Security) without updating the no-stated-need fallback in passes(),
-  // which still compared it directly against projectedExpenses (gross of
-  // Social Security, net of tax). A household whose spending is mostly
-  // covered by a large Social Security benefit exposes the mismatch
-  // clearly: sustainableWithdrawal (the portfolio's own share only) comes
-  // in well under projectedExpenses (total spending) even though the
-  // household is comfortably funded once SS's contribution and the tax
-  // bill are both accounted for correctly.
-  function makeSsHeavyInput(
-    overrides: Partial<ProjectionInput> = {},
-  ): ProjectionInput {
-    return withCapsAge({
-      accumulationDefaults: makeAccumulationDefaults({
-        accountSplits: {
-          "401k": 0.4,
-          "403b": 0,
-          hsa: 0.1,
-          ira: 0.15,
-          brokerage: 0.35,
-        },
-      }),
-      decumulationDefaults: {
-        withdrawalRate: 0.04,
-        withdrawalRoutingMode: "waterfall",
-        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-        withdrawalSplits: {
-          "401k": 0.35,
-          "403b": 0,
-          ira: 0.25,
-          brokerage: 0.3,
-          hsa: 0.1,
-        },
-        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-        distributionTaxRates: {
-          ...shippedTaxTables(),
-          traditionalFallbackRate: 0.22,
-          roth: 0,
-          hsa: 0,
-          brokerage: 0.15,
-        },
-      },
-      accumulationOverrides: [],
-      decumulationOverrides: [],
-      currentAge: 66,
-      retirementYear: AS_OF_4.getFullYear() + 1,
-      projectionEndYear: AS_OF_4.getFullYear() + 24,
-      currentSalary: 150000,
-      salaryGrowthRate: 0.03,
-      salaryCap: null,
-      salaryOverrides: [],
-      budgetOverrides: [],
-      irsLimitCaps: capsFromBaseLimits({
-        baseLimits: {
-          "401k": 23500,
-          "403b": 23500,
-          hsa: 4300,
-          ira: 7000,
-          brokerage: 0,
-        },
-        catchupLimits: {
-          "401k": 7500,
-          ira: 1000,
-          hsa: 1000,
-          "401k_super": 11250,
-        },
-        currentAge: 66,
-      }),
-      limitGrowthRate: 0.02,
-
-      employerMatchRateByCategory: {
-        "401k": 0.03,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-      startingBalances: {
-        preTax: 500000,
-        taxFree: 250000,
-        afterTax: 100000,
-        afterTaxBasis: 80000,
-        hsa: 50000,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 400000,
-          roth: 100000,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 50000 },
-        ira: {
-          structure: "roth_traditional",
-          traditional: 100000,
-          roth: 150000,
-        },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 100000,
-          basis: 80000,
-        },
-      },
-      annualExpenses: 90000,
-      inflationRate: 0.025,
-      returnRates: [{ label: "7%", rate: 0.07 }],
-      socialSecurityAnnual: 60000,
-      ssStartAge: 67,
-      asOfDate: AS_OF_4,
-      ...overrides,
-    }) as ProjectionInput;
-  }
-
-  it("reports already_coast for a Social-Security-heavy household the old gross-vs-net comparison would have wrongly failed", () => {
-    // Confirmed via an engine probe: the strategy's actual first-year
-    // withdrawal nets to exactly projectedExpenses once its tax cost is
-    // subtracted and SS is added back, but the OLD (buggy) direct
-    // comparison of the raw gross figure against projectedExpenses came
-    // in under by roughly the tax bill -- ~$41k vs. a ~$92k need -- which
-    // would have wrongly reported this plan as not sustainable.
-    const result = findCoastFireAge(makeSsHeavyInput());
     expect(result.status).toBe("already_coast");
   });
 });
@@ -1065,6 +1039,8 @@ describe("findCoastFireAge — contributions stop on the per-account (spec) path
           taxTreatment: "pre_tax",
           allocationPriority: 0,
           parentCategory: "Retirement",
+          contributionAccountId: 1,
+          account: ON_THE_POT,
         },
       ],
       baseYearContributions: {

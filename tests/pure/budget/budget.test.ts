@@ -175,7 +175,7 @@ describe("calculateBudget", () => {
 });
 
 describe("calculateBudget — branch coverage", () => {
-  it("an item with fewer amounts than columns stops the read", () => {
+  it("an item with fewer amounts than columns counts as $0 there, with a note", () => {
     const input: BudgetInput = {
       columnLabels: ["Standard", "Tight", "Emergency"],
       selectedColumn: 2,
@@ -190,10 +190,31 @@ describe("calculateBudget — branch coverage", () => {
       asOfDate: AS_OF_DATE,
     };
 
-    // The writers and the money migration give every item every column.
-    expect(() => calculateBudget(input)).toThrow(
-      "A budget item holds 2 amounts for 3 columns",
-    );
+    // The writers and the migrations give every item every column; one
+    // edited outside the app can stop short (any install).
+    const result = calculateBudget(input);
+    expect(result.totalMonthly).toBe(0);
+    expect(result.warnings).toEqual([
+      "Housing / Rent: it has no saved amount for column 3 (Emergency), so it counts as $0 there. Re-enter it on the Budget page.",
+    ]);
+    expect(input.items[0]!.amounts).toEqual([1000, 800]);
+  });
+
+  it("an item with a stored null in a column reads as missing there, never as a value that isn't a number", () => {
+    // An edit past a short list's end leaves the columns between unset.
+    const amounts: number[] = JSON.parse("[1000, null, 600]");
+    const result = calculateBudget({
+      columnLabels: ["Standard", "Tight", "Emergency"],
+      selectedColumn: 1,
+      items: [
+        { category: "Housing", label: "Rent", amounts, isEssential: true },
+      ],
+      asOfDate: AS_OF_DATE,
+    });
+    expect(result.totalMonthly).toBe(0);
+    expect(result.warnings).toEqual([
+      "Housing / Rent: it has no saved amount for column 2 (Tight), so it counts as $0 there. Re-enter it on the Budget page.",
+    ]);
   });
 
   it("a column past the list reads as no budget, with a warning", () => {
@@ -345,7 +366,7 @@ describe("calculateBudget — branch coverage", () => {
     expect(result.totalMonthly).toBeCloseTo(100.0, 2);
   });
 
-  it("an item with no amounts stops the read", () => {
+  it("an item with no amounts counts as $0, with a note", () => {
     const input: BudgetInput = {
       columnLabels: ["Standard"],
       selectedColumn: 0,
@@ -361,9 +382,12 @@ describe("calculateBudget — branch coverage", () => {
       asOfDate: AS_OF_DATE,
     };
 
-    expect(() => calculateBudget(input)).toThrow(
-      "A budget item holds 0 amounts for 1 columns",
-    );
+    const result = calculateBudget(input);
+    expect(result.totalMonthly).toBe(500);
+    expect(result.essentialTotal).toBe(500);
+    expect(result.warnings).toEqual([
+      "Housing / Empty: it has no saved amount for column 1 (Standard), so it counts as $0 there. Re-enter it on the Budget page.",
+    ]);
   });
 
   it("has correct per-category totals and item breakdown", () => {
@@ -465,5 +489,68 @@ describe("calculateBudget — branch coverage", () => {
     expect(result.discretionaryTotal).toBe(200);
     const food = result.categories.find((c) => c.name === "Food")!;
     expect(food.total).toBe(800);
+  });
+
+  it("totals a stored text amount as its number and names one that isn't a number, counted as $0", () => {
+    // As an install can store them (tag 0018 left "500" as text).
+    const stored: number[][] = JSON.parse('[["500"], ["abc"]]');
+    const result = calculateBudget({
+      columnLabels: ["Standard"],
+      selectedColumn: 0,
+      items: [
+        {
+          category: "Food",
+          label: "Groceries",
+          amounts: [100],
+          isEssential: true,
+        },
+        {
+          category: "Food",
+          label: "Dining",
+          amounts: stored[0]!,
+          isEssential: true,
+        },
+        {
+          category: "Food",
+          label: "Snacks",
+          amounts: stored[1]!,
+          isEssential: false,
+        },
+      ],
+      asOfDate: AS_OF_DATE,
+    });
+    expect(result.totalMonthly).toBe(600);
+    expect(result.essentialTotal).toBe(600);
+    expect(result.warnings).toEqual([
+      'Food / Snacks: its saved amount, "abc", isn\'t a number, so it counts as $0. Re-enter it on the Budget page.',
+    ]);
+  });
+
+  it("reads saved amounts that aren't a list as missing, named and counted as $0", () => {
+    const notAList: number[] = JSON.parse("500");
+    const result = calculateBudget({
+      columnLabels: ["Standard"],
+      selectedColumn: 0,
+      items: [
+        {
+          category: "Food",
+          label: "Groceries",
+          amounts: [100],
+          isEssential: true,
+        },
+        {
+          category: "Food",
+          label: "Snacks",
+          amounts: notAList,
+          isEssential: true,
+        },
+      ],
+      asOfDate: AS_OF_DATE,
+    });
+    expect(result.totalMonthly).toBe(100);
+    expect(result.essentialTotal).toBe(100);
+    expect(result.warnings).toEqual([
+      "Food / Snacks: its saved amounts, 500, aren't a list, so it counts as $0. Re-enter it on the Budget page.",
+    ]);
   });
 });

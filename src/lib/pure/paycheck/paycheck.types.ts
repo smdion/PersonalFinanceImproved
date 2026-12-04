@@ -2,7 +2,7 @@
  *  earnings, the withholding tables, the contribution accounts a check
  *  pays into, and the per-check, bonus and blended-year results. */
 
-import type { TaxTreatment } from "@/lib/config/enum-values";
+import type { SalaryDivisor, TaxTreatment } from "@/lib/config/enum-values";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
 
 export type PayPeriodType = "weekly" | "biweekly" | "semimonthly" | "monthly";
@@ -73,6 +73,16 @@ export type ContributionAccountInput = {
    *  wages (payrollFicaExemptCap); null = they are FICA wages; Infinity =
    *  exempt in full (a capped row, or a cap that can't be sized). */
   ficaExemptAnnualCap: number | null;
+  /** Set when the year has checks past the ones this account's yearly money covers (a 27th or
+   *  53rd payday): those checks, and whether a check past them takes nothing (an IRS-limited row). */
+  extraCheck?: { coveredChecks: number; takesNothing: boolean };
+};
+
+/** What a check past an account's covered checks doesn't take (an IRS-limited row's money). */
+export type ContributionCut = {
+  preTax: number;
+  postTax: number;
+  ficaExempt: number;
 };
 
 export type PeriodBreakdown = {
@@ -93,6 +103,8 @@ export type PeriodBreakdown = {
   /** A payday this year after the job's last day — not this job's check
    *  (every amount 0). */
   afterEnd?: true;
+  /** A check past an account's covered checks that takes less than its usual amount. */
+  contributionCut?: ContributionCut;
 };
 
 export type BonusEstimate = {
@@ -115,6 +127,9 @@ export type BonusEstimate = {
 export type PaycheckInput = {
   annualSalary: number;
   payPeriod: PayPeriodType;
+  /** What the salary is divided by for each check (the Salary Profile entry's). Absent: the
+   *  pay schedule's usual periods (DEFAULT_SALARY_DIVISOR). */
+  salaryDivisor?: SalaryDivisor;
   payWeek: "even" | "odd" | "na";
   anchorPayDate: Date; // a known payday for this job, used to derive extra paycheck months
   supplementalTaxRate: number; // IRS supplemental withholding rate (e.g. 0.22)
@@ -155,9 +170,10 @@ export type PaycheckResult = {
   postTaxDeductions: DeductionLine[];
   netPay: number;
   bonusEstimate: BonusEstimate;
-  bonusPeriod: number | null; // which period number the bonus lands in (null if no bonusMonth)
+  bonusPeriod: number | null; // the check the bonus is paid on (null if no bonusMonth)
   extraPaycheckMonths: string[];
   yearSchedule: PeriodBreakdown[];
+  /** The year's paydays (yearPaydays): the year schedule's rows. */
   periodsPerYear: number;
   /** Paydays so far this year, by the calendar (the year schedule's index). */
   periodsElapsedYtd: number;
@@ -167,9 +183,9 @@ export type PaycheckResult = {
   /** The bonus is dated before the job started — not this job's, so not
    *  in this year's pay (bonusPeriod is null then too). */
   bonusBeforeStart: boolean;
-  /** The bonus's check is after the job's last check this year (dated
-   *  after its last day, or undated for a job ending this year) — not in
-   *  this year's pay (bonusPeriod is null then too). */
+  /** Dated after the job's last day this year, or undated for a job ending
+   *  this year: not this year's pay (bonusPeriod is null then too). A bonus
+   *  dated inside the job but paid after its last check rides on that check. */
   bonusAfterEnd: boolean;
   /** A bonus amount with no month set (bonusPeriod is null then too). */
   bonusUndated: boolean;

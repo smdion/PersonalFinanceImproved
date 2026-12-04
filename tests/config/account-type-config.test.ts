@@ -28,16 +28,13 @@ import {
   tracksRothBasis,
   type AccountCategory,
   isPreTaxTreatment,
-  isHsaCategory,
-  isIraCategory,
-  isRuleOf55EligibleCategory,
+  hasEarlyAccessRule,
 } from "@/lib/config/account-types";
 import { type AccountBalance } from "@/lib/config/account-types.types";
 import {
   getTraditionalBalance,
   getRothBalance,
   getTotalBalance,
-  getBasis,
 } from "@/lib/pure/accounts/account-balance";
 import {
   CONTRIBUTION_METHOD_LABELS,
@@ -171,6 +168,18 @@ describe("categoriesWithTaxPreference", () => {
   });
 });
 
+describe("supportsRothSplit", () => {
+  // The engine declares a Roth part beside every Traditional part of these
+  // types and a conversion credits it, so the flag and the two-part balance
+  // shape must name the same types.
+  it("holds exactly for the types whose balance has Traditional and Roth parts", () => {
+    for (const c of getAllCategories())
+      expect(getAccountTypeConfig(c).supportsRothSplit).toBe(
+        getAccountTypeConfig(c).balanceStructure === "roth_traditional",
+      );
+  });
+});
+
 describe("tradPreferenceEngineCategories", () => {
   // Asserts the intersection directly, not just "these two arrays happen to be equal
   // today" — categoriesWithTaxPreference() filters by supportsRothSplit
@@ -215,12 +224,9 @@ describe("getRothFraction", () => {
     expect(getRothFraction("401k", splits)).toBe(0.7);
   });
 
-  // Pins engine verdict E3, a bug: a 403(b) reads the 401(k)'s Roth share
-  // instead of its own. Changes with the fix, v0.11 Engine "Plan 'to 95'
-  // stops at 94" (its 403(b) part); answer-key case `engine/E3` in
-  // tests/pure/engine/answer-key-ledgers.test.ts.
-  it("403b shares 401k split (via irsLimitGroup)", () => {
-    expect(getRothFraction("403b", splits)).toBe(0.7);
+  it("403b reads its own split, not its limit group's (engine/E3)", () => {
+    expect(getRothFraction("403b", splits)).toBe(0);
+    expect(getRothFraction("403b", { ...splits, "403b": 0.25 })).toBe(0.25);
   });
 
   it("returns the split for ira", () => {
@@ -259,6 +265,10 @@ describe("isOverflowTarget", () => {
   it("other categories are not", () => {
     expect(isOverflowTarget("401k")).toBe(false);
     expect(isOverflowTarget("hsa")).toBe(false);
+  });
+
+  it("exactly one category ships as the overflow target, so a brokerage sale's basis has one category to leave", () => {
+    expect(getAllCategories().filter(isOverflowTarget)).toEqual(["brokerage"]);
   });
 });
 
@@ -329,12 +339,6 @@ describe("balance accessors", () => {
     expect(getTotalBalance(rothTrad)).toBe(150);
     expect(getTotalBalance(single)).toBe(200);
     expect(getTotalBalance(basis)).toBe(300);
-  });
-
-  it("getBasis", () => {
-    expect(getBasis(rothTrad)).toBe(0);
-    expect(getBasis(single)).toBe(0);
-    expect(getBasis(basis)).toBe(120);
   });
 });
 
@@ -521,38 +525,39 @@ describe("early-access behavior fields reproduce the identity branches", () => {
   // category → employer-plan rules, HSA → 20% non-medical penalty before 65.
   it.each(getAllCategories())("%s", (cat) => {
     const cfg = ACCOUNT_TYPE_CONFIG[cat];
-    const expected = isIraCategory(cat)
-      ? "ira_59_half"
-      : cat === "401k" || cat === "403b"
-        ? "employer_plan"
-        : isHsaCategory(cat)
-          ? "hsa_non_medical"
-          : "none";
+    const expected =
+      cat === "ira"
+        ? "ira_59_half"
+        : cat === "401k" || cat === "403b"
+          ? "employer_plan"
+          : cat === "hsa"
+            ? "hsa_non_medical"
+            : "none";
     expect(cfg.earlyAccessRule).toBe(expected);
-    expect(cfg.qcdEligible).toBe(isIraCategory(cat));
-    expect(cfg.nonMedicalPenaltyRate).toBe(isHsaCategory(cat) ? 0.2 : null);
+    expect(cfg.qcdEligible).toBe(cat === "ira");
+    expect(cfg.nonMedicalPenaltyRate).toBe(cat === "hsa" ? 0.2 : null);
   });
 });
 
 describe("Roth ordering rules / Rule of 55 config (Tax Buckets tool)", () => {
   it("401k and 403b use pro-rata ordering and are Rule-of-55 eligible", () => {
     expect(ACCOUNT_TYPE_CONFIG["401k"].rothOrderingRules).toBe("pro_rata");
-    expect(isRuleOf55EligibleCategory("401k")).toBe(true);
+    expect(hasEarlyAccessRule("401k", "employer_plan")).toBe(true);
     expect(ACCOUNT_TYPE_CONFIG["403b"].rothOrderingRules).toBe("pro_rata");
-    expect(isRuleOf55EligibleCategory("403b")).toBe(true);
+    expect(hasEarlyAccessRule("403b", "employer_plan")).toBe(true);
   });
 
   it("ira uses basis-first ordering and has no Rule-of-55 equivalent", () => {
     expect(ACCOUNT_TYPE_CONFIG.ira.rothOrderingRules).toBe("basis_first");
-    expect(isRuleOf55EligibleCategory("ira")).toBe(false);
+    expect(hasEarlyAccessRule("ira", "employer_plan")).toBe(false);
   });
 
   it("hsa and brokerage have no Roth ordering concept and no Rule of 55", () => {
     expect(ACCOUNT_TYPE_CONFIG.hsa.rothOrderingRules).toBeNull();
-    expect(isRuleOf55EligibleCategory("hsa")).toBe(false);
+    expect(hasEarlyAccessRule("hsa", "employer_plan")).toBe(false);
     expect(ACCOUNT_TYPE_CONFIG.brokerage.rothOrderingRules).toBeNull();
-    expect(isRuleOf55EligibleCategory("brokerage")).toBe(false);
-    expect(isRuleOf55EligibleCategory("not-a-category")).toBe(false);
+    expect(hasEarlyAccessRule("brokerage", "employer_plan")).toBe(false);
+    expect(hasEarlyAccessRule("not-a-category", "employer_plan")).toBe(false);
   });
 
   it("tracksRothBasis mirrors tracksCostBasis for the roth_traditional structure", () => {
@@ -610,5 +615,17 @@ describe("limit groups", () => {
         );
       for (const c of cats.slice(1)) expect(pick(c)).toEqual(pick(cats[0]!));
     }
+  });
+
+  // A split retirement year converts the work part's held money into retirement money by
+  // retired ÷ worked money (decumulation-spec-contributions' yearRows). That is right only
+  // for a row no limit cuts, and only a type that scales with salary follows pay.
+  it("no account type is both IRS-limited and scales with salary", () => {
+    const both = getAllCategories().filter(
+      (c) =>
+        getAccountTypeConfig(c).hasIrsLimit &&
+        getAccountTypeConfig(c).fixedContribScalesWithSalary,
+    );
+    expect(both).toEqual([]);
   });
 });

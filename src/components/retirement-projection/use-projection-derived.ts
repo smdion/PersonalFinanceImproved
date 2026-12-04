@@ -19,10 +19,11 @@ import {
   ACCOUNT_TYPE_CONFIG,
   isRetirementParent,
   isTaxFreeBucket,
-  isOverflowTarget,
 } from "@/lib/config/account-types";
+import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
-import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
+import { accountBalancesOf } from "@/lib/pure/accounts/account-balances-of";
+import { taxBucketsOf } from "@/lib/pure/accounts/tax-buckets-of";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import { DEFAULT_INFLATION_RATE } from "@/lib/constants";
 import type { ProjectionFormState } from "./use-projection-form-state";
@@ -33,8 +34,13 @@ import type {
   AccountBreakdown,
 } from "./use-projection-state.types";
 import { renderTooltip as _renderTooltip } from "./tooltip-renderer";
-import { ROTH_CONVERSION_BRACKET_PRESETS } from "./projection-display";
+import {
+  isDepleted,
+  ROTH_CONVERSION_BRACKET_PRESETS,
+} from "./projection-display";
 import { filterYearByParentCategory } from "./parent-category-filter";
+import { ownSaving } from "./own-saving";
+import { accountOption } from "./lump-sum-target";
 import { _singleBucketCategories } from "./table/bucket-slots";
 
 export function useProjectionDerived(
@@ -97,12 +103,10 @@ export function useProjectionDerived(
     };
   }, [rawResult, parentCategoryFilter]);
 
-  // MC "Simple" tax mode collapses per-account balances into one fictional
-  // bucket, so such a scenario has no real per-account data. Computed once
-  // for every consumer (person-filter pills, balance-by-account columns).
-  const hasIndividualAccountData = !!result?.projectionByYear.some(
-    (y) => (y.individualAccountBalances?.length ?? 0) > 0,
-  );
+  // A run with no entered account (Simple tax mode, or none entered yet)
+  // lists no account rows. Read once for every consumer (person-filter
+  // pills, balance-by-account columns).
+  const hasIndividualAccountData = !!result?.holdsRealAccount;
 
   const combinedSalary =
     engineData && engineData.result ? engineData.combinedSalary : 0;
@@ -169,9 +173,11 @@ export function useProjectionDerived(
             taxTreatment: string;
             ownerName: string | null;
             personId?: number;
+            accountOwnerPersonIds?: number[] | null;
             matchAnnual?: number;
             parentCategory?: string;
             accountDisplayName?: string;
+            growth: "pay" | "irs_limits" | "none";
           }[])
         : undefined;
     if (!raw || !parentCategoryFilter) return raw;
@@ -201,46 +207,17 @@ export function useProjectionDerived(
   const getPersonYearTotals = useCallback(
     (yearRow: EngineYearProjection) => {
       if (!isPersonFiltered) return null;
-      const iabs = yearRow.individualAccountBalances ?? [];
+      const iabs = yearRow.individualAccountBalances;
       const mine = iabs.filter((ia) => ia.ownerPersonId === personFilter);
       const balance = mine.reduce((s, ia) => s + ia.balance, 0);
-      const contribution = mine.reduce(
-        (s, ia) => s + ia.contribution + ia.employerMatch,
-        0,
-      );
-      const growth = mine.reduce((s, ia) => s + ia.growth, 0);
-      const byTaxType = emptyTaxBucketMap();
-      for (const ia of mine) {
-        if (isTaxFreeBucket(ia.taxType)) {
-          byTaxType.taxFree += ia.balance;
-        } else {
-          const cfg =
-            ia.category in ACCOUNT_TYPE_CONFIG
-              ? ACCOUNT_TYPE_CONFIG[ia.category as AccountCategory]
-              : null;
-          const bucket = cfg ? cfg.taxBucketKey : "preTax";
-          if (bucket in byTaxType) {
-            byTaxType[bucket as keyof typeof byTaxType] += ia.balance;
-          } else {
-            byTaxType.preTax += ia.balance;
-          }
-        }
-      }
+      const balances = accountBalancesOf(mine);
+      const byTaxType = taxBucketsOf(balances);
       const byAccount: Record<string, number> = Object.fromEntries(
-        getAccountSegments().map((seg) => [seg.key, 0]),
+        getAccountSegments().map((seg) => [
+          seg.key,
+          getSegmentBalance(balances, seg),
+        ]),
       );
-      for (const ia of mine) {
-        const cat = ia.category as AccountCategory;
-        const cfg =
-          cat in ACCOUNT_TYPE_CONFIG ? ACCOUNT_TYPE_CONFIG[cat] : null;
-        if (cfg && cfg.supportsRothSplit) {
-          const subKey = taxTypeToSubKey(ia.taxType);
-          const key = `${cat}_${subKey}`;
-          byAccount[key] = (byAccount[key] ?? 0) + ia.balance;
-        } else {
-          byAccount[cat] = (byAccount[cat] ?? 0) + ia.balance;
-        }
-      }
       const byCategoryContribution: Record<
         string,
         { employee: number; match: number }
@@ -249,13 +226,11 @@ export function useProjectionDerived(
         const cat = ia.category;
         if (!byCategoryContribution[cat])
           byCategoryContribution[cat] = { employee: 0, match: 0 };
-        byCategoryContribution[cat].employee += ia.contribution;
+        byCategoryContribution[cat].employee += ownSaving(ia);
         byCategoryContribution[cat].match += ia.employerMatch;
       }
       return {
         balance,
-        contribution,
-        growth,
         byTaxType,
         byAccount,
         byCategoryContribution,
@@ -268,10 +243,10 @@ export function useProjectionDerived(
     if (!isPersonFiltered || !result) return null;
     for (const yearRow of result.projectionByYear) {
       if (yearRow.phase !== "decumulation") continue;
-      const iabs = yearRow.individualAccountBalances ?? [];
+      const iabs = yearRow.individualAccountBalances;
       const mine = iabs.filter((ia) => ia.ownerPersonId === personFilter);
       const balance = mine.reduce((s, ia) => s + ia.balance, 0);
-      if (balance <= 0) return { year: yearRow.year, age: yearRow.age };
+      if (isDepleted(balance)) return { year: yearRow.year, age: yearRow.age };
     }
     return null;
   })();
@@ -331,49 +306,16 @@ export function useProjectionDerived(
               (slot.employeeContrib ?? 0) !== 0 ||
               (slot.employerMatch ?? 0) !== 0;
             const hasWithdrawal = (slot.withdrawal ?? 0) !== 0;
-            if (hasContribution || hasWithdrawal) {
-              const slotCat = slot.category as string;
-              if (
-                parentCategoryFilter &&
-                slotCat in ACCOUNT_TYPE_CONFIG &&
-                isOverflowTarget(slotCat as AccountCategory)
-              ) {
-                const iabs = (
-                  yearRow as {
-                    individualAccountBalances?: {
-                      category: string;
-                      parentCategory?: string;
-                      contribution: number;
-                      employerMatch: number;
-                      draw?: { withdrawal: number };
-                    }[];
-                  }
-                ).individualAccountBalances;
-                const hasMatchingContribution = iabs?.some(
-                  (ia) =>
-                    ia.category === slotCat &&
-                    ia.parentCategory === parentCategoryFilter &&
-                    (ia.contribution !== 0 ||
-                      ia.employerMatch !== 0 ||
-                      (ia.draw?.withdrawal ?? 0) !== 0),
-                );
-                if (hasMatchingContribution) contributionCats.add(slotCat);
-              } else {
-                contributionCats.add(slotCat);
-              }
-            }
-            if (
-              (slot.traditionalContrib ?? 0) !== 0 ||
-              (slot.traditionalWithdrawal ?? 0) !== 0
-            )
+            // The year is the shown parent's, so its slots hold that
+            // parent's money: the column shows on the slot alone.
+            if (hasContribution || hasWithdrawal)
+              contributionCats.add(slot.category as string);
+            if ((slot.traditionalContrib ?? 0) !== 0)
               contributionTaxTypes.add("preTax");
-            if (
-              (slot.rothContrib ?? 0) !== 0 ||
-              (slot.rothWithdrawal ?? 0) !== 0
-            )
+            if ((slot.rothContrib ?? 0) !== 0)
               contributionTaxTypes.add("taxFree");
             if (
-              (hasContribution || hasWithdrawal) &&
+              hasContribution &&
               _singleBucketCategories.has(slot.category as string)
             ) {
               const slotCfg =
@@ -382,6 +324,11 @@ export function useProjectionDerived(
             }
           }
         }
+        // A tax type's withdrawal column shows where its cell draws: the
+        // year's parts, by the bucket each books to (inTaxBucket's rule).
+        for (const { category, taxType, withdrawal } of yearRow.sliceTotals)
+          if (withdrawal !== 0)
+            contributionTaxTypes.add(bookedTaxType(category, taxType));
         // Without individual-account data (MC Simple tax mode) the
         // per-account and per-tax-type figures are one collapsed bucket, so
         // only the Balance total shows (hasIndividualAccountData above).
@@ -408,7 +355,7 @@ export function useProjectionDerived(
       balanceAccounts,
       balanceTaxTypes,
     };
-  }, [result, parentCategoryFilter, hasIndividualAccountData]);
+  }, [result, hasIndividualAccountData]);
 
   // --- Column labels and tooltips ---
   const columnLabel: Record<string, string> = Object.fromEntries(
@@ -555,16 +502,11 @@ export function useProjectionDerived(
 
   // Individual account names for lump sum targeting
   const individualAccountNames = useMemo(() => {
-    const first = result?.projectionByYear?.[0];
+    const first = result?.projectionByYear[0];
     if (!first) return [];
     return first.individualAccountBalances
       .filter((ia) => isRetirementParent(ia.parentCategory))
-      .map((ia) => ({
-        name: ia.name,
-        category: ia.category,
-        taxType: ia.taxType,
-        ownerName: ia.ownerName,
-      }));
+      .map((ia) => accountOption(ia));
   }, [result]);
 
   const commonReturn = {

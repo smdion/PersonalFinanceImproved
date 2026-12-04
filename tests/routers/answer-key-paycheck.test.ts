@@ -60,9 +60,6 @@ const NOON_AUG_14 = "2026-08-14T12:00:00Z";
 /** PW-3.15: ±$0.01 a check on a year's sum of 26 checks. */
 const YEAR_TOLERANCE = 0.26;
 
-const N5 =
-  'v0.11 Paycheck "27 or 53 payday year: real paydays" (decision "A 27 or 53 payday year uses real paydays")';
-
 type SeedJob = Parameters<typeof seedJob>[2];
 
 type AccountRow = typeof schema.contributionAccounts.$inferInsert;
@@ -192,8 +189,8 @@ afterAll(() => vi.useRealTimers());
  * Wages 219,999.94: SS 6.2% × 184,500 = 11,439.00; Medicare 1.45% =
  * 3,190.00; Additional Medicare 0.9% × 19,999.94 = 180.00. Take-home
  * 219,999.94 − 26 × 1,320.54 − 6,600 − 11,439 − 3,190 − 180 = 164,256.90;
- * by checks, rounding each line, 164,256.87 (March: the bonus on check 6,
- * March 13), 164,256.86 (December, check 25) and 164,256.86 (undated, on
+ * by checks, rounding each line, 164,256.87 (March: the bonus on check 7,
+ * March 27), 164,256.86 (December, check 25) and 164,256.86 (undated, on
  * the last check). The verdict's worked figures are kept, all inside
  * ±$0.26.
  */
@@ -488,14 +485,15 @@ describe("paycheck/N6: a bonus before the first payday", () => {
 });
 
 // ---------------------------------------------------------------------------
-// N5: a 27-payday year (decision: real paydays, salary ÷ normal periods)
+// N5: a 27-payday year (decisions: real paydays; salary ÷ the pay
+// schedule's periods by default, ÷ the year's paydays when the Salary
+// Profile entry says so)
 // ---------------------------------------------------------------------------
 
 describe("paycheck/N5: a 27-payday year", () => {
   // Biweekly, first payday Thursday January 1, 2026: paydays January 1 to
   // December 31, 27 of them. $200,000 with a $40,000 bonus December 31:
-  // the bonus is on check 27, and its FICA is walked with the year. Today
-  // the schedule stops at 26 rows, the bonus on the last of them.
+  // the bonus is on check 27, and its FICA is walked with the year.
   const bonus = household({
     job: {
       ...BIWEEKLY,
@@ -506,28 +504,21 @@ describe("paycheck/N5: a 27-payday year", () => {
       bonusDayOfMonth: 31,
     },
   });
-  xfail({
-    id: "paycheck/N5-bonus [PAY-22]",
-    todo: N5,
-    run: () => {
-      const rows = bonus().paycheck.yearSchedule;
-      return {
+  it("paycheck/N5-bonus [PAY-22] 27 checks, the bonus on the 27th", () => {
+    const rows = bonus().paycheck.yearSchedule;
+    cents(
+      {
         rows: rows.length,
         bonusGross: round2(rows.reduce((a, r) => a + r.bonusGross, 0)),
         bonusOnLast: rows[rows.length - 1]!.bonusGross,
-      };
-    },
-    expected: { rows: 27, bonusGross: 40_000, bonusOnLast: 40_000 },
-    today: { rows: 26, bonusGross: 40_000 },
+      },
+      { rows: 27, bonusGross: 40_000, bonusOnLast: 40_000 },
+    );
   });
 
   // $52,000, the same 27 paydays, the job ending December 31: 27 checks
-  // of 52,000 / 26 = 2,000, gross 54,000. Gross and net must come from
-  // the same checks; the net isn't worked here, so the property is held:
-  // 27 rows, and the year's gross and net equal the rows' sums. Today
-  // both count the schedule's 26 rows (gross 52,000; net 26 × 1,690.85 =
-  // 43,962.10: 1c 52,000; 2a 43,400; T26 Single row A 19,900, C 1,240,
-  // D 12%: 2h 156.15; SS 124.00; Medicare 29.00), so no 27th check.
+  // of 52,000 / 26 = 2,000, gross 54,000. Gross and net come from the
+  // same checks: the year's gross and net equal the rows' sums.
   const ending = household({
     job: {
       ...BIWEEKLY,
@@ -536,25 +527,64 @@ describe("paycheck/N5: a 27-payday year", () => {
       endDate: "2026-12-31",
     },
   });
-  xfail({
-    id: "paycheck/N5-end [PAY-22]",
-    todo: N5,
-    run: () => {
-      const s = ending();
-      const rows = paidRows(s);
-      return {
+  it("paycheck/N5-end [PAY-22] 27 checks of salary ÷ 26, gross and net from the same rows", () => {
+    const s = ending();
+    const rows = paidRows(s);
+    cents(
+      {
         rows: rows.length,
+        gross: s.earnings.gross,
         grossGap: round2(
           s.earnings.gross - rows.reduce((a, r) => a + r.gross, 0),
         ),
         netGap: round2(
           s.earnings.netRegular - rows.reduce((a, r) => a + r.netPay, 0),
         ),
-        net: s.earnings.netRegular,
-      };
+      },
+      { rows: 27, gross: 54_000, grossGap: 0, netGap: 0 },
+    );
+  });
+
+  // The same $52,000 and 27 paydays, the entry set to divide the salary
+  // by the year's paydays: 27 checks of 52,000 / 27, the year's pay
+  // the salary, 52,000.
+  const spread = household({
+    job: {
+      ...BIWEEKLY,
+      anchorPayDate: "2026-01-01",
+      annualSalary: "52000",
+      salaryDivisor: "paydays",
     },
-    expected: { rows: 27, grossGap: 0, netGap: 0 },
-    today: { rows: 26, grossGap: 0, netGap: 0, net: 43_962.1 },
+  });
+  it("paycheck/N5-spread [PAY-22] salary ÷ 27: the year pays the salary", () => {
+    const s = spread();
+    cents(
+      { rows: paidRows(s).length, gross: s.earnings.gross },
+      { rows: 27, gross: 52_000 },
+    );
+  });
+
+  // The same $52,000 and 27 paydays (54,000 gross), a traditional 401(k) of
+  // 230.77 a check, far under its 24,500: the 27th payday adds no money to a
+  // row in an IRS limit group, so the year defers 26 × 230.77 = 6,000.02, the
+  // contribution figure, and federal wages are 54,000 − 6,000.02 = 47,999.98.
+  const deferral = household({
+    job: { ...BIWEEKLY, anchorPayDate: "2026-01-01", annualSalary: "52000" },
+    contributions: [
+      { accountType: "401k", taxTreatment: "pre_tax", perCheck: 230.77 },
+    ],
+  });
+  it("paycheck/N5-401k [PAY-22] the 27th check defers nothing: W-2 pre-tax is 26 checks", () => {
+    const s = deferral();
+    const rows = paidRows(s);
+    cents(
+      {
+        check27: rows[26]!.preTaxDeductions,
+        preTax: s.earnings.preTaxFederal,
+        federalWages: s.earnings.federalWages,
+      },
+      { check27: 0, preTax: 6_000.02, federalWages: 47_999.98 },
+    );
   });
 });
 
@@ -588,7 +618,7 @@ describe("paycheck/Y1, Y2: year to date", () => {
   });
 
   // $100,000 biweekly from January 2 (3,846.15 a check), a $10,000 bonus
-  // March 15 (check 6), Single, as of July 2 (13 checks). The key doesn't
+  // March 15 (paid on check 7, March 27), Single, as of July 2 (13 checks). The key doesn't
   // state the status or the day; any March day and Single give the same
   // figures. Federal a check: 1c 99,999.90; 2a 91,399.90; T26 Single row
   // A 57,900, C 5,800, D 22%: 2g 13,169.98; 2h 506.54; 13 × = 6,585.02,

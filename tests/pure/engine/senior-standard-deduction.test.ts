@@ -21,6 +21,8 @@ import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 
@@ -29,9 +31,9 @@ const AS_OF = new Date("2025-03-07");
 const MFJ_BRACKETS = [
   { threshold: 0, baseWithholding: 0, rate: 0 },
   { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 2385, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 11157, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 35302, rate: 0.24 },
+  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
+  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
+  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
 ];
 
 const BASE_SD = 32200;
@@ -43,116 +45,126 @@ function makeInput(overrides: {
   currentAge?: number;
   retirementAge?: number;
 }): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0.2,
-      accountSplits: {
-        "401k": 0.7,
-        "403b": 0,
-        hsa: 0.05,
-        ira: 0.05,
-        brokerage: 0.2,
+  return engineInput(
+    withCapsAge<FixtureInput>({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.2,
+        accountSplits: {
+          "401k": 0.7,
+          "403b": 0,
+          hsa: 0.05,
+          ira: 0.05,
+          brokerage: 0.2,
+        },
+        taxSplits: { "401k": 0.9, ira: 1.0 },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "bracket_filling",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.22,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          rothBracketTarget: 0.12,
+          taxBrackets: MFJ_BRACKETS,
+          standardDeduction: BASE_SD,
+          additionalStdDeduction65PerSenior:
+            overrides.additionalStdDeduction65PerSenior,
+          enableRothConversions: false,
+          taxDataYear: 2026,
+        },
       },
-      taxSplits: { "401k": 0.9, ira: 1.0 },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "bracket_filling",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge: overrides.currentAge ?? 63,
+      // The people the fixture states, the primary (its `currentAge`) first.
+      people: (
+        overrides.perPersonBirthYears ?? [
+          AS_OF.getFullYear() - (overrides.currentAge ?? 63),
+        ]
+      ).flatMap((birthYear, i) => onePerson(birthYear, i + 1)),
+      retirementYear:
+        AS_OF.getFullYear() +
+        (overrides.retirementAge ?? 63) -
+        (overrides.currentAge ?? 63),
+      projectionEndYear:
+        AS_OF.getFullYear() + 80 - (overrides.currentAge ?? 63),
+      currentSalary: 0,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.22,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-        rothBracketTarget: 0.12,
-        taxBrackets: MFJ_BRACKETS,
-        standardDeduction: BASE_SD,
-        additionalStdDeduction65PerSenior:
-          overrides.additionalStdDeduction65PerSenior,
-        enableRothConversions: false,
-        taxDataYear: 2026,
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: overrides.currentAge ?? 63,
-    retirementYear:
-      AS_OF.getFullYear() +
-      (overrides.retirementAge ?? 63) -
-      (overrides.currentAge ?? 63),
-    projectionEndYear: AS_OF.getFullYear() + 80 - (overrides.currentAge ?? 63),
-    currentSalary: 0,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 1600000,
+        taxFree: 80000,
+        afterTax: 150000,
+        afterTaxBasis: 100000,
+        hsa: 20000,
       },
+      startingAccountBalances: {
+        "401k": {
+          structure: "roth_traditional",
+          traditional: 1400000,
+          roth: 80000,
+        },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 20000 },
+        ira: { structure: "roth_traditional", traditional: 200000, roth: 0 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 150000,
+          basis: 100000,
+        },
+      },
+      annualExpenses: 90000,
+      decumulationAnnualExpenses: 90000,
+      inflationRate: 0.03,
+      returnRates: [{ label: "6%", rate: 0.06 }],
+      birthYear: AS_OF.getFullYear() - (overrides.currentAge ?? 63),
+      socialSecurityAnnual: 0,
+      ssStartAge: 67,
+      asOfDate: AS_OF,
+      filingStatus: "MFJ",
+      perPersonBirthYears: overrides.perPersonBirthYears,
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 1600000,
-      taxFree: 80000,
-      afterTax: 150000,
-      afterTaxBasis: 100000,
-      hsa: 20000,
-    },
-    startingAccountBalances: {
-      "401k": {
-        structure: "roth_traditional",
-        traditional: 1400000,
-        roth: 80000,
-      },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 20000 },
-      ira: { structure: "roth_traditional", traditional: 200000, roth: 0 },
-      brokerage: {
-        structure: "basis_tracking",
-        balance: 150000,
-        basis: 100000,
-      },
-    },
-    annualExpenses: 90000,
-    decumulationAnnualExpenses: 90000,
-    inflationRate: 0.03,
-    returnRates: [{ label: "6%", rate: 0.06 }],
-    birthYear: 1962,
-    socialSecurityAnnual: 0,
-    ssStartAge: 67,
-    asOfDate: AS_OF,
-    filingStatus: "MFJ",
-    perPersonBirthYears: overrides.perPersonBirthYears,
-  }) as ProjectionInput;
+  );
 }
 
 function decumYears(input: ProjectionInput) {
@@ -193,16 +205,15 @@ describe("R59 — age-65+ additional standard deduction (decumulation)", () => {
   });
 
   it("scales by the number of household members 65+ that year (perPersonBirthYears)", () => {
-    // Two people: born 1958 (67 at AS_OF) and 1963 (62 at AS_OF). In the
-    // projection year the younger turns 65, the count goes 1 → 2.
+    // Two people: born 1963 (62 at AS_OF, the primary) and 1958 (67). In
+    // the projection year the younger turns 65, the count goes 1 → 2.
+    const couple = { currentAge: 62, perPersonBirthYears: [1963, 1958] };
     const input = makeInput({
       additionalStdDeduction65PerSenior: PER_SENIOR,
-      perPersonBirthYears: [1958, 1963],
+      ...couple,
     });
     const withAddon = decumYears(input);
-    const without = decumYears(
-      makeInput({ perPersonBirthYears: [1958, 1963] }),
-    );
+    const without = decumYears(makeInput(couple));
 
     for (const y of withAddon) {
       const b = without.find((w) => w.year === y.year)!;
@@ -234,7 +245,9 @@ describe("R59 — age-65+ additional standard deduction (decumulation)", () => {
     const b = without.find((v) => v.age === 70)!;
     // More deduction ⇒ the Traditional bracket-fill ceiling (gross-income
     // terms) is at least as high, and it's strictly higher here.
-    expect(y.bracketTraditionalCap!).toBeGreaterThan(b.bracketTraditionalCap!);
+    expect(y.bracketRoom!.traditionalCap).toBeGreaterThan(
+      b.bracketRoom!.traditionalCap,
+    );
   });
 
   it("undefined additionalStdDeduction65PerSenior is byte-identical to pre-R59 (no accidental default)", () => {

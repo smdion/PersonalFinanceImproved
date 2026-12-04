@@ -112,8 +112,8 @@ export const RMD_EXCISE_TAX_RATE = 0.25;
 export const RULE_OF_55_AGE = 55;
 
 /** Age retirement-account withdrawals become penalty-free (and, with the 5-year clock, Roth
- *  "qualified"). Against the engine's whole-year `ageInYear` it holds from the year the person
- *  turns 60, not 59: intended. */
+ *  "qualified"). A plan year reads it by month, through `AGE_RULES.penaltyFree`; Tax Buckets
+ *  reads it by the year's age. */
 export const PENALTY_FREE_AGE = 59.5;
 
 /** Years a Roth conversion must season before it's penalty-free to withdraw
@@ -121,21 +121,16 @@ export const PENALTY_FREE_AGE = 59.5;
  *  is applied per the user's tracked latest-conversion-year, conservatively). */
 export const ROTH_CONVERSION_SEASONING_YEARS = 5;
 
-/** Age HSA non-medical withdrawals stop incurring the 20% penalty (income tax still applies).
- *  Qualified medical withdrawals are penalty- and tax-free at any age. */
+/** Age HSA non-medical withdrawals stop incurring the 20% penalty (income tax still applies), charged
+ *  through the plan year the owner reaches it. Qualified medical withdrawals are penalty- and tax-free at any age. */
 export const HSA_NON_MEDICAL_PENALTY_AGE = 65;
-
-/** Age for the IRC §63(f)(1) additional standard deduction, tested as `age >= 65` in whole
- *  projection years. Separate from the OBBBA senior deduction (2025–2028, MAGI-phased) that
- *  decumulation years also add (`return-deductions.ts`). */
-export const ADDITIONAL_STANDARD_DEDUCTION_AGE = 65;
 
 /** 10% early-withdrawal penalty (IRC §72(t)) for every gated account type but HSA, whose
  *  non-medical penalty is `HSA_NON_MEDICAL_PENALTY_RATE`. */
 export const EARLY_WITHDRAWAL_PENALTY_RATE = 0.1;
 
 /** 20% penalty on HSA non-medical distributions before `HSA_NON_MEDICAL_PENALTY_AGE`
- *  (IRC §223(f)(4)). */
+ *  (IRC §223(f)(4)), charged through the plan year the owner reaches it. */
 export const HSA_NON_MEDICAL_PENALTY_RATE = 0.2;
 
 // ---------------------------------------------------------------------------

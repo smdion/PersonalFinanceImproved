@@ -4,7 +4,6 @@
  * contributionActiveFields means nothing set.
  */
 import {
-  assertWithinIrsLimits,
   switchProfileLimitWarning,
   capResolvedProfile,
   loadCapHousehold,
@@ -13,33 +12,31 @@ import {
 import { getAllPeople } from "@/server/data/people";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { z } from "zod/v4";
-import { TRPCError } from "@trpc/server";
-import { eq, inArray } from "drizzle-orm";
 import { createTRPCRouter } from "../trpc";
-import {
-  JOINT_PERCENT_REFUSED,
-  taxTreatmentToShortLabel,
-} from "@/lib/config/display-labels";
+import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import {
+  mergeActiveFields,
+  patchActiveFieldEntry,
+} from "@/server/services/contributions/active-field-writes";
 import { loadLiveContribData } from "@/server/services/contributions/live-data";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
-import { isJointPercentRow } from "@/lib/pure/contributions/row-pay";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
 import {
-  contributionActiveFieldsSchema,
   contribAccountActiveFieldsSchema,
-  contribAccountActiveFieldsPatchSchema,
   deductionActiveFieldsSchema,
 } from "@/lib/db/shapes/json-schemas";
-import type { Db } from "@/lib/db";
+import {
+  contributionActiveFieldsWriteSchema,
+  contributionAccountFieldsPatchWriteSchema,
+} from "@/lib/db/shapes/match-write";
 import {
   activeFieldsWithMatchRates,
-  entriesWithMatchRates,
-  withMatchRateUnset,
+  matchTermsPatch,
 } from "@/server/services/contributions/match-writes";
 import {
   createProfile,
@@ -47,127 +44,17 @@ import {
   duplicateProfile,
   setActiveProfile,
 } from "@/server/services/profiles/profile-lifecycle";
-import { loadContributionProfileDetail } from "@/server/services/contributions/profile-detail";
+import { loadContributionProfileDetailNoted } from "@/server/services/contributions/profile-detail-notes";
+import {
+  assertContributionSave,
+  assertNewProfileEntries,
+  assertNoJointPercent,
+} from "@/server/services/contributions/profile-entry-checks";
 
 // ── Active-field shape validation (write-only — reads tolerate unexpected fields) ──
-// Schemas imported from @/lib/db/shapes/json-schemas as centralized schemas.
+// Shapes from @/lib/db/shapes (json-schemas; match-write for the match's writes).
 
-const ContributionActiveFieldsSchema = contributionActiveFieldsSchema;
-type Entry = Record<string, unknown>;
-
-/**
- * Refuse profile fields that would give a joint account with no job a percent (isJointPercentRow),
- * each read over its account's stored fields. Every write that sets a method or a match type runs it.
- */
-async function assertNoJointPercent(
-  db: Db,
-  entries:
-    | Record<
-        string,
-        { contributionMethod?: string; employerMatchType?: string | null }
-      >
-    | undefined,
-): Promise<void> {
-  const ids = Object.keys(entries ?? {}).map(Number);
-  if (!entries || ids.length === 0) return;
-  const accounts = await db
-    .select({
-      id: schema.contributionAccounts.id,
-      ownership: schema.contributionAccounts.ownership,
-      jobId: schema.contributionAccounts.jobId,
-      employerMatchType: schema.contributionAccounts.employerMatchType,
-    })
-    .from(schema.contributionAccounts)
-    .where(inArray(schema.contributionAccounts.id, ids));
-  for (const account of accounts) {
-    const entry = entries[String(account.id)];
-    const row = {
-      ...account,
-      contributionMethod: entry?.contributionMethod,
-      employerMatchType: entry?.employerMatchType ?? account.employerMatchType,
-    };
-    if (isJointPercentRow(row))
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message:
-          row.contributionMethod === "percent_of_salary"
-            ? JOINT_PERCENT_REFUSED.salary
-            : JOINT_PERCENT_REFUSED.match,
-      });
-  }
-}
-
-/** The transactional read-merge-write of one active-fields sub-entry (an
- *  account or a deduction): merge, validate, delete-if-empty, write back. */
-async function patchProfileSubEntry<T extends Record<string, unknown>>(
-  tx: Db,
-  profileId: number,
-  subKey: "contributionAccounts" | "deductions",
-  entryId: number,
-  fields: Record<string, unknown>,
-  unset: string[] | undefined,
-  entrySchema: z.ZodType<T>,
-  errorLabel: string,
-  /** Runs on the sub-map before and after the patch, before it's written
-   *  (throws to refuse). */
-  check?: (
-    before: Record<string, Record<string, unknown>>,
-    after: Record<string, Record<string, unknown>>,
-  ) => Promise<void>,
-  /** Completes the merged entry before it's validated (the match rate). */
-  prepare?: (entry: Entry, before: Entry | undefined) => Promise<Entry>,
-): Promise<typeof schema.contributionProfiles.$inferSelect> {
-  const existing = await tx
-    .select()
-    .from(schema.contributionProfiles)
-    .where(eq(schema.contributionProfiles.id, profileId));
-  const profile = existing[0];
-  if (!profile)
-    throw new TRPCError({ code: "NOT_FOUND", message: "Profile not found" });
-
-  const root = profile.contributionActiveFields as Record<
-    string,
-    Record<string, Record<string, unknown>> | undefined
-  >;
-  const old = root[subKey]?.[String(entryId)];
-  const patched: Entry = { ...old };
-  for (const key of unset ?? []) delete patched[key];
-  Object.assign(patched, fields);
-  const mergedEntry = prepare ? await prepare(patched, old) : patched;
-
-  const parsed = entrySchema.safeParse(mergedEntry);
-  if (!parsed.success) {
-    // Message only, no `cause` — see salary-profiles.ts patchEntry.
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `Invalid ${errorLabel} after patch: ${parsed.error.issues[0]?.message}`,
-    });
-  }
-
-  // A fully-unset entry is removed, not stored as `{}` (both mean the same to
-  // getIncompleteContribAccountIds; only absence is stored).
-  const nextSub = { ...root[subKey] };
-  if (Object.keys(parsed.data).length === 0) {
-    delete nextSub[String(entryId)];
-  } else {
-    nextSub[String(entryId)] = parsed.data;
-  }
-  await check?.(
-    (root[subKey] ?? {}) as Record<string, Record<string, unknown>>,
-    nextSub as Record<string, Record<string, unknown>>,
-  );
-  const nextActiveFields = { ...root, [subKey]: nextSub };
-
-  const rows = await tx
-    .update(schema.contributionProfiles)
-    .set({
-      contributionActiveFields:
-        nextActiveFields as typeof profile.contributionActiveFields,
-    })
-    .where(eq(schema.contributionProfiles.id, profileId))
-    .returning();
-  return rows[0]!;
-}
+const ContributionActiveFieldsSchema = contributionActiveFieldsWriteSchema;
 
 export const contributionProfileRouter = createTRPCRouter({
   /**
@@ -267,7 +154,7 @@ export const contributionProfileRouter = createTRPCRouter({
     const accounts = rawContribRows.map((row) => {
       const accountName = contributionAccountName(
         row,
-        { perfAccountMap, jobs },
+        { performanceAccountsById: perfAccountMap, jobs },
         nameMap,
       );
       // Same-person/same-type siblings need disambiguating, same rule
@@ -316,7 +203,7 @@ export const contributionProfileRouter = createTRPCRouter({
    */
   getById: protectedProcedure
     .input(z.object({ id: z.number() }))
-    .query(({ ctx, input }) => loadContributionProfileDetail(ctx, input)),
+    .query(({ ctx, input }) => loadContributionProfileDetailNoted(ctx, input)),
 
   /**
    * Create a new contribution profile.
@@ -330,14 +217,13 @@ export const contributionProfileRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await assertNoJointPercent(
+      await assertNewProfileEntries(
         ctx.db,
         input.contributionActiveFields.contributionAccounts,
       );
       const contributionActiveFields = await activeFieldsWithMatchRates(
         ctx.db,
         input.contributionActiveFields,
-        {},
       );
       return createProfile(ctx.db, "contribution", {
         ...input,
@@ -345,8 +231,8 @@ export const contributionProfileRouter = createTRPCRouter({
       });
     }),
 
-  /** Copy a profile's contributionActiveFields into a new profile, verbatim:
-   *  a value map keyed by account id, with no owned rows to duplicate. */
+  /** Copy a profile's contributionActiveFields into a new profile, verbatim: a value map
+   *  keyed by account id, no owned rows. Refused when its saved root can't be read. */
   duplicate: contributionProfileProcedure
     .input(
       z.object({
@@ -377,59 +263,35 @@ export const contributionProfileRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const existing = await ctx.db
-        .select()
-        .from(schema.contributionProfiles)
-        .where(eq(schema.contributionProfiles.id, input.id));
-      if (!existing[0])
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Profile not found",
-        });
-
-      await assertNoJointPercent(
-        ctx.db,
-        input.contributionActiveFields?.contributionAccounts,
-      );
+      const fields = input.contributionActiveFields;
+      await assertNoJointPercent(ctx.db, fields?.contributionAccounts);
       // Over the limits on a future switch: saved, with a warning.
       const { asOf } = ctx.scope;
       let limitWarning: string | null = null;
-      const before = readContributionActiveFields(
-        existing[0].contributionActiveFields,
+      const columns = {
+        ...(input.name !== undefined && { name: input.name }),
+        ...(input.description !== undefined && {
+          description: input.description ?? null,
+        }),
+      };
+      const row = await mergeActiveFields(
+        ctx.db,
         input.id,
-      ).contributionAccounts;
-      const incoming =
-        input.contributionActiveFields &&
-        (await activeFieldsWithMatchRates(
-          ctx.db,
-          input.contributionActiveFields,
-          before,
-        ));
-      if (incoming) {
-        const after = incoming.contributionAccounts;
-        const check = {
-          profileId: input.id,
-          before,
-          after,
-          touched: touchedContribAccounts(before, after),
-        };
-        await assertWithinIrsLimits(ctx.db, check, asOf);
-        limitWarning = await switchProfileLimitWarning(ctx.db, check, asOf);
-      }
-
-      const updates: Partial<typeof schema.contributionProfiles.$inferInsert> =
-        {};
-      if (input.name !== undefined) updates.name = input.name;
-      if (input.description !== undefined)
-        updates.description = input.description ?? null;
-      if (incoming !== undefined) updates.contributionActiveFields = incoming;
-
-      const rows = await ctx.db
-        .update(schema.contributionProfiles)
-        .set(updates)
-        .where(eq(schema.contributionProfiles.id, input.id))
-        .returning();
-      return { ...rows[0]!, limitWarning };
+        async (read, tx) => {
+          if (!fields) return null;
+          const before = read.contributionAccounts;
+          const incoming = await activeFieldsWithMatchRates(tx, fields, read);
+          const after = incoming.contributionAccounts;
+          const touched = touchedContribAccounts(before, after);
+          const check = { profileId: input.id, before, after, touched };
+          await assertContributionSave(tx, check, asOf);
+          limitWarning = await switchProfileLimitWarning(tx, check, asOf);
+          return incoming;
+        },
+        columns,
+      );
+      // Set inside the change callback, which TypeScript doesn't follow.
+      return { ...row, limitWarning: limitWarning as string | null };
     }),
 
   /** Patch one account's active fields in a profile, in one transaction:
@@ -440,7 +302,7 @@ export const contributionProfileRouter = createTRPCRouter({
       z.object({
         profileId: z.number(),
         accountId: z.number(),
-        fields: contribAccountActiveFieldsPatchSchema,
+        fields: contributionAccountFieldsPatchWriteSchema,
         unset: z.array(z.string()).optional(),
       }),
     )
@@ -451,35 +313,31 @@ export const contributionProfileRouter = createTRPCRouter({
 
       const { asOf } = ctx.scope;
       let limitWarning: string | null = null;
-      const row = await ctx.db.transaction((tx) =>
-        patchProfileSubEntry(
-          tx,
-          input.profileId,
-          "contributionAccounts",
-          input.accountId,
-          input.fields,
-          withMatchRateUnset(input.unset),
-          contribAccountActiveFieldsSchema,
-          "contribution account fields",
-          // Over the IRS limit: refused on the active profile, else warned.
-          async (before, after) => {
-            const check = {
-              profileId: input.profileId,
-              before,
-              after,
-              touched: touchedContribAccounts(before, after),
-            };
-            await assertWithinIrsLimits(tx, check, asOf);
-            limitWarning = await switchProfileLimitWarning(tx, check, asOf);
-          },
-          (entry, before) =>
-            entriesWithMatchRates(
-              tx,
-              { [input.accountId]: entry },
-              { [input.accountId]: before },
-              () => "employerMatchRate" in input.fields,
-            ).then((e) => e[input.accountId]!),
-        ),
+      const match = matchTermsPatch(input.accountId, input.fields, input.unset);
+      const row = await patchActiveFieldEntry(
+        ctx.db,
+        input.profileId,
+        {
+          bucket: "contributionAccounts",
+          entryId: input.accountId,
+          fields: input.fields,
+          unset: match.unset,
+          keepOut: match.keepOut,
+          entrySchema: contribAccountActiveFieldsSchema,
+          errorLabel: "contribution account fields",
+        },
+        // Over the IRS limit: refused on the active profile, else warned.
+        async (before, after, tx) => {
+          const check = {
+            profileId: input.profileId,
+            before,
+            after,
+            touched: touchedContribAccounts(before, after),
+          };
+          await assertContributionSave(tx, check, asOf);
+          limitWarning = await switchProfileLimitWarning(tx, check, asOf);
+        },
+        match.prepare,
       );
       // Set inside the check callback, which TypeScript doesn't follow.
       return { ...row, limitWarning: limitWarning as string | null };
@@ -498,20 +356,16 @@ export const contributionProfileRouter = createTRPCRouter({
         unset: z.array(z.string()).optional(),
       }),
     )
-    .mutation(async ({ ctx, input }) => {
-      return ctx.db.transaction((tx) =>
-        patchProfileSubEntry(
-          tx,
-          input.profileId,
-          "deductions",
-          input.deductionId,
-          input.fields,
-          input.unset,
-          deductionActiveFieldsSchema,
-          "deduction fields",
-        ),
-      );
-    }),
+    .mutation(({ ctx, input }) =>
+      patchActiveFieldEntry(ctx.db, input.profileId, {
+        bucket: "deductions",
+        entryId: input.deductionId,
+        fields: input.fields,
+        unset: input.unset,
+        entrySchema: deductionActiveFieldsSchema,
+        errorLabel: "deduction fields",
+      }),
+    ),
 
   /**
    * Delete a contribution profile. Blocked for the last one, the globally-active one, and

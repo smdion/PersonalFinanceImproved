@@ -1,18 +1,35 @@
 import { describe, it, expect } from "vitest";
+import { cents } from "../../fixtures/answer-key";
 import {
   routeWaterfall,
   routePercentage,
+} from "@/lib/pure/engine/contribution-routing";
+import {
   routeFromSpecs,
   capSpecs,
   slotLimits,
-} from "@/lib/pure/engine/contribution-routing";
+} from "@/lib/pure/engine/spec-routing";
+import {
+  makeIndKey,
+  specKeyOf,
+} from "@/lib/pure/engine/individual-accounts/ledger";
+import { decumulationPortfolioContributions } from "@/lib/pure/engine/projection-year-handlers/portfolio-contributions";
+import { contributionGrowth } from "@/lib/pure/engine";
+import { decumulationSpecContributions } from "@/lib/pure/engine/projection-year-handlers/decumulation-spec-contributions";
 import type { ContributionSpec } from "@/lib/pure/engine/types";
 import {
   makeAccumulationConfig,
   makeYearLimits,
   makeEmployerMatch,
   makeContributionSpec,
+  makeIndividualAccount,
+  ON_THE_POT,
+  paysInto,
 } from "../fixtures/engine-fixtures";
+import { capsFromBaseLimits } from "../../helpers/irs-limit-caps";
+
+/** The IRA's 7,000 limit and no catch-up, for the retirement report's year caps. */
+const IRA_CAPS = capsFromBaseLimits({ baseLimits: { ira: 7_000 } });
 
 function slotFor<T extends { category: string }>(slots: T[], cat: string) {
   return slots.find((s) => s.category === cat);
@@ -300,11 +317,18 @@ function route(
   return routeFromSpecs(specs, capped, yearLimits, employerMatch, config);
 }
 
+/** A routing-only spec: no account parts here, so it pays the synthetic pot. */
+const unaccounted = (contributionAccountId: number) => ({
+  contributionAccountId,
+  account: ON_THE_POT,
+});
+
 describe("routeFromSpecs", () => {
   const config = makeAccumulationConfig();
 
   it("percent_of_salary: projectedSalary × salaryFraction × value", () => {
     const spec = makeContributionSpec({
+      ...unaccounted(1),
       category: "ira",
       method: "percent_of_salary",
       value: 0.1,
@@ -321,6 +345,7 @@ describe("routeFromSpecs", () => {
 
   it("contributionScaling fixed_amount: baseAnnual × limitGrowthFactor, salary-independent", () => {
     const spec = makeContributionSpec({
+      ...unaccounted(1),
       category: "hsa",
       method: "fixed_monthly",
       contributionScaling: "fixed_amount",
@@ -333,8 +358,36 @@ describe("routeFromSpecs", () => {
     expect(hsa.employeeContrib).toBe(4120);
   });
 
+  it("contributionScaling fixed_dollars: baseAnnual, with no limit growth", () => {
+    const spec = makeContributionSpec({
+      ...unaccounted(1),
+      category: "hsa",
+      method: "fixed_monthly",
+      contributionScaling: "fixed_dollars",
+      baseAnnual: 4000,
+      taxTreatment: "hsa",
+    });
+    const { slots } = route([spec], config);
+    // Limits grown 3% and pay 130,000 on 120,000: the row stays 4,000.
+    expect(slotFor(slots, "hsa")!.employeeContrib).toBe(4000);
+  });
+
+  it("contributionScaling fixed_dollars: baseAnnual on a category whose fixed rows follow pay", () => {
+    const spec = makeContributionSpec({
+      ...unaccounted(1),
+      category: "brokerage",
+      method: "fixed_monthly",
+      contributionScaling: "fixed_dollars",
+      baseAnnual: 10000,
+      taxTreatment: "after_tax",
+    });
+    const { slots } = route([spec], config);
+    expect(slotFor(slots, "brokerage")!.employeeContrib).toBe(10000);
+  });
+
   it("fixedContribScalesWithSalary category: baseAnnual × (projectedSalary / baseSalary)", () => {
     const spec = makeContributionSpec({
+      ...unaccounted(1),
       category: "brokerage",
       method: "fixed_monthly",
       baseAnnual: 10000,
@@ -348,6 +401,7 @@ describe("routeFromSpecs", () => {
 
   it("plain fixed (no scaling flag, no fixed_amount): baseAnnual × limitGrowthFactor", () => {
     const spec = makeContributionSpec({
+      ...unaccounted(1),
       category: "403b",
       method: "fixed_monthly",
       baseAnnual: 5000,
@@ -360,13 +414,44 @@ describe("routeFromSpecs", () => {
   });
 });
 
+// What each routeFromSpecs case above grows with.
+describe("contributionGrowth", () => {
+  const row = (
+    category: ContributionSpec["category"],
+    contributionScaling?: ContributionSpec["contributionScaling"],
+  ) => ({ method: "fixed_monthly", category, contributionScaling });
+
+  it("a percent-of-pay row follows pay", () => {
+    const spec = { method: "percent_of_salary", category: "ira" } as const;
+    expect(contributionGrowth(spec)).toBe("pay");
+  });
+
+  it("a dollar row follows its account's scaling", () => {
+    expect(contributionGrowth(row("hsa", "fixed_amount"))).toBe("irs_limits");
+    expect(contributionGrowth(row("hsa", "fixed_dollars"))).toBe("none");
+    expect(contributionGrowth(row("brokerage", "fixed_dollars"))).toBe("none");
+    expect(contributionGrowth(row("brokerage", "fixed_amount"))).toBe(
+      "irs_limits",
+    );
+  });
+
+  it("scales_with_salary, or none stored: the account type decides", () => {
+    expect(contributionGrowth(row("brokerage"))).toBe("pay");
+    expect(contributionGrowth(row("403b"))).toBe("irs_limits");
+    expect(contributionGrowth(row("403b", "scales_with_salary"))).toBe(
+      "irs_limits",
+    );
+  });
+});
+
 describe("routeFromSpecs — IRS caps per person", () => {
   const limits = { ...ROOMY_LIMITS, "401k_employee_limit": 20000 };
 
   it("caps each person at their own limit and overflows the excess to brokerage", () => {
-    const { slots, warnings, totalOverflow } = route(
+    const { slots, warnings, overflow } = route(
       [
         makeContributionSpec({
+          ...unaccounted(1),
           category: "401k",
           method: "fixed_monthly",
           baseAnnual: 25000 / 1.03,
@@ -375,6 +460,7 @@ describe("routeFromSpecs — IRS caps per person", () => {
           ownerName: "Avery",
         }),
         makeContributionSpec({
+          ...unaccounted(2),
           category: "401k",
           method: "fixed_monthly",
           baseAnnual: 10000 / 1.03,
@@ -392,17 +478,45 @@ describe("routeFromSpecs — IRS caps per person", () => {
     expect(k.rothContrib).toBe(20000);
     expect(k.traditionalContrib).toBe(10000);
     expect(k.irsLimit).toBe(40000); // each person's limit, once
-    expect(totalOverflow).toBe(5000);
+    expect(overflow).toEqual({ Retirement: 5000, Portfolio: 0 });
     expect(slotFor(slots, "brokerage")!.employeeContrib).toBe(5000);
     expect(warnings.join(" ")).toContain("Avery");
+  });
+
+  it("carries each spec's overflow under its own parent", () => {
+    const { overflow } = route(
+      [
+        makeContributionSpec({
+          ...unaccounted(1),
+          category: "401k",
+          method: "fixed_monthly",
+          baseAnnual: 25000 / 1.03,
+          taxTreatment: "pre_tax",
+          personId: 1,
+          parentCategory: "Portfolio",
+        }),
+        makeContributionSpec({
+          ...unaccounted(2),
+          category: "401k",
+          method: "fixed_monthly",
+          baseAnnual: 22000 / 1.03,
+          taxTreatment: "pre_tax",
+          personId: 2,
+        }),
+      ],
+      makeAccumulationConfig(),
+      limits,
+    );
+    expect(overflow).toEqual({ Retirement: 2000, Portfolio: 5000 });
   });
 
   it("applies the household's account cap after the IRS caps", () => {
     const config = makeAccumulationConfig();
     config.accountCaps["401k"] = 12000;
-    const { slots, totalOverflow, warnings } = route(
+    const { slots, overflow, warnings } = route(
       [
         makeContributionSpec({
+          ...unaccounted(1),
           category: "401k",
           method: "fixed_monthly",
           baseAnnual: 15000 / 1.03,
@@ -414,8 +528,41 @@ describe("routeFromSpecs — IRS caps per person", () => {
       limits,
     );
     expect(slotFor(slots, "401k")!.employeeContrib).toBe(12000);
-    expect(totalOverflow).toBe(3000);
+    expect(overflow).toEqual({ Retirement: 3000, Portfolio: 0 });
     expect(warnings.join(" ")).toContain("account limit");
+  });
+
+  it("keeps Portfolio money first under the account cap: only what it holds over the cap overflows as Portfolio", () => {
+    const config = makeAccumulationConfig();
+    config.accountCaps["401k"] = 12000;
+    const capOf = (portfolioAmount: number, retirementAmount: number) =>
+      route(
+        [
+          makeContributionSpec({
+            ...unaccounted(1),
+            category: "401k",
+            method: "fixed_monthly",
+            baseAnnual: portfolioAmount / 1.03,
+            taxTreatment: "pre_tax",
+            personId: 1,
+            parentCategory: "Portfolio",
+          }),
+          makeContributionSpec({
+            ...unaccounted(2),
+            category: "401k",
+            method: "fixed_monthly",
+            baseAnnual: retirementAmount / 1.03,
+            taxTreatment: "pre_tax",
+            personId: 2,
+          }),
+        ],
+        config,
+        limits,
+      ).overflow;
+    // 15,000 over a 12,000 cap: Portfolio's 8,000 is kept, so Retirement overflows 3,000.
+    expect(capOf(8000, 7000)).toEqual({ Retirement: 3000, Portfolio: 0 });
+    // Portfolio holds 2,000 over the cap; Retirement's 1,000 is the rest of the 3,000.
+    expect(capOf(14000, 1000)).toEqual({ Retirement: 1000, Portfolio: 2000 });
   });
 });
 
@@ -441,9 +588,10 @@ describe("routeFromSpecs — HSA with no coverage type", () => {
       hsa_individual_limit: 4000,
       hsa_family_limit: 8000,
     };
-    const { slots, totalOverflow } = route(
+    const { slots, overflow } = route(
       [
         makeContributionSpec({
+          ...unaccounted(1),
           category: "hsa",
           method: "fixed_monthly",
           baseAnnual: 6000 / 1.03,
@@ -458,6 +606,159 @@ describe("routeFromSpecs — HSA with no coverage type", () => {
     const hsa = slotFor(slots, "hsa")!;
     expect(hsa.employeeContrib).toBe(4000);
     expect(hsa.irsLimit).toBe(4000);
-    expect(totalOverflow).toBe(2000);
+    expect(overflow).toEqual({ Retirement: 2000, Portfolio: 0 });
+  });
+});
+
+describe("decumulationPortfolioContributions — a fixed row after retirement", () => {
+  /** Year 5 of a plan with limits growing 2%: a 6,000 Portfolio row that
+   *  continues after retirement, with the given scaling. */
+  function reported(scaling: ContributionSpec["contributionScaling"]) {
+    const indKey = makeIndKey();
+    const brokerage = makeIndividualAccount({
+      name: "Portfolio brokerage",
+      category: "brokerage",
+      taxType: "afterTax",
+      parentCategory: "Portfolio",
+      startingBalance: 1000,
+    });
+    const spec = makeContributionSpec({
+      contributionAccountId: 1,
+      account: paysInto(brokerage),
+      category: "brokerage",
+      method: "fixed_monthly",
+      baseAnnual: 6000,
+      taxTreatment: "after_tax",
+      parentCategory: "Portfolio",
+      retirementBehavior: "continues_after_retirement",
+      contributionScaling: scaling,
+    });
+    const context = {
+      input: {
+        brokerageContributionRamp: 0,
+        limitGrowthRate: 0.02,
+        irsLimitCaps: IRA_CAPS,
+        asOfDate: new Date(2026, 3, 1),
+      },
+      indKey,
+      indAccounts: [brokerage],
+    };
+    const state = {
+      contributionSpecs: [spec],
+      specToAccount: new Map([[specKeyOf(spec), [indKey(brokerage)]]]),
+      indBalance: new Map([[indKey(brokerage), 1000]]),
+    };
+    type Step = typeof decumulationPortfolioContributions;
+    return decumulationPortfolioContributions(
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      context as unknown as Parameters<Step>[0],
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      state as unknown as Parameters<Step>[1],
+      { yearIndex: 5, spendingShare: 1 },
+    ).decumBrokerageContribution;
+  }
+
+  it("fixed_dollars reports its base dollars", () => {
+    expect(reported("fixed_dollars")).toBe(6000);
+  });
+
+  it("fixed_amount grows with limits: 6,000 × 1.02^5", () => {
+    expect(reported("fixed_amount")).toBe(6624.48);
+  });
+
+  // Decision C4: a Portfolio IRA row configured at 10,000 a year, capped at
+  // its 7,000 limit (no limit growth), keeps its dollars: 7,000 to the IRA,
+  // and the 10,000 − 7,000 = 3,000 over the limit to the Portfolio brokerage.
+  it("engine/C4-decum [ENG-12] a row over its limit reports 7,000 to the IRA and 3,000 to the Portfolio brokerage", () => {
+    const indKey = makeIndKey();
+    const part = (
+      category: "ira" | "brokerage",
+      taxType: "taxFree" | "afterTax",
+    ) =>
+      makeIndividualAccount({
+        name: `Portfolio ${category}`,
+        category,
+        taxType,
+        parentCategory: "Portfolio",
+        startingBalance: 1000,
+      });
+    const ira = part("ira", "taxFree");
+    const brokerage = part("brokerage", "afterTax");
+    const spec = makeContributionSpec({
+      contributionAccountId: 1,
+      account: paysInto(ira),
+      category: "ira",
+      method: "fixed_annual",
+      value: 7000,
+      baseAnnual: 7000,
+      configured: { value: 10_000, baseAnnual: 10_000 },
+      taxTreatment: "tax_free",
+      parentCategory: "Portfolio",
+      retirementBehavior: "continues_after_retirement",
+      contributionScaling: "fixed_dollars",
+    });
+    const accounts = [ira, brokerage];
+    const context = {
+      input: {
+        brokerageContributionRamp: 0,
+        limitGrowthRate: 0,
+        irsLimitCaps: IRA_CAPS,
+        asOfDate: new Date(2026, 3, 1),
+      },
+      firstYearFraction: 0.75,
+      indKey,
+      indAccounts: accounts,
+      indParentCat: new Map(accounts.map((a) => [indKey(a), "Portfolio"])),
+    };
+    const state = {
+      contributionSpecs: [spec],
+      specToAccount: new Map([[specKeyOf(spec), [indKey(ira)]]]),
+      indBalance: new Map(accounts.map((a) => [indKey(a), 1000])),
+    };
+    type Step = typeof decumulationPortfolioContributions;
+    const reportedAt = (yearIndex: number, spendingShare: number) => {
+      const out = decumulationPortfolioContributions(
+        // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+        context as unknown as Parameters<Step>[0],
+        // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+        state as unknown as Parameters<Step>[1],
+        { yearIndex, spendingShare },
+      );
+      return {
+        total: out.decumBrokerageContribution,
+        ira: out.byKind.specs.get(indKey(ira)) ?? 0,
+        brokerage: out.byKind.overflow.get(indKey(brokerage)) ?? 0,
+        balance: state.indBalance.get(indKey(brokerage)) ?? 0,
+      };
+    };
+    cents(reportedAt(5, 1), {
+      total: 10_000,
+      ira: 7_000,
+      brokerage: 3_000,
+      balance: 1_000,
+    });
+    // A retired year 0 with 9 of its months in the plan: the 3 before it
+    // held min(7,000, 10,000 × 3/12) = 2,500 of the year's limit, so the IRA
+    // takes min(7,500, 7,000 − 2,500) = 4,500 and 7,500 − 4,500 = 3,000 is
+    // over.
+    cents(reportedAt(0, 0.75), {
+      total: 7_500,
+      ira: 4_500,
+      brokerage: 3_000,
+      balance: 1_000,
+    });
+    // The specs' own step reports the same, its ramp left out.
+    type Specs = typeof decumulationSpecContributions;
+    const { total, byKind } = decumulationSpecContributions(
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      context as unknown as Parameters<Specs>[0],
+      // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
+      state as unknown as Parameters<Specs>[1],
+      { lgf: 1, months: { yearIndex: 5, spendingShare: 1 } },
+    );
+    cents(
+      { total, brokerage: byKind.overflow.get(indKey(brokerage)) ?? 0 },
+      { total: 10_000, brokerage: 3_000 },
+    );
   });
 });

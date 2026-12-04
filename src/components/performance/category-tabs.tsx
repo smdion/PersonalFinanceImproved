@@ -3,12 +3,14 @@
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { RetirementUnsplitNote } from "./retirement-unsplit-note";
 import {
   PERF_CATEGORY_DEFAULT,
   PERF_CATEGORY_HSA,
   PERF_CATEGORY_BROKERAGE,
   PERF_CATEGORY_RETIREMENT,
   PERF_CATEGORY_PORTFOLIO,
+  PERFORMANCE_TAB_LABEL,
 } from "@/lib/config/display-labels";
 
 const CATEGORY_HELP: Record<string, string> = {
@@ -16,7 +18,7 @@ const CATEGORY_HELP: Record<string, string> = {
   [PERF_CATEGORY_HSA]: "Health Savings Accounts",
   [PERF_CATEGORY_BROKERAGE]: "Taxable brokerage and ESPP accounts",
   [PERF_CATEGORY_RETIREMENT]:
-    "All accounts with a retirement goal (401k/IRA + HSA + retirement brokerages)",
+    "All accounts with a retirement goal, each by its own category, whatever its type",
   [PERF_CATEGORY_PORTFOLIO]: "Grand total across all investment accounts",
 };
 
@@ -48,7 +50,7 @@ export function TabGroup({
         onChange={onCategoryChange}
         options={categories.map((cat) => ({
           value: cat,
-          label: cat,
+          label: PERFORMANCE_TAB_LABEL[cat] ?? cat,
           title: CATEGORY_HELP[cat],
         }))}
       />
@@ -129,6 +131,8 @@ type CategoryTabsProps = {
   onToggleUnrealized: () => void;
   onlyBasis: boolean;
   onToggleOnlyBasis: () => void;
+  /** Years the Retirement rollup can't split (named while its tab is open). */
+  retirementUnsplitYears: readonly number[];
 };
 
 export function CategoryTabs({
@@ -142,6 +146,7 @@ export function CategoryTabs({
   onToggleUnrealized,
   onlyBasis,
   onToggleOnlyBasis,
+  retirementUnsplitYears,
 }: CategoryTabsProps) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-4">
@@ -158,6 +163,10 @@ export function CategoryTabs({
         categories={parentCategories}
         activeCategory={activeCategory}
         onCategoryChange={onCategoryChange}
+      />
+      <RetirementUnsplitNote
+        activeCategory={activeCategory}
+        years={retirementUnsplitYears}
       />
       <BasisToggleGroup
         showBasis={showBasis}

@@ -1,16 +1,15 @@
 /**
- * Roth distribution taxability: whether each account's already-drawn `growthDrawn` (from
- * roth-basis-tracking.ts) is taxable. "Qualified" is `computeRothIraAccess`'s `age >=
- * PENALTY_FREE_AGE`, not the 5-year rule; Rule of 55 waives only the penalty, so it's not used.
+ * Roth distribution taxability: how much of each account's already-drawn `growthDrawn` (from
+ * roth-basis-tracking.ts) is taxable. "Qualified" is 59½ (`AGE_RULES.penaltyFree`, by month),
+ * not the 5-year rule; Rule of 55 waives only the penalty, so it's not used.
  */
 import type { BasisDraw } from "@/lib/pure/accounts/roth-basis-tracking";
-import { ageInYear } from "@/lib/utils/date";
-import { PENALTY_FREE_AGE } from "@/lib/constants";
+import { shareOfYearBeforeAge, type Birth } from "@/lib/pure/household/age";
 import { roundToCents } from "@/lib/utils/math";
 
 type RothTaxSplit = {
-  /** Growth drawn from accounts whose distribution is NOT qualified —
-   *  ordinary income. */
+  /** Growth drawn before the owner's 59½ (a distribution that isn't
+   *  qualified) — ordinary income. */
   taxableGrowth: number;
   /** Everything else withdrawn from Roth this year — contribution basis,
    *  conversion basis, and growth from qualified distributions. */
@@ -19,23 +18,29 @@ type RothTaxSplit = {
   byKey: Map<string, { taxableGrowth: number; qualified: boolean }>;
 };
 
-/** A Roth distribution's growth is tax-free for this owner this year. */
+/** The share of this owner's draws this year made before 59½, whose growth is
+ *  not a qualified distribution; none for a joint account (no owner). */
+function shareBeforeQualified(
+  ownerBirth: Birth | undefined,
+  year: number,
+): number {
+  return ownerBirth ? shareOfYearBeforeAge(ownerBirth, "penaltyFree", year) : 0;
+}
+
+/** A Roth distribution's growth is tax-free for this owner all this year. */
 export function isQualifiedRothOwner(
-  ownerBirthYear: number | undefined,
+  ownerBirth: Birth | undefined,
   year: number,
 ): boolean {
-  return (
-    ownerBirthYear == null ||
-    ageInYear(ownerBirthYear, year) >= PENALTY_FREE_AGE
-  );
+  return shareBeforeQualified(ownerBirth, year) === 0;
 }
 
 /**
  * Splits this year's Roth withdrawals (BasisDraws) into taxable growth vs tax-free, per account
- * and in total. No `ownerBirthYear` (joint) counts as qualified, as in `eligibility.ts`.
+ * and in total. No `ownerBirth` (joint) counts as qualified, as in `eligibility.ts`.
  */
 export function splitRothWithdrawalForTax(input: {
-  accounts: { indKey: string; ownerBirthYear?: number }[];
+  accounts: { indKey: string; ownerBirth?: Birth }[];
   draws: Map<string, BasisDraw>;
   year: number;
 }): RothTaxSplit {
@@ -50,8 +55,10 @@ export function splitRothWithdrawalForTax(input: {
   for (const account of accounts) {
     const draw = draws.get(account.indKey);
     if (!draw) continue;
-    const qualified = isQualifiedRothOwner(account.ownerBirthYear, year);
-    const accountTaxableGrowth = qualified ? 0 : draw.growthDrawn;
+    // The year's draws are spread evenly over its months.
+    const share = shareBeforeQualified(account.ownerBirth, year);
+    const qualified = share === 0;
+    const accountTaxableGrowth = roundToCents(draw.growthDrawn * share);
     const accountTaxFree =
       draw.contributionDrawn +
       draw.conversionDrawn +

@@ -21,16 +21,18 @@ export interface RmdSmoothingPersonInput {
 export interface RmdSmoothingInput {
   enabled: boolean;
   people: RmdSmoothingPersonInput[];
+  /** Each owner's sole-beneficiary spouse's age this year (`soleBeneficiarySpouseAges`). */
+  spouses: ReadonlyMap<number, number>;
   /** Household Traditional balance (`balances.preTax`): the denominator for this person's share
    *  of future Traditional withdrawals (not tracked per person outside RMDs). */
   householdTraditionalBalance: number;
   /** This year's age → return-rate map, read through `resolveReturnRateForAge` so the forward
    *  loop matches real growth. */
   returnRateMap: Map<number, number>;
-  /** This year's Traditional and total withdrawal; their ratio approximates future spending's
-   *  Traditional share (biased toward under-converting, recomputed every year). */
-  totalTraditionalWithdrawal: number;
-  totalWithdrawal: number;
+  /** The household's structural Traditional share of its Retirement money (Traditional ÷ the
+   *  Retirement balance at the year's start): future spending's Traditional share. Not this
+   *  year's draw mix, so a cent of Traditional drawn can't switch the target on or off. */
+  traditionalShare: number;
   /** This year's portfolio withdrawal (`targetWithdrawal`), projected forward by simple
    *  compounding inflation. */
   currentProjectedAnnualSpendingNeed: number;
@@ -66,12 +68,7 @@ export function computeRmdSmoothingTargets(
 ): RmdSmoothingResult {
   if (!input.enabled || input.people.length === 0) return EMPTY_RESULT;
 
-  const traditionalFractionOfSpending = safeDivide(
-    input.totalTraditionalWithdrawal,
-    input.totalWithdrawal,
-    0,
-  );
-  if (traditionalFractionOfSpending <= 0) return EMPTY_RESULT;
+  const traditionalFractionOfSpending = input.traditionalShare;
 
   const byPerson: RmdSmoothingPersonResult[] = [];
   let householdSmoothingTarget = 0;
@@ -109,7 +106,13 @@ export function computeRmdSmoothingTargets(
     const projectedBalanceAtRmdAge = balance;
     if (projectedBalanceAtRmdAge <= 0) continue; // nothing left to force an RMD at all
 
-    const factor = getRmdFactor(person.rmdStartAge);
+    // The divisor the RMD will use in the owner's first RMD year: Table II for
+    // a sole-beneficiary spouse over 10 years younger then.
+    const spouseNow = input.spouses.get(person.personId);
+    const factor = getRmdFactor(
+      person.rmdStartAge,
+      spouseNow == null ? null : spouseNow + yearsRemaining,
+    );
     if (factor == null || factor <= 0) continue;
 
     // This person's tolerable future RMD: scaled by the same Traditional

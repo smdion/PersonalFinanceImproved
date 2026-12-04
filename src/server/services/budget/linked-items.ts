@@ -4,12 +4,10 @@ import { getAllPeople } from "@/server/data/people";
 import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
+import { contributionAmountUnreadable } from "@/lib/db/stored-active-fields";
 import type { ProfilePair } from "@/server/services/profile-selection";
-import {
-  type ContribResolutionStatus,
-  filterActiveJobs,
-  whatIfForJob,
-} from "@/lib/pure/household/profiles";
+import { filterActiveJobs, whatIfForJob } from "@/lib/pure/household/profiles";
+import type { ContributionResolutionStatus } from "@/lib/config/contribution-resolution-labels";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import {
   type SalaryOverrideEntry,
@@ -47,7 +45,10 @@ export async function resolveLinkedBudgetItemAmounts<
     sandboxSalaryEntries?: Record<string, SalaryOverrideEntry> | null;
   },
 ): Promise<
-  (T & { amounts: number[]; contribStatus: ContribResolutionStatus[] | null })[]
+  (T & {
+    amounts: number[];
+    contribStatus: ContributionResolutionStatus[] | null;
+  })[]
 > {
   const linkedContributionIds = new Set(
     items
@@ -134,7 +135,7 @@ export async function resolveLinkedBudgetItemAmounts<
     contributionMonthlyById.set(c.id, annual / 12);
   }
 
-  const statusById = new Map<number, ContribResolutionStatus>();
+  const statusById = new Map<number, ContributionResolutionStatus>();
   for (const accountId of linkedContributionIds) {
     statusById.set(
       accountId,
@@ -144,6 +145,7 @@ export async function resolveLinkedBudgetItemAmounts<
         profileResult.contribActiveFields,
         activeContributionIds,
         incompleteIds,
+        contributionAmountUnreadable(profileResult.unreadable),
       ),
     );
   }

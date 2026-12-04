@@ -75,11 +75,21 @@ async function seedFullData(
 
   seedSnapshot(db, "2024-06-15", [
     { performanceAccountId: perfAcctId, amount: "80000", taxType: "preTax" },
-    { performanceAccountId: perfAcctId2, amount: "40000", taxType: "afterTax" },
+    {
+      performanceAccountId: perfAcctId2,
+      amount: "40000",
+      taxType: "afterTax",
+      accountType: "brokerage",
+    },
   ]);
   seedSnapshot(db, "2025-01-15", [
     { performanceAccountId: perfAcctId, amount: "100000", taxType: "preTax" },
-    { performanceAccountId: perfAcctId2, amount: "50000", taxType: "afterTax" },
+    {
+      performanceAccountId: perfAcctId2,
+      amount: "50000",
+      taxType: "afterTax",
+      accountType: "brokerage",
+    },
   ]);
 
   const profileId = await seedBudgetProfile(db);
@@ -440,7 +450,7 @@ describe("netWorth.portfolioSnapshots createAccount/updateAccount/delete", () =>
     const result = await caller.netWorth.portfolioSnapshots.createAccount({
       snapshotId: snapId,
       institution: "Schwab",
-      taxType: "afterTax",
+      taxType: "taxFree",
       amount: "25000",
       accountType: "ira",
       parentCategory: "Retirement",
@@ -708,6 +718,33 @@ describe("portfolioSnapshots.create", () => {
         .where(eq(schema.portfolioAccounts.snapshotId, result.id));
       expect(createdAccounts).toHaveLength(1);
       expect(createdAccounts[0]?.parentCategory).toBe("Portfolio");
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("an unlinked account sent with no parent category takes its type's", async () => {
+    const ctx = await createTestCaller(adminSession);
+    try {
+      const result = await ctx.caller.netWorth.portfolioSnapshots.create({
+        snapshotDate: "2025-06-15",
+        accounts: [
+          {
+            institution: "Vanguard",
+            taxType: "afterTax",
+            accountType: "brokerage",
+            amount: "500",
+            ownerPersonId: null,
+          },
+        ],
+      });
+      const schema = await import("@/lib/db/schema");
+      const { eq } = await import("drizzle-orm");
+      const [created] = await ctx.db
+        .select()
+        .from(schema.portfolioAccounts)
+        .where(eq(schema.portfolioAccounts.snapshotId, result.id));
+      expect(created?.parentCategory).toBe("Portfolio");
     } finally {
       ctx.cleanup();
     }

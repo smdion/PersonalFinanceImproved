@@ -20,6 +20,21 @@ import {
 } from "./setup";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 
+/** Every transaction lock taken: its name and the connection it was taken on. */
+const locks = vi.hoisted(() => [] as { name: string; tx: unknown }[]);
+vi.mock("@/server/data/lock-row", async (orig) => {
+  const real = await orig<typeof import("@/server/data/lock-row")>();
+  return {
+    ...real,
+    lockForTransaction: (
+      ...args: Parameters<typeof real.lockForTransaction>
+    ) => {
+      locks.push({ tx: args[0], name: args[1] });
+      return real.lockForTransaction(...args);
+    },
+  };
+});
+
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
   cacheGet: vi.fn().mockResolvedValue(null),
@@ -260,6 +275,89 @@ describe("an open year is rebuilt from its account rows", () => {
   });
 });
 
+describe("an account changing type in an open year leaves its old category", () => {
+  let hsa: number;
+
+  beforeEach(async () => {
+    hsa = seedPerformanceAccount(t.db, {
+      accountType: "hsa",
+      accountLabel: "H",
+    });
+    annual(2031, "HSA", {
+      isFinalized: true,
+      endingBalance: "15000",
+      lifetimeGains: "500",
+      lifetimeContributions: "4000",
+    });
+    const id = acctRow(2032, hsa, {
+      beginningBalance: "15000",
+      endingBalance: "15000",
+    });
+    acctRow(2032, brokerage, {
+      beginningBalance: "1000",
+      endingBalance: "1000",
+      parentCategory: "Portfolio",
+    });
+    await t.caller.performance.batchUpdateAccounts({
+      accounts: [
+        {
+          id,
+          ...flows,
+          totalContributions: "3000",
+          endingBalance: "20000",
+          yearlyGainLoss: "2000",
+        },
+      ],
+    });
+    expect(row(2032, "HSA")!.endingBalance).toBe("20000");
+    await t.caller.performance.performanceAccounts.update({
+      id: hsa,
+      institution: "Inst",
+      accountType: "brokerage",
+      ownershipType: "individual",
+      parentCategory: "Portfolio",
+    });
+  });
+
+  it("its old category's row keeps its lifetime and has no flows; Portfolio counts the money once", () => {
+    expect(row(2032, "HSA")).toMatchObject({
+      beginningBalance: "0",
+      totalContributions: "0",
+      yearlyGainLoss: "0",
+      endingBalance: "0",
+      lifetimeGains: "500",
+      lifetimeContributions: "4000",
+    });
+    expect(row(2032, "Brokerage")!.endingBalance).toBe("21000");
+    expect(row(2032, "Portfolio")).toMatchObject({
+      endingBalance: "21000",
+      totalContributions: "3000",
+    });
+  });
+
+  it("the summary flags a stored row no account counts, and not the emptied one", async () => {
+    annual(2032, "401k/IRA", { endingBalance: "7000" });
+    const { annualRows } = await t.caller.performance.computeSummary();
+    const flagged = annualRows
+      .filter((r) => r.uncountedByAccounts)
+      .map((r) => `${r.year} ${r.category}`);
+    expect(flagged).toEqual(["2032 401k/IRA"]);
+  });
+
+  it("finalizing then stores the money once", async () => {
+    await t.caller.performance.finalizeYear({ year: 2032 });
+    expect(row(2032, "HSA")).toMatchObject({
+      endingBalance: "0",
+      isFinalized: true,
+    });
+    expect(row(2032, "Portfolio")).toMatchObject({
+      endingBalance: "21000",
+      totalContributions: "3000",
+      isFinalized: true,
+    });
+  });
+});
+
 describe("snapshots set ending balances only when they're the year's latest", () => {
   const sync = (date: string, amount: string) =>
     t.rawDb.transaction((tx) =>
@@ -482,5 +580,63 @@ describe("a finalized year with no stored Portfolio row", () => {
     expect(row(2030, "Portfolio")).toBeUndefined();
     expect(row(2031, "401k/IRA")!.lifetimeContributions).toBe("10000");
     expect(row(2031, "Portfolio")!.lifetimeContributions).toBe("12500");
+  });
+});
+
+describe("an open category's first row keeps what it carried in", () => {
+  const gains = (category: string) =>
+    Number(row(2024, category)!.lifetimeGains);
+  const open2024 = {
+    beginningBalance: "1000",
+    yearlyGainLoss: "100",
+    endingBalance: "1100",
+  };
+
+  it("through an account edit, then a finalize with no reviewed figures", async () => {
+    const id = acctRow(2024, k401, open2024);
+    annual(2024, "401k/IRA", { ...open2024, lifetimeGains: "900" });
+    await t.caller.performance.updateAccount({
+      id,
+      yearlyGainLoss: "150",
+      endingBalance: "1150",
+    });
+    // 800 carried in + 150.
+    expect(gains("401k/IRA")).toBe(950);
+    await t.caller.performance.finalizeYear({ year: 2024 });
+    expect(gains("401k/IRA")).toBe(950);
+  });
+
+  it("through an edit to its flows, with account rows or as a category-only row", async () => {
+    acctRow(2024, k401, open2024);
+    annual(2024, "401k/IRA", { ...open2024, lifetimeGains: "900" });
+    annual(2024, "HSA", {
+      ...open2024,
+      yearlyGainLoss: "50",
+      lifetimeGains: "250",
+    });
+    for (const [category, gain, lifetime] of [
+      ["401k/IRA", "130", 930],
+      ["HSA", "70", 270],
+    ] as const) {
+      await t.caller.performance.updateAnnual({
+        id: row(2024, category)!.id,
+        yearlyGainLoss: gain,
+      });
+      expect(gains(category)).toBe(lifetime);
+    }
+  });
+
+  it("an edit to its flows moves the lifetime in one transaction, under the year's lock", async () => {
+    annual(2024, "HSA", { ...open2024, lifetimeGains: "250" });
+    locks.length = 0;
+    await t.caller.performance.updateAnnual({
+      id: row(2024, "HSA")!.id,
+      yearlyGainLoss: "70",
+    });
+    // 250 + (70 − 100).
+    expect(gains("HSA")).toBe(220);
+    expect(locks.map((l) => l.name)).toEqual(["performance-year:2024"]);
+    // Taken on the transaction's connection, not the procedure's db.
+    expect(locks[0]!.tx).not.toBe(t.rawDb);
   });
 });

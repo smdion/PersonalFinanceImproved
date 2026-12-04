@@ -21,9 +21,9 @@ import { useUser, hasPermission, isAdmin } from "@/lib/context/user-context";
 import { PageHeader } from "@/components/ui/page-header";
 import { BudgetRetirementNote } from "@/components/budget/budget-retirement-note";
 import { useIntegerSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
+import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
   SK_BUDGET_ACTIVE_COLUMN,
   SK_BUDGET_NAME_COL_WIDTH,
 } from "@/lib/constants/settings-keys";
@@ -98,12 +98,8 @@ export function BudgetContent({
     activeProfileId,
   });
 
-  const [activeContributionProfileId] = useIntegerSetting(
-    SK_ACTIVE_CONTRIB_PROFILE_ID,
-  );
-  const [activeSalaryProfileIdSetting] = useIntegerSetting(
-    SK_ACTIVE_SALARY_PROFILE_ID,
-  );
+  const [activeContributionProfileId] = useActiveContributionProfile();
+  const [activeSalaryProfileIdSetting] = useActiveSalaryProfile();
   // The active ids, sent explicitly (null while loading = none), shared by
   // the summary query and the edit batch so they resolve alike.
   const paySelection = useMemo(
@@ -460,10 +456,11 @@ export function BudgetContent({
               syncActions={{
                 isPulling: syncFromApi.isPending,
                 isPushing: syncToApi.isPending,
+                // The linked column both sync calls use, not the viewed one.
                 onPullFromApi: () =>
-                  setPullPreviewItems(buildPullPreviewItems(activeColumn)),
-                // Preview the column syncBudgetToApi pushes (the connection's
-                // linkedColumnIndex), not necessarily the viewed column.
+                  setPullPreviewItems(
+                    buildPullPreviewItems(apiLinkedColumnIndex ?? activeColumn),
+                  ),
                 onOpenPushPreview: () =>
                   setPushPreviewItems(
                     buildPushPreviewItems(apiLinkedColumnIndex ?? activeColumn),

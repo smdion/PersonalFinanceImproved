@@ -31,7 +31,7 @@ item against the diff.
 
 - [ ] No hardcoded category if-chains — uses `getAccountTypeConfig()` lookup
 - [ ] No hardcoded category arrays — uses `getAllCategories()` / filtered helpers
-- [ ] Display labels imported from `src/lib/config/display-labels.ts`, not local maps
+- [ ] Display labels imported from `@/lib/config/display-labels` (the folder `src/lib/config/display-labels/`), not local maps
 - [ ] Settings live on their domain page, not centralized
 - [ ] Shared state (budget mode, salary, contributions) flows through helpers, not duplicated
 - [ ] New account types flow from `ACCOUNT_TYPE_CONFIG`

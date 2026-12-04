@@ -13,10 +13,14 @@ const people = [
   { id: 2, name: "Sam", birthYear: 1991 },
 ];
 
+/** Each row its own `portfolio_accounts.id`, as the loader gives it. */
+let nextRowId = 0;
 function account(
   overrides: Partial<TaxBucketSnapshotAccount>,
 ): TaxBucketSnapshotAccount {
+  nextRowId += 1;
   return {
+    portfolioAccountId: nextRowId,
     institution: "Fidelity",
     taxType: "preTax",
     accountType: "401k",
@@ -65,7 +69,6 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: null, // joint at the performanceAccounts level
           isActive: true,
           separationDate: null,
-          costBasis: 0,
           accountLabel: "IRA (Vanguard)",
           displayName: null,
           institution: "Vanguard",
@@ -81,7 +84,7 @@ describe("computeTaxBucketAnalysis", () => {
           latestConversionYear: null,
           year: 2026,
           isSeeded: false,
-          updatedAt: new Date("2026-01-01"),
+          updatedAt: new Date("2026-01-01T00:00:00"),
         },
         {
           performanceAccountId: 5,
@@ -91,11 +94,11 @@ describe("computeTaxBucketAnalysis", () => {
           latestConversionYear: null,
           year: 2026,
           isSeeded: false,
-          updatedAt: new Date("2026-01-01"),
+          updatedAt: new Date("2026-01-01T00:00:00"),
         },
       ],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     const alex = result.find((r) => r.ownerPersonId === 1)!;
@@ -122,7 +125,9 @@ describe("computeTaxBucketAnalysis", () => {
         accountLabel: "Long Term Brokerage (Vanguard)",
       }),
     ];
-    const breakdown = computeTaxBucketBreakdown({ accounts }, people, []);
+    const breakdown = computeTaxBucketBreakdown({ accounts }, people, [
+      { id: 6, isActive: true, accountType: "brokerage", costBasis: "4942.56" },
+    ]);
 
     const result = computeTaxBucketAnalysis({
       breakdown,
@@ -133,7 +138,6 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: null,
           isActive: true,
           separationDate: null,
-          costBasis: 4942.56,
           accountLabel: "Long Term Brokerage (Vanguard)",
           displayName: null,
           institution: "Vanguard",
@@ -142,7 +146,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [],
       rothBasisRows: [],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     expect(result).toHaveLength(1);
@@ -171,7 +175,9 @@ describe("computeTaxBucketAnalysis", () => {
         accountLabel: "Sam ESPP (UBS)",
       }),
     ];
-    const breakdown = computeTaxBucketBreakdown({ accounts }, people, []);
+    const breakdown = computeTaxBucketBreakdown({ accounts }, people, [
+      { id: 8, isActive: true, accountType: "brokerage", costBasis: "1500" },
+    ]);
 
     const result = computeTaxBucketAnalysis({
       breakdown,
@@ -182,7 +188,6 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 2,
           isActive: true,
           separationDate: null,
-          costBasis: 1500,
           accountLabel: "Sam ESPP (UBS)",
           displayName: null,
           institution: "UBS",
@@ -191,7 +196,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [],
       rothBasisRows: [],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     const entry = result[0]!;
@@ -203,6 +208,48 @@ describe("computeTaxBucketAnalysis", () => {
       3979.81 - 1500,
       2,
     );
+  });
+
+  it("splits a brokerage's basis by amount when its rows make two entries, as the breakdown does", () => {
+    // One account's rows under two owners are two parts: each takes its
+    // rows' share ($2,000 × 3,000 / 4,000 and × 1,000 / 4,000), never the whole.
+    const brokerageRow = (ownerPersonId: number, amount: number) =>
+      account({
+        accountType: "brokerage",
+        taxType: "afterTax",
+        performanceAccountId: 8,
+        ownerPersonId,
+        amount,
+        accountLabel: "Shared brokerage",
+      });
+    const breakdown = computeTaxBucketBreakdown(
+      { accounts: [brokerageRow(1, 3000), brokerageRow(2, 1000)] },
+      people,
+      [{ id: 8, isActive: true, accountType: "brokerage", costBasis: "2000" }],
+    );
+    const result = computeTaxBucketAnalysis({
+      breakdown,
+      performanceAccounts: [
+        {
+          id: 8,
+          accountType: "brokerage",
+          ownerPersonId: null,
+          isActive: true,
+          separationDate: null,
+          accountLabel: "Shared brokerage",
+          displayName: null,
+          institution: "UBS",
+        },
+      ],
+      jobLinks: [],
+      rothBasisRows: [],
+      people,
+      currentDate: new Date("2026-01-01T00:00:00"),
+    });
+    expect(result.map((e) => [e.ownerPersonId, e.costBasis])).toEqual([
+      [1, 1500],
+      [2, 500],
+    ]);
   });
 
   it("shares one Rule-of-55 resolution between the preTax and taxFree slices of the same 401k, derived from a dormant former employer", () => {
@@ -231,7 +278,6 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 1,
           isActive: true,
           separationDate: null, // no explicit date — derive from job link
-          costBasis: 0,
           accountLabel: "Alex 401k (Fidelity)",
           displayName: null,
           institution: "Fidelity",
@@ -241,7 +287,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [
         {
           performanceAccountId: 1,
-          endDate: new Date("2043-01-01"), // Alex turns 56 in 2043
+          endDate: new Date("2043-01-01T00:00:00"), // Alex turns 56 in 2043
           isSpeculative: false,
         },
       ],
@@ -254,11 +300,11 @@ describe("computeTaxBucketAnalysis", () => {
           latestConversionYear: null,
           year: 2026,
           isSeeded: false,
-          updatedAt: new Date("2026-01-01"),
+          updatedAt: new Date("2026-01-01T00:00:00"),
         },
       ],
       people,
-      currentDate: new Date("2050-01-01"), // long after separation — dormant plan
+      currentDate: new Date("2050-01-01T00:00:00"), // long after separation — dormant plan
     });
 
     const preTax = result.find((r) => r.taxType === "preTax")!;
@@ -291,7 +337,6 @@ describe("computeTaxBucketAnalysis", () => {
           ownerPersonId: 1,
           isActive: true,
           separationDate: null,
-          costBasis: 0,
           accountLabel: "Alex 401k (Fidelity)",
           displayName: null,
           institution: "Fidelity",
@@ -300,7 +345,7 @@ describe("computeTaxBucketAnalysis", () => {
       jobLinks: [], // no linked job at all
       rothBasisRows: [],
       people,
-      currentDate: new Date("2026-01-01"),
+      currentDate: new Date("2026-01-01T00:00:00"),
     });
 
     expect(result[0]!.ruleOf55).toEqual({

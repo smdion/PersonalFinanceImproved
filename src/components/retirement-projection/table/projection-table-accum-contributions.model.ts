@@ -1,5 +1,5 @@
-/** The accumulation row's contribution columns: each category's, the
- *  overflow account's and each tax type's tooltip. */
+/** The accumulation row's contribution columns: each category's and the
+ *  overflow account's tooltip. */
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
   AccumulationSlot,
@@ -18,12 +18,12 @@ import {
   specFrac,
 } from "./projection-columns";
 import { safeDivide } from "@/lib/utils/math";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { specsShown } from "./parts-shown.model";
+import { annualShown } from "./contribution-total.model";
 
 /** One account category's contribution tooltip, per contributing account. */
 export function categoryContributionTooltip(
   catSpecs: NonNullable<ProjectionState["contribSpecs"]>,
-  isPersonFiltered: ProjectionState["isPersonFiltered"],
   personFilter: ProjectionState["personFilter"],
   specTotal: number,
   rawEmp: number,
@@ -40,45 +40,41 @@ export function categoryContributionTooltip(
 ) {
   const items: TooltipLineItem[] =
     catSpecs.length > 1
-      ? catSpecs
-          .filter((sp) => !isPersonFiltered || sp.personId === personFilter)
-          .map((sp) => {
-            const frac = specFrac({
-              baseAnnual: sp.baseAnnual || 0,
-              specTotal,
-              specCount: catSpecs.length,
-            });
-            const personEmp = rawEmp * frac;
-            const label = sp.ownerName
-              ? `${sp.ownerName} (${sp.name})`
-              : sp.name;
-            const matchTotal = catSpecs.reduce(
-              (s2, s2p) => s2 + (s2p.matchAnnual ?? 0),
-              0,
-            );
-            const mFrac = matchFracOf({
-              matchAnnual: sp.matchAnnual ?? 0,
-              allMatchAnnual: matchTotal,
-            });
-            return {
-              label,
-              amount: deflate(personEmp, yearRow.year),
-              taxType: itemTaxType(cat, sp.taxTreatment),
-              match:
-                (sp.matchAnnual ?? 0) > 0
-                  ? deflate(rawMatch * mFrac, yearRow.year)
-                  : undefined,
-              matchLabel: getDisplayConfig(
-                cat,
-                sp.name !== cat ? sp.name : undefined,
-              ).employerMatchLabel,
-            };
-          })
+      ? specsShown(catSpecs, personFilter).map((sp) => {
+          const frac = specFrac({
+            baseAnnual: sp.baseAnnual || 0,
+            specTotal,
+            specCount: catSpecs.length,
+          });
+          const personEmp = rawEmp * frac;
+          const label = sp.ownerName ? `${sp.ownerName} (${sp.name})` : sp.name;
+          const matchTotal = catSpecs.reduce(
+            (s2, s2p) => s2 + (s2p.matchAnnual ?? 0),
+            0,
+          );
+          const mFrac = matchFracOf({
+            matchAnnual: sp.matchAnnual ?? 0,
+            allMatchAnnual: matchTotal,
+          });
+          return {
+            label,
+            amount: deflate(personEmp, yearRow.year),
+            taxType: itemTaxType(cat, sp.taxTreatment),
+            match:
+              (sp.matchAnnual ?? 0) > 0
+                ? deflate(rawMatch * mFrac, yearRow.year)
+                : undefined,
+            matchLabel: getDisplayConfig(
+              cat,
+              sp.name !== cat ? sp.name : undefined,
+            ).employerMatchLabel,
+          };
+        })
       : [
           {
             label:
               catSpecs[0]?.ownerName ??
-              (isPersonFiltered ? personFilterName : "Employee"),
+              (personFilter !== "all" ? personFilterName : "Employee"),
             amount: deflate(emp, yearRow.year),
             taxType: itemTaxType(cat, catSpecs[0]?.taxTreatment),
             match: match > 0 ? deflate(match, yearRow.year) : undefined,
@@ -88,6 +84,7 @@ export function categoryContributionTooltip(
             ).employerMatchLabel,
           },
         ];
+  const annual = annualShown(catSpecs, personFilter);
   return renderTooltip({
     kind: "money",
     header: `${catLabel} Contributions`,
@@ -122,19 +119,22 @@ export function categoryContributionTooltip(
         }
       : undefined,
     proRate:
-      yearRow.proRateFraction != null
+      yearRow.proRateFraction != null && annual !== undefined
         ? {
             months: proRateMonths(yearRow.proRateFraction),
-            annualAmount: deflate(specTotal, yearRow.year),
+            annualAmount: deflate(annual, yearRow.year),
             proRatedAmount: deflate(emp, yearRow.year),
           }
         : undefined,
   });
 }
 
-/** The overflow account's contribution tooltip, per contributing account. */
+/** The overflow account's contribution tooltip, per contributing account
+ *  shown (specsShown), its money shared among them; one line when a shared
+ *  spec pays the shown parts (annualShown). */
 export function overflowContributionTooltip(
   ofSpecs: NonNullable<ProjectionState["contribSpecs"]>,
+  personFilter: ProjectionState["personFilter"],
   ofEmp: number,
   ofMatch: number,
   deflate: ProjectionState["deflate"],
@@ -143,21 +143,17 @@ export function overflowContributionTooltip(
   renderTooltip: ProjectionState["renderTooltip"],
   ofLabel: string,
 ) {
-  const allMatchAnnual = ofSpecs.reduce(
-    (s, sp) => s + (sp.matchAnnual ?? 0),
-    0,
-  );
+  const shown = specsShown(ofSpecs, personFilter);
+  const ofAnnual = annualShown(ofSpecs, personFilter);
+  const allMatchAnnual = shown.reduce((s, sp) => s + (sp.matchAnnual ?? 0), 0);
+  const shownSpecTotal = shown.reduce((s, sp) => s + (sp.baseAnnual || 0), 0);
   const items: TooltipLineItem[] =
-    ofSpecs.length > 0
-      ? ofSpecs.map((sp) => {
-          const bSpecTotal = ofSpecs.reduce(
-            (s, s2) => s + (s2.baseAnnual || 0),
-            0,
-          );
+    shown.length > 0 && ofAnnual !== undefined
+      ? shown.map((sp) => {
           const frac = specFrac({
             baseAnnual: sp.baseAnnual || 0,
-            specTotal: bSpecTotal,
-            specCount: ofSpecs.length,
+            specTotal: shownSpecTotal,
+            specCount: shown.length,
           });
           const label = sp.ownerName ? `${sp.ownerName} (${sp.name})` : sp.name;
           const personOf = ofEmp * frac;
@@ -184,7 +180,6 @@ export function overflowContributionTooltip(
             matchLabel: getDisplayConfig(ofCat).employerMatchLabel,
           },
         ];
-  const ofAnnual = ofSpecs.reduce((s, sp) => s + (sp.baseAnnual || 0), 0);
   return renderTooltip({
     kind: "money",
     header: `${ofLabel} Contributions`,
@@ -200,53 +195,11 @@ export function overflowContributionTooltip(
           }
         : undefined,
     proRate:
-      yearRow.proRateFraction != null && ofAnnual > 0
+      yearRow.proRateFraction != null && ofAnnual !== undefined && ofAnnual > 0
         ? {
             months: proRateMonths(yearRow.proRateFraction),
             annualAmount: deflate(ofAnnual, yearRow.year),
             proRatedAmount: deflate(ofEmp, yearRow.year),
-          }
-        : undefined,
-  });
-}
-
-/** One tax type's contribution tooltip. */
-export function taxTypeContributionTooltip(
-  renderTooltip: ProjectionState["renderTooltip"],
-  bucket: "preTax" | "taxFree" | "hsa" | "afterTax",
-  items: TooltipLineItem[],
-  deflate: ProjectionState["deflate"],
-  bucketTotal: number,
-  yearRow: EngineAccumulationYear,
-  bucketMatch: number,
-  bucketAssocMatch: number,
-  bucketAnnual: number,
-) {
-  return renderTooltip({
-    kind: "money",
-    header: `${taxTypeLabel(bucket)} Contributions`,
-    items,
-    total:
-      items.length > 1
-        ? {
-            label: "Total",
-            amount: deflate(bucketTotal, yearRow.year),
-            match:
-              bucketMatch + bucketAssocMatch > 0
-                ? deflate(bucketMatch + bucketAssocMatch, yearRow.year)
-                : undefined,
-          }
-        : undefined,
-    routingNote:
-      bucketAssocMatch > 0
-        ? `Match flows to ${taxTypeLabel("preTax")}`
-        : undefined,
-    proRate:
-      yearRow.proRateFraction != null && bucketAnnual > 0
-        ? {
-            months: proRateMonths(yearRow.proRateFraction),
-            annualAmount: deflate(bucketAnnual, yearRow.year),
-            proRatedAmount: deflate(bucketTotal, yearRow.year),
           }
         : undefined,
   });

@@ -2,17 +2,18 @@
 
 import { trpc } from "@/lib/trpc";
 import { useProfileIdSetting } from "@/lib/hooks/use-profile-id-setting";
-import { useActiveProfileRepair } from "./use-active-profile-repair";
+import { resolveActiveProfileId } from "./active-profile-id";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 
 /**
- * The active Salary Profile ID from app_settings, repaired to the oldest
- * surviving profile if the stored id names a gone row. Independent of the
+ * The active Salary Profile ID from app_settings; a saved id that names no profile reads as
+ * none (resolveActiveProfileId), and the last item says it's missing. Independent of the
  * contribution axis (useActiveContributionProfile).
  */
 export function useActiveSalaryProfile(): [
   number | null,
   (id: number | null) => void,
+  boolean,
 ] {
   const utils = trpc.useUtils();
   const setActive = trpc.salaryProfile.setActive.useMutation({
@@ -32,7 +33,7 @@ export function useActiveSalaryProfile(): [
         utils.contribution.accounts.invalidate(),
       ]),
   });
-  const [activeId, setActiveId] = useProfileIdSetting(
+  const [savedId, setActiveId, , unreadable] = useProfileIdSetting(
     SK_ACTIVE_SALARY_PROFILE_ID,
     {
       // setActive accepts null to clear the selection.
@@ -40,8 +41,6 @@ export function useActiveSalaryProfile(): [
     },
   );
   const { data: profiles } = trpc.salaryProfile.list.useQuery();
-
-  useActiveProfileRepair("salary", activeId, profiles, setActiveId);
-
-  return [activeId, setActiveId];
+  const { id, missing } = resolveActiveProfileId(savedId, profiles, unreadable);
+  return [id, setActiveId, missing];
 }

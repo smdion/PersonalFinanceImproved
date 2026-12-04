@@ -1,3 +1,7 @@
+import type { BasisEntry } from "@/lib/pure/accounts/basis-entry";
+import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
+import { BelowZeroNote } from "@/components/performance/basis-below-zero";
+
 export type BulkBasisGroupsProps = {
   groups: Map<string, BulkRow[]>;
   updateRow: (
@@ -30,6 +34,7 @@ export function BulkBasisGroups({ groups, updateRow }: BulkBasisGroupsProps) {
                       {row.taxTypeLabel} · {row.year}
                     </span>
                   </div>
+                  <BelowZeroNote below={row.belowZero} />
                   <div className="flex flex-wrap gap-3">
                     <label className="block w-40">
                       <span className="text-caption text-muted mb-0.5 block">
@@ -88,7 +93,5 @@ export type BulkRow = {
   displayName: string;
   ownerName: string | null;
   taxTypeLabel: string;
-  contributionBasis: string;
-  conversionBasis: string;
-  latestConversionYear: string;
-};
+  belowZero?: BasisBelowZero;
+} & BasisEntry;

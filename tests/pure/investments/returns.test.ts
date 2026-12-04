@@ -1,6 +1,6 @@
 /**
  * Tests for pure business logic extracted from performance router's finalizeYear.
- * Covers: resolveCategoryValues, resolvePortfolioValues, filterAccountsForNextYear,
+ * Covers: resolveCategoryValues (year-row-values.ts), filterAccountsForNextYear,
  * buildAccountKeys, assembleNetWorthValues, computePortfolioTotal,
  * (the dated job rule moved to lib/pure/household/profiles.ts — tests/pure/household/profiles.test.ts).
  * computeHomeImpCumulative (formerly a duplicate here as
@@ -9,8 +9,6 @@
  */
 import { describe, it, expect } from "vitest";
 import {
-  resolveCategoryValues,
-  resolvePortfolioValues,
   filterAccountsForNextYear,
   buildAccountKeys,
   assembleNetWorthValues,
@@ -22,16 +20,14 @@ import {
   computeReturn,
 } from "@/lib/pure/investments/returns";
 import type { AccountRowLike } from "@/lib/pure/investments/returns";
-import type {
-  CategoryOverride,
-  LifetimeBaseline,
-} from "@/lib/pure/investments/returns";
+import {
+  resolveCategoryValues,
+  rowColumns,
+  type CategoryOverride,
+} from "@/lib/pure/investments/year-row-values";
 
-const zeroPrev: LifetimeBaseline = {
-  lifetimeGains: 0,
-  lifetimeContributions: 0,
-  lifetimeMatch: 0,
-};
+/** No previous row: lifetime starts from this year's flows. */
+const zeroPrev = undefined;
 
 describe("resolveCategoryValues", () => {
   const accounts = [
@@ -58,36 +54,43 @@ describe("resolveCategoryValues", () => {
   ];
 
   it("computes from accounts when no override", () => {
-    const { values, returnPct } = resolveCategoryValues(
-      accounts,
-      undefined,
-      zeroPrev,
-    );
-    expect(values.beginningBalance).toBe(30000);
-    expect(values.totalContributions).toBe(8000);
-    expect(values.yearlyGainLoss).toBe(3500);
-    expect(values.endingBalance).toBe(41500);
-    expect(values.employerContributions).toBe(1500);
-    expect(values.distributions).toBe(200);
-    expect(values.fees).toBe(80);
-    expect(values.rollovers).toBe(100);
+    const row = resolveCategoryValues(accounts, undefined, zeroPrev);
+    const { sums, lifetime } = row;
+    expect(sums.beginBal).toBe(30000);
+    expect(sums.contribs).toBe(8000);
+    expect(sums.gainLoss).toBe(3500);
+    expect(sums.endBal).toBe(41500);
+    expect(sums.employer).toBe(1500);
+    expect(sums.distributions).toBe(200);
+    expect(sums.fees).toBe(80);
+    expect(sums.rollovers).toBe(100);
     // Lifetime = prev + current
-    expect(values.lifetimeGains).toBe(3500);
-    expect(values.lifetimeContributions).toBe(8000);
-    expect(values.lifetimeMatch).toBe(1500);
-    expect(returnPct).not.toBeNull();
+    expect(lifetime.lifetimeGains).toBe(3500);
+    expect(lifetime.lifetimeContributions).toBe(8000);
+    expect(lifetime.lifetimeMatch).toBe(1500);
+    expect(rowColumns(row).annualReturnPct).not.toBeNull();
   });
 
   it("carries forward lifetime from previous year", () => {
-    const prev: LifetimeBaseline = {
-      lifetimeGains: 10000,
-      lifetimeContributions: 20000,
-      lifetimeMatch: 5000,
+    const prev = {
+      category: "401k/IRA",
+      year: 2023,
+      beginningBalance: "0",
+      totalContributions: "0",
+      yearlyGainLoss: "0",
+      endingBalance: "0",
+      employerContributions: "0",
+      distributions: "0",
+      fees: "0",
+      rollovers: "0",
+      lifetimeGains: "10000",
+      lifetimeContributions: "20000",
+      lifetimeMatch: "5000",
     };
-    const { values } = resolveCategoryValues(accounts, undefined, prev);
-    expect(values.lifetimeGains).toBe(13500);
-    expect(values.lifetimeContributions).toBe(28000);
-    expect(values.lifetimeMatch).toBe(6500);
+    const { lifetime } = resolveCategoryValues(accounts, undefined, prev);
+    expect(lifetime.lifetimeGains).toBe(13500);
+    expect(lifetime.lifetimeContributions).toBe(28000);
+    expect(lifetime.lifetimeMatch).toBe(6500);
   });
 
   it("uses override values when provided", () => {
@@ -105,76 +108,12 @@ describe("resolveCategoryValues", () => {
       lifetimeContributions: "80000",
       lifetimeMatch: "20000",
     };
-    const { values, returnPct } = resolveCategoryValues(
-      accounts,
-      override,
-      zeroPrev,
-    );
-    expect(values.beginningBalance).toBe(99000);
-    expect(values.totalContributions).toBe(11000);
-    expect(values.endingBalance).toBe(115000);
-    expect(values.lifetimeGains).toBe(50000);
-    expect(returnPct).not.toBeNull();
-  });
-});
-
-describe("resolvePortfolioValues", () => {
-  const catValues = [
-    {
-      beginningBalance: 30000,
-      totalContributions: 8000,
-      yearlyGainLoss: 3500,
-      endingBalance: 41500,
-      employerContributions: 1500,
-      distributions: 200,
-      fees: 80,
-      rollovers: 100,
-      lifetimeGains: 3500,
-      lifetimeContributions: 8000,
-      lifetimeMatch: 1500,
-    },
-    {
-      beginningBalance: 5000,
-      totalContributions: 2000,
-      yearlyGainLoss: 500,
-      endingBalance: 7500,
-      employerContributions: 0,
-      distributions: 0,
-      fees: 10,
-      rollovers: 0,
-      lifetimeGains: 500,
-      lifetimeContributions: 2000,
-      lifetimeMatch: 0,
-    },
-  ];
-
-  it("sums category values when no override", () => {
-    const { values } = resolvePortfolioValues(catValues, undefined);
-    expect(values.beginningBalance).toBe(35000);
-    expect(values.totalContributions).toBe(10000);
-    expect(values.yearlyGainLoss).toBe(4000);
-    expect(values.endingBalance).toBe(49000);
-    expect(values.lifetimeGains).toBe(4000);
-  });
-
-  it("uses override when provided", () => {
-    const override: CategoryOverride = {
-      category: "Portfolio",
-      beginningBalance: "100000",
-      totalContributions: "20000",
-      yearlyGainLoss: "10000",
-      endingBalance: "130000",
-      employerContributions: "5000",
-      distributions: "0",
-      fees: "200",
-      rollovers: "0",
-      lifetimeGains: "50000",
-      lifetimeContributions: "100000",
-      lifetimeMatch: "20000",
-    };
-    const { values } = resolvePortfolioValues(catValues, override);
-    expect(values.beginningBalance).toBe(100000);
-    expect(values.endingBalance).toBe(130000);
+    const row = resolveCategoryValues(accounts, override, zeroPrev);
+    expect(row.sums.beginBal).toBe(99000);
+    expect(row.sums.contribs).toBe(11000);
+    expect(row.sums.endBal).toBe(115000);
+    expect(row.lifetime.lifetimeGains).toBe(50000);
+    expect(rowColumns(row).annualReturnPct).not.toBeNull();
   });
 });
 

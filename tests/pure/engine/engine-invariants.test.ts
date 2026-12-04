@@ -9,13 +9,13 @@
  * Runs use a fixed seed so CI is repeatable; FAST_CHECK_SEED=random explores.
  */
 import {
-  startingBalanceGaps,
-  withConsistentStart,
   makeAccumulationDefaults,
+  paysInto,
 } from "../fixtures/engine-fixtures";
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
 import { calculateProjection } from "@/lib/pure/engine";
+import { reachesAgeRule } from "@/lib/pure/household/age";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import {
   toSimpleTaxMode,
@@ -36,6 +36,20 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { withAccountId, withAccountIds } from "../fixtures/engine-input";
+import {
+  AS_OF,
+  arbitraryInput,
+  arbitraryRetiredInput,
+  arbitraryRmdInput,
+  makeFixture,
+  makeInput,
+  withAccountsAndSpecs,
+  withRothConversions,
+} from "../fixtures/engine-arbitraries";
 
 // ---------------------------------------------------------------------------
 // Shared helpers
@@ -45,307 +59,13 @@ const NUM_RUNS = parseInt(process.env.FAST_CHECK_NUM_RUNS ?? "50", 10);
 const SEED_SETTING = process.env.FAST_CHECK_SEED ?? "1";
 if (SEED_SETTING !== "random")
   fc.configureGlobal({ seed: Number(SEED_SETTING) });
-const AS_OF = new Date("2025-03-07");
 const EPSILON = 0.011; // $0.011 rounding tolerance (cent + tiny float)
-
-/** Build a minimal valid engine input with sensible defaults. */
 
 /** A working year (throws if the projection put it in retirement). */
 function asAccumulation(y: EngineYearProjection): EngineAccumulationYear {
   if (y.phase !== "accumulation")
     throw new Error(`${y.year} is not a working year`);
   return y;
-}
-
-function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
-  return withConsistentStart(
-    withCapsAge({
-      budgetContributionLines: 0,
-      accumulationDefaults: makeAccumulationDefaults({
-        contributionRate: 0.15,
-        accountSplits: {
-          "401k": 0.4,
-          "403b": 0,
-          hsa: 0.1,
-          ira: 0.15,
-          brokerage: 0.35,
-        },
-      }),
-      decumulationDefaults: {
-        withdrawalRate: 0.04,
-        withdrawalRoutingMode: "waterfall",
-        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-        withdrawalSplits: {
-          "401k": 0.35,
-          "403b": 0,
-          ira: 0.25,
-          brokerage: 0.3,
-          hsa: 0.1,
-        },
-        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-        distributionTaxRates: {
-          ...shippedTaxTables(),
-          traditionalFallbackRate: 0.22,
-          roth: 0,
-          hsa: 0,
-          brokerage: 0.15,
-        },
-      },
-      accumulationOverrides: [],
-      decumulationOverrides: [],
-      currentAge: 35,
-      retirementYear: AS_OF.getFullYear() + 30,
-      projectionEndYear: AS_OF.getFullYear() + 55,
-      currentSalary: 150000,
-      salaryGrowthRate: 0.03,
-      salaryCap: null,
-      salaryOverrides: [],
-      budgetOverrides: [],
-      irsLimitCaps: capsFromBaseLimits({
-        baseLimits: {
-          "401k": 23500,
-          "403b": 23500,
-          hsa: 4300,
-          ira: 7000,
-          brokerage: 0,
-        },
-        catchupLimits: {
-          "401k": 7500,
-          ira: 1000,
-          hsa: 1000,
-          "401k_super": 11250,
-        },
-        currentAge: 35,
-      }),
-      limitGrowthRate: 0.02,
-
-      employerMatchRateByCategory: {
-        "401k": 0.03,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-      startingBalances: {
-        preTax: 110000,
-        taxFree: 40000,
-        afterTax: 30000,
-        afterTaxBasis: 20000,
-        hsa: 15000,
-      },
-      startingAccountBalances: {
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 80000,
-          roth: 20000,
-        },
-        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-        hsa: { structure: "single_bucket", balance: 15000 },
-        ira: { structure: "roth_traditional", traditional: 30000, roth: 20000 },
-        brokerage: {
-          structure: "basis_tracking",
-          balance: 30000,
-          basis: 20000,
-        },
-      },
-      annualExpenses: 72000,
-      inflationRate: 0.025,
-      returnRates: [{ label: "7%", rate: 0.07 }],
-      socialSecurityAnnual: 36000,
-      ssStartAge: 67,
-      asOfDate: AS_OF,
-      ...overrides,
-    }),
-    overrides,
-  );
-}
-
-// ---------------------------------------------------------------------------
-// fast-check arbitraries
-// ---------------------------------------------------------------------------
-
-/** Arbitrary for a valid ProjectionInput with randomized core fields. */
-function arbitraryInput(): fc.Arbitrary<ProjectionInput> {
-  return fc
-    .record({
-      currentAge: fc.integer({ min: 25, max: 60 }),
-      yearsToRetirement: fc.integer({ min: 5, max: 20 }),
-      yearsInRetirement: fc.integer({ min: 15, max: 35 }),
-      salary: fc.integer({ min: 30000, max: 500000 }),
-      salaryGrowthRate: fc.double({ min: -0.02, max: 0.06, noNaN: true }),
-      annualExpenses: fc.integer({ min: 20000, max: 200000 }),
-      returnRate: fc.double({ min: 0.03, max: 0.1, noNaN: true }),
-      contributionRate: fc.double({ min: 0.0, max: 0.4, noNaN: true }),
-      preTaxBalance: fc.integer({ min: 0, max: 500000 }),
-      rothBalance: fc.integer({ min: 0, max: 200000 }),
-      brokerageBalance: fc.integer({ min: 0, max: 200000 }),
-      hsaBalance: fc.integer({ min: 0, max: 50000 }),
-      ssAnnual: fc.integer({ min: 0, max: 48000 }),
-      inflationRate: fc.double({ min: 0.01, max: 0.05, noNaN: true }),
-    })
-    .map((r) => {
-      const retirementAge = r.currentAge + r.yearsToRetirement;
-      const projectionEndAge = retirementAge + r.yearsInRetirement;
-      const ssStartAge = Math.min(Math.max(retirementAge, 62), 70);
-      const brokerBasis = Math.floor(r.brokerageBalance * 0.6);
-
-      return makeInput({
-        currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() + r.yearsToRetirement,
-        projectionEndYear:
-          AS_OF.getFullYear() + projectionEndAge - r.currentAge,
-        currentSalary: r.salary,
-        salaryGrowthRate: r.salaryGrowthRate,
-        annualExpenses: Math.min(r.annualExpenses, r.salary),
-        returnRates: [{ label: `Age ${r.currentAge}`, rate: r.returnRate }],
-        accumulationDefaults: makeAccumulationDefaults({
-          contributionRate: r.contributionRate,
-          accountSplits: {
-            "401k": 0.5,
-            "403b": 0,
-            hsa: 0.1,
-            ira: 0.1,
-            brokerage: 0.3,
-          },
-        }),
-        startingBalances: {
-          preTax: r.preTaxBalance,
-          taxFree: r.rothBalance,
-          afterTax: r.brokerageBalance,
-          afterTaxBasis: brokerBasis,
-          hsa: r.hsaBalance,
-        },
-        startingAccountBalances: {
-          "401k": {
-            structure: "roth_traditional",
-            traditional: Math.floor(r.preTaxBalance * 0.7),
-            roth: Math.floor(r.rothBalance * 0.3),
-          },
-          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-          hsa: { structure: "single_bucket", balance: r.hsaBalance },
-          ira: {
-            structure: "roth_traditional",
-            traditional: r.preTaxBalance - Math.floor(r.preTaxBalance * 0.7),
-            roth: r.rothBalance - Math.floor(r.rothBalance * 0.3),
-          },
-          brokerage: {
-            structure: "basis_tracking",
-            balance: r.brokerageBalance,
-            basis: brokerBasis,
-          },
-        },
-        socialSecurityAnnual: r.ssAnnual,
-        ssStartAge,
-        inflationRate: r.inflationRate,
-      });
-    });
-}
-
-/** Arbitrary for an input where the person is already retired (decumulation-only). */
-function arbitraryRetiredInput(): fc.Arbitrary<ProjectionInput> {
-  return fc
-    .record({
-      currentAge: fc.integer({ min: 66, max: 75 }),
-      yearsRemaining: fc.integer({ min: 10, max: 25 }),
-      preTaxBalance: fc.integer({ min: 100000, max: 1000000 }),
-      rothBalance: fc.integer({ min: 50000, max: 400000 }),
-      brokerageBalance: fc.integer({ min: 20000, max: 300000 }),
-      hsaBalance: fc.integer({ min: 0, max: 80000 }),
-      annualExpenses: fc.integer({ min: 30000, max: 120000 }),
-      returnRate: fc.double({ min: 0.03, max: 0.09, noNaN: true }),
-    })
-    .map((r) => {
-      const brokerBasis = Math.floor(r.brokerageBalance * 0.5);
-      return makeInput({
-        currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() - 1, // already retired
-        projectionEndYear: AS_OF.getFullYear() + r.yearsRemaining,
-        currentSalary: 0,
-        annualExpenses: r.annualExpenses,
-        returnRates: [{ label: `Age ${r.currentAge}`, rate: r.returnRate }],
-        startingBalances: {
-          preTax: r.preTaxBalance,
-          taxFree: r.rothBalance,
-          afterTax: r.brokerageBalance,
-          afterTaxBasis: brokerBasis,
-          hsa: r.hsaBalance,
-        },
-        startingAccountBalances: {
-          "401k": {
-            structure: "roth_traditional",
-            traditional: Math.floor(r.preTaxBalance * 0.8),
-            roth: Math.floor(r.rothBalance * 0.2),
-          },
-          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-          hsa: { structure: "single_bucket", balance: r.hsaBalance },
-          ira: {
-            structure: "roth_traditional",
-            traditional: r.preTaxBalance - Math.floor(r.preTaxBalance * 0.8),
-            roth: r.rothBalance - Math.floor(r.rothBalance * 0.2),
-          },
-          brokerage: {
-            structure: "basis_tracking",
-            balance: r.brokerageBalance,
-            basis: brokerBasis,
-          },
-        },
-        socialSecurityAnnual: 24000,
-        ssStartAge: Math.min(r.currentAge, 70),
-      });
-    });
-}
-
-/** Arbitrary for an input with a birthYear so RMD applies. */
-function arbitraryRmdInput(): fc.Arbitrary<ProjectionInput> {
-  return fc
-    .record({
-      currentAge: fc.integer({ min: 68, max: 76 }),
-      yearsRemaining: fc.integer({ min: 10, max: 20 }),
-      preTaxBalance: fc.integer({ min: 200000, max: 800000 }),
-      returnRate: fc.double({ min: 0.03, max: 0.08, noNaN: true }),
-    })
-    .map((r) => {
-      const birthYear = AS_OF.getFullYear() - r.currentAge;
-      return makeInput({
-        currentAge: r.currentAge,
-        retirementYear: AS_OF.getFullYear() + (r.currentAge - 1) - r.currentAge,
-        projectionEndYear:
-          AS_OF.getFullYear() +
-          (r.currentAge + r.yearsRemaining) -
-          r.currentAge,
-        currentSalary: 0,
-        returnRates: [{ label: `Age ${r.currentAge}`, rate: r.returnRate }],
-        birthYear,
-        startingBalances: {
-          preTax: r.preTaxBalance,
-          taxFree: 50000,
-          afterTax: 30000,
-          afterTaxBasis: 15000,
-          hsa: 10000,
-        },
-        startingAccountBalances: {
-          "401k": {
-            structure: "roth_traditional",
-            traditional: r.preTaxBalance - 30000,
-            roth: 30000,
-          },
-          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-          hsa: { structure: "single_bucket", balance: 10000 },
-          ira: {
-            structure: "roth_traditional",
-            traditional: 30000,
-            roth: 20000,
-          },
-          brokerage: {
-            structure: "basis_tracking",
-            balance: 30000,
-            basis: 15000,
-          },
-        },
-        socialSecurityAnnual: 30000,
-        ssStartAge: r.currentAge,
-      });
-    });
 }
 
 // ---------------------------------------------------------------------------
@@ -364,95 +84,6 @@ function sumSlotWithdrawals(slots: EngineDecumulationYear["slots"]): number {
 // Money conservation (group K)
 // ---------------------------------------------------------------------------
 
-/** The input's starting money as six named accounts (zero balances
- *  included, so every contribution has its own account) plus one
- *  percent-of-pay contribution spec per account, so the per-account track
- *  carries every flow the aggregate does. */
-function withAccountsAndSpecs(input: ProjectionInput): ProjectionInput {
-  const start = input.startingAccountBalances!;
-  const k = start["401k"] as { traditional: number; roth: number };
-  const ira = start.ira as { traditional: number; roth: number };
-  const hsa = start.hsa as { balance: number };
-  const brokerage = start.brokerage as { balance: number; basis: number };
-  const accounts: IndividualAccountInput[] = (
-    [
-      ["401k", "401k", "preTax", k.traditional],
-      ["401k", "401k", "taxFree", k.roth],
-      ["IRA", "ira", "preTax", ira.traditional],
-      ["IRA", "ira", "taxFree", ira.roth],
-      ["HSA", "hsa", "hsa", hsa.balance],
-      ["Brokerage", "brokerage", "afterTax", brokerage.balance],
-    ] as const
-  ).map(([name, category, taxType, startingBalance]) => ({
-    name,
-    category,
-    taxType,
-    startingBalance,
-    parentCategory: "Retirement",
-    ...(category === "brokerage" ? { startingBasis: brokerage.basis } : {}),
-  }));
-  const rate = input.accumulationDefaults.contributionRate;
-  const specs = (
-    [
-      ["401k", "401k", 0.6, "pre_tax"],
-      ["401k", "401k", 0.1, "tax_free"],
-      ["IRA", "ira", 0.1, "tax_free"],
-      ["HSA", "hsa", 0.05, "hsa"],
-      ["Brokerage", "brokerage", 0.15, "after_tax"],
-    ] as const
-  ).map(([name, category, share, taxTreatment]) => ({
-    name,
-    category,
-    method: "percent_of_salary" as const,
-    value: rate * share,
-    salaryFraction: 1,
-    baseAnnual: input.currentSalary * rate * share,
-    taxTreatment,
-    allocationPriority: 0,
-    parentCategory: "Retirement",
-  }));
-  const base = (c: AccountCategory) =>
-    specs
-      .filter((sp) => sp.category === c)
-      .reduce((t, sp) => t + sp.baseAnnual, 0);
-  return {
-    ...input,
-    individualAccounts: accounts,
-    contributionSpecs: specs,
-    baseYearContributions: {
-      "401k": base("401k"),
-      "403b": 0,
-      hsa: base("hsa"),
-      ira: base("ira"),
-      brokerage: base("brokerage"),
-    },
-  };
-}
-
-/** Roth conversions on: a 22% conversion ceiling over a bracket table. */
-function withRothConversions(input: ProjectionInput): ProjectionInput {
-  const rates = input.decumulationDefaults.distributionTaxRates;
-  return {
-    ...input,
-    filingStatus: "MFJ",
-    decumulationDefaults: {
-      ...input.decumulationDefaults,
-      distributionTaxRates: {
-        ...rates,
-        enableRothConversions: true,
-        rothConversionTarget: 0.22,
-        taxBrackets: [
-          { threshold: 0, baseWithholding: 0, rate: 0.1 },
-          { threshold: 23200, baseWithholding: 2320, rate: 0.12 },
-          { threshold: 94300, baseWithholding: 10852, rate: 0.22 },
-          { threshold: 201050, baseWithholding: 34337, rate: 0.24 },
-          { threshold: 383900, baseWithholding: 78221, rate: 0.32 },
-        ],
-      },
-    },
-  };
-}
-
 type ConservationMiss = {
   year: number;
   account: string;
@@ -466,8 +97,8 @@ type ConservationMiss = {
 /** Every account's year checked against its own flows: end = start +
  *  contributions + employer match + growth − withdrawals (the early-
  *  withdrawal penalty is paid out of the gross withdrawal) ± money moved
- *  between accounts: an RMD past the need reinvested in the retirement
- *  brokerage, a Roth conversion out of Traditional into Roth and its tax
+ *  between accounts: an RMD or Social Security past the need reinvested in
+ *  the retirement brokerage, a Roth conversion out of Traditional into Roth and its tax
  *  out of the brokerage, and the dust cleared when the money runs out.
  *  Moves are year totals, so each tax type's
  *  accounts are checked together where a move spreads over several. */
@@ -481,12 +112,9 @@ function conservationMisses(input: ProjectionInput): ConservationMiss[] {
   for (const y of calculateProjection(input).projectionByYear) {
     const retired = y.phase === "decumulation";
     const conversion = retired ? y.rothConversionAmount : 0;
-    const reinvested =
-      retired &&
-      (input.decumulationDefaults.rmdExcessHandling ?? "reinvest") ===
-        "reinvest"
-        ? y.rmdExcessAmount
-        : 0;
+    const reinvested = retired
+      ? y.reinvested.rmd + y.reinvested.socialSecurity
+      : (y.rmd?.reinvested ?? 0);
     const conversionTax = retired ? y.rothConversionTaxCost : 0;
     const movedInto: Record<string, number> = {
       preTax: -conversion,
@@ -655,9 +283,8 @@ describe("engine invariants", () => {
               const catBal = year.balanceByAccount[cat as AccountCategory];
               if (!catBal) continue;
               const catTotal = getTotalBalance(catBal);
-              // Individual account sum should equal category total to the
-              // cent — tightened from < $1 now that
-              // reconcileIndividualToAggregate runs every year.
+              // Individual account sum equals the category total to the
+              // cent: the category is a view of its parts.
               expect(Math.abs(indivTotal - catTotal)).toBeLessThan(0.01);
             }
           }
@@ -800,6 +427,31 @@ describe("engine invariants", () => {
       );
     });
 
+    it("34 — unmet need never exceeds the year's budget (plus IRMAA on top), its parts never the unmet need", () => {
+      fc.assert(
+        fc.property(arbitraryRetiredInput(), (input) => {
+          const result = calculateProjection(input);
+          for (const year of result.projectionByYear) {
+            if (year.phase !== "decumulation") continue;
+            // The budget, not afterTaxNeed: tax on Social Security a year
+            // can't pay is unmet spending even when Social Security covers
+            // the budget (a withdrawal-sized year's budget is its amount).
+            const unmet = year.unmetNeed ?? 0;
+            expect(unmet).toBeLessThanOrEqual(
+              year.projectedExpenses + (year.irmaaPaid ?? 0) + EPSILON,
+            );
+            expect(year.penaltyAvoidedShortfall ?? 0).toBeLessThanOrEqual(
+              unmet + EPSILON,
+            );
+            expect(year.nonRetirementShortfall ?? 0).toBeLessThanOrEqual(
+              unmet + EPSILON,
+            );
+          }
+        }),
+        { numRuns: NUM_RUNS },
+      );
+    });
+
     it("23 — sum of individual slot withdrawals equals year totalWithdrawal", () => {
       fc.assert(
         fc.property(arbitraryRetiredInput(), (input) => {
@@ -810,33 +462,6 @@ describe("engine invariants", () => {
             expect(Math.abs(slotTotal - year.totalWithdrawal)).toBeLessThan(
               EPSILON + 1,
             );
-          }
-        }),
-        { numRuns: NUM_RUNS },
-      );
-    });
-
-    it("31 — no indBal/acctBal reconciliation diagnostic is emitted for any fixture (v0.7.8 indBal reconciliation follow-up)", () => {
-      // A >$1 indBalance/accountBalance drift is a structural finding, not rounding, and
-      // reconcileIndividualToAggregate surfaces it as a "[DIAG] indBal/
-      // acctBal reconciliation:"-prefixed warning rather than silently
-      // absorbing it. This invariant asserts that finding never actually
-      // fires for generated fixtures — if it does, that's real drift worth
-      // investigating, not a test to relax.
-      //
-      // Scoped to this specific prefix, not every "[DIAG]"-tagged warning:
-      // the pre-existing "[DIAG] Roth divergence" check (unrelated,
-      // out of scope for this fix) can legitimately fire for a degenerate
-      // fixture with a nonzero taxFree starting balance but zero individual
-      // accounts to reconcile against at all.
-      fc.assert(
-        fc.property(arbitraryInput(), (input) => {
-          const result = calculateProjection(input);
-          for (const year of result.projectionByYear) {
-            const reconciliationWarnings = (year.warnings ?? []).filter(
-              (w: string) => w.includes("[DIAG] indBal/acctBal reconciliation"),
-            );
-            expect(reconciliationWarnings).toEqual([]);
           }
         }),
         { numRuns: NUM_RUNS },
@@ -929,20 +554,6 @@ describe("engine invariants", () => {
         }),
         { numRuns: NUM_RUNS },
       );
-    });
-
-    it("generated inputs describe their starting money the same way in every form", () => {
-      for (const arb of [
-        arbitraryInput(),
-        arbitraryRetiredInput(),
-        arbitraryRmdInput(),
-      ])
-        fc.assert(
-          fc.property(arb, (input) => {
-            expect(startingBalanceGaps(calculateProjection(input))).toEqual([]);
-          }),
-          { numRuns: NUM_RUNS },
-        );
     });
 
     it("28 — engine is deterministic: running twice produces identical output", () => {
@@ -1097,10 +708,9 @@ describe("engine invariants", () => {
       );
     });
 
-    it("9 — RMD amount ≈ priorYearTraditionalBalance / factor for applicable ages", () => {
-      // For each year with a non-zero RMD, we verify the amount is consistent
-      // with the prior year's traditional balance and the age-appropriate factor.
-      // We use the balanceByAccount to infer prior traditional balance.
+    it("9 — RMD amount = priorYearTraditionalBalance / factor, to the cent (Treas. Reg. 1.401(a)(9)-5)", () => {
+      // Each year with an RMD: last year's ending Traditional balance over
+      // the Uniform Lifetime factor for this year's age, rounded to the cent.
       fc.assert(
         fc.property(arbitraryRmdInput(), (input) => {
           const result = calculateProjection(input);
@@ -1117,11 +727,10 @@ describe("engine invariants", () => {
             const priorYear = decYears[i - 1]!;
             const priorTradTotal = priorYear.balanceByTaxType.preTax;
             if (priorTradTotal <= 0) continue;
-            const expectedRmd = priorTradTotal / factor;
-            // RMD should be within 5% of expected (engine rounds, may cap at available balance)
-            const tolerance = Math.max(expectedRmd * 0.05, 50);
-            expect(Math.abs(year.rmdAmount - expectedRmd)).toBeLessThan(
-              tolerance,
+            const expectedRmd =
+              Math.round((priorTradTotal / factor) * 100) / 100;
+            expect(Math.abs(year.rmdAmount - expectedRmd)).toBeLessThanOrEqual(
+              EPSILON,
             );
           }
         }),
@@ -1167,6 +776,7 @@ describe("engine invariants", () => {
           },
         },
         annualExpenses: 60000,
+        decumulationAnnualExpenses: 60000,
       });
       const result = calculateProjection(input);
       for (const year of result.projectionByYear) {
@@ -1218,6 +828,7 @@ describe("engine invariants", () => {
           },
         },
         annualExpenses: 50000,
+        decumulationAnnualExpenses: 50000,
       });
       const result = calculateProjection(input);
       for (const year of result.projectionByYear) {
@@ -1257,13 +868,10 @@ describe("engine invariants", () => {
       );
     });
 
-    // Bug pin (verdict N7): `year.age` is the primary's, so this holds for
-    // one person but pins N7 for a couple whose primary is 65 or older and
-    // whose spouse is under 65 (who can keep a credit, IRC 36B(b)(3)(C)).
-    // Changes on purpose with v0.11 Retirement rules "59½ tested by year"
-    // (N7: one spouse on Medicare skips ACA for the other): key it on
-    // everyone 65+ (answer-key ret/A32, `tests/pure/engine/answer-key-aca.test.ts`).
-    it("13 — ACA headroom is zero when age >= 65", () => {
+    // Medicare ends the credit only for the person on it, so the check is
+    // skipped only when everyone is 65+ (answer-key ret/A32,
+    // `tests/pure/engine/answer-key-aca.test.ts`).
+    it("13 — ACA isn't checked, and has no headroom, once everyone is 65+", () => {
       fc.assert(
         fc.property(arbitraryRetiredInput(), (input) => {
           const inputWithAca: ProjectionInput = {
@@ -1273,7 +881,15 @@ describe("engine invariants", () => {
           const result = calculateProjection(inputWithAca);
           for (const year of result.projectionByYear) {
             if (year.phase !== "decumulation") continue;
-            if (year.age >= 65) {
+            const birthYears = input.perPersonBirthYears ?? [];
+            const everyone65 =
+              birthYears.length > 0
+                ? birthYears.every((by) =>
+                    reachesAgeRule(by, "medicare", year.year),
+                  )
+                : year.age >= 65;
+            if (everyone65) {
+              expect(year.acaStatus).toBe("not_checked");
               expect(year.acaMagiHeadroom).toBe(0);
             }
           }
@@ -1347,6 +963,7 @@ describe("engine invariants", () => {
         projectionEndYear: AS_OF.getFullYear() + 29,
         currentSalary: 0,
         annualExpenses: 80000,
+        decumulationAnnualExpenses: 80000,
         returnRates: [{ label: "5%", rate: 0.05 }], // modest returns to trigger guardrails
         startingBalances: {
           preTax: 550000,
@@ -1390,6 +1007,7 @@ describe("engine invariants", () => {
             ira: "traditional",
           },
           distributionTaxRates: {
+            rothBracketOverlay: true,
             ...shippedTaxTables(),
             traditionalFallbackRate: 0.22,
             roth: 0,
@@ -1448,23 +1066,10 @@ describe("engine invariants", () => {
           expect(input.projectionEndYear).toBe(snapshot.projectionEndYear);
           expect(input.currentSalary).toBe(snapshot.currentSalary);
           expect(input.annualExpenses).toBe(snapshot.annualExpenses);
-          expect(input.startingBalances.preTax).toBe(
-            snapshot.startingBalances.preTax,
+          // The opening parts (the starting money) are left as given.
+          expect(JSON.stringify(input.individualAccounts)).toBe(
+            JSON.stringify(snapshot.individualAccounts),
           );
-          expect(input.startingBalances.taxFree).toBe(
-            snapshot.startingBalances.taxFree,
-          );
-          expect(input.startingBalances.afterTax).toBe(
-            snapshot.startingBalances.afterTax,
-          );
-          expect(input.startingBalances.hsa).toBe(
-            snapshot.startingBalances.hsa,
-          );
-          if (input.startingAccountBalances) {
-            expect(JSON.stringify(input.startingAccountBalances)).toBe(
-              JSON.stringify(snapshot.startingAccountBalances),
-            );
-          }
         }),
         { numRuns: NUM_RUNS },
       );
@@ -1582,6 +1187,51 @@ describe("engine invariants", () => {
       }
     });
 
+    // A contribution rate near 0 leaves parts holding cents when retirement
+    // starts; their rows report those cents.
+    it("32 — a part holding under $1 reports its balance to the cent", () => {
+      const input = withAccountsAndSpecs(
+        makeInput({
+          currentAge: 25,
+          retirementYear: 2030,
+          projectionEndYear: 2045,
+          currentSalary: 30000,
+          salaryGrowthRate: 0,
+          annualExpenses: 20000,
+          decumulationAnnualExpenses: 20000,
+          returnRates: [{ label: "Age 25", rate: 0.03 }],
+          accumulationDefaults: makeAccumulationDefaults({
+            contributionRate: 0.000001111111111111062,
+            accountSplits: {
+              "401k": 0.5,
+              "403b": 0,
+              hsa: 0.1,
+              ira: 0.1,
+              brokerage: 0.3,
+            },
+          }),
+          startingBalances: {
+            preTax: 0,
+            taxFree: 0,
+            afterTax: 0,
+            afterTaxBasis: 0,
+            hsa: 0,
+          },
+          startingAccountBalances: {
+            "401k": { structure: "roth_traditional", traditional: 0, roth: 0 },
+            "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+            hsa: { structure: "single_bucket", balance: 0 },
+            ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
+            brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
+          },
+          socialSecurityAnnual: 0,
+          ssStartAge: 62,
+          inflationRate: 0.01,
+        }),
+      );
+      expect(conservationMisses(input)).toEqual([]);
+    });
+
     it("32 — the reinvested RMD excess is a move the check accounts for", () => {
       const input = withAccountsAndSpecs({
         ...makeInput({
@@ -1590,6 +1240,7 @@ describe("engine invariants", () => {
           projectionEndYear: AS_OF.getFullYear() + 10,
           currentSalary: 0,
           annualExpenses: 20000,
+          decumulationAnnualExpenses: 20000,
           birthYear: AS_OF.getFullYear() - 75,
         }),
       });
@@ -1600,38 +1251,28 @@ describe("engine invariants", () => {
       expect(conservationMisses(input)).toEqual([]);
     });
 
-    // v0.11 bug: a Roth conversion moves no money between the accounts.
-    // performRothConversion (roth-conversion.ts) debits the conversion from
-    // every Retirement account in the category by balance, Roth accounts
-    // included, and credits no Roth account; the year's account rows are
-    // built before reconcileIndividualToAggregate (year-end.ts), so the
-    // conversion year's rows show the Roth money missing (a "[DIAG]
-    // indBal/acctBal reconciliation" drift) and the next year's rows jump.
-    // Here, 2025 converts $94,352.94: the Traditional rows lose $67,094.92
-    // and the Roth rows lose $27,258.02; in 2026 the 401(k) Roth row gains
-    // $85,183.73 and the IRA Roth row $44,940 that no flow explains.
-    it.fails(
-      "33 — v0.11 a Roth conversion moves its amount from Traditional to Roth accounts",
-      () => {
-        const input = withRothConversions(
-          withAccountsAndSpecs(
-            makeInput({
-              currentAge: 67,
-              retirementYear: AS_OF.getFullYear() - 1,
-              projectionEndYear: AS_OF.getFullYear() + 15,
-              currentSalary: 0,
-              annualExpenses: 50000,
-              birthYear: AS_OF.getFullYear() - 67,
-            }),
-          ),
-        );
-        const converted = calculateProjection(input)
-          .projectionByYear.filter((y) => y.phase === "decumulation")
-          .reduce((s, y) => s + y.rothConversionAmount, 0);
-        expect(converted).toBeGreaterThan(0);
-        expect(conservationMisses(input)).toEqual([]);
-      },
-    );
+    // A Roth conversion moves its amount from each Traditional part to the
+    // same account's Roth part, so every year's rows conserve the money.
+    it("33 — a Roth conversion moves its amount from Traditional to Roth accounts", () => {
+      const input = withRothConversions(
+        withAccountsAndSpecs(
+          makeInput({
+            currentAge: 67,
+            retirementYear: AS_OF.getFullYear() - 1,
+            projectionEndYear: AS_OF.getFullYear() + 15,
+            currentSalary: 0,
+            annualExpenses: 50000,
+            decumulationAnnualExpenses: 50000,
+            birthYear: AS_OF.getFullYear() - 67,
+          }),
+        ),
+      );
+      const converted = calculateProjection(input)
+        .projectionByYear.filter((y) => y.phase === "decumulation")
+        .reduce((s, y) => s + y.rothConversionAmount, 0);
+      expect(converted).toBeGreaterThan(0);
+      expect(conservationMisses(input)).toEqual([]);
+    });
   });
 
   // ---------------------------------------------------------------------------
@@ -1770,8 +1411,8 @@ describe("engine invariants", () => {
     // involved). The extra $1M sits in a Portfolio-parented brokerage at the
     // same basis ratio as the household's brokerage, so nothing but the
     // Portfolio balance itself differs.
-    const retired = (portfolio: number): ProjectionInput => {
-      const base = makeInput({
+    const retiredFixture = (portfolio: number): FixtureInput => {
+      const base = makeFixture({
         currentAge: 66,
         retirementYear: AS_OF.getFullYear(),
       });
@@ -1779,40 +1420,43 @@ describe("engine invariants", () => {
         {
           name: "401k",
           category: "401k" as const,
-          taxType: "preTax",
+          taxType: "preTax" as const,
           startingBalance: 80000,
         },
         {
           name: "401k",
           category: "401k" as const,
-          taxType: "taxFree",
+          taxType: "taxFree" as const,
           startingBalance: 20000,
         },
         {
           name: "IRA",
           category: "ira" as const,
-          taxType: "preTax",
+          taxType: "preTax" as const,
           startingBalance: 30000,
         },
         {
           name: "IRA",
           category: "ira" as const,
-          taxType: "taxFree",
+          taxType: "taxFree" as const,
           startingBalance: 20000,
         },
         {
           name: "HSA",
           category: "hsa" as const,
-          taxType: "hsa",
+          taxType: "hsa" as const,
           startingBalance: 15000,
         },
         {
           name: "Retirement brokerage",
           category: "brokerage" as const,
-          taxType: "afterTax",
+          taxType: "afterTax" as const,
           startingBalance: 30000,
         },
-      ].map((a) => ({ ...a, parentCategory: "Retirement" }));
+      ].map((a): IndividualAccountInput => ({
+        ...a,
+        parentCategory: "Retirement",
+      }));
       if (portfolio > 0)
         individualAccounts.push({
           name: "Long-term brokerage",
@@ -1840,6 +1484,8 @@ describe("engine invariants", () => {
         },
       };
     };
+    const retired = (portfolio: number) =>
+      engineInput(retiredFixture(portfolio));
     const spending = (input: ProjectionInput) =>
       calculateProjection(input)
         .projectionByYear.filter((y) => y.phase === "decumulation")
@@ -1863,8 +1509,8 @@ describe("engine invariants", () => {
       // No HSA: it isn't drawn for general spending here, so it would keep
       // the balance above $1 (unmet need is the plan judge's business).
       const spendy = (portfolio: number): ProjectionInput => {
-        const input = retired(portfolio);
-        return {
+        const input = retiredFixture(portfolio);
+        return engineInput({
           ...input,
           annualExpenses: 150000,
           decumulationAnnualExpenses: 150000,
@@ -1883,7 +1529,7 @@ describe("engine invariants", () => {
             ...input.startingAccountBalances!,
             hsa: { structure: "single_bucket", balance: 0 },
           },
-        };
+        });
       };
       const without = calculateProjection(spendy(0));
       const withPortfolio = calculateProjection(spendy(1_000_000));
@@ -1925,8 +1571,8 @@ describe("engine invariants", () => {
       // +$1M Traditional IRA tagged Portfolio (before RMD age, so RMDs —
       // which do count it — don't enter the first years).
       const withPortfolioIra = (): ProjectionInput => {
-        const input = retired(0);
-        return {
+        const input = retiredFixture(0);
+        return engineInput({
           ...input,
           individualAccounts: [
             ...input.individualAccounts!,
@@ -1950,7 +1596,7 @@ describe("engine invariants", () => {
               roth: 20000,
             },
           },
-        };
+        });
       };
       const firstYear = (input: ProjectionInput) =>
         calculateProjection(input).projectionByYear.find(
@@ -1980,55 +1626,30 @@ describe("engine invariants", () => {
   });
 
   describe("penalty-locked money stays locked", () => {
-    it("money in a category no tracked account holds isn't drawn before 59½", () => {
-      // Retired at 55; the 401(k) account (Traditional) is locked until
-      // 59½ (no Rule of 55). The category also holds $50k of Roth 401(k)
-      // money no account tracks — it was drawn penalty-free as if reachable.
-      const birthYear = AS_OF.getFullYear() - 55;
+    it("neither tax part of a locked 401(k) is drawn before 59½", () => {
+      // Retired at 55; the 401(k) (no Rule of 55) holds Traditional and Roth
+      // money, both locked until 59½; the brokerage is reachable.
       const base = makeInput({
         currentAge: 55,
         retirementYear: AS_OF.getFullYear(),
       });
+      const k401 = {
+        name: "401k",
+        category: "401k" as const,
+        ownerPersonId: 1,
+        ownerName: "Alex",
+        ruleOf55ForceIneligible: true,
+        parentCategory: "Retirement",
+      };
       const input: ProjectionInput = {
         ...base,
         decumulationDefaults: {
           ...base.decumulationDefaults,
           avoidPenalizedWithdrawals: true,
         },
-        startingBalances: {
-          preTax: 500000,
-          taxFree: 50000,
-          hsa: 0,
-          afterTax: 400000,
-          afterTaxBasis: 300000,
-        },
-        startingAccountBalances: {
-          "401k": {
-            structure: "roth_traditional",
-            traditional: 500000,
-            roth: 50000,
-          },
-          "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-          hsa: { structure: "single_bucket", balance: 0 },
-          ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-          brokerage: {
-            structure: "basis_tracking",
-            balance: 400000,
-            basis: 300000,
-          },
-        },
-        individualAccounts: [
-          {
-            name: "401k",
-            category: "401k",
-            taxType: "preTax",
-            startingBalance: 500000,
-            ownerPersonId: 1,
-            ownerName: "Alex",
-            ownerBirthYear: birthYear,
-            ruleOf55ForceIneligible: true,
-            parentCategory: "Retirement",
-          },
+        individualAccounts: withAccountIds([
+          { ...k401, taxType: "preTax", startingBalance: 500000 },
+          { ...k401, taxType: "taxFree", startingBalance: 50000 },
           {
             name: "Brokerage",
             category: "brokerage",
@@ -2037,7 +1658,7 @@ describe("engine invariants", () => {
             startingBasis: 300000,
             parentCategory: "Retirement",
           },
-        ],
+        ]),
       };
       const firstYear = calculateProjection(input).projectionByYear.find(
         (y): y is EngineDecumulationYear => y.phase === "decumulation",
@@ -2054,8 +1675,34 @@ describe("engine invariants", () => {
     // $40k to a 401(k) (over the IRS limit → overflow), $5k each to a
     // Retirement and a Portfolio brokerage, no targets; no growth so the
     // balances are pure contributions.
-    const overflowInput = (): ProjectionInput => ({
-      ...makeInput({
+    const overflowAccounts: IndividualAccountInput[] = [
+      {
+        name: "401k",
+        category: "401k",
+        taxType: "preTax",
+        startingBalance: 100000,
+        parentCategory: "Retirement",
+      },
+      {
+        name: "Retirement brokerage",
+        category: "brokerage",
+        taxType: "afterTax",
+        startingBalance: 10000,
+        parentCategory: "Retirement",
+      },
+      {
+        name: "Long-term brokerage",
+        category: "brokerage",
+        taxType: "afterTax",
+        startingBalance: 10000,
+        parentCategory: "Portfolio",
+      },
+    ];
+    // Each spec pays the account of its name.
+    const overflowAccountNamed = (name: string) =>
+      paysInto(withAccountId(overflowAccounts.find((a) => a.name === name)!));
+    const overflowFixture = (): FixtureInput => ({
+      ...makeFixture({
         currentAge: 40,
         retirementYear: AS_OF.getFullYear() + 25,
         currentSalary: 200000,
@@ -2101,7 +1748,7 @@ describe("engine invariants", () => {
           ],
           ["Long-term brokerage", "brokerage", 5000, "after_tax", "Portfolio"],
         ] as const
-      ).map(([name, category, annual, taxTreatment, parentCategory]) => ({
+      ).map(([name, category, annual, taxTreatment, parentCategory], i) => ({
         name,
         category,
         method: "fixed_monthly" as const,
@@ -2111,6 +1758,8 @@ describe("engine invariants", () => {
         taxTreatment,
         allocationPriority: 0,
         parentCategory,
+        contributionAccountId: i + 1,
+        account: overflowAccountNamed(name),
       })),
       baseYearContributions: {
         "401k": 40000,
@@ -2118,31 +1767,10 @@ describe("engine invariants", () => {
         hsa: 0,
         ira: 0,
         brokerage: 10000,
-      } as ProjectionInput["baseYearContributions"],
-      individualAccounts: [
-        {
-          name: "401k",
-          category: "401k",
-          taxType: "preTax",
-          startingBalance: 100000,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "Retirement brokerage",
-          category: "brokerage",
-          taxType: "afterTax",
-          startingBalance: 10000,
-          parentCategory: "Retirement",
-        },
-        {
-          name: "Long-term brokerage",
-          category: "brokerage",
-          taxType: "afterTax",
-          startingBalance: 10000,
-          parentCategory: "Portfolio",
-        },
-      ],
+      } satisfies ProjectionInput["baseYearContributions"],
+      individualAccounts: overflowAccounts,
     });
+    const overflowInput = () => engineInput(overflowFixture());
 
     it("IRS overflow is added once, to Retirement accounts, and per-account balances add up", () => {
       const years = calculateProjection(overflowInput()).projectionByYear.slice(
@@ -2161,9 +1789,6 @@ describe("engine invariants", () => {
           brokerage.reduce((s, a) => s + a.balance, 0),
           `${y.year} brokerage accounts = brokerage total`,
         ).toBeCloseTo(y.balanceByTaxType.afterTax, 0);
-        expect(
-          (y.warnings ?? []).filter((w) => w.includes("reconciliation")),
-        ).toEqual([]);
         // The Portfolio brokerage grows only by its own contribution.
         const portfolio = brokerage.find(
           (a) => a.parentCategory === "Portfolio",
@@ -2179,10 +1804,10 @@ describe("engine invariants", () => {
       const input: ProjectionInput = {
         ...base,
         // Portfolio brokerage listed first: the old first-match picked it.
-        individualAccounts: [...base.individualAccounts!].reverse(),
+        individualAccounts: [...base.individualAccounts].reverse(),
         accumulationOverrides: [
           { year, lumpSums: [{ amount: 50000, targetAccount: "brokerage" }] },
-        ] as ProjectionInput["accumulationOverrides"],
+        ] satisfies ProjectionInput["accumulationOverrides"],
       };
       const without = calculateProjection(base).projectionByYear.find(
         (y) => y.year === year,
@@ -2275,8 +1900,8 @@ describe("engine invariants", () => {
       expect(big.retirement).toBeCloseTo(small.retirement, 0);
     });
 
-    // Shared checks: per-account brokerage = brokerage total, no
-    // reconciliation warning, every year in the window.
+    // Shared check: per-account brokerage = brokerage total, every year in
+    // the window.
     const brokerageAddsUp = (input: ProjectionInput, years = 4) => {
       for (const y of calculateProjection(input).projectionByYear.slice(
         0,
@@ -2289,10 +1914,6 @@ describe("engine invariants", () => {
           brokerage.reduce((t, a) => t + a.balance, 0),
           `${y.year} brokerage accounts = brokerage total`,
         ).toBeCloseTo(y.balanceByTaxType.afterTax, 0);
-        expect(
-          (y.warnings ?? []).filter((w) => w.includes("reconciliation")),
-          `${y.year} reconciliation`,
-        ).toEqual([]);
       }
     };
 
@@ -2362,23 +1983,14 @@ describe("engine invariants", () => {
         startingBalance: 0,
         startingBasis: 0,
         parentCategory: "Retirement",
-        projectedOnly: true,
-      };
-      // No account holds money the aggregate doesn't know about, so neither
-      // reconciliation nor the basis sync has anything to report.
-      const noDiagnostics = (input: ProjectionInput) => {
-        for (const y of calculateProjection(input).projectionByYear.slice(0, 4))
-          expect(
-            (y.warnings ?? []).filter((w) => w.startsWith("[DIAG]")),
-            `${y.year}`,
-          ).toEqual([]);
+        origin: "projected",
       };
       const withoutRetirementBrokerage = (
         keepPortfolio: boolean,
       ): ProjectionInput => {
-        const base = overflowInput();
+        const base = overflowFixture();
         const afterTax = keepPortfolio ? 10000 : 0;
-        return {
+        return engineInput({
           ...base,
           startingBalances: {
             ...base.startingBalances,
@@ -2410,7 +2022,7 @@ describe("engine invariants", () => {
             ),
             projected,
           ],
-        };
+        });
       };
 
       it("only a Portfolio brokerage: the Portfolio one gets none of it", () => {
@@ -2433,7 +2045,6 @@ describe("engine invariants", () => {
             ?.balance,
         ).toBeGreaterThan(0);
         brokerageAddsUp(input);
-        noDiagnostics(input);
       });
 
       it("a retirement lump sum lands in the projection-only one, not Portfolio", () => {
@@ -2449,17 +2060,15 @@ describe("engine invariants", () => {
           ...base,
           accumulationOverrides: [
             { year, lumpSums: [{ amount: 50000, targetAccount: "brokerage" }] },
-          ] as ProjectionInput["accumulationOverrides"],
+          ] satisfies ProjectionInput["accumulationOverrides"],
         };
         expect(portfolioIn(input)).toBeCloseTo(portfolioIn(base), 0);
         brokerageAddsUp(input);
-        noDiagnostics(input);
       });
 
       it("no brokerage at all: the projection-only one holds all of it", () => {
         const input = withoutRetirementBrokerage(false);
         brokerageAddsUp(input);
-        noDiagnostics(input);
       });
     });
 
@@ -2546,7 +2155,7 @@ describe("engine invariants", () => {
         const withPortfolio: ProjectionInput = {
           ...withSwitch([...switchSpecs, portfolioSpec]),
           contributionSpecs: base.contributionSpecs,
-          individualAccounts: base.individualAccounts!.map((ia) =>
+          individualAccounts: base.individualAccounts.map((ia) =>
             ia.parentCategory === "Portfolio"
               ? { ...ia, startingBalance: 1010000 }
               : ia,
@@ -2570,15 +2179,16 @@ describe("engine invariants", () => {
                   targetAccount: "brokerage",
                   targetParentCategory: "Portfolio",
                 },
-                // Named: lands in the Portfolio account.
+                // Named, Portfolio money: lands in the Portfolio account.
                 {
                   amount: 25000,
                   targetAccount: "brokerage",
                   targetAccountName: "Long-term brokerage",
+                  targetParentCategory: "Portfolio",
                 },
               ],
             },
-          ] as ProjectionInput["accumulationOverrides"],
+          ] satisfies ProjectionInput["accumulationOverrides"],
           decumulationOverrides: [
             {
               year: y30,
@@ -2590,12 +2200,12 @@ describe("engine invariants", () => {
                 },
               ],
             },
-          ] as ProjectionInput["decumulationOverrides"],
+          ] satisfies ProjectionInput["decumulationOverrides"],
         };
         expect(endBalances(withPortfolio)).toEqual(endBalances(plain));
       });
 
-      it("keeps what is retirement money: retirement lump sums, and the ramp with no Portfolio brokerage", () => {
+      it("keeps what is retirement money (retirement lump sums) and leaves out the ramp, which is Portfolio saving", () => {
         const base = overflowInput();
         const y1 = base.asOfDate.getFullYear() + 1;
         const noPortfolio: ProjectionInput = {
@@ -2603,7 +2213,7 @@ describe("engine invariants", () => {
           contributionSpecs: base.contributionSpecs!.filter(
             (sp) => sp.parentCategory !== "Portfolio",
           ),
-          individualAccounts: base.individualAccounts!.filter(
+          individualAccounts: base.individualAccounts.filter(
             (ia) => ia.parentCategory !== "Portfolio",
           ),
         };
@@ -2611,7 +2221,7 @@ describe("engine invariants", () => {
         const last = (input: ProjectionInput) => endBalances(input)[5]!;
         expect(
           last({ ...noPortfolio, brokerageContributionRamp: 1000 }),
-        ).toBeGreaterThan(last(noPortfolio));
+        ).toEqual(last(noPortfolio));
         expect(
           last({
             ...noPortfolio,
@@ -2620,7 +2230,7 @@ describe("engine invariants", () => {
                 year: y1,
                 lumpSums: [{ amount: 50000, targetAccount: "brokerage" }],
               },
-            ] as ProjectionInput["accumulationOverrides"],
+            ] satisfies ProjectionInput["accumulationOverrides"],
           }),
         ).toBeGreaterThan(last(noPortfolio));
       });
@@ -2694,14 +2304,60 @@ describe("engine invariants", () => {
 
       it("collapses only retirement money into one tax-free pot", () => {
         const simple = toSimpleTaxMode(overflowInput(), parts);
-        expect(simple.startingBalances.afterTax).toBe(110000);
-        expect(simple.individualAccounts).toEqual([]);
+        // The pot, and every other part at $0, all synthetic (no real
+        // account behind them, so no per-account rows).
+        expect(openingTotals(simple.individualAccounts).balances).toEqual({
+          preTax: 0,
+          taxFree: 0,
+          hsa: 0,
+          afterTax: 110000,
+          afterTaxBasis: 110000,
+        });
+        expect(
+          simple.individualAccounts.every((ia) => ia.origin === "synthetic"),
+        ).toBe(true);
         expect(simple.brokerageGoals).toEqual([]);
         expect(
           simple.contributionSpecs!.some(
             (sp) => sp.parentCategory === "Portfolio",
           ),
         ).toBe(false);
+      });
+
+      it("states every spec's account as the synthetic pot, in the defaults and every switch", () => {
+        const base = overflowInput();
+        const retirementSpecs = base.contributionSpecs!.filter(
+          (sp) => sp.parentCategory !== "Portfolio",
+        );
+        const simple = toSimpleTaxMode(
+          {
+            ...base,
+            profileSwitches: [
+              {
+                year: base.asOfDate.getFullYear() + 5,
+                contributionSpecs: retirementSpecs,
+                employerMatchRateByCategory: zero,
+                baseYearContributions: zero,
+                baseYearEmployerMatch: zero,
+                contributionRate: 0.2,
+                retirementOnly: parts.defaults,
+              },
+            ],
+          },
+          parts,
+        );
+        const specs = [
+          ...simple.contributionSpecs!,
+          ...simple.profileSwitches!.flatMap((sw) => sw.contributionSpecs),
+        ];
+        expect(specs.length).toBeGreaterThan(2);
+        expect(specs.map((sp) => sp.account.kind)).toEqual(
+          specs.map(() => "synthetic"),
+        );
+        // A spec keeps its own identity.
+        expect(
+          simple.contributionSpecs!.map((sp) => sp.contributionAccountId),
+        ).toEqual(retirementSpecs.map((sp) => sp.contributionAccountId));
       });
     });
 
@@ -2736,7 +2392,7 @@ describe("engine invariants", () => {
                 },
               ],
             },
-          ] as ProjectionInput["accumulationOverrides"],
+          ] satisfies ProjectionInput["accumulationOverrides"],
         }) - without,
       ).toBeCloseTo(20000, 0);
     });
@@ -2744,8 +2400,8 @@ describe("engine invariants", () => {
     describe("brokerage basis per account", () => {
       // Retired; a Retirement brokerage at 28% basis and a Portfolio one at
       // 55%; withdrawals take brokerage first.
-      const twoBrokerages = (): ProjectionInput => {
-        const base = makeInput({
+      const twoBrokeragesFixture = (): FixtureInput => {
+        const base = makeFixture({
           currentAge: 66,
           retirementYear: AS_OF.getFullYear(),
         });
@@ -2823,6 +2479,7 @@ describe("engine invariants", () => {
           ],
         };
       };
+      const twoBrokerages = () => engineInput(twoBrokeragesFixture());
 
       it("a retirement brokerage withdrawal is priced at the Retirement brokerage's own basis", () => {
         const first = calculateProjection(
@@ -2832,9 +2489,8 @@ describe("engine invariants", () => {
         )!;
         const slot = first.slots.find((sl) => sl.category === "brokerage")!;
         expect(slot.withdrawal).toBeGreaterThan(0);
-        // Start of that year: 8,400 / the account's balance then (grown from
-        // 30,000 by the partial first year) — well under the 13,900/40,000
-        // blended ratio (34.75%).
+        // Start of that year, year 0: 8,400 / 30,000 (28%), well under the
+        // 13,900/40,000 blended ratio (34.75%).
         expect(slot.basisPortion! / slot.withdrawal).toBeLessThan(0.3);
       });
 
@@ -2871,15 +2527,14 @@ describe("engine invariants", () => {
 
       it("each year's brokerage withdrawal uses exactly the Retirement brokerage's ratio", () => {
         const years = calculateProjection(twoBrokerages()).projectionByYear;
+        // The first retirement year, year 0, priced at the opening 8,400 / 30,000.
         const i = years.findIndex((y) => y.phase === "decumulation");
-        const prev = years[i - 1]!.individualAccountBalances!.find(
-          (a) => a.name === "Retirement brokerage",
-        )!;
+        expect(i).toBe(0);
         const slot = (years[i] as EngineDecumulationYear).slots.find(
           (sl) => sl.category === "brokerage",
         )!;
         expect(slot.basisPortion! / slot.withdrawal).toBeCloseTo(
-          prev.costBasis! / prev.balance,
+          8_400 / 30_000,
           3,
         );
       });
@@ -2887,8 +2542,8 @@ describe("engine invariants", () => {
       it("Roth conversions paid from brokerage leave no basis drift", () => {
         // A Retirement brokerage big enough to keep paying conversion tax,
         // and Traditional money worth converting.
-        const small = twoBrokerages();
-        const base: ProjectionInput = {
+        const small = twoBrokeragesFixture();
+        const base = engineInput({
           ...small,
           startingBalances: {
             ...small.startingBalances,
@@ -2916,7 +2571,7 @@ describe("engine invariants", () => {
                 ? { ...ia, startingBalance: 570000 }
                 : ia,
           ),
-        };
+        });
         const years = noBasisDrift({
           ...base,
           decumulationDefaults: {
@@ -2955,7 +2610,7 @@ describe("engine invariants", () => {
               year,
               lumpSums: [{ amount: 50000, targetAccount: "brokerage" }],
             },
-          ] as ProjectionInput["decumulationOverrides"],
+          ] satisfies ProjectionInput["decumulationOverrides"],
         });
       });
 
@@ -2964,7 +2619,7 @@ describe("engine invariants", () => {
         noBasisDrift({
           ...base,
           contributionSpecs: undefined,
-          individualAccounts: base.individualAccounts!.map((ia) =>
+          individualAccounts: base.individualAccounts.map((ia) =>
             ia.category === "brokerage"
               ? { ...ia, startingBasis: ia.startingBalance }
               : ia,
@@ -2987,7 +2642,7 @@ describe("engine invariants", () => {
         const year = base.asOfDate.getFullYear() + 2;
         const withBasis = (input: ProjectionInput): ProjectionInput => ({
           ...input,
-          individualAccounts: input.individualAccounts!.map((ia) =>
+          individualAccounts: input.individualAccounts.map((ia) =>
             ia.category === "brokerage"
               ? { ...ia, startingBasis: ia.startingBalance / 2 }
               : ia,
@@ -3025,13 +2680,14 @@ describe("engine invariants", () => {
         brokerages: IndividualAccountInput[],
         handling: "reinvest" | "spend" = "reinvest",
       ): ProjectionInput => {
-        const base = makeInput({
+        const base = makeFixture({
           currentAge: 75,
           retirementYear: AS_OF.getFullYear() - 10,
           projectionEndYear: AS_OF.getFullYear() + 3,
           birthYear: 1950,
           currentSalary: 0,
           annualExpenses: 40000,
+          decumulationAnnualExpenses: 40000,
           socialSecurityAnnual: 30000,
           ssStartAge: 70,
         });
@@ -3040,7 +2696,7 @@ describe("engine invariants", () => {
           (t, b) => t + (b.startingBasis ?? 0),
           0,
         );
-        return {
+        return engineInput({
           ...base,
           individualAccounts: [
             {
@@ -3081,7 +2737,7 @@ describe("engine invariants", () => {
             withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
             rmdExcessHandling: handling,
           },
-        };
+        });
       };
       const brok = (
         name: string,
@@ -3144,7 +2800,7 @@ describe("engine invariants", () => {
         const accts = [
           brok("P", 50000, "Portfolio"),
           brok("Projected", 0, "Retirement", {
-            projectedOnly: true,
+            origin: "projected",
             startingBasis: 0,
           }),
         ];
@@ -3215,9 +2871,7 @@ describe("Social Security switch on portfolio-sized strategies", () => {
           y.totalWithdrawal -
             y.taxCost -
             (y.penaltyCost ?? 0) -
-            (y.config.rmdExcessHandling === "reinvest"
-              ? y.rmdExcessAmount
-              : 0) +
+            y.reinvested.rmd +
             y.ssIncome,
           1,
         );
@@ -3309,7 +2963,7 @@ describe("Social Security switch on portfolio-sized strategies", () => {
 
   it("VPW sizes by the glide path's stock share and the younger spouse's age", () => {
     const base = makeInput();
-    const vpwFirst = (over: Partial<ProjectionInput>) =>
+    const vpwFirst = (over: Partial<FixtureInput>) =>
       calculateProjection(
         makeInput({
           decumulationDefaults: {
@@ -3333,6 +2987,7 @@ describe("Social Security switch on portfolio-sized strategies", () => {
     const couple = vpwFirst({
       stockShareByAge: share(0.3),
       perPersonBirthYears: [retireYear - 65, retireYear - 55],
+      people: [...onePerson(retireYear - 65), ...onePerson(retireYear - 55, 2)],
     });
     expect(couple.targetWithdrawal).toBeLessThan(bonds.targetWithdrawal);
     expect(bonds.withdrawalSized).toBe(true);

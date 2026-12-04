@@ -1,69 +1,71 @@
 /** Routing's bracket input and the result every mode returns. */
 import type { DecumulationSlot } from "../types/routing";
+import type { BracketRoom } from "./bracket-room";
 import type { WithholdingBracket } from "../tax-estimation";
-import type { WithdrawalSourceKind } from "../withdrawal-cost-ranking";
+import type { WithdrawalSourceKind } from "../draw-position";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import type { deriveBasisRankingInputs } from "../withdrawal-cost-ranking";
+
+type BasisRankingInputs = ReturnType<typeof deriveBasisRankingInputs>;
 
 export interface RouteBracketInfo {
   taxBrackets?: WithholdingBracket[];
   rothBracketTarget?: number;
-  /** The rate this year's Roth conversion targets when it differs from
-   *  rothBracketTarget (plan-level or per-year override; decumulation-year.ts's
-   *  resolvedConversionTarget). Omitted ⇒ rothBracketTarget. */
+  /** The rate this year's Roth conversion targets when it differs from rothBracketTarget (a
+   *  plan or per-year override: `resolvedConversionTarget`). Omitted ⇒ rothBracketTarget. */
   conversionTarget?: number;
   taxableSS: number;
   /** Inputs to the bracket_filling cost ranking below. Omitted ⇒ fixed
    *  Roth→brokerage→HSA order; no filingStatus skips LTCG/NIIT lookups. */
   filingStatus?: ReturnFilingStatus | null;
   ltcgBrackets: Record<string, { threshold: number | null; rate: number }[]>;
-  /** Roth basis left in the accounts routing draws from (individual tracking).
-   *  Omitted ⇒ the whole Roth balance counts as basis; 0 means tracking
-   *  confirms none remains. */
-  rothBasisAvailable?: number;
-  /** `afterTaxBasis / afterTax` for brokerage, 0..1. Omitted/0 ⇒ every
-   *  brokerage dollar is treated as a taxable gain (conservative). */
-  brokerageBasisRatio?: number;
-  /** MAGI before this year's gains/growth, for the NIIT headroom check.
-   *  Omitted ⇒ NIIT check uses the ordinary-income floor as a MAGI proxy
-   *  (slightly conservative when other MAGI add-ins exist). */
+  /** The parts' Roth basis, `pro_rata` Roth holdings and brokerage basis
+   *  ratio that bracket filling's cost ranking prices with. */
+  ranking: BasisRankingInputs;
+  /** This year's gross Social Security, and the provisional income beside it
+   *  that routing doesn't draw (a gap year's wages; 0 otherwise). */
+  ssIncome?: { gross: number; otherIncome: number };
+  /** MAGI before this year's gains/growth, for the NIIT. Omitted ⇒ the
+   *  ordinary-income floor stands in (high when other MAGI add-ins exist). */
   magiBeforeThisDraw?: number;
-  /** Whether this year's Roth conversion runs. If so, bracket-filling reserves
-   *  the Traditional room Phase 1 left unused, since the conversion will claim it,
-   *  so the 0%-LTCG estimate doesn't count that headroom. */
+  /** Whether this year's Roth conversion runs: bracket filling then reserves
+   *  the Traditional room Phase 1 left unused, which the conversion claims. */
   conversionsEnabled?: boolean;
-  /** Household's annual standard deduction: converts the gross ordinary-income
-   *  floor to taxable income for LTCG lookups (`ltcgStackBase`);
-   *  omitted subtracts nothing. */
+  /** Traditional the conversion can draw on before this year's draws
+   *  (`convertiblePreTax`); the reservation never passes it. Omitted ⇒ no cap. */
+  conversionSource?: number;
+  /** Household's annual standard deduction: gross ordinary income to taxable
+   *  income for LTCG lookups (`ltcgStackBase`); omitted subtracts nothing. */
   standardDeduction?: number;
-  /** See `RankWithdrawalTiersInput`'s field of the same
-   *  name (`withdrawal-cost-ranking.ts`) for the full explanation.
-   *  Undefined ⇒ "roth_first". */
+  /** Which free source goes first. Undefined ⇒ "roth_first". */
   discretionaryWithdrawalOrder?: "roth_first" | "brokerage_first";
+  /** The tax multiplier the walk prices with (`DrawState.taxMultiplier`). */
+  taxMultiplier?: number;
 }
 
 export type RouteResult = {
   slots: DecumulationSlot[];
   warnings: string[];
-  traditionalCap?: number;
+  bracketRoom?: BracketRoom;
   unmetNeed?: number;
-  /** Portion of `unmetNeed` caused by excluding penalty-exposed money rather
-   *  than the household running out: `min(unmetNeed, still-excluded exposure)`.
-   *  Both shortfall fields can be set at once. */
+  /** What the penalty-exposed money left out of the draw could cover of
+   *  `unmetNeed`: `min(unmetNeed, still-excluded exposure)`. It overlaps
+   *  `nonRetirementShortfall`: each is at most `unmetNeed`, never added. */
   penaltyAvoidedShortfall?: number;
-  /** Portion of `unmetNeed` caused by excluding Portfolio-parented money:
-   *  `min(unmetNeed, nonRetirement.grandTotal)`. */
+  /** What the Portfolio-parented money left out of the draw could cover of
+   *  `unmetNeed`: `min(unmetNeed, nonRetirement.grandTotal)`. */
   nonRetirementShortfall?: number;
   /** bracket_filling only: drawn tiers (amount > 0) beyond the Traditional
-   *  target, in draw order at their cost, straight from `rankWithdrawalTiers`.
+   *  target, in draw order at their cost: `walkDiscretionaryDraw`'s segments.
    *  Feeds the "why was this account used" explanation. */
   tierBreakdown?: {
     source: WithdrawalSourceKind;
     costRate: number;
     amount: number;
-    /** See WithdrawalTier.includesNiit. */
+    /** See `DrawSegment.includesNiit`. */
     includesNiit?: true;
   }[];
-  /** Both free tiers' capacity before any draw, from `rankWithdrawalTiers`, so
+  /** Both free tiers' capacity before any draw, from `freeDrawCapacities`, so
    *  room the year never reached still shows. bracket_filling only, like
    *  `tierBreakdown`. */
   rothBasisCapacity?: number;

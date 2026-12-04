@@ -2,7 +2,7 @@
  *  retirement year's slot-level withdrawals. */
 import type { DecumulationSlot } from "../types/routing";
 import type { IndividualAccountInput } from "../../accounts/account-balances.types";
-import { roundToCents } from "../../../utils/math";
+import { roundToCents, sumBy } from "../../../utils/math";
 import {
   getAccountTypeConfig,
   isOverflowTarget,
@@ -12,6 +12,7 @@ import {
 } from "../../../config/account-types";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
+import { placeWhole } from "@/lib/pure/accounts/place-whole";
 
 /**
  * The accounts brokerage goals draw from: Portfolio-parented brokerages.
@@ -51,22 +52,18 @@ export function distributeGoalWithdrawal(
   indKey: IndKeyFn,
   indBalance: Map<string, number>,
 ): void {
-  const brokAccounts = goalFundingAccounts(indAccounts);
-  const brokTotal = brokAccounts.reduce(
-    (s, ia) => s + Math.max(0, indBalance.get(indKey(ia)) ?? 0),
-    0,
-  );
-  for (const ia of brokAccounts) {
-    const k = indKey(ia);
-    const weight =
-      brokTotal > 0
-        ? Math.max(0, indBalance.get(k) ?? 0) / brokTotal
-        : 1 / brokAccounts.length;
+  const keys = goalFundingAccounts(indAccounts).map(indKey);
+  const held = (k: string) => Math.max(0, indBalance.get(k) ?? 0);
+  const brokTotal = sumBy(keys, held);
+  // A goal's draw is capped at goalFundingBalance, this same total, so a draw
+  // here always has a total to share by.
+  const raw = keys.map((k) => drawAmount * (held(k) / brokTotal));
+  placeWhole(drawAmount, raw).forEach((portion, i) =>
     indBalance.set(
-      k,
-      roundToCents((indBalance.get(k) ?? 0) - drawAmount * weight),
-    );
-  }
+      keys[i]!,
+      roundToCents((indBalance.get(keys[i]!) ?? 0) - portion),
+    ),
+  );
 }
 
 /**
@@ -113,7 +110,7 @@ export function distributeWithdrawals(
       );
 
       // Distribute traditional withdrawal to preTax accounts (#33/#35)
-      if (slot.traditionalWithdrawal > 0 && tradAccounts.length > 0) {
+      if (slot.traditionalWithdrawal > 0) {
         let pinned = 0;
         for (const ia of tradAccounts) {
           const k = indKey(ia);
@@ -139,7 +136,7 @@ export function distributeWithdrawals(
         );
       }
       // Distribute roth withdrawal to taxFree accounts (#33/#35)
-      if (slot.rothWithdrawal > 0 && rothAccounts.length > 0) {
+      if (slot.rothWithdrawal > 0) {
         reportShortfall(
           distributeProportionallyPreferringPenaltyFree(
             slot.rothWithdrawal,
@@ -154,19 +151,17 @@ export function distributeWithdrawals(
       }
     } else {
       // Single-bucket / brokerage / fallback (#33/#35)
-      if (catAccounts.length > 0) {
-        reportShortfall(
-          distributeProportionallyPreferringPenaltyFree(
-            slot.withdrawal,
-            catAccounts,
-            indKey,
-            indBalance,
-            decumulationIndWithdrawal,
-            eligibility,
-          ),
-          slot.category,
-        );
-      }
+      reportShortfall(
+        distributeProportionallyPreferringPenaltyFree(
+          slot.withdrawal,
+          catAccounts,
+          indKey,
+          indBalance,
+          decumulationIndWithdrawal,
+          eligibility,
+        ),
+        slot.category,
+      );
     }
   }
 
@@ -291,7 +286,8 @@ function distributeProportionally(
   if (total <= 0) return amount;
 
   let distributed = 0;
-  for (const ia of accounts) {
+  const drawn = accounts.map(() => 0);
+  for (const [i, ia] of accounts.entries()) {
     const k = indKey(ia);
     const r = room(k);
     if (r <= 0) continue;
@@ -299,19 +295,21 @@ function distributeProportionally(
     if (withdrawal <= 0) continue;
     indBalance.set(k, roundToCents((indBalance.get(k) ?? 0) - withdrawal));
     withdrawalMap.set(k, (withdrawalMap.get(k) ?? 0) + withdrawal);
+    drawn[i] = withdrawal;
     distributed += withdrawal;
   }
 
-  // Re-route rounding residual through the group in the same order, until
-  // it's placed or the group's capacity is exhausted.
+  // The rounding residual, in order: cents short to room, cents over back.
   let remaining = roundToCents(amount - distributed);
-  for (const ia of accounts) {
-    if (remaining <= 0) break;
+  for (const [i, ia] of accounts.entries()) {
+    if (remaining === 0) break;
     const k = indKey(ia);
-    const r = room(k);
-    if (r <= 0) continue;
-    const draw = roundToCents(Math.min(remaining, r));
-    if (draw <= 0) continue;
+    const draw = roundToCents(
+      remaining > 0
+        ? Math.min(remaining, room(k))
+        : Math.max(remaining, -drawn[i]!),
+    );
+    if (draw === 0) continue;
     indBalance.set(k, roundToCents((indBalance.get(k) ?? 0) - draw));
     withdrawalMap.set(k, (withdrawalMap.get(k) ?? 0) + draw);
     remaining = roundToCents(remaining - draw);

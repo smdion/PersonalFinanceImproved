@@ -16,9 +16,10 @@ import {
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { StrategyChip } from "@/components/retirement/sections/strategy-picker";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
+import { CeilingOptions } from "@/components/retirement/sections/rate-options";
 import {
   decimalToWhole,
   rothTargetOf,
@@ -113,7 +114,7 @@ export function AssumptionsBand({
 
   if (settings.profileId == null) return null;
   const profileId = settings.profileId;
-  const strategyMeta = storedStrategyConfig(settings.withdrawalStrategy);
+  const strategyMeta = runningStrategyConfig(settings.withdrawalStrategy);
   const isMultiPerson = perPersonSettings && perPersonSettings.length > 1;
 
   const chipCls =
@@ -229,7 +230,7 @@ export function AssumptionsBand({
           }
         />
 
-        {strategyMeta?.usesWithdrawalRate && (
+        {strategyMeta.usesWithdrawalRate && (
           <PercentChip
             chipCls={chipCls}
             labelCls={labelCls}
@@ -248,7 +249,7 @@ export function AssumptionsBand({
           />
         )}
 
-        {strategyMeta?.usesPostRetirementRaise && (
+        {strategyMeta.usesPostRetirementRaise && (
           <PercentChip
             chipCls={chipCls}
             labelCls={labelCls}
@@ -295,11 +296,9 @@ export function AssumptionsBand({
               }
               className="text-caption bg-transparent"
             >
-              <option value="0.1">10%</option>
-              <option value="0.12">12%</option>
-              <option value="0.22">22%</option>
-              <option value="0.24">24%</option>
-              <option value="0.32">32%</option>
+              <CeilingOptions
+                saved={rothTargetOf(settings.rothBracketTarget)}
+              />
             </select>
           ) : (
             <span className="font-medium">

@@ -23,6 +23,8 @@ import {
   nonMedicalPenaltyRate,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
+import { CONTRIBUTION_SCALING_VALUES } from "@/lib/config/enum-values";
+import { CONTRIBUTION_SCALING_LABELS } from "@/lib/config/contribution-scaling";
 import type { ContribRow, PortfolioSub } from "./contribution-accounts-types";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -354,16 +356,10 @@ export function AccountCard({
                     <InlineSelect
                       label="Contribution scaling"
                       value={pa.contributionScaling ?? "scales_with_salary"}
-                      options={[
-                        {
-                          value: "scales_with_salary",
-                          label: "Scales with salary",
-                        },
-                        {
-                          value: "fixed_amount",
-                          label: "Fixed amount",
-                        },
-                      ]}
+                      options={CONTRIBUTION_SCALING_VALUES.map((value) => ({
+                        value,
+                        label: CONTRIBUTION_SCALING_LABELS[value],
+                      }))}
                       onChange={(val) =>
                         onPerfUpdate({ contributionScaling: val })
                       }

@@ -1,9 +1,8 @@
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { planRetirementAge as planRetirementAgeOf } from "@/lib/pure/household/household-timeline";
 import { ageStepAt } from "@/server/services/projection/engine-payload/profile-switches";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { calculateProjection } from "@/lib/pure/engine";
+import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
@@ -12,6 +11,7 @@ import { fetchRetirementData } from "@/server/services/projection/engine-payload
 import {
   buildDecumulationDefaults,
   resolveProjectionOverrides,
+  setupNotes,
 } from "@/server/services/projection/projection-run";
 import { safeDivide } from "@/lib/utils/math";
 import {
@@ -20,6 +20,7 @@ import {
   steadyStateMonthly,
   type RelocationPurchaseInput,
 } from "@/lib/pure/retirement/relocation";
+import { earliestSafeMove } from "./relocation-earliest-move";
 
 /** Converts the router's nullable large-purchase input to `RelocationPurchaseInput` once,
  *  so every call site shares lib/pure/retirement/relocation.ts's precomputed data. */
@@ -71,10 +72,11 @@ export async function computeRelocationFiProjection(
 
   // The Retirement page's saved accumulation overrides, so the current scenario's
   // balances match that page's projection.
+  const settingNotes: string[] = [];
   const {
     accumulationOverrides: dbAccumulationOverrides,
     decumulationOverrides: dbDecumulationOverrides,
-  } = await resolveProjectionOverrides(ctx.db, {});
+  } = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
 
   const currentProfile = data.allBudgetProfiles.find(
     (p) => p.id === input.currentProfileId,
@@ -165,11 +167,13 @@ export async function computeRelocationFiProjection(
     currentPayload.settings,
     clientDecumulationDefaults,
     currentPayload.distributionTaxRates,
+    settingNotes,
   );
   const relocDecumulationDefaults = buildDecumulationDefaults(
     relocPayload.settings,
     clientDecumulationDefaults,
     relocPayload.distributionTaxRates,
+    settingNotes,
   );
 
   // --- Build relocation budget overrides ---
@@ -184,14 +188,13 @@ export async function computeRelocationFiProjection(
   const baseMonthly = relocationAnnualExpenses / 12;
   const inflationRate = toNumber(relocPayload.settings.annualInflation);
   const currentAge = currentPayload.age;
-  const retirementAge = planRetirementAgeOf(relocPayload.baseEngineInput);
   // Expense schedules are keyed to the ENGINE's year 0 (the snapshot's
   // year, which can trail the calendar), so year N carries N years of
   // inflation exactly like the engine's own un-overridden expenses.
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
-  const retirementYear =
-    engineBaseYear +
-    Math.max(0, retirementAge - relocPayload.baseEngineInput.currentAge);
+  // The engine's working years: these schedules run in them only.
+  const working = (year: number) =>
+    isWorkingYear(relocPayload.baseEngineInput, year);
 
   const affectedYears = [
     ...input.yearAdjustments.map((a) => a.year),
@@ -202,10 +205,9 @@ export async function computeRelocationFiProjection(
 
   const relocBudgetOverrides: { year: number; value: number }[] = [];
   if (isFinite(firstAffectedYear)) {
-    // Stops before retirementYear: a budget override in the first
-    // retirement year replaces the seeded retirement budget (and later
-    // years inflate from it) — these schedules are working-years only.
-    for (let y = firstAffectedYear; y < retirementYear; y++) {
+    // Stops at the first retirement year: a budget override there replaces
+    // the seeded retirement budget (and later years inflate from it).
+    for (let y = firstAffectedYear; working(y); y++) {
       const base = adjustmentByYear.has(y)
         ? adjustmentByYear.get(y)!
         : baseMonthly * Math.pow(1 + inflationRate, y - engineBaseYear);
@@ -222,7 +224,7 @@ export async function computeRelocationFiProjection(
       relocBudgetOverrides.map((o) => [o.year, o.value]),
     );
     const schedule: { year: number; value: number }[] = [];
-    for (let y = moveYear; y < retirementYear; y++) {
+    for (let y = moveYear; working(y); y++) {
       schedule.push({
         year: y,
         value:
@@ -365,45 +367,19 @@ export async function computeRelocationFiProjection(
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
   // --- Binary search for earliest safe relocation year ---
-  const probeViable = (rowIndex: number): boolean => {
-    const probeResult = runMovingIn(currentAccRows[rowIndex]!.year);
-    return assessPlan(probeResult).succeeded;
-  };
-
-  let earliestRelocateYear: number | null = null;
-  let earliestRelocateAge: number | null = null;
-  let recommendedPortfolioToRelocate = relocationFiTarget;
-
-  // "Now" is the projection's year 0 — the snapshot's year — like
-  // every row the search below can return.
-  if (isViableNow) {
-    earliestRelocateYear = engineBaseYear;
-    earliestRelocateAge = Math.floor(currentAge);
-    recommendedPortfolioToRelocate = currentPayload.portfolioTotal;
-  } else if (
-    currentAccRows.length > 0 &&
-    probeViable(currentAccRows.length - 1)
-  ) {
-    let lo = 0;
-    let hi = currentAccRows.length - 1;
-    while (lo < hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      if (probeViable(mid)) {
-        hi = mid;
-      } else {
-        lo = mid + 1;
-      }
-    }
-    const foundRow = currentAccRows[lo]!;
-    earliestRelocateYear = foundRow.year;
-    earliestRelocateAge = Math.floor(foundRow.age);
-    // The move happens at the START of foundRow.year, so what's needed
-    // is the balance going into it: the prior year's end (or today's).
-    recommendedPortfolioToRelocate =
-      lo > 0
-        ? currentAccRows[lo - 1]!.retirementBalance
-        : currentPayload.portfolioTotal;
-  }
+  const {
+    earliestRelocateYear,
+    earliestRelocateAge,
+    recommendedPortfolioToRelocate,
+  } = earliestSafeMove(
+    runMovingIn,
+    currentAccRows,
+    relocationFiTarget,
+    isViableNow,
+    engineBaseYear,
+    currentAge,
+    currentPayload,
+  );
 
   // --- Blended projection (when moveYear is provided) ---
   // Current scenario until moveYear, relocation from moveYear on, in one
@@ -480,5 +456,7 @@ export async function computeRelocationFiProjection(
     // The year "today's dollars" deflate to: the calendar year, as on
     // the Retirement page (use-projection-state), so the two agree.
     baseYear: ctx.scope.asOf.getFullYear(),
+    // What building the two scenarios' inputs left out, each named once.
+    notes: setupNotes([currentBase, relocBase], settingNotes),
   };
 }

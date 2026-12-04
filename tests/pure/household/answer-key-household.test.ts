@@ -46,6 +46,7 @@ import {
 } from "../fixtures/engine-fixtures";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import { onePerson } from "../../fixtures/engine-people";
 
 const AS_OF = new Date("2026-06-01T12:00:00Z");
 
@@ -257,7 +258,6 @@ describe("household: Coast FIRE reads retirement money only", () => {
     const owner = {
       ownerName: "Owner",
       ownerPersonId: 1,
-      ownerBirthYear: 1986,
     };
     return withConsistentStart(
       withCapsAge({
@@ -280,6 +280,7 @@ describe("household: Coast FIRE reads retirement money only", () => {
           },
           withdrawalTaxPreference: { "401k": "roth", ira: "roth" },
           distributionTaxRates: {
+            rothBracketOverlay: true,
             ...shippedTaxTables(),
             traditionalFallbackRate: 0,
             roth: 0,
@@ -290,6 +291,7 @@ describe("household: Coast FIRE reads retirement money only", () => {
         accumulationOverrides: [],
         decumulationOverrides: [],
         currentAge: 40,
+        people: onePerson(new Date("2026-01-01T12:00:00Z").getFullYear() - 40),
         retirementYear: 2026 + 25,
         projectionEndYear: 2026 + 55,
         currentSalary: 100_000,
@@ -319,6 +321,7 @@ describe("household: Coast FIRE reads retirement money only", () => {
         startingBalances: balances,
         startingAccountBalances: accounts,
         annualExpenses: 60_000,
+        decumulationAnnualExpenses: 60_000,
         inflationRate: 0,
         returnRates: [{ label: "7%", rate: 0.07 }],
         socialSecurityAnnual: 0,
@@ -338,7 +341,7 @@ describe("household: Coast FIRE reads retirement money only", () => {
                 {
                   name: "Brokerage",
                   category: "brokerage" as const,
-                  taxType: "afterTax",
+                  taxType: "afterTax" as const,
                   startingBalance: portfolio,
                   startingBasis: portfolio,
                   parentCategory: "Portfolio",

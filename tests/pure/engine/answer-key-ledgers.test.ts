@@ -28,12 +28,11 @@
  * real paycheck net; H2 2028–2032), C3 limits grow unrounded (D12.2; H5).
  * C4 average cost matches D8.
  *
- * Each ledger includes its end year. The engine stops a year early (E7);
- * decision D10 runs the end year, so each ledger's last row is an
- * expected failure on D10 (`-end`, or named in the whole-ledger case).
+ * Each ledger includes its end year, and the engine runs it (`-end`, or
+ * the whole-ledger case).
  *
- * Blocked (it.todo): H1, H5 need decision D11's true fixed-dollar
- * contribution (today a "fixed amount" grows with limits, E9).
+ * A ledger's flat-dollar contribution is a `fixed_dollars` row (D11): it
+ * keeps its dollars every year (H1, H5).
  */
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -42,7 +41,7 @@ import type {
   EngineYearProjection,
   ProjectionResult,
 } from "@/lib/pure/engine/types";
-import { ledgerRow, runOneYear, xfail } from "../../fixtures/answer-key";
+import { cents, ledgerRow, runOneYear, xfail } from "../../fixtures/answer-key";
 import {
   ledgerInput,
   money,
@@ -54,10 +53,9 @@ import {
   type LedgerInputOptions,
 } from "../../fixtures/engine-ledgers/load";
 
-const END_YEAR = `v0.11 Engine "Plan 'to 95' stops at 94" (D10: run the end year)`;
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const GAP_YEARS = `v0.11 Engine "Gap years use the one solver and the one deduction function"`;
-const ROTH_SPLIT_403B = `v0.11 Engine "Plan 'to 95' stops at 94" (its 403(b) part: "403(b) reads the 401(k)'s Roth split")`;
+const CAUTIOUS_59_HALF_MONTH = `v0.11.1 RR8 "Clocks: 59½ by date": the 59½ month counts as before 59½ while birth day is unknown`;
 
 /** Flow columns of a ledger row the engine reports. */
 const FLOWS = [
@@ -265,18 +263,12 @@ describe("answer key: engine ledger H4 (early retiree on a Retirement brokerage)
     );
   });
 
-  describe("engine/H4-end", () => {
+  it("engine/H4-end [ENG-01] the end year 2054 runs", () => {
     // The ledger's 2054 row (age 76): end 1,488,848.47 − 91,517.11
     // spent − 11,476.04 tax + 69,292.77 growth = 1,455,148.09
-    // (`H4.ledger.csv`). Today the plan's last year is 2053, so there's no
-    // figure to pin (H4 above runs the same input). ±$1 a row: row 28.
-    xfail({
-      id: "engine/H4-end [ENG-01]",
-      todo: END_YEAR,
-      run: () => endBalance(project("H4").result, 2054),
-      expected: 1_455_148.09,
-      tolerance: 29,
-    });
+    // (`H4.ledger.csv`). ±$1 a row: row 28.
+    const end = endBalance(project("H4").result, 2054);
+    expect(Math.abs(end - 1_455_148.09)).toBeLessThanOrEqual(29);
   });
 });
 
@@ -285,12 +277,41 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
   // 3% inflation; spending 40,000. Penalized withdrawals allowed on the
   // account (README: the default draws $0 before 59 1/2 and shows 40,000
   // unmet). 59 1/2 on 2037-01-01; first RMD 2052 (age 75) above the need.
-  // Today 2026–2036 also carry an "insufficient funds" warning while unmet
-  // is 0 (key § Re-run), so no test here asserts "no warnings".
   const H6 = { allowPenalizedWithdrawals: true };
 
-  it("engine/H6 [ENG-01] every ledger row 2026–2053", () => {
-    expectLedger("H6", { from: 2026, to: 2053 }, H6);
+  it("engine/H6-warn [WDR-06] a penalized year that funds its need has no unmet need", () => {
+    // 2026–2036 draw from the IRA before 59 1/2 with the penalty paid and
+    // nothing unmet (key § Re-run): no year has a material unmet need, and
+    // no year's notes speak of one.
+    const { result } = project("H6", H6);
+    const early = result.projectionByYear.filter((y) => y.year <= 2036);
+    expect(early.every((y) => y.phase === "decumulation")).toBe(true);
+    const short = early
+      .filter((y) => y.phase === "decumulation" && y.unmetNeedMaterial)
+      .map((y) => y.year);
+    expect(short).toEqual([]);
+    expect(early.flatMap((y) => y.warnings).join()).not.toMatch(/unmet/);
+  });
+
+  it("engine/H6 [ENG-01] every ledger row 2026–2036", () => {
+    expectLedger("H6", { from: 2026, to: 2036 }, H6);
+  });
+
+  describe("engine/H6:2037", () => {
+    // 59 1/2 falls on 2037-01-01, so the ledger charges nothing in 2037. A
+    // plan year counts the month of 59 1/2 as before it (the birth day isn't
+    // read), so January's 1/12 of 2037's draw bears the 10%, and every row
+    // from 2037 differs. The ledger's 2054 end row (age 77): 5,627,509.01 −
+    // 91,517.11 spent − 30,664.94 tax + 330,319.62 growth = 5,835,646.58.
+    xfail({
+      id: "engine/H6:2037 [ENG-01]",
+      todo: CAUTIOUS_59_HALF_MONTH,
+      run: () => ({
+        rowsOff: rowsOff("H6", H6),
+        end2054: endBalance(project("H6", H6).result, 2054),
+      }),
+      expected: { rowsOff: 0, end2054: 5_835_646.58 },
+    });
   });
 
   it("engine/H6-2026 [WDR-06] the 10% penalty in the gross-up", () => {
@@ -316,18 +337,6 @@ describe("answer key: engine ledger H6 (penalty priced in the gross-up)", () => 
       },
       { row: 0, balanceKeys: ["end"] },
     );
-  });
-
-  describe("engine/H6-end", () => {
-    // The ledger's 2054 row (age 77): 5,627,509.01 − 91,517.11 spent −
-    // 30,664.94 tax + 330,319.62 growth = 5,835,646.58 (`H6.ledger.csv`).
-    xfail({
-      id: "engine/H6-end [ENG-01]",
-      todo: END_YEAR,
-      run: () => endBalance(project("H6", H6).result, 2054),
-      expected: 5_835_646.58,
-      tolerance: 29,
-    });
   });
 });
 
@@ -402,11 +411,10 @@ describe("answer key: engine ledger H3 (retired couple, Social Security and RMDs
 
   describe("engine/H3", () => {
     // Every row of `H3.ledger.csv` and `H3.accounts.csv`, 2026–2037. Each
-    // row 2026–2036 differs only through K1 (verdict); 2037 is the end
-    // year, so it also needs D10.
+    // row differs only through K1 (verdict).
     xfail({
       id: "engine/H3 [ENG-01]",
-      todo: `${SAME_YEAR_MAGI} (K1), then ${END_YEAR} for 2037`,
+      todo: `${SAME_YEAR_MAGI} (K1)`,
       run: () => ({ rowsOff: rowsOff("H3") }),
       expected: { rowsOff: 0 },
     });
@@ -419,11 +427,11 @@ describe("answer key: engine ledger H7 (a plan that fails)", () => {
   // 2029 (age 73) inside the draw; money runs out in 2034; 2036 unmet =
   // 50,000 × 1.03^10 − 20,000 × 1.03^10 = 67,195.82 − 26,878.33 =
   // 40,317.49. Born 1956, 70 in 2026, so K1 (no year-1 senior deduction)
-  // moves 2026's tax and every balance after; 2036 is the end year (D10).
+  // moves 2026's tax and every balance after; 2036 is the end year.
   describe("engine/H7", () => {
     xfail({
       id: "engine/H7 [ENG-27]",
-      todo: `${SAME_YEAR_MAGI} (K1), then ${END_YEAR} for 2036`,
+      todo: `${SAME_YEAR_MAGI} (K1)`,
       run: () => {
         const { result } = project("H7");
         const last = result.projectionByYear.find((y) => y.year === 2036);
@@ -451,50 +459,65 @@ describe("answer key: engine ledger H2 (two earners, gap years)", () => {
     // Every row of `H2.ledger.csv` / `H2.accounts.csv`, 2026–2044. Today
     // differs in E2, E3, E4 and E10 (engine verdicts); rows 2028–2032 are
     // to be rebuilt per D7 (the person's real paycheck net) before this can
-    // pass, and 2044 is the end year (D10).
+    // pass.
     xfail({
       id: "engine/H2 [ENG-15]",
-      todo: `${GAP_YEARS} (E4, E10; with E2, E3, D7's rebuild of 2028–2032, and D10 for 2044)`,
+      todo: `${GAP_YEARS} (E4, E10; with E2, E3 and D7's rebuild of 2028–2032)`,
       run: () => ({ rowsOff: rowsOff("H2") }),
       expected: { rowsOff: 0 },
     });
   });
 
   describe("engine/E3", () => {
-    // Verdict E3 (`account-types.ts:516-520`, `getRothFraction`): a
-    // 403(b) reads the 401(k)'s Roth share through its IRS limit group, so
-    // A's 403(b) takes B's 401(k) split. A puts 5% × 110,000 = 5,500 into
-    // A's Traditional 403(b) in 2026 (`H2.accounts.csv`). Today the 401(k)
-    // share, B's 1,700 Roth of 10,200 = 1/6, marks 916.67 of A's money
-    // Roth; A has no Roth 403(b), and it isn't saved anywhere: 5,500 × 5/6
-    // = 4,583.33. Shows only with the payload's
-    // base-year contributions filled (year 0 then runs the slot path).
-    // Pinned today by `tests/config/account-type-config.test.ts:219`
-    // ("403b shares 401k split"), the only test the fix changes.
-    xfail({
-      id: "engine/E3 [ENG-10]",
-      todo: ROTH_SPLIT_403B,
-      run: () => {
-        const r = runOneYear(
-          ledgerInput(readHousehold("H2"), { baseYear: true }),
-          2026,
-        );
-        const a = r.individualAccountBalances.find(
-          (x) => x.name === "A-403b-trad",
-        );
-        return { contribution: a?.contribution ?? NaN };
-      },
-      expected: { contribution: 5_500 },
-      today: { contribution: 4_583.33 },
+    // A 403(b) reads its own Roth share, not the 401(k)'s through their IRS
+    // limit group. A puts 5% × 110,000 = 5,500 into A's Traditional 403(b)
+    // in 2026 (`H2.accounts.csv`); A has no Roth 403(b), so all 5,500 lands
+    // in A-403b-trad. Shows only with the payload's base-year contributions
+    // filled (year 0 then runs the slot path).
+    it("engine/E3 [ENG-10] the 403(b) reads its own Roth split", () => {
+      const r = runOneYear(
+        ledgerInput(readHousehold("H2"), { baseYear: true }),
+        2026,
+      );
+      const a = r.individualAccountBalances.find(
+        (x) => x.name === "A-403b-trad",
+      );
+      cents({ contribution: a?.contribution ?? NaN }, { contribution: 5_500 });
     });
   });
 });
 
-describe("answer key: engine ledgers blocked", () => {
-  it.todo(
-    `engine/H1: blocked on v0.11 Engine "Tests: NIIT in the gross-up and the 10% penalty survive mutation" (D11's true fixed-dollar option; the HSA "fixed" amount grows with limits from 2027, E9)`,
-  );
-  it.todo(
-    `engine/H5: blocked on v0.11 Engine "Tests: NIIT in the gross-up and the 10% penalty survive mutation" (D11's true fixed-dollar option; its $36,000 fixed Roth is the E8 case)`,
-  );
+describe("answer key: engine ledger H1 (one earner, Portfolio saving alongside)", () => {
+  // MFJ. A born 1971-01-15, 120,000 pay (3% raises), works to 2035: 15% to
+  // a Traditional 401(k) with a 50% match to 6%, 5,000 a year to an HSA and
+  // 6,000 to a Portfolio brokerage, both flat dollars (fixed_dollars). B
+  // born 1973, no job. 6%, 3% inflation; spending 70,000; SS 36,000 and
+  // 18,000 from 67; waterfall 401(k) → Roth IRA → HSA.
+  it("engine/H1 [ENG-01] every ledger row 2026–2047", () => {
+    expectLedger("H1", { from: 2026, to: 2047 });
+  });
+
+  it("engine/H1-2027 [ENG-43] the HSA's flat dollars don't grow with limits", () => {
+    // 2027 limits grow 2% (limitGrowth); the HSA row stays 5,000 and the
+    // Portfolio row 6,000 (`H1.accounts.csv`).
+    const r = runOneYear(ledgerInput(readHousehold("H1")), 2027);
+    const contribution = (name: string) =>
+      r.individualAccountBalances.find((a) => a.name === name)?.contribution ??
+      NaN;
+    cents(
+      { hsa: contribution("A-hsa"), portfolio: contribution("P-brokerage") },
+      { hsa: 5_000, portfolio: 6_000 },
+    );
+  });
+});
+
+describe("answer key: engine ledger H5 (single, retires at 60)", () => {
+  // Single, born 1979-01-15, 130,000 pay (3% raises), works to 2038: a flat
+  // 36,000 a year to a Roth 401(k), above the deferral limit on purpose, so
+  // the excess overflows to the Retirement brokerage; 100% match to 3% into
+  // the Traditional 401(k); 6,000 flat to a Portfolio brokerage. Catch-up
+  // from 50, a 50,000 lump sum in 2031, 7% then 5% from 60.
+  it("engine/H5 [ENG-01] every ledger row 2026–2056", () => {
+    expectLedger("H5", { from: 2026, to: 2056 });
+  });
 });

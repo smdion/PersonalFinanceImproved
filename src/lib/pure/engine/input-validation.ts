@@ -3,13 +3,15 @@
  * clamps before the year loop reads them.
  */
 import type { ProjectionInput } from "./types/projection-result";
+import { socialSecurityStartMonth } from "@/lib/pure/retirement/social-security-start";
 import { formatPercent } from "../../utils/percent";
-import { MAX_INFLATION_RATE, MIN_INFLATION_RATE } from "../../constants";
 import {
-  getAccountTypeConfig,
-  isTaxFreeBucket,
-} from "../../config/account-types";
-import { emptyTaxBucketMap } from "../../config/tax-treatment-buckets";
+  MAX_INFLATION_RATE,
+  MIN_INFLATION_RATE,
+  MONTHS_PER_YEAR,
+} from "../../constants";
+import { bookedTaxType } from "../../config/tax-treatment-buckets";
+import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 
 /**
  * Validate and clamp engine inputs. Pushes warnings for any clamped values.
@@ -26,42 +28,26 @@ export function validateEngineInputs(
   // Setup notes the caller resolved while building the input (e.g. a
   // chosen account that doesn't qualify) — shown with the result's.
   warnings.push(...(input.inputWarnings ?? []));
-  // Aggregate buckets, per-category balances and individual accounts must
-  // describe the same money: a gap counts as retirement money the router
-  // may never reach.
-  const categoryTotals = emptyTaxBucketMap();
-  for (const balance of Object.values(input.startingAccountBalances)) {
-    if (balance.structure === "roth_traditional") {
-      categoryTotals.preTax += balance.traditional;
-      categoryTotals.taxFree += balance.roth;
-    } else if (balance.structure === "single_bucket")
-      categoryTotals.hsa += balance.balance;
-    else categoryTotals.afterTax += balance.balance;
-  }
-  for (const [key, sum] of Object.entries(categoryTotals)) {
-    const start = input.startingBalances[key as keyof typeof categoryTotals];
-    if (Math.abs(sum - start) > 1)
-      warnings.push(
-        `[DIAG] starting balances: ${key} is $${start.toFixed(2)} but the account categories hold $${sum.toFixed(2)}`,
+  // The opening parts are the starting money: the engine has nothing to
+  // start from without them (synthetic parts stand in for no account).
+  if (input.individualAccounts.length === 0)
+    throw new Error("The engine input has no account parts to start from");
+  // Parts arrive booked: each part's tax type is its category's own.
+  for (const ia of input.individualAccounts) {
+    const booked = bookedTaxType(ia.category, ia.taxType);
+    if (booked !== ia.taxType)
+      throw new Error(
+        `Part "${ia.name}" (${ia.category}) has tax type "${ia.taxType}", which its account type books as "${booked}"`,
       );
   }
-  if (input.individualAccounts?.length) {
-    const byBucket = emptyTaxBucketMap();
-    for (const ia of input.individualAccounts) {
-      const key = isTaxFreeBucket(ia.taxType)
-        ? "taxFree"
-        : getAccountTypeConfig(ia.category).taxBucketKey;
-      if (key in byBucket)
-        byBucket[key as keyof typeof byBucket] += ia.startingBalance;
-    }
-    for (const [key, sum] of Object.entries(byBucket)) {
-      const start = input.startingBalances[key as keyof typeof byBucket];
-      if (Math.abs(sum - start) > 1)
-        warnings.push(
-          `[DIAG] starting balances: ${key} is $${start.toFixed(2)} but the accounts hold $${sum.toFixed(2)}`,
-        );
-    }
-  }
+  // A NaN age would read as "nobody 65+" and turn on the ACA logic.
+  const ages = [input.currentAge, ...(input.perPersonBirthYears ?? [])];
+  if (!ages.every(Number.isFinite))
+    throw new Error("A person's age or birth year is not a number");
+  warnings.push(...unknownOwnerNotes(input));
+  validateOneBirthYearPerPerson(input);
+  validateWorkMonths(input);
+  validateJobStarts(input);
   let { salaryGrowthRate, inflationRate } = input;
   let postRetirementInflationRate =
     input.postRetirementInflationRate ?? inflationRate;
@@ -110,4 +96,125 @@ export function validateEngineInputs(
   }
 
   return { salaryGrowthRate, inflationRate, postRetirementInflationRate };
+}
+
+/** The primary person: `primaryPersonId`'s, else the first in `people`. */
+export function primaryPerson(
+  input: Pick<ProjectionInput, "people" | "primaryPersonId">,
+): ProjectionInput["people"][number] {
+  const { people, primaryPersonId } = input;
+  const primary =
+    primaryPersonId == null
+      ? people[0]
+      : people.find((p) => p.personId === primaryPersonId);
+  if (!primary) throw new Error("The engine input names no primary person");
+  return primary;
+}
+
+/** A Social Security entry's person is in `people` with its birth year, and a
+ *  spousal excess starts after the entry's own claim month. */
+function validateSocialSecurityEntry(
+  entry: NonNullable<ProjectionInput["socialSecurityEntries"]>[number],
+  people: ProjectionInput["people"],
+): void {
+  const person = people.find((p) => p.personId === entry.personId);
+  if (!person || person.birthYear !== entry.birthYear)
+    throw new Error(
+      `Social Security entry ${entry.personId} (born ${entry.birthYear}) isn't among the household's people`,
+    );
+  const later = entry.fromSpouseFiling;
+  if (!later) return;
+  const own = socialSecurityStartMonth(
+    person.birthYear,
+    person.birthMonth,
+    entry.startAge,
+  );
+  if (later.year * 12 + later.month <= own.year * 12 + own.month)
+    throw new Error(
+      `Social Security entry ${entry.personId}'s spousal excess doesn't start after its own claim month`,
+    );
+}
+
+/** One note per account (its tax parts share it) whose stored owner isn't among
+ *  `people`. Its parts run with no owner's birth (`context.ts`), so no person's
+ *  figures count them. */
+function unknownOwnerNotes(input: ProjectionInput): string[] {
+  const ids = new Set(input.people.map((p) => p.personId));
+  const notes = input.individualAccounts
+    .filter((ia) => ia.ownerPersonId != null && !ids.has(ia.ownerPersonId))
+    .map(
+      (ia) =>
+        `Account "${ia.name}" names an owner who isn't among the household's people. No person's age rules apply to it: early-withdrawal age, RMDs and QCDs. Its money still counts in the household's figures. Set its owner so its age rules apply.`,
+    );
+  return [...new Set(notes)];
+}
+
+/** A person's birth year is the one in `people`: each Social Security entry
+ *  has one, `currentAge` is the primary's in the as-of year, and
+ *  `perPersonBirthYears`, when sent, holds the same years. */
+function validateOneBirthYearPerPerson(input: ProjectionInput): void {
+  const { people } = input;
+  for (const entry of input.socialSecurityEntries ?? [])
+    validateSocialSecurityEntry(entry, people);
+  const primary = primaryPerson(input);
+  const primaryAge = input.asOfDate.getFullYear() - primary.birthYear;
+  if (input.currentAge !== primaryAge)
+    throw new Error(
+      `currentAge ${input.currentAge} disagrees with person ${primary.personId}'s birth year ${primary.birthYear} (age ${primaryAge})`,
+    );
+  const sent = input.perPersonBirthYears;
+  const sorted = (years: readonly number[]) => [...years].sort((a, b) => a - b);
+  const expected = sorted(people.map((p) => p.birthYear));
+  if (sent && sorted(sent).join() !== expected.join())
+    throw new Error(
+      `perPersonBirthYears ${sent.join(", ")} disagree with the people's birth years ${expected.join(", ")}`,
+    );
+}
+
+/** Each year-0 start of work is whole months into the year, 0 to 11, and names one of the
+ *  household's people. */
+function validateJobStarts(input: ProjectionInput): void {
+  const starts = input.firstYearJobStarts;
+  if (starts === undefined) return;
+  const months = Object.values(starts);
+  const inYear = (m: number) =>
+    Number.isInteger(m) && m >= 0 && m < MONTHS_PER_YEAR;
+  if (!months.every(inYear))
+    throw new Error(
+      `Year-0 job starts must each be 0 to 11 months in: ${months.join(", ")}`,
+    );
+  const ids = new Set(input.people.map((p) => String(p.personId)));
+  const strays = Object.keys(starts).filter((id) => !ids.has(id));
+  if (strays.length > 0)
+    throw new Error(
+      `Year-0 job starts name person ${strays.join(", ")}, who isn't among the household's people`,
+    );
+}
+
+/** Each earner's retirement-year work months are a number of months, 0 to 12, or in year 0 to its
+ *  months left; two earners' are paid each by their own pay, so they need `salaryByPerson`, with
+ *  every earner in it. */
+function validateWorkMonths(input: ProjectionInput): void {
+  const work = input.retirementYearWorkMonths;
+  if (work === undefined) return;
+  const months = Object.values(work);
+  const most =
+    input.retirementYear === input.asOfDate.getFullYear()
+      ? planMonthsLeft(input.asOfDate)
+      : MONTHS_PER_YEAR;
+  const inRange = (m: number) => Number.isFinite(m) && m >= 0 && m <= most;
+  if (!months.every(inRange))
+    throw new Error(
+      `Retirement-year work months must each be 0 to ${most}: ${months.join(", ")}`,
+    );
+  const paid = Object.keys(input.salaryByPerson ?? {});
+  if (months.length > 1 && paid.length === 0)
+    throw new Error(
+      "Two earners' retirement-year work months need each one's pay (salaryByPerson)",
+    );
+  const unpaid = Object.keys(work).filter((id) => !paid.includes(id));
+  if (paid.length > 0 && unpaid.length > 0)
+    throw new Error(
+      `Retirement-year work months name person ${unpaid.join(", ")}, who has no salaryByPerson pay`,
+    );
 }

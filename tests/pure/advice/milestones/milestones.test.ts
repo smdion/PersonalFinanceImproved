@@ -332,6 +332,40 @@ describe("income-multiple checkpoints", () => {
       "1.0× income (Fidelity)",
     ]);
   });
+
+  it("Fidelity shows a year with no retirement split as not known, never as $0", () => {
+    const base = makeInput().years;
+    const unsplit = { retirement: null, brokerage: null };
+    const nowUnknown = byId(
+      run({
+        checkpointSource: "fidelity",
+        years: [base[0]!, base[1]!, { ...base[2]!, ...unsplit }],
+      }),
+      "fidelityCheckpoints",
+    );
+    expect(nowUnknown).toMatchObject({ status: "unknown", value: null });
+    expect(nowUnknown.headline).toContain("not known");
+    expect(nowUnknown.note).toContain("2026");
+    // A past year it can't read isn't reached; the note names it.
+    const pastUnknown = byId(
+      run({
+        checkpointSource: "fidelity",
+        years: [{ ...base[0]!, ...unsplit }, base[1]!, base[2]!],
+      }),
+      "fidelityCheckpoints",
+    );
+    expect(pastUnknown.achievements).toEqual([
+      { year: 2025, label: "1.0× income (Fidelity)" },
+    ]);
+    expect(pastUnknown.note).toContain("2024");
+    // Money Guy counts liquid investments, which need no split.
+    expect(
+      byId(
+        run({ years: [base[0]!, base[1]!, { ...base[2]!, ...unsplit }] }),
+        "moneyGuyCheckpoints",
+      ).status,
+    ).toBe("onTrack");
+  });
 });
 
 describe("Financial Order of Operations", () => {
@@ -803,6 +837,32 @@ describe("custom goals", () => {
     expect(r).toMatchObject({ status: "reached", reachedYear: 2025 });
   });
 
+  it("a retirement or brokerage goal shows a year with no split as not known", () => {
+    const base = makeInput().years;
+    const years = [
+      base[0]!,
+      base[1]!,
+      { ...base[2]!, retirement: null, brokerage: null },
+    ];
+    for (const metric of ["retirement", "brokerage"] as const) {
+      const r = byId(
+        run({ years, customGoals: [{ ...goal, metric, target: 400_000 }] }),
+        "custom:g1",
+      );
+      expect(r).toMatchObject({
+        status: "unknown",
+        value: null,
+        progress: null,
+      });
+      expect(r.headline).toContain("not known");
+      expect(r.note).toContain("2026");
+    }
+    // A liquid goal needs no split.
+    expect(byId(run({ years, customGoals: [goal] }), "custom:g1").status).toBe(
+      "onTrack",
+    );
+  });
+
   it("an invested goal leaves cash out, in history and the projection", () => {
     // Now: 300k liquid, 30k of it cash → 270k invested; 2025: 240k → 210k.
     const reached = { ...goal, target: 230_000 };
@@ -923,6 +983,11 @@ describe("input builders", () => {
       portfolioTotal: 215_000,
       portfolioByType: { "401k": 150_000, ira: 30_000, brokerage: 35_000 },
       portfolioByTaxLocation: null,
+      // A 10k IRA held under Portfolio: its type's default would say Retirement.
+      performanceByParentCategory: {
+        Retirement: { endingBalance: 170_000 },
+        Portfolio: { endingBalance: 45_000 },
+      },
       cash: 25_000,
       grossIncome: 150_000,
       perfContributions: 30_000,
@@ -937,24 +1002,61 @@ describe("input builders", () => {
       age: row.averageAge,
       liquid: 240_000,
       cash: 25_000,
-      retirement: 180_000,
-      brokerage: 35_000,
+      retirement: 170_000,
+      brokerage: 45_000,
       contributions: 35_000,
       gain: 18_000,
     });
     expect(milestoneYearFromHistory({ ...row, isCurrent: true })).toMatchObject(
       { contributions: null, gain: null },
     );
-    // Each account's own parent category wins over its type's default.
+    // The tax-location breakdown (Retirement part only read) comes first.
     expect(
       milestoneYearFromHistory({
         ...row,
         portfolioByTaxLocation: {
           retirement: { preTax: 150_000, taxFree: 30_000, afterTax: 10_000 },
-          portfolio: { afterTax: 25_000 },
         },
       }),
     ).toMatchObject({ retirement: 190_000, brokerage: 25_000 });
+  });
+
+  it("a year with no account breakdown has no retirement/brokerage split, never its type defaults", () => {
+    const row = {
+      year: 2019,
+      isCurrent: false,
+      averageAge: 28,
+      netWorthMarket: 90_000,
+      portfolioTotal: 60_000,
+      portfolioByType: { "401k": 50_000, brokerage: 10_000 },
+      portfolioByTaxLocation: null,
+      performanceByParentCategory: {},
+      cash: 30_000,
+      grossIncome: 90_000,
+      perfContributions: null,
+      perfEmployerMatch: null,
+      perfGainLoss: null,
+      aawScoreMarket: 1,
+      fiProgress: 0.05,
+      mortgageBalance: 0,
+      otherLiabilities: 0,
+    };
+    expect(milestoneYearFromHistory(row)).toMatchObject({
+      liquid: 90_000,
+      retirement: null,
+      brokerage: null,
+    });
+    // Every account under Portfolio: the data says no Retirement money.
+    expect(
+      milestoneYearFromHistory({
+        ...row,
+        performanceByParentCategory: { Portfolio: { endingBalance: 60_000 } },
+      }),
+    ).toMatchObject({ retirement: 0, brokerage: 60_000 });
+    // Nothing invested: nothing to split, so both are 0.
+    expect(
+      milestoneYearFromHistory({ ...row, portfolioTotal: 0 }),
+    ).toMatchObject({ retirement: 0, brokerage: 0 });
   });
 
   it("projection years hold today's cash flat and stop pay at retirement", () => {

@@ -1,13 +1,11 @@
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
   getDisplayConfig,
   isAfterTaxTreatment,
   isHsaTreatment,
-  isOverflowTarget,
   isPreTaxTreatment,
-  isRetirementCategory,
   isTaxFree,
 } from "@/lib/config/account-types";
+import { contributionGroup } from "./contribution-group";
 import { parseEmployerMatch } from "@/lib/pure/contributions/contribution-amount";
 import { capMessage } from "@/lib/pure/contributions/contribution-caps";
 import { resolveIrsLimit } from "@/lib/pure/contributions/irs-limits";
@@ -15,8 +13,8 @@ import type { AccountViewMetrics } from "@/lib/pure/contributions/view-metrics";
 import {
   contribRemainingFraction,
   monthsDoneYtd,
-  periodsElapsedYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { roundToCents } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
@@ -54,29 +52,7 @@ export function jointAccountRows(
 
     const jDisplay = getDisplayConfig(c.accountType, c.subType);
 
-    let displayCat: string = jDisplay.displayLabel;
-    if (isOverflowTarget(c.accountType as AccountCategory)) {
-      if (
-        jDisplay.hasDiscountBar ||
-        jDisplay.displayLabel.toLowerCase() !== c.accountType.toLowerCase()
-      ) {
-        displayCat = jDisplay.displayLabel;
-      } else if (linkedPerfLabel) {
-        displayCat = linkedPerfLabel;
-      } else if (c.label) {
-        displayCat = `${c.label} Brokerage`;
-      } else {
-        displayCat = isRetirementCategory(c.accountType as AccountCategory)
-          ? "Retirement Brokerage"
-          : "Long Term Brokerage";
-      }
-    }
-
-    const jColorKey =
-      c.subType &&
-      jDisplay.displayLabel.toLowerCase() !== c.accountType.toLowerCase()
-        ? c.subType.toLowerCase()
-        : c.accountType;
+    const group = contributionGroup(c, linkedPerfLabel);
 
     const viewOf = (emp: number, match: number): AccountViewMetrics => ({
       employeeContrib: roundToCents(emp),
@@ -96,9 +72,8 @@ export function jointAccountRows(
         ? perfActualMap.get(c.performanceAccountId)
         : undefined;
     const jointRemaining = contribRemainingFraction(c.contributionMethod, {
-      periodsPerYear,
       // A joint contribution has no job: no anchor payday to walk.
-      periodsElapsed: periodsElapsedYtd(asOfDate, "", null, periodsPerYear),
+      checksLeft: rowChecksLeft(undefined, asOfDate, periodsPerYear),
       monthsElapsed: monthsDoneYtd(
         asOfDate,
         c.performanceAccountId != null
@@ -108,9 +83,10 @@ export function jointAccountRows(
     });
     const jointCapMessage = capMessage(c);
     jointAccountTypes.push({
-      accountType: displayCat,
-      categoryKey: jColorKey,
-      parentCategory: c.parentCategory,
+      accountType: group.label,
+      groupKey: group.groupKey,
+      categoryKey: group.categoryKey,
+      parentCategory: group.parentCategory,
       overBy: roundToCents(c.cap?.overBy ?? 0),
       capMessages: jointCapMessage ? [jointCapMessage] : [],
       hsaCoverageType: c.hsaCoverageType ?? null,

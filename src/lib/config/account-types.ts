@@ -12,12 +12,7 @@ import type {
 
 import { zeroBalanceForStructure } from "./account-balance";
 import { HSA_NON_MEDICAL_PENALTY_RATE } from "@/lib/constants";
-import {
-  PERF_CATEGORY_HSA,
-  PERF_CATEGORY_BROKERAGE,
-  FULLY_RETIREMENT_PERF_CATEGORIES,
-  accountTypeToPerformanceCategory,
-} from "./display-labels";
+import { PERF_CATEGORY_HSA } from "./display-labels";
 
 /** Create a zero-initialized AccountBalance for the given category. */
 export function zeroBalance(category: AccountCategory): AccountBalance {
@@ -381,20 +376,16 @@ export function getDisplayConfig(
       employerMatchLabel: "match",
       displayLabel: accountType,
     };
-  const subLower = subType?.toLowerCase() ?? "";
-  const sub = (
-    cfg.subTypeDisplay as Record<
-      string,
-      | {
-          hasDiscountBar: boolean;
-          employerMatchLabel: string;
-          displayLabel: string;
-          employerContribKind: "match" | "discount";
-        }
-      | undefined
-    >
-  )[subLower];
-  return sub ?? cfg;
+  return cfg.subTypeDisplay[subType?.toLowerCase() ?? ""] ?? cfg;
+}
+
+/** True when this sub-type has its own label and colours (ESPP under brokerage). */
+export function hasOwnSubTypeDisplay(
+  accountType: string,
+  subType: string | null | undefined,
+): boolean {
+  const own = CONFIG_BY_TEXT[accountType]?.subTypeDisplay;
+  return own?.[subType?.toLowerCase() ?? ""] !== undefined;
 }
 
 /** True if this account's (type + subtype) employer_contributions are an ESPP
@@ -477,18 +468,14 @@ export function getAccountTypeConfig(
 // Engine helpers — replace hardcoded if-chains
 // ---------------------------------------------------------------------------
 
-/** The Roth fraction for a category from tax splits. */
+/** The Roth fraction for a category from tax splits: its own split, never
+ *  its IRS limit group's (a 402(g) group shares a limit, not a tax split). */
 export function getRothFraction(
   category: AccountCategory,
   taxSplits: Partial<Record<AccountCategory, number>>,
 ): number {
-  const cfg = ACCOUNT_TYPE_CONFIG[category];
-  if (!cfg.supportsRothSplit) return 0;
-  const lookupKey =
-    cfg.irsLimitGroup && cfg.irsLimitGroup !== category // config: a group may be unset
-      ? (cfg.irsLimitGroup as AccountCategory)
-      : category;
-  return taxSplits[lookupKey] ?? 0;
+  if (!ACCOUNT_TYPE_CONFIG[category].supportsRothSplit) return 0;
+  return taxSplits[category] ?? 0;
 }
 
 /** The effective contribution limit for a category. */
@@ -525,23 +512,6 @@ export function tracksCostBasis(category: string): boolean {
  *  anything with a Traditional/Roth split). Mirrors tracksCostBasis(). */
 export function tracksRothBasis(category: string): boolean {
   return CONFIG_BY_TEXT[category]?.balanceStructure === "roth_traditional";
-}
-
-/** Identity checks, kept for the callers not yet on behavior fields
- *  (RULES.md § Data-Driven Architecture, rule 10); new code reads a field. */
-export function isHsaCategory(category: string): boolean {
-  return category === "hsa";
-}
-
-/** See isHsaCategory. */
-export function isIraCategory(category: string): boolean {
-  return category === "ira";
-}
-
-/** Rule of 55 can apply (IRC §72(t)(2)(A)(v)): the employer-plan
- *  early-access rule. False for a category not in the config. */
-export function isRuleOf55EligibleCategory(category: string): boolean {
-  return hasEarlyAccessRule(category, "employer_plan");
 }
 
 /** The early-access rule a category's withdrawals follow (`earlyAccessRule`). */
@@ -606,39 +576,19 @@ export function getDisplayGroup(category: AccountCategory): DisplayGroup {
 // Classification predicates — config-driven, no string knowledge
 // ---------------------------------------------------------------------------
 
-/** Check if an account category belongs to the Retirement parent category (by account type config). */
-export function isRetirementCategory(category: string): boolean {
-  return CONFIG_BY_TEXT[category]?.parentCategory === "Retirement";
-}
-
 /** Check if a parentCategory DB column value is Retirement. Use this when checking the stored/user-editable field, not account type config. */
-export function isRetirementParent(
-  parentCategory: string | undefined,
-): boolean {
-  return parentCategory === "Retirement";
+export function isRetirementParent(parent: string | undefined): boolean {
+  return parent === "Retirement";
 }
 
-/** Whether money with this parent category is retirement money in the
- *  projection: Retirement, or no parent at all (unset/empty — the engine's
- *  default). The scope rule for what retirement answers count. */
-export function isRetirementMoney(
-  parentCategory: string | null | undefined,
-): boolean {
-  return isRetirementParent(parentCategory || "Retirement");
+/** Whose money a stored parent makes it (none: Retirement's); two parts share a parent when theirs are equal. */
+export function moneyParent(value?: string | null): ParentCategory {
+  return isRetirementParent(value || "Retirement") ? "Retirement" : "Portfolio";
 }
 
-/** Whether an account counts toward the "Retirement" performance rollup: a fully-retirement
- *  category (401k/IRA, HSA, whatever its parentCategory), or Brokerage tagged "Retirement".
- *  Shared by the performance router's rollup and the page's selection matching. */
-export function isInRetirementPerformanceRollup(
-  accountType: string | null,
-  parentCategory: string | undefined,
-): boolean {
-  const cat = accountTypeToPerformanceCategory(accountType);
-  if ((FULLY_RETIREMENT_PERF_CATEGORIES as readonly string[]).includes(cat)) {
-    return true;
-  }
-  return cat === PERF_CATEGORY_BROKERAGE && isRetirementParent(parentCategory);
+/** Retirement money (`moneyParent`): the scope rule for what retirement answers count. */
+export function isRetirementMoney(parent?: string | null): boolean {
+  return isRetirementParent(moneyParent(parent));
 }
 
 /** Check if a parentCategory DB column value is Portfolio. Use this when checking the stored/user-editable field, not account type config. */
@@ -713,7 +663,7 @@ export function isPayrollFicaExemptCategory(category: string): boolean {
   );
 }
 
-function isKnownCategory(category: string): category is AccountCategory {
+export function isKnownCategory(category: string): category is AccountCategory {
   return (getAllCategories() as string[]).includes(category);
 }
 
@@ -829,9 +779,9 @@ export function defaultDecumulationConfig(): {
 
 /** Build an empty record keyed by all engine categories with a factory. */
 export function buildCategoryRecord<T>(
-  factory: () => T,
+  factory: (category: AccountCategory) => T,
 ): Record<AccountCategory, T> {
   return Object.fromEntries(
-    getEngineCategories().map((c) => [c, factory()]),
+    getEngineCategories().map((c) => [c, factory(c)]),
   ) as Record<AccountCategory, T>;
 }

@@ -6,15 +6,28 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
-import { FinalizeYearModal } from "@/components/performance/finalize-year-modal";
-import type { AccountRow, AnnualRow } from "@/components/performance/types";
+import {
+  finalizableRows,
+  FinalizeYearModal,
+} from "@/components/performance/finalize-year-modal";
+import {
+  PERF_CATEGORY_PORTFOLIO,
+  PERF_CATEGORY_RETIREMENT,
+  UNCOUNTED_ROW_HELP,
+  UNCOUNTED_ROW_LABEL,
+} from "@/lib/config/display-labels";
+import type {
+  AccountRow,
+  CategoryAnnualRow,
+  RetirementAnnualRow,
+} from "@/components/performance/types";
 
 function annual(
   id: number,
-  category: AnnualRow["category"],
+  category: CategoryAnnualRow["category"],
   beginning: number,
   ending: number,
-): AnnualRow {
+): CategoryAnnualRow {
   return {
     id,
     year: 2026,
@@ -33,6 +46,7 @@ function annual(
     lifetimeMatch: 15000,
     isCurrentYear: true,
     isFinalized: false,
+    uncountedByAccounts: false,
   };
 }
 
@@ -97,6 +111,24 @@ describe("FinalizeYearModal", () => {
     ).toBeTruthy();
   });
 
+  it("names a category whose money no account counts, before it is locked in", () => {
+    render(
+      <FinalizeYearModal
+        year={2026}
+        rows={[rows[0]!, { ...rows[1]!, uncountedByAccounts: true }]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        isPending={false}
+      />,
+    );
+    const header = screen.getByRole("columnheader", { name: /^401k\/IRA/ });
+    expect(within(header).getByText(UNCOUNTED_ROW_LABEL)).toHaveAttribute(
+      "title",
+      UNCOUNTED_ROW_HELP,
+    );
+    expect(screen.getAllByText(UNCOUNTED_ROW_LABEL)).toHaveLength(1);
+  });
+
   it("confirms with an edited figure", () => {
     const onConfirm = vi.fn();
     render(
@@ -128,5 +160,25 @@ describe("FinalizeYearModal", () => {
     expect(overrides[0]).toEqual(
       expect.objectContaining({ endingBalance: "178000.00" }),
     );
+  });
+});
+
+describe("finalizableRows", () => {
+  it("takes the year's account-type rows: no Portfolio, no Retirement rollup, no other year", () => {
+    const retirement: RetirementAnnualRow = {
+      ...annual(4, "401k/IRA", 0, 0),
+      category: PERF_CATEGORY_RETIREMENT,
+      lifetimeGains: null,
+      lifetimeContributions: null,
+      lifetimeMatch: null,
+    };
+    const lastYear = { ...annual(5, "HSA", 0, 0), year: 2025 };
+    const all = [
+      ...rows,
+      annual(3, PERF_CATEGORY_PORTFOLIO, 0, 0),
+      retirement,
+      lastYear,
+    ];
+    expect(finalizableRows(all, 2026).map((r) => r.id)).toEqual([2, 1]);
   });
 });

@@ -1,10 +1,11 @@
 /** The account rows the early-access analysis reads (Rule of 55, Roth basis). */
 
 import type * as schema from "@/lib/db/schema";
-import type { AccountCategory } from "@/lib/config/account-types";
 import type { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import { buildCurrentRothBasisMap } from "@/lib/pure/accounts/roth-basis-rollover";
+import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
 import { toNumber } from "@/lib/utils/numbers";
+import { parseLocalDateOnly } from "@/lib/utils/date";
 
 type AnalysisInput = Parameters<typeof computeTaxBucketAnalysis>[0];
 
@@ -43,7 +44,6 @@ export function earlyAccessInputs(rows: {
     | "ownerPersonId"
     | "isActive"
     | "separationDate"
-    | "costBasis"
     | "accountLabel"
     | "displayName"
     | "institution"
@@ -59,7 +59,7 @@ export function earlyAccessInputs(rows: {
       const job = jobsById.get(l.jobId);
       return {
         performanceAccountId: l.performanceAccountId,
-        endDate: job?.endDate ? new Date(job.endDate) : null,
+        endDate: job?.endDate ? parseLocalDateOnly(job.endDate) : null,
         isSpeculative: job?.isSpeculative ?? false,
       };
     });
@@ -83,11 +83,12 @@ export function earlyAccessInputs(rows: {
   return {
     performanceAccounts: rows.perfAccounts.map((p) => ({
       id: p.id,
-      accountType: p.accountType as AccountCategory,
+      accountType: p.accountType,
       ownerPersonId: p.ownerPersonId,
       isActive: p.isActive,
-      separationDate: p.separationDate ? new Date(p.separationDate) : null,
-      costBasis: toNumber(p.costBasis),
+      separationDate: p.separationDate
+        ? parseLocalDateOnly(p.separationDate)
+        : null,
       accountLabel: p.accountLabel,
       displayName: p.displayName,
       institution: p.institution,
@@ -95,7 +96,7 @@ export function earlyAccessInputs(rows: {
     jobLinks,
     rothBasisRows: currentRothBasisRows.map((r) => {
       const raw = basisById.get(r.id)!;
-      return {
+      return readStoredRothBasis({
         performanceAccountId: r.performanceAccountId,
         ownerPersonId: r.ownerPersonId,
         year: r.year,
@@ -104,7 +105,7 @@ export function earlyAccessInputs(rows: {
         latestConversionYear: r.latestConversionYear,
         isSeeded: raw.isSeeded,
         updatedAt: raw.updatedAt,
-      };
+      });
     }),
   };
 }

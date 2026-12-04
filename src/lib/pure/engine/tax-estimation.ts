@@ -10,6 +10,7 @@ import {
   isOverflowTarget,
 } from "../../config/account-types";
 import { scheduleDGainsTax } from "@/lib/pure/tax/ltcg";
+import { sellAtCost } from "./brokerage-basis";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import {
   ssTaxThresholdsFor,
@@ -17,6 +18,7 @@ import {
   SS_TAX_TIER2_INCLUSION_RATE,
 } from "../../config/ss-tax";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
+import { deductionResidual } from "./deduction-residual";
 
 // ---------------------------------------------------------------------------
 // Tax bracket estimator — computes effective tax rate on traditional withdrawals
@@ -39,8 +41,7 @@ function toOrdinaryBracketIncome(
   standardDeduction: number | undefined,
 ): number {
   if (standardDeduction == null) return grossOrdinaryIncome;
-  const firstTaxedThreshold = brackets.find((b) => b.rate > 0)?.threshold ?? 0;
-  const residual = Math.max(0, standardDeduction - firstTaxedThreshold);
+  const residual = deductionResidual(brackets, standardDeduction);
   return Math.max(0, grossOrdinaryIncome - residual);
 }
 
@@ -90,10 +91,7 @@ export function incomeCapForMarginalRate(
   for (const b of brackets) {
     if (b.rate > targetRate) {
       if (standardDeduction == null) return b.threshold;
-      const firstTaxedThreshold =
-        brackets.find((br) => br.rate > 0)?.threshold ?? 0;
-      const residual = Math.max(0, standardDeduction - firstTaxedThreshold);
-      return b.threshold + residual;
+      return b.threshold + deductionResidual(brackets, standardDeduction);
     }
   }
   return Infinity;
@@ -112,38 +110,12 @@ export function marginalRateAboveTarget(
   return targetRate;
 }
 
-/**
- * Marginal ordinary rate for the next dollar at `income` (dollar-based, unlike
- * `marginalRateAboveTarget`). 0 for income ≤ 0 or no brackets; `standardDeduction` applies the
- * Worksheet 1A residual, so income under the full deduction gets 0%.
- */
-export function marginalRateAtIncome(
-  income: number,
-  brackets: WithholdingBracket[],
-  standardDeduction?: number,
-): number {
-  if (income <= 0 || brackets.length === 0) return 0;
-  const bracketIncome = toOrdinaryBracketIncome(
-    income,
-    brackets,
-    standardDeduction,
-  );
-  if (bracketIncome <= 0) return 0;
-  for (let i = brackets.length - 1; i >= 0; i--) {
-    const b = brackets[i]!;
-    if (bracketIncome >= b.threshold) return b.rate;
-  }
-  return 0;
-}
-
 // ---------------------------------------------------------------------------
 // Social Security taxation — IRS provisional income formula (Phase 2)
 // ---------------------------------------------------------------------------
 
-/**
- * Taxable Social Security by the IRS 3-tier provisional income formula (other income + half of
- * SS + tax-exempt interest): 0% below tier 1, up to 50% to tier 2, up to 85% above.
- */
+/** Taxable Social Security by the IRS 3-tier provisional income formula (other income + half of
+ *  SS + tax-exempt interest): 0% below tier 1, up to 50% to tier 2, up to 85% above. */
 export function computeTaxableSS(
   ssIncome: number,
   otherTaxableIncome: number,
@@ -186,24 +158,25 @@ export function computeTaxableSS(
   return roundToCents(Math.max(0, taxable));
 }
 
-/**
- * Taxable SS for a priced year: provisional income counts Traditional withdrawals, non-qualified
- * Roth growth and realized gains (IRS Pub 915). A Roth conversion runs after pricing and isn't
- * included (see TODO).
- */
+/** Taxable SS for a priced year: provisional income counts wages, Traditional draws, taxable Roth growth,
+ *  realized gains and Roth conversions (gross income: IRC § 408A(d)(3); Pub 915 line 3). */
 export function taxableSSFor(
   ssIncome: number,
+  wages: number,
   priced: Pick<
     ComputeTaxFromSlotsResult,
     "totalTraditionalWithdrawal" | "rothTaxableGrowth" | "brokerageGainsPortion"
   >,
   filingStatus: ReturnFilingStatus,
+  rothConversions: number,
 ): number {
   return computeTaxableSS(
     ssIncome,
-    priced.totalTraditionalWithdrawal +
+    wages +
+      priced.totalTraditionalWithdrawal +
       priced.rothTaxableGrowth +
-      priced.brokerageGainsPortion,
+      priced.brokerageGainsPortion +
+      rothConversions,
     filingStatus,
   );
 }
@@ -222,9 +195,9 @@ interface ComputeTaxFromSlotsInput {
   /** Current balances by tax bucket — only afterTax/afterTaxBasis are read,
    *  for the brokerage basis-ratio split. */
   balances: Pick<TaxBuckets, "afterTax" | "afterTaxBasis">;
-  /** The basis ratio of the brokerage money withdrawn (the Retirement
-   *  brokerages' own, brokerage-basis.ts) — one ratio per year shared with
-   *  the ranking. Omitted: the aggregate ratio from `balances`. */
+  /** Basis ÷ balance of the brokerage money withdrawn (the Retirement
+   *  brokerages' own, brokerage-basis.ts), uncapped: average cost takes it
+   *  out. Omitted: the aggregate ratio from `balances`. */
   brokerageBasisRatio?: number;
   /** Authoritative totals when the caller already tracks them (post-RMD in decumulation-year.ts),
    *  so no sub-cent drift from re-summing. Omit to derive from slots (withdrawal-solver.ts). */
@@ -255,7 +228,7 @@ interface ComputeTaxFromSlotsInput {
   filingStatus: ReturnFilingStatus | null | undefined;
 }
 
-interface ComputeTaxFromSlotsResult {
+export interface ComputeTaxFromSlotsResult {
   taxCost: number;
   actualTraditionalRate: number;
   /** `totalTraditionalWithdrawal + rothTaxableGrowth + taxableSS`: this year's ordinary income
@@ -330,29 +303,23 @@ export function computeTaxFromSlots(
         )
       : taxRates.traditionalFallbackRate;
 
-  // Basis-aware brokerage tax: only gains portion is taxable
+  // Basis-aware brokerage tax: average cost takes basis out; only the gain is taxable
   let brokerageTaxCost = 0;
   let brokerageBasisPortion = 0;
   let brokerageGainsPortion = 0;
+  const sellsBrokerage = brokerageWithdrawal > 0 && balances.afterTax > 0;
+  if (sellsBrokerage) {
+    ({
+      basisPortion: brokerageBasisPortion,
+      gainsPortion: brokerageGainsPortion,
+    } = sellAtCost(
+      brokerageWithdrawal,
+      input.brokerageBasisRatio ?? balances.afterTaxBasis / balances.afterTax,
+    ));
+  }
   if (input.brokerageTaxCostOverride !== undefined) {
     brokerageTaxCost = roundToCents(input.brokerageTaxCostOverride);
-    if (brokerageWithdrawal > 0 && balances.afterTax > 0) {
-      const basisRatio =
-        input.brokerageBasisRatio ??
-        Math.min(1, balances.afterTaxBasis / balances.afterTax);
-      brokerageBasisPortion = roundToCents(brokerageWithdrawal * basisRatio);
-      brokerageGainsPortion = roundToCents(
-        brokerageWithdrawal - brokerageBasisPortion,
-      );
-    }
-  } else if (brokerageWithdrawal > 0 && balances.afterTax > 0) {
-    const basisRatio =
-      input.brokerageBasisRatio ??
-      Math.min(1, balances.afterTaxBasis / balances.afterTax);
-    brokerageBasisPortion = roundToCents(brokerageWithdrawal * basisRatio);
-    brokerageGainsPortion = roundToCents(
-      brokerageWithdrawal - brokerageBasisPortion,
-    );
+  } else if (sellsBrokerage) {
     // Gains stack on ordinary income across 0%/15%/20%, at most their cost at
     // ordinary rates (line 25). `actualTaxableIncome` is gross, as the W-4
     // brackets above take it; the gains tax converts it first.

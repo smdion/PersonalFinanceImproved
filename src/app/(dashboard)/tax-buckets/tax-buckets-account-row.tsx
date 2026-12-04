@@ -8,12 +8,14 @@ import {
   isPreTaxType,
   isAfterTaxType,
   isHsaTaxType,
-  isHsaCategory,
-  isIraCategory,
+  hasEarlyAccessRule,
+  paysMedical,
   tracksRothBasis,
   getDisplayConfig,
 } from "@/lib/config/account-types";
 import { RuleOf55Badge } from "./tax-buckets-account-badges";
+import { RothBasisStatus } from "./roth-basis-status";
+import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 // The pure type, not the tRPC-inferred one: `rothBasisMeta.updatedAt` arrives
 // as an ISO string (no superjson), and "now" and "at retirement" data share
@@ -24,21 +26,11 @@ export type AccountEntry = AccountAnalysisEntry;
  *  `taxTypeLabel(taxType)`; named differently to avoid a same-name clash. */
 export function bucketTaxTypeLabel(category: string, taxType: string): string {
   const label = getDisplayConfig(category).displayLabel;
-  if (isTaxFreeBucket(taxType)) {
-    return isIraCategory(category) ? "Roth IRA" : `Roth ${label}`;
-  }
-  if (isPreTaxType(taxType)) {
-    return isIraCategory(category) ? "Traditional IRA" : `Traditional ${label}`;
-  }
+  if (isTaxFreeBucket(taxType)) return `Roth ${label}`;
+  if (isPreTaxType(taxType)) return `Traditional ${label}`;
   if (isAfterTaxType(taxType)) return "Brokerage";
   if (isHsaTaxType(taxType)) return "HSA";
   return taxType;
-}
-
-export function isoDateOnly(d: string | Date | null): string {
-  if (!d) return "";
-  const s = typeof d === "string" ? d : d.toISOString();
-  return s.slice(0, 10);
 }
 
 export function AccountDetailRow({
@@ -53,11 +45,7 @@ export function AccountDetailRow({
   view: FocusStateValue<"taxBucketsView">;
   fmt: (amount: number) => string;
   canEdit: boolean;
-  onSaveRothBasis: (v: {
-    contributionBasis: string;
-    conversionBasis: string;
-    latestConversionYear: number | null;
-  }) => void;
+  onSaveRothBasis: (v: ReturnType<typeof enteredBasis>) => void;
   onSaveSeparationDate: (date: string | null) => void;
 }) {
   const isRothEditable =
@@ -94,13 +82,16 @@ export function AccountDetailRow({
       {entry.ageThresholdStatus && (
         <div className="text-caption mt-1 flex items-center gap-2">
           <Badge color={entry.ageThresholdStatus.eligible ? "green" : "amber"}>
-            Age {entry.ageThresholdStatus.thresholdAge}:{" "}
+            {hasEarlyAccessRule(entry.category, "hsa_non_medical")
+              ? "After age"
+              : "Age"}{" "}
+            {entry.ageThresholdStatus.thresholdAge}:{" "}
             {entry.ageThresholdStatus.eligible ? "eligible" : "not yet"}
           </Badge>
           <HelpTip
             text={
-              isHsaCategory(entry.category)
-                ? "At 65, non-medical HSA withdrawals stop incurring the 20% penalty — ordinary income tax still applies. Qualified medical withdrawals are always penalty-free and tax-free at any age."
+              hasEarlyAccessRule(entry.category, "hsa_non_medical")
+                ? "From the year after you turn 65 (the year you turn 65 counts as before it), non-medical HSA withdrawals stop incurring the 20% penalty — ordinary income tax still applies. Qualified medical withdrawals are always penalty-free and tax-free at any age."
                 : "At 59½, retirement-account withdrawals become penalty-free generally. There's no Rule-of-55 equivalent for an IRA (only SEPP/72(t), not modeled here)."
             }
           />
@@ -126,7 +117,7 @@ export function AccountDetailRow({
               </span>
             </div>
           ))}
-          {isHsaCategory(entry.category) && (
+          {paysMedical(entry.category) && (
             <div className="text-caption flex items-center justify-between">
               <span className="text-muted">Qualified medical expenses</span>
               <span className="flex items-center gap-2">
@@ -174,22 +165,17 @@ export function RothBasisForm({
   onSave,
 }: {
   rothBasisMeta: AccountEntry["rothBasisMeta"];
-  onSave: (v: {
-    contributionBasis: string;
-    conversionBasis: string;
-    latestConversionYear: number | null;
-  }) => void;
+  onSave: (v: ReturnType<typeof enteredBasis>) => void;
 }) {
+  const loaded = rothBasisMeta && basisEntryOf(rothBasisMeta);
   const [contributionBasis, setContributionBasis] = useState(
-    rothBasisMeta ? String(rothBasisMeta.contributionBasis) : "",
+    loaded?.contributionBasis ?? "",
   );
   const [conversionBasis, setConversionBasis] = useState(
-    rothBasisMeta ? String(rothBasisMeta.conversionBasis) : "",
+    loaded?.conversionBasis ?? "",
   );
   const [latestConversionYear, setLatestConversionYear] = useState(
-    rothBasisMeta?.latestConversionYear != null
-      ? String(rothBasisMeta.latestConversionYear)
-      : "",
+    loaded?.latestConversionYear ?? "",
   );
 
   return (
@@ -230,24 +216,18 @@ export function RothBasisForm({
       <button
         className="bg-primary rounded px-3 py-1 text-white"
         onClick={() =>
-          onSave({
-            contributionBasis: contributionBasis || "0",
-            conversionBasis: conversionBasis || "0",
-            latestConversionYear: latestConversionYear
-              ? Number(latestConversionYear)
-              : null,
-          })
+          onSave(
+            enteredBasis(loaded, {
+              contributionBasis,
+              conversionBasis,
+              latestConversionYear,
+            }),
+          )
         }
       >
         Save
       </button>
-      {rothBasisMeta && (
-        <span className="text-faint">
-          {rothBasisMeta.isSeeded
-            ? `carried forward from ${rothBasisMeta.year - 1}, not yet reviewed for ${rothBasisMeta.year}`
-            : `updated ${isoDateOnly(rothBasisMeta.updatedAt)} for ${rothBasisMeta.year}`}
-        </span>
-      )}
+      {rothBasisMeta && <RothBasisStatus meta={rothBasisMeta} />}
     </div>
   );
 }

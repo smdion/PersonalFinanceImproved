@@ -11,11 +11,16 @@
  *      never negative, never double-counted.
  */
 import { describe, it, expect } from "vitest";
-import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
-import type {
-  AccountEligibility,
-  EligibilityRecord,
+import {
+  computeEarlyWithdrawalPenalty,
+  penalizedDraw,
+} from "@/lib/pure/accounts/early-withdrawal-penalty";
+import {
+  computeWithdrawalEligibility,
+  type AccountEligibility,
+  type EligibilityRecord,
 } from "@/lib/pure/accounts/eligibility";
+import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
   EARLY_WITHDRAWAL_PENALTY_RATE,
@@ -41,6 +46,7 @@ function makeExposure(
         taxType: "preTax",
         penaltyFreeAmount: e.penaltyFreeAmount,
         penaltyExposedAmount: e.penaltyExposedAmount,
+        locked: e.penaltyFreeAmount <= 0 && e.penaltyExposedAmount > 0,
         reason: { kind: "always_available" },
         allowPenalizedWithdrawals: false,
       },
@@ -202,5 +208,113 @@ describe("computeEarlyWithdrawalPenalty", () => {
     });
     expect(result.penaltyCost).toBe(0);
     expect(result.penalizedAmount).toBe(0);
+  });
+});
+
+describe("a penalized Roth draw names the conversions in their clocks it takes", () => {
+  // Owner born 1976, so 50 in 2026: under 59½, no Rule of 55.
+  const key = (a: { name: string }) => a.name;
+  const priced = (opts: {
+    category: AccountCategory;
+    balance: number;
+    contributionBasis: number;
+    conversionLayers: RothBasisState["conversionLayers"];
+    take: number;
+  }) => {
+    const account = {
+      name: "roth",
+      category: opts.category,
+      taxType: "taxFree",
+      ownerPersonId: 1,
+      ownerBirth: { year: 1976, month: 1 },
+    };
+    const exposure = computeWithdrawalEligibility({
+      year: 2026,
+      indAccounts: [account],
+      indBalance: new Map([["roth", opts.balance]]),
+      indKey: key,
+      indBasis: new Map([
+        [
+          "roth",
+          {
+            contributionBasis: opts.contributionBasis,
+            conversionLayers: opts.conversionLayers,
+            sourceYear: 2026,
+            isSeeded: false,
+            stale: false,
+          },
+        ],
+      ]),
+    });
+    return {
+      byKey: computeEarlyWithdrawalPenalty({
+        exposure,
+        withdrawnByKey: new Map([["roth", opts.take]]),
+      }).byKey.get("roth"),
+      draw: penalizedDraw(exposure.byKey.get("roth")!, opts.take),
+    };
+  };
+  const layers = [
+    { year: 2018, amount: 10_000 },
+    { year: 2024, amount: 20_000 },
+  ];
+
+  it("a Roth IRA: contributions and 2018's seasoned conversion come out free; 10,000 of 2024's is penalized", () => {
+    // 50,000 held: contributions 5,000 and 2018's 10,000 are penalty-free.
+    // Taking 25,000 reaches 10,000 into 2024's conversion, still in its clock.
+    const { byKey, draw } = priced({
+      category: "ira",
+      balance: 50_000,
+      contributionBasis: 5_000,
+      conversionLayers: layers,
+      take: 25_000,
+    });
+    expect(draw).toEqual({
+      amount: 10_000,
+      conversions: [{ year: 2024, taken: 10_000 }],
+    });
+    expect(byKey).toMatchObject({
+      penalizedAmount: 10_000,
+      penaltyCost: 1_000,
+    });
+  });
+
+  it("a Roth IRA past its conversions: all of 2024's and 5,000 of growth are penalized", () => {
+    const { draw } = priced({
+      category: "ira",
+      balance: 50_000,
+      contributionBasis: 5_000,
+      conversionLayers: layers,
+      take: 40_000,
+    });
+    expect(draw).toEqual({
+      amount: 25_000,
+      conversions: [{ year: 2024, taken: 20_000 }],
+    });
+  });
+
+  it("a Roth 401(k) (ret/W5's draw): its 2,000 basis portion all comes from 2024's conversion", () => {
+    const { draw } = priced({
+      category: "401k",
+      balance: 100_000,
+      contributionBasis: 0,
+      conversionLayers: [{ year: 2024, amount: 20_000 }],
+      take: 10_000,
+    });
+    expect(draw).toEqual({
+      amount: 10_000,
+      conversions: [{ year: 2024, taken: 2_000 }],
+    });
+  });
+
+  it("a draw inside the penalty-free basis has no penalized draw", () => {
+    const { draw } = priced({
+      category: "ira",
+      balance: 50_000,
+      contributionBasis: 5_000,
+      conversionLayers: layers,
+      take: 15_000,
+    });
+    expect(draw).toBeUndefined();
   });
 });

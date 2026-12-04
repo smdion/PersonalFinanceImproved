@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { describeEligibility } from "@/lib/config/eligibility-labels";
+import { formatCurrency } from "@/lib/utils/format";
 import {
   makeIndKey,
   specKeyOf,
@@ -7,10 +8,9 @@ import {
   accrueIndividualBasis,
   depleteIndividualBasis,
 } from "@/lib/pure/engine/individual-accounts/ledger";
-import {
-  buildSpecToAccountMapping,
-  distributeContributions,
-} from "@/lib/pure/engine/individual-accounts/contributions";
+import { distributeContributions } from "@/lib/pure/engine/individual-accounts/contributions";
+import { partYearCuts } from "@/lib/pure/engine/contribution-projection";
+import { buildSpecToAccountMapping } from "@/lib/pure/engine/individual-accounts/spec-accounts";
 import {
   distributeWithdrawals,
   distributeGoalWithdrawal,
@@ -19,26 +19,30 @@ import {
   clampIndividualBalances,
   buildIndividualYearBalances,
   clampIndividualBasis,
-  reconcileIndividualToAggregate,
 } from "@/lib/pure/engine/individual-accounts/reconcile";
-import type {
-  IndividualAccountInput,
-  AccountBalances,
-} from "@/lib/pure/accounts/account-balances.types";
+import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import type {
   DecumulationSlot,
   ContributionSpec,
   AccumulationSlot,
 } from "@/lib/pure/engine/types";
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
   makeDecumulationSlot,
   makeIndividualAccount,
   makeAccumulationSlot,
   makeContributionSpec,
+  paysInto,
+  retirementOverflow,
+  uncappedAmounts,
 } from "../fixtures/engine-fixtures";
-import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
-import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
+import {
+  computeWithdrawalEligibility,
+  type EligibilityRecord,
+} from "@/lib/pure/accounts/eligibility";
+import {
+  initRothBasisState,
+  trackedBasisOf,
+} from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** No account allows a penalized draw: what's "still excluded" is all of
@@ -64,162 +68,257 @@ function noAllowance(
 }
 
 describe("makeIndKey", () => {
-  it("creates composite key from name, category, and taxType", () => {
+  it("keys a part by its account's id, category and tax type", () => {
     const fn = makeIndKey();
-    expect(fn({ name: "My 401k", category: "401k", taxType: "preTax" })).toBe(
-      "My 401k::401k::preTax::joint",
-    );
+    expect(
+      fn({
+        name: "My 401k",
+        performanceAccountId: 4,
+        category: "401k",
+        taxType: "preTax",
+      }),
+    ).toBe("acct:4:401k::preTax::joint");
   });
 
-  it("includes ownerPersonId so two owners' same-named accounts don't collide", () => {
+  it("includes ownerPersonId so two owners' parts of one account don't collide", () => {
     const fn = makeIndKey();
-    const alice = fn({
+    const part = {
       name: "401k",
+      performanceAccountId: 4,
       category: "401k",
       taxType: "preTax",
-      ownerPersonId: 1,
-    });
-    const bob = fn({
-      name: "401k",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 2,
-    });
+    } as const;
+    const alice = fn({ ...part, ownerPersonId: 1 });
+    const bob = fn({ ...part, ownerPersonId: 2 });
     expect(alice).not.toBe(bob);
-    expect(alice).toBe("401k::401k::preTax::1");
-    expect(bob).toBe("401k::401k::preTax::2");
+    expect(alice).toBe("acct:4:401k::preTax::1");
+    expect(bob).toBe("acct:4:401k::preTax::2");
+  });
+
+  it("keeps two same-named accounts of one owner apart", () => {
+    const fn = makeIndKey();
+    const part = {
+      name: "Brokerage",
+      category: "brokerage",
+      taxType: "afterTax",
+    } as const;
+    expect(fn({ ...part, performanceAccountId: 4 })).not.toBe(
+      fn({ ...part, performanceAccountId: 5 }),
+    );
   });
 });
 
 describe("specKeyOf", () => {
-  it("creates key without personId", () => {
-    expect(specKeyOf({ name: "Roth IRA", taxTreatment: "tax_free" })).toBe(
-      "Roth IRA::tax_free",
+  it("is the spec's contribution account, whatever its name, person or tax treatment", () => {
+    const spec = (over: Partial<ContributionSpec>) =>
+      makeContributionSpec({
+        contributionAccountId: 3,
+        account: { kind: "unlinked" },
+        ...over,
+      });
+    expect(specKeyOf(spec({}))).toBe(
+      specKeyOf(spec({ name: "Other", personId: 2, taxTreatment: "pre_tax" })),
+    );
+    expect(specKeyOf(spec({}))).not.toBe(
+      specKeyOf(spec({ contributionAccountId: 4 })),
     );
   });
 
-  it("creates key with personId", () => {
-    expect(
-      specKeyOf({ name: "Roth IRA", personId: 3, taxTreatment: "tax_free" }),
-    ).toBe("Roth IRA::3::tax_free");
-  });
-
-  it("excludes null personId", () => {
-    expect(
-      specKeyOf({ name: "Roth IRA", personId: null, taxTreatment: "tax_free" }),
-    ).toBe("Roth IRA::tax_free");
+  it("two specs of one person, type and tax treatment keep two keys", () => {
+    const twoJobs = [1, 2].map((contributionAccountId) =>
+      makeContributionSpec({
+        name: "401k",
+        personId: 1,
+        taxTreatment: "pre_tax",
+        contributionAccountId,
+        account: { kind: "unlinked" },
+      }),
+    );
+    expect(new Set(twoJobs.map(specKeyOf)).size).toBe(2);
   });
 });
 
 describe("buildSpecToAccountMapping", () => {
   const indKey = makeIndKey();
 
-  it("matches spec to account by exact category + owner + taxType", () => {
-    const specs: ContributionSpec[] = [
-      {
-        category: "401k" as AccountCategory,
-        name: "Alice 401k",
-        method: "percent_of_salary" as const,
-        value: 0.14,
-        salaryFraction: 1,
-        baseAnnual: 16800,
-        taxTreatment: "pre_tax",
-        allocationPriority: 0,
-        ownerName: "Alice",
-      },
-    ];
-    const accounts: IndividualAccountInput[] = [
-      makeIndividualAccount({
-        name: "Alice 401k",
-        category: "401k",
-        taxType: "preTax",
-        ownerName: "Alice",
-      }),
-      makeIndividualAccount({
-        name: "Other 401k",
-        category: "401k",
-        taxType: "preTax",
-        ownerName: "Alex",
-      }),
-    ];
-    const parentCat = new Map<string, string>();
-    const { specToAccount } = buildSpecToAccountMapping(
-      specs,
-      accounts,
-      indKey,
-      parentCat,
+  // One account (performance account 9) and the specs that pay it.
+  const part = (
+    taxType: IndividualAccountInput["taxType"],
+    ownerPersonId?: number,
+  ) =>
+    makeIndividualAccount({
+      name: "IRA",
+      category: "ira",
+      taxType,
+      performanceAccountId: 9,
+      ...(ownerPersonId != null ? { ownerPersonId } : {}),
+    });
+  const ira = (over: Partial<ContributionSpec>) =>
+    makeContributionSpec({
+      category: "ira",
+      taxTreatment: "pre_tax",
+      contributionAccountId: 1,
+      account: { kind: "performance", performanceAccountId: 9 },
+      ...over,
+    });
+  const join = (spec: ContributionSpec, accounts: IndividualAccountInput[]) =>
+    buildSpecToAccountMapping([spec], accounts, indKey).specToAccount.get(
+      specKeyOf(spec),
     );
-    expect(specToAccount.get("Alice 401k::pre_tax")).toBe(
-      "Alice 401k::401k::preTax::joint",
-    );
+
+  it("a spec pays its own account's part of its tax type for its person, never another account's", () => {
+    const other = makeIndividualAccount({
+      name: "IRA",
+      category: "ira",
+      taxType: "preTax",
+      performanceAccountId: 8,
+      ownerPersonId: 1,
+    });
+    const mine = part("preTax", 1);
+    expect(join(ira({ personId: 1 }), [other, mine])).toEqual([indKey(mine)]);
   });
 
-  it("falls back to unowned account when no exact owner match", () => {
-    const specs: ContributionSpec[] = [
-      {
-        category: "ira" as AccountCategory,
-        name: "IRA",
-        method: "fixed_per_period" as const,
-        value: 312.5,
-        salaryFraction: 1,
-        baseAnnual: 7000,
-        taxTreatment: "tax_free",
-        allocationPriority: 0,
-        ownerName: "Unknown",
-      },
-    ];
-    const accounts: IndividualAccountInput[] = [
-      makeIndividualAccount({
-        name: "Roth IRA",
-        category: "ira",
-        taxType: "taxFree",
-        // No ownerName or ownerPersonId
-      }),
-    ];
-    const parentCat = new Map<string, string>();
-    const { specToAccount } = buildSpecToAccountMapping(
-      specs,
-      accounts,
-      indKey,
-      parentCat,
-    );
-    // Should fall through to tier 4 or 5 (unowned category match)
-    expect(specToAccount.size).toBeGreaterThan(0);
+  it("an individual spec on an account held whole pays its joint part", () => {
+    const whole = part("preTax");
+    expect(join(ira({ personId: 1 }), [whole])).toEqual([indKey(whole)]);
   });
 
-  it("returns empty mapping when no accounts match", () => {
-    const specs: ContributionSpec[] = [
-      {
-        category: "hsa" as AccountCategory,
-        name: "HSA",
-        method: "fixed_per_period" as const,
-        value: 321,
-        salaryFraction: 1,
-        baseAnnual: 8346,
-        taxTreatment: "hsa",
-        allocationPriority: 0,
-      },
-    ];
-    const accounts: IndividualAccountInput[] = [
-      makeIndividualAccount({
-        name: "401k",
-        category: "401k",
-        taxType: "preTax",
-      }),
-    ];
-    const parentCat = new Map<string, string>();
-    const { specToAccount } = buildSpecToAccountMapping(
-      specs,
-      accounts,
-      indKey,
-      parentCat,
-    );
-    expect(specToAccount.size).toBe(0);
+  it("a joint spec on an account held in owner parts pays each owner's part of its tax type", () => {
+    const ann = part("preTax", 1);
+    const bo = part("preTax", 2);
+    const annRoth = part("taxFree", 1);
+    expect(
+      join(ira({ personId: null, ownership: "joint" }), [ann, annRoth, bo]),
+    ).toEqual([indKey(ann), indKey(bo)]);
+  });
+
+  it("an unlinked spec pays its own contribution account's part", () => {
+    const own = {
+      ...part("preTax", 1),
+      performanceAccountId: undefined,
+      contributionAccountId: 1,
+      origin: "spec" as const,
+    };
+    expect(
+      join(ira({ personId: 1, account: { kind: "unlinked" } }), [
+        part("preTax", 1),
+        own,
+      ]),
+    ).toEqual([indKey(own)]);
+  });
+
+  it("a spec whose part the opening state didn't declare throws", () => {
+    expect(() =>
+      join(ira({ personId: 1, account: { kind: "unlinked" } }), [
+        part("preTax", 1),
+      ]),
+    ).toThrow(/didn't declare/);
+  });
+
+  it("refuses two specs with one contribution account", () => {
+    const spec = (name: string) =>
+      makeContributionSpec({
+        name,
+        contributionAccountId: 7,
+        account: { kind: "unlinked" },
+      });
+    expect(() =>
+      buildSpecToAccountMapping(
+        [spec("A"), spec("B")],
+        [makeIndividualAccount({ name: "401k", category: "401k" })],
+        indKey,
+      ),
+    ).toThrow(/one contribution account \(7\)/);
   });
 });
 
 describe("distributeWithdrawals", () => {
   const indKey = makeIndKey();
+
+  // The rounded shares overshoot the slot by a cent here: the parts still
+  // take exactly what the slot asks, the first part giving the cent back.
+  it.each([
+    {
+      label: "a brokerage slot over four parts",
+      category: "brokerage" as const,
+      taxType: "afterTax" as const,
+      balances: [100594.65, 100587.89, 50295.64, 50295.63],
+      slot: { withdrawal: 28975.84 },
+      largestTakes: 9658.93,
+    },
+    {
+      label: "a Traditional slot over two parts",
+      category: "401k" as const,
+      taxType: "preTax" as const,
+      balances: [1000, 1000],
+      slot: { withdrawal: 100.01, traditionalWithdrawal: 100.01 },
+      largestTakes: 50,
+    },
+  ])(
+    "$label takes exactly the slot's amount when its rounded shares overshoot",
+    ({ category, taxType, balances, slot, largestTakes }) => {
+      const accounts = balances.map((startingBalance, i) =>
+        makeIndividualAccount({
+          name: `Part ${i + 1}`,
+          category,
+          taxType,
+          startingBalance,
+        }),
+      );
+      const indBal = new Map(
+        accounts.map((ia, i) => [indKey(ia), balances[i]!]),
+      );
+      const { decumulationIndWithdrawal: drawn } = distributeWithdrawals(
+        [makeDecumulationSlot(category, slot)],
+        accounts,
+        indKey,
+        indBal,
+      );
+      const cents = (x: number) => Math.round(x * 100);
+      const total = accounts.reduce((s, ia) => s + drawn.get(indKey(ia))!, 0);
+      expect(cents(total)).toBe(cents(slot.withdrawal));
+      accounts.forEach((ia, i) =>
+        expect(cents(balances[i]! - indBal.get(indKey(ia))!)).toBe(
+          cents(drawn.get(indKey(ia))!),
+        ),
+      );
+      expect(drawn.get(indKey(accounts[0]!))).toBe(largestTakes);
+    },
+  );
+
+  it.each([
+    ["a brokerage", { withdrawal: 500 }, "brokerage"],
+    [
+      "a 401(k)'s Roth side",
+      { withdrawal: 500, rothWithdrawal: 500 },
+      "401k Roth",
+    ],
+  ] as const)(
+    "a draw on %s with no Retirement part of it is reported, not skipped",
+    (_, slot, label) => {
+      // Only a Traditional 401(k) part is held: neither draw has a part.
+      const accounts = [
+        makeIndividualAccount({
+          name: "Trad 401k",
+          category: "401k",
+          taxType: "preTax",
+          startingBalance: 1000,
+        }),
+      ];
+      const indBal = new Map([[indKey(accounts[0]!), 1000]]);
+      const category = label === "brokerage" ? "brokerage" : "401k";
+      const { decumulationIndWithdrawal, warnings } = distributeWithdrawals(
+        [makeDecumulationSlot(category, slot)],
+        accounts,
+        indKey,
+        indBal,
+      );
+      expect(decumulationIndWithdrawal.size).toBe(0);
+      expect(warnings).toEqual([
+        `Individual-account shortfall: $500.00 of ${label} withdrawal could not be allocated to any tracked account`,
+      ]);
+    },
+  );
 
   it("distributes proportionally by balance for single-bucket", () => {
     const accounts: IndividualAccountInput[] = [
@@ -321,6 +420,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 20000,
             penaltyExposedAmount: 0,
+            locked: false,
             reason: { kind: "rule_of_55" },
             allowPenalizedWithdrawals: false,
           },
@@ -333,6 +433,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 100000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -439,6 +540,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 20000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -455,6 +557,7 @@ describe("distributeWithdrawals", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 20000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -563,6 +666,7 @@ describe("distributeWithdrawals", () => {
       taxType: "preTax",
       penaltyFreeAmount: 0,
       penaltyExposedAmount,
+      locked: true,
       reason: {
         kind: "locked" as const,
         gate: "rule_of_55_or_age" as const,
@@ -860,272 +964,18 @@ describe("clampIndividualBalances", () => {
   });
 });
 
-describe("reconcileIndividualToAggregate (v0.7.8 follow-up, DESIGN-DECISION-v0.7.8-indbal-reconciliation.md)", () => {
-  const indKey = makeIndKey();
-
-  function baseBalances(
-    overrides: Partial<AccountBalances> = {},
-  ): AccountBalances {
-    return {
-      "401k": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      ira: { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 0 },
-      brokerage: { structure: "basis_tracking", balance: 0, basis: 0 },
-      ...overrides,
-    };
-  }
-
-  describe("retirement money absorbs the drift", () => {
-    const brokerages = () => [
-      makeIndividualAccount({
-        name: "Retirement brokerage",
-        category: "brokerage",
-        taxType: "afterTax",
-        parentCategory: "Retirement",
-      }),
-      makeIndividualAccount({
-        name: "Long-term brokerage",
-        category: "brokerage",
-        taxType: "afterTax",
-        parentCategory: "Portfolio",
-      }),
-    ];
-    const run = (target: number) => {
-      const accounts = brokerages();
-      const indBal = new Map<string, number>([
-        [indKey(accounts[0]!), 30000],
-        [indKey(accounts[1]!), 10000],
-      ]);
-      reconcileIndividualToAggregate(
-        accounts,
-        indKey,
-        indBal,
-        baseBalances({
-          brokerage: { structure: "basis_tracking", balance: target, basis: 0 },
-        }),
-      );
-      return [
-        indBal.get(indKey(accounts[0]!))!,
-        indBal.get(indKey(accounts[1]!))!,
-      ];
-    };
-
-    it("a correction moves only the Retirement accounts", () => {
-      expect(run(45000)).toEqual([35000, 10000]);
-      expect(run(35000)).toEqual([25000, 10000]);
-    });
-
-    it("a shortfall bigger than retirement money empties it first, then takes the rest from Portfolio", () => {
-      // $35,000 short; retirement money holds $30,000.
-      expect(run(5000)).toEqual([0, 5000]);
-    });
-
-    it("a correction reaches a Retirement account holding $0 before any Portfolio one", () => {
-      const accounts = brokerages();
-      const indBal = new Map<string, number>([
-        [indKey(accounts[0]!), 0],
-        [indKey(accounts[1]!), 10000],
-      ]);
-      reconcileIndividualToAggregate(
-        accounts,
-        indKey,
-        indBal,
-        baseBalances({
-          brokerage: { structure: "basis_tracking", balance: 12000, basis: 0 },
-        }),
-      );
-      expect([
-        indBal.get(indKey(accounts[0]!)),
-        indBal.get(indKey(accounts[1]!)),
-      ]).toEqual([2000, 10000]);
-    });
-  });
-
-  it("performs zero writes when every group already matches (byte-identity guard)", () => {
-    const accounts = [
-      makeIndividualAccount({
-        name: "A",
-        category: "401k",
-        taxType: "preTax",
-        ownerPersonId: 1,
-      }),
-      makeIndividualAccount({
-        name: "B",
-        category: "401k",
-        taxType: "preTax",
-        ownerPersonId: 2,
-      }),
-    ];
-    const indBal = new Map<string, number>([
-      [indKey(accounts[0]!), 6000],
-      [indKey(accounts[1]!), 4000],
-    ]);
-    const acctBal = baseBalances({
-      "401k": { structure: "roth_traditional", traditional: 10000, roth: 0 },
-    });
-    const diagnostics = reconcileIndividualToAggregate(
-      accounts,
-      indKey,
-      indBal,
-      acctBal,
-    );
-    expect(diagnostics).toEqual([]);
-    expect(indBal.get(indKey(accounts[0]!))).toBe(6000);
-    expect(indBal.get(indKey(accounts[1]!))).toBe(4000);
-  });
-
-  it("closes a seeded ±$0.09 gap exactly — group sum equals target to the cent", () => {
-    const accounts = [
-      makeIndividualAccount({
-        name: "A",
-        category: "ira",
-        taxType: "preTax",
-        ownerPersonId: 1,
-      }),
-      makeIndividualAccount({
-        name: "B",
-        category: "ira",
-        taxType: "preTax",
-        ownerPersonId: 2,
-      }),
-    ];
-    const indBal = new Map<string, number>([
-      [indKey(accounts[0]!), 6000],
-      [indKey(accounts[1]!), 4000],
-    ]);
-    // indBalance sums to 10000; accountBalance says 10000.09 -- a 9-cent gap.
-    const acctBal = baseBalances({
-      ira: { structure: "roth_traditional", traditional: 10000.09, roth: 0 },
-    });
-    const diagnostics = reconcileIndividualToAggregate(
-      accounts,
-      indKey,
-      indBal,
-      acctBal,
-    );
-    expect(diagnostics).toEqual([]); // < $1, no diagnostic
-    const sum =
-      (indBal.get(indKey(accounts[0]!)) ?? 0) +
-      (indBal.get(indKey(accounts[1]!)) ?? 0);
-    expect(sum).toBeCloseTo(10000.09, 2);
-  });
-
-  it("sumInd === 0, target > 0: leaves indBal untouched and returns a diagnostic when the gap is material", () => {
-    const accounts = [
-      makeIndividualAccount({
-        name: "A",
-        category: "hsa",
-        taxType: "hsa",
-        ownerPersonId: 1,
-      }),
-    ];
-    const indBal = new Map<string, number>([[indKey(accounts[0]!), 0]]);
-    const acctBal = baseBalances({
-      hsa: { structure: "single_bucket", balance: 5000 },
-    });
-    const diagnostics = reconcileIndividualToAggregate(
-      accounts,
-      indKey,
-      indBal,
-      acctBal,
-    );
-    expect(indBal.get(indKey(accounts[0]!))).toBe(0);
-    expect(diagnostics.length).toBeGreaterThan(0);
-  });
-
-  it("|delta| > $1 reconciles anyway and returns a diagnostic", () => {
-    const accounts = [
-      makeIndividualAccount({
-        name: "A",
-        category: "brokerage",
-        taxType: "afterTax",
-        ownerPersonId: 1,
-      }),
-      makeIndividualAccount({
-        name: "B",
-        category: "brokerage",
-        taxType: "afterTax",
-        ownerPersonId: 2,
-      }),
-    ];
-    const indBal = new Map<string, number>([
-      [indKey(accounts[0]!), 18000],
-      [indKey(accounts[1]!), 9000],
-    ]);
-    // Sums to 27000; accountBalance says 30000 -- a real $3000 gap.
-    const acctBal = baseBalances({
-      brokerage: { structure: "basis_tracking", balance: 30000, basis: 0 },
-    });
-    const diagnostics = reconcileIndividualToAggregate(
-      accounts,
-      indKey,
-      indBal,
-      acctBal,
-    );
-    expect(diagnostics.length).toBeGreaterThan(0);
-    const sum =
-      (indBal.get(indKey(accounts[0]!)) ?? 0) +
-      (indBal.get(indKey(accounts[1]!)) ?? 0);
-    expect(sum).toBeCloseTo(30000, 2);
-  });
-
-  it("residual lands on the largest-balance account, independent of indAccts ordering", () => {
-    const a = makeIndividualAccount({
-      name: "Small",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 1,
-    });
-    const b = makeIndividualAccount({
-      name: "Large",
-      category: "401k",
-      taxType: "preTax",
-      ownerPersonId: 2,
-    });
-    const acctBal = baseBalances({
-      // Chosen so proportional distribution of the delta leaves a
-      // sub-cent rounding residual to place.
-      "401k": { structure: "roth_traditional", traditional: 100.01, roth: 0 },
-    });
-
-    const indBalForward = new Map<string, number>([
-      [indKey(a), 1],
-      [indKey(b), 99],
-    ]);
-    reconcileIndividualToAggregate([a, b], indKey, indBalForward, acctBal);
-
-    const indBalReversed = new Map<string, number>([
-      [indKey(a), 1],
-      [indKey(b), 99],
-    ]);
-    reconcileIndividualToAggregate([b, a], indKey, indBalReversed, acctBal);
-
-    // Same result regardless of indAccounts iteration order.
-    expect(indBalForward.get(indKey(a))).toBeCloseTo(
-      indBalReversed.get(indKey(a))!,
-      2,
-    );
-    expect(indBalForward.get(indKey(b))).toBeCloseTo(
-      indBalReversed.get(indKey(b))!,
-      2,
-    );
-    // The larger-balance account ("Large", 99) absorbs the residual.
-    expect(indBalForward.get(indKey(b))).toBeGreaterThan(
-      indBalForward.get(indKey(a))!,
-    );
-    const sum =
-      (indBalForward.get(indKey(a)) ?? 0) + (indBalForward.get(indKey(b)) ?? 0);
-    expect(sum).toBeCloseTo(100.01, 2);
-  });
-});
-
 // ---------------------------------------------------------------------------
 // distributeContributions
 // ---------------------------------------------------------------------------
 
 describe("distributeContributions", () => {
   const indKey = makeIndKey();
+  /** 120,000 of pay in the base year and this one; limits not yet grown. */
+  const PAY_120K = {
+    projectedSalary: 120000,
+    salaryBase: 120000,
+    limitGrowthFactor: 1,
+  };
 
   function makeInput(overrides: Record<string, unknown> = {}) {
     const accounts: IndividualAccountInput[] = [
@@ -1156,6 +1006,8 @@ describe("distributeContributions", () => {
         baseAnnual: 12000,
         taxTreatment: "pre_tax",
         ownerName: "Alice",
+        contributionAccountId: 1,
+        account: paysInto(accounts[0]!),
       }),
       makeContributionSpec({
         category: "401k",
@@ -1166,13 +1018,15 @@ describe("distributeContributions", () => {
         baseAnnual: 7200,
         taxTreatment: "tax_free",
         ownerName: "Alice",
+        contributionAccountId: 2,
+        account: paysInto(accounts[1]!),
       }),
     ];
 
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Trad 401k::pre_tax", indKey(accounts[0]!));
-    specToAccount.set("Roth 401k::tax_free", indKey(accounts[1]!));
-    const accountsWithSpecs = new Set(specToAccount.values());
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(accounts[0]!)]);
+    specToAccount.set(specKeyOf(specs[1]!), [indKey(accounts[1]!)]);
+    const accountsWithSpecs = new Set([...specToAccount.values()].flat());
 
     const slots: AccumulationSlot[] = [
       makeAccumulationSlot("401k", {
@@ -1186,18 +1040,17 @@ describe("distributeContributions", () => {
     return {
       slots,
       contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
       indAccounts: accounts,
       indKey,
       indBalance,
       indParentCat,
       specToAccount,
       accountsWithSpecs,
-      projectedSalary: 120000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 0,
+      specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
       ...overrides,
     };
@@ -1256,6 +1109,8 @@ describe("distributeContributions", () => {
       makeContributionSpec({
         category: "brokerage",
         name: "Brok A",
+        contributionAccountId: 1,
+        account: paysInto(brokA),
         method: "percent_of_salary",
         value: 0.1,
         salaryFraction: 1,
@@ -1272,12 +1127,14 @@ describe("distributeContributions", () => {
         baseAnnual: 6000,
         taxTreatment: "after_tax",
         ownerName: "Alice",
+        contributionAccountId: 2,
+        account: paysInto(brokB),
       }),
     ];
 
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Brok A::after_tax", indKey(brokA));
-    specToAccount.set("Brok B::after_tax", indKey(brokB));
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
+    specToAccount.set(specKeyOf(specs[1]!), [indKey(brokB)]);
 
     const slots: AccumulationSlot[] = [
       makeAccumulationSlot("brokerage", {
@@ -1290,18 +1147,17 @@ describe("distributeContributions", () => {
     const result = distributeContributions({
       slots,
       contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
       indAccounts: accounts,
       indKey,
       indBalance,
       indParentCat: new Map(),
       specToAccount,
-      accountsWithSpecs: new Set(specToAccount.values()),
-      projectedSalary: 120000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 0,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1325,6 +1181,8 @@ describe("distributeContributions", () => {
       makeContributionSpec({
         category: "brokerage",
         name: "Brok A",
+        contributionAccountId: 1,
+        account: paysInto(brokA),
         method: "fixed_per_period",
         value: 500,
         salaryFraction: 1,
@@ -1335,24 +1193,24 @@ describe("distributeContributions", () => {
       }),
     ];
 
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Brok A::after_tax", indKey(brokA));
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
 
     const result = distributeContributions({
-      slots: [],
+      // The brokerage slot carries the year's overflow.
+      slots: [makeAccumulationSlot("brokerage", { employeeContrib: 5000 })],
       contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
       indAccounts: accounts,
       indKey,
       indBalance,
       indParentCat: new Map(),
       specToAccount,
-      accountsWithSpecs: new Set(specToAccount.values()),
-      projectedSalary: 120000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 0,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
-      overflowToBrokerage: 5000,
+      useRealContributions: false,
+      overflow: retirementOverflow(5000),
       rampAmount: 0,
     });
 
@@ -1366,6 +1224,7 @@ describe("distributeContributions", () => {
       category: "brokerage",
       taxType: "afterTax",
       startingBalance: 50000,
+      parentCategory: "Portfolio",
     });
     const accounts = [brokA];
     const indBalance = new Map<string, number>();
@@ -1375,33 +1234,69 @@ describe("distributeContributions", () => {
       makeContributionSpec({
         category: "brokerage",
         name: "Brok A",
+        contributionAccountId: 1,
+        account: paysInto(brokA),
         taxTreatment: "after_tax",
         baseAnnual: 6000,
       }),
     ];
 
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Brok A::after_tax", indKey(brokA));
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
 
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
       indAccounts: accounts,
       indKey,
       indBalance,
       indParentCat: new Map(),
       specToAccount,
-      accountsWithSpecs: new Set(specToAccount.values()),
-      projectedSalary: 120000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 1,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 1, null),
       proRate: 1,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 3000,
     });
 
     expect(result.indRamp.get(indKey(brokA))).toBe(3000);
+  });
+
+  it("gives the ramp to the Portfolio brokerage with specs of its own, not one without, nor a Retirement one", () => {
+    const brokerage = (name: string, parentCategory: string) =>
+      makeIndividualAccount({
+        name,
+        category: "brokerage",
+        taxType: "afterTax",
+        startingBalance: 50000,
+        parentCategory,
+      });
+    const withSpecs = brokerage("Brok A", "Portfolio");
+    const withoutSpecs = brokerage("Brok B", "Portfolio");
+    const retirement = brokerage("Brok R", "Retirement");
+    const accounts = [retirement, withoutSpecs, withSpecs];
+    const indBalance = new Map(accounts.map((ia) => [indKey(ia), 50000]));
+
+    const result = distributeContributions({
+      slots: [],
+      contributionSpecs: [],
+      cappedAmounts: [],
+      indAccounts: accounts,
+      indKey,
+      indBalance,
+      indParentCat: new Map(),
+      specToAccount: new Map(),
+      accountsWithSpecs: new Set([indKey(withSpecs)]),
+      specCuts: [],
+      proRate: 1,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
+      rampAmount: 3000,
+    });
+
+    expect([...result.indRamp]).toEqual([[indKey(withSpecs), 3000]]);
   });
 
   it("tracks intentional contributions for brokerage specs", () => {
@@ -1419,6 +1314,8 @@ describe("distributeContributions", () => {
       makeContributionSpec({
         category: "brokerage",
         name: "Brok A",
+        contributionAccountId: 1,
+        account: paysInto(brokA),
         method: "percent_of_salary",
         value: 0.05,
         salaryFraction: 1,
@@ -1427,24 +1324,23 @@ describe("distributeContributions", () => {
       }),
     ];
 
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Brok A::after_tax", indKey(brokA));
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
 
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
       indAccounts: accounts,
       indKey,
       indBalance,
       indParentCat: new Map(),
       specToAccount,
-      accountsWithSpecs: new Set(specToAccount.values()),
-      projectedSalary: 120000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 0,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
       proRate: 1,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1474,6 +1370,8 @@ describe("distributeContributions", () => {
       makeContributionSpec({
         category: "brokerage",
         name: "Brok A",
+        contributionAccountId: 1,
+        account: paysInto(brokA),
         method: "percent_of_salary",
         value: 0.05,
         salaryFraction: 1,
@@ -1481,24 +1379,23 @@ describe("distributeContributions", () => {
         taxTreatment: "after_tax",
       }),
     ];
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Brok A::after_tax", indKey(brokA));
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
 
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
       indAccounts: [brokA],
       indKey,
       indBalance,
       indParentCat: new Map(),
       specToAccount,
-      accountsWithSpecs: new Set(specToAccount.values()),
-      projectedSalary: 120000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 0,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 0.5, { year: 2026, before: 0.5 }),
       proRate: 0.5,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1523,32 +1420,37 @@ describe("distributeContributions", () => {
       makeContributionSpec({
         category: "brokerage",
         name: "Brok A",
+        contributionAccountId: 1,
+        account: paysInto(brokA),
         method: "fixed_monthly",
         contributionScaling: "fixed_amount",
         baseAnnual: 4000,
         taxTreatment: "after_tax",
       }),
     ];
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Brok A::after_tax", indKey(brokA));
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
 
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      // Pay deliberately mismatched with the base year's to prove this
+      // branch ignores salary entirely.
+      cappedAmounts: uncappedAmounts(specs, {
+        projectedSalary: 250000,
+        salaryBase: 120000,
+        limitGrowthFactor: 1.03,
+      }),
       indAccounts: [brokA],
       indKey,
       indBalance,
       indParentCat: new Map(),
       specToAccount,
-      accountsWithSpecs: new Set(specToAccount.values()),
-      // Deliberately mismatched from currentSalary to prove this branch
-      // ignores salary entirely.
-      projectedSalary: 250000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 1,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 0.5, null),
       proRate: 0.5,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1570,29 +1472,34 @@ describe("distributeContributions", () => {
       makeContributionSpec({
         category: "brokerage",
         name: "Brok A",
+        contributionAccountId: 1,
+        account: paysInto(brokA),
         method: "fixed_monthly",
         baseAnnual: 10000,
         taxTreatment: "after_tax",
       }),
     ];
-    const specToAccount = new Map<string, string>();
-    specToAccount.set("Brok A::after_tax", indKey(brokA));
+    const specToAccount = new Map<string, readonly string[]>();
+    specToAccount.set(specKeyOf(specs[0]!), [indKey(brokA)]);
 
     const result = distributeContributions({
       slots: [],
       contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, {
+        projectedSalary: 130000,
+        salaryBase: 120000,
+        limitGrowthFactor: 1,
+      }),
       indAccounts: [brokA],
       indKey,
       indBalance,
       indParentCat: new Map(),
       specToAccount,
-      accountsWithSpecs: new Set(specToAccount.values()),
-      projectedSalary: 130000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 0,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 0.5, { year: 2026, before: 0.5 }),
       proRate: 0.5,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1600,22 +1507,72 @@ describe("distributeContributions", () => {
     expect(result.indIntentional.get(indKey(brokA))).toBe(5416.67);
   });
 
+  it("a fixed_dollars row takes its dollars from a short slot first; the scaling row gets the rest", () => {
+    const [hsaA, hsaB] = ["HSA A", "HSA B"].map((name) =>
+      makeIndividualAccount({
+        name,
+        category: "hsa",
+        taxType: "hsa",
+        startingBalance: 0,
+      }),
+    );
+    const specs: ContributionSpec[] = [hsaA!, hsaB!].map((a, i) =>
+      makeContributionSpec({
+        category: "hsa",
+        name: a.name,
+        contributionAccountId: i + 1,
+        account: paysInto(a),
+        method: "fixed_monthly",
+        baseAnnual: 3000,
+        taxTreatment: "hsa",
+        ...(i === 0 ? { contributionScaling: "fixed_dollars" as const } : {}),
+      }),
+    );
+    // Listed scaling row first: the fixed row still claims first.
+    specs.reverse();
+    const specToAccount = new Map<string, readonly string[]>(
+      specs.map((s, i) => [specKeyOf(s), [indKey([hsaB!, hsaA!][i]!)]]),
+    );
+
+    const result = distributeContributions({
+      slots: [makeAccumulationSlot("hsa", { employeeContrib: 5000 })],
+      contributionSpecs: specs,
+      cappedAmounts: uncappedAmounts(specs, PAY_120K),
+      indAccounts: [hsaA!, hsaB!],
+      indKey,
+      indBalance: new Map([
+        [indKey(hsaA!), 0],
+        [indKey(hsaB!), 0],
+      ]),
+      indParentCat: new Map(),
+      specToAccount,
+      accountsWithSpecs: new Set([...specToAccount.values()].flat()),
+      specCuts: partYearCuts(specs, 1, { year: 2026, before: 0 }),
+      proRate: 1,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
+      rampAmount: 0,
+    });
+
+    expect(result.indContributions.get(indKey(hsaA!))).toBe(3000);
+    expect(result.indContributions.get(indKey(hsaB!))).toBe(2000);
+  });
+
   it("returns empty maps when no specs or slots", () => {
     const result = distributeContributions({
       slots: [],
       contributionSpecs: [],
+      cappedAmounts: [],
       indAccounts: [],
       indKey,
       indBalance: new Map(),
       indParentCat: new Map(),
       specToAccount: new Map(),
       accountsWithSpecs: new Set(),
-      projectedSalary: 120000,
-      currentSalary: 120000,
-      limitGrowthRate: 0.03,
-      yearIndex: 0,
+      specCuts: [],
       proRate: 1,
-      overflowToBrokerage: 0,
+      useRealContributions: false,
+      overflow: retirementOverflow(0),
       rampAmount: 0,
     });
 
@@ -1785,6 +1742,7 @@ describe("buildIndividualYearBalances", () => {
             taxType: "preTax",
             penaltyFreeAmount: 0,
             penaltyExposedAmount: 50000,
+            locked: true,
             reason: {
               kind: "locked",
               gate: "rule_of_55_or_age",
@@ -1830,7 +1788,7 @@ describe("buildIndividualYearBalances", () => {
 
     const locked = result.find((r) => r.name === "Locked 401k")!;
     expect(locked.draw?.eligibilityLocked).toBe(true);
-    expect(describeEligibility(locked.draw!.reason!)).toBe(
+    expect(describeEligibility(locked.draw!.reason!, formatCurrency)).toBe(
       "Locked until Rule of 55 or age 59½ (currently 40)",
     );
 
@@ -1842,12 +1800,12 @@ describe("buildIndividualYearBalances", () => {
     expect(noData.draw?.reason).toBeUndefined();
   });
 
-  it("zeroes balance below $1 threshold", () => {
+  it("reports a balance under $1 to the cent", () => {
     const accounts: IndividualAccountInput[] = [
       makeIndividualAccount({ name: "A", category: "401k", taxType: "preTax" }),
     ];
     const k = indKey(accounts[0]!);
-    const indBal = new Map([[k, 0.45]]); // less than $1
+    const indBal = new Map([[k, 0.454]]);
 
     const result = buildIndividualYearBalances(
       accounts,
@@ -1858,7 +1816,7 @@ describe("buildIndividualYearBalances", () => {
       {},
     );
 
-    expect(result[0]!.balance).toBe(0);
+    expect(result[0]!.balance).toBe(0.45);
   });
 
   it("handles multiple accounts", () => {
@@ -1937,8 +1895,7 @@ describe("depleteIndividualBasis", () => {
         k,
         {
           contributionBasis: 10000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -1971,8 +1928,7 @@ describe("depleteIndividualBasis", () => {
         k,
         {
           contributionBasis: 20000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -2029,8 +1985,7 @@ describe("depleteIndividualBasis", () => {
         kIra,
         {
           contributionBasis: 5000,
-          conversionBasis: 2000,
-          latestConversionYear: 2021,
+          conversionLayers: [{ year: 2021, amount: 2000 }],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -2040,8 +1995,7 @@ describe("depleteIndividualBasis", () => {
         k401k,
         {
           contributionBasis: 15000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -2086,8 +2040,7 @@ describe("clampIndividualBasis", () => {
         k,
         {
           contributionBasis: 10000,
-          conversionBasis: 5000,
-          latestConversionYear: 2020,
+          conversionLayers: [{ year: 2020, amount: 5000 }],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -2095,9 +2048,7 @@ describe("clampIndividualBasis", () => {
       ],
     ]);
     clampIndividualBasis([ira], indKey, indBasis, new Map([[k, 8000]]));
-    expect(
-      indBasis.get(k)!.contributionBasis + indBasis.get(k)!.conversionBasis,
-    ).toBeLessThanOrEqual(8000);
+    expect(trackedBasisOf(indBasis.get(k)!)).toBeLessThanOrEqual(8000);
   });
 
   it("zeroes basis for a dust-cleaned ($0) account", () => {
@@ -2112,8 +2063,7 @@ describe("clampIndividualBasis", () => {
         k,
         {
           contributionBasis: 500,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2020,
           isSeeded: false,
           stale: false,
@@ -2141,8 +2091,7 @@ describe("buildIndividualYearBalances — tracked basis fields", () => {
         k,
         {
           contributionBasis: 6000,
-          conversionBasis: 0,
-          latestConversionYear: null,
+          conversionLayers: [],
           sourceYear: 2019,
           isSeeded: true,
           stale: true,
@@ -2159,11 +2108,70 @@ describe("buildIndividualYearBalances — tracked basis fields", () => {
       indBal,
       new Map(),
       "decumulation",
-      { withdrawal: new Map([[k, 1500]]), basis: indBasis, draws },
+      {
+        withdrawal: new Map([[k, 1500]]),
+        basis: indBasis,
+        draws,
+        rothTax: new Map([[k, { taxableGrowth: 500 }]]),
+      },
     );
     expect(result[0]!.roth?.basisRemaining).toBe(6000);
-    expect(result[0]!.roth?.basisDrawn).toBe(1000);
+    expect(result[0]!.roth?.drawn).toEqual({
+      basis: 1000,
+      growth: 500,
+      taxableGrowth: 500,
+    });
     expect(result[0]!.roth?.basisUncertain).toBe(true);
+  });
+
+  it("a draw from a conversion in its clock: the row states what is penalized, by conversion", () => {
+    // Owner 50 in 2026. 50,000 held: contributions 5,000 and 2018's 10,000
+    // are penalty-free; 25,000 drawn takes 10,000 of 2024's conversion.
+    const roth = makeIndividualAccount({
+      name: "Roth IRA",
+      category: "ira",
+      taxType: "taxFree",
+      ownerPersonId: 1,
+    });
+    const k = indKey(roth);
+    const basis: RothBasisState = {
+      contributionBasis: 5000,
+      conversionLayers: [
+        { year: 2018, amount: 10000 },
+        { year: 2024, amount: 20000 },
+      ],
+      sourceYear: 2026,
+      isSeeded: false,
+      stale: false,
+    };
+    const eligibility = computeWithdrawalEligibility({
+      year: 2026,
+      indAccounts: [{ ...roth, ownerBirth: { year: 1976, month: 1 } }],
+      indBalance: new Map([[k, 50000]]),
+      indKey,
+      indBasis: new Map([[k, basis]]),
+    });
+    const result = buildIndividualYearBalances(
+      [roth],
+      indKey,
+      new Map([[k, 25000]]),
+      new Map(),
+      "decumulation",
+      {
+        withdrawal: new Map([[k, 25000]]),
+        draws: new Map([
+          [
+            k,
+            { contributionDrawn: 5000, conversionDrawn: 20000, growthDrawn: 0 },
+          ],
+        ]),
+      },
+      eligibility,
+    );
+    expect(result[0]!.draw?.penalized).toEqual({
+      amount: 10000,
+      conversions: [{ year: 2024, taken: 10000 }],
+    });
   });
 
   it("leaves basis fields absent when no basis map is supplied (byte-identity for non-Roth callers)", () => {

@@ -1,4 +1,9 @@
 /** The success/failure toast text for a push to or pull from an external budget API. */
+import {
+  PUSH_SKIP_REASONS,
+  PUSH_SKIP_WHY,
+  type PushSkipReason,
+} from "@/lib/config/push-skip-labels";
 
 /** Success-toast wording for a push/pull to an external budget API, shared so
  *  every sync toast reads the same. */
@@ -42,4 +47,32 @@ export function formatSyncResultToast(
   return requiresManualApply
     ? `${withNotes} as a goal template — open ${destination} and run "Apply Budget Template" to assign it to a month's budget.`
     : withNotes;
+}
+
+/** A push toast naming the items it left out, per PushSkipReason (never sent
+ *  as $0), each reason in its PUSH_SKIP_WHY wording. */
+export function withUnreadableItems(
+  message: string,
+  skipped: Partial<Record<PushSkipReason, readonly string[]>>,
+): string {
+  return PUSH_SKIP_REASONS.map((reason) => ({
+    why: PUSH_SKIP_WHY[reason],
+    named: skipped[reason] ?? [],
+  }))
+    .filter(({ named }) => named.length > 0)
+    .reduce(
+      (text, { why, named }) =>
+        `${text} — not pushed, ${why}: ${named.join(", ")}`,
+      message,
+    );
+}
+
+/** A pull toast with the items it left out because their saved amounts have
+ *  no linked column, named after it (never written into another column). */
+export function withUnwritableItems(
+  message: string,
+  names: readonly string[] = [],
+): string {
+  if (names.length === 0) return message;
+  return `${message} — not pulled, saved amounts have no linked column: ${names.join(", ")}`;
 }

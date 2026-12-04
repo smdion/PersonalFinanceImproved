@@ -12,8 +12,24 @@ import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { MonteCarloInput } from "@/lib/pure/simulation/monte-carlo.types";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../helpers/tax-data";
+import { onePerson } from "../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
 
 export const AS_OF = new Date("2026-03-01");
+
+/** Trinity-style cases start on January 1 of their retirement year: year 0
+ *  has all 12 months left, so it draws a whole year like every later one. */
+export const TRINITY_AS_OF = new Date(AS_OF.getFullYear(), 0, 1);
+
+/** The retirement and end years of a Trinity-style case that draws `years`
+ *  whole years (the projection runs its end year): retired from year 0. */
+export function trinityHorizon(years: number) {
+  const firstDrawYear = TRINITY_AS_OF.getFullYear();
+  return {
+    retirementYear: firstDrawYear,
+    projectionEndYear: firstDrawYear + years - 1,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Tolerances
@@ -71,6 +87,7 @@ const DEFAULT_DECUMULATION = {
     ira: "traditional" as const,
   },
   distributionTaxRates: {
+    rothBracketOverlay: true,
     ...shippedTaxTables(),
     traditionalFallbackRate: 0.22,
     roth: 0,
@@ -88,8 +105,10 @@ const DEFAULT_DECUMULATION = {
  * Zero contributions, zero tax, zero SS — just lump-sum growth.
  */
 export function makePureGrowthInput(
-  overrides: Partial<ProjectionInput> = {},
+  overrides: Partial<FixtureInput> = {},
 ): ProjectionInput {
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 35;
   return withConsistentStart(
     withCapsAge({
       budgetContributionLines: 0,
@@ -101,6 +120,7 @@ export function makePureGrowthInput(
       decumulationDefaults: {
         ...DEFAULT_DECUMULATION,
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0,
           roth: 0,
@@ -110,7 +130,8 @@ export function makePureGrowthInput(
       },
       accumulationOverrides: [],
       decumulationOverrides: [],
-      currentAge: 35,
+      currentAge,
+      people: onePerson(AS_OF.getFullYear() - currentAge),
       retirementYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 0,
@@ -140,6 +161,7 @@ export function makePureGrowthInput(
         },
       },
       annualExpenses: 0,
+      decumulationAnnualExpenses: 0,
       inflationRate: 0,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 0,
@@ -153,70 +175,77 @@ export function makePureGrowthInput(
 
 /**
  * Trinity Study scenario: retirement-only, single bucket, no tax, no SS.
- * Designed to match Trinity Study / cFIREsim assumptions for direct comparison.
+ * Designed to match Trinity Study / cFIREsim assumptions for direct comparison:
+ * as of January 1, drawing 30 whole years (another horizon: `trinityHorizon`).
  */
 export function makeTrinityInput(
-  overrides: Partial<ProjectionInput> = {},
+  overrides: Partial<FixtureInput> = {},
 ): ProjectionInput {
   const withdrawalRate = overrides.decumulationDefaults?.withdrawalRate ?? 0.04;
   const startingBalance = 1_000_000;
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0,
-      accountSplits: { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 1 },
-      taxSplits: {},
-    }),
-    decumulationDefaults: {
-      ...DEFAULT_DECUMULATION,
-      withdrawalRate,
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0,
-        roth: 0,
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 65;
+  return engineInput(
+    withCapsAge({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0,
+        accountSplits: { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 1 },
+        taxSplits: {},
+      }),
+      decumulationDefaults: {
+        ...DEFAULT_DECUMULATION,
+        withdrawalRate,
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0,
+        },
+      },
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge,
+      people: onePerson(TRINITY_AS_OF.getFullYear() - currentAge),
+      ...trinityHorizon(30),
+      currentSalary: 0,
+      salaryGrowthRate: 0,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: ZERO_LIMITS,
+        currentAge: 65,
+      }),
+      limitGrowthRate: 0,
+      employerMatchRateByCategory: ZERO_MATCH,
+      startingBalances: {
+        preTax: 0,
+        taxFree: 0,
         hsa: 0,
-        brokerage: 0,
+        afterTax: startingBalance,
+        afterTaxBasis: startingBalance,
       },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 65,
-    retirementYear: AS_OF.getFullYear() + 0,
-    projectionEndYear: AS_OF.getFullYear() + 30,
-    currentSalary: 0,
-    salaryGrowthRate: 0,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: ZERO_LIMITS,
-      currentAge: 65,
+      startingAccountBalances: {
+        ...EMPTY_ACCOUNT_BALANCES,
+        brokerage: {
+          structure: "basis_tracking",
+          balance: startingBalance,
+          basis: startingBalance,
+        },
+      },
+      annualExpenses: startingBalance * withdrawalRate,
+      decumulationAnnualExpenses: startingBalance * withdrawalRate,
+      inflationRate: 0.03,
+      returnRates: [{ label: "7%", rate: 0.07 }],
+      socialSecurityAnnual: 0,
+      ssStartAge: 99,
+      asOfDate: TRINITY_AS_OF,
+      ...overrides,
     }),
-    limitGrowthRate: 0,
-    employerMatchRateByCategory: ZERO_MATCH,
-    startingBalances: {
-      preTax: 0,
-      taxFree: 0,
-      hsa: 0,
-      afterTax: startingBalance,
-      afterTaxBasis: startingBalance,
-    },
-    startingAccountBalances: {
-      ...EMPTY_ACCOUNT_BALANCES,
-      brokerage: {
-        structure: "basis_tracking",
-        balance: startingBalance,
-        basis: startingBalance,
-      },
-    },
-    annualExpenses: startingBalance * withdrawalRate,
-    inflationRate: 0.03,
-    returnRates: [{ label: "7%", rate: 0.07 }],
-    socialSecurityAnnual: 0,
-    ssStartAge: 99,
-    asOfDate: AS_OF,
-    ...overrides,
-  });
+  );
 }
 
 /**
@@ -224,8 +253,10 @@ export function makeTrinityInput(
  * Age 35, retire 65, end 90, $150k salary, $72k expenses.
  */
 export function makeStandardInput(
-  overrides: Partial<ProjectionInput> = {},
+  overrides: Partial<FixtureInput> = {},
 ): ProjectionInput {
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 35;
   return withConsistentStart(
     withCapsAge({
       budgetContributionLines: 0,
@@ -241,7 +272,8 @@ export function makeStandardInput(
       decumulationDefaults: DEFAULT_DECUMULATION,
       accumulationOverrides: [],
       decumulationOverrides: [],
-      currentAge: 35,
+      currentAge,
+      people: onePerson(AS_OF.getFullYear() - currentAge),
       retirementYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
@@ -297,6 +329,7 @@ export function makeStandardInput(
         },
       },
       annualExpenses: 72000,
+      decumulationAnnualExpenses: 72000,
       inflationRate: 0.025,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 36000,

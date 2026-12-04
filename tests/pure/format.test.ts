@@ -1,5 +1,5 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { formatList } from "@/lib/utils/format";
+import { formatList } from "@/lib/utils/format-list";
 import {
   stripInstitutionSuffix,
   personDisplayName,
@@ -14,7 +14,11 @@ import {
   maskAmountsInText,
   MASKED_AMOUNT_PATTERN,
 } from "@/lib/utils/format";
-import { formatSyncResultToast } from "@/components/ui/sync-result-toast";
+import {
+  formatSyncResultToast,
+  withUnreadableItems,
+  withUnwritableItems,
+} from "@/components/ui/sync-result-toast";
 import { setPrivacyMode, isPrivacyMode } from "@/lib/utils/privacy-mode";
 
 /**
@@ -324,6 +328,70 @@ describe("accountDisplayName", () => {
     // but for types like "hsa" → "HSA" the lookup matters. Verify the
     // lookup path is taken for a type where casing differs.
     expect(accountDisplayName({ accountType: "hsa" })).toBe("HSA");
+  });
+});
+
+describe("withUnreadableItems", () => {
+  it("names the items a push left out for a saved amount that isn't a number", () => {
+    expect(
+      withUnreadableItems("Pushed 1 item to YNAB", {
+        unreadable: ["Rent", "Gas"],
+      }),
+    ).toBe(
+      "Pushed 1 item to YNAB — not pushed, saved amount isn't a number: Rent, Gas",
+    );
+    expect(withUnreadableItems("Pushed 1 item to YNAB", {})).toBe(
+      "Pushed 1 item to YNAB",
+    );
+  });
+
+  it("names the items a push left out for having no saved amount in the column on their own", () => {
+    expect(
+      withUnreadableItems("Pushed 1 item to YNAB", {
+        missing: ["Rent", "Gas"],
+      }),
+    ).toBe(
+      "Pushed 1 item to YNAB — not pushed, no saved amount for this column: Rent, Gas",
+    );
+    expect(
+      withUnreadableItems("Pushed 1 item to YNAB", {
+        unreadable: ["Snacks"],
+        missing: ["Rent"],
+      }),
+    ).toBe(
+      "Pushed 1 item to YNAB — not pushed, saved amount isn't a number: Snacks — not pushed, no saved amount for this column: Rent",
+    );
+  });
+
+  it("names the linked items a push left out for a Contribution Profile amount it can't read", () => {
+    expect(
+      withUnreadableItems("Pushed 1 item to YNAB", {
+        unreadable_in_profile: ["401k"],
+      }),
+    ).toBe(
+      "Pushed 1 item to YNAB — not pushed, the Contribution Profile in use saves an amount this version can't read: 401k",
+    );
+  });
+
+  it("names the linked items a push left out for an account with no pay period", () => {
+    expect(
+      withUnreadableItems("Pushed 1 item to YNAB", {
+        no_pay_period: ["HSA"],
+      }),
+    ).toBe(
+      "Pushed 1 item to YNAB — not pushed, its contribution account has no pay period (a missing or ended job): HSA",
+    );
+  });
+});
+
+describe("withUnwritableItems", () => {
+  it("names the items a pull left out for saved amounts with no linked column", () => {
+    expect(withUnwritableItems("Pulled 1 item from Actual", ["Rent"])).toBe(
+      "Pulled 1 item from Actual — not pulled, saved amounts have no linked column: Rent",
+    );
+    expect(withUnwritableItems("Pulled 1 item from Actual", [])).toBe(
+      "Pulled 1 item from Actual",
+    );
   });
 });
 

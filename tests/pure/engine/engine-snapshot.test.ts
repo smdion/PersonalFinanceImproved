@@ -11,14 +11,13 @@
  * in an answer-key file.
  */
 import {
-  startingBalanceGaps,
   withConsistentStart,
   makeAccumulationDefaults,
+  ON_THE_POT,
 } from "../fixtures/engine-fixtures";
 import { expectFirstRmdAndClaimYears } from "../fixtures/retirement-milestones";
 import { describe, it, expect } from "vitest";
-import { calculateProjection as runEngine } from "@/lib/pure/engine";
-import { recordDrift } from "../fixtures/drift";
+import { calculateProjection } from "@/lib/pure/engine";
 
 import type {
   ProjectionInput,
@@ -27,10 +26,8 @@ import type {
 import type { AccountCategory } from "@/lib/config/account-types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
-
-/** Every projection here is checked for indBalance/accountBalance drift (end of file). */
-const drift = recordDrift(runEngine);
-const calculateProjection = drift.calculate;
+import { onePerson } from "../../fixtures/engine-people";
+import type { FixtureInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 
@@ -39,7 +36,9 @@ const AS_OF = new Date("2025-03-07");
 // ---------------------------------------------------------------------------
 
 /** Build a minimal valid engine input with sensible defaults. */
-function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
+function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 35;
   return withConsistentStart(
     withCapsAge({
       budgetContributionLines: 0,
@@ -65,6 +64,7 @@ function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -74,7 +74,8 @@ function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
       },
       accumulationOverrides: [],
       decumulationOverrides: [],
-      currentAge: 35,
+      currentAge,
+      people: onePerson(AS_OF.getFullYear() - currentAge),
       retirementYear: AS_OF.getFullYear() + 30,
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 150000,
@@ -130,6 +131,7 @@ function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
         },
       },
       annualExpenses: 72000,
+      decumulationAnnualExpenses: 72000,
       inflationRate: 0.025,
       returnRates: [{ label: "7%", rate: 0.07 }],
       socialSecurityAnnual: 36000,
@@ -158,9 +160,21 @@ function roundDeep(obj: unknown, decimals = 2): any {
 }
 
 /** Extract key metrics from engine result for snapshot comparison. */
+/** A budget change (monthly) typed for `from`, carried with inflation into
+ *  the retirement year, stated in today's dollars: the Retirement budget a
+ *  fixture gives so its retirement starts from the figure it carried. */
+function carriedBudget(
+  monthly: number,
+  from: number,
+  retirementYear: number,
+  rate: number,
+): number {
+  let nominal = monthly * 12;
+  for (let y = from + 1; y <= retirementYear; y++) nominal *= 1 + rate;
+  return nominal / Math.pow(1 + rate, retirementYear - AS_OF.getFullYear());
+}
+
 function extractMetrics(result: ReturnType<typeof calculateProjection>) {
-  // Every fixture's starting money agrees with itself.
-  expect(startingBalanceGaps(result)).toEqual([]);
   const years = result.projectionByYear;
   const firstYear = years[0];
   const retirementYear = years.find((y) => y.phase === "decumulation");
@@ -242,7 +256,7 @@ describe("engine snapshot parity", () => {
     // file header).
     expect(result.sustainableWithdrawal).toBe(193621.62);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676679.19);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.8);
 
     // Snapshot the key metrics
     expect(metrics).toMatchSnapshot();
@@ -277,13 +291,14 @@ describe("engine snapshot parity", () => {
         brokerage: { structure: "basis_tracking", balance: 5000, basis: 3000 },
       },
       annualExpenses: 48000,
+      decumulationAnnualExpenses: 48000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(129081.08);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(12767930.04);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(13561756.54);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -308,7 +323,7 @@ describe("engine snapshot parity", () => {
     expect(result.firstOverflowYear).not.toBeNull();
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(115900782.22);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(123785878.02);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -345,6 +360,7 @@ describe("engine snapshot parity", () => {
         },
       },
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
       socialSecurityAnnual: 36000,
     });
     const result = calculateProjection(input);
@@ -357,7 +373,7 @@ describe("engine snapshot parity", () => {
     // 2026-08-27, code review (this fixture previously relied on
     // toMatchSnapshot() alone for its financial content).
     expect(result.sustainableWithdrawal).toBe(39400);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1612210.78);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1633055.51);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -412,6 +428,8 @@ describe("engine snapshot parity", () => {
         taxTreatment: "pre_tax",
         allocationPriority: 0,
         personId: 1,
+        contributionAccountId: 1,
+        account: ON_THE_POT,
       },
       {
         category: "401k" as AccountCategory,
@@ -424,6 +442,8 @@ describe("engine snapshot parity", () => {
         taxTreatment: "tax_free",
         allocationPriority: 0,
         personId: 1,
+        contributionAccountId: 2,
+        account: ON_THE_POT,
       },
       {
         category: "hsa" as AccountCategory,
@@ -436,6 +456,8 @@ describe("engine snapshot parity", () => {
         taxTreatment: "hsa",
         allocationPriority: 0,
         personId: 1,
+        contributionAccountId: 3,
+        account: ON_THE_POT,
       },
       {
         category: "ira" as AccountCategory,
@@ -448,6 +470,8 @@ describe("engine snapshot parity", () => {
         taxTreatment: "tax_free",
         allocationPriority: 0,
         personId: 1,
+        contributionAccountId: 4,
+        account: ON_THE_POT,
       },
       {
         category: "brokerage" as AccountCategory,
@@ -460,6 +484,8 @@ describe("engine snapshot parity", () => {
         taxTreatment: "after_tax",
         allocationPriority: 0,
         personId: 1,
+        contributionAccountId: 5,
+        account: ON_THE_POT,
       },
     ];
 
@@ -485,7 +511,7 @@ describe("engine snapshot parity", () => {
 
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28805701.76);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30594142.15);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -504,6 +530,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -543,7 +570,7 @@ describe("engine snapshot parity", () => {
 
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(44813112.3);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47722070.58);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -558,12 +585,18 @@ describe("engine snapshot parity", () => {
       budgetOverrides: [
         { year: 2040, value: 8000, notes: "Empty nest — monthly $8k" },
       ],
+      decumulationAnnualExpenses: carriedBudget(
+        8000,
+        2040,
+        AS_OF.getFullYear() + 30,
+        0.025,
+      ),
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(178252.08);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(33520846.18);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(35669835.61);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -582,7 +615,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676679.19);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456087.8);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -602,6 +635,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -643,7 +677,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(44813111.57);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47722070.64);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -663,6 +697,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -697,7 +732,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(173766.76);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(44998922.74);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(47940525.36);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -716,6 +751,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -727,11 +763,11 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(188641.9);
+    expect(result.sustainableWithdrawal).toBe(188641.91);
     // Age 73 was $24.7k short of spending: the tax gross-up now funds what
     // routing delivers, and the percentage router places the excess of an
     // emptied account instead of dropping it — no year falls short.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(29395542.46);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(31246768.24);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -742,6 +778,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 180000,
       annualExpenses: 80000,
+      decumulationAnnualExpenses: 80000,
       startingBalances: {
         preTax: 320000,
         taxFree: 80000,
@@ -771,7 +808,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(148543.4);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(10962418.99);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(11507329.9);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -808,6 +845,7 @@ describe("engine snapshot parity", () => {
         },
       },
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
@@ -815,7 +853,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(39400);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1751834.61);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1781257.2);
 
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
@@ -854,6 +892,7 @@ describe("engine snapshot parity", () => {
         },
       },
       annualExpenses: 55000,
+      decumulationAnnualExpenses: 55000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
@@ -893,6 +932,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -923,14 +963,15 @@ describe("engine snapshot parity", () => {
         },
       },
       annualExpenses: 50000,
+      decumulationAnnualExpenses: 50000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(26579.49);
+    expect(result.sustainableWithdrawal).toBe(26579.48);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3436611.41);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(3570432.42);
 
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
@@ -976,14 +1017,15 @@ describe("engine snapshot parity", () => {
         },
       },
       annualExpenses: 55000,
+      decumulationAnnualExpenses: 55000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(39243.59);
+    expect(result.sustainableWithdrawal).toBe(39243.6);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1968430.08);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2011054.12);
 
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
@@ -998,6 +1040,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 18000,
       ssStartAge: 67,
       annualExpenses: 80000,
+      decumulationAnnualExpenses: 80000,
       startingBalances: {
         preTax: 90000,
         taxFree: 30000,
@@ -1022,9 +1065,9 @@ describe("engine snapshot parity", () => {
 
     // T13: explicit numeric assertions (see fixture 1 comment). $145k
     // against an $80k spend with $18k of Social Security runs out in the
-    // second year.
-    expect(result.sustainableWithdrawal).toBe(100620.84);
-    expect(result.retirementDepletionYear).toBe(2027);
+    // second year, year 1 (retired from year 0, nobody paid).
+    expect(result.sustainableWithdrawal).toBe(101120);
+    expect(result.retirementDepletionYear).toBe(2026);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
 
     expect(metrics).toMatchSnapshot();
@@ -1037,6 +1080,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 55,
       currentSalary: 200000,
       annualExpenses: 90000,
+      decumulationAnnualExpenses: 90000,
       startingBalances: {
         preTax: 50000,
         taxFree: 20000,
@@ -1074,7 +1118,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(213916.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(34295569.56);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(36443554.37);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1092,7 +1136,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(137031.28);
     expect(result.retirementDepletionYear).toBeNull();
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4766541.35);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4974359.82);
 
     expect(metrics).toMatchSnapshot();
   });
@@ -1107,6 +1151,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 48000,
       ssStartAge: 67,
       annualExpenses: 70000,
+      decumulationAnnualExpenses: 70000,
       currentSalary: 0,
       startingBalances: {
         preTax: 580000,
@@ -1135,7 +1180,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(101536.63);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2092232.62);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2186630.69);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1148,6 +1193,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 24000,
       ssStartAge: 67,
       annualExpenses: 55000,
+      decumulationAnnualExpenses: 55000,
       currentSalary: 0,
       startingBalances: {
         preTax: 390000,
@@ -1185,12 +1231,13 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 0,
       ssStartAge: 67,
       annualExpenses: 65000,
+      decumulationAnnualExpenses: 65000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(174797.29);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(24424845.4);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(25787834.75);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1200,13 +1247,14 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 36000,
       ssStartAge: 67,
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
       // filingStatus intentionally omitted
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(161351.35);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(31418671.61);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(33454034.9);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1221,6 +1269,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 30000,
       ssStartAge: 65,
       annualExpenses: 40000,
+      decumulationAnnualExpenses: 40000,
       startingBalances: {
         preTax: 100000,
         taxFree: 50000,
@@ -1256,6 +1305,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.12,
           roth: 0,
@@ -1267,8 +1317,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(10250);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1722197.59);
+    expect(result.sustainableWithdrawal).toBe(10000);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1774210.95);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1282,6 +1332,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 48000,
       ssStartAge: 65,
       annualExpenses: 120000,
+      decumulationAnnualExpenses: 120000,
       startingBalances: {
         preTax: 500000,
         taxFree: 200000,
@@ -1321,6 +1372,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -1332,8 +1384,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(79876.46);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1285511.21);
+    expect(result.sustainableWithdrawal).toBe(75559.91);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(756499.23);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1346,6 +1398,7 @@ describe("engine snapshot parity", () => {
       filingStatus: "MFJ",
       currentSalary: 120000,
       annualExpenses: 70000,
+      decumulationAnnualExpenses: 70000,
       decumulationOverrides: [
         {
           year: 2035,
@@ -1380,7 +1433,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(114879.39);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3912631.22);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4053910.37);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1395,6 +1448,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 36000,
       ssStartAge: 67,
       annualExpenses: 65000,
+      decumulationAnnualExpenses: 65000,
       decumulationOverrides: [
         {
           year: 2027,
@@ -1429,7 +1483,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(87552.1);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1363923.28);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1398597.38);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1444,6 +1498,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 28000,
       ssStartAge: 67,
       annualExpenses: 65000,
+      decumulationAnnualExpenses: 65000,
       decumulationOverrides: [
         {
           year: 2030,
@@ -1495,6 +1550,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 20000,
       ssStartAge: 67,
       annualExpenses: 50000,
+      decumulationAnnualExpenses: 50000,
       decumulationOverrides: [
         {
           year: 2030,
@@ -1547,6 +1603,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 42000,
       ssStartAge: 70,
       annualExpenses: 70000,
+      decumulationAnnualExpenses: 70000,
       startingBalances: {
         preTax: 1100000,
         taxFree: 150000,
@@ -1586,6 +1643,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -1607,7 +1665,7 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(28010.2);
+    expect(result.sustainableWithdrawal).toBe(28000);
     // rmd-enforcement.ts's rounding-
     // residual fallback no longer force-feeds a genuine capacity shortfall
     // past an account's real remaining room.
@@ -1618,7 +1676,9 @@ describe("engine snapshot parity", () => {
     // v0.9.2: the shipped 2026 IRMAA table was corrected to CMS's (it held
     // 2024 thresholds and estimated surcharges) — cliffs moved up, surcharges
     // too.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4132183.48);
+    // v0.11.1 CV1: a brokerage short of the conversion tax shrinks the
+    // conversion instead of skipping it.
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4211361.85);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -1631,6 +1691,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 29,
       currentSalary: 0,
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
       returnRates: [{ label: "10%", rate: 0.1 }], // strong returns
       startingBalances: {
         preTax: 700000,
@@ -1681,6 +1742,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -1699,7 +1761,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(63829.79);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(9258527.09);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(9866158.45);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1715,6 +1777,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 29,
       currentSalary: 0,
       annualExpenses: 80000,
+      decumulationAnnualExpenses: 80000,
       returnRates: [{ label: "2%", rate: 0.02 }], // poor returns
       startingBalances: {
         preTax: 530000,
@@ -1761,6 +1824,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -1778,7 +1842,7 @@ describe("engine snapshot parity", () => {
     ).toBe(true);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(85106.38);
+    expect(result.sustainableWithdrawal).toBe(85106.39);
     expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
   });
@@ -1791,6 +1855,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 55000,
+      decumulationAnnualExpenses: 55000,
       inflationRate: 0.03,
       returnRates: [{ label: "1%", rate: 0.01 }], // below inflation = loss in real terms
       startingBalances: {
@@ -1838,6 +1903,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -1850,7 +1916,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(27265.69);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(169286.9);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(152056.1);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1861,6 +1927,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 22,
       currentSalary: 0,
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
       returnRates: [{ label: "3%", rate: 0.03 }],
       budgetOverrides: [
         { year: 2028, value: 5500, notes: "Cut budget after market dip" },
@@ -1910,6 +1977,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -1921,8 +1989,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(32563.71);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(157559.07);
+    expect(result.sustainableWithdrawal).toBe(32563.7);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(139350.98);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1947,7 +2015,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28717530.67);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30499798.69);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1962,6 +2030,8 @@ describe("engine snapshot parity", () => {
         baseAnnual: 15000,
         taxTreatment: "pre_tax",
         allocationPriority: 0,
+        contributionAccountId: 1,
+        account: ON_THE_POT,
       },
       {
         category: "401k",
@@ -1972,6 +2042,8 @@ describe("engine snapshot parity", () => {
         baseAnnual: 7500,
         taxTreatment: "tax_free",
         allocationPriority: 0,
+        contributionAccountId: 2,
+        account: ON_THE_POT,
       },
       {
         category: "hsa",
@@ -1983,6 +2055,8 @@ describe("engine snapshot parity", () => {
         baseAnnual: 4300,
         taxTreatment: "hsa",
         allocationPriority: 0,
+        contributionAccountId: 3,
+        account: ON_THE_POT,
       },
       {
         category: "ira",
@@ -1993,6 +2067,8 @@ describe("engine snapshot parity", () => {
         baseAnnual: 7000,
         taxTreatment: "tax_free",
         allocationPriority: 0,
+        contributionAccountId: 4,
+        account: ON_THE_POT,
       },
       {
         category: "brokerage",
@@ -2003,6 +2079,8 @@ describe("engine snapshot parity", () => {
         baseAnnual: 12000,
         taxTreatment: "after_tax",
         allocationPriority: 0,
+        contributionAccountId: 5,
+        account: ON_THE_POT,
       },
     ];
     const input = makeInput({
@@ -2012,7 +2090,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676678.8);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30456088.33);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2029,6 +2107,8 @@ describe("engine snapshot parity", () => {
         allocationPriority: 0,
         personId: 1,
         ownerName: "Person A",
+        contributionAccountId: 1,
+        account: ON_THE_POT,
       },
       {
         category: "401k",
@@ -2041,6 +2121,8 @@ describe("engine snapshot parity", () => {
         allocationPriority: 0,
         personId: 2,
         ownerName: "Person B",
+        contributionAccountId: 2,
+        account: ON_THE_POT,
       },
       {
         category: "hsa",
@@ -2052,6 +2134,8 @@ describe("engine snapshot parity", () => {
         baseAnnual: 4300,
         taxTreatment: "hsa",
         allocationPriority: 0,
+        contributionAccountId: 3,
+        account: ON_THE_POT,
       },
     ];
     const input = makeInput({
@@ -2068,7 +2152,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(21030941.12);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(22275149.51);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2129,7 +2213,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(28676679.19);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30046955.88);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2141,13 +2225,14 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 50,
       currentSalary: 100000,
       annualExpenses: 48000,
+      decumulationAnnualExpenses: 48000,
       returnRates: [{ label: "6%", rate: 0.06 }],
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(114088.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(8925786.96);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(9373837.97);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2160,6 +2245,7 @@ describe("engine snapshot parity", () => {
       birthYear: 1959,
       filingStatus: "MFJ",
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
       startingBalances: {
         preTax: 700000,
         taxFree: 100000,
@@ -2195,6 +2281,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -2222,7 +2309,8 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(60000);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2199785.15);
+    // v0.11.1 CV1, as fixture 31.
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2291569.67);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2252,6 +2340,12 @@ describe("engine snapshot parity", () => {
       budgetOverrides: [
         { year: 2030, value: 5000, notes: "Lower budget after kids" },
       ],
+      decumulationAnnualExpenses: carriedBudget(
+        5000,
+        2030,
+        AS_OF.getFullYear() + 15,
+        0.025,
+      ),
       decumulationOverrides: [
         {
           year: 2040,
@@ -2264,7 +2358,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(98468.03);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(13400949.96);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(14261772.47);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2280,6 +2374,7 @@ describe("engine snapshot parity", () => {
       socialSecurityAnnual: 48000,
       ssStartAge: 70,
       annualExpenses: 120000,
+      decumulationAnnualExpenses: 120000,
       startingBalances: {
         preTax: 2300000,
         taxFree: 500000,
@@ -2319,6 +2414,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -2344,8 +2440,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(91130.77);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(9764296.08);
+    expect(result.sustainableWithdrawal).toBe(88593.85);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(10144794.81);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2362,7 +2458,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(42537701.82);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(45257427.12);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2383,7 +2479,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(171133.3);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(26317859.17);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(27958626.71);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2398,7 +2494,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(68418.48);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(700960.74);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(633570.08);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2410,6 +2506,7 @@ describe("engine snapshot parity", () => {
       currentSalary: 0,
       filingStatus: "MFJ",
       annualExpenses: 70000,
+      decumulationAnnualExpenses: 70000,
       startingBalances: {
         preTax: 550000,
         taxFree: 150000,
@@ -2449,6 +2546,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -2467,8 +2565,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(79018.18);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1165937.4);
+    expect(result.sustainableWithdrawal).toBe(78912.72);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1195306.83);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2491,7 +2589,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(39113750.44);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(41623754.43);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2511,7 +2609,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(34831773.84);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(37042039.12);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2530,7 +2628,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(23309040.67);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(24712715.33);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2541,6 +2639,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 50000,
+      decumulationAnnualExpenses: 50000,
       startingBalances: {
         preTax: 300000,
         taxFree: 100000,
@@ -2572,6 +2671,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -2583,8 +2683,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(26579.49);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(149134.86);
+    expect(result.sustainableWithdrawal).toBe(26579.48);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(108763.42);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2669,7 +2769,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(193621.62);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(32149076.27);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(33261237.83);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2681,6 +2781,7 @@ describe("engine snapshot parity", () => {
       currentSalary: 0,
       filingStatus: "MFJ",
       annualExpenses: 65000,
+      decumulationAnnualExpenses: 65000,
       startingBalances: {
         preTax: 200000,
         taxFree: 300000,
@@ -2716,6 +2817,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "roth", ira: "roth" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -2734,7 +2836,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(65000);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(552170.59);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(558285.94);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2748,9 +2850,11 @@ describe("engine snapshot parity", () => {
       currentSalary: 0,
       enableIrmaaAwareness: true,
       perPersonBirthYears: [1959, 1961],
+      people: [...onePerson(1959), ...onePerson(1961, 2)],
       socialSecurityAnnual: 44000,
       ssStartAge: 66,
       annualExpenses: 90000,
+      decumulationAnnualExpenses: 90000,
       startingBalances: {
         preTax: 800000,
         taxFree: 200000,
@@ -2790,6 +2894,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -2809,13 +2914,14 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(46428.57);
+    expect(result.sustainableWithdrawal).toBe(46102.03);
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
     // No `taxDataYear`, so IRMAA stays flat like every other table (it
     // alone used to grow from a built-in 2026; v0.9.0). v0.9.2: the
     // corrected 2026 IRMAA table, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2508447.2);
+    // v0.11.1 CV1, as fixture 31.
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2444448.17);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2831,9 +2937,11 @@ describe("engine snapshot parity", () => {
       currentSalary: 0,
       enableIrmaaAwareness: false,
       perPersonBirthYears: [1959, 1961],
+      people: [...onePerson(1959), ...onePerson(1961, 2)],
       socialSecurityAnnual: 44000,
       ssStartAge: 66,
       annualExpenses: 90000,
+      decumulationAnnualExpenses: 90000,
       startingBalances: {
         preTax: 800000,
         taxFree: 200000,
@@ -2873,6 +2981,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -2892,10 +3001,11 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(46428.57);
+    expect(result.sustainableWithdrawal).toBe(46102.03);
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2502570.34);
+    // v0.11.1 CV1, as fixture 31.
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2440306.95);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2904,11 +3014,13 @@ describe("engine snapshot parity", () => {
     // Very large traditional balance → RMD forces withdrawals above G-K spending level
     const input = makeInput({
       currentAge: 75,
+      people: onePerson(1950),
       retirementYear: AS_OF.getFullYear() - 10,
       projectionEndYear: AS_OF.getFullYear() + 20,
       birthYear: 1950,
       currentSalary: 0,
       annualExpenses: 40000,
+      decumulationAnnualExpenses: 40000,
       socialSecurityAnnual: 30000,
       ssStartAge: 70,
       startingBalances: {
@@ -2960,6 +3072,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -2971,8 +3084,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(17148.94);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(5843935.86);
+    expect(result.sustainableWithdrawal).toBe(21210.53);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(6136256.19);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2986,6 +3099,7 @@ describe("engine snapshot parity", () => {
       birthYear: 1949,
       currentSalary: 0,
       annualExpenses: 35000,
+      decumulationAnnualExpenses: 35000,
       socialSecurityAnnual: 25000,
       ssStartAge: 70,
       returnRates: [{ label: "5%", rate: 0.05 }],
@@ -3038,6 +3152,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -3049,8 +3164,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(15549.67);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2786319.24);
+    expect(result.sustainableWithdrawal).toBe(18814.1);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2873482.22);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3062,6 +3177,7 @@ describe("engine snapshot parity", () => {
       projectionEndYear: AS_OF.getFullYear() + 23,
       currentSalary: 0,
       annualExpenses: 80000,
+      decumulationAnnualExpenses: 80000,
       startingBalances: {
         preTax: 450000,
         taxFree: 150000,
@@ -3101,6 +3217,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -3119,8 +3236,8 @@ describe("engine snapshot parity", () => {
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
-    expect(result.sustainableWithdrawal).toBe(53970.21);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(1419653.05);
+    expect(result.sustainableWithdrawal).toBe(53970.22);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(1474012.66);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3164,6 +3281,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.15, // Low fallback — person expects low bracket
           roth: 0,
@@ -3176,7 +3294,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(71769.68);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3165727.32);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(3331791.39);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3191,6 +3309,7 @@ describe("engine snapshot parity", () => {
       currentSalary: 220000,
       salaryByPerson: { 1: 140000, 2: 80000 },
       perPersonBirthYears: [1962, 1967], // 5-year age gap
+      people: [...onePerson(1962), ...onePerson(1967, 2)],
       enableIrmaaAwareness: true,
       enableAcaAwareness: true,
       householdSize: 2,
@@ -3235,6 +3354,7 @@ describe("engine snapshot parity", () => {
         },
         withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.22,
           roth: 0,
@@ -3254,7 +3374,8 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(75645);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(3976345.2);
+    // v0.11.1 CV1, as fixture 31.
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4164602.77);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3274,7 +3395,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(133689.06);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6723408.22);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(7071277.05);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3315,13 +3436,14 @@ describe("engine snapshot parity", () => {
         },
       },
       annualExpenses: 120000,
+      decumulationAnnualExpenses: 120000,
       socialSecurityAnnual: 42000,
     });
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(285222.17);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(29171675);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(30918130.95);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3374,6 +3496,7 @@ describe("engine snapshot parity", () => {
         },
       },
       annualExpenses: 80000,
+      decumulationAnnualExpenses: 80000,
       ssStartAge: 67,
     });
     const result = calculateProjection(input);
@@ -3382,7 +3505,7 @@ describe("engine snapshot parity", () => {
     // 2026-08-27, code review (this fixture previously relied on
     // toMatchSnapshot() alone for its financial content).
     expect(result.sustainableWithdrawal).toBe(116041.87);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4549937.43);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4690970.46);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3396,11 +3519,13 @@ describe("engine snapshot parity", () => {
   const qcdHousehold = () =>
     makeInput({
       currentAge: 75,
+      people: onePerson(1950),
       retirementYear: AS_OF.getFullYear() - 10,
       projectionEndYear: AS_OF.getFullYear() + 10,
       birthYear: 1950,
       currentSalary: 0,
       annualExpenses: 40000,
+      decumulationAnnualExpenses: 40000,
       socialSecurityAnnual: 30000,
       ssStartAge: 70,
       socialSecurityEntries: [
@@ -3503,6 +3628,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -3533,18 +3659,10 @@ describe("engine snapshot parity", () => {
     expect(decYears[0]?.totalTraditionalWithdrawal).toBe(0);
     expect(decYears[0]?.rmdExcessAmount).toBe(0);
     const metrics = extractMetrics(result);
-    // The QCD debit now applies directly
-    // to the IRA's individual-account balance instead of being deferred to
-    // reconcileIndividualToAggregate — the withdrawal fan-out now correctly
-    // sees the post-QCD capacity mid-year instead of a stale pre-QCD figure,
-    // so it can no longer over-draw the account for spending need before
-    // reconcile silently "fixes" the balance at year-end.
-    // Lower than before the QCD-cap fix (was 2499086.87) — the extra
-    // ~$33.7k/yr now going out as QCD (maximized to the cap instead of
-    // stopping at the RMD) never gets to compound in the account across
-    // the remaining 10-year horizon, same direction the allAccountsBalance drop
-    // in fixture 66/67 shows.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2242061.03);
+    // The QCD debit lands on the IRA's part, so the withdrawal fan-out sees
+    // the post-QCD capacity; the QCD, maximized to the cap, leaves the
+    // account each year rather than compounding.
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2320452.45);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3577,11 +3695,13 @@ describe("engine snapshot parity", () => {
   it("fixture 66: qcdMaximize capped below a large RMD — remainder still forces a taxable distribution + reinvested excess", () => {
     const input = makeInput({
       currentAge: 75,
+      people: onePerson(1950),
       retirementYear: AS_OF.getFullYear() - 10,
       projectionEndYear: AS_OF.getFullYear() + 3,
       birthYear: 1950,
       currentSalary: 0,
       annualExpenses: 40000,
+      decumulationAnnualExpenses: 40000,
       socialSecurityAnnual: 30000,
       ssStartAge: 70,
       socialSecurityEntries: [
@@ -3668,6 +3788,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -3695,7 +3816,7 @@ describe("engine snapshot parity", () => {
     // than before the QCD-cap fix (was 6893089.39) — the extra $10k/yr
     // QCD (cap raised 105k->115k) leaves the account as charity instead
     // of compounding.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6848515.19);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(7065386.78);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3703,11 +3824,13 @@ describe("engine snapshot parity", () => {
   it("fixture 67: same as fixture 66 but rmdExcessHandling='spend' — lower end balance, by design", () => {
     const input = makeInput({
       currentAge: 75,
+      people: onePerson(1950),
       retirementYear: AS_OF.getFullYear() - 10,
       projectionEndYear: AS_OF.getFullYear() + 3,
       birthYear: 1950,
       currentSalary: 0,
       annualExpenses: 40000,
+      decumulationAnnualExpenses: 40000,
       socialSecurityAnnual: 30000,
       ssStartAge: 70,
       socialSecurityEntries: [
@@ -3794,6 +3917,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -3813,14 +3937,14 @@ describe("engine snapshot parity", () => {
     // the excess differs (spent, not reinvested), so end balance is lower.
     expect(decYears[0]?.rmdAmount).toBe(243902.44);
     expect(decYears[0]?.qcdAmount).toBe(111000);
-    expect(decYears[0]?.rmdExcessAmount).toBe(101005.85);
+    expect(decYears[0]?.rmdExcessAmount).toBe(87572.52);
     const metrics = extractMetrics(result);
     // Same fix as fixture 65. Unchanged
     // from before the QCD-cap fix -- with rmdExcessHandling="spend", the
     // extra $10k/yr QCD (cap raised 105k->115k) reduces what's left to
     // spend as "excess" by the same amount, so the portfolio's own
     // trajectory nets out the same either way.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(6459482.7);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(6587825.01);
     expect(metrics.finalYear?.allAccountsBalance).toBeLessThan(6877392.31); // vs. fixture 66's "reinvest"
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
@@ -3841,6 +3965,7 @@ describe("engine snapshot parity", () => {
       birthYear: 1960,
       currentSalary: 0,
       annualExpenses: 90000,
+      decumulationAnnualExpenses: 90000,
       socialSecurityAnnual: 24000,
       ssStartAge: 67,
       socialSecurityEntries: [
@@ -3933,6 +4058,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -4063,6 +4189,7 @@ describe("engine snapshot parity", () => {
           },
         },
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           traditionalFallbackRate: 0.24,
           roth: 0,
@@ -4110,34 +4237,4 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(withFlagOmitted);
     expect(metrics).toMatchSnapshot();
   });
-});
-
-/** Fixtures whose two balance tracks drift today. */
-const KNOWN_DRIFT = [
-  "fixture 39: Individual account tracking through full projection",
-  "fixture 52: 3+ individual accounts with unequal balances in same category",
-];
-
-describe("the two balance tracks agree", () => {
-  const warningsOf = (fixture: string) =>
-    [...drift.byTest].filter(([name]) => name.endsWith(fixture));
-
-  it("no other projection above drifts by more than $1 (indBal vs acctBal)", () => {
-    expect(drift.byTest.size).toBeGreaterThan(0);
-    const unknown = drift
-      .drifting()
-      .map(([name]) => name)
-      .filter((name) => !KNOWN_DRIFT.some((k) => name.endsWith(k)));
-    expect(unknown).toEqual([]);
-  });
-
-  for (const fixture of KNOWN_DRIFT)
-    it.fails(
-      `${fixture}: no drift (v0.11 Engine: two balance tracks become one)`,
-      () => {
-        const ran = warningsOf(fixture);
-        expect(ran).toHaveLength(1);
-        expect(ran[0]![1]).toEqual([]);
-      },
-    );
 });

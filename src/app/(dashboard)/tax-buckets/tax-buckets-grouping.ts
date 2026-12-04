@@ -1,15 +1,16 @@
 import {
   isTaxFreeBucket,
-  isHsaCategory,
-  isIraCategory,
+  isTripleTaxAdvantaged,
+  getAccountTypeConfig,
+  hasEarlyAccessRule,
   tracksCostBasis,
 } from "@/lib/config/account-types";
 import { penaltyFreePrefixAmount } from "@/lib/pure/accounts/early-access";
 import { AccountEntry } from "./tax-buckets-account-row";
 
-/** Groups every entry into the 5 buckets, summed across both people (used by
- *  "Now" and "At Retirement"). Joint brokerage counts as fully accessible; other
- *  joint entries are left out of the accessible/locked split and called out. */
+/** Groups every entry into the 5 buckets across both people ("Now" and "At
+ *  Retirement"). A type with no early-access rule counts as accessible, joint or
+ *  not; other joint entries are left out of the split and called out. */
 export function buildBuckets(entries: AccountEntry[]) {
   const buckets = new Map<
     BucketKey,
@@ -42,15 +43,13 @@ export function buildBuckets(entries: AccountEntry[]) {
       const accessibleNow = penaltyFreePrefixAmount(entry.slices);
       b.accessibleNow += accessibleNow;
       b.locked += entry.balance - accessibleNow;
-      // lint-violation-ok: `key` is this page's own BucketKey union, not an
-      // AccountCategory — no account-types.ts predicate applies here.
-    } else if (key === "brokerage") {
+    } else if (hasEarlyAccessRule(entry.category, "none")) {
+      // No early-access gate: all of it is penalty-free, as the engine has it.
       b.accessibleNow += entry.balance;
     } else if (entry.ownerPersonId == null) {
       b.excludedJoint += entry.balance;
     }
   }
-
   let householdTotal = 0;
   let householdAccessible = 0;
   let householdLocked = 0;
@@ -95,7 +94,8 @@ export const BUCKET_META: Record<
 
 function bucketKeyFor(entry: AccountEntry): BucketKey {
   if (tracksCostBasis(entry.category)) return "brokerage";
-  if (isHsaCategory(entry.category)) return "hsa";
+  if (isTripleTaxAdvantaged(entry.category)) return "hsa";
   if (!isTaxFreeBucket(entry.taxType)) return "traditional";
-  return isIraCategory(entry.category) ? "rothIra" : "rothEmployer";
+  const ordering = getAccountTypeConfig(entry.category).rothOrderingRules;
+  return ordering === "basis_first" ? "rothIra" : "rothEmployer";
 }

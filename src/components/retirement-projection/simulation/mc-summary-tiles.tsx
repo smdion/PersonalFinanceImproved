@@ -3,6 +3,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
+import { yearlyRate } from "@/lib/pure/engine";
 import type { ProjectionState } from "../projection-table-types";
 import {
   formatCurrency,
@@ -119,7 +120,13 @@ export function SimulationRunTiles({
         <div className="text-center">
           <div className="flex items-center justify-center gap-0.5 font-semibold tabular-nums">
             {formatCurrency(
-              deflate(strategySpending(firstDecumYear), firstDecumYear.year),
+              deflate(
+                yearlyRate(
+                  strategySpending(firstDecumYear),
+                  firstDecumYear.proRateFraction,
+                ),
+                firstDecumYear.year,
+              ),
             )}
             <HelpTip
               maxWidth={260}

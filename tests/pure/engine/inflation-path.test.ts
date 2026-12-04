@@ -1,6 +1,11 @@
 /** The year-by-year inflation path every compounding site reads. */
 import { describe, expect, it } from "vitest";
-import { buildInflationPath } from "@/lib/pure/engine/inflation-path";
+import { calculateProjection } from "@/lib/pure/engine";
+import {
+  buildInflationPath,
+  runInflationPath,
+} from "@/lib/pure/engine/inflation-path";
+import { acct, household } from "../fixtures/two-person-household";
 import { taxGrowthFactor } from "@/lib/pure/engine/bracket-growth";
 import { applySpendingDecline } from "@/lib/pure/engine/spending-strategies/spending-decline";
 
@@ -72,6 +77,29 @@ describe("with shocks", () => {
     const wild = buildInflationPath({ ...plan, shocks: [0, -5, 0.3] });
     expect(wild.rate(1)).toBe(-0.5);
     expect(wild.rate(2)).toBeCloseTo(0.33, 12);
+  });
+});
+
+describe("a run's rows carry its price level", () => {
+  // Working to 2028, retired after; a shock each year. Each row's price
+  // level is the run's own path at its year, 1 in the as-of year.
+  const rates = { inflationRate: 0.03, postRetirementInflationRate: 0.02 };
+  const input = household([acct("IRA", "ira", 500_000, 1)], {
+    ...rates,
+    retirementYear: 2029,
+    projectionEndYear: 2033,
+    inflationShocks: [0.01, -0.02, 0.03, 0, 0.01, 0.02, 0],
+  });
+
+  it("is runInflationPath's growth at each row, in both phases", () => {
+    const rows = calculateProjection(input).projectionByYear;
+    const path = runInflationPath(input, rates);
+    expect(rows[0]!.priceLevel).toBe(1);
+    expect(new Set(rows.map((r) => r.phase))).toEqual(
+      new Set(["accumulation", "decumulation"]),
+    );
+    for (const row of rows)
+      expect(row.priceLevel).toBe(path.growth(row.year - 2026));
   });
 });
 

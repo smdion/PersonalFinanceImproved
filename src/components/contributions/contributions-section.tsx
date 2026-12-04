@@ -22,10 +22,9 @@ import {
 import {
   getLimitGroup as configGetLimitGroup,
   categoriesWithIrsLimit,
-  getDisplayConfig,
-  isOverflowTarget,
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
+import { contributionSubTypeLabel } from "@/lib/pure/contributions/contribution-group";
 import type { PerContribView } from "@/lib/hooks/use-paycheck-person-views";
 
 export function ContributionsSection({
@@ -277,10 +276,7 @@ export function ContributionsSection({
 
                   {/* Joint contribs — owned by partner, editable here too */}
                   {jointContribs.map((jc) => {
-                    const jDisplay = getDisplayConfig(
-                      jc.accountType,
-                      jc.subType,
-                    );
+                    const subTypeLabel = contributionSubTypeLabel(jc);
                     return (
                       <div
                         key={`joint-${jc.id}`}
@@ -292,15 +288,11 @@ export function ContributionsSection({
                             <span className="text-faint text-xs font-medium">
                               (Joint)
                             </span>
-                            {isOverflowTarget(jc.accountType) &&
-                              (jc.subType || jc.label) && (
-                                <span className="text-muted text-xs font-medium">
-                                  {jDisplay.displayLabel.toLowerCase() !==
-                                  jc.accountType.toLowerCase()
-                                    ? jDisplay.displayLabel
-                                    : (jc.label ?? jc.subType)}
-                                </span>
-                              )}
+                            {subTypeLabel !== null && (
+                              <span className="text-muted text-xs font-medium">
+                                {subTypeLabel}
+                              </span>
+                            )}
                             <span className="text-faint text-xs">
                               {TAX_LABELS[jc.taxTreatment] ?? jc.taxTreatment}
                             </span>

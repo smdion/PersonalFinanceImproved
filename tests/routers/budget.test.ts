@@ -794,6 +794,225 @@ describe("budget router", () => {
   // addColumn
   // =========================================================================
 
+  describe("an item whose stored amounts hold text", () => {
+    it("an edit, one or a batch, writes its column and keeps the others as stored", async () => {
+      const textProfileId = await seedBudgetProfile(db, "Text Amounts", false);
+      db.update(sqliteSchema.budgetProfiles)
+        .set({ columnLabels: ["A", "B", "C"] })
+        .where(eq(sqliteSchema.budgetProfiles.id, textProfileId))
+        .run();
+      // As an install can store them (tag 0018 left "500" as text).
+      const stored: number[] = JSON.parse('["500", "abc", 20]');
+      const itemId = seedBudgetItem(db, textProfileId, {
+        subcategory: "Text Amounts Item",
+        amounts: stored,
+      });
+
+      const one = await caller.budget.updateItemAmount({
+        id: itemId,
+        colIndex: 2,
+        amount: 30,
+      });
+      expect(one!.amounts).toEqual(["500", "abc", 30]);
+
+      await caller.budget.updateItemAmounts({
+        updates: [{ id: itemId, colIndex: 2, amount: 40 }],
+      });
+      const row = db
+        .select()
+        .from(sqliteSchema.budgetItems)
+        .where(eq(sqliteSchema.budgetItems.id, itemId))
+        .get()!;
+      expect(row.amounts).toEqual(["500", "abc", 40]);
+
+      // A column added or removed keeps the text amounts as stored, and
+      // skips amounts that aren't a list (an edit of those refuses).
+      const notAList = seedBudgetItem(db, textProfileId, {
+        subcategory: "Not A List",
+        amounts: JSON.parse('{"0":5}'),
+      });
+      const amountsOf = (id: number): unknown =>
+        db
+          .select()
+          .from(sqliteSchema.budgetItems)
+          .where(eq(sqliteSchema.budgetItems.id, id))
+          .get()!.amounts;
+      await caller.budget.addColumn({ label: "D", profileId: textProfileId });
+      expect(amountsOf(itemId)).toEqual(["500", "abc", 40, 0]);
+      await caller.budget.removeColumn({
+        colIndex: 0,
+        profileId: textProfileId,
+      });
+      expect(amountsOf(itemId)).toEqual(["abc", 40, 0]);
+      expect(amountsOf(notAList)).toEqual({ "0": 5 });
+      await expect(
+        caller.budget.updateItemAmount({
+          id: notAList,
+          colIndex: 0,
+          amount: 1,
+        }),
+      ).rejects.toThrow("saved amounts aren't a list");
+      // Readers take amounts that aren't a list as missing ($0, named).
+      const listed = await caller.budget.listProfiles();
+      expect(listed.some((p) => p.id === textProfileId)).toBe(true);
+      const summary = await caller.budget.computeActiveSummary({
+        profileId: textProfileId,
+      });
+      expect(summary.result!.warnings).toContain(
+        'Essentials / Not A List: its saved amounts, {"0":5}, aren\'t a list, so it counts as $0. Re-enter it on the Budget page.',
+      );
+      // The What-If layer and its "keep this" copy leave them as stored.
+      const whatIf = [{ itemId: notAList, colIndex: 0, amount: 7 }];
+      await caller.budget.computeActiveSummary({
+        profileId: textProfileId,
+        itemAmountActiveFields: whatIf,
+      });
+      const copy = await caller.budget.duplicateProfile({
+        sourceProfileId: textProfileId,
+        name: "Text Amounts Copy",
+        itemAmountActiveFields: whatIf,
+      });
+      const copied = db
+        .select()
+        .from(sqliteSchema.budgetItems)
+        .where(eq(sqliteSchema.budgetItems.profileId, copy.id))
+        .all()
+        .find((i) => i.subcategory === "Not A List")!;
+      expect(copied.amounts).toEqual({ "0": 5 });
+      // The copy goes, items and all: no profile is left for later tests.
+      await caller.budget.deleteProfile({ id: copy.id });
+      expect(
+        (await caller.budget.listProfiles()).some((p) => p.id === copy.id),
+      ).toBe(false);
+      await caller.budget.deleteItem({ id: notAList });
+    });
+  });
+
+  describe("an item whose stored amounts stop short of its profile's columns", () => {
+    it("an edit, one or a batch, of a missing column saves it; the columns between stay missing, never a made-up $0", async () => {
+      const shortProfileId = await seedBudgetProfile(
+        db,
+        "Short Amounts",
+        false,
+      );
+      db.update(sqliteSchema.budgetProfiles)
+        .set({ columnLabels: ["A", "B", "C"] })
+        .where(eq(sqliteSchema.budgetProfiles.id, shortProfileId))
+        .run();
+      const one = seedBudgetItem(db, shortProfileId, {
+        subcategory: "Short One",
+        amounts: [100],
+      });
+      const batch = seedBudgetItem(db, shortProfileId, {
+        subcategory: "Short Batch",
+        amounts: [100],
+      });
+      const stored = (id: number): unknown =>
+        db
+          .select()
+          .from(sqliteSchema.budgetItems)
+          .where(eq(sqliteSchema.budgetItems.id, id))
+          .get()!.amounts;
+
+      await caller.budget.updateItemAmount({
+        id: one,
+        colIndex: 2,
+        amount: 30,
+      });
+      expect(stored(one)).toEqual([100, null, 30]);
+      const result = await caller.budget.updateItemAmounts({
+        updates: [{ id: batch, colIndex: 2, amount: 40 }],
+      });
+      expect(result).toMatchObject({ updated: 1, skipped: [] });
+      expect(stored(batch)).toEqual([100, null, 40]);
+
+      // Read back: the edited column holds the new value, the one between
+      // stays unreadable ($0, named), never a number.
+      const summary = await caller.budget.computeActiveSummary({
+        profileId: shortProfileId,
+        selectedColumn: 2,
+      });
+      expect(summary.result!.totalMonthly).toBe(70);
+      const middle = await caller.budget.computeActiveSummary({
+        profileId: shortProfileId,
+        selectedColumn: 1,
+      });
+      expect(middle.result!.totalMonthly).toBe(0);
+      expect(middle.result!.warnings).toHaveLength(2);
+
+      // Past the profile's columns is still out of bounds.
+      await expect(
+        caller.budget.updateItemAmount({ id: one, colIndex: 3, amount: 1 }),
+      ).rejects.toThrow("Column index out of bounds");
+      await caller.budget.deleteProfile({ id: shortProfileId });
+    });
+
+    it("a column added or removed acts by column index: the missing columns stay missing, never a made-up $0", async () => {
+      const shortProfileId = await seedBudgetProfile(
+        db,
+        "Short Columns",
+        false,
+      );
+      db.update(sqliteSchema.budgetProfiles)
+        .set({ columnLabels: ["A", "B", "C"] })
+        .where(eq(sqliteSchema.budgetProfiles.id, shortProfileId))
+        .run();
+      const short = seedBudgetItem(db, shortProfileId, {
+        subcategory: "Short",
+        amounts: [100],
+      });
+      const full = seedBudgetItem(db, shortProfileId, {
+        subcategory: "Full",
+        amounts: [1, 2, 3],
+      });
+      const long = seedBudgetItem(db, shortProfileId, {
+        subcategory: "Long",
+        amounts: [1, 2, 3, 9],
+      });
+      const stored = (id: number): unknown =>
+        db
+          .select()
+          .from(sqliteSchema.budgetItems)
+          .where(eq(sqliteSchema.budgetItems.id, id))
+          .get()!.amounts;
+
+      // The new column 3 gets the full list's 0; columns 1 and 2 stay missing.
+      await caller.budget.addColumn({ label: "D", profileId: shortProfileId });
+      expect(stored(short)).toEqual([100, null, null, 0]);
+      expect(stored(full)).toEqual([1, 2, 3, 0]);
+      // Past the columns: the new column gets 0, never the stray value.
+      expect(stored(long)).toEqual([1, 2, 3, 0, 9]);
+      const middle = await caller.budget.computeActiveSummary({
+        profileId: shortProfileId,
+        selectedColumn: 1,
+      });
+      expect(middle.result!.totalMonthly).toBe(4);
+      expect(middle.result!.warnings).toHaveLength(1);
+
+      // Removing a column drops that column's value; past a short list's end
+      // the list stays as stored.
+      await caller.budget.removeColumn({
+        colIndex: 1,
+        profileId: shortProfileId,
+      });
+      expect(stored(short)).toEqual([100, null, 0]);
+      expect(stored(full)).toEqual([1, 3, 0]);
+      expect(stored(long)).toEqual([1, 3, 0, 9]);
+      db.update(sqliteSchema.budgetItems)
+        .set({ amounts: [100] })
+        .where(eq(sqliteSchema.budgetItems.id, short))
+        .run();
+      await caller.budget.removeColumn({
+        colIndex: 2,
+        profileId: shortProfileId,
+      });
+      expect(stored(short)).toEqual([100]);
+      expect(stored(full)).toEqual([1, 3]);
+      expect(stored(long)).toEqual([1, 3, 9]);
+      await caller.budget.deleteProfile({ id: shortProfileId });
+    });
+  });
+
   describe("addColumn", () => {
     it("adds a new column to the active profile", async () => {
       const result = await caller.budget.addColumn({ label: "High Spend" });
@@ -1717,6 +1936,49 @@ describe("budget router", () => {
       const item = result.rawItems!.find((i) => i.id === itemId)!;
       expect(item.contribAmount).toBe(0);
       expect(item.contribStatus).toEqual(["not_in_profile"]);
+    });
+
+    it("returns unreadable_in_profile when the profile's amount for the account can't be read", async () => {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      const personId = await seedPerson(db);
+      const contribAccountId = seedLinkableContributionAccount(db, personId);
+      const matchOnly = seedLinkableContributionAccount(db, personId);
+      const newerProfileId = seedContributionProfile(db, {
+        name: "Newer Ledgr Profile For Status Test",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [contribAccountId]: {
+              contributionValue: "100",
+              contributionMethod: "from_a_newer_ledgr",
+            },
+            [matchOnly]: {
+              contributionValue: "100",
+              contributionMethod: "fixed_monthly",
+              employerMatchType: "from_a_newer_ledgr",
+            },
+          },
+        },
+      });
+      const itemAt = (accountId: number, subcategory: string) =>
+        seedBudgetItem(db, profileId, {
+          category: "Investing",
+          subcategory,
+          amounts: [999],
+          contributionAccountId: accountId,
+        });
+      const unreadItem = itemAt(contribAccountId, "Status Test Unreadable");
+      const matchItem = itemAt(matchOnly, "Status Test Unreadable Match");
+
+      const result = await caller.budget.computeActiveSummary({
+        selection: { contribution: newerProfileId },
+      });
+      const item = (id: number) => result.rawItems!.find((i) => i.id === id)!;
+      expect(item(unreadItem).contribAmount).toBe(0);
+      expect(item(unreadItem).contribStatus).toEqual(["unreadable_in_profile"]);
+      // Only the match can't be read: the amount reads, so the item is ok.
+      expect(item(matchItem).contribAmount).toBe(100);
+      expect(item(matchItem).contribStatus).toEqual(["ok"]);
+      vi.restoreAllMocks();
     });
 
     it("returns inactive_in_profile when the profile's entry explicitly turns the account off", async () => {

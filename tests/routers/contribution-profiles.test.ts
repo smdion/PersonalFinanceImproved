@@ -13,6 +13,8 @@ import {
   seedPerson,
   seedJob,
   seedPerformanceAccount,
+  seedContributionAccount,
+  seedContributionProfile,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
@@ -348,6 +350,45 @@ describe("contributionProfiles router", () => {
         }),
       ).rejects.toThrow("Source profile not found");
     });
+
+    // One copy rule with Salary Profiles: a copy of a root this version can't read would
+    // hold none, so it's refused, naming the profile.
+    it.each([
+      ["a JSON null", "null"],
+      ["an array", "[1]"],
+    ])(
+      "refuses to copy a profile whose stored root is %s, and writes nothing",
+      async (_label, root) => {
+        const t = await createTestCaller(adminSession);
+        vi.spyOn(console, "log").mockImplementation(() => {});
+        try {
+          const sourceId = seedContributionProfile(t.db, { name: "Odd root" });
+          t.sqlite
+            .prepare(
+              "UPDATE contribution_profiles SET contribution_active_fields = ? WHERE id = ?",
+            )
+            .run(root, sourceId);
+          const before = t.db
+            .select()
+            .from(sqliteSchema.contributionProfiles)
+            .all();
+          await expect(
+            t.caller.contributionProfile.duplicate({
+              sourceProfileId: sourceId,
+              name: "Clone of odd root",
+            }),
+          ).rejects.toThrow(
+            "The saved contributions in Contribution Profile \"Odd root\" can't be read by this version of Ledgr, so it can't be copied.",
+          );
+          expect(
+            t.db.select().from(sqliteSchema.contributionProfiles).all(),
+          ).toEqual(before);
+        } finally {
+          t.cleanup();
+          vi.restoreAllMocks();
+        }
+      },
+    );
   });
 });
 
@@ -1640,6 +1681,39 @@ describe("contributionProfiles coverage", () => {
       }
     });
 
+    it("reads past an entry's key from a newer Ledgr and keeps it on a patch", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const profileId = seedContribProfile(db, {
+          name: "Newer keys",
+          contributionActiveFields: {
+            contributionAccounts: {},
+            deductions: {
+              "1": { amountPerPeriod: "40", catchupRoute: "roth" },
+            },
+          },
+        });
+        const listed = await caller.contributionProfile.list();
+        expect(listed.map((p) => p.name)).toContain("Newer keys");
+
+        const updated =
+          await caller.contributionProfile.setDeductionActiveFields({
+            profileId,
+            deductionId: 1,
+            fields: { amountPerPeriod: "50" },
+          });
+        const saved = updated.contributionActiveFields as {
+          deductions?: Record<string, Record<string, unknown>>;
+        };
+        expect(saved.deductions?.["1"]).toEqual({
+          amountPerPeriod: "50",
+          catchupRoute: "roth",
+        });
+      } finally {
+        cleanup();
+      }
+    });
+
     it("throws for a non-existent profile", async () => {
       const { caller, cleanup } = await createTestCaller(adminSession);
       try {
@@ -1654,5 +1728,82 @@ describe("contributionProfiles coverage", () => {
         cleanup();
       }
     });
+  });
+});
+
+describe("contributionProfiles: an entry this version can't read", () => {
+  it("is named on getById and kept through a whole save", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      vi.spyOn(console, "log").mockImplementation(() => {});
+      const personId = await seedPerson(db, "Odd Fields");
+      const jobId = seedJob(db, personId);
+      const kept = seedContributionAccount(db, { personId, jobId });
+      const odd = seedContributionAccount(db, { personId, jobId });
+      const oddEntry = { contributionValue: "5", contributionMethod: "x" };
+      const profileId = seedContributionProfile(db, {
+        name: "Odd fields",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [kept]: {
+              contributionValue: "3",
+              contributionMethod: "fixed_annual",
+            },
+            [odd]: oddEntry,
+          },
+        },
+      });
+
+      const detail = await caller.contributionProfile.getById({
+        id: profileId,
+      });
+      expect(detail!.notes).toEqual([
+        expect.stringMatching(
+          /^The saved contribution for .+ in Contribution Profile "Odd fields" can't be read/,
+        ),
+      ]);
+      expect(detail).not.toHaveProperty("unreadable");
+      expect(detail!.missing).toEqual([
+        { bucket: "contributionAccounts", id: String(odd), fields: null },
+      ]);
+      expect(detail!.contributionActiveFields.contributionAccounts).toEqual({
+        [kept]: { contributionValue: "3", contributionMethod: "fixed_annual" },
+      });
+      const summary = await caller.contribution.computeSummary({
+        contributionProfileId: profileId,
+      });
+      expect(summary.unknownTypeNotes).toEqual([
+        expect.stringMatching(
+          /^The saved contribution for .+ in Contribution Profile "Odd fields" can't be read/,
+        ),
+      ]);
+
+      await caller.contributionProfile.update({
+        id: profileId,
+        contributionActiveFields: {
+          contributionAccounts: {
+            [kept]: {
+              contributionValue: "4",
+              contributionMethod: "fixed_annual",
+            },
+          },
+          deductions: {},
+        },
+      });
+      const stored = db
+        .select()
+        .from(sqliteSchema.contributionProfiles)
+        .where(eq(sqliteSchema.contributionProfiles.id, profileId))
+        .get()!.contributionActiveFields as {
+        contributionAccounts: Record<string, unknown>;
+      };
+      expect(stored.contributionAccounts[String(odd)]).toEqual(oddEntry);
+      expect(stored.contributionAccounts[String(kept)]).toMatchObject({
+        contributionValue: "4",
+      });
+    } finally {
+      vi.restoreAllMocks();
+      cleanup();
+    }
   });
 });

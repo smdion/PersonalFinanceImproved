@@ -3,32 +3,32 @@
   {
    "year": 2026,
    "age": 78,
-   "projectedExpenses": 29000,
-   "spending": 29000,
+   "projectedExpenses": 24166.67,
+   "spending": 24166.67,
    "afterTaxNeed": 0,
    "targetWithdrawal": 0,
-   "totalWithdrawal": 27272.73,
-   "totalTraditionalWithdrawal": 27272.73,
+   "totalWithdrawal": 24896.27,
+   "totalTraditionalWithdrawal": 24896.27,
    "totalRothWithdrawal": 0,
-   "taxCost": 6481.82,
-   "ssTaxCost": 1027.27,
-   "ssIncome": 30000,
-   "taxableSS": 5136.36,
+   "taxCost": 5518.88,
+   "ssTaxCost": 539.63,
+   "ssIncome": 25000,
+   "taxableSS": 2698.14,
    "penaltyCost": 0,
-   "rmdAmount": 27272.73,
+   "rmdAmount": 24896.27,
    "rmdByPerson": [
     {
      "personId": 1,
      "personName": "Ann",
-     "amount": 27272.73,
-     "divisor": 22,
+     "amount": 24896.27,
+     "divisor": 24.1,
      "priorYearEndTradBalance": 600000,
      "age": 78
     }
    ],
    "rmdOverrodeRouting": true,
    "rmdShortfallAmount": 0,
-   "rmdExcessAmount": 21790.91,
+   "rmdExcessAmount": 20210.72,
    "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
@@ -37,13 +37,14 @@
    "accounts": [
     {
      "name": "Ann IRA",
-     "balance": 572727.27,
+     "balance": 575103.73,
      "contribution": 0,
      "draw": {
-      "withdrawal": 27272.73,
+      "withdrawal": 24896.27,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 600000,
       "penaltyExposedAmount": 0,
@@ -52,93 +53,15 @@
     },
     {
      "name": "Ann brokerage",
-     "balance": 71790.91,
+     "balance": 70210.72,
      "contribution": 0,
      "draw": {
       "withdrawal": 0,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "always_available"
       },
       "penaltyFreeAmount": 50000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
-     }
-    }
-   ]
-  }
- ],
- "rmd-two-owners-short-and-met": [
-  {
-   "year": 2026,
-   "age": 78,
-   "projectedExpenses": 40000,
-   "spending": 40000,
-   "afterTaxNeed": 40000,
-   "targetWithdrawal": 50000,
-   "totalWithdrawal": 50000,
-   "totalTraditionalWithdrawal": 50000,
-   "totalRothWithdrawal": 0,
-   "taxCost": 10000,
-   "ssTaxCost": 0,
-   "ssIncome": 0,
-   "taxableSS": 0,
-   "penaltyCost": 0,
-   "rmdAmount": 43824.32,
-   "rmdByPerson": [
-    {
-     "personId": 1,
-     "personName": "Ann",
-     "amount": 22727.27,
-     "divisor": 22,
-     "priorYearEndTradBalance": 500000,
-     "age": 78,
-     "shortfall": 22727.27
-    },
-    {
-     "personId": 2,
-     "personName": "Bo",
-     "amount": 21097.05,
-     "divisor": 23.7,
-     "priorYearEndTradBalance": 500000,
-     "age": 76
-    }
-   ],
-   "rmdOverrodeRouting": false,
-   "rmdShortfallAmount": 22727.27,
-   "rmdExcessAmount": 0,
-   "qcdAmount": 0,
-   "rothConversionAmount": 0,
-   "rothConversionTaxCost": 0,
-   "niitAmount": 0,
-   "irmaaCost": 0,
-   "accounts": [
-    {
-     "name": "Ann IRA",
-     "balance": 500000,
-     "contribution": 0,
-     "draw": {
-      "withdrawal": 0,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      },
-      "penaltyFreeAmount": 500000,
-      "penaltyExposedAmount": 0,
-      "allowPenalizedWithdrawals": false
-     }
-    },
-    {
-     "name": "Bo 401k",
-     "balance": 450000,
-     "contribution": 0,
-     "draw": {
-      "withdrawal": 50000,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      },
-      "penaltyFreeAmount": 500000,
       "penaltyExposedAmount": 0,
       "allowPenalizedWithdrawals": false
      }
@@ -150,25 +73,25 @@
   {
    "year": 2026,
    "age": 78,
-   "projectedExpenses": 40000,
-   "spending": 40000,
-   "afterTaxNeed": 40000,
-   "targetWithdrawal": 50000,
-   "totalWithdrawal": 50000,
-   "totalTraditionalWithdrawal": 50000,
+   "projectedExpenses": 33333.33,
+   "spending": 33333.33,
+   "afterTaxNeed": 33333.33,
+   "targetWithdrawal": 41666.66,
+   "totalWithdrawal": 41666.66,
+   "totalTraditionalWithdrawal": 41666.66,
    "totalRothWithdrawal": 0,
-   "taxCost": 10000,
+   "taxCost": 8333.33,
    "ssTaxCost": 0,
    "ssIncome": 0,
    "taxableSS": 0,
    "penaltyCost": 0,
-   "rmdAmount": 22727.27,
+   "rmdAmount": 20746.89,
    "rmdByPerson": [
     {
      "personId": 1,
      "personName": "Ann",
-     "amount": 22727.27,
-     "divisor": 22,
+     "amount": 20746.89,
+     "divisor": 24.1,
      "priorYearEndTradBalance": 500000,
      "age": 78
     }
@@ -176,7 +99,7 @@
    "rmdOverrodeRouting": false,
    "rmdShortfallAmount": 0,
    "rmdExcessAmount": 0,
-   "rmdReassignedAmount": 22727.27,
+   "rmdReassignedAmount": 20746.89,
    "qcdAmount": 0,
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
@@ -185,13 +108,14 @@
    "accounts": [
     {
      "name": "Ann IRA",
-     "balance": 477272.73,
+     "balance": 479253.11,
      "contribution": 0,
      "draw": {
-      "withdrawal": 22727.27,
+      "withdrawal": 20746.89,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
       "penaltyExposedAmount": 0,
@@ -200,13 +124,14 @@
     },
     {
      "name": "Bo 401k",
-     "balance": 472727.27,
+     "balance": 479080.23,
      "contribution": 0,
      "draw": {
-      "withdrawal": 27272.73,
+      "withdrawal": 20919.77,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
       "penaltyExposedAmount": 0,
@@ -220,10 +145,10 @@
   {
    "year": 2026,
    "age": 78,
-   "projectedExpenses": 1000,
-   "spending": 1000,
-   "afterTaxNeed": 1000,
-   "targetWithdrawal": 1250,
+   "projectedExpenses": 833.33,
+   "spending": 833.33,
+   "afterTaxNeed": 833.33,
+   "targetWithdrawal": 1041.66,
    "totalWithdrawal": 21097.05,
    "totalTraditionalWithdrawal": 21097.05,
    "totalRothWithdrawal": 0,
@@ -253,7 +178,7 @@
    ],
    "rmdOverrodeRouting": true,
    "rmdShortfallAmount": 0,
-   "rmdExcessAmount": 15877.64,
+   "rmdExcessAmount": 16044.31,
    "qcdAmount": 111000,
    "qcdByPerson": [
     {
@@ -274,7 +199,8 @@
       "withdrawal": 0,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
       "penaltyExposedAmount": 0,
@@ -289,9 +215,25 @@
       "withdrawal": 21097.05,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Retirement brokerage (projected)",
+     "balance": 16044.31,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 0,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      },
+      "penaltyFreeAmount": 0,
       "penaltyExposedAmount": 0,
       "allowPenalizedWithdrawals": false
      }
@@ -303,14 +245,14 @@
   {
    "year": 2026,
    "age": 78,
-   "projectedExpenses": 400000,
-   "spending": 387289.6,
-   "afterTaxNeed": 400000,
-   "targetWithdrawal": 500000,
-   "totalWithdrawal": 500000,
-   "totalTraditionalWithdrawal": 500000,
+   "projectedExpenses": 333333.33,
+   "spending": 322741.33,
+   "afterTaxNeed": 333333.33,
+   "targetWithdrawal": 416666.66,
+   "totalWithdrawal": 416666.66,
+   "totalTraditionalWithdrawal": 416666.66,
    "totalRothWithdrawal": 0,
-   "taxCost": 100000,
+   "taxCost": 83333.33,
    "ssTaxCost": 0,
    "ssIncome": 0,
    "taxableSS": 0,
@@ -341,18 +283,19 @@
    "rothConversionAmount": 0,
    "rothConversionTaxCost": 0,
    "niitAmount": 0,
-   "irmaaCost": 12710.4,
-   "irmaaPaid": 12710.4,
+   "irmaaCost": 10592,
+   "irmaaPaid": 10592,
    "accounts": [
     {
      "name": "Ann 401k",
-     "balance": 2743097.12,
+     "balance": 2784659.2,
      "contribution": 0,
      "draw": {
-      "withdrawal": 256902.88,
+      "withdrawal": 215340.80000000002,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 3000000,
       "penaltyExposedAmount": 0,
@@ -361,13 +304,14 @@
     },
     {
      "name": "Bo 401k",
-     "balance": 2756902.88,
+     "balance": 2798674.14,
      "contribution": 0,
      "draw": {
-      "withdrawal": 243097.12,
+      "withdrawal": 201325.86,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 3000000,
       "penaltyExposedAmount": 0,
@@ -382,7 +326,7 @@
       "withdrawal": 0,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "always_available"
       },
       "penaltyFreeAmount": 500000,
       "penaltyExposedAmount": 0,
@@ -406,22 +350,22 @@
    "ssIncome": 0,
    "taxableSS": 0,
    "penaltyCost": 0,
-   "rmdAmount": 217368.27,
+   "rmdAmount": 221407.88,
    "rmdByPerson": [
     {
      "personId": 1,
      "personName": "Ann",
-     "amount": 114611.53,
+     "amount": 116741.49,
      "divisor": 19.4,
-     "priorYearEndTradBalance": 2223463.68,
+     "priorYearEndTradBalance": 2264784.83,
      "age": 81
     },
     {
      "personId": 2,
      "personName": "Bo",
-     "amount": 102756.74,
+     "amount": 104666.39,
      "divisor": 22,
-     "priorYearEndTradBalance": 2260648.31,
+     "priorYearEndTradBalance": 2302660.5,
      "age": 78
     }
    ],
@@ -437,30 +381,32 @@
    "accounts": [
     {
      "name": "Ann 401k",
-     "balance": 1961307.78,
+     "balance": 2002495.56,
      "contribution": 0,
      "draw": {
-      "withdrawal": 262155.9,
+      "withdrawal": 262289.27,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
-      "penaltyFreeAmount": 2223463.68,
+      "penaltyFreeAmount": 2264784.83,
       "penaltyExposedAmount": 0,
       "allowPenalizedWithdrawals": false
      }
     },
     {
      "name": "Bo 401k",
-     "balance": 2006916.2,
+     "balance": 2049061.76,
      "contribution": 0,
      "draw": {
-      "withdrawal": 253732.11,
+      "withdrawal": 253598.74,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
-      "penaltyFreeAmount": 2260648.31,
+      "penaltyFreeAmount": 2302660.5,
       "penaltyExposedAmount": 0,
       "allowPenalizedWithdrawals": false
      }
@@ -473,7 +419,7 @@
       "withdrawal": 0,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "always_available"
       },
       "penaltyFreeAmount": 500000,
       "penaltyExposedAmount": 0,
@@ -487,19 +433,19 @@
   {
    "year": 2026,
    "age": 66,
-   "projectedExpenses": 120000,
-   "spending": 101007.03,
-   "afterTaxNeed": 120000,
-   "targetWithdrawal": 121578.04,
-   "totalWithdrawal": 121578.04,
+   "projectedExpenses": 100000,
+   "spending": 83080,
+   "afterTaxNeed": 100000,
+   "targetWithdrawal": 100000,
+   "totalWithdrawal": 100000,
    "totalTraditionalWithdrawal": 0,
    "totalRothWithdrawal": 0,
-   "taxCost": 20571.01,
+   "taxCost": 16920,
    "ssTaxCost": 0,
    "ssIncome": 0,
    "taxableSS": 0,
    "penaltyCost": 0,
-   "unmetNeed": 18992.97,
+   "unmetNeed": 16920,
    "rmdAmount": 0,
    "rmdByPerson": [],
    "rmdOverrodeRouting": false,
@@ -508,8 +454,8 @@
    "qcdAmount": 0,
    "rothConversionAmount": 495000,
    "rothConversionTaxCost": 113020,
-   "niitAmount": 4157.97,
-   "irmaaCost": 0,
+   "niitAmount": 3420,
+   "irmaaCost": 10592,
    "accounts": [
     {
      "name": "Ann 401k",
@@ -519,7 +465,8 @@
       "withdrawal": 0,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "age_reached",
+       "gate": "age_59_half"
       },
       "penaltyFreeAmount": 2000000,
       "penaltyExposedAmount": 0,
@@ -528,17 +475,39 @@
     },
     {
      "name": "Joint brokerage",
-     "balance": 1265401.96,
+     "balance": 1286980,
      "contribution": 0,
      "draw": {
-      "withdrawal": 121578.04,
+      "withdrawal": 100000,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "always_available"
       },
       "penaltyFreeAmount": 1500000,
       "penaltyExposedAmount": 0,
       "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Ann 401k",
+     "balance": 495000,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 0,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 0,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     },
+     "roth": {
+      "basisRemaining": 495000,
+      "contributionBasisRemaining": 0,
+      "conversionBasisRemaining": 495000,
+      "basisUncertain": false
      }
     }
    ]
@@ -548,14 +517,14 @@
   {
    "year": 2026,
    "age": 52,
-   "projectedExpenses": 60000,
-   "spending": 60000,
-   "afterTaxNeed": 60000,
-   "targetWithdrawal": 75000,
-   "totalWithdrawal": 75000,
-   "totalTraditionalWithdrawal": 75000,
+   "projectedExpenses": 50000,
+   "spending": 50000,
+   "afterTaxNeed": 50000,
+   "targetWithdrawal": 62500,
+   "totalWithdrawal": 62500,
+   "totalTraditionalWithdrawal": 62500,
    "totalRothWithdrawal": 0,
-   "taxCost": 15000,
+   "taxCost": 12500,
    "ssTaxCost": 0,
    "ssIncome": 0,
    "taxableSS": 0,
@@ -580,7 +549,7 @@
       "eligibilityLocked": false,
       "reason": {
        "kind": "basis_remaining",
-       "basis": 60000
+       "basis": 40000
       },
       "penaltyFreeAmount": 40000,
       "penaltyExposedAmount": 0,
@@ -618,10 +587,10 @@
     },
     {
      "name": "Ann 401k R55",
-     "balance": 225000,
+     "balance": 237500,
      "contribution": 0,
      "draw": {
-      "withdrawal": 75000,
+      "withdrawal": 62500,
       "eligibilityLocked": false,
       "reason": {
        "kind": "rule_of_55"
@@ -746,6 +715,7 @@
     "ssIncome": 0,
     "contributions": 0,
     "taxOnIncome": 0,
+    "paycheckDeductions": 0,
     "spending": 41666.67,
     "slots": [
      {
@@ -843,21 +813,22 @@
    "savingStopped": true,
    "gapDraw": {
     "need": 41666.67,
-    "withdrawal": 52000,
-    "taxCost": 10400,
-    "unmetNeed": 66.67,
+    "withdrawal": 52083.34,
+    "taxCost": 10416.67,
+    "unmetNeed": 0,
     "spendingCut": 0,
     "pay": 0,
     "ssIncome": 0,
     "contributions": 0,
     "taxOnIncome": 0,
+    "paycheckDeductions": 0,
     "spending": 41666.67,
     "slots": [
      {
       "category": "401k",
-      "withdrawal": 52000,
+      "withdrawal": 52083.34,
       "rothWithdrawal": 0,
-      "traditionalWithdrawal": 52000,
+      "traditionalWithdrawal": 52083.34,
       "cappedByAccount": false,
       "cappedByTaxType": false,
       "remainingNeed": 0
@@ -904,10 +875,10 @@
    "accounts": [
     {
      "name": "Ann 401k",
-     "balance": 148000,
+     "balance": 147916.66,
      "contribution": 0,
      "draw": {
-      "withdrawal": 52000,
+      "withdrawal": 52083.34,
       "eligibilityLocked": false,
       "reason": {
        "kind": "no_owner"
@@ -925,9 +896,174 @@
       "withdrawal": 0,
       "eligibilityLocked": false,
       "reason": {
-       "kind": "no_owner"
+       "kind": "always_available"
       },
       "penaltyFreeAmount": 300000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    }
+   ]
+  }
+ ],
+ "rmd-owner-first": [
+  {
+   "year": 2026,
+   "age": 78,
+   "projectedExpenses": 33333.33,
+   "spending": 33333.33,
+   "afterTaxNeed": 33333.33,
+   "targetWithdrawal": 41666.66,
+   "totalWithdrawal": 41666.66,
+   "totalTraditionalWithdrawal": 41666.66,
+   "totalRothWithdrawal": 0,
+   "taxCost": 8333.33,
+   "ssTaxCost": 0,
+   "ssIncome": 0,
+   "taxableSS": 0,
+   "penaltyCost": 0,
+   "rmdAmount": 20746.89,
+   "rmdByPerson": [
+    {
+     "personId": 1,
+     "personName": "Ann",
+     "amount": 20746.89,
+     "divisor": 24.1,
+     "priorYearEndTradBalance": 500000,
+     "age": 78
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "rmdShortfallAmount": 0,
+   "rmdExcessAmount": 0,
+   "qcdAmount": 0,
+   "rothConversionAmount": 0,
+   "rothConversionTaxCost": 0,
+   "niitAmount": 0,
+   "irmaaCost": 0,
+   "accounts": [
+    {
+     "name": "Ann IRA",
+     "balance": 479253.11,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 20746.89,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Bo 401k",
+     "balance": 479080.23,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 20919.77,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    }
+   ]
+  }
+ ],
+ "rmd-two-owners-portfolio-and-met": [
+  {
+   "year": 2026,
+   "age": 78,
+   "projectedExpenses": 33333.33,
+   "spending": 33333.33,
+   "afterTaxNeed": 33333.33,
+   "targetWithdrawal": 41666.66,
+   "totalWithdrawal": 41666.66,
+   "totalTraditionalWithdrawal": 41666.66,
+   "totalRothWithdrawal": 0,
+   "taxCost": 8333.33,
+   "ssTaxCost": 0,
+   "ssIncome": 0,
+   "taxableSS": 0,
+   "penaltyCost": 0,
+   "rmdAmount": 43824.32,
+   "rmdByPerson": [
+    {
+     "personId": 1,
+     "personName": "Ann",
+     "amount": 22727.27,
+     "divisor": 22,
+     "priorYearEndTradBalance": 500000,
+     "age": 78
+    },
+    {
+     "personId": 2,
+     "personName": "Bo",
+     "amount": 21097.05,
+     "divisor": 23.7,
+     "priorYearEndTradBalance": 500000,
+     "age": 76
+    }
+   ],
+   "rmdOverrodeRouting": false,
+   "rmdShortfallAmount": 0,
+   "rmdExcessAmount": 0,
+   "qcdAmount": 0,
+   "rothConversionAmount": 0,
+   "rothConversionTaxCost": 0,
+   "niitAmount": 0,
+   "irmaaCost": 0,
+   "accounts": [
+    {
+     "name": "Ann IRA",
+     "balance": 477272.73,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 0,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Bo 401k",
+     "balance": 458333.34,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 41666.66,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "age_reached",
+       "gate": "age_59_half"
+      },
+      "penaltyFreeAmount": 500000,
+      "penaltyExposedAmount": 0,
+      "allowPenalizedWithdrawals": false
+     }
+    },
+    {
+     "name": "Portfolio Brokerage (projected)",
+     "balance": 18181.82,
+     "contribution": 0,
+     "draw": {
+      "withdrawal": 0,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "no_owner"
+      },
+      "penaltyFreeAmount": 0,
       "penaltyExposedAmount": 0,
       "allowPenalizedWithdrawals": false
      }

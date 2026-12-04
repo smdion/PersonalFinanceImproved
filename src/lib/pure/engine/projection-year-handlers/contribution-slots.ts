@@ -11,17 +11,24 @@ import type { resolveAccumulationConfig } from "../override-resolution";
 import {
   routeWaterfall,
   routePercentage,
+  remainingRoom,
+} from "../contribution-routing";
+import {
   routeFromSpecs,
   capSpecs,
   slotLimits,
-  remainingRoom,
-} from "../contribution-routing";
+  paycheckYearSpill,
+  yearCapContext,
+  type YearCapRun,
+} from "../spec-routing";
+import { noOverflow, scaleOverflow } from "../overflow-by-parent";
+import { proRatedPortfolioParts } from "../slot-portfolio-part";
 import { accountGroupLimits } from "@/lib/pure/contributions/contribution-caps";
 import type { ContributionState } from "@/lib/pure/contributions/contribution-state";
 import { applyRateCeiling } from "./rate-ceiling";
 import type {
   yearContributionTarget,
-  yearZeroBasis,
+  partYearBasis,
 } from "./contribution-target";
 import type {
   PreYearSetup,
@@ -42,47 +49,39 @@ export function yearContributionLimits(
   hasPerPersonSalary: boolean,
   projectedSalaryByPerson: PreYearSetup["effectiveSalaryByPerson"],
   useRealContributions: ReturnType<
-    typeof yearZeroBasis
+    typeof partYearBasis
   >["useRealContributions"],
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
+  employerWeight: ReturnType<typeof yearContributionTarget>["employerWeight"],
 ) {
   // IRS limits: every key grows at the limit growth rate; the specs are
   // capped per person (ages at Dec 31 of this year), and every path sizes
   // its slot limits from the household's group limits, each counted once.
   const hasSpecs = !!contributionSpecs && contributionSpecs.length > 0;
-  const capCtx = {
-    taxYear: year,
-    filingStatus: irsLimitCaps.filingStatus,
-    limits: Object.fromEntries(
-      Object.entries(irsLimitCaps.limits).map(([k, v]) => [
-        k,
-        roundToCents(v * lgf),
-      ]),
-    ),
+  const capRun: YearCapRun = {
+    amounts: {
+      projectedSalary,
+      salaryBase: currentSalary,
+      limitGrowthFactor: lgf,
+      personPay,
+    },
+    year: {
+      ctx: yearCapContext(irsLimitCaps, year, lgf),
+      people: irsLimitCaps.people,
+      employerMatch: yearEmployerMatch,
+      employerWeight,
+      wagesByPerson: hasPerPersonSalary
+        ? new Map(projectedSalaryByPerson)
+        : null,
+    },
   };
   const capped = hasSpecs
-    ? capSpecs(
-        contributionSpecs!,
-        {
-          projectedSalary,
-          salaryBase: currentSalary,
-          limitGrowthFactor: lgf,
-          personPay,
-        },
-        {
-          ctx: capCtx,
-          people: irsLimitCaps.people,
-          employerMatch: yearEmployerMatch,
-          wagesByPerson: hasPerPersonSalary
-            ? new Map(projectedSalaryByPerson)
-            : null,
-        },
-      )
+    ? capSpecs(contributionSpecs!, capRun.amounts, capRun.year)
     : null;
   const groupLimits =
     capped?.groupLimits ??
     accountGroupLimits(irsLimitCaps.accounts, {
-      ...capCtx,
+      ...capRun.year.ctx,
       people: irsLimitCaps.people.map((p) => ({ ...p, wages: null })),
     });
   const cappedByCategory = buildCategoryRecord(() => 0);
@@ -94,13 +93,13 @@ export function yearContributionLimits(
     useRealContributions ? activeBaseYearContributions! : cappedByCategory,
   );
 
-  return { capped, yearLimits };
+  return { capped, yearLimits, capRun };
 }
 
 /** The year's contribution slots, routed by the path that sizes them. */
 export function routeYearSlots(
   useRealContributions: ReturnType<
-    typeof yearZeroBasis
+    typeof partYearBasis
   >["useRealContributions"],
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
   yearEmployerMatch: Record<AccountCategory, number>,
@@ -113,54 +112,51 @@ export function routeYearSlots(
   contribution: ContributionState,
   projectedSalary: number,
   targetContribution: number,
+  overLimit: readonly number[], // each spec's money over its limits in the part (partOverLimit)
 ) {
   let slots: AccumulationSlot[];
   let routeWarnings: string[];
-  let specOverflow = 0; // overflow from per-account routing (only IRS cap spillover)
+  let specOverflow = noOverflow(); // per-account routing's overflow (IRS and account caps), by parent
   let rateCeilingScale: number | null = null; // set when rate ceiling scales down contributions
 
   if (useRealContributions) {
-    // Build slots from per-account annual projections, pro-rated for partial year 0
-    const categories: AccountCategory[] = getAllCategories();
-    slots = categories
+    // Slots from per-account annual projections, pro-rated for year 0, plus the over-limit spill.
+    const spill = paycheckYearSpill(contributionSpecs ?? [], overLimit);
+    slots = getAllCategories()
       .filter(
         (cat) =>
-          activeBaseYearContributions![cat] > 0 || yearEmployerMatch[cat] > 0,
+          activeBaseYearContributions![cat] > 0 ||
+          yearEmployerMatch[cat] > 0 ||
+          spill.employee(cat) > 0,
       )
       .map((cat) => {
         const employeeContrib = roundToCents(
           Math.max(
             0,
             activeBaseYearContributions![cat] * proRate - lateYearCut[cat],
-          ),
+          ) + spill.employee(cat),
         );
         const irsLimit = yearLimits[cat];
         const rothFrac = configGetRothFraction(cat, config.taxSplits);
         const rothContrib = roundToCents(employeeContrib * rothFrac);
-        const tradContrib = roundToCents(employeeContrib - rothContrib);
-        return {
+        const limits = {
           category: cat,
           irsLimit,
           effectiveLimit: isOverflowTarget(cat) ? 0 : irsLimit,
           employerMatch: yearEmployerMatch[cat],
+        };
+        return {
+          ...limits,
           employeeContrib,
           rothContrib,
-          traditionalContrib: tradContrib,
-          remainingSpace: remainingRoom(
-            {
-              category: cat,
-              irsLimit,
-              effectiveLimit: isOverflowTarget(cat) ? 0 : irsLimit,
-              employerMatch: yearEmployerMatch[cat],
-            },
-            employeeContrib,
-          ),
+          traditionalContrib: roundToCents(employeeContrib - rothContrib),
+          remainingSpace: remainingRoom(limits, employeeContrib),
           cappedByAccount: false,
           cappedByTaxType: false,
-          overflowAmount: 0,
+          overflowAmount: spill.overflowAmount(cat),
         };
       });
-    routeWarnings = [];
+    ({ warnings: routeWarnings, overflow: specOverflow } = spill);
   } else if (contributionSpecs && contributionSpecs.length > 0) {
     // Per-account routing from DB specs, capped per person above.
     const routed = routeFromSpecs(
@@ -169,15 +165,16 @@ export function routeYearSlots(
       yearLimits,
       yearEmployerMatch,
       config,
+      { over: overLimit, proRate },
     );
     slots = routed.slots;
     routeWarnings = routed.warnings;
-    specOverflow = routed.totalOverflow;
+    specOverflow = routed.overflow;
 
-    // Pro-rate year 0 spec-based employee contributions (routeFromSpecs computes full-year amounts)
+    // Pro-rate a part year's spec-based employee money (routeFromSpecs computes full-year amounts)
     if (proRate < 1) {
       for (const slot of slots) {
-        // Year 0's cut (negative: more left than the months give) moves the slot's employee
+        // The part's cut (negative: more left than the months give) moves the slot's employee
         // money; its tax parts follow by the same ratio.
         const full = slot.employeeContrib;
         slot.employeeContrib = roundToCents(
@@ -187,19 +184,15 @@ export function routeYearSlots(
           lateYearCut[slot.category] !== 0 && full > 0
             ? slot.employeeContrib / full
             : proRate;
-        // The Portfolio part pro-rates with the slot (the ceiling below
-        // scales the rest; left full-year it would exceed the slot).
-        if (slot.portfolioContrib != null)
-          slot.portfolioContrib = roundToCents(
-            Math.min(slot.portfolioContrib * partRatio, slot.employeeContrib),
-          );
         slot.rothContrib = roundToCents(slot.rothContrib * partRatio);
         slot.traditionalContrib = roundToCents(
           slot.traditionalContrib * partRatio,
         );
+        // The Portfolio part pro-rates with each tax part (the ceiling below scales the rest).
+        Object.assign(slot, proRatedPortfolioParts(slot, partRatio));
         slot.remainingSpace = remainingRoom(slot, slot.employeeContrib);
       }
-      specOverflow = roundToCents(specOverflow * proRate);
+      specOverflow = scaleOverflow(specOverflow, proRate);
     }
 
     // The retirement-rate ceiling on the spec slots.

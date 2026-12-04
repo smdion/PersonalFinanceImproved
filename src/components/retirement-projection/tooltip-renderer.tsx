@@ -1,9 +1,10 @@
 /** Data-driven tooltip renderer with a fixed 17-section visual order — call sites supply a TooltipData shape and this module handles all layout, formatting, and recursive line-item rendering. */
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
-import { taxTypeLabel } from "@/lib/config/display-labels";
+import { UNMET_PART_LINE } from "@/lib/config/display-labels";
 import { isRothType } from "@/lib/config/account-types";
 import type { TooltipLineItem, TooltipData } from "./types";
 import { tipColorClass } from "./projection-display";
+import { ReinvestedLines } from "./reinvested-lines";
 
 /**
  * Renders a single tooltip line item (contribution, withdrawal, balance, etc.).
@@ -22,19 +23,12 @@ function renderLineItem(
       : item.taxType != null && !isRothType(item.taxType)
         ? " (Trad)"
         : "";
-  // Collect all supplementary details as sub-items (match, associatedMatch, explicit sub[])
+  // Collect all supplementary details as sub-items (match, explicit sub[])
   const allSub: TooltipLineItem[] = [];
   if (item.match != null && item.match > 0)
     allSub.push({
       label: item.matchLabel ?? "match",
       amount: item.match,
-      prefix: "+",
-      color: "green",
-    });
-  if (item.associatedMatch != null && item.associatedMatch > 0)
-    allSub.push({
-      label: `${item.matchLabel ?? "match"} (→ ${taxTypeLabel("preTax")})`,
-      amount: item.associatedMatch,
       prefix: "+",
       color: "green",
     });
@@ -146,9 +140,9 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
             <div
               className={`flex justify-between gap-4 ${tipColorClass.red}/70 text-caption`}
             >
-              <span>· excluding non-retirement (Portfolio) accounts</span>
+              <span>{UNMET_PART_LINE.nonRetirement}</span>
               <span className="tabular-nums">
-                -{formatCurrency(d.shortfall.nonRetirementAmount!)}
+                {formatCurrency(d.shortfall.nonRetirementAmount!)}
               </span>
             </div>
           )}
@@ -156,9 +150,9 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
             <div
               className={`flex justify-between gap-4 ${tipColorClass.red}/70 text-caption`}
             >
-              <span>· excluding penalty-exposed money</span>
+              <span>{UNMET_PART_LINE.penaltyAvoided}</span>
               <span className="tabular-nums">
-                -{formatCurrency(d.shortfall.penaltyAvoidedAmount!)}
+                {formatCurrency(d.shortfall.penaltyAvoidedAmount!)}
               </span>
             </div>
           )}
@@ -186,21 +180,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
                 Met in full by your withdrawals.
               </div>
             )}
-          {d.rmd.excessAmount > 0 && (
-            <div
-              className={`flex justify-between gap-4 ${tipColorClass.amber}/70 text-caption`}
-            >
-              <span>
-                {d.rmd.excessMode === "spend"
-                  ? "RMD excess spent"
-                  : "RMD excess reinvested"}
-              </span>
-              <span className="tabular-nums">
-                {d.rmd.excessMode === "spend" ? "" : "+"}
-                {formatCurrency(d.rmd.excessAmount)}
-              </span>
-            </div>
-          )}
           {(d.rmd.qcdAmount ?? 0) > 0 && (
             <div
               className={`flex justify-between gap-4 ${tipColorClass.violet}/70 text-caption`}
@@ -218,6 +197,8 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
           )}
         </div>
       )}
+      {/* 3b'. Reinvested money (table/chart parity) */}
+      {d.reinvested && <ReinvestedLines items={d.reinvested} />}
       {/* 3c. STRATEGY EVENT (see types.ts docblock) */}
       {d.strategyEvent && (
         <div
@@ -266,12 +247,6 @@ export function renderTooltip(data: TooltipData): React.ReactNode {
           {d.total.match != null && d.total.match > 0 && (
             <div className={`pl-2 ${tipColorClass.green}`}>
               + {formatCurrency(d.total.match)} {d.total.matchLabel ?? "match"}
-            </div>
-          )}
-          {d.total.associatedMatch != null && d.total.associatedMatch > 0 && (
-            <div className={`pl-2 ${tipColorClass.green}`}>
-              + {formatCurrency(d.total.associatedMatch)}{" "}
-              {d.total.matchLabel ?? "match"} (→ {taxTypeLabel("preTax")})
             </div>
           )}
         </div>

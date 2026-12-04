@@ -3,10 +3,76 @@
  * Its own table because Roth basis is kept per owner, even on a jointly-labeled account.
  */
 import { eq, and } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import { toNumber } from "@/lib/utils/numbers";
+import { writeStamp } from "@/lib/utils/clock";
 import { computeRothBasisRollover } from "@/lib/pure/accounts/roth-basis-rollover";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
+
+/** One (account, owner, year) Roth basis save: the fields the user entered. */
+export type RothBasisEntry = {
+  performanceAccountId: number;
+  ownerPersonId: number;
+  year: number;
+  contributionBasis?: string;
+  conversionBasis?: string;
+  latestConversionYear?: number | null;
+  notes?: string | null;
+};
+
+/**
+ * Writes only the fields `entry` holds, so a stored figure the user didn't
+ * enter stays as stored; an entry with none writes nothing. Saving a row
+ * clears isSeeded. Only an entry with both figures can create the row.
+ */
+export async function saveRothBasisEntry(
+  db: DbOrTx,
+  entry: RothBasisEntry,
+): Promise<void> {
+  const { performanceAccountId, ownerPersonId, year, ...entered } = entry;
+  if (Object.keys(entered).length === 0) return;
+  const set = { ...entered, isSeeded: false, updatedAt: writeStamp() };
+  const { contributionBasis, conversionBasis } = entered;
+  if (contributionBasis !== undefined && conversionBasis !== undefined) {
+    await db
+      .insert(schema.accountBasis)
+      .values({
+        performanceAccountId,
+        ownerPersonId,
+        year,
+        ...set,
+        contributionBasis,
+        conversionBasis,
+      })
+      .onConflictDoUpdate({
+        target: [
+          schema.accountBasis.performanceAccountId,
+          schema.accountBasis.ownerPersonId,
+          schema.accountBasis.year,
+        ],
+        set,
+      });
+    return;
+  }
+  const updated = await db
+    .update(schema.accountBasis)
+    .set(set)
+    .where(
+      and(
+        eq(schema.accountBasis.performanceAccountId, performanceAccountId),
+        eq(schema.accountBasis.ownerPersonId, ownerPersonId),
+        eq(schema.accountBasis.year, year),
+      ),
+    )
+    .returning({ id: schema.accountBasis.id });
+  if (updated.length === 0)
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        "A new Roth basis row needs both its contribution and conversion basis",
+    });
+}
 
 /**
  * Finalize the year's non-finalized rothBasis rows and seed next year's with the same

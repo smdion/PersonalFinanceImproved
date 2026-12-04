@@ -1,11 +1,10 @@
-import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
+import { assertContributionSave } from "@/server/services/contributions/profile-entry-checks";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { budgetAmountsSchema } from "@/lib/db/shapes/json-schemas";
 import { applyContributionAccountEdit } from "@/server/services/contributions/account-edits";
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import type { DbOrTx } from "@/lib/db";
@@ -16,6 +15,7 @@ import {
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
+import { storedAmountList } from "@/lib/pure/budget/item-amount";
 
 /**
  * The Contribution Profile a budget-linked item edit writes into (the one the page shows).
@@ -37,6 +37,32 @@ async function resolveEffectiveContributionProfileIdForItem(
     });
   }
   return resolvedId;
+}
+
+/** A copy of an item's stored amounts to edit (text kept as stored); amounts
+ *  that aren't a list (written outside the app) refuse the edit. */
+function editableAmounts(stored: number[]): number[] {
+  const amounts = storedAmountList(stored);
+  if (amounts === null)
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message:
+        "This budget item's saved amounts aren't a list, so it can't be edited here. Delete and re-add it.",
+    });
+  return amounts;
+}
+
+/** The columns an edit may write: the profile's, so a list short of them (any
+ *  install) takes its missing columns; the ones between stay missing (stored
+ *  null, read as $0 with a note), never a made-up amount. */
+function editableColumns(
+  amounts: readonly number[],
+  columnLabels: readonly string[] | undefined,
+): number {
+  // An item read under its profile's lock has that profile: items go with it.
+  if (!columnLabels)
+    throw new Error("A budget item's profile is missing under its lock");
+  return Math.max(amounts.length, columnLabels.length);
 }
 
 export const itemAmountProcedures = {
@@ -64,8 +90,8 @@ export const itemAmountProcedures = {
       // Profile in effect (no account-level fallback), not to budget_items.amounts.
       if (item.contributionAccountId) {
         const accountId = item.contributionAccountId;
-        // Read-resolve-write in one transaction, like patchProfileSubEntry's
-        // other read-merge-write-a-JSON-blob operations.
+        // Read-resolve-write in one transaction (the profile's fields are
+        // written through mergeActiveFields).
         await ctx.db.transaction(async (tx) => {
           const contributionProfileId =
             await resolveEffectiveContributionProfileIdForItem(
@@ -77,7 +103,7 @@ export const itemAmountProcedures = {
             accountId,
             input.amount,
             contributionProfileId,
-            (db, check) => assertWithinIrsLimits(db, check, ctx.scope.asOf),
+            (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
           );
         });
         return item;
@@ -85,7 +111,11 @@ export const itemAmountProcedures = {
 
       // Under the profile's lock (column edits rewrite every item's amounts).
       return ctx.db.transaction(async (tx) => {
-        await lockedRow(tx, schema.budgetProfiles, item.profileId);
+        const profile = await lockedRow(
+          tx,
+          schema.budgetProfiles,
+          item.profileId,
+        );
         const current = await tx
           .select()
           .from(schema.budgetItems)
@@ -93,8 +123,10 @@ export const itemAmountProcedures = {
           .then(firstRow);
         if (!current)
           throw new TRPCError({ code: "NOT_FOUND", message: "Item not found" });
-        const amounts = budgetAmountsSchema.parse(current.amounts);
-        if (input.colIndex < 0 || input.colIndex >= amounts.length) {
+        // As stored: a column this edit doesn't write keeps what it holds.
+        const amounts = editableAmounts(current.amounts);
+        const columns = editableColumns(amounts, profile?.columnLabels);
+        if (input.colIndex < 0 || input.colIndex >= columns) {
           throw new TRPCError({
             code: "BAD_REQUEST",
             message: "Column index out of bounds",
@@ -147,8 +179,11 @@ export const itemAmountProcedures = {
       // Apply atomically — either the whole applicable paste lands or none
       // of it does (a mid-loop failure must not leave half a paste saved).
       const { skipped, toApply } = await ctx.db.transaction(async (tx) => {
-        for (const profileId of profileIds)
-          await lockedRow(tx, schema.budgetProfiles, profileId);
+        const columnLabelsOf = new Map<number, readonly string[]>();
+        for (const profileId of profileIds) {
+          const profile = await lockedRow(tx, schema.budgetProfiles, profileId);
+          if (profile) columnLabelsOf.set(profileId, profile.columnLabels);
+        }
         // One fetch, not one-per-item, under the lock of every profile it
         // touches (ascending), so a column edit can't interleave.
         const items = await tx
@@ -175,10 +210,14 @@ export const itemAmountProcedures = {
               skipped.push({ id, colIndex: c.colIndex, reason: "deleted" });
             continue;
           }
-          // `amounts` tracks the profile's column count for linked items too, so it
-          // bounds both; an unchecked linked item would write into the active
-          // Contribution Profile via the tier fallback, unreported.
-          const amounts = budgetAmountsSchema.parse(item.amounts);
+          // `columns` bounds linked and unlinked items alike; an unchecked linked
+          // item would write into the active Contribution Profile via the tier
+          // fallback, unreported.
+          const amounts = editableAmounts(item.amounts);
+          const columns = editableColumns(
+            amounts,
+            columnLabelsOf.get(item.profileId),
+          );
           const valid = changes.filter((c) => {
             if (!Number.isFinite(c.amount)) {
               // Message is user-facing (surfaced by the global
@@ -188,7 +227,7 @@ export const itemAmountProcedures = {
                 message: "One of the pasted amounts isn't a valid number.",
               });
             }
-            if (c.colIndex < 0 || c.colIndex >= amounts.length) {
+            if (c.colIndex < 0 || c.colIndex >= columns) {
               skipped.push({
                 id,
                 colIndex: c.colIndex,
@@ -242,7 +281,7 @@ export const itemAmountProcedures = {
         await applyContributionAccountEditsBatch(
           tx,
           contributionEdits,
-          (db, check) => assertWithinIrsLimits(db, check, ctx.scope.asOf),
+          (db, check) => assertContributionSave(db, check, ctx.scope.asOf),
         );
 
         return { skipped, toApply };

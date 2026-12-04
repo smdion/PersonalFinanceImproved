@@ -15,10 +15,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import type { ProjectionState } from "./projection-table-types";
 import { KpiCard } from "./kpi-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
-import {
-  WITHDRAWAL_STRATEGY_CONFIG,
-  type WithdrawalStrategyType,
-} from "@/lib/config/withdrawal-strategies";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD } from "@/lib/constants";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 
@@ -187,9 +184,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     baseline: lastYear
       ? deflate(lastPt ? lastPt.balance : rowTotal(lastYear), lastYear.year)
       : 0,
-    // The last projected year, which the engine labels endAge − 1 (its
-    // balance is the end-of-year figure the card reads as "at endAge") —
-    // the same row the baseline came from.
+    // The last projected year, the plan's end age: the same row the
+    // baseline came from.
     targetAge: lastYear?.age ?? 0,
     personFiltered: isPersonFiltered,
   });
@@ -231,9 +227,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     // Long-horizon tip names the strategy's real knob: the withdrawal rate
     // for budget-continuation strategies, none for RMD-Based (IRS formula),
     // Strategy Params for Constant %/Endowment/Vanguard Dynamic.
-    const activeStrategy =
-      engineSettings.withdrawalStrategy as WithdrawalStrategyType;
-    const strategyMeta = WITHDRAWAL_STRATEGY_CONFIG[activeStrategy];
+    const strategyMeta = runningStrategyConfig(
+      engineSettings.withdrawalStrategy,
+    );
     const longHorizonTip =
       strategyMeta.incomeSource === "formula"
         ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. ${strategyMeta.label} has no user-set rate to lower; consider a lower ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "Strategy Params setting"} in Strategy Params if you want to slow spending.`
@@ -253,7 +249,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
         <KpiCard
           label="Portfolio Survival"
           tooltip={[
-            `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — through age ${engineSettings.endAge} — a ${retSpan}-year retirement. This is the industry-standard metric (Trinity Study, cFIREsim).`,
+            `Percentage of simulated futures where every retirement year is funded — money doesn't run out or fall short — funded from age ${engineSettings.retirementAge} through age ${engineSettings.endAge}. This is the industry-standard metric (Trinity Study, cFIREsim).`,
             "90%+ — Strong. Most planners consider this the target.",
             "75–89% — Moderate. Workable but with meaningful risk.",
             "Below 75% — Elevated risk. Review your assumptions.",

@@ -247,7 +247,7 @@ describe("buildYearEndHistory", () => {
     expect(row2023.perfReturnPct).not.toBeNull();
   });
 
-  it("includes rollovers in the Modified-Dietz return% denominator", async () => {
+  it("includes rollovers in the Simple Dietz return% denominator", async () => {
     // Regression test: year-end-history.ts previously hand-rolled the denominator
     // without `rollovers`, diverging from computeReturn() in
     // src/lib/pure/investments/returns.ts. Uses a fresh year (2021) to avoid
@@ -309,7 +309,7 @@ describe("buildYearEndHistory", () => {
 
     const rows = await buildYearEndHistory(ctx.rawDb, AS_OF);
     const row2021 = rows.find((r) => r.year === 2021)!;
-    // Modified Dietz: denom = beginBal + (contribs + rollovers - distributions - fees) / 2
+    // Simple Dietz: denom = beginBal + (contribs + rollovers - distributions - fees) / 2
     //                       = 10000 + (3000 + (-4000) - 0 - 0) / 2 = 9500
     // returnPct = gainLoss / denom = -2000 / 9500
     expect(row2021.perfReturnPct).toBeCloseTo(-2000 / 9500, 4);

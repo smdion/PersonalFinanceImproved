@@ -2,8 +2,8 @@
 import type { DecumulationSlot } from "../types/routing";
 import type { ResolvedDecumulationConfig } from "../types/decumulation";
 import { roundToCents } from "../../../utils/math";
-import { incomeCapForMarginalRate } from "../tax-estimation";
 import type { RouteBracketInfo } from "./types";
+import { bracketRoomFor } from "./bracket-room";
 
 /** The year went past the bracket target: the target is a preference, so
  *  spending was funded, and this says what it cost the plan. */
@@ -40,25 +40,10 @@ export function capsLeftAfter(
   };
 }
 
-/**
- * Dollar cap on Traditional withdrawals/conversions that keeps ordinary income in
- * the `rothBracketTarget` bracket: its gross ceiling minus SS already in it.
- * Infinity when there is no bracket data or target.
- */
+/** Dollar cap on Traditional draws that keeps ordinary income in the `rothBracketTarget`
+ *  bracket: `bracketRoomFor`'s cap. Infinity with no bracket data or target. */
 export function computeBracketTraditionalCap(
   bracketInfo: RouteBracketInfo,
 ): number {
-  if (
-    !bracketInfo.taxBrackets ||
-    bracketInfo.taxBrackets.length === 0 ||
-    bracketInfo.rothBracketTarget == null
-  ) {
-    return Infinity;
-  }
-  const incomeCap = incomeCapForMarginalRate(
-    bracketInfo.rothBracketTarget,
-    bracketInfo.taxBrackets,
-    bracketInfo.standardDeduction,
-  );
-  return roundToCents(Math.max(0, incomeCap - bracketInfo.taxableSS));
+  return bracketRoomFor(bracketInfo).traditionalCap;
 }

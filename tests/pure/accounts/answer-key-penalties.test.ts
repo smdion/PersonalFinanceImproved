@@ -45,17 +45,26 @@ import {
   type EligibilityAccountInput,
 } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
+import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
 import {
   isRuleOf55Eligible,
   resolveSeparationYear,
-} from "@/lib/pure/accounts/early-access";
+} from "@/lib/pure/accounts/separation-year";
 import {
+  applyBasisDraw,
   drawFromBasis,
+  initRothBasisState,
   type RothBasisState,
 } from "@/lib/pure/accounts/roth-basis-tracking";
+import { debitConvertedParts } from "@/lib/pure/engine/individual-accounts/conversion";
+import { makeIndKey } from "@/lib/pure/engine/individual-accounts/ledger";
+import { makeIndividualAccount } from "../fixtures/engine-fixtures";
 import { splitRothWithdrawalForTax } from "@/lib/pure/tax/roth-distribution-tax";
 import { getAccountTypeConfig } from "@/lib/config/account-types";
-import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
+import type {
+  IndividualAccountInput,
+  RuleOf55Status,
+} from "@/lib/pure/accounts/account-balances.types";
 
 // ---------------------------------------------------------------------------
 // Inputs: one invented owner, one account, one plan year
@@ -87,7 +96,7 @@ function yearDraw(opts: {
     indAccounts: [opts.account],
     indBalance: new Map([[key, opts.balance ?? BIG_BALANCE]]),
     indKey,
-    indBasis: opts.basis ? new Map([[key, opts.basis]]) : undefined,
+    indBasis: new Map(opts.basis ? [[key, opts.basis]] : []),
   });
   const priced = computeEarlyWithdrawalPenalty({
     exposure,
@@ -102,21 +111,32 @@ function yearDraw(opts: {
 const owned = (
   category: EligibilityAccountInput["category"],
   taxType: string,
-  ownerBirthYear: number,
+  birthYear: number,
   extra: Partial<EligibilityAccountInput> = {},
 ): EligibilityAccountInput => ({
   name: `${category} ${taxType}`,
   category,
   taxType,
   ownerPersonId: 1,
-  ownerBirthYear,
+  ownerBirth: { year: birthYear, month: 1 },
   ...extra,
 });
 
 /** A Traditional IRA draw: no basis (Ledgr has no IRA basis input), so
  *  the whole draw is income and the additional tax is 10% of it. */
-const iraPenalty = (birthYear: number, year: number, take: number) =>
-  yearDraw({ account: owned("ira", "preTax", birthYear), year, take }).penalty;
+const iraPenalty = (
+  birthYear: number,
+  year: number,
+  take: number,
+  birthMonth = 1,
+) =>
+  yearDraw({
+    account: owned("ira", "preTax", birthYear, {
+      ownerBirth: { year: birthYear, month: birthMonth },
+    }),
+    year,
+    take,
+  }).penalty;
 
 /** A Traditional 401(k) whose owner left the plan's employer in
  *  `separatedOn` (a job end date already past by the draw). */
@@ -139,23 +159,34 @@ function plan401k(birthYear: number, separatedOn: string, drawOn: string) {
  *  tax. The balance is the three layers and nothing else. */
 function rothYear(opts: {
   birthYear: number;
+  /** 1–12; January unless the case gives one. */
+  birthMonth?: number;
   year: number;
   regular: number;
   conversions: number;
   latestConversionYear: number | null;
+  /** The conversions one by one, oldest first, when there is more than one. */
+  conversionLayers?: { year: number; amount: number }[];
   earnings?: number;
   take: number;
 }): { income: number; penalty: number } {
   const balance = opts.regular + opts.conversions + (opts.earnings ?? 0);
   const basis: RothBasisState = {
     contributionBasis: opts.regular,
-    conversionBasis: opts.conversions,
-    latestConversionYear: opts.latestConversionYear,
+    conversionLayers:
+      opts.conversionLayers ??
+      conversionLayersOf({
+        year: opts.year,
+        conversionBasis: opts.conversions,
+        latestConversionYear: opts.latestConversionYear,
+      }),
     sourceYear: opts.year,
     isSeeded: false,
     stale: false,
   };
-  const account = owned("ira", "taxFree", opts.birthYear);
+  const account = owned("ira", "taxFree", opts.birthYear, {
+    ownerBirth: { year: opts.birthYear, month: opts.birthMonth ?? 1 },
+  });
   const key = indKey(account);
   const { penalty } = yearDraw({
     account,
@@ -171,15 +202,15 @@ function rothYear(opts: {
     withdrawal: opts.take,
   });
   const split = splitRothWithdrawalForTax({
-    accounts: [{ indKey: key, ownerBirthYear: opts.birthYear }],
+    accounts: [{ indKey: key, ownerBirth: account.ownerBirth }],
     draws: new Map([[key, draw]]),
     year: opts.year,
   });
   return { income: split.taxableGrowth, penalty };
 }
 
-const NO_DATE_59_HALF =
-  'v0.11 Retirement rules "59½ tested by year" (verdict N3; decision D12.4: split by month)';
+const NO_DATED_DRAW =
+  'v0.11.1 RR8 "Clocks: 59½ by date" judges 59½ by month over evenly spread draws; a single dated draw has no date in a plan year';
 const SKEPTIC_CONFIRMED =
   'v0.11 Retirement rules "Retirement rules the skeptic confirmed"';
 
@@ -194,33 +225,57 @@ describe("answer key: the 10% additional tax and 59½", () => {
     cents(iraPenalty(1990, 2025, 3_000), 300);
   });
 
-  // E1/E2 and the year-model pair (audit RT49): DOB 1967-05-10 reaches 59½
-  // on 2026-11-10 (six months after the 59th birthday; the day itself is
-  // UNSOURCED-1 in the spec). The plan year judges 2026 as age 59, so
-  // every 2026 draw is charged and every 2027 draw is free.
-  it("ret/E1 [RET-19] IRA 20,000 the day before 59½: 2,000", () => {
-    // 2026-11-09 is before 59½: 10% × 20,000 = 2,000. Ledgr gets it by
-    // the year model (2026 − 1967 = 59 < 59½), not by the date.
-    cents(iraPenalty(1967, 2026, 20_000), 2_000);
+  // E1/E2: DOB 1967-05-10 reaches 59½ on 2026-11-10 (six months after the
+  // 59th birthday; the day itself is UNSOURCED-1 in the spec). A plan year
+  // spreads its draws evenly over its months and charges those before
+  // 59½, the 59½ month included (its day isn't read): 2026's
+  // January–November, 11/12.
+  describe("ret/E1 [RET-19]", () => {
+    // 2026-11-09 is before 59½: 10% × 20,000 = 2,000. The year's draws
+    // are spread, so the one dated draw reads 11/12 × 2,000 = 1,833.33.
+    xfail({
+      id: "ret/E1 [RET-19]",
+      todo: NO_DATED_DRAW,
+      run: () => iraPenalty(1967, 2026, 20_000, 5),
+      expected: 2_000,
+      today: 1_833.33,
+    });
   });
 
-  it("ret/E1:60 [RET-19] same IRA owner the next year, at 60: 0 (year model, RT49)", () => {
-    // 2027: 60 ≥ 59½ under any reading: 0. With E1 this pins the year the
-    // gate opens: a gate moved a year either way fails one of the two.
-    cents(iraPenalty(1967, 2027, 20_000), 0);
+  it("ret/E1:60 [RET-19] same IRA owner the next year, at 60: 0 (RT49)", () => {
+    // 2027: 59½ was reached in 2026, so no month of 2027 is before it: 0.
+    cents(iraPenalty(1967, 2027, 20_000, 5), 0);
   });
 
   describe("ret/E2 [RET-19]", () => {
     // Same IRA, drawn on 2026-11-10, the day of 59½: exempt, 0 (IRC
-    // 72(t)(2)(A)(i), "on or after the date"). The plan year can't see the
-    // date and charges the whole 2026 year: 2,000 today.
+    // 72(t)(2)(A)(i), "on or after the date"). Spread over 2026, the year's
+    // draws are 11/12 before 59½: 1,833.33.
     xfail({
       id: "ret/E2 [RET-19]",
-      todo: NO_DATE_59_HALF,
-      run: () => iraPenalty(1967, 2026, 20_000),
+      todo: NO_DATED_DRAW,
+      run: () => iraPenalty(1967, 2026, 20_000, 5),
       expected: 0,
-      today: 2_000,
+      today: 1_833.33,
     });
+  });
+
+  it("ret/E1:spread [RET-19] E1's owner, IRA 20,000 drawn evenly over 2026: 1,833.33", () => {
+    // 59½ in November 2026: January–November before it, the month
+    // included (its day isn't read). 10% × 20,000 × 11/12 = 1,833.33 (IRC
+    // 72(t)(1), (t)(2)(A)(i)).
+    cents(iraPenalty(1967, 2026, 20_000, 5), 1_833.33);
+  });
+
+  it("ret/E1:august [RET-19] born August 1967, IRA 20,000 drawn evenly over 2027: 333.33", () => {
+    // 59½ in February 2027, the year of 60: January and February before
+    // it. 10% × 20,000 × 2/12 = 333.33.
+    cents(iraPenalty(1967, 2027, 20_000, 8), 333.33);
+  });
+
+  it("ret/E1:august59 [RET-19] born August 1967, the year of 59: all 2,000", () => {
+    // 59½ isn't reached in 2026: every month is before it.
+    cents(iraPenalty(1967, 2026, 20_000, 8), 2_000);
   });
 
   it("ret/D7 [RET-19] spouse, 55, treats an inherited IRA as own, takes 10,000: 1,000", () => {
@@ -312,11 +367,23 @@ describe("answer key: HSA non-medical draws at 64 and 65", () => {
     );
   });
 
-  it("ret/E21 [RET-22] HSA at 65: 0", () => {
-    // Born 1961, 2026: 65, attained (223(f)(4)(C)): no additional tax.
-    // With E20 this pins the year the gate opens.
+  it("ret/E21 [RET-22] HSA in the year of 65: 2,000 (the year counts as before 65)", () => {
+    // Born 1961, 2026: the year of 65. A draw after the birthday owes no
+    // additional tax (223(f)(4)(C)), but the plan year can't see the date,
+    // so it counts the whole year as before 65, the cautious side
+    // (docs/CALCULATIONS.md RET-22): 20% × 10,000 = 2,000.
     cents(
       yearDraw({ account: owned("hsa", "hsa", 1961), year: 2026, take: 10_000 })
+        .penalty,
+      2_000,
+    );
+  });
+
+  it("ret/E21:66 [RET-22] HSA the year after 65: 0", () => {
+    // Born 1960, 2026: 66, 65 reached before the year began: no
+    // additional tax. With E21 this pins the year the gate opens.
+    cents(
+      yearDraw({ account: owned("hsa", "hsa", 1960), year: 2026, take: 10_000 })
         .penalty,
       0,
     );
@@ -400,6 +467,29 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
     );
   });
 
+  it("ret/E15:spread [RET-21] E13's Roth with earnings, owner reaching 59½ in November 2026: income 2,750, additional tax 3,025", () => {
+    // Born May 1967: 59½ in November 2026, so 11/12 of the year's draws
+    // come before it (the month included: its day isn't read). Regular
+    // 5,000; 2022 conversion 30,000 (in its clock to 12/31/2026); earnings
+    // 3,000; takes 38,000. The conversion and earnings are charged on their
+    // 11/12: 10% × 33,000 × 11/12 = 3,025. Earnings drawn before 59½ are
+    // not a qualified distribution (IRC 408A(d)(2)(A)(i)): 3,000 × 11/12 =
+    // 2,750 is income.
+    cents(
+      rothYear({
+        birthYear: 1967,
+        birthMonth: 5,
+        year: 2026,
+        regular: 5_000,
+        conversions: 30_000,
+        latestConversionYear: 2022,
+        earnings: 3_000,
+        take: 38_000,
+      }),
+      { income: 2_750, penalty: 3_025 },
+    );
+  });
+
   it("ret/E17 [RET-21] 52, ordering reaches earnings: income 3,000, additional tax 1,300", () => {
     // 2026, born 1974. Regular 5,000; 2024 conversion 10,000; earnings
     // 3,000; takes all 18,000: 5,000 free; 10,000 conversion in its clock,
@@ -465,27 +555,238 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
     });
   });
 
-  describe("ret/E19 [RET-21]", () => {
+  it("ret/E19 [RET-21] 52, conversions in 2022 and 2025, takes 15,000: additional tax 500", () => {
     // 52 in 2027 (born 1975). Conversions 10,000 in 2022 and 10,000 in
     // 2025, regular 0, takes 15,000. First in first out (ROTH-1): the
     // 2022 10,000 (clear from 1/1/2027) is free, then 5,000 of 2025's (in
-    // its clock to 12/31/2029): 10% × 5,000 = 500. Today one clock from
-    // the latest conversion (2025) locks both: 10% × 15,000 = 1,500
-    // (verdict K-E; the pin at `tests/pure/accounts/early-access.test.ts:216`).
-    xfail({
-      id: "ret/E19 [RET-21]",
-      todo: `${SKEPTIC_CONFIRMED} (verdict K-E: one conversion clock)`,
-      run: () =>
-        rothYear({
-          birthYear: 1975,
-          year: 2027,
-          regular: 0,
-          conversions: 20_000,
-          latestConversionYear: 2025,
-          take: 15_000,
+    // its clock to 12/31/2029): 10% × 5,000 = 500. One clock from the
+    // latest conversion (verdict K-E) charged all 15,000: 1,500.
+    cents(
+      rothYear({
+        birthYear: 1975,
+        year: 2027,
+        regular: 0,
+        conversions: 20_000,
+        latestConversionYear: 2025,
+        conversionLayers: [
+          { year: 2022, amount: 10_000 },
+          { year: 2025, amount: 10_000 },
+        ],
+        take: 15_000,
+      }),
+      { income: 0, penalty: 500 },
+    );
+  });
+
+  it("ret/W4 [RET-18] Roth 401(k), 57, no Rule of 55, 150,000 with 90,000 basis, takes 60,000: additional tax 2,400", () => {
+    // A designated Roth account's nonqualified distribution recovers basis
+    // pro rata (IRC 72(e)(8), 402A(d); Pub 575 (2025) "Designated Roth
+    // accounts"): 60,000 × 60,000 / 150,000 = 24,000 is income. The 10%
+    // is on the part included in income (72(t)(1)): 2,400, not 10% of the
+    // whole 60,000.
+    const basis: RothBasisState = {
+      contributionBasis: 90_000,
+      conversionLayers: [],
+      sourceYear: 2026,
+      isSeeded: false,
+      stale: false,
+    };
+    cents(
+      yearDraw({
+        account: owned("401k", "taxFree", 1969),
+        year: 2026,
+        take: 60_000,
+        balance: 150_000,
+        basis,
+      }),
+      { penalty: 2_400, penaltyFree: 0 },
+    );
+  });
+
+  describe("a Roth 401(k) draw recovers a conversion in its clock: the 10% on the recaptured part too (Notice 2010-84 Q&A-13)", () => {
+    // Owner 50 in 2026, no Rule of 55. The draw's basis share (IRC 72(e)(8))
+    // is its basis portion; the part of it past contribution basis comes
+    // from in-plan Roth rollovers first in, first out, and a rollover in its
+    // five-year clock is recaptured (Q&A-12, -13; 408A(d)(3)(F)). The 10%
+    // is on the income share plus what is recaptured.
+    const roth401k = owned("401k", "taxFree", 1976);
+    const basis = (
+      contributionBasis: number,
+      conversionLayers: RothBasisState["conversionLayers"],
+    ): RothBasisState => ({
+      contributionBasis,
+      conversionLayers,
+      sourceYear: 2026,
+      isSeeded: false,
+      stale: false,
+    });
+
+    it("ret/W5 [RET-24] 100,000 with a 20,000 conversion of 2024, takes 10,000: basis portion 2,000 all recaptured, additional tax 1,000", () => {
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2026,
+          take: 10_000,
+          balance: 100_000,
+          basis: basis(0, [{ year: 2024, amount: 20_000 }]),
         }),
-      expected: { income: 0, penalty: 500 },
-      today: { income: 0, penalty: 1_500 },
+        { penalty: 1_000, penaltyFree: 0 },
+      );
+    });
+
+    it("ret/W5:fifo [RET-24] the seasoned 2018 conversion absorbs first: 75,000 from 100,000 recaptures 5,000 of 2025's, additional tax 6,500", () => {
+      // Basis portion 75,000 × 20,000 / 100,000 = 15,000: 10,000 from
+      // 2018's (seasoned), 5,000 from 2025's. Base 60,000 + 5,000.
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2026,
+          take: 75_000,
+          balance: 100_000,
+          basis: basis(0, [
+            { year: 2018, amount: 10_000 },
+            { year: 2025, amount: 10_000 },
+          ]),
+        }),
+        { penalty: 6_500, penaltyFree: 0 },
+      );
+    });
+
+    it("ret/W5:edge [RET-24] contributions 5,000 and a 20,000 conversion of 2024, takes 20,000 from 50,000: 5,000 recaptured, additional tax 1,500", () => {
+      // Basis portion 20,000 × 25,000 / 50,000 = 10,000: past the 5,000
+      // contributions by 5,000, all from 2024's conversion. Base 10,000 + 5,000.
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2026,
+          take: 20_000,
+          balance: 50_000,
+          basis: basis(5_000, [{ year: 2024, amount: 20_000 }]),
+        }),
+        { penalty: 1_500, penaltyFree: 0 },
+      );
+    });
+
+    it("ret/W5:two-years [RET-24] 2026's 30,000 from 100,000 uses up 9,000 of contributions, so 2027's 20,000 from 70,000 recaptures 5,000: 1,900", () => {
+      // Contributions 10,000 and a 20,000 conversion of 2024. 2026: basis
+      // portion 30,000 × 30,000 / 100,000 = 9,000, all contributions, which
+      // leaves 1,000. 2027: 20,000 × 21,000 / 70,000 = 6,000, past the 1,000
+      // by 5,000, from 2024's conversion. Base 14,000 + 5,000.
+      const start = basis(10_000, [{ year: 2024, amount: 20_000 }]);
+      const after2026 = applyBasisDraw(
+        start,
+        drawFromBasis({
+          state: start,
+          orderingRule: "pro_rata",
+          balanceBeforeWithdrawal: 100_000,
+          withdrawal: 30_000,
+        }),
+      );
+      cents(
+        yearDraw({
+          account: roth401k,
+          year: 2027,
+          take: 20_000,
+          balance: 70_000,
+          basis: after2026,
+        }),
+        { penalty: 1_900, penaltyFree: 0 },
+      );
+    });
+  });
+
+  describe("projected conversions enter basis, each on its own clock (verdict N10)", () => {
+    // Single, born 1976. The engine converts 119,100 a year in 2026-2030
+    // from a Traditional IRA into the same account's Roth part (regular
+    // 0; the Roth part's 10,000 at the start is earnings). In 2034, age 58:
+    // the 2026-2029 conversions have run their clocks (ROTH-6), so
+    // 4 × 119,100 = 476,400 comes out free of tax and the 10% (ROTH-1,
+    // ROTH-7). 2030's is in its clock to 12/31/2034: tax-free (basis) but
+    // 10% × 119,100 = 11,910 if drawn (408A(d)(3)(F)). Balance 605,500.
+    const keyOf = makeIndKey();
+    const owner = { ownerPersonId: 1, ownerBirth: { year: 1976, month: 1 } };
+    const traditional = makeIndividualAccount({
+      name: "IRA",
+      category: "ira",
+      taxType: "preTax",
+      startingBalance: 1_500_000,
+      ...owner,
+    });
+    const roth: IndividualAccountInput = {
+      ...traditional,
+      taxType: "taxFree",
+      startingBalance: 10_000,
+    };
+    const rothKey = keyOf(roth);
+
+    /** The Roth part's tracked basis after the engine's five conversions. */
+    function basisAfterConversions() {
+      const balances = new Map([
+        [keyOf(traditional), traditional.startingBalance],
+        [rothKey, roth.startingBalance],
+      ]);
+      const rothBasis = new Map([[rothKey, initRothBasisState(null, 2026)]]);
+      for (const year of [2026, 2027, 2028, 2029, 2030])
+        debitConvertedParts(
+          {
+            accounts: [traditional, roth],
+            balances,
+            keyOf,
+            basis: new Map(),
+            rothBasis,
+            year,
+          },
+          new Map([["ira", 119_100]]),
+        );
+      return rothBasis.get(rothKey)!;
+    }
+
+    /** 2034's draw of `take` from the Roth part at 605,500. */
+    function draw2034(take: number) {
+      const basis = basisAfterConversions();
+      const exposure = computeWithdrawalEligibility({
+        year: 2034,
+        indAccounts: [roth],
+        indBalance: new Map([[rothKey, 605_500]]),
+        indKey: keyOf,
+        indBasis: new Map([[rothKey, basis]]),
+      });
+      const penalty = computeEarlyWithdrawalPenalty({
+        exposure,
+        withdrawnByKey: new Map([[rothKey, take]]),
+      }).penaltyCost;
+      const split = splitRothWithdrawalForTax({
+        accounts: [{ indKey: rothKey, ownerBirth: owner.ownerBirth }],
+        draws: new Map([
+          [
+            rothKey,
+            drawFromBasis({
+              state: basis,
+              orderingRule: getAccountTypeConfig("ira").rothOrderingRules!,
+              balanceBeforeWithdrawal: 605_500,
+              withdrawal: take,
+            }),
+          ],
+        ]),
+        year: 2034,
+      });
+      return {
+        penaltyFree: exposure.byKey.get(rothKey)!.penaltyFreeAmount,
+        income: split.taxableGrowth,
+        penalty,
+      };
+    }
+
+    it("ret/E25 [RET-24] 476,400 is penalty-free in 2034 and comes out with no income or additional tax", () => {
+      cents(draw2034(476_400), { penaltyFree: 476_400, income: 0, penalty: 0 });
+    });
+
+    it("ret/E25:clock [RET-24] 2030's conversion, still in its clock, is tax-free but bears the 10%: 11,910", () => {
+      cents(draw2034(595_500), {
+        penaltyFree: 476_400,
+        income: 0,
+        penalty: 11_910,
+      });
     });
   });
 });
@@ -506,20 +807,6 @@ describe("answer key: retirement penalty cases blocked on a feature", () => {
   // so the case has no input to carry it (checked on its first run, as
   // the plan asked).
   it.todo(`ret/E16: blocked on ${IRA_BASIS}`);
-
-  // E25 (verdict N10): Single, 58 in 2034, Roth conversions of 119,100 a
-  // year in 2026-2029, regular 0. Each conversion's clock has run by 2034
-  // (ROTH-6), so 4 × 119,100 = 476,400 comes out free of tax and the 10%
-  // (ROTH-1, ROTH-7). Counted as an expected failure, but nothing can be
-  // called yet: no function adds a projected conversion to Roth basis
-  // (`roth-basis-tracking.ts` is decrement-only; the fix adds one), and
-  // 119,100 is the engine's own conversion size, not an input. So it's a
-  // todo until the fix lands, as decided for A1/A21 (plan open question
-  // 2). RULES § Known Gaps calls it "Roth conversions don't add to Roth
-  // basis".
-  it.todo(
-    'ret/E25: blocked on v0.11 Retirement rules "Projected Roth conversions never enter basis" (verdict N10)',
-  );
 
   // D1-D6: a spouse's death (filing status, inherited RMDs, the survivor's
   // benefit, the death exception); D7 above is the one that needs none.

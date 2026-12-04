@@ -3,6 +3,7 @@
  * balanced (its gain follows); `chainNextYear` moves next year's beginning off the old ending.
  * Every affected year's rollups move through syncYearRollups, the edited year first.
  */
+import { TRPCError } from "@trpc/server";
 import { and, eq, gte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { HALF_CENT } from "@/lib/constants";
@@ -16,6 +17,13 @@ import {
 import { loadPerformanceChecks } from "@/server/services/performance/performance-checks";
 import { toNumber } from "@/lib/utils/numbers";
 import type { DbOrTx } from "@/lib/db";
+
+/** A Performance row edit names a row that isn't stored. */
+export const rowGone = () =>
+  new TRPCError({
+    code: "NOT_FOUND",
+    message: "That Performance row no longer exists.",
+  });
 
 type AccountPerfRow = typeof schema.accountPerformance.$inferSelect;
 type AnnualRow = typeof schema.annualPerformance.$inferSelect;
@@ -98,12 +106,12 @@ export async function editAccountRow(
   id: number,
   edit: AccountEdit,
   opts: { chainNextYear?: boolean } = {},
-): Promise<EditPreview | null> {
+): Promise<EditPreview> {
   const [located] = await tx
     .select({ year: schema.accountPerformance.year })
     .from(schema.accountPerformance)
     .where(eq(schema.accountPerformance.id, id));
-  if (!located) return null;
+  if (!located) throw rowGone();
   // Its year's and the next year's locks before any read the edit merges into.
   for (const year of [located.year, located.year + 1])
     await lockPerformanceYear(tx, year);
@@ -111,7 +119,7 @@ export async function editAccountRow(
     .select()
     .from(schema.accountPerformance)
     .where(eq(schema.accountPerformance.id, id));
-  if (!row) return null;
+  if (!row) throw rowGone();
 
   const nextRows = await tx
     .select()

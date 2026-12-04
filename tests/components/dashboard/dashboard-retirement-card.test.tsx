@@ -57,6 +57,8 @@ const engineData = {
         retirementBalance: 500000,
         allAccountsBalance: 500000,
         individualAccountBalances: [],
+        sliceTotals: [],
+        slots: [],
       },
     ] as unknown[],
     sustainableWithdrawal: 20000,
@@ -162,6 +164,15 @@ describe("RetirementCard dashboard cache-peek features", () => {
     render(<RetirementCard />);
     expect(screen.getByText("(simulated: 2041)")).toBeInTheDocument();
   });
+
+  it("shows what Coast FIRE's projection left out, once", () => {
+    setQuery("projection.computeCoastFire", {
+      result: { status: "found", coastFireAge: 50 },
+      notes: ["A Coast FIRE note"],
+    });
+    render(<RetirementCard />);
+    expect(screen.getAllByText("A Coast FIRE note")).toHaveLength(1);
+  });
 });
 
 describe("RetirementCard nest egg: simulated or baseline", () => {
@@ -232,6 +243,30 @@ describe("RetirementCard scope", () => {
             balance: 100000,
           },
         ],
+        sliceTotals: [
+          {
+            category: "401k",
+            taxType: "preTax",
+            parentCategory: "Retirement",
+            balance: 300000,
+            contribution: 0,
+            employerMatch: 0,
+            growth: 0,
+            withdrawal: 0,
+          },
+          {
+            category: "brokerage",
+            taxType: "afterTax",
+            parentCategory: "Portfolio",
+            balance: 100000,
+            costBasis: 50000,
+            contribution: 0,
+            employerMatch: 0,
+            growth: 0,
+            withdrawal: 0,
+          },
+        ],
+        slots: [],
         balanceByTaxType: {
           preTax: 300000,
           taxFree: 0,
@@ -312,5 +347,16 @@ describe("RetirementCard readiness follows the household's checkpoint table", ()
     // 450k / 200k = 2.25×
     expect(screen.getByText("2.3x")).toBeInTheDocument();
     expect(screen.getByText(/pay · Fidelity/)).toBeInTheDocument();
+  });
+
+  it("shows Fidelity's multiple as not known when the year has no retirement split", () => {
+    milestoneInputsAre({
+      checkpointSource: "fidelity",
+      years: [{ ...now, retirement: null, brokerage: null }],
+    });
+    render(<RetirementCard />);
+    expect(screen.getByText(/not known/)).toBeInTheDocument();
+    expect(screen.getByText(/2026/, { selector: "p" })).toBeInTheDocument();
+    expect(screen.queryByText(/pay · Fidelity/)).toBeNull();
   });
 });

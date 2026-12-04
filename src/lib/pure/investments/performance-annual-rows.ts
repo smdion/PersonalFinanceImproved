@@ -1,4 +1,3 @@
-import { sumBy } from "@/lib/utils/math";
 import { toNumber } from "@/lib/utils/numbers";
 import {
   sumAccounts,
@@ -9,13 +8,12 @@ import {
 import { isRetirementParent } from "@/lib/config/account-types";
 import {
   accountTypeToPerformanceCategory,
-  FULLY_RETIREMENT_PERF_CATEGORIES,
+  isRollupCategory,
   PARENT_CATEGORY_ROLLUPS,
-  PERF_CATEGORY_BROKERAGE,
   PERF_CATEGORY_PORTFOLIO,
-  PERF_CATEGORY_RETIREMENT,
 } from "@/lib/config/display-labels";
 import { getEffectiveCategory } from "./annual-rollups";
+import { fillPageLifetimes, pageOpenings } from "./year-row-values";
 
 export function performanceAnnualRows(
   annual: {
@@ -57,7 +55,6 @@ export function performanceAnnualRows(
   const currentYearRow = annual.find((r) => r.isCurrentYear);
   const currentYear = currentYearRow?.year ?? null;
 
-  // Transform annual rows into mutable objects
   const annualRows = annual.map((r) => ({
     id: r.id,
     year: r.year,
@@ -77,6 +74,8 @@ export function performanceAnnualRows(
     isCurrentYear: r.isCurrentYear,
     isFinalized: r.isFinalized,
   }));
+  // Taken before the account rows replace open rows' flows below.
+  const openings = pageOpenings(annualRows);
 
   // Build a set of existing annual year+category combos
   const annualKey = (year: number, cat: string) => `${year}:${cat}`;
@@ -101,25 +100,26 @@ export function performanceAnnualRows(
     new Set(accounts.map((a) => getEffectiveCategory(a, perfLookups))),
   );
 
-  // Index existing annual rows by year+category for fast lookup
   const annualByKey = new Map(
     annualRows.map((r) => [annualKey(r.year, r.category), r]),
   );
 
-  // Rows built here from account data have no stored lifetime totals:
-  // even in a finalized year they accumulate rather than reset the
-  // running total to their placeholder 0.
+  // Rows built here have no stored lifetime, even in a finalized year: the
+  // page's rules give theirs (fillPageLifetimes).
   const noStoredLifetime = new Set<(typeof annualRows)[number]>();
+  const addBuilt = (row: (typeof annualRows)[number]) => {
+    annualRows.push(row);
+    noStoredLifetime.add(row);
+  };
 
-  // For each year with account data, synthesize missing annual rows and recompute current-year rows
-  for (const year of Array.from(allAccountYears)) {
+  // Each year with account or annual rows: synthesize missing rows, and
+  // recompute open rows from the account rows.
+  const years = new Set([...allAccountYears, ...annual.map((r) => r.year)]);
+  for (const year of years) {
     const yearAccounts = accounts.filter((a) => a.year === year);
     const isCurrentYear = year === currentYear;
-
-    // Check if an annual row for this year exists at all (for isFinalized/isCurrentYear flags)
     const existingRow = annualRows.find((r) => r.year === year);
 
-    // Which categories have existing annual rows for this year?
     // Per-category rollups (grouped by account type, not parentCategory)
     for (const cat of accountCategories) {
       const key = annualKey(year, cat);
@@ -187,21 +187,16 @@ export function performanceAnnualRows(
     }
 
     // Portfolio = the account-type categories' rows, never Retirement (a rollup
-    // of them; a stray stored Retirement row is excluded explicitly). A year
-    // with one such category copies that category's stored row.
+    // of them; a stray stored Retirement row is excluded explicitly).
     const portfolioKey = annualKey(year, "Portfolio");
     if (!existingAnnual.has(portfolioKey)) {
-      // Check: does exactly one non-Portfolio annual row exist for this year?
-      // If so, Portfolio = that category (copy stored data, not account sums, for consistency)
       const nonPortfolioCats = annualRows.filter(
-        (r) =>
-          r.year === year &&
-          r.category !== PERF_CATEGORY_PORTFOLIO &&
-          r.category !== PERF_CATEGORY_RETIREMENT,
+        (r) => r.year === year && !isRollupCategory(r.category),
       );
       if (nonPortfolioCats.length === 1 && nonPortfolioCats[0]) {
+        // One category: Portfolio copies its stored row.
         const src = nonPortfolioCats[0];
-        annualRows.push({
+        addBuilt({
           id: -1,
           year,
           category: "Portfolio",
@@ -221,10 +216,9 @@ export function performanceAnnualRows(
           isFinalized: src.isFinalized,
         });
       } else if (nonPortfolioCats.length > 0) {
-        // Multiple categories — sum from per-category annual rows (not account_performance)
-        // This correctly includes categories like HSA that may not have account_performance rows
+        // Several: their annual rows added (an HSA may have no account rows).
         const ps = sumAnnualRows(nonPortfolioCats);
-        annualRows.push({
+        addBuilt({
           id: -1,
           year,
           category: "Portfolio",
@@ -252,14 +246,12 @@ export function performanceAnnualRows(
         });
       }
       existingAnnual.add(portfolioKey);
-    } else {
-      // Existing Portfolio row: only recompute if not finalized
+    } else if (allAccountYears.has(year)) {
+      // A stored open Portfolio row in a year with account rows is rebuilt
+      // from its categories.
       const row = annualByKey.get(portfolioKey);
       const nonPortfolioForRecompute = annualRows.filter(
-        (r) =>
-          r.year === year &&
-          r.category !== PERF_CATEGORY_PORTFOLIO &&
-          r.category !== PERF_CATEGORY_RETIREMENT,
+        (r) => r.year === year && !isRollupCategory(r.category),
       );
       if (row && !row.isFinalized && nonPortfolioForRecompute.length > 0) {
         const ps = sumAnnualRows(nonPortfolioForRecompute);
@@ -300,170 +292,23 @@ export function performanceAnnualRows(
     }
   }
 
-  // Compute lifetime fields for non-finalized rows as cumulative sums.
-  // Finalized rows have authoritative lifetime values; non-finalized rows
-  // accumulate from the last finalized baseline.
-  const lifetimeCategories = Array.from(
-    new Set(annualRows.map((r) => r.category)),
-  );
-  for (const cat of lifetimeCategories) {
-    const catRows = annualRows
-      .filter((r) => r.category === cat)
-      .sort((a, b) => a.year - b.year);
-
-    let runningGains = 0,
-      runningContributions = 0,
-      runningMatch = 0;
-
-    for (const row of catRows) {
-      if (row.isFinalized && !noStoredLifetime.has(row)) {
-        // Trust stored lifetime values, use as new running baseline
-        runningGains = row.lifetimeGains;
-        runningContributions = row.lifetimeContributions;
-        runningMatch = row.lifetimeMatch;
-      } else {
-        // Accumulate from previous baseline
-        runningGains += row.yearlyGainLoss;
-        runningContributions += row.totalContributions;
-        runningMatch += row.employerContributions;
-        row.lifetimeGains = runningGains;
-        row.lifetimeContributions = runningContributions;
-        row.lifetimeMatch = runningMatch;
-      }
-    }
-  }
+  fillPageLifetimes(annualRows, openings, noStoredLifetime);
   return { currentYear, annualRows };
 }
 
-export function addRetirementRollup(
-  annualRows: ReturnType<typeof performanceAnnualRows>["annualRows"],
-  accounts: Parameters<typeof performanceAnnualRows>[1],
-  perfLookups: Parameters<typeof performanceAnnualRows>[2],
-  currentYear: number | null,
-) {
-  const fullyRetirementCats: readonly string[] =
-    FULLY_RETIREMENT_PERF_CATEGORIES;
-  const retBrokerageByYear = new Map<string, typeof accounts>();
-  for (const a of accounts) {
-    if (
-      isRetirementParent(a.parentCategory) &&
-      getEffectiveCategory(a, perfLookups) === PERF_CATEGORY_BROKERAGE
-    ) {
-      const arr = retBrokerageByYear.get(String(a.year)) ?? [];
-      arr.push(a);
-      retBrokerageByYear.set(String(a.year), arr);
-    }
-  }
-
-  const retYearsSet = new Set<number>();
-  for (const r of annualRows) {
-    if (fullyRetirementCats.includes(r.category)) retYearsSet.add(r.year);
-  }
-  for (const a of accounts) {
-    if (isRetirementParent(a.parentCategory)) retYearsSet.add(a.year);
-  }
-  const retYears = Array.from(retYearsSet).sort((a, b) => a - b);
-
-  // Retirement is always a computed rollup, so drop any stored "Retirement" row:
-  // readers take the first match per year, and a stored one would shadow the
-  // fresh row pushed below.
-  for (let i = annualRows.length - 1; i >= 0; i--) {
-    if (annualRows[i]!.category === PERF_CATEGORY_RETIREMENT)
-      annualRows.splice(i, 1);
-  }
-
-  // Lifetime totals: each fully-Retirement category's own lifetime (its
-  // stored history included, carried forward through a year it has no
-  // row), plus the Retirement brokerage accounts' running sums.
-  const catLifetime = new Map<
-    string,
-    { gains: number; contribs: number; match: number }
-  >();
-  let brokLtGains = 0,
-    brokLtContributions = 0,
-    brokLtMatch = 0;
-  for (const year of retYears) {
-    const isCurrentYear = year === currentYear;
-    const existingRow = annualRows.find((r) => r.year === year);
-
-    // Sum from annual rows for fully-Retirement categories
-    const catAnnualRows = annualRows.filter(
-      (r) => r.year === year && fullyRetirementCats.includes(r.category),
-    );
-    const annualSums = sumAnnualRows(catAnnualRows);
-
-    // Add Retirement-parentCategory brokerage accounts
-    const retBrokAccounts = retBrokerageByYear.get(String(year)) ?? [];
-    const brokSums = sumAccounts(retBrokAccounts);
-
-    const beginBalance = annualSums.beginBal + brokSums.beginBal;
-    const contribs = annualSums.contribs + brokSums.contribs;
-    const gainLoss = annualSums.gainLoss + brokSums.gainLoss;
-    const endBalance = annualSums.endBal + brokSums.endBal;
-    const employer = annualSums.employer + brokSums.employer;
-    const distributions = annualSums.distributions + brokSums.distributions;
-    const fees = annualSums.fees + brokSums.fees;
-    const rolloverSum = annualSums.rollovers + brokSums.rollovers;
-
-    for (const r of catAnnualRows)
-      catLifetime.set(r.category, {
-        gains: r.lifetimeGains,
-        contribs: r.lifetimeContributions,
-        match: r.lifetimeMatch,
-      });
-    brokLtGains += brokSums.gainLoss;
-    brokLtContributions += brokSums.contribs;
-    brokLtMatch += brokSums.employer;
-    const carried = [...catLifetime.values()];
-    const retLtGains = brokLtGains + sumBy(carried, (c) => c.gains);
-    const retLtContributions =
-      brokLtContributions + sumBy(carried, (c) => c.contribs);
-    const retLtMatch = brokLtMatch + sumBy(carried, (c) => c.match);
-
-    annualRows.push({
-      id: -1,
-      year,
-      category: "Retirement",
-      beginningBalance: beginBalance,
-      totalContributions: contribs,
-      yearlyGainLoss: gainLoss,
-      endingBalance: endBalance,
-      annualReturnPct: computeReturn(
-        beginBalance,
-        contribs,
-        gainLoss,
-        distributions,
-        fees,
-        rolloverSum,
-      ),
-      employerContributions: employer,
-      distributions,
-      fees,
-      rollovers: rolloverSum,
-      lifetimeGains: retLtGains,
-      lifetimeContributions: retLtContributions,
-      lifetimeMatch: retLtMatch,
-      isCurrentYear: isCurrentYear,
-      isFinalized: existingRow?.isFinalized ?? false,
-    });
-  }
-
-  // Sort annual rows by year after synthesizing
-  annualRows.sort((a, b) => a.year - b.year);
-}
-
 export function performanceCategories(
-  annualRows: ReturnType<typeof performanceAnnualRows>["annualRows"],
+  annualRows: readonly {
+    category: ReturnType<typeof accountTypeToPerformanceCategory>;
+  }[],
 ) {
   const allCats = Array.from(new Set(annualRows.map((r) => r.category)));
-  // Account-type categories: 401k/IRA, HSA, Brokerage (sorted)
-  const rollupSet = new Set<string>(PARENT_CATEGORY_ROLLUPS);
-  const accountTypeCategories = allCats.filter((c) => !rollupSet.has(c)).sort();
-  // Parent-category rollups: Retirement (computed), Portfolio (grand total)
+  // Account-type categories (sorted), then the rollups present
+  const accountTypeCategories = allCats
+    .filter((c) => !isRollupCategory(c))
+    .sort();
   const parentCategories = PARENT_CATEGORY_ROLLUPS.filter((c) =>
     allCats.includes(c),
   );
-  // Combined for backwards compat
   const categories = [...accountTypeCategories, ...parentCategories];
   return { categories, accountTypeCategories, parentCategories };
 }

@@ -12,7 +12,10 @@ import {
 } from "@/lib/pure/contributions/cap-pass";
 import { inArray } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
+import {
+  checkSalaryEntries,
+  unreadableSalaryNotes,
+} from "@/lib/db/stored-salary-entries";
 import {
   contributionPay,
   getTotalCompensation,
@@ -27,17 +30,17 @@ import type { AccountCategory } from "@/lib/config/account-types";
 import type { ProfileSwitch } from "@/lib/pure/engine/types";
 import { sumBy, safeDivide } from "@/lib/utils/math";
 import { FALLBACK_CONTRIBUTION_RATE } from "@/lib/constants";
-import type { fetchRetirementData } from "./load";
+import type { RetirementData } from "./load";
 import { retirementContributions } from "@/lib/pure/contributions/retirement-contributions";
 import { missingSwitchProfileWarnings } from "@/lib/pure/retirement/missing-switch-profiles";
 import type { Db } from "@/lib/db";
 
-type RetirementData = Awaited<ReturnType<typeof fetchRetirementData>>;
 type SalaryOverrideRow = RetirementData["salaryOverrideRows"][number];
 
 export async function loadSwitchProfiles(
   db: Db,
   profileSwitchOverrides: readonly SalaryOverrideRow[],
+  jobs: RetirementData["allJobs"],
 ) {
   const profileSwitchProfileIds = Array.from(
     new Set(
@@ -73,15 +76,14 @@ export async function loadSwitchProfiles(
     switchSalaryProfileRows.map((p) => [p.id, checkSalaryEntries(p)]),
   );
 
-  return {
+  const switchWarnings = missingSwitchProfileWarnings(
+    profileSwitchOverrides,
     switchProfileMap,
     switchSalaryProfileMap,
-    switchWarnings: missingSwitchProfileWarnings(
-      profileSwitchOverrides,
-      switchProfileMap,
-      switchSalaryProfileMap,
-    ),
-  };
+  );
+  for (const p of switchSalaryProfileMap.values())
+    switchWarnings.push(...unreadableSalaryNotes(p, jobs));
+  return { switchProfileMap, switchSalaryProfileMap, switchWarnings };
 }
 
 export function buildProfileSwitches<
@@ -143,7 +145,6 @@ export function buildProfileSwitches<
   // excluding accounts it has no value for.
   const liveContribRows = allContribsRaw.map((c) => ({
     ...c,
-    accountType: c.accountType as AccountCategory,
     parentCategory: c.parentCategory,
     taxTreatment: c.taxTreatment,
     employerMatchType: c.employerMatchType,

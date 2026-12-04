@@ -28,6 +28,8 @@ import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balance
 import { readTaxData, shippedTaxTables } from "../helpers/tax-data";
 import { runOneYear } from "./answer-key";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
+import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
+import { fixturePaychecks } from "../pure/fixtures/fixture-paychecks";
 
 const YEAR = 2026;
 
@@ -49,6 +51,12 @@ export interface KeyHousehold {
   traditionalIra?: number;
   /** Person 2's own Traditional IRA (per-owner RMDs). */
   spouseTraditionalIra?: number;
+  /** Person 1's Traditional IRA held as Portfolio money (parent
+   *  "Portfolio"): never drawn for spending, still in their RMD. */
+  portfolioTraditionalIra?: number;
+  /** Person 1's Traditional 401(k) at their current employer: its linked
+   *  job is still active (the still-working exception's plan). */
+  employer401k?: number;
   /** Person 1's Roth IRA: its balance and the basis layers inside it
    *  (regular contributions, conversions and the latest conversion's
    *  year, as of the plan's start); the rest of the balance is earnings. */
@@ -86,6 +94,7 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
   if (!bracketData) throw new Error(`no ${YEAR} ${h.status} table`);
   const rates = buildDistributionTaxRates({
     settings: {
+      rothBracketOverlay: true,
       distributionTaxRateTraditional: "0",
       distributionTaxRateBrokerage: "0.15",
       distributionTaxRateRoth: "0",
@@ -117,6 +126,21 @@ function taxRates(h: KeyHousehold, limits: Record<string, number>) {
 
 /** The household as the engine's input. */
 export function engineHousehold(h: KeyHousehold): ProjectionInput {
+  const input = engineInput(engineHouseholdFixture(h));
+  const limits = limits2026();
+  // Each earner's paycheck, with the 2026 Social Security and Medicare.
+  const paychecks = fixturePaychecks(input, {
+    socialSecurityRate: limits.fica_ss_rate!,
+    medicareRate: limits.fica_medicare_rate!,
+    socialSecurityWageBase: limits.ss_wage_base!,
+  });
+  return Object.keys(paychecks.byPerson).length > 0
+    ? { ...input, paychecks }
+    : input;
+}
+
+/** `engineHousehold` as the fixture writes it: buckets and categories. */
+export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
   const limits = limits2026();
   const cats = getAllCategories();
   const zero = () =>
@@ -139,7 +163,6 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
   const owned = {
     ownerName: "A",
     ownerPersonId: 1,
-    ownerBirthYear: primary.birthYear,
     parentCategory: "Retirement",
     ...(ownerRetirementYear ? { ownerRetirementYear } : {}),
   };
@@ -148,7 +171,8 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
     : {};
   const ownIra = h.traditionalIra ?? 0;
   const spouseIra = h.spouseTraditionalIra ?? 0;
-  const ira = ownIra + spouseIra;
+  const portfolioIra = h.portfolioTraditionalIra ?? 0;
+  const ira = ownIra + spouseIra + portfolioIra;
   const roth = h.rothIra?.balance ?? 0;
   const brokerage = h.brokerage ?? { balance: 0, basis: 0 };
   const accounts: IndividualAccountInput[] = [];
@@ -173,11 +197,36 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
       startingBalance: spouseIra,
       ownerName: "B",
       ownerPersonId: 2,
-      ownerBirthYear: spouse.birthYear,
       parentCategory: "Retirement",
       ...penalized,
     } as IndividualAccountInput);
   }
+  if (portfolioIra > 0)
+    accounts.push({
+      name: "A Portfolio IRA",
+      category: "ira",
+      taxType: "preTax",
+      accountType: "ira",
+      startingBalance: portfolioIra,
+      ...owned,
+      parentCategory: "Portfolio",
+    } as IndividualAccountInput);
+  const employer401k = h.employer401k ?? 0;
+  if (employer401k > 0)
+    accounts.push({
+      name: "A 401(k)",
+      category: "401k",
+      taxType: "preTax",
+      accountType: "401k",
+      startingBalance: employer401k,
+      ...owned,
+      ruleOf55: {
+        eligible: null,
+        separationYear: null,
+        source: "active",
+        knownFutureSeparationYear: null,
+      },
+    } as IndividualAccountInput);
   if (h.rothIra)
     accounts.push({
       name: "A Roth IRA",
@@ -217,11 +266,12 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
       startingBalance: 0,
       startingBasis: 0,
       parentCategory: "Retirement",
-      projectedOnly: true,
+      origin: "projected",
     } as IndividualAccountInput);
 
   const order: AccountCategory[] = [];
   if (ira > 0 || roth > 0) order.push("ira");
+  if (employer401k > 0) order.push("401k");
   if (brokerage.balance > 0) order.push("brokerage");
   const splits = zero();
   splits[order[0] ?? "brokerage"] = 1;
@@ -238,7 +288,7 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
             }
           : {
               structure: "roth_traditional",
-              traditional: c === "ira" ? ira : 0,
+              traditional: c === "ira" ? ira : c === "401k" ? employer401k : 0,
               roth: c === "ira" ? roth : 0,
             },
     ]),
@@ -255,8 +305,10 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
       withdrawalRoutingMode: "waterfall",
       withdrawalOrder: order,
       withdrawalSplits: splits,
-      withdrawalTaxPreference:
-        ira > 0 ? { ira: "traditional" } : roth > 0 ? { ira: "roth" } : {},
+      withdrawalTaxPreference: {
+        ...(ira > 0 ? { ira: "traditional" } : roth > 0 ? { ira: "roth" } : {}),
+        ...(employer401k > 0 ? { "401k": "traditional" } : {}),
+      },
       distributionTaxRates: taxRates(h, limits),
       withdrawalStrategy: "fixed",
       rmdExcessHandling: "reinvest",
@@ -267,15 +319,16 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
     accumulationOverrides: [],
     decumulationOverrides: [],
     currentAge: YEAR - primary.birthYear,
+    // Each person born in January: 70½ falls in the year of 70.
+    people: people.map((p) => ({
+      personId: p.id,
+      birthYear: p.birthYear,
+      birthMonth: 1,
+    })),
     retirementYear,
     retirementYearByPerson: multi
       ? Object.fromEntries(earners.map((p) => [p.id, p.job!.lastYear + 1]))
       : undefined,
-    payrollTax: {
-      socialSecurityRate: limits.fica_ss_rate!,
-      medicareRate: limits.fica_medicare_rate!,
-      socialSecurityWageBase: limits.ss_wage_base!,
-    },
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,
@@ -318,9 +371,10 @@ export function engineHousehold(h: KeyHousehold): ProjectionInput {
       afterTaxBasis: brokerage.basis,
     },
     startingAccountBalances:
-      accountBalances as ProjectionInput["startingAccountBalances"],
+      accountBalances as FixtureInput["startingAccountBalances"],
     individualAccounts: accounts,
     annualExpenses: h.spending,
+    decumulationAnnualExpenses: h.spending,
     inflationRate: 0,
     returnRates: [{ label: "0%", rate: 0 }],
     socialSecurityAnnual:

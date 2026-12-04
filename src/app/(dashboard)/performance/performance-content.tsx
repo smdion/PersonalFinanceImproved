@@ -23,9 +23,7 @@ import { parseBasisEditField } from "@/components/performance/basis-cell";
 import {
   PERF_CATEGORY_PORTFOLIO,
   accountTypeToPerformanceCategory,
-  type PerfCategory,
 } from "@/lib/config/display-labels";
-import { isInRetirementPerformanceRollup } from "@/lib/config/account-types";
 import { PageHeader } from "@/components/ui/page-header";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,7 +33,10 @@ import { RealizedVsAssumedCard } from "@/components/performance/realized-vs-assu
 import { LifetimeSummaryCards } from "@/components/performance/lifetime-summary-cards";
 import { CategoryTabs, TabGroup } from "@/components/performance/category-tabs";
 import { PerformanceTable } from "@/components/performance/performance-table";
-import { FinalizeYearModal } from "@/components/performance/finalize-year-modal";
+import {
+  finalizableRows,
+  FinalizeYearModal,
+} from "@/components/performance/finalize-year-modal";
 import { AccountNotesDialog } from "@/components/performance/account-notes-dialog";
 import { PastYearEditDialog } from "@/components/performance/past-year-edit-dialog";
 import { UpdatePerformanceForm } from "@/components/performance/update-performance-form";
@@ -59,6 +60,8 @@ import {
   chainReturns,
   type AccountRowLike,
 } from "@/lib/pure/investments/returns";
+import { isRetirementParent } from "@/lib/config/account-types";
+import { basisEntryOf, enteredBasis } from "@/lib/pure/accounts/basis-entry";
 
 export function PerformanceContent() {
   const user = useUser();
@@ -149,19 +152,15 @@ export function PerformanceContent() {
         );
         if (!row || row.performanceAccountId == null || !target || !owner)
           return;
+        const loaded = basisEntryOf(owner);
         updateRothBasis.mutate({
           performanceAccountId: row.performanceAccountId,
           ownerPersonId: owner.ownerPersonId,
           year: row.year,
-          contributionBasis: String(
-            target.field === "contributionBasis"
-              ? value
-              : owner.contributionBasis,
-          ),
-          conversionBasis: String(
-            target.field === "conversionBasis" ? value : owner.conversionBasis,
-          ),
-          latestConversionYear: owner.latestConversionYear,
+          ...enteredBasis(owner.recorded === false ? null : loaded, {
+            ...loaded,
+            [target.field]: String(value),
+          }),
         });
       } else {
         // A past year's change can move later years: preview it first.
@@ -301,8 +300,8 @@ export function PerformanceContent() {
   function setsEqual(a: Set<number>, b: Set<number>): boolean {
     return a.size === b.size && [...a].every((x) => b.has(x));
   }
-  // Portfolio = every account-type category. Retirement membership comes from
-  // the router's shared isInRetirementPerformanceRollup.
+  // Portfolio = every account-type category. Retirement = the accounts whose
+  // own stored parent category is Retirement, the rollup's rule.
   function matchedCategoryForYear(year: number): string | null {
     const yearAccounts = (accountRows as AccountRow[]).filter(
       (r) => r.year === year,
@@ -328,9 +327,7 @@ export function PerformanceContent() {
     if (parentCategories.includes("Retirement")) {
       const retIds = new Set(
         yearAccounts
-          .filter((r) =>
-            isInRetirementPerformanceRollup(r.accountType, r.parentCategory),
-          )
+          .filter((r) => isRetirementParent(r.parentCategory))
           .map((r) => r.performanceAccountId)
           .filter((id): id is number => id != null),
       );
@@ -407,9 +404,7 @@ export function PerformanceContent() {
       label: "Retirement",
       ids: new Set(
         typedMasterAccounts
-          .filter((m) =>
-            isInRetirementPerformanceRollup(m.accountType, m.parentCategory),
-          )
+          .filter((m) => isRetirementParent(m.parentCategory))
           .map((m) => m.id),
       ),
     },
@@ -653,6 +648,7 @@ export function PerformanceContent() {
               }
               onlyBasis={onlyBasisColumn}
               onToggleOnlyBasis={() => setOnlyBasisColumn(!onlyBasisColumn)}
+              retirementUnsplitYears={data.retirementUnsplitYears}
             />
             <button
               onClick={() => setUseCustomFilter(true)}
@@ -782,57 +778,15 @@ export function PerformanceContent() {
       {showFinalizeModal && currentYear && (
         <FinalizeYearModal
           year={currentYear}
-          rows={annualRows.filter(
-            (r) =>
-              r.year === currentYear && r.category !== PERF_CATEGORY_PORTFOLIO,
-          )}
+          rows={finalizableRows(annualRows, currentYear)}
           accounts={accountRows.filter((a) => a.year === currentYear)}
-          onConfirm={(overrides) => {
-            // Compute Portfolio override as sum of category overrides
-            const portfolioOverride = {
-              category: PERF_CATEGORY_PORTFOLIO as PerfCategory,
-              beginningBalance: overrides
-                .reduce((s, o) => s + parseFloat(o.beginningBalance), 0)
-                .toFixed(2),
-              totalContributions: overrides
-                .reduce((s, o) => s + parseFloat(o.totalContributions), 0)
-                .toFixed(2),
-              yearlyGainLoss: overrides
-                .reduce((s, o) => s + parseFloat(o.yearlyGainLoss), 0)
-                .toFixed(2),
-              endingBalance: overrides
-                .reduce((s, o) => s + parseFloat(o.endingBalance), 0)
-                .toFixed(2),
-              employerContributions: overrides
-                .reduce((s, o) => s + parseFloat(o.employerContributions), 0)
-                .toFixed(2),
-              distributions: overrides
-                .reduce((s, o) => s + parseFloat(o.distributions), 0)
-                .toFixed(2),
-              fees: overrides
-                .reduce((s, o) => s + parseFloat(o.fees), 0)
-                .toFixed(2),
-              rollovers: overrides
-                .reduce((s, o) => s + parseFloat(o.rollovers), 0)
-                .toFixed(2),
-              lifetimeGains: overrides
-                .reduce((s, o) => s + parseFloat(o.lifetimeGains), 0)
-                .toFixed(2),
-              lifetimeContributions: overrides
-                .reduce((s, o) => s + parseFloat(o.lifetimeContributions), 0)
-                .toFixed(2),
-              lifetimeMatch: overrides
-                .reduce((s, o) => s + parseFloat(o.lifetimeMatch), 0)
-                .toFixed(2),
-            };
+          onConfirm={(overrides) =>
+            // The server derives Portfolio from the categories it finalizes.
             finalizeYear.mutate(
-              {
-                year: currentYear,
-                overrides: [...overrides, portfolioOverride],
-              },
+              { year: currentYear, overrides },
               { onSuccess: () => setShowFinalizeModal(false) },
-            );
-          }}
+            )
+          }
           onCancel={() => setShowFinalizeModal(false)}
           isPending={finalizeYear.isPending}
         />

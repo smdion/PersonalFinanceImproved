@@ -1,16 +1,14 @@
 /** What finalizing a Performance year writes: the finalized annual rows,
- *  next year's opening rows, the year's gross income and the tax-location
- *  split. finalizePerformanceYear writes them in one transaction. */
+ *  next year's opening rows and the year's gross income.
+ *  finalizePerformanceYear writes them in one transaction. */
 import { toNumber } from "@/lib/utils/numbers";
-import { isPortfolioParent } from "@/lib/config/account-types";
 import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
-import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { findActiveJob, type JobLike } from "@/lib/pure/household/profiles";
 import {
   resolvePersonYearIncome,
   type SalaryProfileActiveMap,
 } from "@/lib/pure/household/compensation";
-import type { AnnualRowLike } from "./returns";
+import { rowColumns, type YearRow } from "./year-row-values";
 import {
   getEffectiveCategory,
   type AnnualCategory,
@@ -18,26 +16,12 @@ import {
 } from "./annual-rollups";
 
 /** A category's (or Portfolio's) annual_performance columns once finalized. */
-export function finalizedAnnualFields(
-  values: AnnualRowLike,
-  returnPct: number | null,
-) {
+export function finalizedAnnualFields(row: YearRow) {
   return {
     isFinalized: true,
     isCurrentYear: false,
     isImmutable: true,
-    beginningBalance: values.beginningBalance.toFixed(2),
-    totalContributions: values.totalContributions.toFixed(2),
-    yearlyGainLoss: values.yearlyGainLoss.toFixed(2),
-    endingBalance: values.endingBalance.toFixed(2),
-    annualReturnPct: returnPct?.toFixed(6) ?? null,
-    employerContributions: values.employerContributions.toFixed(2),
-    distributions: values.distributions.toFixed(2),
-    fees: values.fees.toFixed(2),
-    rollovers: values.rollovers.toFixed(2),
-    lifetimeGains: values.lifetimeGains.toFixed(2),
-    lifetimeContributions: values.lifetimeContributions.toFixed(2),
-    lifetimeMatch: values.lifetimeMatch.toFixed(2),
+    ...rowColumns(row),
   };
 }
 
@@ -168,27 +152,4 @@ export function nearestToYearEnd<T extends { snapshotDate: string }>(
         daysFromYearEnd(a.snapshotDate) - daysFromYearEnd(b.snapshotDate),
     )
     .slice(0, 1);
-}
-
-/** A snapshot's accounts summed by tax type, Portfolio-parented apart
- *  from the rest (Retirement). */
-export function portfolioByTaxLocationFrom(
-  snapAccounts: {
-    parentCategory: StoredParentCategory;
-    taxType: PortfolioTaxType;
-    amount: string;
-  }[],
-) {
-  const portfolioByTaxLocation: {
-    retirement: Record<string, number>;
-    portfolio: Record<string, number>;
-  } = { retirement: {}, portfolio: {} };
-
-  for (const a of snapAccounts) {
-    const bucket = isPortfolioParent(a.parentCategory)
-      ? portfolioByTaxLocation.portfolio
-      : portfolioByTaxLocation.retirement;
-    bucket[a.taxType] = (bucket[a.taxType] ?? 0) + toNumber(a.amount);
-  }
-  return portfolioByTaxLocation;
 }

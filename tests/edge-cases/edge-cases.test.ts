@@ -652,6 +652,8 @@ import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../helpers/tax-data";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
+import { onePerson } from "../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../pure/fixtures/engine-input";
 
 const EMPTY_ACCOUNT_BALANCES = {
   "401k": { structure: "roth_traditional" as const, traditional: 0, roth: 0 },
@@ -695,63 +697,70 @@ const DEFAULT_DECUMULATION = {
 };
 
 function makeBaseProjection(
-  overrides: Partial<ProjectionInput> = {},
+  overrides: Partial<FixtureInput> = {},
 ): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0,
-      accountSplits: { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 1 },
-      taxSplits: {},
-    }),
-    decumulationDefaults: {
-      ...DEFAULT_DECUMULATION,
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0,
-        roth: 0,
-        hsa: 0,
-        brokerage: 0,
+  // The one person is the age the fixture states.
+  const currentAge = overrides.currentAge ?? 35;
+  return engineInput(
+    withCapsAge({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0,
+        accountSplits: { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 1 },
+        taxSplits: {},
+      }),
+      decumulationDefaults: {
+        ...DEFAULT_DECUMULATION,
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0,
+        },
       },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 35,
-    retirementYear: JAN_1.getFullYear() + 30,
-    projectionEndYear: JAN_1.getFullYear() + 55,
-    currentSalary: 0,
-    salaryGrowthRate: 0,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: ZERO_LIMITS,
-      currentAge: 35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge,
+      people: onePerson(JAN_1.getFullYear() - currentAge),
+      retirementYear: JAN_1.getFullYear() + 30,
+      projectionEndYear: JAN_1.getFullYear() + 55,
+      currentSalary: 0,
+      salaryGrowthRate: 0,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: ZERO_LIMITS,
+        currentAge: 35,
+      }),
+      limitGrowthRate: 0,
+      employerMatchRateByCategory: ZERO_MATCH,
+      startingBalances: {
+        preTax: 0,
+        taxFree: 0,
+        hsa: 0,
+        afterTax: 0,
+        afterTaxBasis: 0,
+      },
+      startingAccountBalances: { ...EMPTY_ACCOUNT_BALANCES },
+      annualExpenses: 0,
+      decumulationAnnualExpenses: 0,
+      inflationRate: 0,
+      returnRates: [{ label: "7%", rate: 0.07 }],
+      socialSecurityAnnual: 0,
+      ssStartAge: 67,
+      asOfDate: JAN_1,
+      ...overrides,
     }),
-    limitGrowthRate: 0,
-    employerMatchRateByCategory: ZERO_MATCH,
-    startingBalances: {
-      preTax: 0,
-      taxFree: 0,
-      hsa: 0,
-      afterTax: 0,
-      afterTaxBasis: 0,
-    },
-    startingAccountBalances: { ...EMPTY_ACCOUNT_BALANCES },
-    annualExpenses: 0,
-    inflationRate: 0,
-    returnRates: [{ label: "7%", rate: 0.07 }],
-    socialSecurityAnnual: 0,
-    ssStartAge: 67,
-    asOfDate: JAN_1,
-    ...overrides,
-  });
+  );
 }
 
 describe("retirement projection edge cases", () => {
   it("handles zero balances, zero salary, zero expenses", () => {
     const result = calculateProjection(makeBaseProjection());
-    expect(result.projectionByYear).toHaveLength(55); // 90 - 35
+    expect(result.projectionByYear).toHaveLength(56); // 35 through 90
     // No money in, no money out — all end balances should be zero
     for (const year of result.projectionByYear) {
       expect(year.allAccountsBalance).toBeCloseTo(0, 2);
@@ -782,11 +791,12 @@ describe("retirement projection edge cases", () => {
           },
         },
         annualExpenses: 40_000,
+        decumulationAnnualExpenses: 40_000,
         inflationRate: 0,
       }),
     );
     // Should have no accumulation years — all decumulation
-    expect(result.projectionByYear).toHaveLength(25);
+    expect(result.projectionByYear).toHaveLength(26);
     expect(result.projectionByYear[0]!.phase).toBe("decumulation");
     // With 7% return, 4% withdrawal on $1M, portfolio should survive
     expect(result.retirementDepletionYear).toBeNull();
@@ -814,17 +824,18 @@ describe("retirement projection edge cases", () => {
           },
         },
         annualExpenses: 40_000,
+        decumulationAnnualExpenses: 40_000,
         inflationRate: 0,
       }),
     );
-    expect(result.projectionByYear).toHaveLength(20);
+    expect(result.projectionByYear).toHaveLength(21);
     // All years should be decumulation
     for (const year of result.projectionByYear) {
       expect(year.phase).toBe("decumulation");
     }
   });
 
-  it("handles projectionEndAge === currentAge (zero-year projection)", () => {
+  it("handles projectionEndAge === currentAge (a one-year projection)", () => {
     const result = calculateProjection(
       makeBaseProjection({
         currentAge: 65,
@@ -832,8 +843,9 @@ describe("retirement projection edge cases", () => {
         projectionEndYear: 2025 + 0,
       }),
     );
-    expect(result.projectionByYear).toHaveLength(0);
-    expect(result.retirementDepletionYear).toBeNull();
+    expect(result.projectionByYear).toHaveLength(1);
+    // No money at all: the one year reads as out of money.
+    expect(result.retirementDepletionYear).toBe(2025);
   });
 
   it("detects portfolio depletion with high withdrawal rate", () => {
@@ -858,6 +870,7 @@ describe("retirement projection edge cases", () => {
           },
         },
         annualExpenses: 100_000, // 20% withdrawal — unsustainable
+        decumulationAnnualExpenses: 100_000,
         inflationRate: 0.03,
       }),
     );
@@ -889,10 +902,20 @@ describe("retirement projection edge cases", () => {
             },
           },
           annualExpenses: 0,
+          decumulationAnnualExpenses: 0,
           returnRates: [],
         }),
       ),
     ).toThrow("No return rate configured");
+  });
+
+  it("refuses an age or birth year that isn't a number", () => {
+    expect(() =>
+      calculateProjection(makeBaseProjection({ perPersonBirthYears: [NaN] })),
+    ).toThrow("not a number");
+    expect(() =>
+      calculateProjection(makeBaseProjection({ currentAge: NaN })),
+    ).toThrow("not a number");
   });
 
   it("clamps extreme inflation rate and warns", () => {
@@ -938,6 +961,7 @@ describe("retirement projection edge cases", () => {
           },
         },
         annualExpenses: 40_000,
+        decumulationAnnualExpenses: 40_000,
         socialSecurityAnnual: 24_000,
         ssStartAge: 67,
         inflationRate: 0,
@@ -1028,6 +1052,7 @@ describe("retirement projection edge cases", () => {
           withdrawalRoutingMode: "percentage",
           withdrawalSplits: undefined as never,
           distributionTaxRates: {
+            rothBracketOverlay: true,
             ...shippedTaxTables(),
             traditionalFallbackRate: 0,
             roth: 0,
@@ -1051,6 +1076,7 @@ describe("retirement projection edge cases", () => {
         projectionEndYear: JAN_1.getFullYear() + 35,
         currentSalary: 100_000,
         annualExpenses: 50_000,
+        decumulationAnnualExpenses: 50_000,
         inflationRate: 0,
         budgetOverrides: [{ year: retYear, value: 3000 }], // $3000/month = $36000/year
         startingBalances: {
@@ -1102,6 +1128,7 @@ describe("retirement projection edge cases", () => {
           },
         },
         annualExpenses: 0,
+        decumulationAnnualExpenses: 0,
         inflationRate: 0,
         returnRates: [{ label: "7%", rate: 0.07 }],
       }),

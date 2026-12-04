@@ -16,6 +16,8 @@ import {
 import { toNumber } from "@/lib/utils/numbers";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { payrollFicaExemptCap } from "@/lib/pure/contributions/irs-limits";
+import type { CheckBasis } from "@/lib/pure/paycheck/year-paydays";
+import { extraCheckFields } from "./extra-check-room";
 import {
   matchPayGroupsWithBonus,
   matchGroupKey,
@@ -25,14 +27,13 @@ import {
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import type { PaycheckContributionRow } from "@/lib/pure/contributions/paycheck-contribution-row";
 
-/** ContributionAccountInput[] from DB rows for a job and person. The match
- *  is grouped (computeGroupedEmployerMatch): a Roth + Traditional split of
- *  one account is capped on their combined contribution. */
+/** ContributionAccountInput[] from DB rows for a job and person. The match is grouped
+ *  (computeGroupedEmployerMatch): a Roth + Traditional split is capped on their combined money. */
 export function buildContribAccounts(
   jobContributions: (PaycheckContributionRow & CapPassed)[],
   personalContributions: (PaycheckContributionRow & CapPassed)[],
   salary: number,
-  periodsPerYear: number,
+  basis: CheckBasis,
   /** The year's limits and the person's age at Dec 31 — sizes each
    *  account's FICA-exempt cap (payrollFicaExemptCap). Required so no
    *  caller can quietly treat exempt payroll money as FICA wages. */
@@ -56,7 +57,7 @@ export function buildContribAccounts(
         c.contributionMethod,
         contributionValue,
         salary,
-        periodsPerYear,
+        basis.periodsPerYear,
       ),
     );
   }
@@ -66,12 +67,13 @@ export function buildContribAccounts(
       id: c.id,
       jobId: c.jobId,
       personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       parentCategory: c.parentCategory,
       annual: annualContributionWithBonus(
         c,
         { salary, bonusGross },
-        periodsPerYear,
+        basis.periodsPerYear,
       ),
       salary: matchPay(c),
       employerMatchType: c.employerMatchType,
@@ -82,8 +84,7 @@ export function buildContribAccounts(
     })),
   );
 
-  // The same match on regular paychecks alone — the difference is what the
-  // bonus check's deferral earns (Year-End estimates place it by date).
+  // The same match on regular paychecks alone: the difference is the bonus check's deferral's.
   const baseMatchByRow =
     bonusGroups.size > 0 && bonusGross > 0
       ? computeGroupedEmployerMatch(
@@ -91,6 +92,7 @@ export function buildContribAccounts(
             id: c.id,
             jobId: c.jobId,
             personId: c.personId,
+            performanceAccountId: c.performanceAccountId,
             accountType: c.accountType,
             parentCategory: c.parentCategory,
             annual: annualById.get(c.id)!,
@@ -110,11 +112,10 @@ export function buildContribAccounts(
     const perPeriod =
       c.contributionMethod === "fixed_per_period"
         ? contributionValue
-        : safeDivide(annual, periodsPerYear, 0);
+        : safeDivide(annual, basis.salaryDivisor, 0);
 
     const match = matchByRow.get(c.id)!;
 
-    // Group from config displayGroup
     const group = getDisplayGroup(c.accountType as AccountCategory);
     const isPayrollDeducted = isPaidThroughPayroll(c);
 
@@ -138,8 +139,7 @@ export function buildContribAccounts(
       employerMatchAvailable: roundToCents(match.matchAvailableAnnual),
       fullMatchShareOfPay: match.fullMatchShareOfPay,
       employerMatchTaxTreatment: match.employerMatchTaxTreatment,
-      // A capped row's payroll money is already within the IRS limit less
-      // employer money, so all of it is exempt (one split: the cap pass).
+      // A capped row's payroll money is within the IRS limit less employer money: all exempt.
       ficaExemptAnnualCap: !isPayrollDeducted
         ? null
         : c.cap && isPayrollFicaExemptCategory(c.accountType)
@@ -151,6 +151,7 @@ export function buildContribAccounts(
               ficaContext.limits,
               match.matchAnnual,
             ),
+      ...extraCheckFields(c, basis),
     };
   });
   return accounts;

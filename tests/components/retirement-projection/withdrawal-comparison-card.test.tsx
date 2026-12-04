@@ -35,9 +35,10 @@ vi.mock("@/lib/trpc", async () => ({
 
 const ANALYZE = "projection.computeStrategyAnalysis";
 
-const strategies: ComponentProps<
-  typeof WithdrawalComparisonCard
->["strategies"] = [
+type CardProps = ComponentProps<typeof WithdrawalComparisonCard>;
+type Comparison = CardProps["comparison"];
+
+const strategies: Comparison["strategies"] = [
   {
     strategy: "fixed",
     label: "Fixed Withdrawal",
@@ -62,6 +63,8 @@ const strategies: ComponentProps<
         year: 2045,
         withdrawal: 40000,
         spending: 40000,
+        yearlyWithdrawal: 40000,
+        yearlySpending: 40000,
         retirementBalance: 900000,
       },
       {
@@ -69,6 +72,8 @@ const strategies: ComponentProps<
         year: 2046,
         withdrawal: 41000,
         spending: 41000,
+        yearlyWithdrawal: 41000,
+        yearlySpending: 41000,
         retirementBalance: 870000,
       },
     ],
@@ -97,25 +102,34 @@ const strategies: ComponentProps<
         year: 2045,
         withdrawal: 42000,
         spending: 42000,
+        yearlyWithdrawal: 42000,
+        yearlySpending: 42000,
         retirementBalance: 850000,
       },
     ],
   },
 ];
 
-function baseProps(
-  overrides: Partial<
-    React.ComponentProps<typeof WithdrawalComparisonCard>
-  > = {},
-) {
+function baseProps({
+  strategies: comparedStrategies = strategies,
+  notes = [],
+  ...overrides
+}: Partial<CardProps> &
+  Partial<Pick<Comparison, "strategies" | "notes">> = {}) {
   return {
-    strategies,
-    activeStrategy: "fixed",
+    comparison: {
+      strategies: comparedStrategies,
+      activeStrategy: "fixed",
+      presetLabel: "",
+      notConfigured: null,
+      retirementAge: 65,
+      notes,
+    },
     dollarMode: "nominal" as const,
     onDollarModeChange: vi.fn(),
     inflationRate: 0.03,
     ...overrides,
-  };
+  } satisfies CardProps;
 }
 
 describe("WithdrawalComparisonCard", () => {
@@ -144,6 +158,15 @@ describe("WithdrawalComparisonCard", () => {
     render(<WithdrawalComparisonCard {...baseProps()} />);
     expect(screen.getByText("Never")).toBeInTheDocument();
     expect(screen.getByText("2068")).toBeInTheDocument();
+  });
+
+  it("shows what the runs left out in an amber box, as the Simulation shows its warnings", () => {
+    const note =
+      'Future Plan is saved as account type "future_type", which this version doesn\'t know, so the projection and Tax Buckets leave out its $40,000. Update Ledgr or change its account type.';
+    render(<WithdrawalComparisonCard {...baseProps({ notes: [note] })} />);
+    expect(screen.getByText(note).parentElement!.className).toContain(
+      "bg-amber-50",
+    );
   });
 
   it("renders an em dash for null stability rates", () => {

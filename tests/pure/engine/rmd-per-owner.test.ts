@@ -21,6 +21,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
+import { noPortfolioMoney } from "../fixtures/no-held-ledger";
 
 const decumYears = (input: ProjectionInput) =>
   calculateProjection(input).projectionByYear.filter(
@@ -30,16 +31,19 @@ const person = (y: EngineDecumulationYear, id: number) =>
   y.rmdByPerson?.find((p) => p.personId === id);
 
 describe("per-owner RMDs through the engine", () => {
-  // Routing draws Bo's 401k first; Ann's IRA holds the RMD.
+  // The order puts Bo's 401k first; Ann's IRA holds the RMD, which routing
+  // takes first (decision D1), so the order covers only the rest.
   const accounts = [
     acct("Ann IRA", "ira", 500000, 1),
     acct("Bo 401k", "401k", 500000, 2),
   ];
 
-  it("routing took enough from Bo: Ann's RMD still comes from Ann, and income doesn't rise", () => {
+  it("Ann's RMD comes from Ann first, nothing moves between owners, and income doesn't rise", () => {
     const [first, second] = decumYears(household(accounts));
     const required = person(first!, 1)!.amount;
-    expect(required).toBeCloseTo(500000 / 22, 0);
+    // Ann 78, Bo 65 on a joint return: Bo is over 10 years younger, so
+    // Table II 78/65 = 24.1 (Reg. 1.401(a)(9)-9(d)).
+    expect(required).toBeCloseTo(500000 / 24.1, 0);
     expect(person(first!, 2)).toBeUndefined();
     // The next year's RMD base shows what left Ann's own account.
     expect(person(second!, 1)!.priorYearEndTradBalance).toBeCloseTo(
@@ -47,7 +51,7 @@ describe("per-owner RMDs through the engine", () => {
       0,
     );
     expect(first!.rmdOverrodeRouting).toBe(false);
-    expect(first!.rmdReassignedAmount).toBeGreaterThan(0);
+    expect(first!.rmdReassignedAmount ?? 0).toBe(0);
     expect(first!.rmdShortfallAmount).toBe(0);
     // The household total is what the need took, not need + RMD.
     expect(first!.totalTraditionalWithdrawal).toBe(first!.targetWithdrawal);
@@ -78,7 +82,7 @@ describe("per-owner RMDs through the engine", () => {
     const qcdYear = decumYears(
       household(
         [acct("Ann IRA", "ira", 500000, 1), acct("Bo 401k", "401k", 500000, 2)],
-        { ...ages, annualExpenses: 1000 },
+        { ...ages, annualExpenses: 1000, decumulationAnnualExpenses: 1000 },
         { qcdMaximize: true },
       ),
     )[0]!;
@@ -97,7 +101,7 @@ describe("per-owner RMDs through the engine", () => {
           acct("Ann Roth", "ira", 100000, 1, "taxFree"),
           acct("Bo 401k", "401k", 500000, 2),
         ],
-        { annualExpenses: 1000 },
+        { annualExpenses: 1000, decumulationAnnualExpenses: 1000 },
       ),
     )[0]!;
     expect(year.rmdAmount).toBe(0);
@@ -112,9 +116,32 @@ describe("per-owner RMDs through the engine", () => {
         acct("Bo 401k", "401k", 500000, 2),
       ]),
     );
-    expect(person(years[0]!, 1)!.amount).toBeCloseTo(20000, 0);
+    // 440,000 at Table II 78/65 = 24.1 (Bo is 13 years younger).
+    expect(person(years[0]!, 1)!.amount).toBeCloseTo(440000 / 24.1, 0);
     const warned = years.flatMap((y) => y.warnings ?? []);
     expect(warned.filter((w) => w.includes("has no owner"))).toHaveLength(1);
+  });
+
+  it("an engine's projected IRA part has no owner: its RMD is the primary's and no warning names it", () => {
+    // A 100,000 lump sum into an IRA in 2026, but no one holds an IRA: the
+    // opening state declares a projected IRA part (K19). It has no owner by
+    // design, so its money counts as the primary's (J41's household rule)
+    // and the "no owner" warning, about entered data, stays silent.
+    const ira = (amount: number) =>
+      decumYears(
+        household([acct("Bo 401k", "401k", 500000, 2)], {
+          decumulationOverrides: [
+            { year: 2026, lumpSums: [{ amount, targetAccount: "ira" }] },
+          ],
+        }),
+      );
+    const [, next] = ira(100000);
+    const [, without] = ira(0);
+    expect(person(next!, 1)!.priorYearEndTradBalance).toBeGreaterThan(
+      person(without!, 1)?.priorYearEndTradBalance ?? 0,
+    );
+    const warned = ira(100000).flatMap((y) => y.warnings ?? []);
+    expect(warned.filter((w) => w.includes("has no owner"))).toEqual([]);
   });
 
   it("an ownerless IRA counts for the primary's QCD as it does for their RMD", () => {
@@ -133,7 +160,7 @@ describe("per-owner RMDs through the engine", () => {
     expect(year(undefined).qcdAmount).toBe(owned.qcdAmount);
   });
 
-  it("money held outside the plan: the shortfall is Ann's, never Bo's", () => {
+  it("money held outside the plan: Ann's Portfolio IRA pays her RMD itself, into a Portfolio brokerage", () => {
     const portfolio = {
       ...acct("Ann IRA", "ira", 500000, 1),
       parentCategory: "Portfolio" as const,
@@ -141,24 +168,29 @@ describe("per-owner RMDs through the engine", () => {
     const year = decumYears(
       household([portfolio, acct("Bo 401k", "401k", 500000, 2)]),
     )[0]!;
-    const required = person(year, 1)!.amount;
-    expect(person(year, 1)!.shortfall).toBeCloseTo(required, 0);
-    expect(year.rmdShortfallAmount).toBeCloseTo(required, 0);
-    const warning = (year.warnings ?? []).find((w) =>
-      w.includes("RMD SHORTFALL"),
-    )!;
-    expect(warning).toContain("Ann");
-    expect(warning).toContain("held as Portfolio money");
-    expect(warning).not.toContain("Roth conversions");
+    expect(person(year, 1)!.amount).toBeGreaterThan(0);
+    expect(person(year, 1)!.shortfall).toBeUndefined();
+    expect(year.rmdShortfallAmount).toBe(0);
+    const warned = year.warnings ?? [];
+    expect(warned.filter((w) => w.includes("RMD SHORTFALL"))).toEqual([]);
+    const portfolioBrokerage = year.individualAccountBalances.filter(
+      (a) => a.category === "brokerage" && a.parentCategory === "Portfolio",
+    );
+    expect(
+      portfolioBrokerage.reduce((s, a) => s + a.balance, 0),
+    ).toBeGreaterThan(0);
   });
 });
 
 describe("per-owner RMDs with an HSA draw and real returns", () => {
   // Routing draws the HSA first, then Bo's 401k; Ann's IRA holds the RMD.
+  // The HSA is Ann's: Bo turns 65 in 2026, a year whose HSA draws still
+  // owe the 20% (the year of 65 counts as before it), so routing would
+  // pass his over.
   const accounts = [
     acct("Ann IRA", "ira", 500000, 1),
     acct("Bo 401k", "401k", 500000, 2),
-    acct("Bo HSA", "hsa", 20000, 2, "hsa"),
+    acct("Ann HSA", "hsa", 20000, 1, "hsa"),
   ];
   const input = () => {
     const base = household(
@@ -177,11 +209,6 @@ describe("per-owner RMDs with an HSA draw and real returns", () => {
     );
     return {
       ...base,
-      startingBalances: { ...base.startingBalances, hsa: 20000 },
-      startingAccountBalances: {
-        ...base.startingAccountBalances!,
-        hsa: { structure: "single_bucket" as const, balance: 20000 },
-      },
     };
   };
 
@@ -200,9 +227,12 @@ describe("per-owner RMDs with an HSA draw and real returns", () => {
     expect(first!.slots.find((s) => s.category === "hsa")!.withdrawal).toBe(
       20000,
     );
-    // Withdrawn at the start of the year, then 6% on what's left.
+    // Withdrawn at the start of the year, then 6% on what's left; year 0
+    // grows only for its months left (UD-01): 1.06 ^ its share.
+    const yearZeroGrowth = 1.06 ** (first!.proRateFraction ?? 1);
     expect(first!.retirementBalance).toBeCloseTo(
-      (1020000 - first!.totalWithdrawal + first!.rmdExcessAmount) * 1.06,
+      (1020000 - first!.totalWithdrawal + first!.rmdExcessAmount) *
+        yearZeroGrowth,
       -1,
     );
     expect(second!.retirementBalance).toBeCloseTo(
@@ -217,8 +247,9 @@ describe("per-owner RMDs with an HSA draw and real returns", () => {
   it("each owner's RMD base is the year-end balance, after growth", () => {
     const [first, second] = decumYears(input());
     const required = person(first!, 1)!.amount;
+    // Year 0 grows only for its months left (UD-01): 1.06 ^ its share.
     expect(person(second!, 1)!.priorYearEndTradBalance).toBeCloseTo(
-      (500000 - required) * 1.06,
+      (500000 - required) * 1.06 ** (first!.proRateFraction ?? 1),
       0,
     );
   });
@@ -268,6 +299,7 @@ describe("enforceOwnerRmds", () => {
       indAccounts: accts,
       indKey: indKey as never,
       indBalance,
+      nonRetirement: noPortfolioMoney(),
     });
     return { result, indBalance };
   };
@@ -285,7 +317,7 @@ describe("enforceOwnerRmds", () => {
     expect(slots.map((s) => s.withdrawal)).toEqual([20000, 10000]);
     expect(result.totalWithdrawal).toBe(30000);
     expect(result.totalTraditionalWithdrawal).toBe(30000);
-    expect(result.rmdOverrodeRouting).toBe(false);
+    expect(result.rmdAdded).toBe(0);
   });
 
   it("two owners in one category: the pin stays on the owner's account", () => {
@@ -334,7 +366,7 @@ describe("enforceOwnerRmds", () => {
       balances(500000, 500000),
     );
     expect(result.totalTraditionalWithdrawal).toBe(40000);
-    expect(result.rmdOverrodeRouting).toBe(false);
+    expect(result.rmdAdded).toBe(0);
     expect(result.rmdReassignedAmount).toBe(22727.27);
     expect(slots.find((s) => s.category === "ira")?.traditionalWithdrawal).toBe(
       22727.27,
@@ -352,7 +384,7 @@ describe("enforceOwnerRmds", () => {
       [{ personId: 1, personName: "Ann", required: 20000 }],
       balances(0, 500000),
     );
-    expect(result.rmdOverrodeRouting).toBe(true);
+    expect(result.rmdAdded).toBe(15000);
     expect(result.totalTraditionalWithdrawal).toBe(20000);
     expect(result.totalWithdrawal).toBe(20000);
   });

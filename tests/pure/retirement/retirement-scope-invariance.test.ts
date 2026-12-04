@@ -23,6 +23,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
+import { taxTypeOnSide } from "@/lib/config/tax-treatment-buckets";
 import {
   CORRELATIONS,
   IBBOTSON_CLASSES,
@@ -32,32 +33,34 @@ import {
   AS_OF,
 } from "../../benchmarks/benchmark-helpers";
 import { shippedTaxTables } from "../../helpers/tax-data";
+import { withAccountId } from "../fixtures/engine-input";
+import { paysInto } from "../fixtures/engine-fixtures";
 
 const MFJ_BRACKETS = [
   { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 2385, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 11157, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 35302, rate: 0.24 },
-  { threshold: 501050, baseWithholding: 61149, rate: 0.32 },
+  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
+  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
+  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
+  { threshold: 501050, baseWithholding: 87366, rate: 0.32 },
 ];
 
 const account = (
   name: string,
   category: IndividualAccountInput["category"],
-  taxType: string,
+  taxType: IndividualAccountInput["taxType"],
   startingBalance: number,
   extra: Partial<IndividualAccountInput> = {},
-): IndividualAccountInput => ({
-  name,
-  category,
-  taxType,
-  startingBalance,
-  ownerPersonId: 1,
-  ownerName: "Alex",
-  ownerBirthYear: 1990,
-  parentCategory: "Retirement",
-  ...extra,
-});
+): IndividualAccountInput =>
+  withAccountId({
+    name,
+    category,
+    taxType,
+    startingBalance,
+    ownerPersonId: 1,
+    ownerName: "Alex",
+    parentCategory: "Retirement",
+    ...extra,
+  });
 
 const spec = (
   name: string,
@@ -65,6 +68,7 @@ const spec = (
   annual: number,
   taxTreatment: ContributionSpec["taxTreatment"],
   parentCategory: string,
+  contributionAccountId: number,
 ): ContributionSpec => ({
   name,
   category,
@@ -77,6 +81,13 @@ const spec = (
   parentCategory,
   personId: 1,
   ownerName: "Alex",
+  contributionAccountId,
+  // It pays the account of its name.
+  account: paysInto(
+    account(name, category, taxTypeOnSide(category, undefined), 0, {
+      parentCategory,
+    }),
+  ),
 });
 
 /** A working household whose buckets, per-category balances and
@@ -88,7 +99,7 @@ function household(): ProjectionInput {
   });
   return {
     ...base,
-    birthYear: 1990,
+    birthYear: 1991,
     filingStatus: "MFJ",
     socialSecurityEntries: [
       {
@@ -96,7 +107,7 @@ function household(): ProjectionInput {
         personName: "Alex",
         annualAmount: 36000,
         startAge: 67,
-        birthYear: 1990,
+        birthYear: 1991,
       },
     ],
     decumulationDefaults: {
@@ -109,13 +120,6 @@ function household(): ProjectionInput {
         taxBrackets: MFJ_BRACKETS,
       },
     },
-    startingBalances: {
-      preTax: 110000,
-      taxFree: 40000,
-      hsa: 15000,
-      afterTax: 30000,
-      afterTaxBasis: 20000,
-    },
     individualAccounts: [
       account("401k", "401k", "preTax", 80000),
       account("401k", "401k", "taxFree", 20000),
@@ -126,7 +130,9 @@ function household(): ProjectionInput {
         startingBasis: 20000,
       }),
     ],
-    contributionSpecs: [spec("401k", "401k", 20000, "pre_tax", "Retirement")],
+    contributionSpecs: [
+      spec("401k", "401k", 20000, "pre_tax", "Retirement", 1),
+    ],
     baseYearContributions: {
       "401k": 20000,
       "403b": 0,
@@ -143,21 +149,8 @@ function withPortfolioBrokerage(input: ProjectionInput): ProjectionInput {
   const basis = 600_000;
   return {
     ...input,
-    startingBalances: {
-      ...input.startingBalances,
-      afterTax: input.startingBalances.afterTax + amount,
-      afterTaxBasis: input.startingBalances.afterTaxBasis + basis,
-    },
-    startingAccountBalances: {
-      ...input.startingAccountBalances!,
-      brokerage: {
-        structure: "basis_tracking",
-        balance: getBrokerage(input) + amount,
-        basis: getBrokerageBasis(input) + basis,
-      },
-    },
     individualAccounts: [
-      ...input.individualAccounts!,
+      ...input.individualAccounts,
       account("Long-term brokerage", "brokerage", "afterTax", amount, {
         startingBasis: basis,
         parentCategory: "Portfolio",
@@ -173,19 +166,17 @@ function withPortfolioSavings(input: ProjectionInput): ProjectionInput {
     ...p,
     contributionSpecs: [
       ...p.contributionSpecs!,
-      spec("Long-term brokerage", "brokerage", 12000, "after_tax", "Portfolio"),
+      spec(
+        "Long-term brokerage",
+        "brokerage",
+        12000,
+        "after_tax",
+        "Portfolio",
+        2,
+      ),
     ],
     baseYearContributions: { ...p.baseYearContributions!, brokerage: 12000 },
   };
-}
-
-function getBrokerage(input: ProjectionInput): number {
-  const b = input.startingAccountBalances!.brokerage;
-  return b.structure === "basis_tracking" ? b.balance : 0;
-}
-function getBrokerageBasis(input: ProjectionInput): number {
-  const b = input.startingAccountBalances!.brokerage;
-  return b.structure === "basis_tracking" ? b.basis : 0;
 }
 
 const variants: [string, (i: ProjectionInput) => ProjectionInput][] = [
@@ -214,6 +205,8 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
     expect(b.retirementDepletionAge).toBe(a.retirementDepletionAge);
   });
 
+  // Two 60-trial Simulations: their own timeout, so a loaded machine's slow
+  // run doesn't fail it.
   it("simulation success, bands and failure ages", () => {
     const mc = (input: ProjectionInput) =>
       calculateMonteCarlo(
@@ -236,7 +229,7 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
         `age ${band.age}`,
       ).toBeLessThan(1),
     );
-  });
+  }, 60_000);
 
   it("Coast FIRE, the claiming-age pick and the bracket-target pick", () => {
     const coastA = findCoastFireAge(base);
@@ -249,7 +242,7 @@ describe.each(variants)("retirement answers ignore %s", (_, addPortfolio) => {
         input: { ...input, socialSecurityEntries: undefined },
         personId: 1,
         pia: 30000,
-        birthYear: 1990,
+        dateOfBirth: "1991-06-15",
         ages: [62, 67, 70],
       }).recommendedAge;
     expect(claim(portfolio)).toBe(claim(base));

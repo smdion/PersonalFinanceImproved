@@ -19,6 +19,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import { describeEligibility } from "../src/lib/config/eligibility-labels";
 import type { EligibilityReason } from "../src/lib/config/eligibility-reason";
+import { formatCurrency } from "../src/lib/utils/format";
 
 type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 type JsonObject = { [key: string]: Json };
@@ -59,16 +60,37 @@ function flattenAccountYearGroups(tree: Json): Json {
   });
 }
 
+/** A Roth row's `roth.drawn` group lifts back to the flat fields it holds
+ *  (`basis` → `basisDrawn`, `growth` → `growthDrawn`, `taxableGrowth`). */
+function flattenRothDrawn(tree: Json): Json {
+  return mapAccountRows(tree, (row) => {
+    const { roth } = row;
+    if (!isObject(roth) || !isObject(roth.drawn)) return row;
+    const { drawn, ...rest } = roth;
+    const { basis, growth, ...others } = drawn;
+    return {
+      ...row,
+      roth: {
+        ...rest,
+        ...others,
+        ...(basis !== undefined ? { basisDrawn: basis } : {}),
+        ...(growth !== undefined ? { growthDrawn: growth } : {}),
+      },
+    };
+  });
+}
+
 /** One side of the comparison: a baseline file as that side has it
  *  (`base` is the `--base` side, the old files). */
 type Side = { file: string; base: boolean; read: (file: string) => Json };
 
 /** Plan commit 11: an account-year row's `draw.reason` (a structured
  *  fact) goes back to the prose `draw.eligibilityReason` it replaced,
- *  through `describeEligibility`. A `__text__` pin holds the reason's text
- *  and flags; its numbers (an age, a year, a basis) are in the same
- *  side's `computeProjection` file, at the same row under `result`. A
- *  numbers file keeps no prose, so there the reason just goes. */
+ *  through `describeEligibility` in nominal dollars, as the prose had
+ *  them. A `__text__` pin holds the reason's text and flags; its numbers
+ *  (an age, a year, a basis) are in the same side's `computeProjection`
+ *  file, at the same row under `result`. A numbers file keeps no prose,
+ *  so there the reason just goes. */
 function describeReasons(tree: Json, side: Side): Json {
   const text = /__text__\/([^/]+)\.json$/.exec(side.file);
   if (!text) return mapAccountRows(tree, dropReason);
@@ -100,7 +122,10 @@ function describeReasons(tree: Json, side: Side): Json {
           const { reason: _, ...rest } = draw;
           return {
             ...row,
-            draw: { ...rest, eligibilityReason: describeEligibility(whole) },
+            draw: {
+              ...rest,
+              eligibilityReason: describeEligibility(whole, formatCurrency),
+            },
           };
         }),
       };
@@ -148,6 +173,7 @@ function dropPerPersonWithdrawalRate(tree: Json, side: Side): Json {
 const SHAPES: Record<string, (tree: Json, side: Side) => Json> = {
   "per-person-withdrawal-rate": dropPerPersonWithdrawalRate,
   "account-year-groups": (tree) => flattenAccountYearGroups(tree),
+  "roth-drawn": (tree) => flattenRothDrawn(tree),
   "eligibility-reason": (tree, side) =>
     flattenAccountYearGroups(describeReasons(tree, side)),
 };

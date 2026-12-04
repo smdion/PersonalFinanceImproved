@@ -148,7 +148,7 @@ export function draw(balance: number, rate: number): number {
 });
 
 describe("checkCommit with Comments-only:", () => {
-  const big = Array.from({ length: 9 }, (_, index) => ({
+  const big = Array.from({ length: 13 }, (_, index) => ({
     file:
       index === 0 ? "src/lib/pure/engine/draw.ts" : `src/lib/pure/f${index}.ts`,
     added: 60,

@@ -5,10 +5,30 @@ import { Modal, ModalCancel } from "@/components/ui/modal";
 import { accountDisplayName, formatCurrency } from "@/lib/utils/format";
 import { describeCheck, PERF_FIELD_HELP } from "@/lib/config/performance-help";
 import {
+  isRollupCategory,
   PERF_CATEGORY_DISPLAY_ORDER,
+  PERF_CATEGORY_RETIREMENT,
   type PerfCategory,
 } from "@/lib/config/display-labels";
-import type { AccountRow, AnnualRow } from "./types";
+import type { AccountRow, AnnualRow, CategoryAnnualRow } from "./types";
+import { UncountedNote } from "./uncounted-note";
+
+/** The rows finalizing takes: the year's account-type categories. */
+export function finalizableRows(
+  rows: readonly AnnualRow[],
+  year: number,
+): CategoryAnnualRow[] {
+  const out: CategoryAnnualRow[] = [];
+  for (const r of rows)
+    // The Retirement check narrows the row's type; isRollupCategory leaves out Portfolio too.
+    if (
+      r.category !== PERF_CATEGORY_RETIREMENT &&
+      r.year === year &&
+      !isRollupCategory(r.category)
+    )
+      out.push(r);
+  return out;
+}
 
 type CategoryOverride = {
   category: PerfCategory;
@@ -27,7 +47,7 @@ type CategoryOverride = {
 
 type FinalizeYearModalProps = {
   year: number;
-  rows: AnnualRow[];
+  rows: CategoryAnnualRow[];
   /** The year's account rows — their open checks are listed before locking. */
   accounts?: AccountRow[];
   onConfirm: (overrides: CategoryOverride[]) => void;
@@ -72,7 +92,6 @@ export function FinalizeYearModal({
   isPending,
 }: FinalizeYearModalProps) {
   const toLookAt = figuresToLookAt(accounts);
-  // Initialize editable state from computed annual rows
   const [values, setValues] = useState<
     Record<string, Record<FieldKey, string>>
   >(() => {
@@ -184,6 +203,7 @@ export function FinalizeYearModal({
                   className="text-muted px-3 py-2 text-right font-medium"
                 >
                   {cat}
+                  <UncountedNote row={rows.find((r) => r.category === cat)} />
                 </th>
               ))}
             </tr>

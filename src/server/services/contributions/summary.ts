@@ -18,17 +18,17 @@ import {
   contribRemainingFraction,
   monthsDoneYtd,
   monthsElapsedYtd,
-  periodsElapsedYtd,
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { jobChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import {
   bonusCheckContribution,
   isPaidThroughPayroll,
 } from "@/lib/pure/paycheck/bonus";
 import { accountDisplayName, stripInstitutionSuffix } from "@/lib/utils/format";
 import { applySandboxSalaryEntries } from "@/lib/pure/household/compensation";
-import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
-import { loadAndApplyContribProfile } from "@/server/services/contributions/profile";
+import { loadEffectiveSalaryProfileNoted } from "@/server/services/profiles/salary-profile-notes";
+import { loadAndApplyProfileNoted } from "@/server/services/contributions/active-field-notes";
 import { applyContribActiveFields } from "@/server/services/contributions/profile";
 import { buildSandboxContribRow } from "@/server/services/contributions/profile";
 import { toNumber } from "@/lib/utils/numbers";
@@ -48,7 +48,6 @@ import {
 import {
   accountTypeSnapshots,
   contributionTotals,
-  newCategoryMap,
 } from "@/lib/pure/contributions/account-type-snapshots";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import { isPriorYearContributionWindow } from "@/lib/utils/date";
@@ -56,13 +55,15 @@ import { limitAge } from "@/lib/pure/household/age";
 import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
 import { findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
+import { loadPageContributionAccounts } from "@/server/services/contributions/unknown-type-notes";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
-import type { AccountCategory } from "@/lib/config/account-types";
 import {
-  isOverflowTarget,
+  contributionGroup,
+  newCategoryMap,
+} from "@/lib/pure/contributions/contribution-group";
+import {
   getDisplayConfig,
-  isRetirementCategory,
   isTaxFree,
   isAfterTaxTreatment,
   isHsaTreatment,
@@ -95,7 +96,7 @@ export async function computeContributionSummary(
   const [
     people,
     allJobs,
-    allContributions,
+    contributionAccounts,
     allLimits,
     priorYearLimitsRaw,
     perfAccounts,
@@ -104,10 +105,7 @@ export async function computeContributionSummary(
   ] = await Promise.all([
     ctx.scope.load(getAllPeople),
     ctx.db.select().from(schema.jobs),
-    ctx.db
-      .select()
-      .from(schema.contributionAccounts)
-      .where(eq(schema.contributionAccounts.isActive, true)),
+    loadPageContributionAccounts(ctx.db),
     ctx.db
       .select()
       .from(schema.contributionLimits)
@@ -137,6 +135,7 @@ export async function computeContributionSummary(
       .where(eq(schema.accountPerformance.year, currentYear)),
     loadStoredStamp(ctx.db, "performance_last_updated"),
   ]);
+  const allContributions = contributionAccounts.known;
 
   const perfLastUpdated = perfStamp ? new Date(perfStamp) : null;
 
@@ -207,17 +206,20 @@ export async function computeContributionSummary(
     input?.sandboxSalaryEntries,
     new Map(),
   );
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
-    ctx.db,
-    input?.salaryProfileId,
-  );
-  const profileResult = await loadAndApplyContribProfile(
+  const { salaryMap: salaryProfileActiveMap, notes: salaryNotes } =
+    await loadEffectiveSalaryProfileNoted(
+      ctx.db,
+      input?.salaryProfileId,
+      allJobs,
+    );
+  const profileResult = await loadAndApplyProfileNoted(
     ctx.db,
     input?.contributionProfileId,
     allContributions,
     allJobs,
     salaryProfileActiveMap,
   );
+  const pageNotes = [...profileResult.notes, ...salaryNotes];
   // Sandbox edits are the highest-precedence tier, applied AFTER the
   // picked profile's own overrides via the SAME merge function.
   const sandboxed = applyContribActiveFields(
@@ -269,7 +271,7 @@ export async function computeContributionSummary(
           totalCompensation: 0,
           bonusGross: 0,
           periodsPerYear: DEFAULT_PAY_PERIODS_PER_YEAR,
-          periodsElapsedYtd: 0,
+          checksLeft: 0,
           accountTypes: [],
           perContribData: [],
           totals: {
@@ -318,12 +320,7 @@ export async function computeContributionSummary(
         person,
       );
       const periodsPerYear = getPeriodsPerYear(activeJob.payPeriod);
-      const periodsElapsed = periodsElapsedYtd(
-        asOfDate,
-        activeJob.payPeriod,
-        activeJob.anchorPayDate,
-        periodsPerYear,
-      );
+      const checks = jobChecksLeft(activeJob, activeJob.payPeriod, asOfDate);
       const age = limitAge(person.dateOfBirth, currentYear);
 
       const {
@@ -362,11 +359,9 @@ export async function computeContributionSummary(
       // Group accounts by display category derived from DB columns
       const { categoryMap } = newCategoryMap();
 
-      // Compute method-aware remaining fraction for blended estimates.
-      // Each contribution method has a different delivery cadence.
+      // The year still to come, by each method's cadence.
       const elapsed = {
-        periodsElapsed,
-        periodsPerYear,
+        checksLeft: checks.left,
         monthsElapsed: monthsElapsedYtd(asOfDate),
       };
       for (let i = 0; i < accounts.length; i++) {
@@ -383,39 +378,11 @@ export async function computeContributionSummary(
           rawContribution.subType,
         );
 
-        // Display category: use config displayLabel for proper casing (e.g. 'IRA' not 'ira'),
-        // then resolve brokerage/overflow to a specific display name
-        let cat: string = display.displayLabel;
-        if (isOverflowTarget(rawContribution.accountType as AccountCategory)) {
-          if (
-            display.hasDiscountBar ||
-            display.displayLabel.toLowerCase() !==
-              rawContribution.accountType.toLowerCase()
-          ) {
-            // Sub-type with distinct display (e.g. ESPP) — use config label (not perf account name which includes person)
-            cat = display.displayLabel;
-          } else if (linkedPerfLabel) {
-            cat = linkedPerfLabel;
-          } else if (rawContribution.label) {
-            cat = `${rawContribution.label} Brokerage`;
-          } else {
-            cat = isRetirementCategory(
-              rawContribution.accountType as AccountCategory,
-            )
-              ? "Retirement Brokerage"
-              : "Long Term Brokerage";
-          }
-        }
+        const { groupKey, label, parentCategory, categoryKey } =
+          contributionGroup(rawContribution, linkedPerfLabel);
 
-        // Color key: sub-type key (e.g. 'espp') if sub-type display matched, otherwise base accountType
-        const categoryKey =
-          rawContribution.subType &&
-          display.displayLabel.toLowerCase() !==
-            rawContribution.accountType.toLowerCase()
-            ? rawContribution.subType.toLowerCase()
-            : rawContribution.accountType;
-
-        const entry = categoryMap.get(cat) ?? {
+        const entry = categoryMap.get(groupKey) ?? {
+          label,
           employee: 0,
           match: 0,
           matchAvailable: 0,
@@ -426,7 +393,7 @@ export async function computeContributionSummary(
           nonPayroll: 0,
           payrollDeducted: 0,
           isJoint: false,
-          parentCategory: rawContribution.parentCategory,
+          parentCategory,
           hasDiscountBar: display.hasDiscountBar,
           employerMatchLabel: display.employerMatchLabel,
           categoryKey,
@@ -572,7 +539,7 @@ export async function computeContributionSummary(
           entry.nonPayroll += account.annualContribution;
         }
         if (rawContribution.ownership === "joint") entry.isJoint = true;
-        categoryMap.set(cat, entry);
+        categoryMap.set(groupKey, entry);
       }
 
       // Limits per raw DB category key (not the display label). HSA coverage is
@@ -657,7 +624,7 @@ export async function computeContributionSummary(
         totalCompensation,
         bonusGross: roundToCents(totalCompensation - dbSalary),
         periodsPerYear,
-        periodsElapsedYtd: periodsElapsed,
+        checksLeft: checks.total - checks.paid,
         accountTypes,
         perContribData,
         totals: {
@@ -709,6 +676,7 @@ export async function computeContributionSummary(
     filingStatus: capHousehold.filingStatus,
     jointAccountTypes,
     jointTotals,
+    unknownTypeNotes: [...contributionAccounts.notes, ...pageNotes],
     priorYearWindow: inPriorYearWindow
       ? { priorYear, deadline: `April 15, ${currentYear}` }
       : null,

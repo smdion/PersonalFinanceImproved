@@ -20,6 +20,7 @@ const hsa = (method: ContributionMethod, value: number): ContributionRow => ({
   id: 1,
   personId: 1,
   jobId: 1,
+  performanceAccountId: null,
   accountType: "hsa",
   subType: null,
   label: null,
@@ -230,7 +231,7 @@ describe("isJointPercentRow: a joint account with no job takes no percent", () =
   const joint = {
     ownership: "joint" as const,
     jobId: null,
-    contributionMethod: "fixed_monthly",
+    contributionMethod: "fixed_monthly" as const,
     employerMatchType: "none",
   };
   it("a percent of salary or a percent-of-contribution match; never with a job or a person", () => {
@@ -264,7 +265,7 @@ describe("isJointPercentRow: a joint account with no job takes no percent", () =
     const row = {
       ...joint,
       personId: null,
-      employerMatchType: "percent_of_contribution",
+      employerMatchType: "percent_of_contribution" as const,
     };
     expect(
       rowPaySchedule(row, [{ id: 1, personId: 1, payPeriod: "biweekly" }])

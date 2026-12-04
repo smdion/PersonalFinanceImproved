@@ -125,7 +125,7 @@ describe(
         text: fs.readFileSync(p, "utf8"),
       }));
       expect(files.length).toBeGreaterThan(100);
-      // The committed key is this hash (check:engine-hash also holds it).
+      // The generated key (tests/global-setup.ts writes it) is this hash.
       expect(foldHash(files)).toBe(ENGINE_HASH);
       const edit = (change: (text: string) => string) =>
         foldHash(

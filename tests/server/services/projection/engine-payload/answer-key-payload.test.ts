@@ -8,7 +8,8 @@
  * (T4, T6), as collected in the draft answer key
  * (`.scratch/docs/drafts/answer-key.md` § Engine, and § "Re-run on
  * `24bae33b`": E8 fails in the server cap pass, so the engine alone, fed
- * 36,000, passes).
+ * 36,000, passes), and the owner's decision D3 with J26 (engine/D3: the
+ * retirement month comes from a job's end date, which the payload reads).
  *
  * Households are invented and seeded here. The clock and the snapshot
  * (the payload's as-of date) are 2026-01-01, so 2026 is a whole year and
@@ -53,8 +54,6 @@ import type { Db } from "@/lib/db";
 type SqliteDb = BetterSQLite3Database<typeof sqliteSchema>;
 
 const ONE_RESOLVER = `v0.11 Engine "One server resolver for the Retirement budget" (decision: one server-side resolver every screen uses)`;
-const OVER_LIMIT = `v0.11 Engine "Plan 'to 95' stops at 94" (its over-limit part, decision C4: overflow to a Retirement brokerage in every year)`;
-const SPEC_TO_ACCOUNT = `v0.11 Engine "matchAccountForContribution matches by owner name" (join specs to accounts by performance account id)`;
 
 /** The household's Projection, from the payload as a router runs it (the
  *  saved decumulation settings, no client overrides, no changes by year). */
@@ -303,55 +302,62 @@ describe("answer key: over-limit money overflows (verdict E8, decision C4)", () 
   // 401(k) employee limit is 24,500 (`401k_employee_limit`, IRS Notice
   // 2025-67). Decided (C4, DESIGN § Account Categories, retirement scope: "contribution
   // overflow … go to Retirement brokerages"): 24,500 to the 401(k) and
-  // 36,000 − 24,500 = 11,500 to a Retirement brokerage, every year. Today
-  // the server's cap pass (`cap-pass.ts:173`) sends the spec as
-  // 24,500, so 2026 overflow is 0 and the 11,500 is neither saved nor
-  // overflowed (verdict E8; key § Re-run).
+  // 36,000 − 24,500 = 11,500 to a Retirement brokerage, every year. Until
+  // C4 the server's cap pass sent the spec as 24,500 alone, so 2026
+  // overflow was 0 and the 11,500 was neither saved nor overflowed
+  // (verdict E8; key § Re-run); the spec now carries the configured
+  // 36,000 (`configured`), which the engine caps itself.
+  //
+  // 2027: a fixed 401(k) amount grows with the IRS limits (2%, the
+  // `irs_limit_growth_rate` default), so the limit is 24,500 × 1.02 =
+  // 24,990 and the 36,000 is 36,720: 11,730 overflows.
+  async function e8Year(year: number) {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", "1979-06-15", true);
+      const jobId = seedJob(db, id, {
+        annualSalary: "130000",
+        startDate: "2010-01-01",
+      });
+      const perf = holding(db, {
+        ownerPersonId: id,
+        accountType: "401k",
+        parentCategory: "Retirement",
+        taxType: "taxFree",
+        amount: 100_000,
+        label: "Alex Roth 401k",
+      });
+      const acct = seedContributionAccount(db, {
+        personId: id,
+        jobId,
+        accountType: "401k",
+        parentCategory: "Retirement",
+        taxTreatment: "tax_free",
+        performanceAccountId: perf,
+      });
+      const contributionProfileId = fixedContributions(db, {
+        [acct]: 36_000,
+      });
+      const y = (await projectFromPayload(appDb, contributionProfileId)).find(
+        (r) => r.year === year,
+      )!;
+      if (y.phase !== "accumulation") throw new Error(`${year} isn't working`);
+      // The 401(k)'s own slot: the year's employee total counts the overflow too.
+      const the401k = y.slots.find((s) => s.category === "401k");
+      return {
+        toThe401k: the401k?.employeeContrib ?? 0,
+        overflow: y.overflowToBrokerage,
+      };
+    } finally {
+      cleanup();
+    }
+  }
   describe("engine/E8", () => {
-    xfail({
-      id: "engine/E8 [ENG-12]",
-      todo: OVER_LIMIT,
-      run: async () => {
-        const { db, appDb, cleanup } = await freshDb();
-        try {
-          const id = person(db, "Alex", "1979-06-15", true);
-          const jobId = seedJob(db, id, {
-            annualSalary: "130000",
-            startDate: "2010-01-01",
-          });
-          const perf = holding(db, {
-            ownerPersonId: id,
-            accountType: "401k",
-            parentCategory: "Retirement",
-            taxType: "taxFree",
-            amount: 100_000,
-            label: "Alex Roth 401k",
-          });
-          const acct = seedContributionAccount(db, {
-            personId: id,
-            jobId,
-            accountType: "401k",
-            parentCategory: "Retirement",
-            taxTreatment: "tax_free",
-            performanceAccountId: perf,
-          });
-          const contributionProfileId = fixedContributions(db, {
-            [acct]: 36_000,
-          });
-          const y = (
-            await projectFromPayload(appDb, contributionProfileId)
-          ).find((r) => r.year === 2026)!;
-          if (y.phase !== "accumulation") throw new Error("2026 isn't working");
-          return {
-            toThe401k: y.totalEmployee,
-            overflow: y.overflowToBrokerage,
-          };
-        } finally {
-          cleanup();
-        }
-      },
-      expected: { toThe401k: 24_500, overflow: 11_500 },
-      today: { toThe401k: 24_500, overflow: 0 },
+    it("engine/E8 [ENG-12]: year 0 overflows 36,000 − 24,500 = 11,500", async () => {
+      cents(await e8Year(2026), { toThe401k: 24_500, overflow: 11_500 });
+    });
+    it("engine/E8b [ENG-12]: a later year overflows the grown amount", async () => {
+      cents(await e8Year(2027), { toThe401k: 24_990, overflow: 11_730 });
     });
   });
 });
@@ -362,76 +368,455 @@ describe("answer key: Retirement money when one person funds the other's Portfol
   // has an $80,000 job and saves a fixed 2,428 a year into A's Portfolio
   // brokerage. DESIGN § Account Categories, retirement scope: Retirement money is the
   // Retirement-parented accounts, so `retirementBalance` must equal their
-  // sum every year (EY-SC-06), and the Portfolio account shows the 2,428.
-  // Today `matchAccountForContribution` (`lib/pure/contributions/account-match.ts:34`)
-  // matches a spec to an account by owner name and ignores the row's
-  // performance account, so B's money finds no account and lives only in
-  // the aggregate, which counts as Retirement. Written as the property;
-  // the verdict's figures (787,251.92 vs 784,726.80) belong to a generated
-  // household that isn't committed.
+  // sum every year (EY-SC-06), and the Portfolio account shows the 2,428:
+  // B's spec pays its own account, A's brokerage, by its performance
+  // account. Written as the property; the verdict's figures (787,251.92 vs
+  // 784,726.80) belong to a generated household that isn't committed.
   describe("engine/S1", () => {
-    xfail({
-      id: "engine/S1 [ENG-22]",
-      todo: SPEC_TO_ACCOUNT,
-      run: async () => {
-        const { db, appDb, cleanup } = await freshDb();
-        try {
-          const a = person(db, "Alex", "1975-06-15", true);
-          const b = person(db, "Sam", "1977-06-15", false);
-          seedJob(db, a, { annualSalary: "100000", startDate: "2010-01-01" });
-          const jobB = seedJob(db, b, {
-            annualSalary: "80000",
-            startDate: "2010-01-01",
-          });
-          holding(db, {
-            ownerPersonId: a,
-            accountType: "401k",
-            parentCategory: "Retirement",
-            taxType: "preTax",
-            amount: 300_000,
-            label: "Alex 401k",
-          });
-          const portfolio = holding(db, {
-            ownerPersonId: a,
-            accountType: "brokerage",
-            parentCategory: "Portfolio",
-            taxType: "afterTax",
-            amount: 50_000,
-            label: "Alex brokerage",
-          });
-          const acct = seedContributionAccount(db, {
-            personId: b,
-            jobId: jobB,
-            accountType: "brokerage",
-            parentCategory: "Portfolio",
-            taxTreatment: "after_tax",
-            performanceAccountId: portfolio,
-          });
-          const contributionProfileId = fixedContributions(db, {
-            [acct]: 2_428,
-          });
-          const years = await projectFromPayload(appDb, contributionProfileId);
-          let worstGap = 0;
-          for (const y of years) {
-            const retirementAccounts = y.individualAccountBalances
-              .filter((x) => x.parentCategory === "Retirement")
-              .reduce((s, x) => s + x.balance, 0);
-            worstGap = Math.max(
-              worstGap,
-              Math.abs(y.retirementBalance - retirementAccounts),
-            );
-          }
-          const first = years.find((y) => y.year === 2026)!;
-          const toPortfolio = first.individualAccountBalances
-            .filter((x) => x.parentCategory === "Portfolio")
-            .reduce((s, x) => s + x.contribution, 0);
-          return { worstGap, toPortfolio };
-        } finally {
-          cleanup();
+    it("engine/S1 [ENG-22] the Retirement balance is the Retirement accounts' sum, and the Portfolio account takes the 2,428", async () => {
+      const { db, appDb, cleanup } = await freshDb();
+      try {
+        const a = person(db, "Alex", "1975-06-15", true);
+        const b = person(db, "Sam", "1977-06-15", false);
+        seedJob(db, a, { annualSalary: "100000", startDate: "2010-01-01" });
+        const jobB = seedJob(db, b, {
+          annualSalary: "80000",
+          startDate: "2010-01-01",
+        });
+        holding(db, {
+          ownerPersonId: a,
+          accountType: "401k",
+          parentCategory: "Retirement",
+          taxType: "preTax",
+          amount: 300_000,
+          label: "Alex 401k",
+        });
+        const portfolio = holding(db, {
+          ownerPersonId: a,
+          accountType: "brokerage",
+          parentCategory: "Portfolio",
+          taxType: "afterTax",
+          amount: 50_000,
+          label: "Alex brokerage",
+        });
+        const acct = seedContributionAccount(db, {
+          personId: b,
+          jobId: jobB,
+          accountType: "brokerage",
+          parentCategory: "Portfolio",
+          taxTreatment: "after_tax",
+          performanceAccountId: portfolio,
+        });
+        const contributionProfileId = fixedContributions(db, {
+          [acct]: 2_428,
+        });
+        const years = await projectFromPayload(appDb, contributionProfileId);
+        let worstGap = 0;
+        for (const y of years) {
+          const retirementAccounts = y.individualAccountBalances
+            .filter((x) => x.parentCategory === "Retirement")
+            .reduce((s, x) => s + x.balance, 0);
+          worstGap = Math.max(
+            worstGap,
+            Math.abs(y.retirementBalance - retirementAccounts),
+          );
         }
+        const first = years.find((y) => y.year === 2026)!;
+        const toPortfolio = first.individualAccountBalances
+          .filter((x) => x.parentCategory === "Portfolio")
+          .reduce((s, x) => s + x.contribution, 0);
+        cents(
+          { worstGap, toPortfolio },
+          { worstGap: 0, toPortfolio: 2_428 },
+          1,
+        );
+      } finally {
+        cleanup();
+      }
+    });
+  });
+});
+
+describe("answer key: a retirement year split by month (decision D3, J26)", () => {
+  // Alex, born 1962-08-15, retires at 65: 2027. His 120,000 job ends
+  // 2027-06-30, inside the retirement year (no raises, no inflation).
+  // Budget 5,000 a month, a 401(k) of 1,000,000. D3 with J26 (a): the
+  // retirement month is the last earner's job end date when it falls in
+  // the retirement year, so 2027 runs January–June as work months (pay
+  // 120,000 × 6/12 = 60,000) and July–December as retired months. Only
+  // the work months' pay is pinned: how the split year's row reports its
+  // retired half is the engine's (answer-key-behaviors' engine/D3-* cases).
+  it("engine/D3 [ENG-05] a job ending 2027-06-30 pays 2027's six work months: 60,000", async () => {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const { workPay, workMonths } = await midYearRetirementPay(db, appDb);
+      cents({ workPay, workMonths }, { workPay: 60_000, workMonths: 6 });
+    } finally {
+      cleanup();
+    }
+  });
+
+  // The same job paid every other Thursday from 2027-01-14, with a 401(k)
+  // of 13,000 a year (500 a check): Jan 14, 28 … Jun 3, 17 are paid by
+  // June 30, 12 of the schedule's 26 checks, so 2027's 401(k) entry is
+  // 12/26 of its year, 13,000 × 12/26 = 6,000 in year-0 money.
+  it("payload/D3-work-checks [ENG-05] biweekly checks to 2027-06-30: 12 of 26, 6,000 of the 401(k)", async () => {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const { share, left } = await midYearRetirementPay(db, appDb, {
+        biweekly401k: 13_000,
+      });
+      cents({ share, left }, { share: 12 / 26, left: 6_000 });
+    } finally {
+      cleanup();
+    }
+  });
+
+  // The payload and the engine read the as-of year from the same day: a
+  // snapshot dated Dec 31, 2026 makes 2027 a later year; one dated Jan 1,
+  // 2027 makes it year 0, with all 12 months left (UD-01). Either way 2027
+  // is split at the job's end, January–June: 60,000 of pay. In any zone.
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  it.each([
+    ["America/Chicago", "2026-12-31", 6, 60_000],
+    ["America/Chicago", "2027-01-01", 6, 60_000],
+    ["Europe/Berlin", "2026-12-31", 6, 60_000],
+    ["Europe/Berlin", "2027-01-01", 6, 60_000],
+    ["Pacific/Auckland", "2026-12-31", 6, 60_000],
+    ["Pacific/Auckland", "2027-01-01", 6, 60_000],
+  ])(
+    "payload/D3-year-key [ENG-05] %s, a snapshot dated %s: %i work months, 2027's work pay %i",
+    async (tz, snapshotDate, months, pay) => {
+      process.env.TZ = tz;
+      const { db, appDb, cleanup } = await freshDb();
+      try {
+        const { workMonths, workPay } = await midYearRetirementPay(db, appDb, {
+          snapshotDate,
+        });
+        cents({ workMonths, workPay }, { workMonths: months, workPay: pay });
+      } finally {
+        cleanup();
+      }
+    },
+  );
+});
+
+/** engine/D3's household, run through the payload: 2027's pay, the work months the payload sends
+ *  and, with a biweekly 401(k), its 2027 entry. */
+async function midYearRetirementPay(
+  db: SqliteDb,
+  appDb: Db,
+  opts: { snapshotDate?: string; biweekly401k?: number } = {},
+) {
+  const id = person(db, "Alex", "1962-08-15", true);
+  db.update(sqliteSchema.retirementSettings)
+    .set({ salaryAnnualIncrease: "0", annualInflation: "0" })
+    .where(eq(sqliteSchema.retirementSettings.personId, id))
+    .run();
+  if (opts.snapshotDate)
+    db.insert(sqliteSchema.portfolioSnapshots)
+      .values({ snapshotDate: opts.snapshotDate })
+      .run();
+  const jobId = seedJob(db, id, {
+    annualSalary: "120000",
+    startDate: "2010-01-01",
+    endDate: "2027-06-30",
+    ...(opts.biweekly401k && {
+      payPeriod: "biweekly",
+      anchorPayDate: "2027-01-14",
+    }),
+  });
+  const contributionProfileId = opts.biweekly401k
+    ? fixedContributions(db, {
+        [seedContributionAccount(db, { personId: id, jobId })]:
+          opts.biweekly401k,
+      })
+    : undefined;
+  holding(db, {
+    ownerPersonId: id,
+    accountType: "401k",
+    parentCategory: "Retirement",
+    taxType: "preTax",
+    amount: 1_000_000,
+    label: "Alex 401k",
+  });
+  const budget = await seedBudgetProfile(db, "D3 budget");
+  for (const p of db.select().from(sqliteSchema.budgetProfiles).all())
+    if (p.id !== budget)
+      db.update(sqliteSchema.budgetProfiles)
+        .set({ isActive: false })
+        .where(eq(sqliteSchema.budgetProfiles.id, p.id))
+        .run();
+  seedBudgetItem(db, budget, {
+    category: "Essentials",
+    subcategory: "Everything",
+    amounts: [5_000],
+  });
+  const data = await fetchRetirementData(appDb, { contributionProfileId });
+  const payload = (await buildEnginePayload(appDb, data, {
+    asOf: new Date(),
+    contributionProfileId,
+  }))!;
+  const input = payload.baseEngineInput;
+  const y = calculateProjection({
+    ...input,
+    decumulationDefaults: buildDecumulationDefaults(
+      payload.settings,
+      { withdrawalTaxPreference: {} },
+      payload.distributionTaxRates,
+    ),
+    accumulationOverrides: [],
+    decumulationOverrides: [],
+  }).projectionByYear.find((r) => r.year === 2027)!;
+  const entry = input.contributionSpecs?.[0]?.partYear?.[2027];
+  return {
+    workPay: "workPay" in y ? (y.workPay?.total ?? 0) : 0,
+    workMonths: input.retirementYearWorkMonths?.[id] ?? 0,
+    share: entry?.share ?? Number.NaN,
+    left: entry?.left ?? Number.NaN,
+  };
+}
+
+describe("answer key: the plan's as-of date is the snapshot's calendar day", () => {
+  // A snapshot dated 2026-01-01 is that day where the household lives, in
+  // any time zone (RULES § Time Resolution): year 0 is 2026. Read as UTC
+  // midnight, it is the evening of Dec 31 in US zones. A job starting that
+  // day, paid monthly on the 1st, has paid its Jan 1 check (a check dated on
+  // or before the as-of day is paid): 11 of 12 left, 6,000 × 11/12 = 5,500.
+  const zone = process.env.TZ;
+  afterEach(() => {
+    process.env.TZ = zone;
+  });
+  it.each(["America/Chicago", "Europe/Berlin", "Pacific/Auckland"])(
+    "payload/F3-new-year-snapshot [ENG-05] a snapshot dated Jan 1 makes year 0 2026 (%s)",
+    async (tz) => {
+      process.env.TZ = tz;
+      const { db, appDb, cleanup } = await freshDb();
+      try {
+        const id = person(db, "Alex", "1980-08-15", true);
+        holding(db, {
+          ownerPersonId: id,
+          accountType: "401k",
+          parentCategory: "Retirement",
+          taxType: "preTax",
+          amount: 500_000,
+          label: "Alex 401k",
+        });
+        const jobId = seedJob(db, id, {
+          annualSalary: "60000",
+          startDate: "2026-01-01",
+          payPeriod: "monthly",
+          anchorPayDate: "2026-01-01",
+        });
+        const account = seedContributionAccount(db, { personId: id, jobId });
+        const contributionProfileId = fixedContributions(db, {
+          [account]: 6_000,
+        });
+        const data = await fetchRetirementData(appDb, {
+          contributionProfileId,
+        });
+        const payload = (await buildEnginePayload(appDb, data, {
+          asOf: new Date(),
+          contributionProfileId,
+        }))!;
+        const input = payload.baseEngineInput;
+        cents(
+          {
+            asOfYear: input.asOfDate.getFullYear(),
+            asOfMonth: input.asOfDate.getMonth() + 1,
+            asOfDay: input.asOfDate.getDate(),
+            left:
+              input.contributionSpecs?.[0]?.partYear?.[2026]?.left ??
+              Number.NaN,
+          },
+          { asOfYear: 2026, asOfMonth: 1, asOfDay: 1, left: 5_500 },
+        );
+      } finally {
+        cleanup();
+      }
+    },
+  );
+});
+
+describe("answer key: LM3Y, year 0 by the job's checks, through the payload", () => {
+  // Alex's job pays every other Friday from its 2010-01-01 anchor (Jan 9,
+  // 23, Feb 6, 20, Mar 6, … in 2026: 26 checks), with a 6,000-a-year 401(k).
+  // The clock is Mar 7. The plan's as-of day is the snapshot's when there
+  // is one, else the clock's (a check dated on or before it is paid).
+  const MAR_7 = new Date(2026, 2, 7);
+
+  /** The payload's year-0 401(k) spec and its year-0 employee money. */
+  async function yearZeroOf(snapshotDate: string | null) {
+    vi.setSystemTime(new Date(2026, 2, 7, 12));
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", "1980-08-15", true);
+      if (snapshotDate) {
+        db.insert(sqliteSchema.portfolioSnapshots)
+          .values({ snapshotDate })
+          .run();
+        holding(db, {
+          ownerPersonId: id,
+          accountType: "401k",
+          parentCategory: "Retirement",
+          taxType: "preTax",
+          amount: 100_000,
+          label: "Alex 401k",
+        });
+      }
+      const jobId = seedJob(db, id, {
+        annualSalary: "120000",
+        startDate: "2010-01-01",
+        payPeriod: "biweekly",
+        anchorPayDate: "2010-01-01",
+      });
+      const account = seedContributionAccount(db, { personId: id, jobId });
+      const contributionProfileId = fixedContributions(db, {
+        [account]: 6_000,
+      });
+      const data = await fetchRetirementData(appDb, { contributionProfileId });
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: MAR_7,
+        contributionProfileId,
+      }))!;
+      const spec = payload.baseEngineInput.contributionSpecs?.[0];
+      const y = calculateProjection({
+        ...payload.baseEngineInput,
+        decumulationDefaults: buildDecumulationDefaults(
+          payload.settings,
+          { withdrawalTaxPreference: {} },
+          payload.distributionTaxRates,
+        ),
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      }).projectionByYear.find((r) => r.year === 2026)!;
+      return {
+        share: spec?.partYear?.[2026]?.share ?? Number.NaN,
+        left: spec?.partYear?.[2026]?.left ?? Number.NaN,
+        employee: "totalEmployee" in y ? y.totalEmployee : Number.NaN,
+      };
+    } finally {
+      cleanup();
+    }
+  }
+
+  it("payload/LM3Y-snapshot-as-of [ENG-05] a snapshot dated Mar 1 with the clock at Mar 7: 4 checks paid, 22/26", async () => {
+    // Jan 9, 23, Feb 6, 20 are paid by Mar 1; Mar 6 is after it.
+    const { share } = await yearZeroOf("2026-03-01");
+    cents(share, 22 / 26);
+  });
+
+  it("payload/LM3Y-clock-as-of [ENG-05] no snapshot: the clock's Mar 7, Mar 6 paid, 21/26", async () => {
+    const { share } = await yearZeroOf(null);
+    cents(share, 21 / 26);
+  });
+
+  it("payload/LM3Y-engine-left [ENG-05] the engine's year-0 401(k) money is the cap pass's left: 6,000 × 22/26 = 5,076.92", async () => {
+    const { left, employee } = await yearZeroOf("2026-03-01");
+    cents({ left, employee }, { left: 5076.92, employee: 5076.92 });
+  });
+});
+
+describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () => {
+  // Alex's 120,000 job pays every other Friday from Jan 9, 2026 and ends
+  // 2026-06-30: Jan 9, 23, Feb 6, 20, Mar 6, 20, Apr 3, 17, May 1, 15, 29,
+  // Jun 12, 26 are its 13 checks of the schedule's 26. The clock is Apr 8
+  // (no snapshot): 7 are paid, 6 are left. Each check puts 500 in the 401(k)
+  // (13,000 a year), matched at 50% (250), and 200 in a Retirement
+  // brokerage, which has no IRS limit. Year 0 puts in what the 6 checks left
+  // carry: 401(k) 6 × 500 = 3,000, match 6 × 250 = 1,500, brokerage
+  // 6 × 200 = 1,200. A share of 6/13 of the year's rate (26 checks) would
+  // double the brokerage and the match: 2,400 and 3,000.
+  // Born 1980 the job's end is a gap in a working year 0; born 1961 Alex
+  // retires at 65 in 2026, so year 0 is the retirement year, split at the
+  // job's end (Apr–Jun, 3 work months).
+  async function yearZeroOf(dateOfBirth: string) {
+    vi.setSystemTime(new Date(2026, 3, 8, 12));
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", dateOfBirth, true);
+      const jobId = seedJob(db, id, {
+        annualSalary: "120000",
+        startDate: "2010-01-01",
+        endDate: "2026-06-30",
+        payPeriod: "biweekly",
+        anchorPayDate: "2026-01-09",
+      });
+      const k401 = seedContributionAccount(db, {
+        personId: id,
+        jobId,
+        employerMatchType: "percent_of_contribution",
+        employerMatchValue: "50",
+        employerMatchRate: "0.5",
+        employerMaxMatchPct: "0",
+      });
+      const brokerage = seedContributionAccount(db, {
+        personId: id,
+        jobId,
+        accountType: "brokerage",
+        taxTreatment: "after_tax",
+      });
+      const contributionProfileId = seedContributionProfile(db, {
+        name: "Answer key",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [k401]: {
+              contributionValue: "500",
+              contributionMethod: "fixed_per_period",
+            },
+            [brokerage]: {
+              contributionValue: "200",
+              contributionMethod: "fixed_per_period",
+            },
+          },
+        },
+      });
+      const data = await fetchRetirementData(appDb, { contributionProfileId });
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: new Date(),
+        contributionProfileId,
+      }))!;
+      const y = calculateProjection({
+        ...payload.baseEngineInput,
+        decumulationDefaults: buildDecumulationDefaults(
+          payload.settings,
+          { withdrawalTaxPreference: {} },
+          payload.distributionTaxRates,
+        ),
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      }).projectionByYear.find((r) => r.year === 2026)!;
+      return y;
+    } finally {
+      cleanup();
+    }
+  }
+
+  it("payload/LM3Y-job-ends-working [ENG-05] a working year 0: 401(k) 3,000, match 1,500, brokerage 1,200", async () => {
+    const y = await yearZeroOf("1980-08-15");
+    if (y.phase !== "accumulation") throw new Error("year 0 is working");
+    const employee = (category: string) =>
+      y.slots.find((s) => s.category === category)?.employeeContrib ??
+      Number.NaN;
+    cents(
+      {
+        k401: employee("401k"),
+        brokerage: employee("brokerage"),
+        employer: y.totalEmployer,
       },
-      expected: { worstGap: 0, toPortfolio: 2_428 },
-      tolerance: 1,
+      { k401: 3_000, brokerage: 1_200, employer: 1_500 },
+    );
+  });
+
+  it("payload/LM3Y-job-ends-split [ENG-05] a split year 0: 3,000 + 1,200 put in, 1,500 matched", async () => {
+    const y = await yearZeroOf("1961-08-15");
+    if (y.phase !== "decumulation") throw new Error("year 0 is retired");
+    cents(y.workContributions ?? { employee: 0, employer: 0 }, {
+      employee: 4_200,
+      employer: 1_500,
     });
   });
 });

@@ -32,8 +32,9 @@
  * multiplier (verdict U4).
  */
 import { describe, expect, it } from "vitest";
-import { cents, xfail } from "../../fixtures/answer-key";
+import { cents } from "../../fixtures/answer-key";
 import {
+  fraBirthYear,
   fraToMonths,
   getFullRetirementAge,
 } from "@/lib/config/social-security";
@@ -86,6 +87,7 @@ function couple(
     personId,
     name: personId === 1 ? "Worker" : "Spouse",
     birthYear: p.birthYear,
+    dateOfBirth: `${p.birthYear}-06-15`,
     socialSecurityMonthly: "0",
     socialSecurityPia: String(p.pia),
     ssStartAge: p.claimAge,
@@ -96,7 +98,8 @@ function couple(
   );
 }
 
-/** One person's monthly benefit paid in `year`, in today's dollars. */
+/** One person's benefit paid in `year`, in today's dollars, as a month's average (a year's
+ *  payments over 12). Everyone in `couple` is born in June. */
 function paidMonthly(
   entries: ReturnType<typeof couple>,
   personId: number,
@@ -108,20 +111,20 @@ function paidMonthly(
       socialSecurityAnnual: 0,
       ssStartAge: 67,
       asOfDate: new Date("2026-01-01"),
+      people: entries.map((e) => ({
+        personId: e.personId,
+        birthYear: e.birthYear,
+        birthMonth: 6,
+      })),
     },
     year,
-    0,
     1,
+    { spendingShare: 1, planShare: 1 },
   );
   return (
     paid.ssIncomeByPerson!.find((p) => p.personId === personId)!.amount / 12
   );
 }
-
-const N1 =
-  'v0.11 Retirement rules "Spousal excess is lost for life when the lower earner claims in an earlier year" (verdict N1)';
-const N9 =
-  'v0.11 Retirement rules "59½ tested by year" (verdict N9: delayed credits don\'t shrink the spousal excess)';
 
 // ---------------------------------------------------------------------------
 // A. Full retirement age (20 CFR 404.409(a))
@@ -133,18 +136,13 @@ describe("answer key: full retirement age", () => {
     expect(getFullRetirementAge(1960)).toEqual({ years: 67, months: 0 });
   });
 
-  describe("ret/S14 [RET-29]", () => {
-    // DOB 1960-01-01: a person reaches an age the day before the birthday
-    // (20 CFR 404.102), so 1/1/1960 is in the 1/2/1959-1/1/1960 cohort:
-    // 66y 10m = 802 months. Ledgr reads the birth year only: 1960, 67y
-    // = 804 (verdict N2).
-    xfail({
-      id: "ret/S14 [RET-29]",
-      todo: 'v0.11 Retirement rules "January 1 birthday" (verdict N2)',
-      run: () => fraToMonths(getFullRetirementAge(1960)),
-      expected: 802,
-      today: 804,
-    });
+  it("ret/S14 [RET-29] DOB 1960-01-01: FRA 66y 10m = 802 months", () => {
+    // A person reaches an age the day before the birthday (20 CFR
+    // 404.102), so 1/1/1960 is in the 1/2/1959-1/1/1960 cohort: 66y 10m =
+    // 802 months, not 1960's 67y = 804 (verdict N2).
+    expect(fraToMonths(getFullRetirementAge(fraBirthYear("1960-01-01")))).toBe(
+      802,
+    );
   });
 });
 
@@ -243,7 +241,7 @@ describe("answer key: spousal benefits", () => {
   it("ret/P15 [RET-31] Ashley: unreduced spousal 412.40, 28 months early: 332.21 (CFR 404.410(b) prints 332.20)", () => {
     // No own benefit; worker's PIA 824.80, half 412.40. Born 1960 (FRA
     // 804), claims at 776: 28 × 25/36% = 19.4444%; reduction 80.19 (the
-    // regulation: up to 80.20), so 332.21.
+    // regulation prints 80.18, rounded up to 80.20), so 332.21.
     cents(computeSpousalBenefit(0, 824.8 * 12, 1960, 776) / 12, 332.21);
   });
 
@@ -278,16 +276,16 @@ describe("answer key: spousal benefits", () => {
   });
 
   it("ret/S20 [RET-31] worker not yet filed: no spousal excess before the worker files", () => {
-    // Renamed with N1: the excess waits for the worker's filing and then
+    // The excess waits for the worker's filing and then
     // starts (SP-2; 20 CFR 404.330). Here only the wait is checked: both
     // born 1960; the spouse claims at 66 (2026), the worker at 70 (2030).
-    // In 2026 the spouse has her own only: 1,000 × (1 − 12 × 5/9%) =
-    // 933.33, no excess. (What happens from 2030 is S44, S45.)
+    // In 2027, her first whole year, she has her own only: 1,000 × (1 −
+    // 12 × 5/9%) = 933.33, no excess. (What happens from 2030 is S44, S45.)
     const entries = couple(
       { birthYear: 1960, pia: 3_000, claimAge: 70 },
       { birthYear: 1960, pia: 1_000, claimAge: 66 },
     );
-    cents(paidMonthly(entries, 2, 2026), 933.33);
+    cents(paidMonthly(entries, 2, 2027), 933.33);
   });
 
   it("ret/S21 [RET-31] deemed filing: claiming own at 62 brings the spousal excess too", () => {
@@ -302,78 +300,101 @@ describe("answer key: spousal benefits", () => {
     cents(spouse!.annualAmount / 12, 1_025);
   });
 
-  describe("ret/S44 [RET-31]", () => {
+  it("ret/S44 [RET-31] worker files at 70: 700, then 1,200 from 2035", () => {
     // Both born 1965 (FRA 67). Spouse (PIA 1,000) claims at 62 in 2027;
     // the worker (PIA 3,000) files at 70 in 2035. Until 2035 she has her
     // own 700; from the worker's filing month the excess starts (42 USC
     // 402(b)(1), 402(r)(1); POMS GN 00204.035), reduced by her months
     // before FRA at that start (402(q)(6)(A)(ii)): at 70 none, so 700 +
-    // 500 = 1,200. Today the excess is lost for life: 700 in 2035.
-    xfail({
-      id: "ret/S44 [RET-31]",
-      todo: N1,
-      run: () => {
-        const entries = couple(
-          { birthYear: 1965, pia: 3_000, claimAge: 70 },
-          { birthYear: 1965, pia: 1_000, claimAge: 62 },
-        );
-        return {
-          beforeFiling: paidMonthly(entries, 2, 2030),
-          afterFiling: paidMonthly(entries, 2, 2035),
-        };
-      },
-      expected: { beforeFiling: 700, afterFiling: 1_200 },
-      today: { beforeFiling: 700, afterFiling: 700 },
-    });
+    // 500 = 1,200. 2036 is the first whole year of it (2035 is ret/S52's
+    // case).
+    const entries = couple(
+      { birthYear: 1965, pia: 3_000, claimAge: 70 },
+      { birthYear: 1965, pia: 1_000, claimAge: 62 },
+    );
+    const paid = {
+      beforeFiling: paidMonthly(entries, 2, 2030),
+      afterFiling: paidMonthly(entries, 2, 2036),
+    };
+    cents(paid, { beforeFiling: 700, afterFiling: 1_200 });
   });
 
-  describe("ret/S45 [RET-31]", () => {
+  it("ret/S45 [RET-31] worker files at 64: 700, then 1,075 from 2029", () => {
     // Same, the worker files at 64 (2029). The excess starts then, with 36
-    // months to her FRA: 500 × (1 − 36 × 25/36%) = 375. 700, then 1,075.
-    // Today: 700 for life.
-    xfail({
-      id: "ret/S45 [RET-31]",
-      todo: N1,
-      run: () => {
-        const entries = couple(
-          { birthYear: 1965, pia: 3_000, claimAge: 64 },
-          { birthYear: 1965, pia: 1_000, claimAge: 62 },
-        );
-        return {
-          beforeFiling: paidMonthly(entries, 2, 2028),
-          afterFiling: paidMonthly(entries, 2, 2029),
-        };
-      },
-      expected: { beforeFiling: 700, afterFiling: 1_075 },
-      today: { beforeFiling: 700, afterFiling: 700 },
-    });
+    // months to her FRA: 500 × (1 − 36 × 25/36%) = 375. 700, then 1,075
+    // (2030, the first whole year of it).
+    const entries = couple(
+      { birthYear: 1965, pia: 3_000, claimAge: 64 },
+      { birthYear: 1965, pia: 1_000, claimAge: 62 },
+    );
+    const paid = {
+      beforeFiling: paidMonthly(entries, 2, 2028),
+      afterFiling: paidMonthly(entries, 2, 2030),
+    };
+    cents(paid, { beforeFiling: 700, afterFiling: 1_075 });
   });
 
-  describe("ret/S46 [RET-31]", () => {
+  it("ret/S52 [RET-31] the spousal excess starts in the worker's claim month: 2029 pays 11,025", () => {
+    // S45's couple, both born June 1965. The worker reaches 64 in June
+    // 2029 and is owed from then (20 CFR 404.311); her excess starts that
+    // month (42 USC 402(b)(1)). 2029: own 700 × 12 + excess 375 × 7
+    // (June to December) = 8,400 + 2,625 = 11,025, 918.75 a month on
+    // average. Her own claim year, 2027, at 62: owed from July, the first
+    // month she is 62 all month (POMS RS 00615.010), 700 × 6 = 4,200.
+    const entries = couple(
+      { birthYear: 1965, pia: 3_000, claimAge: 64 },
+      { birthYear: 1965, pia: 1_000, claimAge: 62 },
+    );
+    const paid = {
+      ownClaimYear: paidMonthly(entries, 2, 2027) * 12,
+      workerClaimYear: paidMonthly(entries, 2, 2029) * 12,
+    };
+    cents(paid, { ownClaimYear: 4_200, workerClaimYear: 11_025 });
+  });
+
+  it("ret/S46 [RET-31] own 1,240 at 70 with credits: 1,500", () => {
     // Own PIA 1,000, claims at 70 (own 1,240 with 24% credits), worker
     // PIA 3,000 filed. The spousal amount (1,500) is reduced by the own
     // benefit as payable, credits included (402(k)(3)(A); 20 CFR
     // 404.407(a); SP-8): excess 260, total max(1,240, 1,500) = 1,500.
-    // Today the excess is figured on the own PIA: 1,240 + 500 = 1,740.
-    xfail({
-      id: "ret/S46 [RET-31]",
-      todo: N9,
-      run: () => spouseMonthly(1_000, 3_000, 1965, 840),
-      expected: 1_500,
-      today: 1_740,
-    });
+    cents(spouseMonthly(1_000, 3_000, 1965, 840), 1_500);
   });
 
-  describe("ret/S47 [RET-31]", () => {
-    // Own PIA 1,250 at 70: own 1,550 > 1,500, own only. Today: 1,550 +
-    // (1,500 − 1,250) = 1,800.
-    xfail({
-      id: "ret/S47 [RET-31]",
-      todo: N9,
-      run: () => spouseMonthly(1_250, 3_000, 1965, 840),
-      expected: 1_550,
-      today: 1_800,
-    });
+  it("ret/S48 [RET-31] a third adult in the household: the stored pair keeps S21's 1,025", () => {
+    // S21's couple (worker born 1960, PIA 3,000, files at 67 in 2027;
+    // spouse born 1965, PIA 1,000, claims at 62 in 2027) plus a parent
+    // (born 1958, own PIA 1,400, no spouse in the household). Spousal
+    // entitlement follows the marriage (42 USC 402(b)(1)), not the number
+    // of adults: with the pair stored she gets 700 + 325 = 1,025 (402(r)
+    // deemed filing, as S16). With no pair stored Ledgr can't tell who the
+    // spouse is and pays own only: 1,000 × 0.70 = 700 (RULES § Known Gaps,
+    // the fallback). The parent's own benefit is the same either way.
+    const household = (linked: boolean): SsPerson[] =>
+      [
+        { id: 1, birthYear: 1960, pia: 3_000, claimAge: 67, spouse: 2 },
+        { id: 2, birthYear: 1965, pia: 1_000, claimAge: 62, spouse: 1 },
+        { id: 3, birthYear: 1958, pia: 1_400, claimAge: 67, spouse: null },
+      ].map((p) => ({
+        personId: p.id,
+        name: `Person ${p.id}`,
+        birthYear: p.birthYear,
+        dateOfBirth: `${p.birthYear}-06-15`,
+        socialSecurityMonthly: "0",
+        socialSecurityPia: String(p.pia),
+        ssStartAge: p.claimAge,
+        spousePersonId: linked ? p.spouse : null,
+      }));
+    const stored = buildSocialSecurityEntries(household(true), "MFJ");
+    const none = buildSocialSecurityEntries(household(false), "MFJ");
+    cents(stored[1]!.annualAmount / 12, 1_025);
+    cents(none[1]!.annualAmount / 12, 700);
+    expect(stored[2]!.annualAmount).toBe(none[2]!.annualAmount);
+  });
+
+  it("ret/S47 [RET-31] own 1,550 at 70 is over half the worker's: own only, 1,550", () => {
+    // Own PIA 1,250 at 70: own 1,550 > 1,500, own only (402(k)(3)(A):
+    // the excess less the own benefit as payable is below zero).
+    cents(spouseMonthly(1_250, 3_000, 1965, 840), 1_550);
   });
 });
 
@@ -400,10 +421,11 @@ describe("answer key: cost-of-living adjustments", () => {
         socialSecurityAnnual: 0,
         ssStartAge: 67,
         asOfDate: new Date("2026-01-01"),
+        people: [{ personId: 1, birthYear: 1960, birthMonth: 6 }],
       },
       2030,
-      70,
       factor,
+      { spendingShare: 1, planShare: 1 },
     ).ssIncome / 12;
 
   it("ret/S40 [RET-32] 1,500 in November 2025, COLA 2.8%: 1,542.00 from December 2025", () => {
@@ -426,7 +448,94 @@ describe("answer key: cost-of-living adjustments", () => {
 });
 
 // ---------------------------------------------------------------------------
-// E. The claiming-age sweep picks the best age (audit RT29)
+// E. The claim year: owed from the claim month (20 CFR 404.311)
+// ---------------------------------------------------------------------------
+
+describe("answer key: the claim year", () => {
+  // A benefit is owed from the month its claim age is reached, the birth
+  // month (20 CFR 404.311, 404.409). At 62 it needs the age all month, so
+  // it starts the month after (POMS RS 00615.010; a birthday on the 1st,
+  // or at 62 the 2nd, starts a month sooner: a birth month can't tell). The
+  // year counts the months owed; SSA pays each the month after.
+  const paidInYear = (
+    person: { birthYear: number; birthMonth: number; claimAge: number },
+    year: number,
+    spendingShare = 1,
+  ) =>
+    socialSecurityForYear(
+      {
+        socialSecurityEntries: [
+          {
+            personId: 1,
+            personName: "A",
+            annualAmount: 2_000 * 12,
+            startAge: person.claimAge,
+            birthYear: person.birthYear,
+          },
+        ],
+        socialSecurityAnnual: 0,
+        ssStartAge: 67,
+        asOfDate: new Date("2026-01-01"),
+        people: [
+          {
+            personId: 1,
+            birthYear: person.birthYear,
+            birthMonth: person.birthMonth,
+          },
+        ],
+      },
+      year,
+      1,
+      { spendingShare, planShare: spendingShare },
+    ).ssIncome;
+
+  it("ret/S49 [RET-32] born June 1960, claims at 67: June to December 2027, 14,000", () => {
+    // 2,000 a month from June 2027: 7 months = 14,000; 2026 none, 2028
+    // all 12 = 24,000.
+    const june1960 = { birthYear: 1960, birthMonth: 6, claimAge: 67 };
+    const paid = {
+      before: paidInYear(june1960, 2026),
+      claimYear: paidInYear(june1960, 2027),
+      after: paidInYear(june1960, 2028),
+    };
+    cents(paid, { before: 0, claimYear: 14_000, after: 24_000 });
+  });
+
+  it("ret/S50 [RET-32] born June 1965, claims at 62: from July 2027, 12,000", () => {
+    // 62 all month first in July 2027: 6 months × 2,000 = 12,000.
+    cents(
+      paidInYear({ birthYear: 1965, birthMonth: 6, claimAge: 62 }, 2027),
+      12_000,
+    );
+  });
+
+  it("ret/S51 [RET-32] born December 1965, claims at 62: nothing in 2027, all of 2028", () => {
+    // 62 all month first in January 2028: 2027 pays 0, 2028 24,000.
+    const december1965 = { birthYear: 1965, birthMonth: 12, claimAge: 62 };
+    const paid = {
+      claimAgeYear: paidInYear(december1965, 2027),
+      next: paidInYear(december1965, 2028),
+    };
+    cents(paid, { claimAgeYear: 0, next: 24_000 });
+  });
+
+  it("ret/S53 [RET-32] the claim year is the plan's first, from September: 4 months, 8,000", () => {
+    // Born June 1959, claims at 67 in June 2026; the plan starts in
+    // September (4 of 12 months left). Owed June to December, in the plan
+    // September to December: the overlap, 4 × 2,000 = 8,000.
+    cents(
+      paidInYear(
+        { birthYear: 1959, birthMonth: 6, claimAge: 67 },
+        2026,
+        4 / 12,
+      ),
+      8_000,
+    );
+  });
+});
+
+// ---------------------------------------------------------------------------
+// F. The claiming-age sweep picks the best age (audit RT29)
 // ---------------------------------------------------------------------------
 
 describe("answer key: the claiming-age sweep", () => {
@@ -440,16 +549,16 @@ describe("answer key: the claiming-age sweep", () => {
     // wealth is 3,000,000 − years × 60,000 plus the benefits received.
     // Benefits received, in PIA-years, are multiplier × years paid from
     // the claim age. With `projectionEndYear` 2059 the run's last year is
-    // 2058 (age 94; the engine stops a year early: engine case E7,
-    // decision D10), so years paid are 95 − age: 62 0.70 × 33 = 23.10;
-    // 63 0.75 × 32 = 24.00; 64 0.80 × 31 = 24.80; 65 0.8667 × 30 = 26.00;
-    // 66 0.9333 × 29 = 27.07; 67 1 × 28 = 28.00; 68 1.08 × 27 = 29.16;
-    // 69 1.16 × 26 = 30.16; 70 1.24 × 25 = 31.00 (e.g. 70: 3,000,000 − 33 × 60,000 +
-    // 30,000 × 31.00 = 1,950,000). Strictly rising, so the best age is 70
-    // and the ranking runs 70 down to 62; it is the same with the last
-    // year paid (96 − age: 23.80 < 24.75 < … < 32.24), so the case holds
-    // once E7 is fixed. Only the ranking is asserted. A sweep that picked
-    // the worst age, or ranked by anything but final wealth, fails here.
+    // 2059 (age 95; engine/E7), 34 years, so years paid are 96 − age:
+    // 62 0.70 × 34 = 23.80; 63 0.75 × 33 = 24.75; 64 0.80 × 32 = 25.60;
+    // 65 0.8667 × 31 = 26.87; 66 0.9333 × 30 = 28.00; 67 1 × 29 = 29.00;
+    // 68 1.08 × 28 = 30.24; 69 1.16 × 27 = 31.32; 70 1.24 × 26 = 32.24.
+    // Strictly rising, so the best age is 70 and the ranking runs 70 down
+    // to 62. As of March 7, 2026 spends 10/12 of a year: 33 10/12 years
+    // spend 2,030,000, so 70 ends at 3,000,000 − 2,030,000 + 37,200 × 26 =
+    // 1,937,200 and 69 at 3,000,000 − 2,030,000 + 34,800 × 27 = 1,909,600.
+    // A sweep that picked the worst age, or ranked by anything but final
+    // wealth, fails here.
     const input = household(
       [acct("Roth IRA", "ira", 3_000_000, 1, "taxFree")],
       {
@@ -462,6 +571,7 @@ describe("answer key: the claiming-age sweep", () => {
         socialSecurityAnnual: 0,
         ssStartAge: 70,
         annualExpenses: 60_000,
+        decumulationAnnualExpenses: 60_000,
         filingStatus: "Single",
       },
       {
@@ -480,13 +590,17 @@ describe("answer key: the claiming-age sweep", () => {
       input,
       personId: 1,
       pia: 30_000,
-      birthYear: 1964,
+      dateOfBirth: "1964-06-15",
     });
     expect(result.candidates.some((c) => c.fails)).toBe(false);
     expect(result.recommendedAge).toBe(70);
     expect(result.candidates.map((c) => c.claimingAge)).toEqual([
       70, 69, 68, 67, 66, 65, 64, 63, 62,
     ]);
+    const wealthAt = (age: number) =>
+      result.candidates.find((c) => c.claimingAge === age)!.finalNetWorth;
+    cents(wealthAt(70), 1_937_200);
+    cents(wealthAt(69), 1_909_600);
   });
 });
 

@@ -4,7 +4,13 @@ import {
   getAllCategories,
   isPortfolioParent,
 } from "../../../config/account-types";
-import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
+import { roundToCents, safeDivide } from "../../../utils/math";
+import {
+  basisCuts,
+  contributionPart,
+  partYearMatchShares,
+  specLimitGrowth,
+} from "../contribution-projection";
 import type { resolveAccumulationConfig } from "../override-resolution";
 import { contributionStateForYear } from "@/lib/pure/contributions/contribution-state";
 import type {
@@ -13,8 +19,9 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-/** Year 0's basis (UD-01): paycheck amounts or specs, share, late-year cut. */
-export function yearZeroBasis(
+/** A part year's basis (year 0, UD-01; a split year, UD-02): paycheck amounts or specs, share,
+ *  late-year cut. */
+export function partYearBasis(
   yearIndex: number,
   setup: PreYearSetup,
   activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
@@ -31,48 +38,34 @@ export function yearZeroBasis(
     activeBaseYearContributions &&
     activeBaseYearEmployerMatch;
 
-  // Pro-rate year 0 contributions/match based on months remaining in the year
-  const proRate = yearIndex === 0 ? firstYearFraction : 1;
-
-  // Year 0 counts what's left this year: a part-year job's (leftThisYear), or an over-limit row
-  // paid at its configured rate so far, max(0, capped − configured × elapsed). The cut per
-  // category comes off the pro-rated (negative: more is left than the months give).
-  const lateYearCut = buildCategoryRecord(() => 0);
-  if (yearIndex === 0)
-    for (const s of contributionSpecs ?? []) {
-      const left =
-        s.leftThisYear ??
-        (s.configuredAnnual === undefined
-          ? s.baseAnnual * proRate
-          : Math.max(0, s.baseAnnual - s.configuredAnnual * (1 - proRate)));
-      lateYearCut[s.category] += s.baseAnnual * proRate - left;
-    }
-  const totalLateYearCut = sumBy(Object.values(lateYearCut), (v) => v);
-
-  return { useRealContributions, proRate, lateYearCut, totalLateYearCut };
+  // Pro-rated by year 0's months left or a split year's work months (contributionPart); a part
+  // year counts what its part holds: each spec's cut, summed per category, comes off.
+  const share = contributionPart(yearIndex, setup, firstYearFraction);
+  const cuts = basisCuts(contributionSpecs ?? [], yearIndex, share);
+  return { useRealContributions, proRate: share.proRate, ...cuts };
 }
 
 /** The year's contribution target and employer match, before IRS caps. */
 export function yearContributionTarget(
-  useRealContributions: ReturnType<
-    typeof yearZeroBasis
-  >["useRealContributions"],
-  activeBaseYearContributions: ProjectionLoopState["activeBaseYearContributions"],
-  proRate: number,
-  totalLateYearCut: number,
-  contributionSpecs: ProjectionLoopState["contributionSpecs"],
-  projectedSalary: number,
-  lgf: number,
-  config: ReturnType<typeof resolveAccumulationConfig>,
-  activeBaseYearEmployerMatch: ProjectionLoopState["activeBaseYearEmployerMatch"],
-  activeEmployerMatchRateByCategory: ProjectionLoopState["activeEmployerMatchRateByCategory"],
-  input: ProjectionContext["input"],
-  hasPerPersonSalary: boolean,
-  projectedSalaryByPerson: PreYearSetup["effectiveSalaryByPerson"],
-  currentSalary: number,
-  setup: PreYearSetup,
+  ctx: ProjectionContext,
   state: ProjectionLoopState,
+  setup: PreYearSetup,
+  basis: ReturnType<typeof partYearBasis>,
+  terms: {
+    config: ReturnType<typeof resolveAccumulationConfig>;
+    lgf: number;
+    contributionSpecs: ProjectionLoopState["contributionSpecs"];
+  },
 ) {
+  const { useRealContributions, proRate, totalLateYearCut } = basis;
+  const { config, lgf, contributionSpecs } = terms;
+  const { hasPerPersonSalary, input } = ctx;
+  const { effectiveSalary: projectedSalary } = setup;
+  const projectedSalaryByPerson = setup.effectiveSalaryByPerson;
+  const activeBaseYearContributions = state.activeBaseYearContributions;
+  const activeBaseYearEmployerMatch = state.activeBaseYearEmployerMatch;
+  const activeEmployerMatchRateByCategory =
+    state.activeEmployerMatchRateByCategory;
   let targetContribution: number;
   if (useRealContributions) {
     targetContribution = roundToCents(
@@ -84,10 +77,9 @@ export function yearContributionTarget(
     // Sum projected per-account contributions (before IRS capping)
     targetContribution = roundToCents(
       contributionSpecs.reduce((sum, spec) => {
-        if (spec.method === "percent_of_salary") {
+        if (spec.method === "percent_of_salary")
           return sum + projectedSalary * spec.salaryFraction * spec.value;
-        }
-        return sum + spec.baseAnnual * lgf;
+        return sum + spec.baseAnnual * specLimitGrowth(spec, lgf);
       }, 0) * proRate,
     );
   } else {
@@ -97,16 +89,17 @@ export function yearContributionTarget(
   }
 
   // Employer match (grows with salary in future years; pro-rated for year 0)
+  const specs = contributionSpecs ?? [];
+  const match = partYearMatchShares(specs, proRate, setup.year);
+  const matchBase = (category: AccountCategory) =>
+    useRealContributions
+      ? (activeBaseYearEmployerMatch![category] ?? 0)
+      : projectedSalary *
+        Math.max(0, activeEmployerMatchRateByCategory[category] ?? 0);
   const yearEmployerMatch: Record<AccountCategory, number> = Object.fromEntries(
     getAllCategories().map((cat) => [
       cat,
-      useRealContributions
-        ? roundToCents((activeBaseYearEmployerMatch![cat] ?? 0) * proRate)
-        : roundToCents(
-            projectedSalary *
-              Math.max(0, activeEmployerMatchRateByCategory[cat] ?? 0) *
-              proRate,
-          ),
+      roundToCents(matchBase(cat) * match.factor(cat)),
     ]),
   ) as Record<AccountCategory, number>;
   // With pay per person, each spec's match is its share of the category's
@@ -119,7 +112,7 @@ export function yearContributionTarget(
   if (!useRealContributions && hasPerPersonSalary && contributionSpecs) {
     const payRatio = (personId: number | null | undefined) =>
       personId == null
-        ? safeDivide(projectedSalary, currentSalary, 0)
+        ? safeDivide(projectedSalary, input.currentSalary, 0)
         : safeDivide(
             projectedSalaryByPerson.get(personId) ?? 0,
             baseSalaryByPerson[personId] ?? 0,
@@ -140,9 +133,9 @@ export function yearContributionTarget(
         (spec.employerShare ?? 0) *
         (activeBaseYearEmployerMatch?.[spec.category] ??
           Math.max(0, activeEmployerMatchRateByCategory[spec.category] ?? 0) *
-            currentSalary) *
+            input.currentSalary) *
         payRatio(spec.personId) *
-        proRate;
+        match.share(spec);
     for (const cat of getAllCategories())
       yearEmployerMatch[cat] = roundToCents(yearEmployerMatch[cat]);
   }
@@ -171,12 +164,13 @@ export function yearContributionTarget(
           spec.matchNeedsContribution !== false
         )
           kept[spec.category] -= spec.employerShare ?? 0;
-      for (const cat of getAllCategories())
+      for (const cat of getAllCategories().filter((c) => c in kept))
         yearEmployerMatch[cat] = roundToCents(
           yearEmployerMatch[cat] * Math.max(0, kept[cat]),
         );
     }
   }
 
-  return { targetContribution, yearEmployerMatch, personPay, contribution };
+  const sized = { targetContribution, yearEmployerMatch, personPay };
+  return { ...sized, contribution, employerWeight: match.weight };
 }

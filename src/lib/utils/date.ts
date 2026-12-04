@@ -39,6 +39,12 @@ export function calendarYear(date: string): number {
   return Number(date.slice(0, 4));
 }
 
+/** The month (1–12) of a YYYY-MM-DD date, read from the text as
+ *  `calendarYear` reads the year. */
+export function calendarMonth(date: string): number {
+  return Number(date.slice(5, 7));
+}
+
 /**
  * Parse a bare date-only string as LOCAL midnight (as UTC it reads as the prior
  * day behind UTC); a value with a "T" time part or a Date passes through unchanged.
@@ -61,6 +67,14 @@ export function localMidnight(date: Date): Date {
  */
 export function utcDayOf(date: Date): string {
   return date.toISOString().slice(0, 10);
+}
+
+/** `date`'s local calendar day on the pay calendar (UTC days): the later of its local midnight
+ *  and its UTC midnight, so local and UTC getters both read that day from UTC−12 to UTC+14,
+ *  and a payday at 00:00 UTC that day is on or before it. */
+export function payCalendarDay(date: Date): Date {
+  const [y, m, d] = [date.getFullYear(), date.getMonth(), date.getDate()];
+  return new Date(Math.max(new Date(y, m, d).getTime(), Date.UTC(y, m, d)));
 }
 
 /** A YYYY-MM-DD day `n` days later (or earlier, for negative `n`), in UTC. */

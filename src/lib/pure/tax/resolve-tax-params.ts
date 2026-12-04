@@ -2,7 +2,7 @@
  *  tables; optional `tax_params` rows just label the `version`. Year: the requested one, else
  *  newest with data; a missing requested year follows `onMissing`; no rows at all throws. */
 
-import { FILING_STATUS_ORDER } from "@/lib/config/filing-status";
+import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
 
 /**
  * The three per-slice entry shapes, kept local so the resolver has no
@@ -246,6 +246,38 @@ export function resolveTaxParams(
   };
 }
 
+/** Stored withholding tables as every reader (projection, paycheck, job net pay) prices them:
+ *  a negative rate reads as 0%, never a negative tax, with a note naming the table (`rateNotesOf`:
+ *  the tables a reader used). Stored rows are kept; a table with no negative rate is the same object. */
+export function readWithholdingTables<
+  R extends Pick<WithholdingBracketRow, "filingStatus" | "w4Checkbox"> & {
+    brackets: readonly { rate: number }[];
+  },
+>(
+  rows: readonly R[],
+): {
+  tables: R[];
+  rateNotes: string[];
+  rateNotesOf: (used: ReadonlySet<R>) => string[];
+} {
+  const noted = new Map<R, string>();
+  const tables = rows.map((row) => {
+    if (!row.brackets.some((b) => b.rate < 0)) return row;
+    const table = {
+      ...row,
+      brackets: row.brackets.map((b) => (b.rate < 0 ? { ...b, rate: 0 } : b)),
+    };
+    noted.set(
+      table,
+      `The ${row.filingStatus}${row.w4Checkbox ? " Step 2(c)" : ""} withholding table (Tax Brackets) has a negative rate, read as 0%. Fix it in Settings → Reference Data.`,
+    );
+    return table;
+  });
+  const rateNotesOf = (used: ReadonlySet<R>) =>
+    tables.flatMap((t) => (used.has(t) ? (noted.get(t) ?? []) : []));
+  return { tables, rateNotes: [...noted.values()], rateNotesOf };
+}
+
 /** Years whose rows cover every required filing status (`keep` narrows
  *  which rows count — withholding's standard, non-2(c) table). */
 function completeYears<R extends { taxYear: number; filingStatus: string }>(
@@ -260,7 +292,7 @@ function completeYears<R extends { taxYear: number; filingStatus: string }>(
         byYear.set(r.taxYear, new Set()).get(r.taxYear)!
       ).add(r.filingStatus);
   return [...byYear]
-    .filter(([, statuses]) => FILING_STATUS_ORDER.every((f) => statuses.has(f)))
+    .filter(([, statuses]) => TAX_TABLE_ROWS.every((f) => statuses.has(f)))
     .map(([y]) => y)
     .sort((a, b) => a - b);
 }

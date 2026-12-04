@@ -57,12 +57,8 @@ export function brokerageFigures(
   );
   const firstYear = brokerageResult.projectionByYear[0];
   const totalOverflow = firstYear?.overflow ?? 0;
-  const accYears = data.result.projectionByYear.filter(
-    (yearRow) => yearRow.phase === "accumulation",
-  );
-  const firstAccYear = accYears[0] as
-    import("@/lib/pure/engine/types").EngineAccumulationYear | undefined;
-  const brokerageRamp = firstAccYear?.brokerageRampContribution ?? 0;
+  // The annual increase as set (year 0 saves none of it).
+  const brokerageRamp = data.settings.brokerageContributionIncrease;
 
   const activeProfileName =
     activeProfileId != null

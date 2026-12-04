@@ -42,9 +42,9 @@ export default defineConfig({
     // regardless of 10s vs 15s; this just adds headroom for load
     // variance rather than masking anything.
     testTimeout: 15000,
-    // Every core: vitest's default leaves one idle, and the router tests
-    // spend part of their time waiting on SQLite I/O, so a fourth worker on
-    // a 4-core box measured ~12% faster on them.
+    // Every core: router tests wait on SQLite I/O (all 4 cores ~12% faster).
+    // Projects inherit this via `extends: true`; the CLI's --maxWorkers never
+    // reaches them, so cap a run with VITEST_MAX_WORKERS=N.
     maxWorkers: "100%",
     globalSetup: ["tests/global-setup.ts"],
     execArgv,

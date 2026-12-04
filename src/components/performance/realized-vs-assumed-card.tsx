@@ -39,7 +39,7 @@ export function RealizedVsAssumedCard() {
       title={
         <>
           Realized vs assumed returns{" "}
-          <HelpTip text="Your actual yearly return on all investments (this page's Portfolio return) next to the return your projections assume for the primary person's age that year, from the return-rate table. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions." />
+          <HelpTip text="Your actual yearly return on all investments (this page's All accounts return) next to the return your projections assume for the primary person's age that year, from the return-rate table. Both compound into one yearly figure over the same years. Display only — projections keep their own assumptions." />
         </>
       }
       className="mt-6"

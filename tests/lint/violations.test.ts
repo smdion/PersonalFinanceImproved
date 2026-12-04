@@ -82,17 +82,27 @@ import {
   ACCOUNT_TYPE_CONFIG,
   DEFAULT_WITHDRAWAL_SPLITS,
   accountCategoryEnum,
-  buildCategoryRecord,
+  earlyAccessRuleOf,
+  getAccountTypeConfig,
   getAllCategories,
   getDefaultDecumulationOrder,
+  isOverflowTarget,
 } from "@/lib/config/account-types";
 import { calculateProjection } from "@/lib/pure/engine";
-import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
 import { computeTaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
+import { computeTaxBucketAnalysis } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
+import { computeTaxBucketProjection } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
+import { earlyAccessSlices } from "@/lib/pure/accounts/early-access";
+import { accountIdKeyOf } from "@/lib/pure/accounts/account-part";
+import { buildBuckets } from "@/app/(dashboard)/tax-buckets/tax-buckets-grouping";
 import { categoryChartHex } from "@/lib/utils/colors";
 import { accountDisplayName } from "@/lib/utils/format";
-import { engineHousehold } from "../fixtures/answer-key-household";
+import {
+  SYNTHETIC_CATEGORY,
+  twoYearHousehold,
+  withSyntheticCategory,
+} from "../fixtures/synthetic-category";
 import {
   DOLLAR_BASIS_VALUES,
   PAY_PERIOD_VALUES,
@@ -166,7 +176,7 @@ function categoryAlternation(): string {
 }
 
 // Canonical performance-category display strings — these should always be
-// referenced via the PERF_CATEGORY_* constants from display-labels.ts,
+// referenced via the PERF_CATEGORY_* constants from display-labels/performance.ts,
 // never hardcoded as literals in logic or data-access code.
 const CANONICAL_PERF_CATEGORIES = [
   "401k/IRA",
@@ -568,7 +578,7 @@ function findDirectAccountLabelReadViolations(): Violation[] {
 
 // Rule 7: hardcoded performance-category strings used in logic — bracket-index
 // access OR equality/inequality comparisons. Both forms should import the
-// PERF_CATEGORY_* constants from display-labels.ts so a rename in one place
+// PERF_CATEGORY_* constants from display-labels/performance.ts so a rename in one place
 // propagates everywhere.
 //
 // Catches:
@@ -588,7 +598,7 @@ function findHardcodedPerfCategoryViolations(): Violation[] {
   const equalitySrc = `(?:===|!==)\\s*["'](?:${cats})["']`;
   const combined = new RegExp(`(?:${bracketSrc}|${equalitySrc})`);
   return findPatternViolations(combined, "no-hardcoded-perf-category", {
-    additionalExempt: new Set(["src/lib/config/display-labels.ts"]),
+    additionalExempt: new Set(["src/lib/config/display-labels/performance.ts"]),
   });
 }
 
@@ -1301,7 +1311,7 @@ describe("RULES.md violations sweep", () => {
     }
   });
 
-  it("no hand-rolled Modified-Dietz denominators (use computeReturn()/sumAccounts() from src/lib/pure/investments/returns.ts)", () => {
+  it("no hand-rolled Simple Dietz denominators (use computeReturn()/sumAccounts() from src/lib/pure/investments/returns.ts)", () => {
     const violations = findHandRolledDietzDenominatorViolations();
     if (violations.length > 0) {
       expect.fail(
@@ -1770,6 +1780,19 @@ describe("RULES.md violations sweep — positive controls", () => {
   });
 });
 
+describe("config facts the engine relies on", () => {
+  // A goal's draw is capped by the overflow targets' parts and priced at
+  // their basis ratio, which counts basis-tracked parts only.
+  it("every overflow target category is basis-tracked", () => {
+    const targets = getAllCategories().filter(isOverflowTarget);
+    expect(targets.length).toBeGreaterThan(0);
+    for (const category of targets)
+      expect(getAccountTypeConfig(category).balanceStructure).toBe(
+        "basis_tracking",
+      );
+  });
+});
+
 // ── One config entry adds an account type ──────────────────────────
 //
 // RULES.md § Account Types promises that adding an account type is one
@@ -1777,25 +1800,6 @@ describe("RULES.md violations sweep — positive controls", () => {
 // config object for the length of one test. The entry is added at run
 // time, so a list derived when its module loads would miss it too: a fix
 // derives at call time (or this test re-evaluates the modules).
-
-const SYNTHETIC_CATEGORY = "synthetic-test-category";
-
-/** A brokerage-like entry with its own label and chart colours. */
-const SYNTHETIC_ENTRY = {
-  ...ACCOUNT_TYPE_CONFIG.brokerage,
-  displayLabel: "Synthetic Plan",
-  chartHex: { standard: "#123456", roth: "#654321" },
-};
-
-function withSyntheticCategory<T>(fn: () => T): T {
-  const config = ACCOUNT_TYPE_CONFIG as Record<string, unknown>;
-  config[SYNTHETIC_CATEGORY] = { ...SYNTHETIC_ENTRY };
-  try {
-    return fn();
-  } finally {
-    delete config[SYNTHETIC_CATEGORY];
-  }
-}
 
 describe("one config entry adds an account type", () => {
   it("the category rules here cover a category added to the config", () => {
@@ -1859,7 +1863,7 @@ describe("one config entry adds an account type", () => {
         name: "Synthetic",
         category: "hsa" as const,
         taxType: "hsa",
-        ownerBirthYear: 1980,
+        ownerBirth: { year: 1980, month: 1 },
       };
       Reflect.set(account, "category", SYNTHETIC_CATEGORY);
       const exposure = computeWithdrawalEligibility({
@@ -1867,6 +1871,7 @@ describe("one config entry adds an account type", () => {
         indAccounts: [account],
         indBalance: new Map([["k", 1000]]),
         indKey: () => "k",
+        indBasis: new Map(),
       });
       expect(exposure.byKey.get("k")?.penaltyFreeAmount).toBe(0);
       const { penaltyCost } = computeEarlyWithdrawalPenalty({
@@ -2007,6 +2012,7 @@ describe("one config entry adds an account type", () => {
         {
           accounts: [
             {
+              portfolioAccountId: 1,
               institution: "Bank",
               taxType: "afterTax",
               accountType: "brokerage" as const,
@@ -2036,6 +2042,121 @@ describe("one config entry adds an account type", () => {
     });
   });
 
+  /** Tax Buckets' "now" entry ($1,000, owner 50 in 2030) and "At
+   *  Retirement" entry ($2,000 in 2031) of one synthetic-category account. */
+  function syntheticTaxBucketEntries(like: "hsa" | "ira" | "401k") {
+    const taxType = like === "hsa" ? ("hsa" as const) : ("preTax" as const);
+    const row = {
+      portfolioAccountId: 1,
+      institution: "Bank",
+      taxType,
+      accountType: like,
+      subType: null,
+      label: null,
+      parentCategory: "Retirement",
+      amount: 1000,
+      ownerPersonId: 1,
+      performanceAccountId: 1,
+      displayName: null,
+      accountLabel: null,
+    };
+    Reflect.set(row, "accountType", SYNTHETIC_CATEGORY);
+    const people = [{ id: 1, name: "Pat", birthYear: 1980 }];
+    const [now] = computeTaxBucketAnalysis({
+      breakdown: computeTaxBucketBreakdown({ accounts: [row] }, people, []),
+      performanceAccounts: [
+        {
+          id: 1,
+          accountType: like,
+          ownerPersonId: 1,
+          isActive: true,
+          separationDate: null,
+          accountLabel: "Synthetic",
+          displayName: null,
+          institution: "Bank",
+        },
+      ],
+      jobLinks: [],
+      rothBasisRows: [],
+      people,
+      currentDate: new Date("2030-06-01T12:00:00Z"),
+    });
+    // At retirement: the engine's per-account row, a year on.
+    const balance = {
+      accountKey: accountIdKeyOf({
+        performanceAccountId: 1,
+        category: SYNTHETIC_CATEGORY as never,
+        taxType,
+        ownerPersonId: 1,
+      }),
+      name: "Synthetic",
+      category: SYNTHETIC_CATEGORY as never,
+      taxType,
+      ownerPersonId: 1,
+      balance: 2000,
+      contribution: 0,
+    };
+    const { entries } = computeTaxBucketProjection({
+      nowEntries: [now!],
+      projectionByYear: [2030, 2031].map(
+        (year) =>
+          ({
+            phase: "accumulation",
+            year,
+            individualAccountBalances: [balance],
+          }) as never,
+      ),
+      people,
+    });
+    return { now: now!, atRetirement: entries[0]! };
+  }
+
+  /** The synthetic category given `like`'s config entry, plus `fields`. */
+  function setSyntheticEntry(like: "hsa" | "ira" | "401k", fields = {}) {
+    Reflect.set(ACCOUNT_TYPE_CONFIG, SYNTHETIC_CATEGORY, {
+      ...ACCOUNT_TYPE_CONFIG[like],
+      ...fields,
+    });
+  }
+
+  it("Tax Buckets' early access follows the entry's earlyAccessRule, as the engine's does", () => {
+    for (const like of ["hsa", "ira", "401k"] as const) {
+      withSyntheticCategory(() => {
+        setSyntheticEntry(like);
+        const engineSlices = (balance: number, currentAge: number) =>
+          earlyAccessSlices(earlyAccessRuleOf(like), {
+            balance,
+            currentAge,
+            age59HalfMet: false,
+            currentYear: 2030,
+            isRoth: false,
+            ruleOf55Met: false,
+            contributionBasis: 0,
+            conversionLayers: [],
+          });
+        const { now, atRetirement } = syntheticTaxBucketEntries(like);
+        expect(now.slices, like).toEqual(engineSlices(1000, 50));
+        expect(atRetirement.slices, like).toEqual(engineSlices(2000, 51));
+      });
+    }
+  });
+
+  it("Tax Buckets counts a type with no early-access rule as accessible, as the engine does", () => {
+    withSyntheticCategory(() => {
+      // A 457(b)-like entry: a 401k's fields, no early-access gate.
+      setSyntheticEntry("401k", { earlyAccessRule: "none" });
+      const { now, atRetirement } = syntheticTaxBucketEntries("401k");
+      for (const [view, entry] of [
+        ["now", now],
+        ["at retirement", atRetirement],
+      ] as const) {
+        const { householdAccessible, householdLocked } = buildBuckets([entry]);
+        expect(householdAccessible, view).toBe(entry.balance);
+        expect(householdLocked, view).toBe(0);
+      }
+    });
+  });
+
   // The scan below parses all of src/ (seconds, more under coverage). It
   // runs here, once, so no case pays for it: an `it.fails` case that timed
   // out on the parse would pass.
@@ -2061,8 +2182,6 @@ describe("one config entry adds an account type", () => {
 const BUILT_AT_LOAD = [
   "src/app/(dashboard)/historical/historical-content.tsx ALL_portfolioBreakdownCols",
   "src/components/retirement-projection/table/projection-table-decum-row.model.ts CATEGORY_ORDER",
-  "src/components/retirement-projection/types.ts emptyAccumForm",
-  "src/components/retirement-projection/types.ts emptyDecumForm",
   "src/components/retirement-projection/projection-display.ts catDisplayLabel",
   "src/components/retirement-projection/table/bucket-slots.ts bucketSlotMap",
   "src/components/retirement-projection/table/bucket-slots.ts _singleBucketCategories",
@@ -2075,7 +2194,7 @@ const BUILT_AT_LOAD = [
   "src/lib/utils/colors.ts ACCOUNT_TYPE_COLORS",
   "src/lib/utils/colors.ts CATEGORY_CHART_HEX",
   "src/lib/pure/household/what-if.schema.ts zSandboxContribAdditions",
-  "src/server/routers/net-worth/portfolio-snapshots.ts portfolioSnapshotInput",
+  "src/server/routers/net-worth/portfolio-snapshot-input.ts portfolioSnapshotInput",
   "src/server/routers/net-worth/snapshot-accounts.ts snapshotAccountInput",
   "src/server/routers/performance/accounts.ts performanceAccountInput",
   "src/server/services/projection/projection-run.ts accumulationOverrideArraySchema",
@@ -2146,45 +2265,6 @@ function scanModuleLoadLists(): string[] {
     }
   }
   return found.sort();
-}
-
-/** A household working in 2026 and retired in 2027, with all its money in
- *  the synthetic category: contributions and withdrawals both go there. */
-function twoYearHousehold(): ProjectionInput {
-  const input = engineHousehold({
-    status: "Single",
-    people: [{ birthYear: 1961, job: { salary: 100_000, lastYear: 2026 } }],
-    spending: 40_000,
-    // The end year itself isn't run (RULES Known Gaps), so 2028 gives two.
-    endYear: 2028,
-  });
-  const only = () => {
-    const record = buildCategoryRecord(() => 0);
-    Reflect.set(record, SYNTHETIC_CATEGORY, 1);
-    return record;
-  };
-  input.accumulationDefaults = makeAccumulationDefaults({
-    contributionRate: 0.1,
-    routingMode: "percentage",
-    accountSplits: only(),
-    taxSplits: {},
-  });
-  input.decumulationDefaults.withdrawalOrder = [];
-  Reflect.set(
-    input.decumulationDefaults.withdrawalOrder,
-    0,
-    SYNTHETIC_CATEGORY,
-  );
-  input.decumulationDefaults.withdrawalSplits = only();
-  if (!input.startingAccountBalances) throw new Error("no account balances");
-  Reflect.set(input.startingAccountBalances, SYNTHETIC_CATEGORY, {
-    structure: "basis_tracking",
-    balance: 500_000,
-    basis: 500_000,
-  });
-  input.startingBalances.afterTax += 500_000;
-  input.startingBalances.afterTaxBasis += 500_000;
-  return input;
 }
 
 // ── UI structure known lists (owner Q4, v0.10.4) ────────────────────

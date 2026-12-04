@@ -227,28 +227,27 @@ export async function restoreVersion(
     .from(schema.stateVersionTables)
     .where(eq(schema.stateVersionTables.versionId, versionId));
 
-  // Transform version-row data if it was created at an older schema version
+  // Transform version-row data if it was created at an older schema version.
+  // Every table the version lists goes in, an empty one as empty, as an import's.
   const rawTableMap: Record<string, unknown[]> = {};
   for (const t of tableDatas)
-    if (Array.isArray(t.data) && t.data.length > 0)
-      rawTableMap[t.tableName] = t.data;
+    rawTableMap[t.tableName] = Array.isArray(t.data) ? t.data : [];
 
   const { tables: transformedMap } = transformFromSource(
     rawTableMap,
     { from: version.schemaVersion, to: CURRENT_SCHEMA_VERSION },
     isPostgres() ? "postgres" : "sqlite",
   );
-  for (const t of tableDatas) transformedMap[t.tableName] ??= [];
 
   // Rebuild the table data map with transformed data, including tables the
   // transform rebuilt that the version doesn't carry (e.g. a newer schema's).
   const tableDataMap = new Map<string, { data: unknown }>(
     tableDatas.map((t) => [t.tableName, { data: t.data }]),
   );
-  const fenced = checkRestoredValues(
+  const { tables: fencedTables, ...notes } = checkRestoredValues(
     await withInstallationRows(database, transformedMap, by),
   );
-  for (const [tableName, data] of Object.entries(fenced.tables))
+  for (const [tableName, data] of Object.entries(fencedTables))
     tableDataMap.set(tableName, { data });
 
   // Wrap in a transaction so truncate + inserts are atomic.
@@ -297,7 +296,7 @@ export async function restoreVersion(
 
   const versioned = Object.fromEntries(tableDatas.map((t) => [t.tableName, 1]));
   const restoredTables = tablesTakenCount(versioned, by);
-  return { restoredTables, restoredRows, valueNotes: fenced.valueNotes };
+  return { restoredTables, restoredRows, ...notes };
 }
 
 export type BackupData = {
@@ -346,7 +345,7 @@ export async function importBackup(
     });
   }
 
-  const checked = checkImportedValues(
+  const { tables: checkedTables, ...notes } = checkImportedValues(
     await withInstallationRows(database, transformedTables, {
       asAdmin: by.asAdmin,
       householdOnly: backup.householdOnly === true,
@@ -356,7 +355,7 @@ export async function importBackup(
   const transformedBackup: BackupData = {
     ...backup,
     schemaVersion: CURRENT_SCHEMA_VERSION,
-    tables: checked.tables,
+    tables: checkedTables,
   };
 
   // Validate structure — tables present in backup must be arrays
@@ -376,7 +375,7 @@ export async function importBackup(
   await reconcileReferenceData(database);
   const taken = { asAdmin: by.asAdmin && backup.householdOnly !== true };
   const restoredTables = tablesTakenCount(transformedTables, taken);
-  return { ...result, restoredTables, valueNotes: checked.valueNotes };
+  return { ...result, restoredTables, ...notes };
 }
 
 async function importBackupPg(

@@ -59,29 +59,37 @@ describe("formatDiscretionaryTierBreakdown — 'why this rate' explanations (fou
     expect(result).toMatch(/0% capital-gains bracket/i);
   });
 
-  it("explains a nonzero Roth entry as growth taxed at the ordinary rate, distinct from tax-free contributions", () => {
+  it("explains a brokerage cost that rounds to 0¢ as untaxed, not as 0¢ of tax", () => {
+    const result = formatDiscretionaryTierBreakdown([
+      { source: "brokerage", costRate: 0.0004, amount: 1000 },
+    ])!;
+    expect(result).toMatch(/0% capital-gains bracket/i);
+    expect(result).not.toMatch(/0¢/);
+  });
+
+  it("explains a nonzero Roth entry as tax per dollar on growth, distinct from tax-free contributions", () => {
     const result = formatDiscretionaryTierBreakdown([
       { source: "roth", costRate: 0.12, amount: 1000 },
     ])!;
-    expect(result).toMatch(
-      /Roth growth taxed at your 12\.0% ordinary income rate/i,
-    );
+    expect(result).toMatch(/about 12¢ of tax per dollar drawn/);
     expect(result).toMatch(/not your tax-free contributions/i);
   });
 
-  it("explains a nonzero HSA entry as a non-medical withdrawal taxed at the ordinary rate", () => {
+  it("explains a nonzero HSA entry as a non-medical withdrawal's tax per dollar", () => {
     const result = formatDiscretionaryTierBreakdown([
-      { source: "hsa", costRate: 0.22, amount: 1000 },
+      { source: "hsa", costRate: 0.222, amount: 1000 },
     ])!;
-    expect(result).toMatch(/22\.0% ordinary income rate/i);
+    expect(result).toMatch(/about 22\.2¢ of tax per dollar drawn/);
     expect(result).toMatch(/non-medical HSA withdrawal/i);
   });
 
-  it("labels a real LTCG-bracket rate as the capital-gains rate, not generic 'marginal tax'", () => {
+  it("states a brokerage entry's cost per dollar withdrawn, not a rate on its gains", () => {
     const result = formatDiscretionaryTierBreakdown([
-      { source: "brokerage", costRate: 0.2, amount: 1000 },
+      { source: "brokerage", costRate: 0.141, amount: 1000 },
     ])!;
-    expect(result).toMatch(/20\.0% long-term capital-gains rate/i);
+    expect(result).toMatch(
+      /about 14\.1¢ of tax per dollar drawn, on its long-term gains/,
+    );
   });
 
   it("labels an LTCG-plus-NIIT rate as including the Medicare surtax", () => {
@@ -94,7 +102,7 @@ describe("formatDiscretionaryTierBreakdown — 'why this rate' explanations (fou
       },
     ])!;
     expect(result).toMatch(/Medicare surtax/i);
-    expect(result).toMatch(/18\.8%/);
+    expect(result).toMatch(/18\.8¢/);
   });
 
   it("reads the surtax from the tier, not the number (rates are editable)", () => {
@@ -103,7 +111,7 @@ describe("formatDiscretionaryTierBreakdown — 'why this rate' explanations (fou
       { source: "brokerage", costRate: 0.188, amount: 1000 },
     ])!;
     expect(result).not.toMatch(/Medicare surtax/i);
-    expect(result).toMatch(/18\.8% long-term capital-gains rate/);
+    expect(result).toMatch(/about 18\.8¢ of tax per dollar drawn, on its/);
   });
 });
 
@@ -226,17 +234,20 @@ describe("buildWithdrawalStrategyNarrative", () => {
     expect(section.narrative).not.toMatch(/avoids paying a higher rate today/i);
   });
 
-  it("folds the bracket-ceiling math into the narrative when the bracket-target year has a standardDeduction, using that SAME year's own bracketTraditionalCap/taxableSS/standardDeduction", () => {
-    // standardDeduction now comes off the per-year engine field (the
-    // grown value, bracket-growth.ts) rather than a function parameter: a
-    // plan-level ungrown parameter here paired with a grown
-    // bracketTraditionalCap was internally inconsistent for any year
-    // beyond the tax data's own vintage.
+  it("folds the bracket-ceiling math into the narrative when the bracket-target year has a standardDeduction, using that SAME year's own bracketRoom/standardDeduction", () => {
+    // standardDeduction comes off the per-year engine field (the grown
+    // value, bracket-growth.ts): a plan-level ungrown value paired with a
+    // grown bracketRoom would disagree in any year past the tax data's own
+    // vintage.
     const years = [
       decumYear({
         year: 2040,
         config: { rothBracketTarget: 0.22 },
-        bracketTraditionalCap: 60000,
+        bracketRoom: {
+          incomeCeiling: 75000,
+          otherTaxableIncome: 15000,
+          traditionalCap: 60000,
+        },
         taxableSS: 15000,
         standardDeduction: 32200,
       }),
@@ -248,34 +259,37 @@ describe("buildWithdrawalStrategyNarrative", () => {
     expect(section.narrative).toMatch(/\$32,200\.00 standard deduction/);
   });
 
-  it("deflates bracketTraditionalCap/taxableSS/standardDeduction before handing them to the math sentence, not just standardDeduction alone (advisor-caught 2026-09-01)", () => {
+  it("deflates bracketRoom and standardDeduction before handing them to the math sentence", () => {
     // Every other figure in this narrative is deflated (the discretionary
-    // tier detail below, RMD divisor balances) — these three were the only
-    // ones passed raw/nominal, so a bracket-target year 15-25 years into
-    // decumulation (typical) printed a nominal dollar figure next to
-    // today's-dollar figures everywhere else in the report. A halving
-    // deflate makes the bug unmissable: the buggy version prints the raw
-    // $60,000/$15,000/$32,200 nominal inputs; the fixed version must print
-    // half of each.
+    // tier detail below, RMD divisor balances), so a bracket-target year
+    // 15-25 years into decumulation must print today's dollars too. A
+    // halving deflate shows it: the sentence prints half of each input.
     const halvingDeflate = (v: number) => v / 2;
     const years = [
       decumYear({
         year: 2040,
         config: { rothBracketTarget: 0.22 },
-        bracketTraditionalCap: 60000,
+        bracketRoom: {
+          incomeCeiling: 75000,
+          otherTaxableIncome: 15000,
+          traditionalCap: 60000,
+        },
         taxableSS: 15000,
         standardDeduction: 32200,
       }),
     ];
     const section = buildWithdrawalStrategyNarrative(years, halvingDeflate);
-    // ceiling math = bracketTraditionalCap + taxableSS, each halved:
-    // 30,000 + 7,500 = 37,500
+    // Each figure halved: ceiling 37,500, other income 7,500, room 30,000.
     expect(section.narrative).toMatch(
-      /bracket's ceiling sits at about \$37,500\.00 in gross income/,
+      /ceiling sits at about \$37,500\.00 in gross income/,
+    );
+    expect(section.narrative).toMatch(/this year is \$7,500\.00/);
+    expect(section.narrative).toMatch(
+      /That leaves \$30,000\.00 for Traditional withdrawals/,
     );
     expect(section.narrative).toMatch(/\$16,100\.00 standard deduction/);
     // Never the raw nominal figures.
-    expect(section.narrative).not.toMatch(/\$75,000\.00/);
+    expect(section.narrative).not.toMatch(/\$60,000\.00/);
     expect(section.narrative).not.toMatch(/\$32,200\.00/);
   });
 
@@ -284,7 +298,11 @@ describe("buildWithdrawalStrategyNarrative", () => {
       decumYear({
         year: 2040,
         config: { rothBracketTarget: 0.22 },
-        bracketTraditionalCap: 60000,
+        bracketRoom: {
+          incomeCeiling: 75000,
+          otherTaxableIncome: 15000,
+          traditionalCap: 60000,
+        },
         taxableSS: 15000,
       }),
     ];

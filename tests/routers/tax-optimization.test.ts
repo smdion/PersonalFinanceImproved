@@ -134,9 +134,9 @@ describe("projection router — computeTaxProjection", () => {
       seedTaxOptHousehold(db);
 
       const res = await caller.projection.computeTaxProjection({});
-      // The engine's decumulation phase spans retirementAge..endAge
-      // exclusive of the final age — 25 years for 65->90.
-      expect(res.rows.length).toBe(END_AGE - RETIREMENT_AGE);
+      // The engine's decumulation phase spans retirementAge through
+      // endAge — 26 years for 65->90.
+      expect(res.rows.length).toBe(END_AGE - RETIREMENT_AGE + 1);
       expect(res.meta?.bracketsThroughYear).toBeGreaterThan(2020);
 
       let prevCumulative = -1;
@@ -154,38 +154,41 @@ describe("projection router — computeTaxProjection", () => {
   });
 
   // The figures the old 22 KB golden file held that move, by name, and
-  // the ones that don't, once. Bug pin (verdict N8): `acaSubsidyPreserved:
-  // false` and the "ACA lost" flag on every row, though this household has
-  // ACA awareness off and nothing was checked. Changes on purpose with the
-  // v0.11 Retirement rules item: ACA reported "lost" when never checked
-  // (answer-key ret/A31, `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
+  // the ones that don't, once. This household has ACA awareness off, so
+  // every row is "not checked" with no "ACA lost" flag (verdict N8;
+  // answer-key ret/A31, `tests/pure/advice/report/aca-irmaa-narrative.test.ts`).
   it("every TaxYearRow's figures, by name", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedTaxOptHousehold(db);
       const res = await caller.projection.computeTaxProjection({});
       // Headline figures first.
-      expect(res.rows).toHaveLength(25);
+      expect(res.rows).toHaveLength(26);
       expect(res.rows[0]!.federalTax).toBe(198.47);
       expect(res.rows[0]!.income.rothConversion).toBe(235557.06);
-      expect(res.rows.at(-1)!.cumulativeTax).toBe(62678.119999999995);
-      expect(res.rows.at(-1)!.retirementBalance).toBe(13413751.48);
+      expect(res.rows.at(-1)!.cumulativeTax).toBe(66242.67);
+      // It holds 2079-2080's Social Security past the budget (511.26 and
+      // 1,264.16), reinvested and grown at 5% to the end.
+      expect(res.rows.at(-1)!.retirementBalance).toBe(13971022.8);
       // What holds on every row.
       for (const r of res.rows) {
         expect(r).toMatchObject({
           acaMagiHeadroom: 0,
           acaSubsidyPreserved: false,
+          acaStatus: "not_checked",
           irmaaSurcharge: 0,
           niit: 0,
           qcdAmount: 0,
           rmdExcess: 0,
           rmdShortfall: 0,
           unmetNeed: 0,
-          income: { requiredMinimumDistribution: 0, rothWithdrawal: 0 },
+          income: { requiredMinimumDistribution: 0 },
           balanceByTaxType: { hsa: 0 },
         });
-        expect(r.flags).toContain("ACA lost");
+        expect(r.flags).not.toContain("ACA lost");
       }
+      // 2057 is the claim year: Social Security from the June birth month,
+      // 77,252.48 × 7/12 = 45,063.95, so that year draws and converts more.
       // Each year: year, age, federal tax, cumulative tax, Traditional
       // withdrawal, Roth conversion and its tax, other withdrawal, Social
       // Security and its taxable part, LTCG rate, Roth balance, retirement
@@ -210,31 +213,32 @@ describe("projection router — computeTaxProjection", () => {
       ).toEqual(
         // prettier-ignore
         [
-        [2055, 65, 198.47, 27336.16, 81754.49, 235557.06, 27137.69, 0, 0, 0, 0.15, 247334.91, 4355546.05, ["ACA lost", "Roth conversion"]],
-        [2056, 66, 159.12, 55492.399999999994, 83754.04, 243076.85, 27997.12, 0, 0, 0, 0.15, 514932.35, 4455984.63, ["ACA lost", "Roth conversion"]],
-        [2057, 67, 0, 62678.119999999995, 8432.31, 137810.28, 7185.72, 0, 77252.48, 8599.77, 0, 685379.76, 4662384.93, ["ACA lost", "Roth conversion"]],
-        [2058, 68, 0, 62678.119999999995, 0, 0, 0, 8256.85, 79570.06, 7376.94, 0, 719648.75, 4886834.49, ["ACA lost"]],
-        [2059, 69, 0, 62678.119999999995, 0, 0, 0, 8065.43, 81957.16, 8372.23, 0, 755631.19, 5122707.52, ["ACA lost"]],
-        [2060, 70, 0, 62678.119999999995, 0, 0, 0, 7857.28, 84415.87, 9378.53, 0, 793412.75, 5370592.75, ["ACA lost"]],
-        [2061, 71, 0, 62678.119999999995, 0, 0, 0, 7631.63, 86948.35, 10396.25, 0, 833083.39, 5631109.18, ["ACA lost"]],
-        [2062, 72, 0, 62678.119999999995, 0, 0, 0, 7387.68, 89556.8, 11425.79, 0, 874737.56, 5904907.58, ["ACA lost"]],
-        [2063, 73, 0, 62678.119999999995, 0, 0, 0, 7124.59, 92243.5, 12467.57, 0, 918474.44, 6192672.14, ["ACA lost"]],
-        [2064, 74, 0, 62678.119999999995, 0, 0, 0, 6841.48, 95010.81, 13521.99, 0, 964398.16, 6495122.19, ["ACA lost"]],
-        [2065, 75, 0, 62678.119999999995, 0, 0, 0, 6537.47, 97861.13, 14589.44, 0, 1012618.07, 6813013.96, ["ACA lost"]],
-        [2066, 76, 0, 62678.119999999995, 0, 0, 0, 6211.59, 100796.97, 15670.33, 0, 1063248.97, 7147142.49, ["ACA lost"]],
-        [2067, 77, 0, 62678.119999999995, 0, 0, 0, 5862.9, 103820.88, 16765.06, 0, 1116411.42, 7498343.57, ["ACA lost"]],
-        [2068, 78, 0, 62678.119999999995, 0, 0, 0, 5490.37, 106935.5, 17874.02, 0, 1172231.99, 7867495.86, ["ACA lost"]],
-        [2069, 79, 0, 62678.119999999995, 0, 0, 0, 5092.95, 110143.57, 18997.59, 0, 1230843.59, 8255523.06, ["ACA lost"]],
-        [2070, 80, 0, 62678.119999999995, 0, 0, 0, 4669.55, 113447.88, 20136.17, 0, 1292385.77, 8663396.19, ["ACA lost"]],
-        [2071, 81, 0, 62678.119999999995, 0, 0, 0, 4219.06, 116851.31, 21290.14, 0, 1357005.06, 9092135.99, ["ACA lost"]],
-        [2072, 82, 0, 62678.119999999995, 0, 0, 0, 3740.28, 120356.85, 22459.9, 0, 1424855.31, 9542815.49, ["ACA lost"]],
-        [2073, 83, 0, 62678.119999999995, 0, 0, 0, 3232, 123967.56, 23645.8, 0, 1496098.08, 10016562.67, ["ACA lost"]],
-        [2074, 84, 0, 62678.119999999995, 0, 0, 0, 2692.96, 127686.58, 24848.22, 0, 1570902.98, 10514563.19, ["ACA lost"]],
-        [2075, 85, 0, 62678.119999999995, 0, 0, 0, 2121.85, 131517.18, 26067.56, 0, 1649448.13, 11038063.41, ["ACA lost"]],
-        [2076, 86, 0, 62678.119999999995, 0, 0, 0, 1517.31, 135462.7, 27304.17, 0, 1731920.54, 11588373.41, ["ACA lost"]],
-        [2077, 87, 0, 62678.119999999995, 0, 0, 0, 877.93, 139526.58, 28558.41, 0, 1818516.57, 12166870.26, ["ACA lost"]],
-        [2078, 88, 0, 62678.119999999995, 0, 0, 0, 202.25, 143712.37, 29830.66, 0, 1909442.4, 12775001.41, ["ACA lost"]],
-        [2079, 89, 0, 62678.119999999995, 0, 0, 0, 0, 148023.75, 31510.09, 0, 2004914.52, 13413751.48, ["ACA lost"]],
+        [2055, 65, 198.47, 27336.16, 81754.49, 235557.06, 27137.69, 0, 0, 0, 0.15, 247334.91, 4355546.05, ["Roth conversion"]],
+        [2056, 66, 159.12, 55492.399999999994, 83754.04, 243076.85, 27997.12, 0, 0, 0, 0.15, 514932.35, 4455984.63, ["Roth conversion"]],
+        [2057, 67, 0, 66242.67, 40620.84, 105621.75, 10750.27, 0, 45063.95, 38304.36, 0, 651581.81, 4624844.2, ["Roth conversion"]],
+        [2058, 68, 0, 66242.67, 0, 0, 0, 0, 79570.06, 3892.51, 0, 675491.21, 4847416.72, []],
+        [2059, 69, 0, 66242.67, 0, 0, 0, 0, 81957.16, 4489.29, 0, 700797.07, 5081318.86, []],
+        [2060, 70, 0, 66242.67, 0, 0, 0, 0, 84415.87, 5103.97, 0, 727586.78, 5327134.66, []],
+        [2061, 71, 0, 66242.67, 0, 0, 0, 0, 86948.35, 5737.09, 0, 755952.91, 5585478.18, []],
+        [2062, 72, 0, 66242.67, 0, 0, 0, 0, 89556.8, 6661.64, 0, 785993.49, 5856995.02, []],
+        [2063, 73, 0, 66242.67, 0, 0, 0, 0, 92243.5, 7803.49, 0, 817812.35, 6142363.96, []],
+        [2064, 74, 0, 66242.67, 0, 0, 0, 0, 95010.81, 8979.59, 0, 851519.41, 6442298.6, []],
+        [2065, 75, 0, 66242.67, 0, 0, 0, 0, 97861.13, 10190.98, 0, 887231.04, 6757549.19, []],
+        [2066, 76, 0, 66242.67, 0, 0, 0, 0, 100796.97, 11438.71, 0, 925070.42, 7088904.48, []],
+        [2067, 77, 0, 66242.67, 0, 0, 0, 0, 103820.88, 12723.87, 0, 965167.9, 7437193.66, []],
+        [2068, 78, 0, 66242.67, 0, 0, 0, 0, 106935.5, 14047.59, 0, 1007661.41, 7803288.46, []],
+        [2069, 79, 0, 66242.67, 0, 0, 0, 0, 110143.57, 15411.02, 0, 1052696.88, 8188105.28, []],
+        [2070, 80, 0, 66242.67, 0, 0, 0, 0, 113447.88, 16815.35, 0, 1100428.7, 8592607.52, []],
+        [2071, 81, 0, 66242.67, 0, 0, 0, 0, 116851.31, 18261.81, 0, 1151020.12, 9017807.88, []],
+        [2072, 82, 0, 66242.67, 0, 0, 0, 0, 120356.85, 19751.66, 0, 1204643.83, 9464770.98, []],
+        [2073, 83, 0, 66242.67, 0, 0, 0, 0, 123967.56, 21286.21, 0, 1261482.42, 9934615.93, []],
+        [2074, 84, 0, 66242.67, 0, 0, 0, 0, 127686.58, 22866.8, 0, 1321728.93, 10428519.12, []],
+        [2075, 85, 0, 66242.67, 0, 0, 0, 0, 131517.18, 24494.8, 0, 1385587.43, 10947717.13, []],
+        [2076, 86, 0, 66242.67, 0, 0, 0, 0, 135462.7, 26171.65, 0, 1453273.63, 11493509.82, []],
+        [2077, 87, 0, 66242.67, 0, 0, 0, 0, 139526.58, 27898.8, 0, 1525015.49, 12067263.49, []],
+        [2078, 88, 0, 66242.67, 0, 0, 0, 0, 143712.37, 29677.76, 0, 1601053.9, 12670414.3, []],
+        [2079, 89, 0, 66242.67, 0, 0, 0, 0, 148023.75, 31510.09, 0, 1681106.6, 13304471.84, []],
+        [2080, 90, 0, 66242.67, 0, 0, 0, 0, 152464.46, 33397.4, 0, 1765161.93, 13971022.8, []],
         ],
       );
     } finally {

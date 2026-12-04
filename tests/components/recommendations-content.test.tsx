@@ -25,7 +25,8 @@ const rec = (id: string, title: string): Recommendation => ({
   focus: { topic: "milestone", milestoneId: "protection" },
   source: "moneyGuy",
 });
-const recommendations = [rec("a", "First"), rec("b", "Second")];
+const twoRecommendations = [rec("a", "First"), rec("b", "Second")];
+const recommendations = [...twoRecommendations];
 vi.mock("@/lib/hooks/use-recommendations", () => ({
   useRecommendations: () => ({
     isLoading: false,
@@ -35,8 +36,11 @@ vi.mock("@/lib/hooks/use-recommendations", () => ({
     results: [],
   }),
 }));
+let planYears: unknown[] | undefined;
 vi.mock("@/lib/hooks/use-dashboard-projection", () => ({
-  useDashboardProjection: () => ({ data: undefined }),
+  useDashboardProjection: () => ({
+    data: planYears && { result: { projectionByYear: planYears } },
+  }),
 }));
 
 vi.mock("@/lib/trpc", async () => ({
@@ -62,6 +66,8 @@ async function renderPage() {
 
 describe("RecommendationsContent", () => {
   beforeEach(() => {
+    planYears = undefined;
+    recommendations.splice(0, recommendations.length, ...twoRecommendations);
     resetTrpcMock();
     setQuery("settings.appSettings.list", []);
     // The writes never settle: the test reads what each click sent.
@@ -95,5 +101,30 @@ describe("RecommendationsContent", () => {
     await waitFor(() => expect(dismissals()).toHaveLength(2));
     expect(dismissals().map((c) => c.id)).toEqual(["a", "b"]);
     expect(dismissals()[0]!.value).toMatchObject({ until: null });
+  });
+
+  // Retiring this year with 4 work months left: year 0 is a split retirement
+  // year that still saves. 1,000 a year invested at its 10% for that one year
+  // is 1,000, by 2026, the first retirement year.
+  it("a split retirement year 0 still saves: its yearly amount is shown by that year", async () => {
+    role = "viewer";
+    recommendations.splice(0, recommendations.length, {
+      ...rec("a", "First"),
+      impact: { kind: "perYear", amount: 1_000 },
+    });
+    planYears = [
+      {
+        year: 2026,
+        phase: "decumulation",
+        workShare: 4 / 12,
+        annualizedReturnRate: 0.1,
+      },
+      { year: 2027, phase: "decumulation", annualizedReturnRate: 0.1 },
+    ];
+    await renderPage();
+    const shown = screen.getAllByTitle(/kept invested each year/)[0]!;
+    expect(shown.textContent).toBe(
+      "About $1,000.00 by 2026 if invested each year",
+    );
   });
 });

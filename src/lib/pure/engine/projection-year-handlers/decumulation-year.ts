@@ -1,37 +1,28 @@
 /** The decumulation year: runDecumulationYear calls its stages in order. */
 import { socialSecurityForYear } from "../social-security-income";
 import { retirementBrokerageBasisRatio } from "../brokerage-basis";
-import type { EngineDecumulationYear } from "../types/projection-result";
-import { roundToCents, sumBy } from "../../../utils/math";
-import {
-  getAllCategories,
-  nonMedicalPenaltyRate,
-} from "../../../config/account-types";
-import { countReachingAgeRule } from "@/lib/pure/household/age";
-import { cloneAccountBalances } from "../balance-utils";
+import { sumBy } from "../../../utils/math";
+import { countPeople, countReachingAgeRule } from "@/lib/pure/household/age";
 import { resolveDecumulationConfig } from "../override-resolution";
 import { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type {
-  PreYearSetup,
+  DecumulationSetup,
+  DecumulationYear,
   ProjectionContext,
   ProjectionLoopState,
 } from "./types";
-import { rmdIncomeByOwner } from "./decumulation-income";
-import { enforceYearRmd, qcdStep } from "./rmd-step";
-import {
-  priceYearTax,
-  pricedYearParts,
-  settleYearDraws,
-  yearRothConversion,
-} from "./tax-year-settlement";
-import { repriceConversionYear } from "./conversion-year-reprice";
+import { yearRmdAndQcd } from "./year-rmd-qcd";
+import { reinvestYearSurplus, settleYearTax } from "./tax-settlement";
 import { fundingShortfallForYear } from "./funding-shortfall";
-import { distributeYearDraws, routeYearDraw } from "./year-draws";
+import { takeYearDraw } from "./draw-flow";
 import { yearNeed } from "./year-need";
 import { growYearTaxTables } from "./year-tax-tables";
 import { decumulationPortfolioContributions } from "./portfolio-contributions";
 import { yearCliffChecks } from "./year-cliffs";
+import { yearStartIrmaaCharge } from "./irmaa-charge";
+import { creditWorkMonths, yearIncomeBesideDraw } from "./year-start";
 import { closeDecumulationYear } from "./year-end";
+import { decumulationYearRow } from "./decumulation-row";
 
 /** One decumulation year, its stages in today's order; each stage's file
  *  names its decision (UD-04 in rmd-step.ts and tax-year-settlement.ts,
@@ -40,49 +31,15 @@ export function runDecumulationYear(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
   yearIndex: number,
-  setup: PreYearSetup,
+  startSetup: DecumulationSetup,
 ): void {
-  const {
-    age,
-    year,
-    returnRate,
-    strategyAction,
-    retirementBalance,
-    totalBalance,
-  } = setup;
-  const {
-    input,
-    budgetOverrideMap,
-    sortedDecumulationOverrides,
-    hasIndividualAccounts,
-    indAccounts,
-    indKey,
-    indParentCat,
-    rmdStartAge,
-    rmdStartAgeByPerson,
-  } = ctx;
-  const {
-    balances,
-    accountBalance,
-    priorYearEndTradBalance,
-    priorYearEndTradByPerson,
-    indBalance,
-    indBasis,
-    brokBasis,
-    spendingState,
-    incomeHistory,
-    depletionTracked,
-    accountDepletions,
-  } = state;
+  // The work months credit first (UD-02); every step reads the balances after them.
+  const worked = creditWorkMonths(ctx, state, startSetup);
+  const { age, year } = worked.setup;
+  const { input, sortedDecumulationOverrides, indAccounts, indKey } = ctx;
+  const { balances, indBalance, indBasis, brokBasis } = state;
 
-  const {
-    decumulationDefaults,
-    filingStatus,
-    enableIrmaaAwareness,
-    enableAcaAwareness,
-    householdSize,
-    perPersonBirthYears,
-  } = input;
+  const { decumulationDefaults, perPersonBirthYears } = input;
 
   const config = resolveDecumulationConfig(
     year,
@@ -93,7 +50,7 @@ export function runDecumulationYear(
   // Each account's penalty-free/locked split this year, computed once for
   // both routeForMode sites (the solver's estimate and the real draw), from
   // the running Roth basis the UI shows.
-  const eligibility = hasIndividualAccounts
+  const eligibility = ctx.holdsRealAccount
     ? computeWithdrawalEligibility({
         year,
         indAccounts,
@@ -102,85 +59,41 @@ export function runDecumulationYear(
         indBasis,
       })
     : undefined;
-  // Portfolio-parented money never funds retirement spending: one exclusion
-  // a year, read by every step that decides what's available.
-  const { nonRetirement } = setup;
 
-  // Reconciliation check: accountBalance Roth total should match balances.taxFree
-  const accountBalanceRothTotal = getAllCategories().reduce((s, cat) => {
-    const b = accountBalance[cat];
-    return s + (b.structure === "roth_traditional" ? b.roth : 0);
-  }, 0);
-  const rothDivergence =
-    Math.abs(accountBalanceRothTotal - balances.taxFree) > 1
-      ? `[DIAG] Roth divergence: acctBal.roth=${accountBalanceRothTotal.toFixed(0)}, balances.taxFree=${balances.taxFree.toFixed(0)}, delta=${(balances.taxFree - accountBalanceRothTotal).toFixed(0)}`
-      : null;
-
-  // Social Security income reduces withdrawal need (per person from each
-  // one's own start age).
+  // Social Security reduces the need (each person's from their claim month); a
+  // retired year 0 is paid its share; a split year, each earner their own retired months.
   const { ssIncome, ssIncomeByPerson } = socialSecurityForYear(
     input,
     year,
-    age,
     ctx.inflation.growth(year - input.asOfDate.getFullYear()),
+    worked.setup,
   );
-  const { perOwnerRmd, perPersonRmdTotal, rmdByPerson } = rmdIncomeByOwner(
-    year,
-    input,
-    ctx,
-    hasIndividualAccounts,
-    rmdStartAgeByPerson,
-    priorYearEndTradByPerson,
-  );
-
-  const { totalQcd, qcdByPerson } = qcdStep(
-    hasIndividualAccounts,
-    rmdStartAgeByPerson,
-    year,
-    indAccounts,
-    ctx,
-    indBalance,
-    indKey,
-    decumulationDefaults,
-    config,
-    balances,
-    accountBalance,
-  );
-
-  // The brokerage basis ratio of this year's retirement withdrawals: the
-  // Retirement brokerages' own (start of year). One ratio for the
-  // estimate, the ranking and the real tax.
-  const retirementBasisRatio = hasIndividualAccounts
-    ? retirementBrokerageBasisRatio(indAccounts, indKey, indBalance, brokBasis)
-    : undefined;
-
+  const rmds = yearRmdAndQcd(ctx, state, worked.setup, config);
+  const { owed, qcd, rmdFloor } = rmds;
   const taxRates = decumulationDefaults.distributionTaxRates;
+  const tables = growYearTaxTables(ctx, state, year, age);
+  // The Portfolio parts' RMD is taken next: every later step reads the balances after it.
+  const start = { ...worked, taxRates, tables, ssIncome };
+  const { setup, pay } = yearIncomeBesideDraw(ctx, state, start, rmds);
+
+  // This year's retirement withdrawals' basis ratio: the Retirement
+  // brokerages' own (start of year), for the estimate, ranking and tax.
+  const retirementBasisRatio = retirementBrokerageBasisRatio(
+    indAccounts,
+    indKey,
+    indBalance,
+    brokBasis,
+  );
+
   // Retirement money only (PreYearSetup.retirementBalance): Portfolio-
   // parented Traditional money is never withdrawn for spending, so it can't
   // be part of the estimate.
   const retirementPreTax =
-    balances.preTax -
-    (nonRetirement ? sumBy(Object.values(nonRetirement.trad), (v) => v) : 0);
+    balances.preTax - sumBy(Object.values(setup.nonRetirement.trad), (v) => v);
   const estTraditionalPortion =
-    retirementBalance > 0
-      ? Math.max(0, retirementPreTax) / retirementBalance
+    setup.retirementBalance > 0
+      ? Math.max(0, retirementPreTax) / setup.retirementBalance
       : 0;
-
-  const {
-    grownTaxBrackets,
-    grownStandardDeduction,
-    grownLtcgBrackets,
-    grownIrmaaBracketsForCheck,
-    grownIrmaaBracketsForCap,
-    fplGrowthFactor,
-  } = growYearTaxTables(
-    taxRates,
-    ctx,
-    year,
-    perPersonBirthYears,
-    age,
-    incomeHistory,
-  );
 
   const personsAge65Plus = countReachingAgeRule(
     perPersonBirthYears,
@@ -188,380 +101,46 @@ export function runDecumulationYear(
     "medicare",
     year,
   );
-  const { afterTaxNeed, ssSurplus, taxEstimate, targetWithdrawal } = yearNeed(
-    state,
+  const thisYear: DecumulationYear = {
+    year,
+    age,
+    setup,
+    config,
+    eligibility,
+    taxRates,
+    tables,
     ssIncome,
-    input,
-    incomeHistory,
-    enableIrmaaAwareness,
-    filingStatus,
     personsAge65Plus,
-    grownIrmaaBracketsForCheck,
-    config,
-    taxRates,
-    grownTaxBrackets,
-    grownStandardDeduction,
-    grownLtcgBrackets,
-    balances,
-    accountBalance,
-    totalBalance,
+    personsUnder65: countPeople(perPersonBirthYears) - personsAge65Plus,
     retirementBasisRatio,
-    eligibility,
-    nonRetirement,
-    hasIndividualAccounts,
-    indAccounts,
-    indKey,
-    indBalance,
-    indBasis,
-    year,
-  );
-
-  const {
-    preWithdrawalAcctBal,
-    brokerageBasisRatio,
-    resolvedConversionTarget,
-    routeResult,
-    slots,
-    routeWarnings,
-    routedUnmetNeed,
-    penaltyAvoidedShortfall,
-    nonRetirementShortfall,
-  } = routeYearDraw(
-    accountBalance,
-    balances,
-    retirementBasisRatio,
-    hasIndividualAccounts,
-    indBasis,
-    indAccounts,
-    indKey,
-    indBalance,
-    year,
-    taxRates,
-    config,
-    targetWithdrawal,
-    grownTaxBrackets,
-    taxEstimate,
-    filingStatus,
-    grownLtcgBrackets,
-    grownStandardDeduction,
-    eligibility,
-    nonRetirement,
-    rothDivergence,
-  );
-
-  const {
-    totalWithdrawal,
-    totalRothWithdrawal,
-    totalTraditionalWithdrawal,
-    rmdDivisor,
-    ownerRmd,
-    rmdOverrodeRouting,
-    rmdShortfallAmount,
-    rmdAmount,
-  } = enforceYearRmd(
-    slots,
-    perOwnerRmd,
-    rmdStartAge,
-    age,
-    priorYearEndTradBalance,
-    rmdByPerson,
-    qcdByPerson,
-    ctx,
-    accountBalance,
-    indAccounts,
-    indKey,
-    indBalance,
-    nonRetirement,
-    routeWarnings,
-    state,
-    perPersonRmdTotal,
-  );
-
-  const {
-    decumulationIndWithdrawal,
-    basisDraws,
-    rothTaxSplit,
-    earlyWithdrawalPenalty,
-  } = distributeYearDraws(
-    indBalance,
-    hasIndividualAccounts,
-    indAccounts,
-    indKey,
-    brokBasis,
-    slots,
-    eligibility,
-    ownerRmd,
-    routeWarnings,
-    indBasis,
-    year,
-  );
-
-  const { priceTax, taxableSS, taxFromSlots } = priceYearTax(
-    slots,
-    balances,
-    taxRates,
-    grownTaxBrackets,
-    grownStandardDeduction,
-    grownLtcgBrackets,
-    filingStatus,
-    totalTraditionalWithdrawal,
-    totalRothWithdrawal,
-    rothTaxSplit,
-    earlyWithdrawalPenalty,
-    brokerageBasisRatio,
-    taxEstimate,
-    ssIncome,
-  );
-  const {
-    brokerageBasisPortion,
-    brokerageGainsPortion,
-    actualTaxableIncome,
-    penaltyCost,
-    ssTaxCost,
-    surplusCredit,
-    grossUpFactor,
-  } = pricedYearParts(
-    taxFromSlots,
-    slots,
-    balances,
-    ssSurplus,
-    taxEstimate,
-    rmdOverrodeRouting,
-    afterTaxNeed,
-    state,
-  );
-
-  const { rmdExcessAmount } = settleYearDraws(
-    slots,
-    balances,
-    accountBalance,
-    brokerageBasisPortion,
-    indAccounts,
-    indKey,
-    indBalance,
-    brokBasis,
-    config,
-    ctx,
-    state,
-    taxFromSlots,
-    surplusCredit,
-    rmdOverrodeRouting,
-    totalWithdrawal,
-    afterTaxNeed,
-    hasIndividualAccounts,
-    depletionTracked,
-    accountDepletions,
-    year,
-    age,
-  );
-
-  const {
-    rothConversionAmount,
-    rothConversionTaxCost,
-    rmdSmoothingShortfall,
-    rothConversionIrmaaCapped,
-  } = yearRothConversion(
-    config,
-    hasIndividualAccounts,
-    rmdStartAgeByPerson,
-    indAccounts,
-    ctx,
-    indBalance,
-    indKey,
-    year,
-    balances,
-    totalTraditionalWithdrawal,
-    totalWithdrawal,
-    targetWithdrawal,
-    brokBasis,
-    taxRates,
-    grownTaxBrackets,
-    grownStandardDeduction,
-    resolvedConversionTarget,
-    taxableSS,
-    taxFromSlots,
-    brokerageGainsPortion,
-    input,
-    enableIrmaaAwareness,
-    grownIrmaaBracketsForCap,
-    filingStatus,
-    accountBalance,
-    nonRetirement,
-  );
-
-  const { taxCost, postConversionLtcgRate, income, niitAmount } =
-    repriceConversionYear(
-      taxFromSlots,
-      actualTaxableIncome,
-      rothConversionAmount,
-      grownStandardDeduction,
-      filingStatus,
-      brokerageGainsPortion,
-      grownLtcgBrackets,
-      priceTax,
-      taxableSS,
-      { ...taxRates, taxBrackets: grownTaxBrackets },
-      totalTraditionalWithdrawal,
-      ssIncome,
-    );
-
-  const {
-    deliveredAfterTax,
-    shortfallMaterialityFloor,
-    unmetNeedRaw,
-    unmetNeedMaterial,
-  } = fundingShortfallForYear(
-    totalWithdrawal,
-    taxCost,
-    penaltyCost,
-    state,
-    afterTaxNeed,
-    surplusCredit,
-    routedUnmetNeed,
-    taxRates,
-  );
-
-  const { irmaaCost, irmaaPaid, acaSubsidyPreserved, acaMagiHeadroom } =
-    yearCliffChecks(
-      incomeHistory,
-      income,
-      enableIrmaaAwareness,
-      filingStatus,
-      personsAge65Plus,
-      rothConversionAmount,
-      grownIrmaaBracketsForCheck,
-      input,
-      routeWarnings,
-      enableAcaAwareness,
-      householdSize,
-      fplGrowthFactor,
-      taxRates,
-    );
-
-  const {
-    decumBrokerageContribution,
-    decumContributionByAccount,
-    decumRampAmount,
-  } = decumulationPortfolioContributions(
-    input,
-    yearIndex,
-    state,
-    ctx,
-    indKey,
-    indAccounts,
-    indBalance,
-  );
-
-  const { decumulationIndYearBalances, yearEnd } = closeDecumulationYear(
-    returnRate,
-    balances,
-    accountBalance,
-    state,
-    spendingState,
-    hasIndividualAccounts,
-    indAccounts,
-    indKey,
-    indBalance,
-    ctx,
-    decumContributionByAccount,
-    indBasis,
-    indParentCat,
-    decumulationIndWithdrawal,
-    basisDraws,
-    brokBasis,
-    eligibility,
-    routeWarnings,
-    year,
-    age,
-  );
-
-  const yearProjection: EngineDecumulationYear = {
-    year,
-    age,
-    phase: "decumulation",
-    projectedExpenses: roundToCents(state.projectedExpenses),
-    spending: roundToCents(
-      deliveredAfterTax -
-        irmaaPaid -
-        (config.rmdExcessHandling === "reinvest" ? rmdExcessAmount : 0) +
-        ssIncome,
-    ),
-    withdrawalSized: state.portfolioWithdrawal !== null,
-    budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses),
-    hasBudgetOverride: budgetOverrideMap.has(year),
-    brokerageContribution: decumBrokerageContribution,
-    brokerageRampContribution: decumRampAmount,
-    targetWithdrawal,
-    config,
-    slots,
-    totalWithdrawal,
-    totalRothWithdrawal,
-    totalTraditionalWithdrawal,
-    taxCost,
-    // On the withdrawal: tax on Social Security is owed whether or not
-    // anything is withdrawn (`ssTaxCost`, shown on its own line).
-    effectiveTaxRate:
-      totalWithdrawal > 0 ? (taxCost - ssTaxCost) / totalWithdrawal : 0,
-    ssTaxCost,
-    ssIncome,
     ssIncomeByPerson,
-    afterTaxNeed,
-    grossUpFactor,
     estTraditionalPortion,
-    bracketTraditionalCap: routeResult.traditionalCap,
-    standardDeduction: grownStandardDeduction,
-    discretionaryTierBreakdown: routeResult.tierBreakdown,
-    rothBasisCapacity: routeResult.rothBasisCapacity,
-    brokerageZeroLtcgCapacity: routeResult.brokerageZeroLtcgCapacity,
-    unmetNeed: unmetNeedRaw,
-    unmetNeedMaterial,
-    shortfallMaterialityFloor,
-    penaltyAvoidedShortfall,
-    nonRetirementShortfall,
-    penaltyCost,
-    deliveredAfterTax,
-    penaltyLockedStillExcluded: eligibility
-      ? roundToCents(
-          sumBy(
-            getAllCategories().filter((c) => nonMedicalPenaltyRate(c) == null),
-            (c) => eligibility.penaltyExposedTotalStillExcluded[c],
-          ),
-        )
-      : undefined,
-    preWithdrawalAcctBal,
-    retirementBalance: yearEnd.retirementBalance,
-    allAccountsBalance: yearEnd.allAccountsBalance,
-    balanceByTaxType: { ...balances },
-    balanceByAccount: cloneAccountBalances(accountBalance),
-    individualAccountBalances: decumulationIndYearBalances,
-    returnRate,
-    annualizedReturnRate: returnRate,
-    rmdAmount,
-    rmdByPerson,
-    rmdDivisor,
-    priorYearEndTradBalance,
-    rmdOverrodeRouting,
-    rmdShortfallAmount,
-    ...(ownerRmd && ownerRmd.rmdReassignedAmount > 0
-      ? { rmdReassignedAmount: ownerRmd.rmdReassignedAmount }
-      : {}),
-    rmdExcessAmount,
-    rmdSmoothingShortfall,
-    qcdAmount: totalQcd,
-    qcdByPerson: qcdByPerson.length > 0 ? qcdByPerson : undefined,
-    taxableSS,
-    ltcgRate: postConversionLtcgRate,
-    rothConversionAmount,
-    rothConversionTaxCost,
-    rothConversionIrmaaCapped,
-    strategyAction,
-    niitAmount,
-    irmaaCost,
-    ...(irmaaPaid > 0 ? { irmaaPaid } : {}),
-    acaSubsidyPreserved,
-    acaMagiHeadroom,
-    warnings: routeWarnings,
+    priorYearEndTradBalance: state.priorYearEndTradBalance,
   };
+  const irmaa = yearStartIrmaaCharge(ctx, state, thisYear);
+  const need = yearNeed(ctx, state, thisYear, { irmaa, pay, rmdFloor });
+  const drawnFlow = { need, ...takeYearDraw(ctx, state, thisYear, need, rmds) };
+  const taxed = settleYearTax(ctx, state, thisYear, drawnFlow);
+  const flow = { ...drawnFlow, ...taxed };
+  const cliffs = yearCliffChecks(ctx, state, thisYear, flow, irmaa);
+  const shortfall = fundingShortfallForYear(state, thisYear, flow, cliffs);
+  const settle = reinvestYearSurplus(ctx, state, flow, shortfall);
+  const contributions = decumulationPortfolioContributions(ctx, state, {
+    yearIndex,
+    spendingShare: setup.spendingShare,
+    workPart: worked.workPart,
+  });
+  const yearFlow = { ...flow, contributions, saving: worked.saving };
+  const closed = closeDecumulationYear(ctx, state, thisYear, yearFlow);
 
-  state.projectionByYear.push(yearProjection);
+  state.projectionByYear.push(
+    decumulationYearRow(ctx, state, thisYear, yearFlow, {
+      owed,
+      qcd,
+      settle,
+      shortfall,
+      cliffs,
+      closed,
+    }),
+  );
 }

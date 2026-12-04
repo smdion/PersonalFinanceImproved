@@ -46,7 +46,6 @@ const GROSS_UP = 1;
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
 const ONE_RETURN_DEDUCTIONS = `v0.11 Tax "One returnDeductions()"`;
-const GAP_YEARS = `v0.11 Tax "Gap years have no 65+ deductions"`;
 
 /** One year's draw, tax and whole deduction. */
 function year(h: KeyHousehold, y: number) {
@@ -256,49 +255,54 @@ describe("answer key: whose deductions an engine year counts", () => {
   describe("tax/GAP-2028 [TAX-21]", () => {
     // 2028 MFJ gap year. A, born 1958 (70), retired (a $0 job ended
     // 2025), Social Security 40,000; B, born 1968 (60), working, wages
-    // 60,000 to 2028-12-31; spending 100,000. The engine taxes the year's
-    // income before the draw (`taxOnIncome`, with payroll tax): wages +
-    // taxable SS on wages alone. Pub 915 Worksheet 1: L2 20,000; L8
-    // 80,000; L10 48,000; L12 36,000; L15 = min(20,000, 6,000) = 6,000;
-    // L16 30,600; L17 36,600 > L18 34,000: taxable 34,000. Income 94,000.
+    // 60,000 to 2028-12-31; spending 100,000. A gap year's pay brings home
+    // B's paycheck net (decision D7), and the Social Security beside it
+    // owes its own tax stacked on the wages (`taxOnIncome`: what the pay
+    // and the benefit lose besides contributions). Pub 915 Worksheet 1: L2
+    // 20,000; L8 80,000; L10 48,000; L12 36,000; L15 = min(20,000, 6,000)
+    // = 6,000; L16 30,600; L17 36,600 > L18 34,000: taxable 34,000. Income
+    // 94,000.
+    // B's paycheck (monthly, withheld on the 2026 MFJ table, which knows
+    // nothing of A's age): 60,000 − 32,200 = 27,800 taxed, 2,480 + 12% ×
+    // 3,000 = 2,840 a year, 236.666… a check; FICA 310 + 72.50. Net
+    // 5,000 − 236.666… − 382.50 = 4,380.83; the year 52,569.96, so the
+    // pay loses 7,430.04.
     // Decided (spec SD-1, SR-2): 32,200 + 1,650 (A only) + 6,000 (A's
-    // senior; MAGI under 150,000 even with the draw) = 39,850; TI 54,150;
-    // tax = 2,480 + 12% × 29,350 = 6,002. Today (key): 32,200 only; TI
-    // 61,800; 2,480 + 12% × 37,000 = 6,920. Payroll tax on B's 60,000:
-    // 6.2% + 1.45% = 4,590 (IRC 3101(a), (b)(1); under the wage base), so
-    // `taxOnIncome` is 10,592 decided, 11,510 today.
-    xfail({
-      id: "tax/GAP-2028 [TAX-21]",
-      todo: GAP_YEARS,
-      run: () => {
-        const r = gapYear(
-          {
-            status: "MFJ",
-            people: [
-              {
-                birthYear: 1958,
-                socialSecurity: 40_000,
-                job: { salary: 0, lastYear: 2025 },
-              },
-              { birthYear: 1968, job: { salary: 60_000, lastYear: 2028 } },
-            ],
-            traditionalIra: 2_000_000,
-            spending: 100_000,
-            endYear: 2030,
-          },
-          2028,
-        );
-        return { taxOnIncome: r.gapDraw.taxOnIncome };
-      },
-      expected: { taxOnIncome: 6_002 + 4_590 },
-      today: { taxOnIncome: 6_920 + 4_590 },
+    // senior; MAGI under 150,000 even with the draw) = 39,850; on 94,000,
+    // TI 54,150, tax 2,480 + 12% × 29,350 = 6,002; on the wages alone, TI
+    // 20,150, tax 2,015; the benefit's tax 3,987. The gap year's senior
+    // amount reads 2027's recorded tax year, its MAGI under 150,000. So
+    // `taxOnIncome` is 7,430.04 + 3,987 = 11,417.04.
+    it("tax/GAP-2028 [TAX-21] a gap year counts A's 65+ add-on and senior deduction: taxOnIncome 11,417.04", () => {
+      const r = gapYear(
+        {
+          status: "MFJ",
+          people: [
+            {
+              birthYear: 1958,
+              socialSecurity: 40_000,
+              job: { salary: 0, lastYear: 2025 },
+            },
+            { birthYear: 1968, job: { salary: 60_000, lastYear: 2028 } },
+          ],
+          traditionalIra: 2_000_000,
+          spending: 100_000,
+          endYear: 2030,
+        },
+        2028,
+      );
+      cents(
+        { taxOnIncome: r.gapDraw.taxOnIncome },
+        { taxOnIncome: 7_430.04 + 3_987 },
+      );
     });
   });
 
   describe("tax/TWO-65 [TAX-21]", () => {
     // 2026 Single return, two household people born 1950 (76). One
-    // return, one filer: one add-on (i1040 p.35 chart; IRC
-    // 151(d)(5)(C)(ii)): line 12e 16,100 + 2,050 = 18,150 (key). A's IRA
+    // return, one filer: one add-on (i1040 p.35 chart; IRC 63(f)(1)): line
+    // 12e 16,100 + 2,050 = 18,150 (key); and one senior amount (IRC
+    // 151(d)(5)(C)(ii)). A's IRA
     // 2,000,000: the RMD, 2,000,000 / 23.7 (Pub 590-B Table III, age 76)
     // = 84,388.19, is more than spending 60,000 + tax, so W = RMD and the
     // rest is reinvested. Same-year MAGI 84,388.19: senior 6,000 − 6% ×
@@ -309,7 +313,7 @@ describe("answer key: whose deductions an engine year counts", () => {
     // MAGI as well as one return's add-ons.
     xfail({
       id: "tax/TWO-65 [TAX-21]",
-      todo: `${ONE_RETURN_DEDUCTIONS} (with "Gap years have no 65+ deductions": two people 65+ on a Single return; and same-year MAGI)`,
+      todo: `${ONE_RETURN_DEDUCTIONS} (two people 65+ on a Single return; and same-year MAGI)`,
       run: year(
         {
           status: "Single",
@@ -341,7 +345,7 @@ describe("answer key: whose deductions an engine year counts", () => {
     // 0.12W − 2,180; W = 37,820 / 0.88 = 42,977.27, tax 2,977.27.
     xfail({
       id: "tax/D6 [TAX-21]",
-      todo: `${ONE_RETURN_DEDUCTIONS} (with "Gap years have no 65+ deductions": January 1 birthday; and same-year MAGI)`,
+      todo: `${ONE_RETURN_DEDUCTIONS} (January 1 birthday; and same-year MAGI)`,
       run: year(
         retirees("Single", 1962, 40_000, {
           traditionalIra: 1_000_000,

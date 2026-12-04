@@ -6,8 +6,9 @@ import { safeDivide } from "@/lib/utils/math";
  */
 type StrategyYear = {
   year: number;
-  withdrawal: number;
-  spending: number;
+  /** The year's withdrawal and spending as rates a year (a part year's, UD-01; yearly-rate.ts). */
+  yearlyWithdrawal: number;
+  yearlySpending: number;
   retirementBalance: number;
 };
 
@@ -15,8 +16,8 @@ export function strategySummary(
   years: readonly StrategyYear[],
   toDisplay: (value: number, year: number) => number,
 ) {
-  const spending = years.map((y) => toDisplay(y.spending, y.year));
-  const withdrawals = years.map((y) => toDisplay(y.withdrawal, y.year));
+  const spending = years.map((y) => toDisplay(y.yearlySpending, y.year));
+  const withdrawals = years.map((y) => toDisplay(y.yearlyWithdrawal, y.year));
   const average = (xs: number[]) =>
     safeDivide(
       xs.reduce((t, x) => t + x, 0),

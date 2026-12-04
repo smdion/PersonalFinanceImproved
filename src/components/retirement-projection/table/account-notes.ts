@@ -1,6 +1,5 @@
 /** The per-account notes and labels the projection table's tooltips show. */
 import { formatCurrency } from "@/lib/utils/format";
-import { roundToCents } from "@/lib/utils/math";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import type { IndividualAccountYearBalance } from "@/lib/pure/accounts/account-balances.types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
@@ -16,12 +15,15 @@ import {
   nonMedicalPenaltyRate,
   tradPreferenceEngineCategories,
 } from "@/lib/config/account-types";
-import { describeEligibility } from "@/lib/config/eligibility-labels";
+import {
+  describeEligibility,
+  describePenalizedDraw,
+  describeRothDraw,
+} from "@/lib/config/eligibility-labels";
 import { formatDiscretionaryTierBreakdown } from "../projection-display";
 
-/** One account's eligibility + tracked-basis tooltip note. The basis clause
- *  is rebuilt from `roth.basisRemaining + basisDrawn`, deflated like the
- *  rest of the line, not from the reason's nominal `basis`. */
+/** One account's eligibility + tracked-basis tooltip note, every dollar
+ *  deflated like the rest of the line. */
 export function buildEligibilityNote(
   ia: IndividualAccountYearBalance,
   year: { year: number },
@@ -29,50 +31,25 @@ export function buildEligibilityNote(
 ): { note?: string; noteLocked?: boolean } {
   const parts: string[] = [];
   const reason = ia.draw?.reason;
-  // A Roth IRA's basis reason. `no_basis` counts too: such an account is
-  // locked unless its balance is under half a cent.
-  const isBasisRemainingReason =
-    ia.roth?.basisRemaining != null &&
-    !ia.draw?.eligibilityLocked &&
-    (reason?.kind === "basis_remaining" || reason?.kind === "no_basis");
-  // Age 59½ reached (IRA or employer plan): Roth growth is tax-free. The
-  // Rule of 55 lifts the penalty, never the tax, so it doesn't count.
-  const isAgeQualified =
-    reason?.kind === "age_reached" && reason.gate === "age_59_half";
-  const basisDrawn = ia.roth?.basisDrawn ?? 0;
-  const totalWithdrawn = ia.draw?.withdrawal ?? 0;
-  // Basis-first ordering draws basis before growth. Growth without penalty-free access is
-  // drawn only if the household opted out of the penalty exclusion; it's surfaced, never
-  // worded "Eligible", and flagged taxable and penalty-exposed before age 59½.
-  const growthDrawn = Math.max(0, roundToCents(totalWithdrawn - basisDrawn));
-  if (isBasisRemainingReason) {
-    const startBasis = (ia.roth?.basisRemaining ?? 0) + basisDrawn;
+  const money = (v: number) => formatCurrency(deflate(v, year.year));
+  const drawn = ia.roth?.drawn;
+  if (reason?.kind === "basis_remaining") {
     const flag = ia.roth?.basisUncertain ? " (est.)" : "";
-    const label = growthDrawn > 0.01 ? "Partially eligible" : "Eligible";
+    // Growth drawn is never worded "Eligible".
+    const label =
+      (drawn?.growth ?? 0) > 0.01 ? "Partially eligible" : "Eligible";
     parts.push(
-      `${label} — ${formatCurrency(deflate(startBasis, year.year))} basis remaining, always penalty-free${flag}`,
+      `${label} — ${money(reason.basis)} basis remaining, always penalty-free${flag}`,
     );
   } else if (reason) {
-    parts.push(describeEligibility(reason));
+    parts.push(describeEligibility(reason, money));
   }
-  if (basisDrawn > 0.01) {
-    const drawn = formatCurrency(deflate(basisDrawn, year.year));
-    const remaining = formatCurrency(
-      deflate(ia.roth?.basisRemaining ?? 0, year.year),
-    );
-    const flag = ia.roth?.basisUncertain ? " (est.)" : "";
-    if (growthDrawn > 0.01) {
-      const growth = formatCurrency(deflate(growthDrawn, year.year));
-      const taxNote = !isAgeQualified
-        ? ", taxable + penalized (under 59½)"
-        : "";
-      parts.push(
-        `basis ${drawn} + growth ${growth}${taxNote} drawn, ${remaining} basis left${flag}`,
-      );
-    } else {
-      parts.push(`basis ${drawn} drawn, ${remaining} left${flag}`);
-    }
-  }
+  // The basis figure is the reason's alone; what is penalized is the engine's.
+  if (drawn && drawn.basis > 0.01)
+    parts.push(describeRothDraw(drawn, !!ia.roth?.basisUncertain, money));
+  const penalized = ia.draw?.penalized;
+  if (ia.roth && penalized)
+    parts.push(...describePenalizedDraw(penalized, money));
   if (parts.length === 0) return {};
   return { note: parts.join(" · "), noteLocked: !!ia.draw?.eligibilityLocked };
 }
@@ -91,14 +68,14 @@ function buildRoutingReasonClause(
   onCapacityNoteUsed?: () => void,
 ): string | undefined {
   const catCfg = ACCOUNT_TYPE_CONFIG[ia.category];
-  // Traditional portion of a split-capable account: bracket_filling's Phase 1, filled to a
-  // configured bracket target, not the cost-ranked tier below. bracketTraditionalCap is that
-  // resolved income cap (see routeWithdrawalsBracketFilling).
+  // Traditional portion of a split-capable account: bracket_filling's Phase 1, filled to the
+  // bracket target's cap (`bracketRoom`), not the cost-ranked tier below.
+  const room = yearRow.bracketRoom;
   if (
     catCfg?.supportsRothSplit &&
     !isTaxFreeBucket(ia.taxType) &&
     yearRow.config.withdrawalRoutingMode === "bracket_filling" &&
-    yearRow.bracketTraditionalCap != null
+    room != null
   ) {
     const targetPercent = yearRow.config.rothBracketTarget;
     // "Why THIS bracket": shares describeBracketTargetChoice with the advisor
@@ -106,24 +83,24 @@ function buildRoutingReasonClause(
     // available, else the qualitative version.
     const targetClause =
       targetPercent != null
-        ? `Filled up to ${formatCurrency(deflate(yearRow.bracketTraditionalCap, yearRow.year))} of ordinary income this year (RMDs still apply on top when required). ${describeBracketTargetChoice(
+        ? `Filled up to ${formatCurrency(deflate(room.traditionalCap, yearRow.year))} of ordinary income this year (a required minimum distribution counts inside this amount; one larger than it is drawn in full). ${describeBracketTargetChoice(
             bracketOptimizerResult,
             targetPercent,
             {
-              bracketTraditionalCap: deflate(
-                yearRow.bracketTraditionalCap,
+              incomeCeiling: deflate(room.incomeCeiling, yearRow.year),
+              otherTaxableIncome: deflate(
+                room.otherTaxableIncome,
                 yearRow.year,
               ),
-              taxableSS: deflate(yearRow.taxableSS, yearRow.year),
-              // The grown per-year deduction (bracket-growth.ts), matching the
-              // grown bracketTraditionalCap, not the plan-level engineSettings echo.
+              traditionalCap: deflate(room.traditionalCap, yearRow.year),
+              // The grown per-year deduction (bracket-growth.ts), as bracketRoom is grown.
               standardDeduction:
                 yearRow.standardDeduction != null
                   ? deflate(yearRow.standardDeduction, yearRow.year)
                   : yearRow.standardDeduction,
             },
           )}`
-        : `Filled to your configured bracket target — up to ${formatCurrency(deflate(yearRow.bracketTraditionalCap, yearRow.year))} of ordinary income`;
+        : `Filled to your configured bracket target — up to ${formatCurrency(deflate(room.traditionalCap, yearRow.year))} of ordinary income`;
     // "Why this account over another": the configured Traditional Account Order,
     // restricted to the Traditional-preference categories Phase 1 consults (as
     // the order editor does).

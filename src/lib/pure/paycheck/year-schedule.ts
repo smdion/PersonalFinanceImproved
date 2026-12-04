@@ -6,11 +6,12 @@ import type {
   BonusEstimate,
 } from "./paycheck.types";
 import { roundToCents, sumBy } from "../../utils/math";
-import { getPeriodsPerYear } from "../../config/pay-periods";
 import { bonusCheckNumber } from "./bonus-check";
 import { yearTotals } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
 import type { JobChecks } from "./job-last-check";
+import { yearPaydays } from "./year-paydays";
+import { type CheckMoney, checkMoneyFor } from "./extra-check";
 
 /**
  * Social Security withholding for one pay period, given the wage base cap.
@@ -79,24 +80,21 @@ export function householdWithheldSoFar(
 export function buildYearSchedule(
   input: PaycheckInput,
   gross: number,
-  totalPreTax: number,
-  federalWithholding: number,
-  ficaBase: number,
-  totalPostTax: number,
+  usual: CheckMoney,
   bonusEstimate: BonusEstimate,
   /** The job's checks this year: rows before its start and after its last check are empty. */
   { beforeStart, lastCheck }: Pick<JobChecks, "beforeStart" | "lastCheck">,
 ): PeriodBreakdown[] {
-  const periodsPerYear = getPeriodsPerYear(input.payPeriod);
+  const paydays = yearPaydays(input);
   const ssRate = input.taxBrackets.socialSecurityRate;
   const medRate = input.taxBrackets.medicareRate;
   const ssWageBase = input.taxBrackets.socialSecurityWageBase;
   const bonusPeriodNum = bonusCheckNumber(input, bonusEstimate.bonusGross);
-
+  const checkMoney = checkMoneyFor(input, usual);
   const schedule: PeriodBreakdown[] = [];
   let ytdFicaBase = 0; // Running total of FICA-taxable earnings
 
-  for (let p = 1; p <= periodsPerYear; p++) {
+  for (let p = 1; p <= paydays; p++) {
     if (p <= beforeStart || p > lastCheck) {
       schedule.push({
         periodNumber: p,
@@ -114,6 +112,7 @@ export function buildYearSchedule(
       });
       continue;
     }
+    const check = checkMoney(p);
     const isBonus = p === bonusPeriodNum;
     const periodBonusGross = isBonus ? bonusEstimate.bonusGross : 0;
     const periodBonusWithholding = isBonus
@@ -121,7 +120,7 @@ export function buildYearSchedule(
       : 0;
 
     const periodBonusFicaWages = isBonus ? bonusEstimate.bonusFicaWages : 0;
-    const periodFicaBase = ficaBase + periodBonusFicaWages;
+    const periodFicaBase = check.ficaBase + periodBonusFicaWages;
     ytdFicaBase += periodFicaBase;
 
     // Social Security tax: three cases based on where we are relative to the wage base cap
@@ -143,7 +142,7 @@ export function buildYearSchedule(
         ytdFicaBase,
       );
 
-    const regularFicaBase = ficaBase;
+    const regularFicaBase = check.ficaBase;
     const bonusFicaBase = periodBonusFicaWages;
     const totalFicaThisPeriod = periodSS + periodMed;
     // Attribute FICA proportionally between regular pay and bonus
@@ -162,24 +161,25 @@ export function buildYearSchedule(
 
     const periodNet =
       gross -
-      totalPreTax -
-      federalWithholding -
+      check.preTax -
+      check.federalWithholding -
       regularSS -
       regularMed -
-      totalPostTax;
+      check.postTax;
 
     schedule.push({
       periodNumber: p,
       gross: roundToCents(gross),
-      federalWithholding: roundToCents(federalWithholding),
+      federalWithholding: roundToCents(check.federalWithholding),
       ficaSS: regularSS,
       ficaMedicare: regularMed,
-      preTaxDeductions: roundToCents(totalPreTax),
-      postTaxDeductions: roundToCents(totalPostTax),
+      preTaxDeductions: roundToCents(check.preTax),
+      postTaxDeductions: roundToCents(check.postTax),
       netPay: roundToCents(periodNet),
       bonusGross: roundToCents(periodBonusGross),
       bonusWithholding: roundToCents(periodBonusWithholding),
       bonusFica: roundToCents(bonusFicaPortion),
+      ...(check.cut ? { contributionCut: check.cut } : {}),
     });
   }
 

@@ -7,6 +7,7 @@ import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import * as schema from "../schema-pg";
 import { TAX_DATA_ORIGIN_VALUES } from "../migrate/reference-reconcile-core";
 import { log } from "@/lib/logger";
+import { nullDanglingLinks } from "./restore-dangling-links";
 import {
   getAllCategories,
   PARENT_CATEGORY_VALUES,
@@ -14,6 +15,7 @@ import {
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
 import {
   RETURN_FILING_STATUS_VALUES,
+  TAX_TABLE_ROWS,
   W4_FILING_STATUS_VALUES,
 } from "@/lib/config/filing-status";
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
@@ -139,16 +141,12 @@ export function closedSetColumns(): ClosedSetColumn[] {
       { filingStatus: W4_FILING_STATUS_VALUES, origin },
       ["origin"],
     ),
-    ...columnsOf(
-      s.ltcgBrackets,
-      { filingStatus: RETURN_FILING_STATUS_VALUES, origin },
-      ["origin"],
-    ),
-    ...columnsOf(
-      s.irmaaBrackets,
-      { filingStatus: RETURN_FILING_STATUS_VALUES, origin },
-      ["origin"],
-    ),
+    ...columnsOf(s.ltcgBrackets, { filingStatus: TAX_TABLE_ROWS, origin }, [
+      "origin",
+    ]),
+    ...columnsOf(s.irmaaBrackets, { filingStatus: TAX_TABLE_ROWS, origin }, [
+      "origin",
+    ]),
     ...columnsOf(s.contributionLimits, { origin }, ["origin"]),
     ...columnsOf(s.fplByHousehold, { origin }, ["origin"]),
     ...columnsOf(
@@ -291,10 +289,21 @@ function checkClosedSetValues(
   return { tables: out, valueNotes };
 }
 
+/** A backup's rows with its dangling SET NULL links set to null
+ *  (restore-dangling-links), then its closed-set values checked; the notes
+ *  of both. */
+function checkBackupRows(
+  tables: Record<string, unknown[]>,
+  from: BackupSource,
+) {
+  const { tables: linked, linkNotes } = nullDanglingLinks(tables, from);
+  return { ...checkClosedSetValues(linked, from), linkNotes };
+}
+
 /** The check on a stored version's rows (a refusal says to restore another). */
 export const checkRestoredValues = (tables: Record<string, unknown[]>) =>
-  checkClosedSetValues(tables, "restore");
+  checkBackupRows(tables, "restore");
 
 /** The check on an uploaded backup file's rows. */
 export const checkImportedValues = (tables: Record<string, unknown[]>) =>
-  checkClosedSetValues(tables, "import");
+  checkBackupRows(tables, "import");

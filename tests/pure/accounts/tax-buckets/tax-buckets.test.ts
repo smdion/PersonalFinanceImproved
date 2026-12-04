@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   computeTaxBucketBreakdown,
+  unlinkedRowsWarning,
   type TaxBucketSnapshotAccount,
 } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
 
@@ -14,6 +15,9 @@ const people = [
   { id: 2, name: "Sam" },
 ];
 
+/** Each row its own `portfolio_accounts.id`, as the loader gives it. */
+let nextRowId = 0;
+
 // Shaped after real household data verified live this session: a 401k with
 // preTax rows split across Rollover/Employer Match sub-types plus a Roth
 // (taxFree) sub-election in the same account, a joint Roth IRA split into
@@ -21,7 +25,9 @@ const people = [
 function account(
   overrides: Partial<TaxBucketSnapshotAccount>,
 ): TaxBucketSnapshotAccount {
+  nextRowId += 1;
   return {
+    portfolioAccountId: nextRowId,
     institution: "Fidelity",
     taxType: "preTax",
     accountType: "401k",
@@ -55,6 +61,115 @@ describe("computeTaxBucketBreakdown", () => {
     // Sub-type rows merge under the parent's category in the breakdown, same
     // display-name-based merge as before extraction.
     expect(result.accountBreakdownByCategory["401k"]).toHaveLength(2); // one preTax entry (3 rows merged), one taxFree entry
+  });
+
+  it("keeps two same-named accounts of one owner apart, each with its own rows", () => {
+    const first = account({ amount: 1000, performanceAccountId: 1 });
+    const second = account({ amount: 2000, performanceAccountId: 2 });
+    const third = account({ amount: 500, performanceAccountId: 1 });
+    const result = computeTaxBucketBreakdown(
+      { accounts: [first, second, third] },
+      people,
+      [],
+    );
+
+    expect(result.accountBreakdownByCategory["401k"]).toEqual([
+      expect.objectContaining({
+        amount: 1500,
+        performanceAccountIds: [1],
+        portfolioAccountIds: [
+          first.portfolioAccountId,
+          third.portfolioAccountId,
+        ],
+      }),
+      expect.objectContaining({
+        amount: 2000,
+        performanceAccountIds: [2],
+        portfolioAccountIds: [second.portfolioAccountId],
+      }),
+    ]);
+    // The rollup merges on the same key: one entry per account.
+    expect(result.accountRollup).toEqual([
+      expect.objectContaining({ performanceAccountId: 1, amount: 1500 }),
+      expect.objectContaining({ performanceAccountId: 2, amount: 2000 }),
+    ]);
+  });
+
+  it("keeps same-named rows with no performance account apart across parents", () => {
+    const retirement = account({ amount: 200, performanceAccountId: null });
+    const portfolio = account({
+      amount: 300,
+      performanceAccountId: null,
+      parentCategory: "Portfolio",
+    });
+    const result = computeTaxBucketBreakdown(
+      { accounts: [portfolio, retirement] },
+      people,
+      [],
+    );
+
+    expect(
+      result.accountBreakdownByCategory["401k"]!.map((e) => e.amount),
+    ).toEqual([300, 200]);
+    expect(result.accountRollup).toEqual([
+      expect.objectContaining({
+        amount: 200,
+        portfolioAccountIds: [retirement.portfolioAccountId],
+      }),
+    ]);
+  });
+
+  it("keeps each row with no performance account its own part, whatever its name", () => {
+    const linked = account({ amount: 1000 });
+    const first = account({ amount: 200, performanceAccountId: null });
+    const second = account({ amount: 300, performanceAccountId: null });
+    const result = computeTaxBucketBreakdown(
+      { accounts: [linked, first, second] },
+      people,
+      [],
+    );
+
+    expect(result.accountBreakdownByCategory["401k"]).toEqual([
+      expect.objectContaining({ amount: 1000, performanceAccountIds: [1] }),
+      expect.objectContaining({
+        amount: 200,
+        portfolioAccountIds: [first.portfolioAccountId],
+      }),
+      expect.objectContaining({
+        amount: 300,
+        portfolioAccountIds: [second.portfolioAccountId],
+      }),
+    ]);
+    expect(result.accountRollup).toEqual([
+      expect.objectContaining({ performanceAccountId: 1, amount: 1000 }),
+      expect.objectContaining({ performanceAccountId: null, amount: 200 }),
+      expect.objectContaining({ performanceAccountId: null, amount: 300 }),
+    ]);
+    expect(unlinkedRowsWarning(result.accountBreakdownByCategory)).toEqual([
+      expect.stringMatching(/^2 snapshot rows aren't linked/),
+    ]);
+  });
+
+  it("notes one row with no performance account, and none when every row is linked", () => {
+    const linked = computeTaxBucketBreakdown(
+      { accounts: [account({ amount: 1000 })] },
+      people,
+      [],
+    );
+    expect(unlinkedRowsWarning(linked.accountBreakdownByCategory)).toEqual([]);
+    const one = computeTaxBucketBreakdown(
+      {
+        accounts: [
+          account({ amount: 1000 }),
+          account({ amount: 200, performanceAccountId: null }),
+        ],
+      },
+      people,
+      [],
+    );
+    expect(unlinkedRowsWarning(one.accountBreakdownByCategory)).toEqual([
+      expect.stringMatching(/^1 snapshot row isn't linked/),
+    ]);
   });
 
   it("splits a joint Roth IRA into two owner-scoped rollup entries", () => {
@@ -219,7 +334,7 @@ describe("computeTaxBucketBreakdown", () => {
       ).toEqual([5177.68, 0]);
     });
 
-    it("an account's basis is split over its sub-type rows by amount", () => {
+    it("an account's sub-type rows are one part, holding its whole basis", () => {
       const result = computeTaxBucketBreakdown(
         {
           accounts: [
@@ -233,10 +348,49 @@ describe("computeTaxBucketBreakdown", () => {
         people,
         [perf(7, "2000")],
       );
+      // Each row's share by amount ($1,500 and $500), on one entry: the
+      // engine keys a part by its account, whatever each row is named.
       expect(
         result.accountBreakdownByCategory.brokerage!.map((e) => e.costBasis),
-      ).toEqual([1500, 500]);
+      ).toEqual([2000]);
     });
+
+    it.each(["ira", "401k", "hsa"] as const)(
+      "a %s row linked to a brokerage account counts none of its basis",
+      (accountType) => {
+        // The account's type changed after the snapshot booked its row: the
+        // row's own category keeps no basis. The brokerage row keeps its share
+        // by amount ($2,000 × 3,000 / 4,000); the other $500 is no one's.
+        const result = computeTaxBucketBreakdown(
+          {
+            accounts: [
+              brokerage(7, 3000, "Retirement"),
+              account({
+                accountType,
+                taxType: accountType === "hsa" ? "hsa" : "preTax",
+                performanceAccountId: 7,
+                amount: 1000,
+                accountLabel: "Booked elsewhere",
+              }),
+            ],
+          },
+          people,
+          [perf(7, "2000")],
+        );
+        expect(result.portfolioByTaxType.afterTaxBasis).toBe(1500);
+        expect(
+          result.portfolioByTaxTypeByParentCat.Retirement!.afterTaxBasis,
+        ).toBe(1500);
+        expect(
+          result.accountBreakdownByCategory.brokerage!.map((e) => e.costBasis),
+        ).toEqual([1500]);
+        expect(
+          result.accountBreakdownByCategory[accountType]!.map(
+            (e) => e.costBasis,
+          ),
+        ).toEqual([undefined]);
+      },
+    );
 
     it("an account with no row in the snapshot contributes no basis", () => {
       const result = computeTaxBucketBreakdown(
@@ -256,6 +410,25 @@ describe("computeTaxBucketBreakdown", () => {
     expect(result.portfolioByTaxType.preTax).toBe(0);
   });
 
+  it("leaves out the rows of an account type this version doesn't know", () => {
+    const accounts: TaxBucketSnapshotAccount[] = [
+      account({ amount: 1000 }),
+      // Its own type is unknown, but it counts as its primary row's 401k.
+      account({ amount: 200, subType: "Rollover", accountType: "future_type" }),
+      account({
+        amount: 500,
+        accountType: "future_type",
+        performanceAccountId: 9,
+      }),
+      account({ amount: 70, subType: "Rollover", performanceAccountId: 9 }),
+    ];
+    const result = computeTaxBucketBreakdown({ accounts }, people, []);
+    expect(result.portfolioByTaxType.preTax).toBe(1200);
+    expect(result.portfolioTotal).toBe(1200);
+    expect(Object.keys(result.accountBreakdownByCategory)).toEqual(["401k"]);
+    expect(result.accountRollup.map((e) => e.amount)).toEqual([1200]);
+  });
+
   it("returns all-zero buckets for a null snapshot", () => {
     const result = computeTaxBucketBreakdown(null, people, []);
     expect(result.portfolioByTaxType).toEqual({
@@ -266,5 +439,88 @@ describe("computeTaxBucketBreakdown", () => {
       afterTaxBasis: 0,
     });
     expect(result.accountRollup).toEqual([]);
+  });
+
+  describe("a row whose tax type doesn't fit its account type", () => {
+    it("counts a 401(k) row marked after-tax as Traditional, in the buckets and the entry", () => {
+      const result = computeTaxBucketBreakdown(
+        { accounts: [account({ taxType: "afterTax", amount: 1000 })] },
+        people,
+        [],
+      );
+      expect(result.portfolioByTaxType).toMatchObject({
+        preTax: 1000,
+        afterTax: 0,
+      });
+      expect(result.portfolioByAccount["401k"]).toMatchObject({
+        traditional: 1000,
+        roth: 0,
+      });
+      expect(
+        result.accountBreakdownByCategory["401k"]!.map((e) => e.taxType),
+      ).toEqual(["preTax"]);
+      expect(result.accountRollup.map((e) => e.taxType)).toEqual(["preTax"]);
+    });
+
+    it("counts a brokerage row marked pre-tax as after-tax", () => {
+      const result = computeTaxBucketBreakdown(
+        {
+          accounts: [
+            account({
+              accountType: "brokerage",
+              taxType: "preTax",
+              amount: 500,
+              performanceAccountId: 9,
+            }),
+          ],
+        },
+        people,
+        [],
+      );
+      expect(result.portfolioByTaxType).toMatchObject({
+        preTax: 0,
+        afterTax: 500,
+      });
+    });
+
+    it("books a sub-type row by its account's category, not the row's own", () => {
+      const result = computeTaxBucketBreakdown(
+        {
+          accounts: [
+            account({ amount: 100 }),
+            account({
+              subType: "Rollover",
+              accountType: "brokerage",
+              taxType: "preTax",
+              amount: 200,
+            }),
+          ],
+        },
+        people,
+        [],
+      );
+      expect(result.portfolioByTaxType).toMatchObject({
+        preTax: 300,
+        afterTax: 0,
+      });
+    });
+
+    it("joins a mistyped row to its account's part of the booked type", () => {
+      const result = computeTaxBucketBreakdown(
+        {
+          accounts: [
+            account({ amount: 100 }),
+            account({ taxType: "afterTax", amount: 50 }),
+          ],
+        },
+        people,
+        [],
+      );
+      expect(result.accountBreakdownByCategory["401k"]).toHaveLength(1);
+      expect(result.accountBreakdownByCategory["401k"]![0]).toMatchObject({
+        taxType: "preTax",
+        amount: 150,
+      });
+    });
   });
 });

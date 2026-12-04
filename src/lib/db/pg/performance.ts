@@ -240,8 +240,8 @@ export const annualPerformance = pgTable(
     }).notNull(),
     isCurrentYear: boolean("is_current_year").notNull().default(false),
     isFinalized: boolean("is_finalized").notNull().default(false),
-    /** True once finalized: lifetime_* fields are authoritative and routers must not edit them
-     *  (routers/performance:updateAnnual guards it). No CHECKs: lifetime_gains can be negative. */
+    /** True once finalized: lifetime_* fields are authoritative. No edit sends them (updateAnnual's
+     *  input has none); an account edit moves them by its change. No CHECKs: lifetime_gains can be negative. */
     isImmutable: boolean("is_immutable").notNull().default(false),
   },
   (table) => [

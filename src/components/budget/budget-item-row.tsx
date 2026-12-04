@@ -5,13 +5,14 @@ import { formatCurrency } from "@/lib/utils/format";
 import { confirm } from "@/components/ui/confirm-dialog";
 import { asButton } from "@/components/ui/as-button";
 import { ApiCategoryPicker } from "./api-category-picker";
+import { BudgetAmountText } from "./budget-amount-text";
 import type { RawItem } from "./types";
 import { budgetItemAmount } from "@/lib/pure/budget/item-amount";
-import type { ContribResolutionStatus } from "@/lib/pure/household/profiles";
 import {
-  CONTRIB_RESOLUTION_LABELS,
-  CONTRIB_RESOLUTION_TOOLTIPS,
-} from "@/lib/config/display-labels";
+  CONTRIBUTION_RESOLUTION_LABELS,
+  CONTRIBUTION_RESOLUTION_TOOLTIPS,
+  type ContributionResolutionStatus,
+} from "@/lib/config/contribution-resolution-labels";
 
 type BudgetItemRowProps = {
   item: RawItem;
@@ -32,7 +33,7 @@ type BudgetItemRowProps = {
   /** Why a LINKED item's contributionMonthly is what it is for the column being
    *  viewed — "ok" for a normal resolved value. Ignored for unlinked items
    *  (their contributionMonthly is always the fuzzy match, never classified). */
-  contribStatus?: ContribResolutionStatus;
+  contribStatus?: ContributionResolutionStatus;
   canEdit?: boolean;
   apiActual?: { activity: number; balance: number; budgeted: number } | null;
   showApiColumn?: boolean;
@@ -136,9 +137,9 @@ export function BudgetItemRow({
               // of showing a bare "PC" the user would read as a real $0.
               <span
                 className="text-caption flex-shrink-0 rounded bg-amber-50 px-0.5 leading-tight font-semibold text-amber-700"
-                title={CONTRIB_RESOLUTION_TOOLTIPS[contribStatus]}
+                title={CONTRIBUTION_RESOLUTION_TOOLTIPS[contribStatus]}
               >
-                {CONTRIB_RESOLUTION_LABELS[contribStatus]}
+                {CONTRIBUTION_RESOLUTION_LABELS[contribStatus]}
               </span>
             ))}
           {isLinked && (
@@ -259,7 +260,7 @@ export function BudgetItemRow({
               key={col}
               className="text-secondary px-3 py-1.5 text-right text-xs tabular-nums"
             >
-              {n > 0 ? formatCurrency(n) : "\u2014"}
+              <BudgetAmountText item={item} col={col} amount={n} />
             </td>
           );
         }

@@ -11,6 +11,7 @@ import { calculateProjection } from "@/lib/pure/engine";
 import {
   computeAdjustedBenefit,
   computeSpousalBenefit,
+  pickClaimingAge,
   sweepClaimingAges,
 } from "@/lib/pure/retirement/social-security";
 import type {
@@ -20,6 +21,9 @@ import type {
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
+import { withAccountIds } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 
@@ -31,173 +35,172 @@ const AS_OF = new Date("2025-03-07");
  * the depletion-exclusion path.
  */
 function makeSingleHousehold(): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      contributionRate: 0.2,
-      accountSplits: {
-        "401k": 0.7,
-        "403b": 0,
-        hsa: 0.05,
-        ira: 0.05,
-        brokerage: 0.2,
+  return engineInput(
+    withCapsAge({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.2,
+        accountSplits: {
+          "401k": 0.7,
+          "403b": 0,
+          hsa: 0.05,
+          ira: 0.05,
+          brokerage: 0.2,
+        },
+        taxSplits: { "401k": 0.9, ira: 1.0 },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "bracket_filling",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.22,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          taxBrackets: [
+            { threshold: 23850, baseWithholding: 0, rate: 0.1 },
+            { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
+            { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
+          ],
+        },
       },
-      taxSplits: { "401k": 0.9, ira: 1.0 },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "bracket_filling",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge: 62,
+      people: onePerson(AS_OF.getFullYear() - 62),
+      retirementYear: AS_OF.getFullYear() + 0,
+      projectionEndYear: AS_OF.getFullYear() + 33,
+      currentSalary: 0,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 62,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.22,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-        taxBrackets: [
-          { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-          { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-          { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-        ],
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 62,
-    retirementYear: AS_OF.getFullYear() + 0,
-    projectionEndYear: AS_OF.getFullYear() + 33,
-    currentSalary: 0,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 1600000,
+        taxFree: 80000,
+        afterTax: 150000,
+        afterTaxBasis: 100000,
+        hsa: 20000,
       },
-      currentAge: 62,
+      startingAccountBalances: {
+        "401k": {
+          structure: "roth_traditional",
+          traditional: 1400000,
+          roth: 80000,
+        },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 20000 },
+        ira: { structure: "roth_traditional", traditional: 200000, roth: 0 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 150000,
+          basis: 100000,
+        },
+      },
+      annualExpenses: 90000,
+      decumulationAnnualExpenses: 90000,
+      inflationRate: 0.025,
+      returnRates: [{ label: "6%", rate: 0.06 }],
+      birthYear: 1963, // age 62 in 2025 -> FRA 66y10m (1955-1959 band doesn't apply; 1960+ is 67 — 1963 is 1960+)
+      socialSecurityAnnual: 40000,
+      ssStartAge: 67,
+      socialSecurityEntries: [
+        {
+          personId: 1,
+          personName: "Owner",
+          annualAmount: 40000,
+          startAge: 67,
+          birthYear: 1963,
+        },
+      ],
+      asOfDate: AS_OF,
+      filingStatus: "Single",
+      individualAccounts: withAccountIds([
+        {
+          name: "401k",
+          category: "401k",
+          taxType: "preTax",
+          startingBalance: 1400000,
+          ownerName: "Owner",
+          ownerPersonId: 1,
+          parentCategory: "Retirement",
+        },
+        {
+          name: "401k",
+          category: "401k",
+          taxType: "taxFree",
+          startingBalance: 80000,
+          ownerName: "Owner",
+          ownerPersonId: 1,
+          parentCategory: "Retirement",
+        },
+        {
+          name: "IRA",
+          category: "ira",
+          taxType: "preTax",
+          startingBalance: 200000,
+          ownerName: "Owner",
+          ownerPersonId: 1,
+          parentCategory: "Retirement",
+        },
+        {
+          name: "HSA",
+          category: "hsa",
+          taxType: "hsa",
+          startingBalance: 20000,
+          ownerName: "Owner",
+          ownerPersonId: 1,
+          parentCategory: "Retirement",
+        },
+        {
+          name: "Brokerage",
+          category: "brokerage",
+          taxType: "afterTax",
+          startingBalance: 150000,
+          startingBasis: 100000,
+          ownerName: "Owner",
+          ownerPersonId: 1,
+          parentCategory: "Retirement",
+        },
+      ]),
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 1600000,
-      taxFree: 80000,
-      afterTax: 150000,
-      afterTaxBasis: 100000,
-      hsa: 20000,
-    },
-    startingAccountBalances: {
-      "401k": {
-        structure: "roth_traditional",
-        traditional: 1400000,
-        roth: 80000,
-      },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 20000 },
-      ira: { structure: "roth_traditional", traditional: 200000, roth: 0 },
-      brokerage: {
-        structure: "basis_tracking",
-        balance: 150000,
-        basis: 100000,
-      },
-    },
-    annualExpenses: 90000,
-    decumulationAnnualExpenses: 90000,
-    inflationRate: 0.025,
-    returnRates: [{ label: "6%", rate: 0.06 }],
-    birthYear: 1963, // age 62 in 2025 -> FRA 66y10m (1955-1959 band doesn't apply; 1960+ is 67 — 1963 is 1960+)
-    socialSecurityAnnual: 40000,
-    ssStartAge: 67,
-    socialSecurityEntries: [
-      {
-        personId: 1,
-        personName: "Owner",
-        annualAmount: 40000,
-        startAge: 67,
-        birthYear: 1963,
-      },
-    ],
-    asOfDate: AS_OF,
-    filingStatus: "Single",
-    individualAccounts: [
-      {
-        name: "401k",
-        category: "401k",
-        taxType: "preTax",
-        startingBalance: 1400000,
-        ownerName: "Owner",
-        ownerPersonId: 1,
-        ownerBirthYear: 1963,
-        parentCategory: "Retirement",
-      },
-      {
-        name: "401k",
-        category: "401k",
-        taxType: "taxFree",
-        startingBalance: 80000,
-        ownerName: "Owner",
-        ownerPersonId: 1,
-        ownerBirthYear: 1963,
-        parentCategory: "Retirement",
-      },
-      {
-        name: "IRA",
-        category: "ira",
-        taxType: "preTax",
-        startingBalance: 200000,
-        ownerName: "Owner",
-        ownerPersonId: 1,
-        ownerBirthYear: 1963,
-        parentCategory: "Retirement",
-      },
-      {
-        name: "HSA",
-        category: "hsa",
-        taxType: "hsa",
-        startingBalance: 20000,
-        ownerName: "Owner",
-        ownerPersonId: 1,
-        ownerBirthYear: 1963,
-        parentCategory: "Retirement",
-      },
-      {
-        name: "Brokerage",
-        category: "brokerage",
-        taxType: "afterTax",
-        startingBalance: 150000,
-        startingBasis: 100000,
-        ownerName: "Owner",
-        ownerPersonId: 1,
-        ownerBirthYear: 1963,
-        parentCategory: "Retirement",
-      },
-    ],
-  });
+  );
 }
 
 describe("computeAdjustedBenefit", () => {
@@ -319,6 +322,60 @@ describe("computeSpousalBenefit — greater-of logic", () => {
   });
 });
 
+describe("pickClaimingAge", () => {
+  const candidate = (
+    claimingAge: number,
+    finalNetWorth: number,
+    fails = false,
+  ) => ({
+    claimingAge,
+    adjustedAnnualBenefit: 0,
+    finalNetWorth,
+    fails,
+  });
+  const ages = [62, 63, 64, 65, 66, 67, 68, 69, 70];
+
+  it("picks the earliest age when every candidate ties exactly", () => {
+    const tied = ages.map((age) => candidate(age, 15_444_776.54));
+    expect(pickClaimingAge([...tied].reverse())).toBe(62);
+  });
+
+  it("treats a spread under $1 as a tie: the earliest age wins", () => {
+    const spread = ages.map((age, i) => candidate(age, 1_000_000 + i * 0.0625));
+    expect(pickClaimingAge(spread)).toBe(62);
+  });
+
+  it("picks the best when it leads by more than $1", () => {
+    const spread = ages.map((age) =>
+      candidate(age, age === 68 ? 1_000_005 : 1_000_000),
+    );
+    expect(pickClaimingAge(spread)).toBe(68);
+  });
+
+  it("never picks a failing candidate, and is null when all fail", () => {
+    expect(
+      pickClaimingAge([
+        candidate(62, 2_000_000, true),
+        candidate(70, 1_000_000),
+      ]),
+    ).toBe(70);
+    expect(pickClaimingAge([candidate(62, 1, true)])).toBeNull();
+  });
+
+  it("never ranks a non-finite final net worth, and is null when none is finite", () => {
+    expect(
+      pickClaimingAge([
+        candidate(62, Number.NaN),
+        candidate(65, Number.POSITIVE_INFINITY),
+        candidate(70, 1_000_000),
+      ]),
+    ).toBe(70);
+    expect(
+      pickClaimingAge([candidate(62, Number.NaN), candidate(70, Number.NaN)]),
+    ).toBeNull();
+  });
+});
+
 describe("sweepClaimingAges", () => {
   it("with no socialSecurityEntries (single-person household), sweeps via the scalar path instead of throwing", () => {
     const input: ProjectionInput = {
@@ -329,7 +386,7 @@ describe("sweepClaimingAges", () => {
       input,
       personId: 1,
       pia: 30000,
-      birthYear: 1963,
+      dateOfBirth: "1963-06-15",
       ages: [62, 70],
     });
 
@@ -351,7 +408,7 @@ describe("sweepClaimingAges", () => {
     // for a single-person household silently activates per-person RMD
     // tracking a real single-person projection never uses. Per-person RMD
     // requires BOTH `rmdStartAgeByPerson.size > 0` (from
-    // socialSecurityEntries) AND `hasIndividualAccounts` (context.ts's
+    // socialSecurityEntries) AND `holdsRealAccount` (context.ts's
     // gate) — makeSingleHousehold() already has owned individualAccounts,
     // so this fixture alone exercises that second gate; adding an
     // UNASSIGNED (ownerPersonId: undefined) pre-tax account is what
@@ -372,26 +429,10 @@ describe("sweepClaimingAges", () => {
     const withUnassignedAccount: ProjectionInput = {
       ...base,
       socialSecurityEntries: undefined,
-      // The household-level preTax total must ACTUALLY include the
-      // unassigned account's balance for a divergence to exist — adding
-      // it only to individualAccounts without also growing
-      // startingBalances.preTax means the household total and the
-      // owned-accounts total are coincidentally equal, and nothing drops
-      // out of the per-person base at all (the mistake an earlier version
-      // of this test made, which is why it didn't reproduce anything).
-      startingBalances: {
-        ...base.startingBalances,
-        preTax: base.startingBalances.preTax + 200000,
-      },
-      startingAccountBalances: {
-        ...base.startingAccountBalances!,
-        "401k": {
-          structure: "roth_traditional",
-          traditional: 1400000 + 200000,
-          roth: 80000,
-        },
-      },
-      individualAccounts: [
+      // The household-level preTax total includes the unassigned
+      // account's balance (the engine takes its starting money from the
+      // accounts), so it drops out of the per-person base only.
+      individualAccounts: withAccountIds([
         ...(base.individualAccounts ?? []),
         {
           name: "Unassigned 401k",
@@ -402,7 +443,7 @@ describe("sweepClaimingAges", () => {
           ownerPersonId: undefined,
           parentCategory: "Retirement",
         },
-      ],
+      ]),
     };
 
     const pia = 30000;
@@ -424,7 +465,7 @@ describe("sweepClaimingAges", () => {
       input: withUnassignedAccount,
       personId: 1,
       pia,
-      birthYear,
+      dateOfBirth: `${birthYear}-06-15`,
       ages: [claimingAge],
     });
     const realFinalNetWorth = sweep.candidates[0]!.finalNetWorth;
@@ -462,7 +503,12 @@ describe("sweepClaimingAges", () => {
     // must supply its own builder via buildSocialSecurityEntries.
     const input = makeSingleHousehold();
     expect(() =>
-      sweepClaimingAges({ input, personId: 1, pia: 30000, birthYear: 1963 }),
+      sweepClaimingAges({
+        input,
+        personId: 1,
+        pia: 30000,
+        dateOfBirth: "1963-06-15",
+      }),
     ).toThrow(/requires an explicit buildCandidateInput/);
   });
 
@@ -475,7 +521,7 @@ describe("sweepClaimingAges", () => {
       input,
       personId: 1,
       pia: 30000,
-      birthYear: 1963,
+      dateOfBirth: "1963-06-15",
     });
     expect(result.candidates).toHaveLength(9);
     expect(
@@ -492,7 +538,7 @@ describe("sweepClaimingAges", () => {
       input,
       personId: 1,
       pia: 30000,
-      birthYear: 1963,
+      dateOfBirth: "1963-06-15",
       ages: [62, 67, 70],
     });
     for (const candidate of result.candidates) {
@@ -512,7 +558,7 @@ describe("sweepClaimingAges", () => {
       input,
       personId: 1,
       pia: 30000,
-      birthYear: 1963,
+      dateOfBirth: "1963-06-15",
       ages: [65, 70],
     });
     expect(
@@ -529,7 +575,7 @@ describe("sweepClaimingAges", () => {
       input,
       personId: 1,
       pia: 30000,
-      birthYear: 1963,
+      dateOfBirth: "1963-06-15",
     });
     expect(result.recommendedAge).not.toBeNull();
     const recommended = result.candidates.find(
@@ -564,6 +610,10 @@ describe("sweepClaimingAges", () => {
     ): ProjectionInput {
       return {
         ...base,
+        people: [
+          { personId: 1, birthYear: 1963, birthMonth: 6 },
+          { personId: 2, birthYear: 1965, birthMonth: 1 },
+        ],
         socialSecurityEntries: [
           {
             personId: 1,
@@ -587,7 +637,7 @@ describe("sweepClaimingAges", () => {
       input: base,
       personId: 1,
       pia: 30000,
-      birthYear: 1963,
+      dateOfBirth: "1963-06-15",
       ages: [62],
       buildCandidateInput,
     });
@@ -595,7 +645,7 @@ describe("sweepClaimingAges", () => {
       input: base,
       personId: 1,
       pia: 30000,
-      birthYear: 1963,
+      dateOfBirth: "1963-06-15",
       ages: [70],
       buildCandidateInput,
     });
@@ -679,7 +729,7 @@ describe("Social Security in the engine (COLA and its tax)", () => {
       (y): y is EngineDecumulationYear => y.phase === "decumulation",
     );
   const household = (
-    overrides: Partial<ProjectionInput> = {},
+    overrides: Partial<FixtureInput> = {},
   ): ProjectionInput => ({
     ...makeSingleHousehold(),
     socialSecurityEntries: undefined,
@@ -695,8 +745,10 @@ describe("Social Security in the engine (COLA and its tax)", () => {
     const asOfYear = input.asOfDate.getFullYear();
     const years = decum(input);
     expect(years.length).toBeGreaterThan(10);
+    // A retired year 0 is paid for its months left (UD-01): read a year's rate.
     for (const y of years) {
-      const today = y.ssIncome / Math.pow(1.03, y.year - asOfYear);
+      const yearly = y.ssIncome / (y.proRateFraction ?? 1);
+      const today = yearly / Math.pow(1.03, y.year - asOfYear);
       expect(today).toBeCloseTo(30000, 0);
     }
     expect(years[10]!.ssIncome).toBeGreaterThan(years[0]!.ssIncome);
@@ -715,12 +767,21 @@ describe("Social Security in the engine (COLA and its tax)", () => {
     expect(year(0.04)).toBe(year(0.02));
   });
 
-  it("a benefit before it starts pays nothing", () => {
-    const years = decum(
-      household({ socialSecurityAnnual: 30000, ssStartAge: 67 }),
-    );
-    expect(years.find((y) => y.age === 66)?.ssIncome).toBe(0);
-    expect(years.find((y) => y.age === 67)?.ssIncome).toBeGreaterThan(30000);
+  it("a benefit before it starts pays nothing; the claim year pays from the birth month", () => {
+    const base = household({ socialSecurityAnnual: 30000, ssStartAge: 67 });
+    // Born in July: the claim year owes July to December, half a year.
+    const years = decum({
+      ...base,
+      people: base.people.map((p) => ({ ...p, birthMonth: 7 })),
+    });
+    const asOfYear = base.asOfDate.getFullYear();
+    const at = (age: number) => years.find((y) => y.age === age)!;
+    const today = (age: number) =>
+      at(age).ssIncome /
+      Math.pow(1 + base.inflationRate, at(age).year - asOfYear);
+    expect(at(66).ssIncome).toBe(0);
+    expect(today(67)).toBeCloseTo(15000, 0);
+    expect(today(68)).toBeCloseTo(30000, 0);
   });
 
   it("taxable Social Security is taxed even in a year with no withdrawal", () => {
@@ -731,6 +792,7 @@ describe("Social Security in the engine (COLA and its tax)", () => {
         socialSecurityAnnual: 200000,
         ssStartAge: 62,
         annualExpenses: 90000,
+        decumulationAnnualExpenses: 90000,
       }),
     );
     const first = years[0]!;

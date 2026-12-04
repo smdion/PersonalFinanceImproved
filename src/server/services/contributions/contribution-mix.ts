@@ -18,8 +18,8 @@ import {
   contribRemainingFraction,
   contribStepFraction,
   monthsDoneYtd,
-  periodsElapsedYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
+import { rowChecksLeft } from "@/lib/pure/paycheck/job-last-check";
 import { DEFAULT_PAY_PERIODS_PER_YEAR } from "@/lib/constants";
 import {
   contributionPay,
@@ -35,6 +35,7 @@ import {
 import { loadAndApplyContribProfile } from "@/server/services/contributions/profile";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
+import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
 import type { Db } from "@/lib/db";
 
 export async function loadContributionMix(
@@ -92,29 +93,15 @@ export async function loadContributionMix(
     // paycheck walk the Contributions page's YTD / Year-End Estimate use.
     const payPeriods = periodsPerYear || DEFAULT_PAY_PERIODS_PER_YEAR;
     const elapsed = {
-      periodsPerYear: payPeriods,
-      // No job (or no anchor payday): estimated from the month.
-      periodsElapsed: periodsElapsedYtd(
-        asOf,
-        job?.payPeriod ?? "",
-        job?.anchorPayDate,
-        payPeriods,
-      ),
+      checksLeft: rowChecksLeft(job, asOf, payPeriods),
       monthsElapsed: monthsDoneYtd(
         asOf,
         contributedThrough?.get(c.performanceAccountId!),
       ),
     };
-    // The bonus check's part is still to come until its date (unknown date:
+    // The bonus check's part is still to come until its payday (unknown date:
     // like the paychecks).
-    const bonusDate =
-      job?.bonusMonth != null
-        ? new Date(
-            asOf.getFullYear(),
-            job.bonusMonth - 1,
-            job.bonusDayOfMonth ?? 1,
-          )
-        : null;
+    const bonusDate = job ? jobBonusPayday(job, asOf) : null;
     return {
       c,
       job,
@@ -132,6 +119,7 @@ export async function loadContributionMix(
       id: c.id,
       jobId: c.jobId,
       personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
       accountType: c.accountType,
       parentCategory: c.parentCategory,
       annual,

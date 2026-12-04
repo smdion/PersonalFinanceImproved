@@ -1,6 +1,10 @@
 {
  "accountDepletions": [
   {
+   "category": "403b",
+   "subType": "roth"
+  },
+  {
    "category": "ira",
    "subType": "traditional"
   },
@@ -17,12 +21,9 @@
   {
    "category": "401k",
    "subType": "traditional"
-  },
-  {
-   "category": "401k",
-   "subType": "roth"
   }
  ],
+ "holdsRealAccount": true,
  "projectionByYear": [
   {
    "balanceByAccount": {
@@ -52,7 +53,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -82,6 +82,23 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -123,7 +140,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -153,6 +169,23 @@
     }
    ],
    "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -223,7 +256,6 @@
      }
     ]
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -275,123 +307,23 @@
    ],
    "phase": "accumulation",
    "savingStopped": false,
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    }
-   ]
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "routingMode": "waterfall"
-   },
-   "gapDraw": {
-    "slots": [
-     {
-      "cappedByAccount": false,
-      "cappedByTaxType": false,
-      "category": "401k"
-     },
-     {
-      "cappedByAccount": false,
-      "cappedByTaxType": false,
-      "category": "403b"
-     },
-     {
-      "cappedByAccount": false,
-      "cappedByTaxType": false,
-      "category": "ira"
-     },
-     {
-      "cappedByAccount": false,
-      "cappedByTaxType": false,
-      "category": "brokerage"
-     },
-     {
-      "cappedByAccount": false,
-      "cappedByTaxType": false,
-      "category": "hsa"
-     }
-    ]
-   },
-   "hasBonusAdjustment": false,
-   "hasBudgetOverride": false,
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
+   "sliceTotals": [
     {
      "category": "403b",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Robin 403b (Plan Co 403(b))",
-     "ownerName": "Robin",
      "parentCategory": "Retirement",
      "taxType": "preTax"
     },
     {
      "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
      "parentCategory": "Retirement",
      "taxType": "preTax"
     },
     {
      "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
      "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
      "taxType": "taxFree"
     }
    ],
-   "phase": "accumulation",
-   "savingStopped": false,
    "slots": [
     {
      "cappedByAccount": false,
@@ -457,7 +389,6 @@
      }
     ]
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -509,6 +440,23 @@
    ],
    "phase": "accumulation",
    "savingStopped": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -574,7 +522,6 @@
      }
     ]
    },
-   "hasBonusAdjustment": false,
    "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
@@ -626,6 +573,23 @@
    ],
    "phase": "accumulation",
    "savingStopped": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -635,6 +599,273 @@
    ]
   },
   {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "routingMode": "waterfall"
+   },
+   "gapDraw": {
+    "slots": [
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "401k"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "403b"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "ira"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "brokerage"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "hsa"
+     }
+    ]
+   },
+   "hasBudgetOverride": false,
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "403b",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Robin 403b (Plan Co 403(b))",
+     "ownerName": "Robin",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Quinn 401k (Plan Co 401(k))",
+     "ownerName": "Quinn",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Quinn 401k (Plan Co 401(k))",
+     "ownerName": "Quinn",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    }
+   ],
+   "phase": "accumulation",
+   "savingStopped": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    }
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "routingMode": "waterfall"
+   },
+   "gapDraw": {
+    "slots": [
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "401k"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "403b"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "ira"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "brokerage"
+     },
+     {
+      "cappedByAccount": false,
+      "cappedByTaxType": false,
+      "category": "hsa"
+     }
+    ]
+   },
+   "hasBudgetOverride": false,
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "403b",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Robin 403b (Plan Co 403(b))",
+     "ownerName": "Robin",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Quinn 401k (Plan Co 401(k))",
+     "ownerName": "Quinn",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "draw": {
+      "allowPenalizedWithdrawals": false,
+      "eligibilityLocked": false,
+      "reason": {
+       "kind": "rule_of_55"
+      }
+     },
+     "name": "Quinn 401k (Plan Co 401(k))",
+     "ownerName": "Quinn",
+     "parentCategory": "Retirement",
+     "roth": {
+      "basisUncertain": false
+     },
+     "taxType": "taxFree"
+    }
+   ],
+   "phase": "accumulation",
+   "savingStopped": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    }
+   ]
+  },
+  {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -659,6 +890,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -735,6 +967,23 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -774,6 +1023,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -798,6 +1048,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -874,6 +1125,23 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -913,6 +1181,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -937,6 +1206,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -1013,6 +1283,23 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1052,6 +1339,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -1076,6 +1364,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -1152,6 +1441,23 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1191,6 +1497,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -1215,6 +1522,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -1291,6 +1599,23 @@
     }
    },
    "rmdOverrodeRouting": false,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
@@ -1330,6 +1655,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -1354,6 +1680,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -1430,145 +1757,23 @@
     }
    },
    "rmdOverrodeRouting": false,
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "ssIncomeByPerson": [
-    {
-     "personName": "Robin"
-    },
-    {
-     "personName": "Quinn"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": false
-  },
-  {
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "withdrawalOrder": [
-     "403b",
-     "401k",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "waterfall"
-   },
-   "hasBudgetOverride": false,
-   "individualAccountBalances": [
+   "sliceTotals": [
     {
      "category": "403b",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Robin 403b (Plan Co 403(b))",
-     "ownerName": "Robin",
      "parentCategory": "Retirement",
      "taxType": "preTax"
     },
     {
      "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
      "parentCategory": "Retirement",
      "taxType": "preTax"
     },
     {
      "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
      "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
      "taxType": "taxFree"
     }
    ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdOverrodeRouting": false,
    "slots": [
     {
      "cappedByAccount": false,
@@ -1608,6 +1813,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -1632,6 +1838,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -1727,16 +1934,38 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "401k"
+     "category": "403b"
     },
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "403b"
+     "category": "401k"
     },
     {
      "cappedByAccount": false,
@@ -1766,6 +1995,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -1790,6 +2020,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -1885,16 +2116,38 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "401k"
+     "category": "403b"
     },
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "403b"
+     "category": "401k"
     },
     {
      "cappedByAccount": false,
@@ -1924,6 +2177,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -1948,6 +2202,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -2043,16 +2298,38 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "401k"
+     "category": "403b"
     },
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "403b"
+     "category": "401k"
     },
     {
      "cappedByAccount": false,
@@ -2082,6 +2359,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -2106,6 +2384,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -2201,16 +2480,38 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "401k"
+     "category": "403b"
     },
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "403b"
+     "category": "401k"
     },
     {
      "cappedByAccount": false,
@@ -2240,6 +2541,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -2264,6 +2566,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -2359,16 +2662,38 @@
     }
    ],
    "rmdOverrodeRouting": true,
+   "sliceTotals": [
+    {
+     "category": "403b",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "taxFree"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
    "slots": [
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "401k"
+     "category": "403b"
     },
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "403b"
+     "category": "401k"
     },
     {
      "cappedByAccount": false,
@@ -2398,6 +2723,7 @@
    "withdrawalSized": false
   },
   {
+   "acaStatus": "not_checked",
    "acaSubsidyPreserved": false,
    "balanceByAccount": {
     "401k": {
@@ -2422,6 +2748,7 @@
     "qcdMaximize": false,
     "rmdExcessHandling": "reinvest",
     "rmdSmoothingEnabled": false,
+    "rothBracketOverlay": true,
     "withdrawalOrder": [
      "403b",
      "401k",
@@ -2517,170 +2844,29 @@
     }
    ],
    "rmdOverrodeRouting": true,
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "ssIncomeByPerson": [
-    {
-     "personName": "Robin"
-    },
-    {
-     "personName": "Quinn"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": false
-  },
-  {
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "withdrawalOrder": [
-     "403b",
-     "401k",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "waterfall"
-   },
-   "hasBudgetOverride": false,
-   "individualAccountBalances": [
+   "sliceTotals": [
     {
      "category": "403b",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Robin 403b (Plan Co 403(b))",
-     "ownerName": "Robin",
      "parentCategory": "Retirement",
      "taxType": "preTax"
     },
     {
      "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
      "parentCategory": "Retirement",
      "taxType": "preTax"
     },
     {
      "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
      "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
      "taxType": "taxFree"
     },
     {
      "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Retirement brokerage (projected)",
      "parentCategory": "Retirement",
-     "projectedOnly": true,
      "taxType": "afterTax"
     }
    ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Robin"
-    }
-   ],
-   "rmdOverrodeRouting": true,
    "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
@@ -2689,318 +2875,7 @@
     {
      "cappedByAccount": false,
      "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "ssIncomeByPerson": [
-    {
-     "personName": "Robin"
-    },
-    {
-     "personName": "Quinn"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": false
-  },
-  {
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "withdrawalOrder": [
-     "403b",
-     "401k",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "waterfall"
-   },
-   "hasBudgetOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "403b",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Robin 403b (Plan Co 403(b))",
-     "ownerName": "Robin",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Retirement brokerage (projected)",
-     "parentCategory": "Retirement",
-     "projectedOnly": true,
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Robin"
-    }
-   ],
-   "rmdOverrodeRouting": true,
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
      "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "ira"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "brokerage"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "ssIncomeByPerson": [
-    {
-     "personName": "Robin"
-    },
-    {
-     "personName": "Quinn"
-    }
-   ],
-   "unmetNeedMaterial": false,
-   "withdrawalSized": false
-  },
-  {
-   "acaSubsidyPreserved": false,
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "avoidPenalizedWithdrawals": true,
-    "discretionaryWithdrawalOrder": "roth_first",
-    "qcdMaximize": false,
-    "rmdExcessHandling": "reinvest",
-    "rmdSmoothingEnabled": false,
-    "withdrawalOrder": [
-     "403b",
-     "401k",
-     "ira",
-     "brokerage",
-     "hsa"
-    ],
-    "withdrawalRoutingMode": "waterfall"
-   },
-   "hasBudgetOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "403b",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Robin 403b (Plan Co 403(b))",
-     "ownerName": "Robin",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "401k",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "rule_of_55"
-      }
-     },
-     "name": "Quinn 401k (Plan Co 401(k))",
-     "ownerName": "Quinn",
-     "parentCategory": "Retirement",
-     "roth": {
-      "basisUncertain": false
-     },
-     "taxType": "taxFree"
-    },
-    {
-     "category": "brokerage",
-     "draw": {
-      "allowPenalizedWithdrawals": false,
-      "eligibilityLocked": false,
-      "reason": {
-       "kind": "no_owner"
-      }
-     },
-     "name": "Retirement brokerage (projected)",
-     "parentCategory": "Retirement",
-     "projectedOnly": true,
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "decumulation",
-   "preWithdrawalAcctBal": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "rmdByPerson": [
-    {
-     "personName": "Robin"
-    }
-   ],
-   "rmdOverrodeRouting": true,
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "403b"
     },
     {
      "cappedByAccount": false,

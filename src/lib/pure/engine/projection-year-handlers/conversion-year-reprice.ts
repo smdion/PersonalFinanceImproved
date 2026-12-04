@@ -6,35 +6,49 @@ import {
   ltcgStackBase,
 } from "@/lib/pure/tax/ltcg";
 import { estimateEffectiveTaxRate } from "../tax-estimation";
-import { yearMagi, type YearIncome } from "@/lib/pure/tax/year-income";
-import type { growLtcgBrackets } from "../bracket-growth";
-import type { priceYearTax } from "./tax-year-settlement";
-import type { ProjectionContext } from "./types";
+import { taxAboveIncomeBeside } from "../draw-cost";
+import { yearMagi } from "@/lib/pure/tax/year-income";
+import type { DecumulationYear, ProjectionContext } from "./types";
+import type { DecumulationFlow } from "./tax-year-settlement";
+import { pricedYearIncome } from "./whole-tax-year";
+
+/** The flow once the conversion year is re-priced: what the shortfall and
+ *  the cliff checks read. */
+export type RepricedFlow = DecumulationFlow & {
+  repriced: ReturnType<typeof repriceConversionYear>;
+};
 
 /** The conversion year's gains re-priced, then NIIT, after the RMD excess is
  *  reinvested: today's order (funding NIIT first is v0.11). */
 export function repriceConversionYear(
-  taxFromSlots: ReturnType<typeof priceYearTax>["taxFromSlots"],
-  actualTaxableIncome: number,
-  rothConversionAmount: number,
-  grownStandardDeduction: number | undefined,
-  filingStatus: ProjectionContext["input"]["filingStatus"],
-  brokerageGainsPortion: number,
-  grownLtcgBrackets: ReturnType<typeof growLtcgBrackets>,
-  priceTax: ReturnType<typeof priceYearTax>["priceTax"],
-  taxableSS: number,
-  taxRates: ProjectionContext["input"]["decumulationDefaults"]["distributionTaxRates"],
-  totalTraditionalWithdrawal: number,
-  ssIncome: number,
+  ctx: ProjectionContext,
+  thisYear: DecumulationYear,
+  flow: Pick<DecumulationFlow, "rmd" | "priced" | "parts" | "conversion">,
 ) {
+  const { filingStatus } = ctx.input;
+  const { tables } = thisYear;
+  const { grownLtcgBrackets } = tables;
+  const taxRates = {
+    ...thisYear.taxRates,
+    taxBrackets: tables.grownTaxBrackets,
+  };
+  const { taxFromSlots, priceTax, taxableSS } = flow.priced;
+  // The deduction priceYearTax priced the year with (the conversion's too).
+  const grownStandardDeduction = flow.priced.standardDeduction;
+  const { actualTaxableIncome, brokerageGainsPortion } = flow.parts;
+  const { rothConversionAmount, taxableSSWithConversion } = flow.conversion;
   let brokerageTaxCost = taxFromSlots.brokerageTaxCost;
   let taxCost = taxFromSlots.taxCost;
-  // Roth conversions are ordinary income and can push the gains into a higher
-  // LTCG bracket: the gains are re-priced on the revised ordinary income, and
-  // the shown rate reads it as taxable income.
+  // Roth conversions are ordinary income, with the benefits they make taxable,
+  // and can push the gains into a higher LTCG bracket: the gains are re-priced
+  // on the revised ordinary income, and the shown rate reads it as taxable income.
   let postConversionLtcgRate: number;
+  const ordinaryWithConversion =
+    actualTaxableIncome +
+    rothConversionAmount +
+    (taxableSSWithConversion - taxableSS);
   const revised = ltcgStackBase(
-    actualTaxableIncome + rothConversionAmount,
+    ordinaryWithConversion,
     grownStandardDeduction,
     brokerageGainsPortion,
   );
@@ -43,7 +57,7 @@ export function repriceConversionYear(
   if (rothConversionAmount > 0 && filingStatus && brokerageGainsPortion > 0) {
     brokerageTaxCost = roundToCents(
       scheduleDGainsTax(
-        actualTaxableIncome + rothConversionAmount,
+        ordinaryWithConversion,
         brokerageGainsPortion,
         filingStatus,
         {
@@ -60,7 +74,8 @@ export function repriceConversionYear(
       filingStatus,
       grownLtcgBrackets,
     );
-    // Re-priced through the same computeTaxFromSlots call, never a hand copy.
+    // Re-priced through the same computeTaxFromSlots call, never a hand copy; the
+    // benefits the conversion makes taxable are taxed in the conversion's tax.
     taxCost = priceTax(taxableSS, brokerageTaxCost).taxCost;
   } else {
     // Display-only: marginal bracket at the ceiling of the gains stack.
@@ -75,13 +90,9 @@ export function repriceConversionYear(
             : taxRates.brokerage;
   }
 
-  const income: YearIncome = {
-    traditionalDraws: totalTraditionalWithdrawal,
-    rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
-    rothConversions: rothConversionAmount,
-    realizedGains: brokerageGainsPortion,
-    socialSecurity: { gross: ssIncome, taxable: taxableSS },
-  };
+  // The work months' pay pays its own tax: the row's is what the draws and conversion add.
+  taxCost = taxAboveIncomeBeside(taxCost, flow.priced.cost.pay.taxAlone);
+  const income = pricedYearIncome(thisYear, flow, flow.conversion);
   // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
   // Applies to lesser of net investment income or MAGI exceeding threshold.
   // Roth conversions raise MAGI but are NOT net investment income.

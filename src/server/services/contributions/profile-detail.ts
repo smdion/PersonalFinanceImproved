@@ -55,7 +55,7 @@ export async function loadContributionProfileDetail(
 
     const accountName = contributionAccountName(
       row,
-      { perfAccountMap, jobs },
+      { performanceAccountsById: perfAccountMap, jobs },
       nameMap,
     );
 
@@ -121,6 +121,7 @@ export async function loadContributionProfileDetail(
     ...profile,
     createdAt: profile.createdAt.toISOString(),
     accountDetails,
+    accountRows: rawContribRows,
     deductionDetails,
     resolved: {
       combinedSalary: resolved.combinedSalary,

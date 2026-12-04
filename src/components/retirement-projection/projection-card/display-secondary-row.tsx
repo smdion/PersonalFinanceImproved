@@ -2,6 +2,7 @@
 import { HelpTip } from "@/components/ui/help-tip";
 import { PillBtn, LabeledPillGroup, ZoneSecondaryRow } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
+import { noRowsNote } from "../no-rows-note";
 
 export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
   const {
@@ -19,12 +20,12 @@ export function DisplaySecondaryRow({ state }: { state: ProjectionState }) {
     hasIndividualAccountData,
   } = state;
   const hasSimulation = simulationBandsByYear != null;
-  // The Balance chart's bars come from per-account data, which a
-  // Simple-tax-mode scenario doesn't have, so the toggle has nothing to show.
+  // The Balance chart's bars come from per-account data, which a run with no
+  // account rows doesn't have, so the toggle has nothing to show.
   const baselineUnavailable =
     chartView === "balance" && !hasIndividualAccountData;
   const baselineDisabledTitle = baselineUnavailable
-    ? "Not available for this scenario — Simple tax mode doesn't track individual accounts, so there's no per-account breakdown to show as bars. Switch to Advanced tax mode to use this."
+    ? noRowsNote(state, "balanceBars")
     : undefined;
   return (
     <ZoneSecondaryRow>

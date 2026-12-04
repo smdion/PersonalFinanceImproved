@@ -1,32 +1,24 @@
 /** The Simulation's trials: each one's draws, its engine run and what it records. */
-import {
-  planEndAge,
-  planRetirementAge,
-} from "@/lib/pure/household/household-timeline";
-import { strategySpending } from "../retirement/strategy-spending";
+import { planEndAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
+import { runPhases, stabilityReading } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleBlendedReturn, sampleNormalMeanStd } from "./random";
-import type { MonteCarloInput } from "./monte-carlo.types";
-import type { ProjectionInput, EngineDecumulationYear } from "../engine/types";
+import type { TrialSetup } from "./monte-carlo.types";
+import type { ProjectionInput } from "../engine/types";
 import { roundToCents, safeDivide } from "../../utils/math";
 import { SIMULATION_SPENDING_STABILITY_THRESHOLD } from "../../constants";
 
+/** The trials' records: each one's balances, verdict and spending, by year. */
+export type TrialRecords = ReturnType<typeof runTrials>;
+
 export function runTrials(
-  engineInput: ProjectionInput,
-  numTrials: number,
+  setup: TrialSetup,
   onProgress: ((done: number, total: number) => void) | undefined,
-  seed: number,
-  assetClasses: MonteCarloInput["assetClasses"],
-  choleskyL: number[][],
-  glidePath: MonteCarloInput["glidePath"],
-  clampMin: number,
-  clampMax: number,
-  inflationRisk: MonteCarloInput["inflationRisk"],
-  strategyUsesRaise: boolean,
 ) {
+  const { engineInput, numTrials, inflationRisk, strategyUsesRaise } = setup;
   // Compute deterministic projection first (always returned for comparison)
   const deterministicProjection = calculateProjection(engineInput);
 
@@ -44,12 +36,12 @@ export function runTrials(
     () => [],
   );
 
-  // Storage for per-decumulation-year spending ratios across trials
-  // Index 0 = first decumulation year, not first projection year
-  const numDecumulationYears = Math.max(
-    0,
-    endAge - planRetirementAge(engineInput) + 1,
+  // Per spending year, the trials' spending ratios: index 0 is the first that spends.
+  const phases = runPhases(
+    deterministicProjection.projectionByYear,
+    engineInput,
   );
+  const numDecumulationYears = phases.spending.length;
   const stratRatiosByDecumulationYear: number[][] = Array.from(
     { length: numDecumulationYears },
     () => [],
@@ -89,7 +81,6 @@ export function runTrials(
     () => [],
   );
 
-  const yearsToRetirement = planRetirementAge(engineInput) - startAge;
   // The household's own rates — each trial's inflation varies around them.
   const baseInflation = engineInput.inflationRate;
   const basePostRetirementInflation =
@@ -107,7 +98,7 @@ export function runTrials(
     ) {
       onProgress(trial, numTrials);
     }
-    const rng = createPRNG(seed + trial);
+    const rng = createPRNG(setup.seed + trial);
 
     // Generate randomized return rates for this trial
     const trialReturnRates: { label: string; rate: number }[] = [];
@@ -117,15 +108,15 @@ export function runTrials(
       // blended by this age's glide path.
       let annualReturn = sampleBlendedReturn(
         rng,
-        assetClasses,
-        choleskyL,
-        glidePath,
+        setup.assetClasses,
+        setup.choleskyL,
+        setup.glidePath,
         age,
       );
 
       // Clamp extreme returns (prevent unrealistic scenarios)
-      annualReturn = Math.max(annualReturn, clampMin);
-      annualReturn = Math.min(annualReturn, clampMax);
+      annualReturn = Math.max(annualReturn, setup.clampMin);
+      annualReturn = Math.min(annualReturn, setup.clampMax);
 
       trialReturnRates.push({ label: `Age ${age}`, rate: annualReturn });
     }
@@ -152,7 +143,7 @@ export function runTrials(
     if (inflationShocks)
       for (let yearIndex = 0; yearIndex < numYears; yearIndex++)
         priceLevelsByYear[yearIndex]!.push(todayDeflator(yearIndex));
-    const pvDeflator = todayDeflator(yearsToRetirement);
+    const pvDeflator = todayDeflator(phases.sustainableIndex);
 
     // Build modified engine input for this trial.
     const trialInput: ProjectionInput = {
@@ -213,37 +204,35 @@ export function runTrials(
       failureReasonCounts[outcome.failureReason]++;
     }
 
-    // Spending stability: withdrawals ≥ the threshold share of baseline every decumulation year.
-    // Baseline: targetWithdrawal for post-retirement-raise strategies; otherwise year-1's
-    // withdrawal grown by the trial's inflation.
+    // Spending stability: withdrawals ≥ the threshold share of baseline every year that spends,
+    // each a rate a year (stabilityReading, shared with the chart). Baseline: the raise baseline
+    // for post-retirement-raise strategies; otherwise year-1's draw grown by the trial's inflation.
     const anchor = strategyAnchorRate(strategy, result.projectionByYear);
     if (anchor !== null) gkAnchorRates.push(anchor);
-    const decumulationYears = result.projectionByYear.filter(
-      (y): y is EngineDecumulationYear => y.phase === "decumulation",
-    );
-    if (decumulationYears.length > 0) {
-      const year1Withdrawal = decumulationYears[0]!.totalWithdrawal;
+    const readings = stabilityReading(result.projectionByYear);
+    if (readings.length > 0) {
+      const year1Withdrawal = readings[0]!.draw;
       // Year 1's withdrawal, kept up with the inflation this trial saw.
       const firstDecumulationIndex =
-        decumulationYears[0]!.year - engineInput.asOfDate.getFullYear();
+        readings[0]!.row.year - engineInput.asOfDate.getFullYear();
       const inflatedYear1 = (i: number) =>
         year1Withdrawal *
         trialInflation.growthBetween(
           firstDecumulationIndex,
           firstDecumulationIndex + i,
         );
+      const baselineOf = (entry: (typeof readings)[number], i: number) =>
+        strategyUsesRaise ? entry.raiseBaseline : inflatedYear1(i);
       const isStable =
         year1Withdrawal === 0 ||
-        decumulationYears.every((y, i) => {
-          const baseline = strategyUsesRaise
-            ? y.targetWithdrawal
-            : inflatedYear1(i);
+        readings.every((entry, i) => {
+          const baseline = baselineOf(entry, i);
           // A depleted portfolio (both target and actual = 0) is NOT stable
-          if (baseline === 0 && y.totalWithdrawal === 0 && i > 0) return false;
+          if (baseline === 0 && entry.row.totalWithdrawal === 0 && i > 0)
+            return false;
           return (
             baseline === 0 ||
-            y.totalWithdrawal >=
-              SIMULATION_SPENDING_STABILITY_THRESHOLD * baseline
+            entry.draw >= SIMULATION_SPENDING_STABILITY_THRESHOLD * baseline
           );
         });
       if (isStable) spendingStableCount++;
@@ -251,32 +240,22 @@ export function runTrials(
       // Budget stability: strategySpending against the year's real budget (budgetOnlyExpenses,
       // never changed by a strategy's guardrails, unlike projectedExpenses) — spending against
       // spending, since the gross withdrawal is net of Social Security and gross of tax.
-      const isBudgetStable = decumulationYears.every((y) => {
-        const baseline = y.budgetOnlyExpenses;
-        return (
-          baseline === 0 ||
-          strategySpending(y) >=
-            SIMULATION_SPENDING_STABILITY_THRESHOLD * baseline
-        );
-      });
+      const isBudgetStable = readings.every(
+        (entry) =>
+          entry.budget === 0 ||
+          entry.spending >=
+            SIMULATION_SPENDING_STABILITY_THRESHOLD * entry.budget,
+      );
       if (isBudgetStable) budgetStableCount++;
       // Per-year spending ratios for stability chart bands.
-      for (
-        let di = 0;
-        di < decumulationYears.length && di < numDecumulationYears;
-        di++
-      ) {
-        const yearRow = decumulationYears[di]!;
-        const stratBase = strategyUsesRaise
-          ? yearRow.targetWithdrawal
-          : inflatedYear1(di);
+      readings.slice(0, numDecumulationYears).forEach((entry, di) => {
         stratRatiosByDecumulationYear[di]!.push(
-          safeDivide(yearRow.totalWithdrawal, stratBase, 0),
+          safeDivide(entry.draw, baselineOf(entry, di), 0),
         );
         budgetRatiosByDecumulationYear[di]!.push(
-          safeDivide(strategySpending(yearRow), yearRow.budgetOnlyExpenses, 0),
+          safeDivide(entry.spending, entry.budget, 0),
         );
-      }
+      });
     } else {
       spendingStableCount++; // no decumulation = vacuously stable
       budgetStableCount++;
@@ -312,6 +291,6 @@ export function runTrials(
     budgetStableCount,
     gkAnchorRates,
     priceLevelsByYear,
-    yearsToRetirement,
+    ...phases,
   };
 }

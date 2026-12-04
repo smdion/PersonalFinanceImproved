@@ -31,6 +31,7 @@ import {
   InlineDeductionPretaxCell,
   InlineDeductionRemoveCell,
 } from "./inline-deduction-cells";
+import { isMissingEntry } from "./missing-entries";
 
 /** The inline editor's cell for each field of ACCOUNT_FIELDS. */
 const INLINE_CELLS: Record<AccountFieldKey, ComponentType<InlineRowProps>> = {
@@ -112,6 +113,7 @@ export function renderInlineAccountRows({
           : "";
     const row = {
       isDisabled,
+      isMissing: isMissingEntry(profile, "contributionAccounts", ad.id),
       ad,
       af,
       ...cellInputs,
@@ -273,6 +275,7 @@ export function InlineDeductions({
                     drafts={drafts}
                     d={d}
                     storedAmount={storedAmount}
+                    isMissing={isMissingEntry(profile, "deductions", d.id)}
                     setDraft={setDraft}
                     commitNumeric={commitNumeric}
                     patchDeduction={patchDeduction}

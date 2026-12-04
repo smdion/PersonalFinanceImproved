@@ -48,6 +48,17 @@ describe("useActiveRetirementProfile", () => {
     });
   });
 
+  it("reads a saved id that names no profile as the lowest-id one, as the server does, and writes nothing", () => {
+    setQuery("settings.appSettings.list", [
+      { key: "active_retirement_profile_id", value: 99 },
+    ]);
+    setQuery("retirement.retirementProfiles.list", [{ id: 5 }, { id: 3 }]);
+    const { result } = renderHook(() => useActiveRetirementProfile());
+    expect(result.current[0]).toBe(3);
+    expect(result.current[2]).toBe(true);
+    expect(mutationCalls(UPSERT)).toHaveLength(0);
+  });
+
   it("invalidates every downstream query on a successful activation, not just the settings pointer", () => {
     const { result } = renderHook(() => useActiveRetirementProfile());
 

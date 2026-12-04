@@ -12,8 +12,10 @@ import {
   checksPaidYtd,
 } from "@/lib/pure/paycheck/pay-periods-in-year";
 import {
+  jobChecksLeft,
   jobChecksThisYear,
   lastCheckThisYear,
+  rowChecksLeft,
 } from "@/lib/pure/paycheck/job-last-check";
 import { yearEarnings } from "@/lib/pure/paycheck/person-paycheck";
 import { getExtraPaycheckMonthKeys } from "@/lib/pure/paycheck/extra-paycheck-months";
@@ -459,8 +461,8 @@ describe("calculatePaycheck", () => {
 //
 // Pinned ahead of consolidating the "align anchor date to on/after a
 // reference date" idiom, duplicated across findExtraPaycheckMonths,
-// countPeriodsElapsed (2 branches), getExtraPaycheckMonthKeys, and
-// findBonusPeriod. findNextPayDate uses a different (exclusive) boundary
+// countPeriodsElapsed (2 branches), getExtraPaycheckMonthKeys, and the
+// bonus's payday (bonusPayday). findNextPayDate uses a different (exclusive) boundary
 // and is deliberately NOT included in that consolidation — pinned here too
 // so any accidental behavior merge would be caught.
 // ---------------------------------------------------------------------------
@@ -560,11 +562,12 @@ describe("anchor-payday date-walk (pinned)", () => {
     ).toEqual(["2025-08-01", "2026-01-01", "2026-07-01"]);
   });
 
+  // A bonus is paid on the first payday on or after its date (no day: the month's first).
   it.each([
-    [1, 15, 1],
-    [3, 15, 6],
-    [6, 15, 12],
-    [12, 15, 25],
+    [1, 15, 2],
+    [3, 15, 7],
+    [6, 15, 13],
+    [12, 15, 26],
     [1, null, 1],
     [3, null, 6],
     [6, null, 12],
@@ -581,7 +584,7 @@ describe("anchor-payday date-walk (pinned)", () => {
     },
   );
 
-  it("bonusPeriod — semimonthly, day before/after the 15th payday", () => {
+  it("bonusPeriod — semimonthly, the next 1st or 15th on or after the date", () => {
     const base = {
       ...PERSON_A_PAYCHECK_INPUT,
       payPeriod: "semimonthly" as const,
@@ -589,10 +592,10 @@ describe("anchor-payday date-walk (pinned)", () => {
     };
     expect(
       calculatePaycheck({ ...base, bonusDayOfMonth: 20 }).bonusPeriod,
-    ).toBe(12);
+    ).toBe(13);
     expect(
       calculatePaycheck({ ...base, bonusDayOfMonth: 10 }).bonusPeriod,
-    ).toBe(11);
+    ).toBe(12);
   });
 
   it("bonusPeriod — monthly", () => {
@@ -623,7 +626,7 @@ describe("contribution schedule helpers", () => {
   });
 
   it("gives what's still to come and one contribution's share, by method", () => {
-    const p = { periodsElapsed: 20, periodsPerYear: 26, monthsElapsed: 9 };
+    const p = { checksLeft: 6 / 26, monthsElapsed: 9 };
     expect(contribRemainingFraction("percent_of_salary", p)).toBeCloseTo(
       6 / 26,
     );
@@ -632,6 +635,25 @@ describe("contribution schedule helpers", () => {
     expect(contribStepFraction("fixed_per_period", 24)).toBeCloseTo(1 / 24);
     expect(contribStepFraction("fixed_monthly", 26)).toBeCloseTo(1 / 12);
     expect(contribStepFraction("fixed_annual", 26)).toBe(0);
+  });
+
+  it("counts a job's checks left through its end, over the schedule's year", () => {
+    // Biweekly from Jan 9, ends Jun 30, as of Apr 8: 13 checks, 7 paid, 6 left.
+    const job = {
+      anchorPayDate: "2026-01-09",
+      startDate: "2015-01-01",
+      endDate: "2026-06-30",
+    };
+    const asOf = new Date(Date.UTC(2026, 3, 8));
+    const checks = jobChecksLeft(job, "biweekly", asOf);
+    expect([checks.total, checks.paid]).toEqual([13, 7]);
+    expect(checks.left).toBeCloseTo(6 / 26);
+    const held = { ...job, endDate: null, payPeriod: "biweekly" as const };
+    expect(rowChecksLeft(held, asOf, 26)).toBeCloseTo(19 / 26);
+    // No job's schedule: the year's paydays left, estimated from the month.
+    expect(rowChecksLeft(undefined, asOf, 26)).toBeCloseTo(
+      (26 - Math.round((3 / 12) * 26)) / 26,
+    );
   });
 });
 
@@ -748,7 +770,7 @@ describe("a job ending this year", () => {
 
   it("its last check is the last payday on or before its last day", () => {
     const at = (endDate: Date | null) =>
-      lastCheckThisYear({ ...input, endDate }, 26);
+      lastCheckThisYear({ ...input, endDate });
     expect(at(input.endDate!)).toBe(12);
     // Ending on a payday: that check is its last.
     expect(at(new Date("2025-06-06T12:00:00Z"))).toBe(12);
@@ -758,7 +780,7 @@ describe("a job ending this year", () => {
   });
 
   it("its checks this year: twelve", () => {
-    expect(jobChecksThisYear(input, 26)).toEqual({
+    expect(jobChecksThisYear(input)).toEqual({
       beforeStart: 0,
       lastCheck: 12,
       total: 12,
@@ -766,16 +788,29 @@ describe("a job ending this year", () => {
     // Started June 2: the eleven paydays before it aren't its checks; fifteen are.
     const started = new Date("2025-06-02");
     expect(
-      jobChecksThisYear(
-        {
-          ...input,
-          asOfDate: new Date("2025-08-01"),
-          startDate: started,
-          endDate: null,
-        },
-        26,
-      ),
+      jobChecksThisYear({
+        ...input,
+        asOfDate: new Date("2025-08-01"),
+        startDate: started,
+        endDate: null,
+      }),
     ).toEqual({ beforeStart: 11, lastCheck: 26, total: 15 });
+  });
+
+  it("counted up to a last check given (the cap pass's periods)", () => {
+    const started = {
+      ...input,
+      startDate: new Date("2025-06-02"),
+      endDate: null,
+    };
+    const asOf = { ...started, asOfDate: new Date("2025-08-01") };
+    expect(jobChecksThisYear(asOf, 20)).toEqual({
+      beforeStart: 11,
+      lastCheck: 20,
+      total: 9,
+    });
+    // Before its start: none, never a negative count.
+    expect(jobChecksThisYear(asOf, 5).total).toBe(0);
   });
 
   it("the paydays after its last day are empty, as the paydays before a start are", () => {

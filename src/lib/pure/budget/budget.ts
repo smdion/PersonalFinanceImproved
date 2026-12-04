@@ -5,7 +5,12 @@
  */
 import type { BudgetInput, BudgetResult } from "./budget.types";
 import { roundToCents, sumBy } from "../../utils/math";
-import { budgetItemAmount } from "./item-amount";
+import {
+  budgetItemAmount,
+  storedAmountList,
+  storedBudgetAmount,
+  storedColumnAmount,
+} from "./item-amount";
 
 const NO_BUDGET = {
   totalMonthly: 0,
@@ -38,6 +43,16 @@ export function calculateBudget(input: BudgetInput): BudgetResult {
 
   for (const item of input.items) {
     const amount = budgetItemAmount(item.amounts, col, columns);
+    const list = storedAmountList(item.amounts);
+    const stored = list ? storedColumnAmount(item.amounts, col) : item.amounts;
+    if (stored === undefined)
+      warnings.push(
+        `${item.category} / ${item.label}: it has no saved amount for column ${col + 1} (${input.columnLabels[col]}), so it counts as $0 there. Re-enter it on the Budget page.`,
+      );
+    else if (storedBudgetAmount(stored) === null || !list)
+      warnings.push(
+        `${item.category} / ${item.label}: its saved ${list ? "amount" : "amounts"}, ${JSON.stringify(stored)}, ${list ? "isn't a number" : "aren't a list"}, so it counts as $0. Re-enter it on the Budget page.`,
+      );
     if (!categoryMap.has(item.category)) {
       categoryMap.set(item.category, []);
     }

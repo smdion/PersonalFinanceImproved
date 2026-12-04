@@ -106,11 +106,6 @@ jobs:
       - name: Verify docs freshness
         run: pnpm docs:verify
 
-      # The projection cache's engine version is a hash of the engine code.
-      - name: Verify the engine hash is current
-        if: env.RUN == 'true'
-        run: pnpm check:engine-hash
-
       # Every calculator, engine and lib/pure export has a row in
       # docs/CALCULATIONS.md; the exports without one and the high-risk
       # rows with no independent test may only shrink
@@ -296,9 +291,12 @@ jobs:
         if: env.RUN == 'true'
         run: pnpm test:coverage --merge-reports
 
-  # By file, from the times measured on the test VM; the slowest file's
-  # 30-year case (sim/K14) has a shard of its own. A new benchmark file
-  # goes in a group (tests/scripts/ci-test-files.test.ts checks).
+  # By file, from the times measured on the test VM and on GitHub runners.
+  # Two slow tests have a shard of their own, split out by name: the
+  # 30-year case of answer-key-simulation-reference (sim/K14), and
+  # cfiresim-comparison's default-preset test (about 180 s alone, under a
+  # 180 s per-test limit that stays as it is). A new benchmark file goes in
+  # a group (tests/scripts/ci-test-files.test.ts checks).
   benchmarks:
     runs-on: ubuntu-latest
     needs: changes
@@ -315,9 +313,12 @@ jobs:
           - group: sim-rest
             files: tests/benchmarks/answer-key-simulation-reference.test.ts
             filter: "^(?!.*sim/K14 )"
+          - group: cfiresim-default
+            files: tests/benchmarks/cfiresim-comparison.test.ts
+            filter: "Default preset tracks close to Ibbotson"
           - group: cfiresim
             files: tests/benchmarks/cfiresim-comparison.test.ts tests/benchmarks/monte-carlo-properties.test.ts tests/benchmarks/accumulation-sanity.test.ts tests/benchmarks/glide-path.test.ts tests/benchmarks/asset-assumptions.test.ts tests/benchmarks/tax-accuracy.test.ts tests/benchmarks/withdrawal-sensitivity.test.ts
-            filter: ""
+            filter: "^(?!.*Default preset tracks close to Ibbotson)"
           - group: scenarios
             files: tests/benchmarks/trinity-study.test.ts
             filter: ""
@@ -338,7 +339,7 @@ jobs:
 
       - name: Benchmark tests, one group
         if: env.RUN == 'true'
-        # Only the split file passes a name filter; an empty one is rejected.
+        # Only the split groups pass a name filter; an empty one is rejected.
         run: pnpm test:benchmarks ${{ matrix.files }} ${FILTER:+"--testNamePattern=$FILTER"} --reporter=default --reporter=json --outputFile.json=.vitest-reports/benchmarks.json
         env:
           FILTER: ${{ matrix.filter }}
@@ -360,7 +361,7 @@ jobs:
       RUN: ${{ needs.changes.outputs.code }}
     timeout-minutes: 20
     container:
-      image: ${{ needs.changes.outputs.code == 'true' && 'mcr.microsoft.com/playwright:v1.65.0-noble@sha256:9beb546099e11f52d62e505537914870e01a67e0e6b00ae41da4775324e73dbe' || '' }}
+      image: ${{ needs.changes.outputs.code == 'true' && 'mcr.microsoft.com/playwright:v1.65.2-noble@sha256:d25b33f3d4d72b7cdc149823ebe8ced8df5d9cd2ceb543cfc92e1bfac071d2e5' || '' }}
       options: --ipc=host
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -635,7 +636,7 @@ jobs:
 
       - name: Data migrations on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'install')
-        run: pnpm test tests/db/converter-lists-postgres.test.ts tests/db/migration-refusal-postgres.test.ts tests/db/migration-0014-postgres.test.ts tests/db/migration-0015-postgres.test.ts tests/db/migration-0016-postgres.test.ts tests/db/migration-0017-postgres.test.ts tests/db/migration-v0106-money-postgres.test.ts tests/db/migration-v0106-credentials-postgres.test.ts tests/db/migration-v0106-joint-person-ids-postgres.test.ts tests/db/migration-v0106-cached-months-postgres.test.ts tests/db/migration-v0106-stored-json-postgres.test.ts tests/db/migration-v0110-job-entries-postgres.test.ts tests/routers/match-rate-writes-postgres.test.ts tests/routers/row-locks-postgres.test.ts
+        run: pnpm test tests/db/converter-lists-postgres.test.ts tests/db/migration-refusal-postgres.test.ts tests/db/migration-0014-postgres.test.ts tests/db/migration-0015-postgres.test.ts tests/db/migration-0016-postgres.test.ts tests/db/migration-0017-postgres.test.ts tests/db/migration-v0106-money-postgres.test.ts tests/db/migration-v0106-credentials-postgres.test.ts tests/db/migration-v0106-joint-person-ids-postgres.test.ts tests/db/migration-v0106-cached-months-postgres.test.ts tests/db/migration-v0106-stored-json-postgres.test.ts tests/db/migration-v0110-job-entries-postgres.test.ts tests/db/migration-v0111-roth-overlay-postgres.test.ts tests/db/migration-v0111-lump-sum-targets-postgres.test.ts tests/db/migration-v0111-spouse-link-postgres.test.ts tests/routers/match-rate-writes-postgres.test.ts tests/routers/row-locks-postgres.test.ts
 
       - name: Backup connections fence on PostgreSQL
         if: env.RUN == 'true' && (matrix.part == 'install')

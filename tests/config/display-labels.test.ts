@@ -1,9 +1,13 @@
 /**
  * Tests for display-labels utility functions.
- * Covers wealthScoreTier, and emptyTaxBucketMap (tax-treatment-buckets).
+ * Covers wealthScoreTier, unresolvedLumpSumNote, and emptyTaxBucketMap
+ * (tax-treatment-buckets).
  */
 import { describe, it, expect } from "vitest";
-import { wealthScoreTier } from "@/lib/config/display-labels";
+import {
+  unresolvedLumpSumNote,
+  wealthScoreTier,
+} from "@/lib/config/display-labels";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 
 describe("emptyTaxBucketMap", () => {
@@ -55,5 +59,48 @@ describe("wealthScoreTier", () => {
   it("returns UAW at zero", () => {
     const result = wealthScoreTier(0);
     expect(result.tier).toBe("uaw");
+  });
+});
+
+describe("unresolvedLumpSumNote", () => {
+  const brokerages = {
+    amount: "$1,000.00",
+    typeLabel: "Brokerage",
+    sideLabel: null,
+    parentLabel: "Portfolio",
+  };
+
+  it("words a gone account, with and without its saved name, and no side for a one-side type", () => {
+    const gone = { year: 2030, reason: "accountGone" } as const;
+    expect(unresolvedLumpSumNote(gone, brokerages)).toBe(
+      "A lump sum of $1,000.00 in 2030 matches no single account: its saved account is gone. It is shared by balance among the Brokerage accounts in Portfolio.",
+    );
+    expect(
+      unresolvedLumpSumNote(
+        { ...gone, targetAccountName: "Old Brokerage" },
+        brokerages,
+      ),
+    ).toContain('its saved account "Old Brokerage" is gone.');
+  });
+
+  it("words a name several accounts share", () => {
+    expect(
+      unresolvedLumpSumNote(
+        {
+          year: 2030,
+          reason: "nameMatchesSeveral",
+          targetAccountName: "IRA",
+          label: "Gift",
+        },
+        {
+          amount: "$1,000.00",
+          typeLabel: "IRA",
+          sideLabel: "Roth",
+          parentLabel: "Retirement",
+        },
+      ),
+    ).toBe(
+      'Lump sum "Gift" of $1,000.00 in 2030 matches no single account: several accounts are named "IRA". It is shared by balance among the Roth IRA accounts in Retirement.',
+    );
   });
 });

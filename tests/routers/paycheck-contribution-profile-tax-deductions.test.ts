@@ -476,7 +476,9 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
           jobId: null,
           personId,
           accountType: "brokerage",
-          parentCategory: "Brokerage",
+          // A brokerage's parent category (account-types.ts); PostgreSQL's
+          // CHECK holds parent_category to Retirement or Portfolio.
+          parentCategory: "Portfolio",
           taxTreatment: "after_tax",
           employerMatchType: "none",
           isActive: true,
@@ -488,7 +490,10 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
         name: "Profile A",
         contributionActiveFields: {
           contributionAccounts: {
-            [String(accountId)]: { contributionMethod: "fixed_per_period" },
+            [String(accountId)]: {
+              contributionValue: "0",
+              contributionMethod: "fixed_per_period",
+            },
           },
         },
       });
@@ -496,7 +501,10 @@ describe("applyContributionAccountEdit — periodsPerYear resolves from the glob
         name: "Profile B",
         contributionActiveFields: {
           contributionAccounts: {
-            [String(accountId)]: { contributionMethod: "fixed_per_period" },
+            [String(accountId)]: {
+              contributionValue: "0",
+              contributionMethod: "fixed_per_period",
+            },
           },
         },
       });

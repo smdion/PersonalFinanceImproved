@@ -3,55 +3,26 @@
  * comes out of the accounts. Fictional households; see gap-year-draw.ts.
  */
 import { assert, describe, expect, it } from "vitest";
-import { calculateProjection } from "@/lib/pure/engine";
+import { calculateProjection, gapUnmetNeedMaterial } from "@/lib/pure/engine";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
+import {
+  toSimpleTaxMode,
+  type SimpleTaxModeParts,
+} from "@/lib/pure/tax/simple-tax-mode";
 import { acct, household } from "../fixtures/two-person-household";
-
-const returnRates = Array.from({ length: 70 }, (_, i) => ({
-  label: `Age ${30 + i}`,
-  rate: 0.05,
-}));
-const payrollTax = {
-  socialSecurityRate: 0.062,
-  medicareRate: 0.0145,
-  socialSecurityWageBase: 180000,
-};
-const people = [1, 2].map((personId) => ({
-  personId,
-  personName: personId === 1 ? "Ann" : "Bo",
-  birthYear: 1976,
-  startAge: 70,
-  annualAmount: 0,
-}));
-
-/** Both 50 in 2026. Ann retires in 2030, Bo works to 2035. */
-function couple(
-  overrides: Partial<ProjectionInput> = {},
-  accounts = [
-    acct("Ann Roth IRA", "ira", 400000, 1, "taxFree"),
-    acct("Bo Brokerage", "brokerage", 400000, 2, "afterTax"),
-  ],
-): ProjectionInput {
-  return household(accounts, {
-    asOfDate: new Date("2026-01-01"),
-    currentAge: 50,
-    birthYear: 1976,
-    perPersonBirthYears: [1976, 1976],
-    socialSecurityEntries: people,
-    retirementYear: 2035,
-    retirementYearByPerson: { 1: 2030, 2: 2035 },
-    projectionEndYear: 2045,
-    salaryByPerson: { 1: 100000, 2: 60000 },
-    currentSalary: 160000,
-    salaryGrowthRate: 0,
-    annualExpenses: 100000,
-    inflationRate: 0,
-    returnRates,
-    payrollTax,
-    ...overrides,
-  });
-}
+import {
+  annRoth,
+  boMatch,
+  boSavingSpecs,
+  couple,
+  payrollTax,
+  people,
+  portfolioRoth,
+  portfolioSavingSpecs,
+  returnRates,
+  stoppedZeroRateCouple,
+} from "../fixtures/gap-year-couple";
 
 const year = (i: ProjectionInput, y: number) => {
   const row = calculateProjection(i).projectionByYear.find(
@@ -60,6 +31,18 @@ const year = (i: ProjectionInput, y: number) => {
   assert(row.phase === "accumulation");
   return row;
 };
+
+describe("a gap year's material unmet need", () => {
+  // SHORTFALL_MATERIALITY: $50, or 1% of the need when that is more.
+  it.each([
+    [1000, 49.99, false],
+    [1000, 50, true],
+    [60000, 599.99, false],
+    [60000, 600, true],
+  ])("need %s with %s unmet: %s", (need, unmetNeed, material) => {
+    expect(gapUnmetNeedMaterial({ need, unmetNeed })).toBe(material);
+  });
+});
 
 describe("gap-year draw", () => {
   it("draws nothing while both work", () => {
@@ -77,7 +60,10 @@ describe("gap-year draw", () => {
   });
 
   it("the balance falls by the draw against the same plan with enough pay", () => {
-    const covered = couple({ annualExpenses: 40000 });
+    const covered = couple({
+      annualExpenses: 40000,
+      decumulationAnnualExpenses: 40000,
+    });
     expect(year(covered, 2031).gapDraw?.withdrawal).toBe(0);
     expect(year(couple(), 2034).retirementBalance).toBeLessThan(
       year(covered, 2034).retirementBalance,
@@ -90,11 +76,13 @@ describe("gap-year draw", () => {
       currentAge: 62,
       birthYear: 1964,
       perPersonBirthYears: [1964],
+      socialSecurityEntries: undefined,
       retirementYear: 2036,
       projectionEndYear: 2045,
       currentSalary: 80000,
       salaryGrowthRate: 0,
       annualExpenses: 60000,
+      decumulationAnnualExpenses: 60000,
       inflationRate: 0,
       returnRates,
       workingYearsByPerson: { 1: { start: null, end: 2028 } },
@@ -115,7 +103,6 @@ describe("gap-year draw", () => {
     const input = couple({}, [
       {
         ...acct("Ann Roth 401k", "401k", 800000, 1, "taxFree"),
-        ownerBirthYear: 1976,
         ruleOf55: {
           eligible: false,
           separationYear: null,
@@ -143,26 +130,8 @@ describe("gap-year draw", () => {
 
 describe("the household's choices for these years", () => {
   it("stop saving: no contributions, so less to draw", () => {
-    const contributionSpecs = [
-      {
-        category: "401k",
-        name: "Bo",
-        method: "percent_of_salary",
-        value: 0.1,
-        salaryFraction: 0.4,
-        baseAnnual: 6000,
-        personId: 2,
-        employerShare: 1,
-        personPayShare: 1,
-      },
-    ] as ProjectionInput["contributionSpecs"];
-    const employerMatchRateByCategory = {
-      "401k": 0.04,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    };
+    const contributionSpecs = boSavingSpecs;
+    const employerMatchRateByCategory = boMatch;
     const saving = year(
       couple({ contributionSpecs, employerMatchRateByCategory }),
       2031,
@@ -231,56 +200,9 @@ describe("the household's choices for these years", () => {
 });
 
 describe("a stopped year that is also a 0% year", () => {
-  // Bo still has pay in 2031 and the plan's own rate is 10%, so the 0% row
-  // alone would be a pause; stopping saving takes precedence. Pins today's
-  // figures, so the 0% ceiling can't reach a stopped year's specs.
-  const contributionSpecs = [
-    {
-      category: "401k",
-      name: "Bo 401k",
-      method: "percent_of_salary",
-      value: 0.1,
-      salaryFraction: 0.4,
-      baseAnnual: 6000,
-      personId: 2,
-      employerShare: 1,
-      personPayShare: 1,
-    },
-    {
-      category: "ira",
-      name: "Bo IRA",
-      method: "fixed_monthly",
-      value: 500,
-      salaryFraction: 0.4,
-      baseAnnual: 6000,
-      personId: 2,
-      personPayShare: 1,
-    },
-  ] as ProjectionInput["contributionSpecs"];
-  const run = () => {
-    const base = couple({
-      contributionSpecs,
-      gapYearStopSaving: true,
-      employerMatchRateByCategory: {
-        "401k": 0.04,
-        "403b": 0,
-        hsa: 0,
-        ira: 0,
-        brokerage: 0,
-      },
-    });
-    return year(
-      {
-        ...base,
-        accumulationDefaults: {
-          ...base.accumulationDefaults,
-          contributionRate: 0.1,
-        },
-        accumulationOverrides: [{ year: 2031, contributionRate: 0 }],
-      },
-      2031,
-    );
-  };
+  // Stopping saving takes precedence over the 0% row. Pins today's figures,
+  // so the 0% ceiling can't reach a stopped year's specs.
+  const run = () => year(stoppedZeroRateCouple(), 2031);
 
   it("saves nothing, gets no match, and no rate ceiling scales the year", () => {
     const stopped = run();
@@ -291,8 +213,8 @@ describe("a stopped year that is also a 0% year", () => {
     // The draw covers the budget with nothing taken out for saving.
     expect(stopped.gapDraw!.contributions).toBe(0);
     expect(stopped.gapDraw!.need).toBe(56590);
-    expect(stopped.gapDraw!.withdrawal).toBe(59245.93);
-    expect(stopped.retirementBalance).toBe(1023811.95);
+    expect(stopped.gapDraw!.withdrawal).toBe(56590);
+    expect(stopped.retirementBalance).toBe(1042073.51);
   });
 });
 
@@ -334,18 +256,41 @@ describe("what goes into a gap year's shortfall", () => {
   it("Social Security payroll tax stops at the wage base", () => {
     const high = { 1: 100000, 2: 400000 };
     const input = (base: number) =>
-      couple({
-        salaryByPerson: high,
-        currentSalary: 500000,
-        annualExpenses: 400000,
-        payrollTax: { ...payrollTax, socialSecurityWageBase: base },
-      });
+      couple(
+        {
+          salaryByPerson: high,
+          currentSalary: 500000,
+          annualExpenses: 400000,
+          decumulationAnnualExpenses: 400000,
+        },
+        undefined,
+        { ...payrollTax, socialSecurityWageBase: base },
+      );
     expect(needIn(input(180000))).toBeLessThan(needIn(input(400000)));
+  });
+
+  it("Additional Medicare withheld takes 0.9% of the wages past the threshold: 1,350 on Bo's 400,000", () => {
+    const input = (additionalMedicare?: { rate: number; threshold: number }) =>
+      couple(
+        {
+          salaryByPerson: { 1: 100000, 2: 400000 },
+          currentSalary: 500000,
+          annualExpenses: 400000,
+          decumulationAnnualExpenses: 400000,
+        },
+        undefined,
+        { ...payrollTax, additionalMedicare },
+      );
+    const surtax = { rate: 0.009, threshold: 250000 };
+    expect(needIn(input(surtax)) - needIn(input())).toBeCloseTo(1350, 2);
   });
 
   it("the draw comes out before the year's growth", () => {
     const drawn = year(couple(), 2031);
-    const kept = year(couple({ annualExpenses: 40000 }), 2031);
+    const kept = year(
+      couple({ annualExpenses: 40000, decumulationAnnualExpenses: 40000 }),
+      2031,
+    );
     const gap = kept.retirementBalance - drawn.retirementBalance;
     expect(gap).toBeGreaterThan(drawn.gapDraw!.withdrawal);
   });
@@ -355,7 +300,6 @@ describe("gap-year draw from Roth past the Rule of 55 age", () => {
   it("pays ordinary tax on the growth", () => {
     const account = {
       ...acct("Ann Roth 401k", "401k", 800000, 1, "taxFree"),
-      ownerBirthYear: 1973,
       ruleOf55: {
         eligible: false,
         separationYear: null,
@@ -413,6 +357,7 @@ describe("gap-year figures (pins current behavior)", () => {
       ssIncome: 0,
       taxCost: 0,
       taxOnIncome: 16590,
+      paycheckDeductions: 0,
       unmetNeed: 0,
       warnings: [],
       withdrawal: 56590,
@@ -433,6 +378,7 @@ describe("gap-year figures (pins current behavior)", () => {
       ssIncome: 24000,
       taxCost: 0,
       taxOnIncome: 20670,
+      paycheckDeductions: 0,
       unmetNeed: 0,
       warnings: [],
       withdrawal: 36670,
@@ -441,7 +387,7 @@ describe("gap-year figures (pins current behavior)", () => {
 
   it("Traditional money past 59½: ordinary tax on the draw on top of Bo's pay", () => {
     const accounts = [
-      { ...acct("Ann IRA", "ira", 600000, 1), ownerBirthYear: 1966 },
+      acct("Ann IRA", "ira", 600000, 1),
       acct("Bo Brokerage", "brokerage", 100000, 2, "afterTax"),
     ];
     const input = couple(
@@ -453,21 +399,147 @@ describe("gap-year figures (pins current behavior)", () => {
       },
       accounts,
     );
-    // Grossed up, the draw nets 56,499.46 against a 56,590 need: 90.54
-    // short, under the funded floor (shortfallFloor), so pinned as is.
+    // Grossed up, the draw nets exactly the 56,590 need: 70,737.50 less its
+    // tax of 14,147.50, nothing unmet.
     expect(figures(input)).toEqual({
       contributions: 0,
       need: 56590,
       pay: 60000,
-      slots: [["ira", 70624.32, 0, 70624.32]],
+      slots: [["ira", 70737.5, 0, 70737.5]],
       spending: 100000,
       spendingCut: 0,
       ssIncome: 0,
-      taxCost: 14124.86,
+      taxCost: 14147.5,
       taxOnIncome: 16590,
-      unmetNeed: 90.54,
+      paycheckDeductions: 0,
+      unmetNeed: 0,
       warnings: [],
-      withdrawal: 70624.32,
+      withdrawal: 70737.5,
     });
+  });
+});
+
+// A gap year's draw covers spending only: its Portfolio saving is funded
+// from the pay left after spending; only the part a draw would have to
+// fund is skipped, with a warning. Worked by hand from the rule: in 2031
+// Bo's $60,000 pay carries $16,590 of tax and payroll tax (the year's own
+// figure, pinned above), so $43,410 is left before spending. Bo saves
+// $6,000 a year to a Portfolio-parented Roth IRA (after tax, so the saving
+// doesn't change the year's tax).
+describe("a gap year's Portfolio saving", () => {
+  const contributionSpecs = portfolioSavingSpecs;
+  const run = (annualExpenses: number) => {
+    const row = year(
+      couple({ contributionSpecs, annualExpenses }, [
+        annRoth(),
+        acct("Bo Brokerage", "brokerage", 400000, 2, "afterTax"),
+        portfolioRoth,
+      ]),
+      2031,
+    );
+    const saved = row.individualAccountBalances.find(
+      (a) => a.name === "Bo Portfolio Roth",
+    )?.contribution;
+    const skipWarning = row.warnings.find((w) =>
+      w.includes("Portfolio saving"),
+    );
+    return { row, saved, skipWarning };
+  };
+
+  it("pay that covers the saving: all of it saved, nothing drawn", () => {
+    // $43,410 − $30,000 spending = $13,410 left, over the $6,000.
+    const { row, saved, skipWarning } = run(30000);
+    expect(row.gapDraw?.taxOnIncome).toBe(16590);
+    expect(saved).toBe(6000);
+    expect(row.totalEmployee).toBe(6000);
+    expect(row.gapDraw?.withdrawal).toBe(0);
+    expect(skipWarning).toBeUndefined();
+  });
+
+  it("pay that covers part: that part saved, the rest skipped and warned", () => {
+    // $43,410 − $40,000 = $3,410 saved; $2,590 skipped, not drawn.
+    const { row, saved, skipWarning } = run(40000);
+    expect(row.gapDraw?.taxOnIncome).toBe(16590);
+    expect(saved).toBe(3410);
+    expect(row.totalEmployee).toBe(3410);
+    expect(row.gapDraw?.need).toBe(0);
+    expect(row.gapDraw?.withdrawal).toBe(0);
+    expect(skipWarning).toBe(
+      "2031: $2,590 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.",
+    );
+  });
+
+  it("pay that covers none of it: all skipped and warned, the draw is spending only", () => {
+    // $43,410 − $100,000 = −$56,590: nothing saved; the draw is the
+    // $56,590 spending needs; the $6,000 isn't drawn.
+    const { row, saved, skipWarning } = run(100000);
+    expect(saved ?? 0).toBe(0);
+    expect(row.totalEmployee).toBe(0);
+    expect(row.gapDraw?.need).toBe(56590);
+    expect(row.gapDraw?.contributions).toBe(0);
+    expect(skipWarning).toContain("2031: $6,000 of Portfolio saving skipped");
+  });
+
+  it("a working year saves it all", () => {
+    expect(year(couple({ contributionSpecs }), 2029).totalEmployee).toBe(6000);
+  });
+});
+
+// The brokerage ramp ($1,000 more each year, so $5,000 in 2031) is Portfolio
+// saving, in a Portfolio brokerage or the projected one; retirement saving
+// continues as configured.
+describe("a gap year's brokerage ramp", () => {
+  const ramp = { brokerageContributionRamp: 1000 };
+  const skipped =
+    "2031: $5,000 of Portfolio saving skipped: the pay left after spending doesn't cover it, and a gap year draws for spending only.";
+
+  it("with no Portfolio brokerage it is Portfolio saving too: skipped and warned", () => {
+    // $100,000 − ($60,000 − $16,590) = $56,590.
+    const row = year(couple(ramp), 2031);
+    expect(row.brokerageRampContribution).toBe(0);
+    expect(row.gapDraw?.need).toBe(56590);
+    expect(row.warnings).toContain(skipped);
+  });
+
+  it("Simple mode saves no ramp", () => {
+    const zero = { "401k": 0, "403b": 0, hsa: 0, ira: 0, brokerage: 0 };
+    const parts: SimpleTaxModeParts = {
+      retirementBuckets: {
+        preTax: 0,
+        taxFree: 400000,
+        hsa: 0,
+        afterTax: 400000,
+        afterTaxBasis: 400000,
+      },
+      defaults: {
+        baseYearContributions: zero,
+        baseYearEmployerMatch: zero,
+        employerMatchRateByCategory: zero,
+        accountSplits: zero,
+        taxSplits: {},
+      },
+    };
+    const row = year(toSimpleTaxMode(couple(ramp), parts), 2031);
+    expect(row.brokerageRampContribution).toBe(0);
+    expect(row.warnings.some((w) => w.includes("Portfolio saving"))).toBe(
+      false,
+    );
+  });
+
+  it("landing in a Portfolio brokerage it is Portfolio saving: skipped and warned", () => {
+    const row = year(
+      couple(ramp, [
+        annRoth(),
+        acct("Bo Brokerage", "brokerage", 400000, 2, "afterTax"),
+        {
+          ...acct("Bo Portfolio", "brokerage", 20000, 2, "afterTax"),
+          parentCategory: "Portfolio",
+        },
+      ]),
+      2031,
+    );
+    expect(row.brokerageRampContribution).toBe(0);
+    expect(row.gapDraw?.need).toBe(56590);
+    expect(row.warnings).toContain(skipped);
   });
 });

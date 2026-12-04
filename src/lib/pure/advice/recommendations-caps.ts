@@ -26,8 +26,13 @@ export function recommendationsFromCaps(
 ): Recommendation[] {
   return sources.flatMap((s) => {
     const byGroup = new Map<string, (typeof s.accountTypes)[number][]>();
+    // A person's groups of one type key (one per parent) carry the type's
+    // cap facts, so each key counts once; a joint row carries its own.
+    const typeKeys = new Set<string>();
     for (const t of s.accountTypes) {
       if (t.capMessages.length === 0) continue;
+      if (s.personId !== null && typeKeys.has(t.categoryKey)) continue;
+      typeKeys.add(t.categoryKey);
       const g = getLimitGroup(t.categoryKey) ?? t.categoryKey;
       byGroup.set(g, [...(byGroup.get(g) ?? []), t]);
     }

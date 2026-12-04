@@ -3,25 +3,21 @@
  * early access (Rule of 55 / Roth ordering).
  */
 import type { AccountCategory } from "@/lib/config/account-types";
-import {
-  isTaxFreeBucket,
-  isHsaCategory,
-  isIraCategory,
-  isRuleOf55EligibleCategory,
-  tracksCostBasis,
-} from "@/lib/config/account-types";
-import { PENALTY_FREE_AGE, HSA_NON_MEDICAL_PENALTY_AGE } from "@/lib/constants";
+import type { StoredAccountType } from "@/lib/config/account-types.types";
+import { isTaxFreeBucket, earlyAccessRuleOf } from "@/lib/config/account-types";
 import { ageInYear } from "@/lib/utils/date";
 import type { TaxBucketBreakdown } from "@/lib/pure/accounts/tax-buckets/tax-buckets";
+import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
 import {
   resolveSeparationYear,
   isRuleOf55Eligible,
+} from "@/lib/pure/accounts/separation-year";
+import {
   computeBrokerageAccess,
-  computeTraditionalIraAccess,
-  computeEmployerPlanPreTaxAccess,
-  computeEmployerPlanRothAccess,
-  computeRothIraAccess,
-  computeHsaAccess,
+  accountAccessSlices,
+  ageThresholdStatusOf,
+  conversionLayersOf,
+  type AgeThresholdStatus,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
 import type {
@@ -33,11 +29,10 @@ export type PersonInfo = { id: number; name: string; birthYear: number };
 
 type PerformanceAccountInfo = {
   id: number;
-  accountType: AccountCategory;
+  accountType: StoredAccountType;
   ownerPersonId: number | null;
   isActive: boolean;
   separationDate: Date | null;
-  costBasis: number;
   accountLabel: string;
   displayName: string | null;
   institution: string;
@@ -64,17 +59,26 @@ type RothBasisRow = {
    *  reviewed/confirmed by the user for its own year. */
   isSeeded: boolean;
   updatedAt: Date;
+  belowZero?: BasisBelowZero;
 };
 
-/** Plain age-threshold status (no separation concept): IRA at 59½, HSA at 65.
- *  401k/403b use RuleOf55Status instead. */
-export type AgeThresholdStatus = {
-  thresholdAge: number;
-  eligible: boolean;
-};
+/** The basis an entry carries: its row without the (account, owner) key. */
+function rothBasisMetaOf(row: RothBasisRow): RothBasisMeta {
+  return {
+    year: row.year,
+    contributionBasis: row.contributionBasis,
+    conversionBasis: row.conversionBasis,
+    latestConversionYear: row.latestConversionYear,
+    isSeeded: row.isSeeded,
+    updatedAt: row.updatedAt,
+    ...(row.belowZero ? { belowZero: row.belowZero } : {}),
+  };
+}
 
 export type AccountAnalysisEntry = {
   performanceAccountId: number | null;
+  /** The snapshot rows the entry holds (`portfolio_accounts.id`). */
+  portfolioAccountIds: number[];
   ownerPersonId: number | null;
   ownerName: string | null;
   category: AccountCategory;
@@ -87,10 +91,11 @@ export type AccountAnalysisEntry = {
   /** Only present for 401k/403b accounts. */
   ruleOf55: RuleOf55Status | null;
   rothBasisMeta: RothBasisMeta | null;
-  /** Raw `performance_accounts.costBasis` for a Brokerage account (else null), its own
-   *  field so the projection never string-matches a slice label. */
+  /** The entry's rows' share of their account's cost basis (a brokerage
+   *  category's, else null), its own field so the projection never
+   *  string-matches a slice label. */
   costBasis: number | null;
-  /** IRA (59½) or HSA (65) age-gate status — null for every other
+  /** IRA (59½) or HSA (the year after 65) age-gate status — null for every other
    *  category (401k/403b use `ruleOf55` instead; Brokerage has no age
    *  gate at all). Also null when there's no resolvable owner/age. */
   ageThresholdStatus: AgeThresholdStatus | null;
@@ -129,9 +134,8 @@ export function computeTaxBucketAnalysis(input: {
     jobLinksByAccount.set(link.performanceAccountId, arr);
   }
 
-  // Cache Rule-of-55 resolution per (performanceAccountId, ownerPersonId) —
-  // both the preTax and taxFree slices of one account share the exact same
-  // resolution (Rule of 55 frees the whole plan, not just part of it).
+  // Rule of 55 per (performanceAccountId, ownerPersonId): an account's preTax and
+  // taxFree slices share one resolution (it frees the whole plan, not a part).
   const ruleOf55Cache = new Map<string, RuleOf55Status>();
   function resolveRuleOf55(
     performanceAccountId: number,
@@ -143,10 +147,10 @@ export function computeTaxBucketAnalysis(input: {
 
     const perfAccount = perfAccountById.get(performanceAccountId);
     const person = peopleById.get(ownerPersonId);
-    // getUTCFullYear() — separationDate is a date-only column; see the same
-    // note in early-access.ts's resolveSeparationYear.
+    // getFullYear(): separationDate is a date-only column parsed as local
+    // midnight; see the same note in early-access.ts's resolveSeparationYear.
     const explicitYear = perfAccount?.separationDate
-      ? perfAccount.separationDate.getUTCFullYear()
+      ? perfAccount.separationDate.getFullYear()
       : null;
     const linkedJobs = (jobLinksByAccount.get(performanceAccountId) ?? []).map(
       (j) => ({ endDate: j.endDate, isSpeculative: j.isSpeculative }),
@@ -169,7 +173,7 @@ export function computeTaxBucketAnalysis(input: {
                 j.endDate != null &&
                 j.endDate > currentDate,
             )
-            .map((j) => j.endDate!.getUTCFullYear())
+            .map((j) => j.endDate!.getFullYear())
             .reduce(
               (min, y) => (min == null || y < min ? y : min),
               null as number | null,
@@ -203,11 +207,11 @@ export function computeTaxBucketAnalysis(input: {
     const displayName = entry.name;
     const category = entry.category as AccountCategory;
 
-    // No matching performance account at all — nothing to compute against
-    // (no costBasis, no separationDate), regardless of ownership.
+    // No performance account: no costBasis or separationDate, whoever owns it.
     if (!perfAccount) {
       return {
         performanceAccountId: entry.performanceAccountId,
+        portfolioAccountIds: entry.portfolioAccountIds,
         ownerPersonId: null,
         ownerName: null,
         category,
@@ -222,7 +226,7 @@ export function computeTaxBucketAnalysis(input: {
       };
     }
 
-    const costBasis = tracksCostBasis(category) ? perfAccount.costBasis : null;
+    const costBasis = entry.costBasis ?? null;
     const person =
       entry.ownerPersonId != null
         ? peopleById.get(entry.ownerPersonId)
@@ -237,23 +241,8 @@ export function computeTaxBucketAnalysis(input: {
 
     let slices: EarlyAccessSlice[] = [];
     let ruleOf55: RuleOf55Status | null = null;
-    // 59½ (IRA) / 65 (HSA) age-gate — independent of the slices branch
-    // below, since it applies even to HSA (which computes no slices at
-    // all in v1) and doesn't change based on taxType the way slices do.
     let ageThresholdStatus: AgeThresholdStatus | null = null;
-    if (entry.ownerPersonId != null) {
-      if (isIraCategory(category)) {
-        ageThresholdStatus = {
-          thresholdAge: PENALTY_FREE_AGE,
-          eligible: currentAge >= PENALTY_FREE_AGE,
-        };
-      } else if (isHsaCategory(category)) {
-        ageThresholdStatus = {
-          thresholdAge: HSA_NON_MEDICAL_PENALTY_AGE,
-          eligible: currentAge >= HSA_NON_MEDICAL_PENALTY_AGE,
-        };
-      }
-    }
+    const rule = earlyAccessRuleOf(category);
 
     if (entry.ownerPersonId == null) {
       // Joint account, no single owner: age-gated rules (Roth, 401k, IRA, HSA)
@@ -261,57 +250,30 @@ export function computeTaxBucketAnalysis(input: {
       if (costBasis != null) {
         slices = computeBrokerageAccess(entry.amount, costBasis);
       }
-    } else if (isIraCategory(category)) {
-      // Roth IRA
-      if (isTaxFreeBucket(entry.taxType)) {
-        slices = computeRothIraAccess({
+    } else {
+      ageThresholdStatus = ageThresholdStatusOf(rule, currentAge);
+      // An employer plan's preTax and taxFree parts share one resolution.
+      if (rule === "employer_plan") {
+        ruleOf55 = resolveRuleOf55(perfAccount.id, entry.ownerPersonId);
+      }
+      slices = accountAccessSlices(
+        rule,
+        {
           balance: entry.amount,
           currentAge,
           currentYear,
+          isRoth: isTaxFreeBucket(entry.taxType),
+          ruleOf55Met: ruleOf55?.eligible ?? false,
           contributionBasis: rothBasis?.contributionBasis ?? 0,
-          conversionBasis: rothBasis?.conversionBasis ?? 0,
-          latestConversionYear: rothBasis?.latestConversionYear ?? null,
-        });
-      } else {
-        // Traditional IRA
-        slices = computeTraditionalIraAccess(entry.amount, currentAge);
-      }
-    } else if (
-      isRuleOf55EligibleCategory(category) &&
-      entry.performanceAccountId != null
-    ) {
-      // 401k/403b — preTax and taxFree slices share one Rule-of-55 resolution.
-      ruleOf55 = resolveRuleOf55(
-        entry.performanceAccountId,
-        entry.ownerPersonId,
+          conversionLayers: rothBasis ? conversionLayersOf(rothBasis) : [],
+        },
+        costBasis,
       );
-      const eligible = ruleOf55.eligible ?? false;
-      if (isTaxFreeBucket(entry.taxType)) {
-        const enteredBasis =
-          (rothBasis?.contributionBasis ?? 0) +
-          (rothBasis?.conversionBasis ?? 0);
-        slices = computeEmployerPlanRothAccess(
-          entry.amount,
-          currentAge,
-          eligible,
-          enteredBasis,
-        );
-      } else {
-        slices = computeEmployerPlanPreTaxAccess(
-          entry.amount,
-          currentAge,
-          eligible,
-        );
-      }
-    } else if (costBasis != null) {
-      // Brokerage — the only other category with a basis concept.
-      slices = computeBrokerageAccess(entry.amount, costBasis);
-    } else if (isHsaCategory(category)) {
-      slices = computeHsaAccess(entry.amount, currentAge);
     }
 
     return {
       performanceAccountId: entry.performanceAccountId,
+      portfolioAccountIds: entry.portfolioAccountIds,
       ownerPersonId: entry.ownerPersonId,
       ownerName,
       category,
@@ -320,16 +282,7 @@ export function computeTaxBucketAnalysis(input: {
       balance: entry.amount,
       slices,
       ruleOf55,
-      rothBasisMeta: rothBasis
-        ? {
-            year: rothBasis.year,
-            contributionBasis: rothBasis.contributionBasis,
-            conversionBasis: rothBasis.conversionBasis,
-            latestConversionYear: rothBasis.latestConversionYear,
-            isSeeded: rothBasis.isSeeded,
-            updatedAt: rothBasis.updatedAt,
-          }
-        : null,
+      rothBasisMeta: rothBasis ? rothBasisMetaOf(rothBasis) : null,
       costBasis,
       ageThresholdStatus,
     };

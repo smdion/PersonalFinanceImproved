@@ -1,6 +1,7 @@
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import type { BudgetInput } from "@/lib/pure/budget/budget.types";
-import { budgetItemAmount } from "@/lib/pure/budget/item-amount";
+import { budgetPushAmount } from "@/lib/pure/budget/item-amount";
+import type { PushAmountSource } from "@/lib/pure/budget/item-amount";
 
 export function previewCash(
   conn: {
@@ -96,16 +97,15 @@ export function previewApiCategories(
 }
 
 export function matchBudgetItems(
-  budgetItemRows: {
+  budgetItemRows: (PushAmountSource & {
     id: number;
     category: BudgetInput["items"][number]["category"];
     subcategory: string;
-    amounts: number[];
     apiCategoryId: string | null;
     apiCategoryName: string | null;
     apiSyncDirection: ApiSyncDirection | null;
     contributionAccountId: number | null;
-  }[],
+  })[],
   apiCats: ReturnType<typeof previewApiCategories>["apiCats"],
   /** The linked column `index` of the profile's `of` columns (past them: $0). */
   column: { index: number; of: number },
@@ -115,7 +115,7 @@ export function matchBudgetItems(
     budgetItemId: number;
     ledgrName: string;
     ledgrCategory: string;
-    ledgrAmount: number;
+    ledgrAmount: number | null; // null: the push skips it (budgetPushAmount)
     status: "linked" | "suggested" | "unmatched" | "orphaned";
     apiCategoryId: string | null;
     apiCategoryName: string | null;
@@ -134,7 +134,7 @@ export function matchBudgetItems(
     budgetItemId: item.id,
     ledgrName: item.subcategory,
     ledgrCategory: item.category,
-    ledgrAmount: budgetItemAmount(item.amounts, column.index, column.of),
+    ledgrAmount: budgetPushAmount(item, column.index, column.of).amount,
   });
 
   // First pass: already linked items

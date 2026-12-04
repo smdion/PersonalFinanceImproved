@@ -1,11 +1,13 @@
 import type { AccountCategory } from "@/lib/config/account-types";
-import type { ContributionMethod } from "@/lib/config/enum-values";
+import type {
+  ContributionMethod,
+  ContributionScaling,
+} from "@/lib/config/enum-values";
+import type { ContributionSpecAccount } from "./contribution-spec-account";
+import type { RetirementContributionSlice } from "./retirement-contribution-slice";
 
-/**
- * Per-account contribution spec derived from paycheck/contributions DB data.
- * The engine uses these to project contributions per-account for years 1+,
- * respecting each account's contribution method and IRS limits.
- */
+/** One contribution row from the paycheck data, as the engine projects it per account for
+ *  years 1+, under its method and IRS limits. */
 export type ContributionSpec = {
   /** Waterfall category this account maps to. */
   category: AccountCategory;
@@ -29,10 +31,12 @@ export type ContributionSpec = {
   taxTreatment: "pre_tax" | "tax_free" | "after_tax" | "hsa";
   /** Person who owns this contribution (for per-person salary tracking). */
   personId?: number | null;
-  /** Owner name for matching to individual accounts. */
+  /** The owner's name: a label (the over-limit warning names its owners). */
   ownerName?: string;
-  /** Matched individual account display name (data-driven from DB). */
-  accountName?: string;
+  /** The spec's identity: its contribution account's id. */
+  contributionAccountId: number;
+  /** The account its money goes to. */
+  account: ContributionSpecAccount;
   /** User's self-imposed annual contribution target (null = no cap). */
   targetAnnual?: number | null;
   /** Overflow allocation priority (lower = higher priority, 0 = default). */
@@ -46,15 +50,20 @@ export type ContributionSpec = {
     | "stops_at_owner_retirement"
     | "stops_when_last_retires"
     | "continues_after_retirement";
-  /** How this contribution scales during accumulation (from performance_accounts). */
-  contributionScaling?: "scales_with_salary" | "fixed_amount";
+  /** How a dollar row's yearly amount grows (from performance_accounts; contribution-scaling.ts). */
+  contributionScaling?: ContributionScaling;
   /** HSA coverage type (sizes the HSA limit); null/absent = none given. */
   hsaCoverageType?: string | null;
-  /** Over its IRS limit: its configured yearly money (`baseAnnual` is capped); year 0 counts
-   *  what it has put in at the configured rate (late-year rule). */
-  configuredAnnual?: number;
-  /** A job starting or ending this year: year 0 is this, its money left this year. */
-  leftThisYear?: number;
+  /** Over its IRS limit: `value` and `baseAnnual` as configured (the spec's are capped), capped each
+   *  year, the rest overflowing; with no `partYear`, year 0's late-year rule reads it. */
+  configured?: { value: number; baseAnnual: number };
+  /** Part years: the checks' `share`, year 0's checks `paid`; in `baseAnnual`'s money, `left` and `over`. */
+  partYear?: Partial<
+    Record<
+      number,
+      { share: number; paid?: number; left?: number; over?: number }
+    >
+  >;
   /** This row's share of its category's base-year employer money: the year's employer money held
    *  against the IRS limit is this share of what the engine credits (yearEmployerMatch). Absent = 0. */
   employerShare?: number;
@@ -81,12 +90,4 @@ export type ProfileSwitch = {
    *  — what Simple tax mode swaps in (simple-tax-mode.ts). Set by the
    *  payload; switches built elsewhere never reach Simple. */
   retirementOnly?: RetirementContributionSlice;
-};
-
-/** A contribution profile's base-year amounts and match over retirement
- *  money only (built from paycheck data next to the all-accounts ones). */
-export type RetirementContributionSlice = {
-  baseYearContributions: Record<AccountCategory, number>;
-  baseYearEmployerMatch: Record<AccountCategory, number>;
-  employerMatchRateByCategory: Record<AccountCategory, number>;
 };

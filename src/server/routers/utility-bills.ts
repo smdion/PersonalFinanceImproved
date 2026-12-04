@@ -14,6 +14,7 @@ import { cacheGet } from "@/lib/budget-api/cache";
 import { getActiveBudgetApi } from "@/lib/budget-api/factory";
 import {
   feedMonths,
+  feedingServices,
   reconcileFeed,
   sameCost,
   type FeedService,
@@ -523,6 +524,8 @@ async function planBudgetApiFeed(db: Db) {
   const empty = {
     service,
     mappedServices: fed.length,
+    /** Utilities sharing one budget category: none of them is pulled. */
+    unfed: feedingServices(fed).unfed,
     syncedAt: null as Date | null,
     changes: [] as Plan["changes"],
     conflicts: [] as Plan["conflicts"],
@@ -533,17 +536,8 @@ async function planBudgetApiFeed(db: Db) {
   const cached = await cacheGet(db, service, "transactions");
   if (!cached) return empty;
   const readings = await db.select().from(schema.utilityReading);
-  let months;
-  try {
-    months = feedMonths(cached.data, fed);
-  } catch (err) {
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: err instanceof Error ? err.message : String(err),
-    });
-  }
   const plan = reconcileFeed(
-    months,
+    feedMonths(cached.data, fed),
     readings.map((r) => ({
       serviceId: r.serviceId,
       year: r.year,

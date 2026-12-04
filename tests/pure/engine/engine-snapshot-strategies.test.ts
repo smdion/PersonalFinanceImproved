@@ -23,8 +23,7 @@
  * limit.
  */
 import { describe, expect, it } from "vitest";
-import { calculateProjection as runEngine } from "@/lib/pure/engine";
-import { recordDrift } from "../fixtures/drift";
+import { calculateProjection } from "@/lib/pure/engine";
 import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
@@ -34,15 +33,11 @@ import {
   makeAccumulationDefaults,
   makeDecumulationDefaults,
   makeTaxBuckets,
-  startingBalanceGaps,
   withConsistentStart,
 } from "../fixtures/engine-fixtures";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
-
-/** Every projection here is checked for indBalance/accountBalance drift (end of file). */
-const drift = recordDrift(runEngine);
-const calculateProjection = drift.calculate;
+import { onePerson } from "../../fixtures/engine-people";
 
 const AS_OF = new Date("2026-01-15");
 const CURRENT_AGE = 66;
@@ -90,6 +85,7 @@ function retiree(strategy: WithdrawalStrategyType): ProjectionInput {
         withdrawalRoutingMode: "waterfall",
         withdrawalStrategy: strategy,
         distributionTaxRates: {
+          rothBracketOverlay: true,
           ...shippedTaxTables(),
           taxBrackets: TEST_BRACKETS,
           traditionalFallbackRate: 0.22,
@@ -101,6 +97,7 @@ function retiree(strategy: WithdrawalStrategyType): ProjectionInput {
       accumulationOverrides: [],
       decumulationOverrides: [],
       currentAge: CURRENT_AGE,
+      people: onePerson(AS_OF.getFullYear() - CURRENT_AGE),
       birthYear: 1960,
       filingStatus: "Single",
       retirementYear: AS_OF.getFullYear() - 1,
@@ -131,6 +128,7 @@ function retiree(strategy: WithdrawalStrategyType): ProjectionInput {
       startingBalances: makeTaxBuckets(),
       ...overrides,
       annualExpenses: 70000,
+      decumulationAnnualExpenses: 70000,
       inflationRate: 0.025,
       returnRates,
       socialSecurityAnnual: 30000,
@@ -146,8 +144,6 @@ const money = (n: number) => n.toFixed(2);
 /** One line per year, so a review reads the whole path at a glance. */
 function strategyPath(input: ProjectionInput) {
   const result = calculateProjection(input);
-  // The household's starting money agrees with itself.
-  expect(startingBalanceGaps(result)).toEqual([]);
   const years = result.projectionByYear.map((y) => {
     const end = `end ${money(y.allAccountsBalance)}`;
     if (y.phase !== "decumulation") return `${y.year} age ${y.age} ${end}`;
@@ -186,7 +182,7 @@ describe("engine snapshots by withdrawal strategy (pins current behavior)", () =
   it.each(STRATEGIES)("%s: pins current behavior", (strategy) => {
     const path = strategyPath(retiree(strategy));
     // Every year projected, none empty or not a number.
-    expect(path.years).toHaveLength(29); // 2026 to the year before 2055
+    expect(path.years).toHaveLength(30); // 2026 through 2055
     for (const line of path.years) expect(line).not.toMatch(/NaN|undefined/);
     expect(path).toMatchSnapshot();
   });
@@ -197,12 +193,5 @@ describe("engine snapshots by withdrawal strategy (pins current behavior)", () =
       expect(strategyPath(retiree(strategy)).years, strategy).not.toEqual(
         fixed,
       );
-  });
-});
-
-describe("the two balance tracks agree", () => {
-  it("no projection above drifts by more than $1 (indBal vs acctBal)", () => {
-    expect(drift.byTest.size).toBeGreaterThan(0);
-    expect(drift.drifting()).toEqual([]);
   });
 });

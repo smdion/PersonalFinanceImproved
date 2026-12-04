@@ -16,114 +16,125 @@
 import { describe, it, expect } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
+import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import { onePerson } from "../../fixtures/engine-people";
+import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 
-function makeInput(overrides: Partial<ProjectionInput> = {}): ProjectionInput {
-  return withCapsAge({
-    budgetContributionLines: 0,
-    accumulationDefaults: makeAccumulationDefaults({
-      accountSplits: {
-        "401k": 0.4,
-        "403b": 0,
-        hsa: 0.1,
-        ira: 0.15,
-        brokerage: 0.35,
+function makeInput(overrides: Partial<FixtureInput> = {}): ProjectionInput {
+  return engineInput(
+    withCapsAge({
+      budgetContributionLines: 0,
+      accumulationDefaults: makeAccumulationDefaults({
+        accountSplits: {
+          "401k": 0.4,
+          "403b": 0,
+          hsa: 0.1,
+          ira: 0.15,
+          brokerage: 0.35,
+        },
+      }),
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "percentage",
+        withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.22,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+        },
       },
-    }),
-    decumulationDefaults: {
-      withdrawalRate: 0.04,
-      withdrawalRoutingMode: "percentage",
-      withdrawalOrder: ["401k", "403b", "ira", "brokerage", "hsa"],
-      withdrawalSplits: {
-        "401k": 0.35,
+      accumulationOverrides: [],
+      decumulationOverrides: [],
+      currentAge: 45,
+      people: onePerson(AS_OF.getFullYear() - 45),
+      retirementYear: AS_OF.getFullYear() + 5,
+      projectionEndYear: AS_OF.getFullYear() + 13,
+      currentSalary: 150000,
+      salaryGrowthRate: 0.03,
+      salaryCap: null,
+      salaryOverrides: [],
+      budgetOverrides: [],
+      irsLimitCaps: capsFromBaseLimits({
+        baseLimits: {
+          "401k": 23500,
+          "403b": 23500,
+          hsa: 4300,
+          ira: 7000,
+          brokerage: 0,
+        },
+        catchupLimits: {
+          "401k": 7500,
+          ira: 1000,
+          hsa: 1000,
+          "401k_super": 11250,
+        },
+        currentAge: 45,
+      }),
+      limitGrowthRate: 0.02,
+
+      employerMatchRateByCategory: {
+        "401k": 0.03,
         "403b": 0,
-        ira: 0.25,
-        brokerage: 0.3,
-        hsa: 0.1,
-      },
-      withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
-      distributionTaxRates: {
-        ...shippedTaxTables(),
-        traditionalFallbackRate: 0.22,
-        roth: 0,
         hsa: 0,
-        brokerage: 0.15,
-      },
-    },
-    accumulationOverrides: [],
-    decumulationOverrides: [],
-    currentAge: 45,
-    retirementYear: AS_OF.getFullYear() + 5,
-    projectionEndYear: AS_OF.getFullYear() + 13,
-    currentSalary: 150000,
-    salaryGrowthRate: 0.03,
-    salaryCap: null,
-    salaryOverrides: [],
-    budgetOverrides: [],
-    irsLimitCaps: capsFromBaseLimits({
-      baseLimits: {
-        "401k": 23500,
-        "403b": 23500,
-        hsa: 4300,
-        ira: 7000,
+        ira: 0,
         brokerage: 0,
       },
-      catchupLimits: {
-        "401k": 7500,
-        ira: 1000,
-        hsa: 1000,
-        "401k_super": 11250,
+      startingBalances: {
+        preTax: 80000,
+        taxFree: 150000,
+        afterTax: 30000,
+        afterTaxBasis: 20000,
+        hsa: 15000,
       },
-      currentAge: 45,
+      startingAccountBalances: {
+        "401k": {
+          structure: "roth_traditional",
+          traditional: 80000,
+          roth: 0,
+        },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 15000 },
+        ira: { structure: "roth_traditional", traditional: 0, roth: 150000 },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 30000,
+          basis: 20000,
+        },
+      },
+      annualExpenses: 72000,
+      decumulationAnnualExpenses: 72000,
+      inflationRate: 0.025,
+      returnRates: [{ label: "7%", rate: 0.07 }],
+      socialSecurityAnnual: 36000,
+      ssStartAge: 67,
+      asOfDate: AS_OF,
+      ...overrides,
     }),
-    limitGrowthRate: 0.02,
-
-    employerMatchRateByCategory: {
-      "401k": 0.03,
-      "403b": 0,
-      hsa: 0,
-      ira: 0,
-      brokerage: 0,
-    },
-    startingBalances: {
-      preTax: 80000,
-      taxFree: 150000,
-      afterTax: 30000,
-      afterTaxBasis: 20000,
-      hsa: 15000,
-    },
-    startingAccountBalances: {
-      "401k": {
-        structure: "roth_traditional",
-        traditional: 80000,
-        roth: 0,
-      },
-      "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
-      hsa: { structure: "single_bucket", balance: 15000 },
-      ira: { structure: "roth_traditional", traditional: 0, roth: 150000 },
-      brokerage: { structure: "basis_tracking", balance: 30000, basis: 20000 },
-    },
-    annualExpenses: 72000,
-    inflationRate: 0.025,
-    returnRates: [{ label: "7%", rate: 0.07 }],
-    socialSecurityAnnual: 36000,
-    ssStartAge: 67,
-    asOfDate: AS_OF,
-    ...overrides,
-  });
+  );
 }
 
 /** The fixture's other money, tracked as accounts so they and the
  *  per-category balances describe the same household. */
-function otherAccounts(ownerBirthYear: number) {
+function otherAccounts(): IndividualAccountInput[] {
   const owner = {
     ownerName: "Alice",
     ownerPersonId: 1,
-    ownerBirthYear,
     parentCategory: "Retirement",
   };
   return [
@@ -160,7 +171,7 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
     // the age gate.
     const input = makeInput({
       individualAccounts: [
-        ...otherAccounts(1980),
+        ...otherAccounts(),
         {
           name: "Roth IRA",
           category: "ira",
@@ -168,7 +179,6 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
           startingBalance: 150000,
           ownerName: "Alice",
           ownerPersonId: 1,
-          ownerBirthYear: 1980,
           parentCategory: "Retirement",
           rothBasisMeta: {
             year: 2025,
@@ -194,7 +204,7 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
               year: yr.year,
               locked: acct.draw?.eligibilityLocked,
               basisRemaining: acct.roth?.basisRemaining,
-              basisDrawn: acct.roth?.basisDrawn,
+              basisDrawn: acct.roth?.drawn?.basis,
               withdrawal: acct.draw?.withdrawal ?? 0,
               balance: acct.balance,
             }
@@ -241,10 +251,10 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
     }
   });
 
-  it("conservation: rothBasisDrawn never exceeds that year's withdrawal, and basis book-keeping is monotonically non-increasing absent new contributions", () => {
+  it("conservation: rothBasisDrawn never exceeds that year's withdrawal, and basis book-keeping rises only by new contributions", () => {
     const input = makeInput({
       individualAccounts: [
-        ...otherAccounts(1980),
+        ...otherAccounts(),
         {
           name: "Roth IRA",
           category: "ira",
@@ -252,7 +262,6 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
           startingBalance: 150000,
           ownerName: "Alice",
           ownerPersonId: 1,
-          ownerBirthYear: 1980,
           parentCategory: "Retirement",
           rothBasisMeta: {
             year: 2025,
@@ -275,15 +284,15 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
       );
       if (!acct) continue;
 
-      if (acct.roth?.basisDrawn !== undefined) {
-        expect(acct.roth?.basisDrawn).toBeLessThanOrEqual(
+      if (acct.roth?.drawn !== undefined) {
+        expect(acct.roth.drawn.basis).toBeLessThanOrEqual(
           (acct.draw?.withdrawal ?? 0) + 0.01,
         );
-        expect(acct.roth?.basisDrawn).toBeGreaterThanOrEqual(0);
+        expect(acct.roth.drawn.basis).toBeGreaterThanOrEqual(0);
       }
 
-      // Basis remaining never increases year-over-year (no new
-      // contributions to this account post-retirement in this fixture).
+      // Basis remaining rises only by the year's contribution (the
+      // working years' savings land here with no specs).
       if (
         prevBasisRemaining !== undefined &&
         acct.roth?.basisRemaining !== undefined
@@ -293,7 +302,7 @@ describe("Tracked Roth basis draw-down — full pipeline", () => {
             acct.roth!.conversionBasisRemaining!,
         ).toBeCloseTo(acct.roth!.basisRemaining!, 1);
         expect(acct.roth?.basisRemaining).toBeLessThanOrEqual(
-          prevBasisRemaining + 0.01,
+          prevBasisRemaining + acct.contribution + 0.01,
         );
       }
       prevBasisRemaining = acct.roth?.basisRemaining;

@@ -8,11 +8,13 @@ import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { routeWithdrawalsPercentage } from "@/lib/pure/engine/withdrawal-routing/percentage";
 import { deriveBasisRankingInputs } from "@/lib/pure/engine/withdrawal-cost-ranking";
 import type { EligibilityRecord } from "@/lib/pure/accounts/eligibility";
+import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
 import {
   makeAccountBalances,
   makeDecumulationConfig,
   TEST_BRACKETS,
 } from "../fixtures/engine-fixtures";
+import { noHeldRanking, noPortfolioMoney } from "../fixtures/no-held-ledger";
 import { shippedTaxTables } from "../../helpers/tax-data";
 
 const LTCG = shippedTaxTables().ltcgBrackets;
@@ -33,6 +35,11 @@ const bracketInfo = {
   ltcgBrackets: LTCG,
   filingStatus: "MFJ" as const,
 };
+/** `bracketInfo` ranked on the no-accounts parts holding `balances`. */
+const infoFor = (balances: AccountBalances) => ({
+  ...bracketInfo,
+  ranking: noHeldRanking(balances, 2030),
+});
 const drawn = (r: { slots: { withdrawal: number }[] }) =>
   r.slots.reduce((t, s) => t + s.withdrawal, 0);
 const noCaps = {
@@ -52,11 +59,14 @@ describe("waterfall with a bracket target", () => {
     });
 
   it("only Traditional money: funds the need past the target, and says so", () => {
+    const b = only({ preTax: 500000 });
     const r = routeForMode(
       200000,
       waterfall(),
-      only({ preTax: 500000 }),
-      bracketInfo,
+      b,
+      infoFor(b),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(drawn(r)).toBeCloseTo(200000, 0);
     expect(r.unmetNeed).toBeUndefined();
@@ -65,15 +75,18 @@ describe("waterfall with a bracket target", () => {
   });
 
   it("the next account goes first: no warning while it covers the need", () => {
+    const b = only({
+      preTax: 500000,
+      afterTax: 900000,
+      afterTaxBasis: 900000,
+    });
     const r = routeForMode(
       120000,
       waterfall(),
-      only({
-        preTax: 500000,
-        afterTax: 900000,
-        afterTaxBasis: 900000,
-      }),
-      bracketInfo,
+      b,
+      infoFor(b),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(drawn(r)).toBeCloseTo(120000, 0);
     expect(
@@ -83,13 +96,16 @@ describe("waterfall with a bracket target", () => {
   });
 
   it("the household's own Traditional cap still holds", () => {
+    const b = only({ preTax: 500000 });
     const r = routeForMode(
       200000,
       waterfall({
         withdrawalTaxTypeCaps: { traditional: 150000, roth: null },
       }),
-      only({ preTax: 500000 }),
-      bracketInfo,
+      b,
+      infoFor(b),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(drawn(r)).toBeCloseTo(150000, 0);
     expect(r.unmetNeed).toBeCloseTo(50000, 0);
@@ -98,11 +114,14 @@ describe("waterfall with a bracket target", () => {
 
 describe("bracket filling past the target", () => {
   it("funds the need and warns", () => {
+    const b = only({ preTax: 500000 });
     const r = routeForMode(
       200000,
       makeDecumulationConfig({ withdrawalRoutingMode: "bracket_filling" }),
-      only({ preTax: 500000 }),
-      bracketInfo,
+      b,
+      infoFor(b),
+      undefined,
+      noPortfolioMoney(),
     );
     expect(drawn(r)).toBeCloseTo(200000, 0);
     expect(r.warnings.join()).toMatch(/went past your bracket target/);
@@ -132,7 +151,7 @@ describe("percentage mode with a tax-type cap", () => {
     expect(r.unmetNeed).toBeUndefined();
   });
 
-  it("with nowhere to go it's an unmet need, with a warning", () => {
+  it("with nowhere to go it's an unmet need, returned as a number and no sentence", () => {
     const r = routeWithdrawalsPercentage(
       50000,
       config(),
@@ -140,7 +159,7 @@ describe("percentage mode with a tax-type cap", () => {
     );
     expect(drawn(r)).toBeCloseTo(10000, 0);
     expect(r.unmetNeed).toBeCloseTo(40000, 0);
-    expect(r.warnings.join()).toMatch(/unmet/);
+    expect(r.warnings.join()).not.toMatch(/unmet/);
   });
 });
 
@@ -159,6 +178,7 @@ describe("the last-resort pass and the household's caps", () => {
     }) as unknown as EligibilityRecord; // eslint-disable-line no-restricted-syntax -- only the fields routing reads
 
   it("an account cap covers both passes", () => {
+    const b = only({ preTax: 100000 });
     const r = routeForMode(
       50000,
       makeDecumulationConfig({
@@ -167,9 +187,10 @@ describe("the last-resort pass and the household's caps", () => {
         avoidPenalizedWithdrawals: true,
         withdrawalAccountCaps: { ...noCaps, ira: 30000 },
       }),
-      only({ preTax: 100000 }),
-      { ...bracketInfo, rothBracketTarget: undefined },
+      b,
+      { ...infoFor(b), rothBracketTarget: undefined },
       exposure(60000),
+      noPortfolioMoney(),
     );
     expect(
       r.slots.find((s) => s.category === "ira")!.withdrawal,
@@ -178,27 +199,18 @@ describe("the last-resort pass and the household's caps", () => {
 });
 
 describe("Roth growth past 59½ ranks as free", () => {
-  const account = (ownerBirthYear: number) => ({
+  const account = (birthYear: number) => ({
     name: "Roth",
-    category: "ira",
+    category: "ira" as const,
     taxType: "taxFree",
     parentCategory: "Retirement",
-    ownerBirthYear,
+    ownerBirth: { year: birthYear, month: 1 },
   });
-  const run = (ownerBirthYear: number, year: number) =>
+  const run = (birthYear: number, year: number) =>
     deriveBasisRankingInputs({
-      balances:
-        only({ taxFree: 800000 }).constructor === Object
-          ? ({
-              preTax: 0,
-              taxFree: 800000,
-              hsa: 0,
-              afterTax: 0,
-              afterTaxBasis: 0,
-            } as never)
-          : ({} as never),
+      brokerageBasisRatio: undefined,
       indBasis: new Map(),
-      indAccounts: [account(ownerBirthYear)],
+      indAccounts: [account(birthYear)],
       indKey: () => "roth",
       indBalance: new Map([["roth", 800000]]),
       year,

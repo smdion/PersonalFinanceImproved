@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
 import { PageHeader } from "@/components/ui/page-header";
 import { CoastFireNote } from "@/components/contributions/coast-fire-note";
+import { UnknownTypeNotes } from "@/components/ui/unknown-type-notes";
 import { ChipToggle } from "@/components/ui/chip-toggle";
 import { HighIncomeLineEdit } from "@/components/dashboard/high-income-line-edit";
 import { Card } from "@/components/ui/card";
@@ -250,7 +251,8 @@ export function ContributionsContent() {
           />
         </div>
       </PageHeader>
-      <CoastFireNote />
+      <CoastFireNote shownBelow={data.unknownTypeNotes} />
+      <UnknownTypeNotes notes={data.unknownTypeNotes} />
 
       {/* Prior-year contribution window banner */}
       {priorYearWindow && (
@@ -383,7 +385,7 @@ export function ContributionsContent() {
                   .filter((a) => a.employerMatch > 0)
                   .map((a) => (
                     <tr
-                      key={`${person.person.id}-${a.accountType}`}
+                      key={`${person.person.id}-${a.groupKey}`}
                       className="border-subtle border-b"
                     >
                       <td className="py-1.5">
@@ -439,7 +441,7 @@ export function ContributionsContent() {
                 .filter((a) => a.employerMatch > 0)
                 .map((a) => (
                   <tr
-                    key={`joint-${a.accountType}`}
+                    key={`joint-${a.groupKey}`}
                     className="border-subtle border-b"
                   >
                     <td className="py-1.5">
@@ -525,7 +527,7 @@ export function ContributionsContent() {
                       : "bg-blue-500";
 
                 return (
-                  <React.Fragment key={a.accountType}>
+                  <React.Fragment key={a.groupKey}>
                     <tr className="border-subtle border-b">
                       <td className="py-2">
                         <span className="flex items-center gap-2">
@@ -738,7 +740,7 @@ export function ContributionsContent() {
             </thead>
             <tbody>
               {jointAccountTypes.map((a) => (
-                <tr key={a.accountType} className="border-subtle border-b">
+                <tr key={a.groupKey} className="border-subtle border-b">
                   <td className="py-2">
                     <span className="flex items-center gap-2">
                       <span

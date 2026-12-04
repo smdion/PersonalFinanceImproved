@@ -8,6 +8,9 @@ import {
   withConsistentStart,
   makeAccumulationDefaults,
 } from "./engine-fixtures";
+import { onePerson } from "../../fixtures/engine-people";
+import type { FixtureInput } from "./engine-input";
+import { fixturePaychecks } from "./fixture-paychecks";
 
 const AS_OF = new Date("2026-03-07");
 
@@ -30,7 +33,7 @@ export const acct = (
  *  straight. */
 export function household(
   accounts: IndividualAccountInput[],
-  overrides: Partial<ProjectionInput> = {},
+  overrides: Partial<FixtureInput> = {},
   decumulation: Partial<ProjectionInput["decumulationDefaults"]> = {},
 ): ProjectionInput {
   const sum = (cat: string, type: string) =>
@@ -43,7 +46,8 @@ export function household(
     roth: sum(cat, "taxFree"),
   });
   const afterTax = sum("brokerage", "afterTax");
-  const input: Partial<ProjectionInput> = {
+  const fields: Omit<FixtureInput, "people"> &
+    Partial<Pick<FixtureInput, "people">> = {
     accumulationDefaults: makeAccumulationDefaults({
       contributionRate: 0,
       accountSplits: { "401k": 1, "403b": 0, hsa: 0, ira: 0, brokerage: 0 },
@@ -56,6 +60,7 @@ export function household(
       withdrawalSplits: { "401k": 1, "403b": 0, ira: 0, brokerage: 0, hsa: 0 },
       withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
       distributionTaxRates: {
+        rothBracketOverlay: true,
         ...shippedTaxTables(),
         traditionalFallbackRate: 0.2,
         roth: 0,
@@ -119,6 +124,7 @@ export function household(
       },
     },
     annualExpenses: 40000,
+    decumulationAnnualExpenses: 40000,
     inflationRate: 0,
     returnRates: [{ label: "0%", rate: 0 }],
     socialSecurityAnnual: 0,
@@ -146,8 +152,23 @@ export function household(
     filingStatus: "MFJ",
     ...overrides,
   };
-  return withConsistentStart(
-    withCapsAge(input as ProjectionInput),
-    input,
-  ) as ProjectionInput;
+  // Unless stated, the people are the Social Security entries' (or the one
+  // person by birth year), each born in January: 70½ in the year of 70.
+  const input: FixtureInput = {
+    ...fields,
+    people:
+      fields.people ??
+      fields.socialSecurityEntries?.map((e) => ({
+        personId: e.personId,
+        birthYear: e.birthYear,
+        birthMonth: 1,
+      })) ??
+      onePerson(fields.birthYear!, fields.primaryPersonId),
+  };
+  const engine = withConsistentStart(withCapsAge(input), input);
+  // Each earner's paycheck, unless the case gives its own: a gap year's take-home.
+  const paychecks = engine.paychecks ?? fixturePaychecks(engine);
+  return Object.keys(paychecks.byPerson).length > 0
+    ? { ...engine, paychecks }
+    : engine;
 }

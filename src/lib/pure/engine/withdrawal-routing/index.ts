@@ -13,14 +13,12 @@ import type {
 } from "@/lib/pure/accounts/eligibility";
 import { routeWithdrawalsWaterfall } from "./waterfall";
 import { routeWithdrawalsPercentage } from "./percentage";
-import {
-  capsLeftAfter,
-  computeBracketTraditionalCap,
-  pastTargetWarning,
-} from "./caps";
+import { capsLeftAfter, pastTargetWarning } from "./caps";
+import { bracketRoomFor } from "./bracket-room";
 import { routeWithdrawalsBracketFilling } from "./bracket-filling";
 import type { RouteBracketInfo, RouteResult } from "./types";
 import { applyRothBracketOverlay } from "./roth-bracket-overlay";
+import { withoutUnmetWarning } from "./unmet-warning";
 
 /**
  * One dispatch to the mode config.withdrawalRoutingMode selects. Mode functions
@@ -50,9 +48,8 @@ function dispatchOnce(
     routeConfig,
     balances,
   );
-  // The target is a preference, not a limit on spending. Every other account
-  // has had its turn above; what's left comes from what the target held back,
-  // in the household's own order, under only their own caps.
+  // The target is a preference, not a limit: with every other account done,
+  // what the target held back pays the rest, in the household's order and caps.
   if (routeConfig !== config && (result.unmetNeed ?? 0) > 0) {
     const beyond = routeWithdrawalsWaterfall(
       result.unmetNeed!,
@@ -63,7 +60,7 @@ function dispatchOnce(
     result = {
       slots: mergeDecumulationSlots(result.slots, beyond.slots),
       warnings: [
-        ...result.warnings.filter((w) => !w.includes("unmet")),
+        ...withoutUnmetWarning(result.warnings),
         ...beyond.warnings,
         ...(funded > 0 ? [pastTargetWarning(funded)] : []),
       ],
@@ -71,10 +68,10 @@ function dispatchOnce(
     };
   }
   // The overlay caps waterfall withdrawals at the same bracket ceiling, so report
-  // it as `traditionalCap` too. `routeConfig !== config` iff the overlay applied,
+  // it as `bracketRoom` too. `routeConfig !== config` iff the overlay applied,
   // which happens only when this figure is finite.
   if (routeConfig !== config) {
-    result.traditionalCap = computeBracketTraditionalCap(bracketInfo);
+    result.bracketRoom = bracketRoomFor(bracketInfo);
   }
   return result;
 }
@@ -90,7 +87,7 @@ function routeWithLastResortAllowance(
   balances: AccountBalances,
   bracketInfo: RouteBracketInfo,
   exposure: EligibilityRecord,
-  nonRetirement: NonRetirementExclusion | undefined,
+  nonRetirement: NonRetirementExclusion,
 ): RouteResult {
   const fullExclusion: EligibilityRecord = {
     ...exposure,
@@ -132,24 +129,24 @@ function routeWithLastResortAllowance(
   );
 
   const finalUnmetNeed = pass2.unmetNeed;
-  const penaltyAvoidedShortfall =
-    finalUnmetNeed != null && finalUnmetNeed > 0
-      ? roundToCents(
-          Math.min(finalUnmetNeed, exposure.totalPenaltyExposedStillExcluded),
-        )
-      : undefined;
+  const hasShortfall = finalUnmetNeed != null && finalUnmetNeed > 0;
+  const penaltyAvoidedShortfall = hasShortfall
+    ? roundToCents(
+        Math.min(finalUnmetNeed, exposure.totalPenaltyExposedStillExcluded),
+      )
+    : undefined;
   const nonRetirementShortfall =
-    finalUnmetNeed != null && finalUnmetNeed > 0 && nonRetirement
+    hasShortfall && nonRetirement.grandTotal !== 0
       ? roundToCents(Math.min(finalUnmetNeed, nonRetirement.grandTotal))
       : undefined;
 
   return {
     slots: mergeDecumulationSlots(pass1.slots, pass2.slots),
-    warnings: [...pass1.warnings, ...pass2.warnings],
+    warnings: [...withoutUnmetWarning(pass1.warnings), ...pass2.warnings],
     unmetNeed: finalUnmetNeed,
     // Dispatch #2's value — it always ran to reach this line, and it's the
     // one computed against the TRUE final routing (allowed money included).
-    traditionalCap: pass2.traditionalCap,
+    bracketRoom: pass2.bracketRoom,
     tierBreakdown: [
       ...(pass1.tierBreakdown ?? []),
       ...(pass2.tierBreakdown ?? []),
@@ -166,7 +163,7 @@ function routeWithLastResortAllowance(
  * so they never overlap); a category in one array only carries through.
  * `remainingNeed` is dispatch #2's, the final figure.
  */
-function mergeDecumulationSlots(
+export function mergeDecumulationSlots(
   pass1: DecumulationSlot[],
   pass2: DecumulationSlot[],
 ): DecumulationSlot[] {
@@ -204,15 +201,14 @@ export function routeForMode(
   config: ResolvedDecumulationConfig,
   balances: AccountBalances,
   bracketInfo: RouteBracketInfo,
-  exposure?: EligibilityRecord,
-  nonRetirement?: NonRetirementExclusion,
+  exposure: EligibilityRecord | undefined,
+  nonRetirement: NonRetirementExclusion,
 ): RouteResult {
   const penaltyExclusionActive =
     exposure != null &&
     exposure.totalPenaltyExposedStillExcluded !== 0 &&
     config.avoidPenalizedWithdrawals;
-  const nonRetirementExclusionActive =
-    nonRetirement != null && nonRetirement.grandTotal !== 0;
+  const nonRetirementExclusionActive = nonRetirement.grandTotal !== 0;
   // Penalty-exposed money in an allowed account (outside the still-excluded pool)
   // is a last resort. That path also excludes the still-excluded pool, so it
   // takes priority over the single-pass exclusion.
@@ -236,14 +232,14 @@ export function routeForMode(
       balances,
       bracketInfo,
       exposure,
-      nonRetirementExclusionActive ? nonRetirement : undefined,
+      nonRetirement,
     );
   }
 
   const excludedBalances = subtractExcluded(
     balances,
     penaltyExclusionActive ? exposure : undefined,
-    nonRetirementExclusionActive ? nonRetirement : undefined,
+    nonRetirement,
   );
   const result = dispatchOnce(
     targetWithdrawal,

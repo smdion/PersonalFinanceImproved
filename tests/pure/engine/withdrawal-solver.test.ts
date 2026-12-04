@@ -14,6 +14,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { estimateWithdrawalTaxCost } from "@/lib/pure/engine/withdrawal-solver";
+import { NO_INCOME_BESIDE } from "@/lib/pure/engine/draw-cost";
 import { routeForMode } from "@/lib/pure/engine/withdrawal-routing";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
 import { getAllCategories, zeroBalance } from "@/lib/config/account-types";
@@ -23,6 +24,7 @@ import {
   setTraditional,
 } from "@/lib/pure/accounts/account-balance";
 import type { AccountBalances } from "@/lib/pure/accounts/account-balances.types";
+import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 
 import {
   makeDecumulationConfig,
@@ -30,6 +32,11 @@ import {
   makeTaxBuckets,
   TEST_BRACKETS,
 } from "../fixtures/engine-fixtures";
+import {
+  noHeldLedger,
+  noHeldRanking,
+  noPortfolioMoney,
+} from "../fixtures/no-held-ledger";
 import { shippedTaxTables } from "../../helpers/tax-data";
 
 /**
@@ -47,9 +54,74 @@ function zeroedBalances(): AccountBalances {
   ) as AccountBalances;
 }
 
+type Ledger = keyof ReturnType<typeof noHeldLedger>;
+/** The estimate over the parts a run with no account entered holds, in a
+ *  year with no wages. */
+const estimate = (
+  input: Omit<
+    Parameters<typeof estimateWithdrawalTaxCost>[0],
+    Ledger | "pay" | "rmdFloor"
+  >,
+) =>
+  estimateWithdrawalTaxCost({
+    ...noHeldLedger(input.accountBalance, 2026),
+    pay: NO_INCOME_BESIDE,
+    rmdFloor: [],
+    ...input,
+  });
+
 describe("estimateWithdrawalTaxCost", () => {
+  it("prices a brokerage sale with no Retirement brokerage ratio at the aggregate ratio, as the year's tax does", () => {
+    const accountBalance = zeroedBalances();
+    setBalance(accountBalance.brokerage, 300000);
+    setBasis(accountBalance.brokerage, 300000);
+    const run = (brokerageBasisRatio: number | undefined) =>
+      estimateWithdrawalTaxCost({
+        indAccounts: [],
+        indKey: (ia) => ia.name,
+        indBalance: new Map(),
+        indBasis: new Map(),
+        nonRetirement: computeNonRetirementExclusion(
+          [],
+          new Map(),
+          (ia) => ia.name,
+        ),
+        year: 2026,
+        pay: NO_INCOME_BESIDE,
+        rmdFloor: [],
+        ssSurplus: 0,
+        afterTaxNeed: 200000,
+        ssIncome: 0,
+        filingStatus: "MFJ",
+        config: makeDecumulationConfig({ withdrawalRoutingMode: "waterfall" }),
+        taxRates: {
+          grossUpForTaxes: true,
+          traditionalFallbackRate: 0.15,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+          taxBrackets: TEST_BRACKETS,
+          ltcgBrackets: shippedTaxTables().ltcgBrackets,
+          rothBracketTarget: 0.22,
+        },
+        balances: makeTaxBuckets({
+          preTax: 0,
+          taxFree: 0,
+          hsa: 0,
+          afterTax: 300000,
+          afterTaxBasis: 300000,
+        }),
+        accountBalance,
+        totalBalance: 300000,
+        brokerageBasisRatio,
+      }).estimatedTax;
+    // The aggregate ratio is 1: the sale is all basis.
+    expect(run(undefined)).toBe(0);
+    expect(run(0)).toBeGreaterThan(0);
+  });
+
   it("returns zero tax for zero after-tax need", () => {
-    const result = estimateWithdrawalTaxCost({
+    const result = estimate({
       ssSurplus: 0,
       afterTaxNeed: 0,
       ssIncome: 20000,
@@ -78,7 +150,7 @@ describe("estimateWithdrawalTaxCost", () => {
   });
 
   it("computes gross-up factor for bracket_filling mode", () => {
-    const result = estimateWithdrawalTaxCost({
+    const result = estimate({
       ssSurplus: 0,
       afterTaxNeed: 60000,
       ssIncome: 24000,
@@ -113,7 +185,7 @@ describe("estimateWithdrawalTaxCost", () => {
   });
 
   it("caps target withdrawal at total balance", () => {
-    const result = estimateWithdrawalTaxCost({
+    const result = estimate({
       ssSurplus: 0,
       afterTaxNeed: 500000,
       ssIncome: 0,
@@ -156,7 +228,7 @@ describe("estimateWithdrawalTaxCost", () => {
   });
 
   it("disables gross-up when grossUpForTaxes is false", () => {
-    const result = estimateWithdrawalTaxCost({
+    const result = estimate({
       ssSurplus: 0,
       afterTaxNeed: 60000,
       ssIncome: 0,
@@ -184,7 +256,7 @@ describe("estimateWithdrawalTaxCost", () => {
   });
 
   it("handles waterfall routing mode", () => {
-    const result = estimateWithdrawalTaxCost({
+    const result = estimate({
       ssSurplus: 0,
       afterTaxNeed: 60000,
       ssIncome: 24000,
@@ -209,7 +281,7 @@ describe("estimateWithdrawalTaxCost", () => {
   });
 
   it("handles percentage routing mode", () => {
-    const result = estimateWithdrawalTaxCost({
+    const result = estimate({
       ssSurplus: 0,
       afterTaxNeed: 60000,
       ssIncome: 24000,
@@ -233,7 +305,7 @@ describe("estimateWithdrawalTaxCost", () => {
   });
 
   it("runs SS convergence with filing status and SS income", () => {
-    const result = estimateWithdrawalTaxCost({
+    const result = estimate({
       ssSurplus: 0,
       afterTaxNeed: 60000,
       ssIncome: 30000,
@@ -293,7 +365,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       afterTaxBasis: 300000,
     });
 
-    const mostlyTraditional = estimateWithdrawalTaxCost({
+    const mostlyTraditional = estimate({
       ssSurplus: 0,
       afterTaxNeed: 60000,
       ssIncome: 0,
@@ -314,7 +386,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       totalBalance: 1000000,
     });
 
-    const mostlyRoth = estimateWithdrawalTaxCost({
+    const mostlyRoth = estimate({
       ssSurplus: 0,
       afterTaxNeed: 60000,
       ssIncome: 0,
@@ -353,7 +425,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       withdrawalOrder: ["ira", "401k", "403b", "brokerage", "hsa"],
     });
 
-    const withOverlay = estimateWithdrawalTaxCost({
+    const withOverlay = estimate({
       ssSurplus: 0,
       afterTaxNeed: 40000,
       ssIncome: 0,
@@ -365,7 +437,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       totalBalance: 1050000,
     });
 
-    const withoutOverlay = estimateWithdrawalTaxCost({
+    const withoutOverlay = estimate({
       ssSurplus: 0,
       afterTaxNeed: 40000,
       ssIncome: 0,
@@ -399,7 +471,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       afterTaxBasis: 0,
     });
 
-    const uncapped = estimateWithdrawalTaxCost({
+    const uncapped = estimate({
       ssSurplus: 0,
       afterTaxNeed: 50000,
       ssIncome: 0,
@@ -413,7 +485,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
       totalBalance: 500000,
     });
 
-    const capped = estimateWithdrawalTaxCost({
+    const capped = estimate({
       ssSurplus: 0,
       afterTaxNeed: 50000,
       ssIncome: 0,
@@ -459,7 +531,7 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
     const accountBalance = makeAccountBalances();
     const balances = makeTaxBuckets();
 
-    const est = estimateWithdrawalTaxCost({
+    const est = estimate({
       ssSurplus: 0,
       afterTaxNeed: 45000,
       ssIncome: 0,
@@ -480,7 +552,10 @@ describe("estimateWithdrawalTaxCost matches real routing (regression for Batch 2
         ltcgBrackets: shippedTaxTables().ltcgBrackets,
         rothBracketTarget: taxRates.rothBracketTarget,
         taxableSS: 0,
+        ranking: noHeldRanking(accountBalance, 2026),
       },
+      undefined,
+      noPortfolioMoney(),
     );
     const taxResult = computeTaxFromSlots({
       rothTaxableGrowth: 0,
@@ -521,7 +596,7 @@ describe("estimateWithdrawalTaxCost — a fixed gross withdrawal (Social Securit
   };
 
   it("withdraws exactly the amount, grosses nothing up, and derives the after-tax need it delivers", () => {
-    const r = estimateWithdrawalTaxCost({
+    const r = estimate({
       ...base,
       fixedGrossWithdrawal: 60000,
     });
@@ -536,7 +611,7 @@ describe("estimateWithdrawalTaxCost — a fixed gross withdrawal (Social Securit
   });
 
   it("never more than the balance", () => {
-    const r = estimateWithdrawalTaxCost({
+    const r = estimate({
       ...base,
       fixedGrossWithdrawal: 5_000_000,
     });
@@ -545,7 +620,7 @@ describe("estimateWithdrawalTaxCost — a fixed gross withdrawal (Social Securit
   });
 
   it("the normal path is unchanged without it", () => {
-    const r = estimateWithdrawalTaxCost({ ...base, afterTaxNeed: 40000 });
+    const r = estimate({ ...base, afterTaxNeed: 40000 });
     expect(r.derivedAfterTaxNeed).toBeUndefined();
     expect(r.targetWithdrawal).toBeGreaterThan(40000);
   });
@@ -580,7 +655,7 @@ describe("estimateWithdrawalTaxCost — met or capped, arm by arm", () => {
     // Tax on $80,000 of Social Security exceeds a $1,000 (or $0)
     // withdrawal; nothing is left behind in the portfolio.
     for (const amount of [1000, 0]) {
-      const r = estimateWithdrawalTaxCost({
+      const r = estimate({
         ...base,
         filingStatus: null,
         ssIncome: 80000,
@@ -592,7 +667,7 @@ describe("estimateWithdrawalTaxCost — met or capped, arm by arm", () => {
   });
 
   it("a fixed withdrawal capped by the balance is short by the gross gap", () => {
-    const r = estimateWithdrawalTaxCost({
+    const r = estimate({
       ...base,
       fixedGrossWithdrawal: 60000,
       totalBalance: 50000,
@@ -612,7 +687,7 @@ describe("estimateWithdrawalTaxCost — met or capped, arm by arm", () => {
         "401k": 1000,
       },
     });
-    const r = estimateWithdrawalTaxCost({
+    const r = estimate({
       ...base,
       config,
       accountBalance,
@@ -626,12 +701,20 @@ describe("estimateWithdrawalTaxCost — met or capped, arm by arm", () => {
       totalBalance: 500000,
       fixedGrossWithdrawal: 50000,
     });
-    const routed = routeForMode(50000, config, accountBalance, {
-      taxBrackets: TEST_BRACKETS,
-      ltcgBrackets: shippedTaxTables().ltcgBrackets,
-      rothBracketTarget: 0.22,
-      taxableSS: 0,
-    });
+    const routed = routeForMode(
+      50000,
+      config,
+      accountBalance,
+      {
+        taxBrackets: TEST_BRACKETS,
+        ltcgBrackets: shippedTaxTables().ltcgBrackets,
+        rothBracketTarget: 0.22,
+        taxableSS: 0,
+        ranking: noHeldRanking(accountBalance, 2026),
+      },
+      undefined,
+      noPortfolioMoney(),
+    );
     expect(routed.unmetNeed).toBeGreaterThan(0);
     expect(r).toMatchObject({
       status: "capped",
@@ -641,8 +724,7 @@ describe("estimateWithdrawalTaxCost — met or capped, arm by arm", () => {
 
   it("gross-up off: met with the need in the pool or a cent short, capped beyond", () => {
     const off = { ...base, taxRates: { ...taxRates, grossUpForTaxes: false } };
-    const at = (totalBalance: number) =>
-      estimateWithdrawalTaxCost({ ...off, totalBalance });
+    const at = (totalBalance: number) => estimate({ ...off, totalBalance });
     expect(at(60000).status).toBe("met");
     expect(at(59999.99).status).toBe("met");
     expect(at(59999.98)).toMatchObject({ status: "capped", shortfall: 0.02 });
@@ -650,7 +732,7 @@ describe("estimateWithdrawalTaxCost — met or capped, arm by arm", () => {
   });
 
   it("gross-up on, the pool holding just the need: capped by the tax", () => {
-    const r = estimateWithdrawalTaxCost({ ...base, totalBalance: 60000 });
+    const r = estimate({ ...base, totalBalance: 60000 });
     expect(r.targetWithdrawal).toBe(60000);
     expect(r.estimatedTax).toBeGreaterThan(0);
     expect(r).toMatchObject({

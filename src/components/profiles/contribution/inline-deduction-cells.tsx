@@ -87,6 +87,7 @@ export function InlineDeductionAmountCell({
   drafts,
   d,
   storedAmount,
+  isMissing,
   setDraft,
   commitNumeric,
   patchDeduction,
@@ -94,6 +95,7 @@ export function InlineDeductionAmountCell({
   drafts: Record<string, string>;
   d: DeductionRow;
   storedAmount: string;
+  isMissing: boolean;
   setDraft: (key: string, value: string) => void;
   commitNumeric: (
     draftKey: string,
@@ -128,7 +130,7 @@ export function InlineDeductionAmountCell({
               (num) => String(num),
             )
           }
-          placeholder="Not set"
+          placeholder={isMissing ? "Missing" : "Not set"}
           className="bg-surface-primary text-primary w-16 rounded border px-1.5 py-0.5 text-right text-xs"
         />
       </div>

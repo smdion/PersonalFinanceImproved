@@ -1,6 +1,9 @@
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { getAllPeople } from "@/server/data/people";
+import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
+import { jobContributionsByType } from "@/server/services/contributions/unknown-type-notes";
+import { jobReadNotes } from "@/server/services/contributions/active-field-notes";
 import { eq, and, isNull } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -11,7 +14,10 @@ import {
   resolveCompensation,
   contributionPay,
 } from "@/lib/pure/household/compensation";
-import { buildPaycheckInputForJob } from "@/lib/pure/paycheck/paycheck-input";
+import {
+  buildPaycheckInputForJob,
+  jobCheckBasis,
+} from "@/lib/pure/paycheck/paycheck-input";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import {
   fetchContributionProfile,
@@ -20,11 +26,13 @@ import {
 } from "@/server/services/contributions/profile";
 import { buildContribAccounts } from "@/lib/pure/contributions/paycheck-accounts";
 import { toNumber } from "@/lib/utils/numbers";
-import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import type { PayPeriod } from "@/lib/config/enum-values";
-import { resolveTaxParams } from "@/lib/pure/tax/resolve-tax-params";
+import {
+  readWithholdingTables,
+  resolveTaxParams,
+} from "@/lib/pure/tax/resolve-tax-params";
 import { ficaCapContext } from "@/lib/pure/contributions/irs-limits";
 import {
   deductionLine,
@@ -45,6 +53,7 @@ export async function computeJobNetPayPerCheck(
   netPayPerCheck: number;
   payPeriod: PayPeriod;
   anchorPayDate: string | null;
+  unstorableNotes: string[];
 }> {
   const [job] = await db
     .select()
@@ -64,6 +73,8 @@ export async function computeJobNetPayPerCheck(
     allLimitRows,
     allTaxParams,
     [jobPerson],
+    allJobs,
+    householdAccounts,
   ] = await Promise.all([
     db.select().from(schema.taxBrackets),
     db
@@ -95,6 +106,8 @@ export async function computeJobNetPayPerCheck(
       .select({ dateOfBirth: schema.people.dateOfBirth })
       .from(schema.people)
       .where(eq(schema.people.id, job.personId)),
+    db.select().from(schema.jobs),
+    getActiveContributionAccountsByType(db),
   ]);
 
   // Same resolver as the retirement engine and paycheck. Always the current
@@ -111,8 +124,8 @@ export async function computeJobNetPayPerCheck(
     undefined,
     { onMissing: "nearest" },
   );
-  const allBrackets = allBracketRows.filter(
-    (b) => b.taxYear === resolvedTax.resolvedYear,
+  const { tables: allBrackets } = readWithholdingTables(
+    allBracketRows.filter((b) => b.taxYear === resolvedTax.resolvedYear),
   );
 
   // Accounts carry no contribution value: the active Contribution Profile's.
@@ -124,22 +137,23 @@ export async function computeJobNetPayPerCheck(
       )
     : { contributionAccounts: {}, deductions: {} };
   const accountActiveFields = contribActiveFieldsRoot.contributionAccounts;
-  const jobContribs = applyContribActiveFields(
-    rawJobContribs,
-    accountActiveFields,
-  );
+  const byType = await jobContributionsByType(db, {
+    job: rawJobContribs,
+    personal: rawPersonalContribs,
+  });
+  const jobContribs = applyContribActiveFields(byType.job, accountActiveFields);
   const personalContribs = applyContribActiveFields(
-    rawPersonalContribs,
+    byType.personal,
     accountActiveFields,
   );
   const jobDeductions = applyDeductionActiveFields(
     rawJobDeductions,
     contribActiveFieldsRoot.deductions,
   );
+  const read = await jobReadNotes(db, contribProfile, rawJobDeductions);
 
-  // Job tax-inputs (filing status, withholding, schedule) come from the
-  // job's entry in the globally-ACTIVE Salary Profile — same "recorded
-  // fact" resolution as salary itself, no field-level carve-out.
+  // Job tax-inputs (filing status, withholding, schedule) come from the job's entry in the
+  // globally-ACTIVE Salary Profile: the same "recorded fact" resolution as salary itself.
   const salaryProfileActiveMap = await loadEffectiveSalaryProfile(db, null);
   const salaryEntry = salaryProfileActiveMap.get(job.id);
   if (!salaryEntry) {
@@ -170,7 +184,7 @@ export async function computeJobNetPayPerCheck(
   const comp = resolveCompensation(salaryProfileActiveMap, job.id);
   const currentSalary = comp.salary;
   const bonusTerms = comp.terms;
-  const periodsPerYear = getPeriodsPerYear(salaryEntry.payPeriod);
+  const basis = jobCheckBasis(resolvedJob, asOfDate);
   const taxBrackets = buildBracketInput(bracketRow, limitsMap, allBrackets);
 
   const deductions: DeductionLine[] = jobDeductions.map((d) =>
@@ -188,13 +202,7 @@ export async function computeJobNetPayPerCheck(
   // rows, then take this job's and this person's.
   const capped = new Map(
     capForRequest(
-      applyContribActiveFields(
-        await db
-          .select()
-          .from(schema.contributionAccounts)
-          .where(eq(schema.contributionAccounts.isActive, true)),
-        accountActiveFields,
-      ),
+      applyContribActiveFields(householdAccounts.known, accountActiveFields),
       await loadCapHousehold(
         db,
         await getAllPeople(db),
@@ -202,10 +210,7 @@ export async function computeJobNetPayPerCheck(
         asOfDate,
         resolvedTax.resolvedYear,
       ),
-      mergeSalaryProfileJobFields(
-        await db.select().from(schema.jobs),
-        salaryProfileActiveMap,
-      ),
+      mergeSalaryProfileJobFields(allJobs, salaryProfileActiveMap),
       salaryProfileActiveMap,
       new Map(),
     ).map((c) => [c.id, c]),
@@ -216,7 +221,7 @@ export async function computeJobNetPayPerCheck(
     cappedRows(jobContribs),
     cappedRows(personalContribs.filter((c) => c.ownership !== "joint")),
     currentSalary,
-    periodsPerYear,
+    basis,
     ficaCapContext(
       limitsRecord,
       jobPerson?.dateOfBirth ?? null,
@@ -225,9 +230,8 @@ export async function computeJobNetPayPerCheck(
     contributionPay(currentSalary, bonusTerms).bonusGross,
   );
 
-  // No bonusOverride: this value is persisted as a recorded fact. resolvedJob
-  // (Salary-Profile-merged) keeps pay schedule and W-4 in step with what this
-  // function resolved contributions/deductions against.
+  // No bonusOverride: this value is persisted as a recorded fact. resolvedJob (Salary-Profile-
+  // merged) keeps pay schedule and W-4 in step with the contributions/deductions resolved here.
   const paycheckInput = buildPaycheckInputForJob(resolvedJob, {
     salary: currentSalary,
     bonusTerms,
@@ -246,5 +250,7 @@ export async function computeJobNetPayPerCheck(
     netPayPerCheck: Math.round(paycheck.netPay * 100) / 100,
     payPeriod: salaryEntry.payPeriod,
     anchorPayDate: salaryEntry.anchorPayDate,
+    // Set when an unknown-type deduction or an unreadable entry is left out: never store.
+    unstorableNotes: [...byType.notes, ...read],
   };
 }

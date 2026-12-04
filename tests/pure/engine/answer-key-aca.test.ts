@@ -42,12 +42,11 @@
  *
  * Not written here: the premium tax credit amount (the applicable
  * percentage, the credit, reconciliation): P21-P25, A3, A5-A17, A19, A20,
- * A23-A25, A27-A29, as todos at the end. A1 and A21 are counted as
- * expected failures but have no function to call yet (plan open question
- * 2), so they are todos too, their figures kept beside them.
+ * A23-A25, A27-A29, as todos at the end. A1 and A21 have no function to
+ * call yet, so they are todos too, their figures kept beside them.
  */
 import { describe, it } from "vitest";
-import { cents, runOneYear, xfail } from "../../fixtures/answer-key";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import { checkAca } from "@/lib/pure/engine/aca-check";
 import { getAcaSubsidyCliff } from "@/lib/config/aca-tables";
 import { yearMagi } from "@/lib/pure/tax/year-income";
@@ -66,16 +65,17 @@ function cliff(opts: {
   familySize: number;
   ordinary: number;
   conversion?: number;
-  allPersonsUnder65?: boolean;
+  anyPersonUnder65?: boolean;
 }): { preserved: number; headroom: number } {
   const r = checkAca({
     enableAcaAwareness: true,
-    allPersonsUnder65: opts.allPersonsUnder65 ?? true,
+    anyPersonUnder65: opts.anyPersonUnder65 ?? true,
     householdSize: opts.familySize,
     income: {
       traditionalDraws: opts.ordinary,
       rothTaxableGrowth: 0,
       rothConversions: opts.conversion ?? 0,
+      wages: 0,
       realizedGains: 0,
       socialSecurity: { gross: 0 },
     },
@@ -84,19 +84,10 @@ function cliff(opts: {
     fplByHousehold: FPL_2026(),
   });
   return {
-    preserved: r.acaSubsidyPreserved ? 1 : 0,
+    preserved: r.acaStatus === "kept" ? 1 : 0,
     headroom: r.acaMagiHeadroom,
   };
 }
-
-/** Exactly 400% reads as over the cliff (verdict N4; IRC 36B(c)(1)(A):
- *  "not more than" 400%). */
-const N4 =
-  'v0.11 Retirement rules "January 1 birthday" (its "exactly 400% FPL"; verdict N4)';
-
-/** One spouse 65 or older skips the check for the other (verdict N7). */
-const N7 =
-  'v0.11 Retirement rules "59½ tested by year" (verdict N7: one spouse on Medicare skips ACA for the other)';
 
 // ---------------------------------------------------------------------------
 // A. The cliff, in dollars
@@ -112,20 +103,15 @@ describe("answer key: the 400% cliff, 2026", () => {
     });
   });
 
-  describe("ret/A1:flag [RET-17]", () => {
+  it("ret/A1:flag [RET-17] family of one, household income 62,600: exactly 400%, the credit is kept", () => {
     // A1's household (family of one, 2026, household income 62,600):
     // 400% × 15,650 = 62,600 is "not more than" 400% (ACA-10; Form 8962
     // instructions, "more than" 400% loses it), so the credit is kept;
     // headroom 62,600 − 62,600 = 0. A1's credit amount (5,765.04) waits on
-    // the credit function (todo below); this is the flag alone. Today
-    // `checkAca` keeps it only below the cliff (`<`): lost. Audit RT44 (the
-    // `<=` fix) passes the decided flag and fails today's pin.
-    xfail({
-      id: "ret/A1:flag [RET-17]",
-      todo: N4,
-      run: () => cliff({ familySize: 1, ordinary: 62_600 }),
-      expected: { preserved: 1, headroom: 0 },
-      today: { preserved: 0, headroom: 0 },
+    // the credit function (todo below); this is the flag alone.
+    cents(cliff({ familySize: 1, ordinary: 62_600 }), {
+      preserved: 1,
+      headroom: 0,
     });
   });
 
@@ -184,6 +170,7 @@ describe("answer key: the poverty line and household income", () => {
         {
           traditionalDraws: 35_000 + 2_000,
           rothConversions: 0,
+          wages: 0,
           realizedGains: 0,
           rothTaxableGrowth: 0,
           socialSecurity: { gross: 30_000 },
@@ -200,23 +187,18 @@ describe("answer key: the poverty line and household income", () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: one spouse on Medicare", () => {
-  describe("ret/A32 [RET-17]", () => {
-    // A couple 66 and 60, MAGI 50,000, family of two, 2026. Medicare ends
-    // the credit for the 66-year-old only (ACA-11); the 60-year-old can
-    // keep one, and household income still counts both (ACA-12). Cliff
-    // 400% × 21,150 = 84,600; headroom 84,600 − 50,000 = 34,600. Today
-    // `checkAca` skips the household once anyone is 65: not kept, 0.
-    xfail({
-      id: "ret/A32 [RET-17]",
-      todo: N7,
-      run: () =>
-        cliff({ familySize: 2, ordinary: 50_000, allPersonsUnder65: false }),
-      expected: { preserved: 1, headroom: 34_600 },
-      today: { preserved: 0, headroom: 0 },
+  it("ret/A32 [RET-17] a couple 66 and 60, MAGI 50,000: kept, headroom 34,600", () => {
+    // Family of two, 2026. Medicare ends the credit for the 66-year-old
+    // only (ACA-11); the 60-year-old can keep one, and household income
+    // still counts both (ACA-12). Cliff 400% × 21,150 = 84,600; headroom
+    // 84,600 − 50,000 = 34,600.
+    cents(cliff({ familySize: 2, ordinary: 50_000, anyPersonUnder65: true }), {
+      preserved: 1,
+      headroom: 34_600,
     });
   });
 
-  describe("ret/A32:engine [RET-17]", () => {
+  it("ret/A32:engine [RET-17] the same couple through the engine: kept, headroom 34,600", () => {
     // The same couple through the engine (audit RT48: the engine's "everyone
     // under 65" test). Invented: A born 1960 (66 in 2026) draws Social
     // Security of 50,000 a year, claimed at 62; B born 1966 (60); MFJ,
@@ -224,9 +206,7 @@ describe("answer key: one spouse on Medicare", () => {
     // Security covers the spending, so nothing is drawn, and with
     // provisional income 25,000 (half the benefit) under 32,000 none of it
     // is taxable (IRC 86(b)(1), (c)(1)(B)): no tax, MAGI for the ACA = all 50,000 of
-    // the benefit (ACA-7). Decided: kept, headroom 34,600. Today: not kept,
-    // 0. RT48 (the household counted under 65 if anyone is) passes the
-    // decided figure and fails today's pin.
+    // the benefit (ACA-7). Decided: kept, headroom 34,600.
     const run = () => {
       const h = engineHousehold({
         status: "MFJ",
@@ -252,16 +232,15 @@ describe("answer key: one spouse on Medicare", () => {
       return {
         ssIncome: year.ssIncome,
         drawn: year.totalWithdrawal,
-        preserved: year.acaSubsidyPreserved ? 1 : 0,
+        preserved: year.acaStatus === "kept" ? 1 : 0,
         headroom: year.acaMagiHeadroom,
       };
     };
-    xfail({
-      id: "ret/A32:engine [RET-17]",
-      todo: N7,
-      run,
-      expected: { ssIncome: 50_000, drawn: 0, preserved: 1, headroom: 34_600 },
-      today: { ssIncome: 50_000, drawn: 0, preserved: 0, headroom: 0 },
+    cents(run(), {
+      ssIncome: 50_000,
+      drawn: 0,
+      preserved: 1,
+      headroom: 34_600,
     });
   });
 });
@@ -273,17 +252,16 @@ describe("answer key: one spouse on Medicare", () => {
 describe("answer key: premium tax credit cases blocked on the credit amount", () => {
   const CREDIT =
     'v0.11 Retirement rules "Add: survivor benefit and first death" (premium tax credit amount)';
-  // A1 (expected failure, N4): family of one, household income 62,600 =
+  // A1: family of one, household income 62,600 =
   // exactly 400% of 15,650 (ACA-10: not "more than"), so the credit
   // stands: 9.96% × 62,600 = 6,234.96; 12,000 benchmark − 6,234.96 =
   // 5,765.04 (Rev. Proc. 2025-25 § 3.01; Reg. 1.36B-3(d)). Form 8962
-  // rounds the contribution to whole dollars (ACA-18): 5,765. Today
-  // `checkAca` reads exactly 400% as over (verdict N4, audit RT44): the
-  // flag alone is `ret/A1:flag` above.
-  it.todo(`ret/A1: blocked on ${CREDIT} (then N4, exactly 400%)`);
-  // A21 (expected failure, N4): family of two, 84,600 = 400% of 21,150:
+  // rounds the contribution to whole dollars (ACA-18): 5,765. The flag
+  // alone is `ret/A1:flag` above.
+  it.todo(`ret/A1: blocked on ${CREDIT}`);
+  // A21: family of two, 84,600 = 400% of 21,150:
   // 9.96% × 84,600 = 8,426.16; 20,000 − 8,426.16 = 11,573.84.
-  it.todo(`ret/A21: blocked on ${CREDIT} (then N4, exactly 400%)`);
+  it.todo(`ret/A21: blocked on ${CREDIT}`);
   // P21-P25: Reg. 1.36B-3(g) Examples 1 and 2, 1.36B-3(d)(2) Examples 1
   // and 2, Pub 974 (Andrew). A3, A5-A17, A19, A20, A23-A25, A27-A29: the
   // spec's § 14.9 (percentages, the 133% step, 2027's table, Alaska, MFS

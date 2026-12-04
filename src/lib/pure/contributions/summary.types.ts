@@ -7,7 +7,8 @@ import type { ViewMode } from "@/lib/pure/contributions/view-mode";
 
 export type AccountTypeSnapshot = {
   accountType: string; // display label (e.g. '401k', 'ESPP', 'Long Term Brokerage')
-  categoryKey: string; // base config key for color lookup (e.g. 'brokerage' for all brokerage sub-types, 'espp' for ESPP)
+  groupKey: string; // the group's identity (contributionGroup): one label under two parents is two groups
+  categoryKey: string; // base config key for color and IRS limit (e.g. 'brokerage' for all brokerage sub-types, 'espp' for ESPP)
   parentCategory: string; // 'Retirement' or 'Portfolio' — from DB parentCategory column
   limit: number;
   /** HSA coverage behind the limit (family if any of the rows has it);
@@ -37,8 +38,7 @@ export type AccountTypeSnapshot = {
   taxFreeContrib: number; // Roth
   /** Taxable/brokerage contributions (taxTreatment: "after_tax"). */
   afterTaxContrib: number;
-  /** HSA contributions (taxTreatment: "hsa"). Tracked separately from
-   *  tradContrib since HSA isn't Traditional/pre-tax retirement money. */
+  /** HSA contributions (taxTreatment: "hsa"), never folded into tradContrib. */
   hsaContrib: number;
   /** Contributions not deducted from the paycheck (IRA, manually-funded brokerage/HSA), resolved
    *  like buildContribAccounts' isPayrollDeducted. Not tax treatment: a Roth 401k is post-tax
@@ -56,7 +56,7 @@ export type AccountTypeSnapshot = {
   performanceAccountIds: number[];
   allocationPriority: number; // overflow routing priority (lower = higher priority)
   priorYear?: {
-    amount: number; // total designated for prior tax year across all contribs in this category
+    amount: number; // total designated for prior tax year across this type's groups
     limit: number; // prior year's IRS limit
     remaining: number; // room left in prior year
     contribs: { id: number; amount: number }[]; // per-contrib breakdown for inline editing
@@ -88,7 +88,7 @@ export type PersonSnapshot = {
   totalCompensation: number;
   bonusGross: number;
   periodsPerYear: number;
-  periodsElapsedYtd: number;
+  checksLeft: number;
   accountTypes: AccountTypeSnapshot[];
   perContribData: PerContributionData[];
   totals: {

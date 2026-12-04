@@ -3,7 +3,6 @@ import type { RequestScope } from "@/server/data/request-scope";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
-import { budgetAmountsSchema } from "@/lib/db/shapes/json-schemas";
 import {
   loadBudgetItemLinks,
   setBudgetItemLink,
@@ -17,14 +16,20 @@ import {
   requireActiveBudgetApi,
   requireBudgetClient,
 } from "@/server/services/budget/budget-client";
-import type { PreparedGoalWrite } from "@/lib/budget-api";
+import type { BudgetAPIClient, PreparedGoalWrite } from "@/lib/budget-api";
+import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { writeStamp } from "@/lib/utils/clock";
 import { log } from "@/lib/logger";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
-import { budgetItemAmount } from "@/lib/pure/budget/item-amount";
+import {
+  amountListWithColumn,
+  budgetPushAmount,
+  type PushAmountSource,
+} from "@/lib/pure/budget/item-amount";
+import type { PushSkipReason } from "@/lib/config/push-skip-labels";
 
 export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
   const active = await requireActiveBudgetApi(ctx.db);
@@ -87,6 +92,7 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
   });
 
   let updated = 0;
+  const skippedUnwritable: string[] = []; // no stored linked column: named
   for (const item of items) {
     if (!item.apiCategoryId) continue;
     if (item.apiSyncDirection !== "pull" && item.apiSyncDirection !== "both")
@@ -99,10 +105,15 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
     // wipe the item's amount.
     if (apiCat.goalTarget == null) continue;
 
-    const amounts = budgetAmountsSchema.parse(item.amounts);
-    // An item with no amount columns has nowhere to write (index -1).
-    if (amounts.length === 0) continue;
-    amounts[Math.min(colIndex, amounts.length - 1)] = apiCat.goalTarget;
+    // As stored: a column this pull doesn't write keeps what it holds. Saved
+    // amounts that aren't a list, or stop short of the linked column, have
+    // nowhere to write: skipped and named, never written into another column.
+    const amounts = amountListWithColumn(item.amounts, colIndex);
+    if (amounts === null) {
+      skippedUnwritable.push(item.subcategory);
+      continue;
+    }
+    amounts[colIndex] = apiCat.goalTarget;
 
     await ctx.db
       .update(schema.budgetItems)
@@ -119,7 +130,68 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
     updated++;
   }
 
-  return { updated };
+  return { updated, skippedUnwritable };
+}
+
+/** The push's reads, every one before the first write (a read that fails
+ *  stops the push with nothing written), for each item it pushes. */
+async function prepareGoalWrites<
+  T extends PushAmountSource & {
+    subcategory: string;
+    apiCategoryId: string | null;
+    apiSyncDirection: ApiSyncDirection;
+  },
+>(
+  client: Pick<BudgetAPIClient, "prepareGoalWrite">,
+  items: readonly T[],
+  column: number,
+  numColumns: number,
+) {
+  // Items the provider can't write ("unsupported") or whose target has
+  // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
+  // counted per item, so "nothing to push" stays distinguishable.
+  let skippedUnsupported = 0;
+  // Items with no amount to push, named per reason (budgetPushAmount).
+  const skippedAs: Record<PushSkipReason, string[]> = {
+    unreadable: [],
+    missing: [],
+    unreadable_in_profile: [],
+    no_pay_period: [],
+  };
+  const prepared: { item: T; write: PreparedGoalWrite }[] = [];
+  for (const item of items) {
+    if (!item.apiCategoryId) continue;
+    if (item.apiSyncDirection !== "push" && item.apiSyncDirection !== "both")
+      continue;
+
+    const read = budgetPushAmount(item, column, numColumns);
+    if (read.amount === null) {
+      skippedAs[read.skip].push(item.subcategory);
+      continue;
+    }
+
+    // Push as a goal target (plan-level, not month-specific)
+    try {
+      prepared.push({
+        item,
+        write: await client.prepareGoalWrite(
+          item.apiCategoryId,
+          "monthly",
+          read.amount,
+        ),
+      });
+    } catch (err) {
+      if (
+        err instanceof BudgetApiError &&
+        (err.code === "unsupported" || err.code === "conflict")
+      ) {
+        skippedUnsupported++;
+        continue;
+      }
+      throw nothingChanged(err);
+    }
+  }
+  return { prepared, skippedUnsupported, skippedAs };
 }
 
 export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
@@ -142,9 +214,6 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
       code: "NOT_FOUND",
       message: "No linked or active budget profile",
     });
-  // The connection's column, the same one getPreview's `ledgrAmount` uses
-  // (sync/preview.ts), so the push matches what the preview showed.
-  const colIndex = conn?.linkedColumnIndex ?? 0;
 
   const pushItemRows = await ctx.db
     .select()
@@ -166,6 +235,9 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
   });
 
   const numColumns = profile.columnLabels.length;
+  // The connection's column, the same one getPreview's `ledgrAmount` uses
+  // (sync/preview.ts), so the push matches what the preview showed.
+  const column = Math.min(conn?.linkedColumnIndex ?? 0, numColumns - 1);
   const activeProfiles = await resolveProfileSelection(ctx.scope);
   // Contribution-linked items freeze `amounts` on edit (see
   // resolveLinkedBudgetItemAmounts docblock) — pushing raw `amounts`
@@ -177,48 +249,12 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
     activeProfiles,
   );
 
-  // Items the provider can't write ("unsupported") or whose target has
-  // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
-  // counted per item, so "nothing to push" stays distinguishable.
-  let skippedUnsupported = 0;
-  // Every read before the first write: a read that fails stops the push
-  // with nothing written.
-  const prepared: {
-    item: (typeof resolvedItems)[number];
-    write: PreparedGoalWrite;
-  }[] = [];
-  for (const item of resolvedItems) {
-    if (!item.apiCategoryId) continue;
-    if (item.apiSyncDirection !== "push" && item.apiSyncDirection !== "both")
-      continue;
-
-    const amount = budgetItemAmount(
-      item.amounts,
-      Math.min(colIndex, numColumns - 1),
-      numColumns,
-    );
-
-    // Push as a goal target (plan-level, not month-specific)
-    try {
-      prepared.push({
-        item,
-        write: await client.prepareGoalWrite(
-          item.apiCategoryId,
-          "monthly",
-          amount,
-        ),
-      });
-    } catch (err) {
-      if (
-        err instanceof BudgetApiError &&
-        (err.code === "unsupported" || err.code === "conflict")
-      ) {
-        skippedUnsupported++;
-        continue;
-      }
-      throw nothingChanged(err);
-    }
-  }
+  const { prepared, skippedUnsupported, skippedAs } = await prepareGoalWrites(
+    client,
+    resolvedItems,
+    column,
+    numColumns,
+  );
 
   let pushed = 0;
   let writeError: unknown;
@@ -265,5 +301,6 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
       ),
     });
 
-  return { pushed, skippedUnsupported, service: active };
+  // `skipped`: the items with no amount to push, named per PushSkipReason.
+  return { pushed, skippedUnsupported, skipped: skippedAs, service: active };
 }

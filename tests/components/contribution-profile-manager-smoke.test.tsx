@@ -107,6 +107,8 @@ function detail(id: number): ProfileDetail {
     id,
     name: p.name,
     description: p.description,
+    notes: [],
+    missing: [],
     createdAt: p.createdAt,
     contributionActiveFields: {
       contributionAccounts: {

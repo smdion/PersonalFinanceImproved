@@ -8,12 +8,13 @@ import {
   type TaxDataYear,
 } from "@/lib/db/migrate/reference-reconcile-core";
 import { TAX_LIMIT_KEYS, taxLimitKey } from "@/lib/config/tax-limit-keys";
-import { FILING_STATUS_ORDER } from "@/lib/config/filing-status";
+import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
 import {
   fplByHouseholdAmountsSchema,
-  irmaaBracketsSchema,
   ltcgBracketsSchema,
 } from "@/lib/db/shapes/json-schemas";
+import { irmaaFileBracketsSchema } from "./irmaa-brackets";
+import { withholdingContinuityBreaks } from "@/lib/pure/tax/withholding-continuity";
 
 /** Indexed dollar figures may move −2%…+15% a year. */
 const INDEXED_BOUNDS = [0.98, 1.15] as const;
@@ -296,7 +297,7 @@ export function validateTaxDataFile(
       if (sec?.exception && !(sec.exception.reason && sec.exception.source))
         add(`${y} ${s}: exception without reason and source`);
     }
-    const statuses = [...FILING_STATUS_ORDER].sort().join(",");
+    const statuses = [...TAX_TABLE_ROWS].sort().join(",");
     if (
       Object.keys(d.withholding?.tables ?? {})
         .sort()
@@ -310,7 +311,7 @@ export function validateTaxDataFile(
       if (!ltcgBracketsSchema.safeParse(b).success)
         add(`${y} ltcg ${st}: brackets out of shape`);
     for (const [st, b] of Object.entries(d.irmaa?.brackets ?? {}))
-      if (!irmaaBracketsSchema.safeParse(b).success)
+      if (!irmaaFileBracketsSchema.safeParse(b).success)
         add(`${y} irmaa ${st}: brackets out of shape`);
     if (d.fpl && !fplByHouseholdAmountsSchema.safeParse(d.fpl.amounts).success)
       add(`${y} fpl: needs sizes 1–8`);
@@ -329,15 +330,10 @@ export function validateTaxDataFile(
             if (typeof r[f] !== "number" || !Number.isFinite(r[f]))
               add(`${y} withholding ${st} ${kind} row ${i}: ${f} is blank`);
         });
-        rows.slice(1).forEach((r, i) => {
-          const p = rows[i]!;
-          const expected =
-            p.baseWithholding + p.rate * (r.threshold - p.threshold);
-          if (Math.abs(r.baseWithholding - expected) > 1)
-            add(
-              `${y} withholding ${st} ${kind} @${r.threshold}: base ${r.baseWithholding}, expected ${expected.toFixed(2)}`,
-            );
-        });
+        for (const r of withholdingContinuityBreaks(rows))
+          add(
+            `${y} withholding ${st} ${kind} @${r.threshold}: base ${r.baseWithholding}, expected ${r.expected.toFixed(2)}`,
+          );
       }
   }
 

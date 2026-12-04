@@ -3,18 +3,15 @@
  */
 import { seedBrokerageBasis } from "../brokerage-basis";
 import type { ProjectionInput } from "../types/projection-result";
-import type {
-  AccountBalances,
-  TaxBuckets,
-} from "../../accounts/account-balances.types";
-import { isPreTaxType, isTaxFreeBucket } from "../../../config/account-types";
-import { cloneAccountBalances } from "../balance-utils";
-import { rmdOwnerOf } from "../rmd-enforcement";
+import { isTaxFreeBucket } from "../../../config/account-types";
+import { openingTotals } from "../../accounts/opening-totals";
 import { initialCrossYearState } from "../spending-strategy";
-import { buildSpecToAccountMapping } from "../individual-accounts/contributions";
+import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
+import { yearEndTradByPart } from "./helpers";
+import { startingSalary } from "./year-salary";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 
 /**
@@ -38,39 +35,25 @@ export function buildProjectionState(
   const activeBaseYearEmployerMatch = input.baseYearEmployerMatch;
   const activeEmployerMatchByParentCat = input.employerMatchByParentCat;
 
-  // Running balances -- AccountBalances is the source of truth;
-  // TaxBuckets is derived for backward compatibility.
-  const accountBalance: AccountBalances = cloneAccountBalances(
-    input.startingAccountBalances,
-  );
-  const balances: TaxBuckets = { ...input.startingBalances };
+  // Running balances: the per-category balances and the tax buckets the
+  // opening parts hold (the one starting input).
+  const { accountBalance, balances } = openingTotals(input.individualAccounts);
 
   // RMD tracking: prior year-end Traditional balance (used to compute RMD for current year)
   // Initialized from starting balances -- sum of all Traditional (pre-tax) across accounts.
   const priorYearEndTradBalance = balances.preTax;
 
-  // Per-person Traditional balance for per-person RMD (from individual accounts)
-  const priorYearEndTradByPerson = new Map<number, number>();
-  if (ctx.rmdStartAgeByPerson.size > 0 && ctx.hasIndividualAccounts) {
-    for (const ia of ctx.indAccounts) {
-      const owner = rmdOwnerOf(ia, ctx.primaryPersonId);
-      if (owner != null && isPreTaxType(ia.taxType)) {
-        const prev = priorYearEndTradByPerson.get(owner) ?? 0;
-        priorYearEndTradByPerson.set(owner, prev + ia.startingBalance);
-      }
-    }
-  }
-
   // Spending strategy cross-year state
   const spendingState = initialCrossYearState();
 
-  // Each decumulation year's income, for the IRMAA and senior-deduction lookbacks
+  // Each recorded year's whole tax year, for the next year's senior deduction
   const incomeHistory: YearIncome[] = [];
 
   // Individual account balances
   const indBalance = new Map<string, number>();
   for (const ia of ctx.indAccounts)
     indBalance.set(ctx.indKey(ia), ia.startingBalance);
+  const priorYearEndTradByPart = yearEndTradByPart(ctx, indBalance);
 
   // Tracked Roth basis: one entry per taxFree-bucket account, seeded from
   // its rothBasisMeta snapshot; non-Roth accounts get no entry (not zero).
@@ -88,40 +71,27 @@ export function buildProjectionState(
   const brokBasis = seedBrokerageBasis(
     ctx.indAccounts,
     ctx.indKey,
-    input.startingBalances.afterTaxBasis,
+    balances.afterTaxBasis,
   );
 
-  const { specToAccount, accountsWithSpecs } =
-    ctx.hasIndividualAccounts && contributionSpecs
-      ? buildSpecToAccountMapping(
-          contributionSpecs,
-          ctx.indAccounts,
-          ctx.indKey,
-          ctx.indParentCat,
-        )
-      : {
-          specToAccount: new Map<string, string>(),
-          accountsWithSpecs: new Set<string>(),
-        };
+  const { specToAccount, accountsWithSpecs } = buildSpecToAccountMapping(
+    contributionSpecs ?? [],
+    ctx.indAccounts,
+    ctx.indKey,
+  );
 
-  // Per-person salary tracking (when salaryByPerson is provided)
-  const projectedSalaryByPerson = new Map<number, number>();
-  if (ctx.hasPerPersonSalary) {
-    for (const [pid, salary] of Object.entries(input.salaryByPerson!)) {
-      projectedSalaryByPerson.set(Number(pid), salary);
-    }
-  }
+  const starting = startingSalary(ctx);
 
   return {
     balances,
     accountBalance,
     priorYearEndTradBalance,
-    priorYearEndTradByPerson,
-    projectedSalary: input.currentSalary,
+    priorYearEndTradByPart,
+    projectedSalary: starting.salary,
     projectedExpenses: input.annualExpenses,
     budgetOnlyExpenses: input.annualExpenses,
     portfolioWithdrawal: null,
-    projectedSalaryByPerson,
+    projectedSalaryByPerson: starting.byPerson,
     indBalance,
     indBasis,
     brokBasis,
@@ -135,6 +105,7 @@ export function buildProjectionState(
     accumulationDefaults,
     spendingState,
     incomeHistory,
+    irmaaTaxYears: new Map(),
     rmdNoOwnerWarned: false,
     decumulationExpensesSet: false,
     firstDecumulationYearStatedNeed: null,

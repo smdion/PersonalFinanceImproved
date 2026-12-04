@@ -8,7 +8,11 @@ import {
   buildCorrelationMatrix,
   type GlidePathEntry,
 } from "./random";
-import type { MonteCarloInput, MonteCarloResult } from "./monte-carlo.types";
+import type {
+  MonteCarloInput,
+  MonteCarloResult,
+  TrialSetup,
+} from "./monte-carlo.types";
 import {
   percentile,
   computeDistribution,
@@ -22,8 +26,10 @@ import {
   SIMULATION_RETURN_CLAMP_MIN,
   SIMULATION_RETURN_CLAMP_MAX,
 } from "../../constants";
-import { WITHDRAWAL_STRATEGY_CONFIG } from "../../config/withdrawal-strategies";
-import type { WithdrawalStrategyType } from "../../config/withdrawal-strategies";
+import {
+  STRATEGY_IF_UNKNOWN,
+  runningStrategyConfig,
+} from "../../config/stored-withdrawal-strategy";
 
 // ---------------------------------------------------------------------------
 // Not configured
@@ -103,75 +109,23 @@ export function calculateMonteCarlo(
 ): MonteCarloResult {
   const startTime = performance.now();
   const warnings: string[] = [];
-  const {
-    engineInput,
-    numTrials,
-    assetClasses,
-    glidePath,
-    inflationRisk,
-    seed,
-    clampMin,
-    clampMax,
-    strategyUsesRaise,
-    correlationMatrix,
-    choleskyL,
-  } = trialSetup(input, warnings);
+  const setup = trialSetup(input, warnings);
+  const { numTrials } = setup;
+  const records = runTrials(setup, onProgress);
   const {
     deterministicProjection,
-    startAge,
-    numYears,
-    balancesByYear,
-    balancesTodayByYear,
-    numDecumulationYears,
-    stratRatiosByDecumulationYear,
-    budgetRatiosByDecumulationYear,
     terminalBalances,
     terminalBalancesToday,
     hadPenaltyAvoidedShortfall,
     trialSucceeded,
-    penaltyAvoidedShortfallAmountsPV,
-    failureAges,
-    failureReasonCounts,
     sustainableWithdrawals,
     sustainableWithdrawalsPV,
-    spendingStableCount,
-    budgetStableCount,
-    gkAnchorRates,
-    priceLevelsByYear,
-    yearsToRetirement,
-  } = runTrials(
-    engineInput,
-    numTrials,
-    onProgress,
-    seed,
-    assetClasses,
-    choleskyL,
-    glidePath,
-    clampMin,
-    clampMax,
-    inflationRisk,
-    strategyUsesRaise,
-  );
+  } = records;
   const { percentileBands, percentileBandsToday } = balanceBands(
-    gkAnchorRates,
-    assetClasses,
-    correlationMatrix,
-    glidePath,
-    startAge,
-    priceLevelsByYear,
-    inflationRisk,
-    yearsToRetirement,
-    numYears,
-    balancesByYear,
-    engineInput,
-    balancesTodayByYear,
+    setup,
+    records,
   );
-  const { spendingStabilityBands } = stabilityBands(
-    engineInput,
-    numDecumulationYears,
-    stratRatiosByDecumulationYear,
-    budgetRatiosByDecumulationYear,
-  );
+  const { spendingStabilityBands } = stabilityBands(records);
   // Success rate: % of trials the plan judge passes (assessPlan).
   const successCount = trialSucceeded.filter(Boolean).length;
   const successRate = safeDivide(successCount, numTrials, 0);
@@ -198,17 +152,7 @@ export function calculateMonteCarlo(
     sortedTerminalToday,
     p5FailureAge,
     failureReasonRates,
-  } = trialOutcomes(
-    hadPenaltyAvoidedShortfall,
-    penaltyAvoidedShortfallAmountsPV,
-    spendingStableCount,
-    numTrials,
-    budgetStableCount,
-    terminalBalances,
-    failureAges,
-    terminalBalancesToday,
-    failureReasonCounts,
-  );
+  } = trialOutcomes(records, numTrials);
 
   const computeTimeMs = Math.round(performance.now() - startTime);
 
@@ -246,7 +190,7 @@ export function calculateMonteCarlo(
   };
 }
 
-function trialSetup(input: MonteCarloInput, warnings: string[]) {
+function trialSetup(input: MonteCarloInput, warnings: string[]): TrialSetup {
   const {
     engineInput,
     numTrials,
@@ -261,11 +205,9 @@ function trialSetup(input: MonteCarloInput, warnings: string[]) {
 
   // Strategy config — determines whether stability baseline uses post-retirement
   // raise (from engine's projectedExpenses) or MC inflation (computed baseline).
-  const activeStrategy = (engineInput.decumulationDefaults.withdrawalStrategy ??
-    "fixed") as WithdrawalStrategyType;
-  const strategyUsesRaise =
-    // The stored strategy is a varchar, cast here: an unknown key reads undefined.
-    WITHDRAWAL_STRATEGY_CONFIG[activeStrategy]?.usesPostRetirementRaise ?? true;
+  const strategyUsesRaise = runningStrategyConfig(
+    engineInput.decumulationDefaults.withdrawalStrategy ?? STRATEGY_IF_UNKNOWN,
+  ).usesPostRetirementRaise;
 
   // Nothing to draw returns from. (A mix off 100% is refused by the
   // routers, which check the household's own glide path.)

@@ -38,6 +38,17 @@ import type {
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { readTaxData, shippedTaxTables } from "../../helpers/tax-data";
 import { makeAccumulationDefaults } from "../../pure/fixtures/engine-fixtures";
+import {
+  withAccountId,
+  withAccountIds,
+} from "../../pure/fixtures/engine-input";
+import { paysInto } from "../../pure/fixtures/engine-fixtures";
+import { fixturePaychecks } from "../../pure/fixtures/fixture-paychecks";
+import { calendarMonth } from "@/lib/utils/date";
+import {
+  engineInput,
+  type FixtureInput,
+} from "../../pure/fixtures/engine-input";
 
 const HERE = __dirname;
 const YEAR = 2026;
@@ -193,6 +204,7 @@ function taxRates(
   if (!bracketData) throw new Error(`no ${YEAR} ${h.filingStatus} table`);
   const rates = buildDistributionTaxRates({
     settings: {
+      rothBracketOverlay: true,
       distributionTaxRateTraditional: "0",
       distributionTaxRateBrokerage: "0.15",
       distributionTaxRateRoth: "0",
@@ -275,8 +287,16 @@ export function ledgerInput(
     matchByParent.set(into.category, byParent);
   }
 
-  const specs: ContributionSpec[] = contributions.map((c) => {
+  const specs: ContributionSpec[] = contributions.map((c, i) => {
     const a = account(c.account);
+    // The ledger names each contribution's account: it pays that one.
+    const paysTo = withAccountId<IndividualAccountInput>({
+      name: a.id,
+      category: a.category,
+      taxType: TAX_TYPE[a.tax],
+      startingBalance: 0,
+      parentCategory: a.parent,
+    });
     const p = person(c.person);
     const base = annual(c);
     contribByCat[a.category] += base;
@@ -292,13 +312,15 @@ export function ledgerInput(
       taxTreatment: TREATMENT[c.payroll],
       personId: PERSON_ID[c.person],
       ownerName: c.person,
-      accountName: c.account,
+      contributionAccountId: i + 1,
+      account: paysInto(paysTo),
       targetAnnual: null,
       allocationPriority: 0,
       parentCategory: a.parent,
       ownership: "individual",
       retirementBehavior: "stops_at_owner_retirement",
-      contributionScaling: percent ? "scales_with_salary" : "fixed_amount",
+      // A ledger's flat dollars stay the same every year (README, UD-32).
+      contributionScaling: percent ? "scales_with_salary" : "fixed_dollars",
       hsaCoverageType:
         a.category === "hsa"
           ? h.filingStatus === "MFJ"
@@ -328,7 +350,6 @@ export function ledgerInput(
       ownerName: a.owner,
       ownerPersonId: PERSON_ID[a.owner],
       parentCategory: a.parent,
-      ownerBirthYear: yearOf(owner.birthDate),
       ...(owner.jobs.length
         ? { ownerRetirementYear: lastJobYear(owner) + 1 }
         : {}),
@@ -347,7 +368,7 @@ export function ledgerInput(
       startingBalance: 0,
       startingBasis: 0,
       parentCategory: "Retirement",
-      projectedOnly: true,
+      origin: "projected",
     } as IndividualAccountInput);
 
   const sum = (
@@ -377,7 +398,7 @@ export function ledgerInput(
               roth: sum((a) => a.category === c && a.tax === "roth"),
             },
     ]),
-  ) as ProjectionInput["startingAccountBalances"];
+  ) as FixtureInput["startingAccountBalances"];
 
   // The waterfall as a category order, plus each category's Traditional
   // or Roth preference.
@@ -399,7 +420,7 @@ export function ledgerInput(
   splits[order[0] ?? "brokerage"] = 1;
   const totalSaving = Object.values(contribByCat).reduce((a, b) => a + b, 0);
 
-  return {
+  const input = engineInput<FixtureInput>({
     accumulationDefaults: makeAccumulationDefaults({
       contributionRate: totalPay > 0 ? retirementSaving / totalPay : 0,
       accountSplits: Object.fromEntries(
@@ -452,17 +473,17 @@ export function ledgerInput(
     }),
     decumulationOverrides: [],
     currentAge: YEAR - yearOf(primary.birthDate),
+    people: people.map((p) => ({
+      personId: PERSON_ID[p.id]!,
+      birthYear: yearOf(p.birthDate),
+      birthMonth: calendarMonth(p.birthDate),
+    })),
     retirementYear,
     retirementYearByPerson: multi
       ? Object.fromEntries(
           earners.map((p) => [PERSON_ID[p.id], lastJobYear(p) + 1]),
         )
       : undefined,
-    payrollTax: {
-      socialSecurityRate: limits.fica_ss_rate!,
-      medicareRate: limits.fica_medicare_rate!,
-      socialSecurityWageBase: limits.ss_wage_base!,
-    },
     budgetContributionLines: 0,
     projectionEndYear: h.endYear,
     currentSalary: totalPay,
@@ -529,8 +550,9 @@ export function ledgerInput(
       afterTaxBasis: basis,
     },
     startingAccountBalances,
-    individualAccounts,
+    individualAccounts: withAccountIds(individualAccounts),
     annualExpenses: h.annualSpendingToday,
+    decumulationAnnualExpenses: h.annualSpendingToday,
     inflationRate: Number(h.inflation),
     returnRates: h.returnRates.map((r) => ({
       label: `Age ${r.fromAge}`,
@@ -559,5 +581,16 @@ export function ledgerInput(
     householdSize: people.length,
     perPersonBirthYears: people.map((p) => yearOf(p.birthDate)),
     asOfDate: new Date(Date.UTC(YEAR, 0, 1, 12)),
-  };
+  });
+  // Each earner's paycheck, with the 2026 payroll taxes an employer withholds.
+  const paychecks = fixturePaychecks(input, {
+    socialSecurityRate: limits.fica_ss_rate!,
+    medicareRate: limits.fica_medicare_rate!,
+    socialSecurityWageBase: limits.ss_wage_base!,
+    additionalMedicare: {
+      rate: limits.fica_medicare_surtax_rate!,
+      threshold: limits.fica_medicare_surtax_threshold!,
+    },
+  });
+  return { ...input, paychecks };
 }

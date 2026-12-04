@@ -17,11 +17,13 @@ import {
   FIDELITY_CHECKPOINTS,
   MONEY_GUY_CHECKPOINTS,
   type CheckpointSource,
+  type IncomeCheckpoint,
 } from "@/lib/config/milestones";
 import { type MilestoneYear } from "@/lib/pure/advice/milestones/milestones";
 import {
   checkpointBalance,
   incomeMultipleTarget,
+  unsplitYearsNote,
 } from "@/lib/pure/advice/milestones/milestones.shared";
 
 /** A projection with its settings (not the no-people stub). */
@@ -90,12 +92,8 @@ function Readiness({
       : !projecting && now
         ? now.grossIncome
         : combinedSalary;
-  const actual = safeDivide(portfolio, salary, 0);
-  const targetMultiple = incomeMultipleTarget(table, viewAge);
-  const gap = portfolio - salary * targetMultiple;
-  const onTrack = gap >= 0;
   const maxAge = Math.max(settings.retirementAge, table[table.length - 1]!.age);
-  const { label, measures, milestoneId } = CHECKPOINT_SOURCES[source];
+  const { label, measures } = CHECKPOINT_SOURCES[source];
 
   return (
     <div>
@@ -128,6 +126,48 @@ function Readiness({
           ))}
         </select>
       </div>
+      {portfolio === null ? (
+        <p className="mt-1 text-xs text-amber-600">
+          Readiness not known.{" "}
+          {now && unsplitYearsNote([now], (y) => checkpointBalance(source, y))}
+        </p>
+      ) : (
+        <Standing
+          source={source}
+          table={table}
+          portfolio={portfolio}
+          salary={salary}
+          viewAge={viewAge}
+          projected={projectedAge !== null}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Savings ÷ pay against the table's target at an age, with each checkpoint. */
+function Standing({
+  source,
+  table,
+  portfolio,
+  salary,
+  viewAge,
+  projected,
+}: {
+  source: CheckpointSource;
+  table: readonly IncomeCheckpoint[];
+  portfolio: number;
+  salary: number;
+  viewAge: number;
+  projected: boolean;
+}) {
+  const actual = safeDivide(portfolio, salary, 0);
+  const targetMultiple = incomeMultipleTarget(table, viewAge);
+  const gap = portfolio - salary * targetMultiple;
+  const onTrack = gap >= 0;
+  const { label, milestoneId } = CHECKPOINT_SOURCES[source];
+  return (
+    <>
       <div className="mt-1 flex items-baseline gap-2">
         <FocusLink
           focus={{ topic: "milestone", milestoneId }}
@@ -137,8 +177,8 @@ function Readiness({
           {formatNumber(actual, 1)}x
         </FocusLink>
         <span className="text-muted text-xs">
-          {projectedAge !== null ? "projected " : ""}of {formatCurrency(salary)}{" "}
-          pay · {label}
+          {projected ? "projected " : ""}of {formatCurrency(salary)} pay ·{" "}
+          {label}
         </span>
       </div>
       <ProgressBar
@@ -162,7 +202,7 @@ function Readiness({
           </span>
         ))}
       </div>
-    </div>
+    </>
   );
 }
 

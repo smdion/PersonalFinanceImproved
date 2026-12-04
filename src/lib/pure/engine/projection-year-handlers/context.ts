@@ -13,8 +13,12 @@ import { MONTHS_PER_YEAR } from "../../../constants";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import { getStrategyDefaults } from "@/lib/config/withdrawal-strategies";
 import { makeIndKey } from "../individual-accounts/ledger";
+import { hasRealAccount } from "../../accounts/account-part";
+import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
+import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import type { BrokerageGoal, ProjectionContext } from "./types";
+import type { EnginePart } from "../../accounts/account-balances.types";
 
 // ---------------------------------------------------------------------------
 // Context and state builders
@@ -30,7 +34,7 @@ export function buildProjectionContext(
     inflationRate: number;
     postRetirementInflationRate: number;
   },
-): ProjectionContext {
+): Omit<ProjectionContext, "lumpSumTargets"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
   const OVERFLOW_CATEGORY: AccountCategory =
     ACCOUNT_CATEGORIES.find(isOverflowTarget)!;
@@ -64,15 +68,6 @@ export function buildProjectionContext(
   }
   const hasPerPersonSalary =
     input.salaryByPerson && Object.keys(input.salaryByPerson).length > 0;
-
-  const currentYearBonusAdjustment = new Map<number, number>();
-  if (input.currentYearBonusAdjustment) {
-    for (const [personId, delta] of Object.entries(
-      input.currentYearBonusAdjustment,
-    )) {
-      currentYearBonusAdjustment.set(Number(personId), delta);
-    }
-  }
 
   // Each person's working years: their job's, ending the year before their
   // own retirement when that precedes the plan's. Outside them they have no
@@ -123,37 +118,18 @@ export function buildProjectionContext(
 
   const yearsToProject = Math.max(
     0,
-    input.projectionEndYear - input.asOfDate.getFullYear(),
+    input.projectionEndYear - input.asOfDate.getFullYear() + 1,
   );
 
-  // First-year pro-rating: remaining contributable months.
-  // If past mid-month (day > 15), current month's contribution is assumed done → exclude it.
-  // Otherwise include it (e.g., Jan 1 → 12 months, Jul 1 → 6 months, Mar 30 → 9 months).
-  const pastMidMonth = input.asOfDate.getDate() > 15;
-  const monthsRemaining =
-    MONTHS_PER_YEAR - input.asOfDate.getMonth() - (pastMidMonth ? 1 : 0);
-  const firstYearFraction = monthsRemaining / MONTHS_PER_YEAR;
+  const firstYearFraction = planMonthsLeft(input.asOfDate) / MONTHS_PER_YEAR;
 
   const rmdStartAge =
     input.birthYear != null ? getRmdStartAge(input.birthYear) : null;
 
-  // Per-person RMD start ages (from SS entries or individual accounts with ownerPersonId)
-  const rmdStartAgeByPerson = new Map<
-    number,
-    { startAge: number; birthYear: number }
-  >();
-  if (input.socialSecurityEntries) {
-    for (const entry of input.socialSecurityEntries) {
-      rmdStartAgeByPerson.set(entry.personId, {
-        startAge: getRmdStartAge(entry.birthYear),
-        birthYear: entry.birthYear,
-      });
-    }
-  }
+  const rmdStartAgeByPerson = rmdStartAges(input);
 
-  // Individual account tracking
-  const indAccounts = input.individualAccounts ?? [];
-  const hasIndividualAccounts = indAccounts.length > 0;
+  const indAccounts = openingParts(input);
+  const holdsRealAccount = indAccounts.some(hasRealAccount);
   const indKey = makeIndKey();
   const indParentCat = new Map<string, string>();
   for (const ia of indAccounts) {
@@ -176,17 +152,17 @@ export function buildProjectionContext(
     inflation: runInflationPath(input, validated),
     salaryOverrideMap,
     perPersonSalaryOverrides,
-    currentYearBonusAdjustment,
     budgetOverrideMap,
     returnRateMap,
     brokerageGoalsByYear,
     sortedAccOverrides,
     sortedDecumulationOverrides,
     sortedProfileSwitches,
-    hasIndividualAccounts,
+    holdsRealAccount,
     indAccounts,
     indKey,
     indParentCat,
+    personNameOf: personNameLookup(input, indAccounts),
     hasPerPersonSalary: !!hasPerPersonSalary,
     workingYearsByPerson,
     activeStrategy,
@@ -194,13 +170,60 @@ export function buildProjectionContext(
     firstYearFraction,
     rmdStartAge,
     rmdStartAgeByPerson,
-    primaryPersonId:
-      input.primaryPersonId ??
-      input.socialSecurityEntries?.[0]?.personId ??
-      null,
+    primaryPersonId: input.primaryPersonId ?? input.people[0]?.personId ?? null,
     yearsToProject,
     ACCOUNT_CATEGORIES,
     OVERFLOW_CATEGORY,
     TAX_ADVANTAGED,
   };
+}
+
+/** A person's name, for a warning: their Social Security entry's, else an account's owner's. */
+function personNameLookup(
+  input: ProjectionInput,
+  parts: EnginePart[],
+): ProjectionContext["personNameOf"] {
+  return (personId) =>
+    input.socialSecurityEntries?.find((e) => e.personId === personId)
+      ?.personName ??
+    parts.find((a) => a.ownerPersonId === personId)?.ownerName;
+}
+
+/** Each person's RMD start age, from their birth year in `people`; the spouse
+ *  link from their Social Security entry (two or more people send one each). */
+function rmdStartAges(
+  input: ProjectionInput,
+): ProjectionContext["rmdStartAgeByPerson"] {
+  const spouseOf = new Map(
+    (input.socialSecurityEntries ?? []).map((e) => [
+      e.personId,
+      e.spousePersonId,
+    ]),
+  );
+  return new Map(
+    input.people.map((p) => [
+      p.personId,
+      {
+        startAge: getRmdStartAge(p.birthYear),
+        birthYear: p.birthYear,
+        spousePersonId: spouseOf.get(p.personId),
+      },
+    ]),
+  );
+}
+
+/** The opening parts, each owner's birth their one in `people`; a part whose
+ *  owner isn't there has none (input validation notes it). */
+function openingParts(input: ProjectionInput): EnginePart[] {
+  const birthOf = new Map(
+    input.people.map((p) => [
+      p.personId,
+      { year: p.birthYear, month: p.birthMonth },
+    ]),
+  );
+  return declareOpeningParts(input.individualAccounts, input).map((ia) =>
+    ia.ownerPersonId == null
+      ? ia
+      : { ...ia, ownerBirth: birthOf.get(ia.ownerPersonId) },
+  );
 }

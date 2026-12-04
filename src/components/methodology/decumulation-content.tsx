@@ -70,21 +70,20 @@ export function DecumulationMethodologyContent() {
             only before the RMD age (73, or 75 if born 1960 or later).
           </li>
           <li>
+            <strong>RMDs first</strong> — the IRS Required Minimum Distribution
+            is drawn from Traditional money first and counts toward the
+            year&apos;s spending (see Required Minimum Distributions below).
+          </li>
+          <li>
             <strong>Tax estimation</strong> — the engine estimates the tax cost
             of withdrawals using your W-4 brackets (from DB) or a fallback flat
             rate, then grosses up the withdrawal amount so you net your full
             expense need after taxes.
           </li>
           <li>
-            <strong>Withdrawal routing</strong> — your expense need (grossed up
-            for taxes) is distributed across accounts using one of three routing
-            modes (see below).
-          </li>
-          <li>
-            <strong>RMD enforcement</strong> — after routing, the engine checks
-            whether Traditional withdrawals meet the IRS Required Minimum
-            Distribution. If not, it forces additional Traditional withdrawals
-            to satisfy the RMD floor.
+            <strong>Withdrawal routing</strong> — what the RMD leaves of your
+            expense need (grossed up for taxes) is distributed across accounts
+            using one of three routing modes (see below).
           </li>
           <li>
             <strong>Roth conversions</strong> — if enabled, the engine converts
@@ -92,9 +91,9 @@ export function DecumulationMethodologyContent() {
             tax bracket, paying the tax from brokerage.
           </li>
           <li>
-            <strong>IRMAA/ACA cliff checks</strong> — warnings are emitted if
-            total income (withdrawals + conversions + Social Security) crosses
-            Medicare surcharge or ACA subsidy thresholds.
+            <strong>IRMAA/ACA cliff checks</strong> — IRMAA warns only when a
+            Roth conversion crossed a tier (SSA-44 noted for a working year);
+            ACA warns past its cliff while anyone is under 65 (awareness on).
           </li>
           <li>
             <strong>Balance deduction</strong> — withdrawals are subtracted from
@@ -369,7 +368,7 @@ export function DecumulationMethodologyContent() {
                 </td>
                 <td className="pr-3">Record</td>
                 <td>
-                  Per-account percentages for percentage mode (must sum to 1.0)
+                  Per-account shares for percentage mode, scaled to sum to 1.0
                 </td>
               </tr>
               <tr>
@@ -441,8 +440,8 @@ export function DecumulationMethodologyContent() {
                   rothBracketTarget
                 </td>
                 <td>
-                  Target marginal rate for Roth conversions (e.g. 0.12 = fill up
-                  to the 12% bracket)
+                  Target marginal rate (e.g. 0.12 = the 12% bracket); Waterfall
+                  caps Traditional at it only with rothBracketOverlay on
                 </td>
               </tr>
               <tr>
@@ -679,8 +678,9 @@ export function DecumulationMethodologyContent() {
                   rothConversionTarget
                 </td>
                 <td>
-                  The Roth conversion target bracket for that year (set to 0 to
-                  turn conversions off)
+                  The Roth conversion target bracket for that year (a conversion
+                  rate of 0 turns conversions off; a bracket target of 0
+                  converts the 0% bracket&apos;s room)
                 </td>
               </tr>
               <tr>
@@ -759,14 +759,15 @@ export function DecumulationMethodologyContent() {
           Required Minimum Distributions
         </h4>
         <p>
-          RMDs are enforced after withdrawal routing completes, not during. The
-          engine computes the RMD using the prior year-end Traditional balance
-          divided by the IRS Uniform Lifetime Table factor for your age. RMD
-          start age follows SECURE 2.0 rules: age 73 for those born 1951-1959,
-          age 75 for those born 1960+. If your routed Traditional withdrawals
-          already meet or exceed the RMD, no adjustment is needed. If they fall
-          short, the shortfall is distributed proportionally across your
-          Traditional accounts.
+          The engine divides the prior year-end Traditional balance by the IRS
+          Uniform Lifetime Table factor for your age (Joint Life Table: a spouse
+          on a joint return over 10 years younger). RMD start age follows SECURE
+          2.0 rules: age 73 for those born 1951-1959, age 75 for those born
+          1960+. Each person&apos;s RMD comes from their own Traditional
+          accounts, by balance, before routing. It counts toward the year&apos;s
+          spending first, so routing draws only what the RMD leaves. When the
+          RMD alone is more than the year needs, it is drawn in full and what is
+          left after tax is reinvested (or spent, by your setting).
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">Roth conversions</h4>
@@ -808,23 +809,23 @@ export function DecumulationMethodologyContent() {
         <p>
           <strong>IRMAA</strong> (Income-Related Monthly Adjustment Amount) adds
           Medicare Part B and Part D surcharges at age 65+ based on modified AGI
-          from two years prior. The engine works out the surcharge and, when
-          it&apos;s about to push you over the next tier, caps that year&apos;s
-          Roth conversion to stay under the cliff. In Healthcare you choose
-          whether the surcharge is in your budget (nothing more is withdrawn) or
-          on top of it (it&apos;s added to what the year needs). The first two
-          retirement years have no income from two years prior to look back on,
-          so there it lowers what&apos;s spent instead. Standard Part B and D
-          premiums aren&apos;t modeled: put them in your budget.
+          from two years prior. The engine works out the surcharge (not in
+          Simple tax mode: no filing status), awareness on or off; on, it also
+          caps a Roth conversion to stay under the next tier. In Healthcare you
+          choose whether the surcharge is in your budget (nothing more is
+          withdrawn) or on top of it (it&apos;s added to what the year needs).
+          The first two retirement years read your last working years&apos;
+          wages, as Social Security does until you file Form SSA-44. Standard
+          Part B and D premiums aren&apos;t modeled: put them in your budget.
         </p>
         <p>
           <strong>ACA</strong> (Affordable Care Act) subsidy cliffs apply before
           age 65 if you purchase marketplace insurance. Income above 400% of the
-          Federal Poverty Level eliminates premium tax credits entirely. The
-          engine warns when early-retiree income approaches this cliff, but —
-          unlike IRMAA — never caps a conversion or withdrawal to avoid it;
-          it&apos;s reporting-only. Use the warning to adjust by hand with a
-          change by year.
+          Federal Poverty Level eliminates premium tax credits entirely. With
+          ACA awareness on, the engine warns when income crosses this cliff
+          while anyone in the household is under 65, but — unlike IRMAA — never
+          caps a conversion or withdrawal to avoid it; it&apos;s reporting-only.
+          Use the warning to adjust by hand with a change by year.
         </p>
         <p className="text-faint mt-1 text-xs">
           IRMAA&apos;s cliff is looked up two years ahead of the income that

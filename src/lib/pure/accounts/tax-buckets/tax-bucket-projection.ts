@@ -1,7 +1,7 @@
 /**
  * The Tax Buckets view at the retirement transition, from the engine's per-account balances,
- * assuming the plan is followed (unlike "now", which counts only real separations). Matched
- * on the same `(name, category, taxType, ownerPersonId)` key `computeTaxBucketBreakdown` uses.
+ * assuming the plan is followed (unlike "now", which counts only real separations). A "now"
+ * entry and its projected row are joined on the part's `accountKey`.
  */
 import type {
   EngineAccumulationYear,
@@ -10,41 +10,32 @@ import type {
 import {
   isTaxFreeBucket,
   isAfterTaxType,
-  isHsaCategory,
-  isIraCategory,
-  isRuleOf55EligibleCategory,
+  earlyAccessRuleOf,
   tracksCostBasis,
 } from "@/lib/config/account-types";
-import { PENALTY_FREE_AGE, HSA_NON_MEDICAL_PENALTY_AGE } from "@/lib/constants";
 import {
   isRuleOf55Eligible,
+  projectedSeparationYear,
+} from "@/lib/pure/accounts/separation-year";
+import {
   computeBrokerageAccess,
-  computeTraditionalIraAccess,
-  computeEmployerPlanPreTaxAccess,
-  computeEmployerPlanRothAccess,
-  computeRothIraAccess,
-  computeHsaAccess,
+  accountAccessSlices,
+  ageThresholdStatusOf,
+  conversionLayersOf,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
 import type {
   AccountAnalysisEntry,
-  AgeThresholdStatus,
   PersonInfo,
 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-analysis";
 import type {
+  AccountYearRothBasis,
   RothBasisMeta,
   RuleOf55Status,
+  AccountKey,
 } from "@/lib/pure/accounts/account-balances.types";
 import { ageInYear } from "@/lib/utils/date";
-
-function matchKey(
-  name: string,
-  category: string,
-  taxType: string,
-  ownerPersonId: number | null,
-): string {
-  return `${name}|${category}|${taxType}|${ownerPersonId ?? "null"}`;
-}
+import { entryKeyOf } from "@/lib/pure/accounts/account-part";
 
 type TaxBucketProjectionResult = {
   /** Null when the projection has no accumulation phase (already past the transition);
@@ -82,10 +73,7 @@ function projectContributionBasis(
  *  projection read one number; without them, `projectContributionBasis`. */
 function transitionRothBasis(
   rothBasisMeta: RothBasisMeta | null,
-  projectedRoth: {
-    contributionBasisRemaining?: number;
-    conversionBasisRemaining?: number;
-  } = {},
+  projectedRoth: AccountYearRothBasis = {},
   contributionByYear: Map<number, number> | undefined,
   transitionYear: number,
 ): { contributionBasis: number; conversionBasis: number } {
@@ -109,24 +97,15 @@ function transitionRothBasis(
 function transitionCostBasis(
   costBasis: number,
   projectedCostBasis: number | undefined,
-  balance: number,
   contributionByYear: Map<number, number> | undefined,
   currentYear: number,
   transitionYear: number,
 ): number {
-  // Capped at the balance, as the engine caps its own (an account that's
-  // down can't hand back more basis than it holds).
+  // Basis is what was paid, above the balance after a loss, as the engine
+  // keeps it; the access slices cap it (computeBrokerageAccess).
   return (
     projectedCostBasis ??
-    Math.min(
-      balance,
-      projectCostBasis(
-        costBasis,
-        contributionByYear,
-        currentYear,
-        transitionYear,
-      ),
-    )
+    projectCostBasis(costBasis, contributionByYear, currentYear, transitionYear)
   );
 }
 
@@ -150,8 +129,8 @@ function projectCostBasis(
 }
 
 /** Rule of 55 for an assumed future year: a still-active job ("active") separates at
- *  `assumedYear`, capped by a known end date; any other source is reused unchanged.
- *  The engine's withdrawal eligibility reuses this too. */
+ *  `assumedYear`, capped by its projected separation year; any other source is reused
+ *  unchanged. The engine's withdrawal eligibility reuses this too. */
 export function projectRuleOf55(
   now: RuleOf55Status | null,
   assumedYear: number,
@@ -169,8 +148,7 @@ export function projectRuleOf55(
   let projected: RuleOf55Status | null = now;
   if (now && now.source === "active") {
     const separationYear = Math.min(
-      now.knownFutureSeparationYear ?? Infinity,
-      opts?.ownerRetirementYear ?? Infinity,
+      projectedSeparationYear(now, opts?.ownerRetirementYear) ?? Infinity,
       assumedYear,
     );
     projected = {
@@ -219,29 +197,21 @@ export function computeTaxBucketProjection(input: {
   }
   const transitionYearRow = accumulationYears[accumulationYears.length - 1]!;
   const transitionYear = transitionYearRow.year;
-  // Year 0 in the engine's accumulation phase is "now" — used to decide
-  // whether a basis row's own year is genuinely behind the projection's
-  // start (stale) vs. simply not yet rolled forward for this calendar year.
+  // Year 0 of the accumulation phase is "now": a basis row older than it is
+  // stale, not just not yet rolled forward for this calendar year.
   const currentYear = accumulationYears[0]!.year;
 
-  // Per-key contribution history across every accumulation year through the
-  // transition — taxFree rows feed Roth basis projection, afterTax rows
-  // feed Brokerage cost-basis projection; nothing else uses this map.
-  const contributionsByKey = new Map<string, Map<number, number>>();
+  // Each key's contributions by year through the transition: taxFree rows
+  // feed Roth basis, afterTax rows brokerage cost basis.
+  const contributionsByKey = new Map<AccountKey, Map<number, number>>();
   for (const yearRow of accumulationYears) {
     for (const balance of yearRow.individualAccountBalances) {
       if (!isTaxFreeBucket(balance.taxType) && !isAfterTaxType(balance.taxType))
         continue;
-      const key = matchKey(
-        balance.name,
-        balance.category,
-        balance.taxType,
-        balance.ownerPersonId ?? null,
-      );
-      let yearMap = contributionsByKey.get(key);
+      let yearMap = contributionsByKey.get(balance.accountKey);
       if (!yearMap) {
         yearMap = new Map();
-        contributionsByKey.set(key, yearMap);
+        contributionsByKey.set(balance.accountKey, yearMap);
       }
       yearMap.set(yearRow.year, balance.contribution);
     }
@@ -249,12 +219,7 @@ export function computeTaxBucketProjection(input: {
 
   const transitionBalanceByKey = new Map(
     transitionYearRow.individualAccountBalances.map((balance) => [
-      matchKey(
-        balance.name,
-        balance.category,
-        balance.taxType,
-        balance.ownerPersonId ?? null,
-      ),
+      balance.accountKey,
       balance,
     ]),
   );
@@ -263,12 +228,7 @@ export function computeTaxBucketProjection(input: {
   const staleBasisAccountNames: string[] = [];
 
   const entries: AccountAnalysisEntry[] = nowEntries.map((now) => {
-    const key = matchKey(
-      now.displayName,
-      now.category,
-      now.taxType,
-      now.ownerPersonId,
-    );
+    const key = entryKeyOf(now);
     const projected = transitionBalanceByKey.get(key);
     if (!projected) {
       unmatchedAccountNames.push(now.displayName);
@@ -312,7 +272,6 @@ export function computeTaxBucketProjection(input: {
         projectedCostBasis = transitionCostBasis(
           now.costBasis,
           projected.costBasis,
-          balance,
           contributionsByKey.get(key),
           currentYear,
           transitionYear,
@@ -330,49 +289,21 @@ export function computeTaxBucketProjection(input: {
     }
 
     const ageAtTransition = ageInYear(person!.birthYear, transitionYear);
-    let ageThresholdStatus: AgeThresholdStatus | null = null;
-    if (isIraCategory(now.category)) {
-      ageThresholdStatus = {
-        thresholdAge: PENALTY_FREE_AGE,
-        eligible: ageAtTransition >= PENALTY_FREE_AGE,
-      };
-    } else if (isHsaCategory(now.category)) {
-      ageThresholdStatus = {
-        thresholdAge: HSA_NON_MEDICAL_PENALTY_AGE,
-        eligible: ageAtTransition >= HSA_NON_MEDICAL_PENALTY_AGE,
-      };
+    const rule = earlyAccessRuleOf(now.category);
+    const isRoth = isTaxFreeBucket(now.taxType);
+    let basis = { contributionBasis: 0, conversionBasis: 0 };
+    if (isRoth && (rule === "ira_59_half" || rule === "employer_plan")) {
+      basis = transitionRothBasis(
+        now.rothBasisMeta,
+        projected.roth,
+        contributionsByKey.get(key),
+        transitionYear,
+      );
+      rothBasisMeta = now.rothBasisMeta
+        ? { ...now.rothBasisMeta, ...basis }
+        : null;
     }
-
-    if (isIraCategory(now.category)) {
-      if (isTaxFreeBucket(now.taxType)) {
-        const {
-          contributionBasis: projectedContributionBasis,
-          conversionBasis: projectedConversionBasis,
-        } = transitionRothBasis(
-          now.rothBasisMeta,
-          projected.roth,
-          contributionsByKey.get(key),
-          transitionYear,
-        );
-        rothBasisMeta = now.rothBasisMeta
-          ? {
-              ...now.rothBasisMeta,
-              contributionBasis: projectedContributionBasis,
-              conversionBasis: projectedConversionBasis,
-            }
-          : null;
-        slices = computeRothIraAccess({
-          balance,
-          currentAge: ageAtTransition,
-          currentYear: transitionYear,
-          contributionBasis: projectedContributionBasis,
-          conversionBasis: projectedConversionBasis,
-          latestConversionYear: now.rothBasisMeta?.latestConversionYear ?? null,
-        });
-      } else {
-        slices = computeTraditionalIraAccess(balance, ageAtTransition);
-      }
-    } else if (isRuleOf55EligibleCategory(now.category)) {
+    if (rule === "employer_plan") {
       ruleOf55 = projectRuleOf55(
         now.ruleOf55,
         transitionYear,
@@ -383,57 +314,35 @@ export function computeTaxBucketProjection(input: {
           ownerRetirementYear: retirementYearByPersonId?.get(now.ownerPersonId),
         },
       );
-      const eligible = ruleOf55?.eligible ?? false;
-      if (isTaxFreeBucket(now.taxType)) {
-        const {
-          contributionBasis: projectedContributionBasis,
-          conversionBasis: projectedConversionBasis,
-        } = transitionRothBasis(
-          now.rothBasisMeta,
-          projected.roth,
-          contributionsByKey.get(key),
-          transitionYear,
-        );
-        rothBasisMeta = now.rothBasisMeta
-          ? {
-              ...now.rothBasisMeta,
-              contributionBasis: projectedContributionBasis,
-              conversionBasis: projectedConversionBasis,
-            }
-          : null;
-        const enteredBasis =
-          projectedContributionBasis + projectedConversionBasis;
-        slices = computeEmployerPlanRothAccess(
-          balance,
-          ageAtTransition,
-          eligible,
-          enteredBasis,
-        );
-      } else {
-        slices = computeEmployerPlanPreTaxAccess(
-          balance,
-          ageAtTransition,
-          eligible,
-        );
-      }
     }
 
     let costBasis = now.costBasis;
     if (costBasis != null && tracksCostBasis(now.category)) {
-      // Brokerage — basis grows with every dollar put in before the
-      // transition, as the projection tracks it (see transitionCostBasis).
+      // Brokerage: basis grows with each dollar put in (transitionCostBasis).
       costBasis = transitionCostBasis(
         costBasis,
         projected.costBasis,
-        balance,
         contributionsByKey.get(key),
         currentYear,
         transitionYear,
       );
-      slices = computeBrokerageAccess(balance, costBasis);
-    } else if (isHsaCategory(now.category)) {
-      slices = computeHsaAccess(balance, ageAtTransition);
     }
+    slices = accountAccessSlices(
+      rule,
+      {
+        balance,
+        currentAge: ageAtTransition,
+        currentYear: transitionYear,
+        isRoth,
+        ruleOf55Met: ruleOf55?.eligible ?? false,
+        contributionBasis: basis.contributionBasis,
+        conversionLayers: now.rothBasisMeta
+          ? conversionLayersOf({ ...now.rothBasisMeta, ...basis })
+          : [],
+      },
+      costBasis,
+    );
+    const ageThresholdStatus = ageThresholdStatusOf(rule, ageAtTransition);
 
     return {
       ...now,

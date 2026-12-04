@@ -1,8 +1,7 @@
 /**
- * Balance deduction for decumulation: deducts withdrawals from tax buckets and accounts, clamps
- * negatives, tracks depletions, and zeroes rounding dust once the portfolio is depleted.
+ * Decumulation's balance steps: the year's excess reinvested on the accounts, depletions tracked,
+ * and rounding dust zeroed once the portfolio is depleted.
  */
-import type { DecumulationSlot } from "./types/routing";
 import type { AccountCategory } from "../../config/account-types";
 import type {
   TaxBuckets,
@@ -13,209 +12,158 @@ import type { ProjectionResult } from "./types/projection-result";
 import { roundToCents } from "../../utils/math";
 import {
   getAllCategories,
-  getAccountTypeConfig,
   isOverflowTarget,
   isRetirementMoney,
 } from "../../config/account-types";
-import {
-  getTraditionalBalance,
-  getRothBalance,
-  getTotalBalance,
-  getBasis,
-  setTraditional,
-  setRoth,
-  setBalance,
-  setBasis,
-  addBalance,
-  addBasis,
-} from "../accounts/account-balance";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
+import { inflowShares } from "./individual-accounts/part-weights";
+import { placeWhole } from "@/lib/pure/accounts/place-whole";
+import { followInflows, type BrokerageBasis } from "./brokerage-basis";
+import { debitByBalance } from "./individual-accounts/debit-by-balance";
+import { surplusCreditFor } from "./draw-cost";
 
 // ---------------------------------------------------------------------------
-// Withdrawal Deduction
+// The year's excess: what is left past spending and the draw's whole cost
 // ---------------------------------------------------------------------------
 
-interface DeductWithdrawalsInput {
-  slots: DecumulationSlot[];
-  balances: TaxBuckets;
-  accountBalance: AccountBalances;
-  brokerageBasisPortion: number;
+/** A year's draw against its need: `cost.netCost` is the draw's whole cost
+ *  less Social Security's surplus credited against `cost.taxCost`
+ *  (`stackedDrawCost`). */
+export type YearDrawn = {
+  rmdAdded: number;
+  totalWithdrawal: number;
+  afterTaxNeed: number;
+  ssSurplus: number;
+  cost: { netCost: number; taxCost: number };
+};
+
+/** What a year has left past its need and the draw's whole cost, by source:
+ *  `rmd`, the draw past them, at most what the RMD added; `socialSecurity`,
+ *  Social Security's surplus past the tax it pays. */
+export function yearExcess(drawn: YearDrawn) {
+  const { rmdAdded, totalWithdrawal, afterTaxNeed, cost } = drawn;
+  const overDraw = totalWithdrawal - afterTaxNeed - cost.netCost;
+  const credit = surplusCreditFor(drawn.ssSurplus, cost.taxCost);
+  return {
+    rmd: roundToCents(Math.min(rmdAdded, Math.max(0, overDraw))),
+    socialSecurity: roundToCents(Math.max(0, drawn.ssSurplus - credit)),
+  };
 }
 
-/**
- * Deduct withdrawals from tax buckets and per-account balances.
- * Mutates `balances` and `accountBalance` in place.
- */
-export function deductWithdrawals(input: DeductWithdrawalsInput): void {
-  const { slots, balances, accountBalance, brokerageBasisPortion } = input;
-
-  for (const slot of slots) {
-    if (
-      getAccountTypeConfig(slot.category).balanceStructure === "single_bucket"
-    ) {
-      balances.hsa = roundToCents(balances.hsa - slot.withdrawal);
-      setBalance(
-        accountBalance[slot.category],
-        roundToCents(
-          getTotalBalance(accountBalance[slot.category]) - slot.withdrawal,
-        ),
-      );
-    } else if (isOverflowTarget(slot.category)) {
-      balances.afterTax = roundToCents(balances.afterTax - slot.withdrawal);
-      balances.afterTaxBasis = roundToCents(
-        Math.max(0, balances.afterTaxBasis - brokerageBasisPortion),
-      );
-      setBalance(
-        accountBalance[slot.category],
-        roundToCents(
-          getTotalBalance(accountBalance[slot.category]) - slot.withdrawal,
-        ),
-      );
-      setBasis(
-        accountBalance[slot.category],
-        roundToCents(
-          Math.max(
-            0,
-            getBasis(accountBalance[slot.category]) - brokerageBasisPortion,
-          ),
-        ),
-      );
-    } else {
-      // 401k, 403b, or IRA (roth_traditional)
-      balances.preTax = roundToCents(
-        balances.preTax - slot.traditionalWithdrawal,
-      );
-      balances.taxFree = roundToCents(balances.taxFree - slot.rothWithdrawal);
-      setTraditional(
-        accountBalance[slot.category],
-        roundToCents(
-          getTraditionalBalance(accountBalance[slot.category]) -
-            slot.traditionalWithdrawal,
-        ),
-      );
-      setRoth(
-        accountBalance[slot.category],
-        roundToCents(
-          getRothBalance(accountBalance[slot.category]) - slot.rothWithdrawal,
-        ),
-      );
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Balance Clamping
-// ---------------------------------------------------------------------------
-
-/**
- * Ensure no negative balances across all balance systems.
- * Mutates `balances` and `accountBalance` in place.
- */
-export function clampBalances(
-  balances: TaxBuckets,
-  accountBalance: AccountBalances,
-): void {
-  balances.preTax = Math.max(0, balances.preTax);
-  balances.taxFree = Math.max(0, balances.taxFree);
-  balances.hsa = Math.max(0, balances.hsa);
-  balances.afterTax = Math.max(0, balances.afterTax);
-  balances.afterTaxBasis = Math.min(balances.afterTaxBasis, balances.afterTax);
-  for (const cat of getAllCategories()) {
-    const balance = accountBalance[cat];
-    if (balance.structure === "roth_traditional") {
-      setTraditional(balance, Math.max(0, balance.traditional));
-      setRoth(balance, Math.max(0, balance.roth));
-    } else if (balance.structure === "single_bucket") {
-      setBalance(balance, Math.max(0, balance.balance));
-    } else {
-      setBalance(balance, Math.max(0, balance.balance));
-      setBasis(balance, Math.min(balance.basis, balance.balance));
-    }
-  }
-}
-
-// ---------------------------------------------------------------------------
-// RMD Excess Reinvestment
-// ---------------------------------------------------------------------------
-
-/**
- * Returns the RMD excess over spending need + tax. "reinvest" credits it to brokerage as basis
- * (and to Retirement-parented overflow accounts in `indBalance`); "spend" credits nothing.
- * Mutates `balances`/`accountBalance` only under "reinvest".
- */
+/** The year's excess with its RMD part reinvested under "reinvest" ("spend"
+ *  leaves it spent): `rmdReinvested`. Social Security's part waits for the
+ *  year's charges (`reinvestYearSurplus`). */
 export function reinvestRmdExcess(
   mode: "reinvest" | "spend",
-  rmdOverrodeRouting: boolean,
-  totalWithdrawal: number,
-  afterTaxNeed: number,
-  taxCost: number,
-  balances: TaxBuckets,
-  accountBalance: AccountBalances,
-  indAccounts?: IndividualAccountInput[],
-  indBalance?: Map<string, number>,
-  indKey?: IndKeyFn,
+  drawn: YearDrawn,
+  partAccounts: IndividualAccountInput[],
+  partBalance: Map<string, number>,
+  partKey: IndKeyFn,
+  partBasis: BrokerageBasis,
+) {
+  const excess = yearExcess(drawn);
+  const amount = mode === "reinvest" ? excess.rmd : 0;
+  const rmdReinvested = reinvestExcess(
+    amount,
+    partAccounts,
+    partBalance,
+    partKey,
+    partBasis,
+  );
+  return { ...excess, rmdReinvested };
+}
+
+/**
+ * `amount` of the year's excess credited to the Retirement-parented overflow accounts as new
+ * basis (the RMD's part under "reinvest"; Social Security's once the year's charges are paid);
+ * returns what was credited. The settled point after it gives the categories and buckets. */
+export function reinvestExcess(
+  amount: number,
+  partAccounts: IndividualAccountInput[],
+  partBalance: Map<string, number>,
+  partKey: IndKeyFn,
+  partBasis: BrokerageBasis,
 ): number {
-  if (!rmdOverrodeRouting || totalWithdrawal <= afterTaxNeed + taxCost) {
-    return 0;
+  return followInflows(partAccounts, partKey, partBalance, partBasis, () =>
+    creditExcess(roundToCents(amount), partAccounts, partBalance, partKey),
+  );
+}
+
+/** `excess`, its money credited (not its basis) to the
+ *  Retirement-parented overflow accounts in `indBalance`. */
+function creditExcess(
+  excess: number,
+  indAccounts: IndividualAccountInput[],
+  indBalance: Map<string, number>,
+  indKey: IndKeyFn,
+): number {
+  if (excess <= 0) return 0;
+  const target = excessTargets(indAccounts);
+  const first = target[0]!;
+  const balanceOf = (ia: IndividualAccountInput) =>
+    Math.max(0, indBalance.get(indKey(ia)) ?? 0);
+  // inflowShares decides any group holding money; its fallback, the
+  // first part taking it all, is the $0 branch below.
+  const targetTotal = target.reduce((s, ia) => s + balanceOf(ia), 0);
+  const shares = inflowShares(target.map(balanceOf), () =>
+    target.map((_, i) => (i === 0 ? 1 : 0)),
+  );
+  if (targetTotal > 0) {
+    // Each share on the part's own balance, as the $0 branch.
+    const raw = shares.map((s) => excess * s);
+    placeWhole(excess, raw).forEach((share, i) => {
+      const k = indKey(target[i]!);
+      indBalance.set(k, roundToCents((indBalance.get(k) ?? 0) + share));
+    });
+  } else {
+    // $0: the fallback above, written on the first part's own
+    // balance (a part can sit below $0 until clampIndividualBalances).
+    const k = indKey(first);
+    indBalance.set(k, roundToCents((indBalance.get(k) ?? 0) + excess));
   }
-  const excess = roundToCents(totalWithdrawal - afterTaxNeed - taxCost);
-  if (mode === "reinvest") {
-    balances.afterTax = roundToCents(balances.afterTax + excess);
-    balances.afterTaxBasis = roundToCents(balances.afterTaxBasis + excess);
-    for (const cat of getAllCategories()) {
-      if (isOverflowTarget(cat)) {
-        addBalance(accountBalance[cat], excess);
-        addBasis(accountBalance[cat], excess);
-        if (indAccounts && indBalance && indKey) {
-          // The chosen account, else every Retirement brokerage by balance.
-          // Never a Portfolio account: with none it stays in the aggregate.
-          const retirementAccounts = indAccounts.filter(
-            (ia) => ia.category === cat && isRetirementMoney(ia.parentCategory),
-          );
-          const chosen = retirementAccounts.filter((ia) => ia.rmdExcessTarget);
-          const target = chosen.length > 0 ? chosen : retirementAccounts;
-          const targetTotal = target.reduce(
-            (s, ia) => s + Math.max(0, indBalance.get(indKey(ia)) ?? 0),
-            0,
-          );
-          if (target.length > 0) {
-            if (targetTotal > 0) {
-              let credited = 0;
-              for (const ia of target) {
-                const k = indKey(ia);
-                const balance = Math.max(0, indBalance.get(k) ?? 0);
-                const share = roundToCents(excess * (balance / targetTotal));
-                indBalance.set(k, roundToCents(balance + share));
-                credited += share;
-              }
-              const remainder = roundToCents(excess - credited);
-              if (remainder !== 0) {
-                const first = target[0]!;
-                const k = indKey(first);
-                indBalance.set(
-                  k,
-                  roundToCents((indBalance.get(k) ?? 0) + remainder),
-                );
-              }
-            } else {
-              // No weight to distribute by (every target account is at
-              // $0) -- credit the first one entirely rather than inventing
-              // a different allocation policy.
-              const k = indKey(target[0]!);
-              indBalance.set(
-                k,
-                roundToCents((indBalance.get(k) ?? 0) + excess),
-              );
-            }
-          }
-        }
-        break;
-      }
-    }
-  }
-  // "spend": intentionally no balance mutation — the money is modeled as
-  // consumed, not reinvested. Still returned so the UI can report it.
   return excess;
+}
+
+/** The parts the year's excess lands in: the chosen account, else every
+ *  Retirement brokerage by balance; the opening state always holds one.
+ *  Never a Portfolio account. */
+function excessTargets(partAccounts: IndividualAccountInput[]) {
+  const category = getAllCategories().find(isOverflowTarget);
+  const retirementAccounts = partAccounts.filter(
+    (ia) => ia.category === category && isRetirementMoney(ia.parentCategory),
+  );
+  const chosen = retirementAccounts.filter((ia) => ia.rmdExcessTarget);
+  const target = chosen.length > 0 ? chosen : retirementAccounts;
+  if (target.length === 0)
+    throw new Error("reinvestExcess: no Retirement brokerage part");
+  return target;
+}
+
+/** Up to `amount` of the year's credited excess taken back out of the parts it landed in, by
+ *  their balance now (`debitByBalance`), at most what they hold; returns what was taken. The
+ *  caller asks only for what is left of this year's credit, not yet grown: basis falls 1:1. */
+export function takeBackExcess(
+  amount: number,
+  partAccounts: IndividualAccountInput[],
+  partBalance: Map<string, number>,
+  partKey: IndKeyFn,
+  partBasis: BrokerageBasis,
+): number {
+  if (amount <= 0) return 0;
+  const target = excessTargets(partAccounts);
+  const before = target.map((ia) => partBalance.get(partKey(ia)) ?? 0);
+  const held = before.reduce((s, b) => s + Math.max(0, b), 0);
+  const taken = roundToCents(Math.min(amount, held));
+  if (taken <= 0) return 0;
+  debitByBalance({ balances: partBalance, keyOf: partKey }, target, taken);
+  // 1:1 misses the exact basis by far less than the parts' basis ratio would.
+  target.forEach((ia, i) => {
+    const k = partKey(ia);
+    const gave = Math.max(0, before[i]! - (partBalance.get(k) ?? 0));
+    const basis = partBasis.get(k) ?? 0;
+    partBasis.set(k, roundToCents(Math.max(0, basis - gave)));
+  });
+  return taken;
 }
 
 // ---------------------------------------------------------------------------
@@ -278,13 +226,12 @@ export function trackDepletions(
 // ---------------------------------------------------------------------------
 
 /**
- * Zero out rounding dust when total portfolio is effectively depleted (< $1).
- * Mutates `balances`, `accountBalance`, and `indBalance` in place.
+ * Zero every account part when the total portfolio is effectively depleted
+ * (< $1); the settled point after it gives the categories and buckets.
  * Returns true if dust was cleaned.
  */
 export function cleanupDust(
   balances: TaxBuckets,
-  accountBalance: AccountBalances,
   indAccounts: IndividualAccountInput[],
   indKey: IndKeyFn,
   indBalance: Map<string, number>,
@@ -292,24 +239,6 @@ export function cleanupDust(
   const rawEndBalance =
     balances.preTax + balances.taxFree + balances.hsa + balances.afterTax;
   if (rawEndBalance >= 1) return false;
-
-  balances.preTax = 0;
-  balances.taxFree = 0;
-  balances.hsa = 0;
-  balances.afterTax = 0;
-  balances.afterTaxBasis = 0;
-  for (const cat of getAllCategories()) {
-    const balance = accountBalance[cat];
-    if (balance.structure === "roth_traditional") {
-      setTraditional(balance, 0);
-      setRoth(balance, 0);
-    } else if (balance.structure === "basis_tracking") {
-      setBalance(balance, 0);
-      setBasis(balance, 0);
-    } else {
-      setBalance(balance, 0);
-    }
-  }
   for (const ia of indAccounts) indBalance.set(indKey(ia), 0);
   return true;
 }

@@ -17,6 +17,7 @@ import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import type { ProjectionState } from "../projection-table-types";
 import type { TooltipLineItem } from "../types";
+import { rowsShown, shownTotal, type ShownPart } from "./parts-shown.model";
 import { catDisplayLabel } from "../projection-display";
 import {
   lumpSumTotal,
@@ -27,9 +28,7 @@ import { itemTaxType } from "./projection-columns";
 import { formatCurrency } from "@/lib/utils/format";
 import { ownerAccountLabel } from "./account-notes";
 
-type AccountBalances = NonNullable<
-  EngineDecumulationYear["individualAccountBalances"]
->;
+type AccountBalances = EngineDecumulationYear["individualAccountBalances"];
 type AccountNote = (ia: IndividualAccountYearBalance) => {
   note?: string;
   noteLocked?: boolean;
@@ -53,8 +52,7 @@ export function categoryWithdrawalItems(
 ): TooltipLineItem[] {
   const items: TooltipLineItem[] = [];
   // Per-account note: eligibility verdict and Roth basis draw-down merged into
-  // one dim line under the amount (see buildEligibilityNote for why basis
-  // remaining is reconstructed).
+  // one dim line under the amount (buildEligibilityNote).
   const buildNote = noteFor;
   if (withdrawal > 0) {
     // When a category holds several tracked accounts, show which were drawn
@@ -107,23 +105,36 @@ export function categoryWithdrawalItems(
   return items;
 }
 
-/** The withdrawal total's lines: each account drawn from (or the old
- *  aggregate without account data), then the year's lump sums. */
+/** A slot's line in the row's debug view: its draw, split into Traditional
+ *  and Roth for a Roth-split type only (a single-bucket slot mirrors its
+ *  draw into the traditional field). */
+export function slotDebugLine(
+  slot: DecumulationSlot,
+  deflate: ProjectionState["deflate"],
+  year: number,
+): string {
+  const money = (v: number) => formatCurrency(deflate(v, year));
+  const split = getAccountTypeConfig(slot.category).supportsRothSplit
+    ? ` (trad ${money(slot.traditionalWithdrawal)}, roth ${money(slot.rothWithdrawal)})`
+    : "";
+  return ` ${slot.category}: -${money(slot.withdrawal)}${split}`;
+}
+
+/** The withdrawal total's lines: each account drawn from (or, on a run with
+ *  no account rows, the draws by part), then the year's lump sums. */
 export function totalWithdrawalItems(
-  dyr: EngineDecumulationYear,
   yearRow: EngineDecumulationYear,
-  filteredIabs: AccountBalances,
-  dSlotMap: Map<AccountCategory, DecumulationSlot>,
+  personFilter: ProjectionState["personFilter"],
   yearLumpSums: EngineDecumulationYear["config"]["lumpSums"],
   deflate: ProjectionState["deflate"],
   noteFor: AccountNote,
 ): TooltipLineItem[] {
   const items: TooltipLineItem[] = [];
-  if (dyr.totalWithdrawal > 0) {
+  if (yearRow.totalWithdrawal > 0) {
     // One line per account drawn from this year, so the user sees exactly
     // which account(s), whose, funded it. Ordered by category (accum order),
     // then traditional before roth, then owner name.
-    const withdrawingAccounts = filteredIabs
+    const withdrawingAccounts = rowsShown(yearRow, personFilter)
       .filter((ia) => (ia.draw?.withdrawal ?? 0) > 0.01)
       .sort((a, b) => {
         const catDiff =
@@ -139,8 +150,8 @@ export function totalWithdrawalItems(
     if (withdrawingAccounts.length > 0) {
       for (const ia of withdrawingAccounts) {
         // This account's eligibility verdict + Roth basis draw-down on its own
-        // line (see `buildEligibilityNote` for why basis is reconstructed).
-        // Only accounts withdrawn from this year appear.
+        // line (`buildEligibilityNote`). Only accounts withdrawn from this
+        // year appear.
         items.push({
           label: ownerAccountLabel(ia),
           amount: deflate(ia.draw!.withdrawal, yearRow.year),
@@ -152,27 +163,32 @@ export function totalWithdrawalItems(
         });
       }
     } else {
-      // Fallback for households without per-account tracking data
-      // (e.g. simple-mode / no individual accounts modeled): the
-      // old aggregate Trad/Roth + non-split-category breakdown.
-      if (dyr.totalTraditionalWithdrawal > 0)
+      // No account rows: the draws by part, a Roth-split type's as
+      // Traditional and Roth, any other type's under its own name.
+      const drawn = (keep: (part: ShownPart) => boolean) =>
+        shownTotal(yearRow, personFilter, "withdrawal", keep);
+      const split = (part: ShownPart) =>
+        getAccountTypeConfig(part.category).supportsRothSplit;
+      const traditional = drawn((p) => split(p) && !isTaxFreeBucket(p.taxType));
+      const roth = drawn((p) => split(p) && isTaxFreeBucket(p.taxType));
+      if (traditional > 0)
         items.push({
           label: taxTypeLabel("preTax"),
-          amount: deflate(dyr.totalTraditionalWithdrawal, yearRow.year),
+          amount: deflate(traditional, yearRow.year),
           prefix: "-",
           color: "blue",
         });
-      if (dyr.totalRothWithdrawal > 0)
+      if (roth > 0)
         items.push({
           label: taxTypeLabel("taxFree"),
-          amount: deflate(dyr.totalRothWithdrawal, yearRow.year),
+          amount: deflate(roth, yearRow.year),
           prefix: "-",
           color: "violet",
         });
       for (const sbCat of getAllCategories().filter(
         (c) => !ACCOUNT_TYPE_CONFIG[c].supportsRothSplit,
       )) {
-        const sbWithdrawal = dSlotMap.get(sbCat)?.withdrawal ?? 0;
+        const sbWithdrawal = drawn((p) => p.category === sbCat);
         if (sbWithdrawal > 0)
           items.push({
             label: getAccountTypeConfig(sbCat).displayLabel,
@@ -289,26 +305,36 @@ export function taxTypeCellText(
   return "---";
 }
 
-/** The withdrawal total's figure: net of lump sums, or depleted. */
-export function totalWithdrawalText(
-  deflate: ProjectionState["deflate"],
-  totalLumpSum: number,
-  dyr: EngineDecumulationYear,
+/** The year's reinvested-money lines for the brokerage the excess lands in:
+ *  the RMD's excess, reinvested ("+") or spent (a note), and Social Security
+ *  past the need and its tax, always reinvested. */
+export function reinvestedItems(
   yearRow: EngineDecumulationYear,
-) {
-  const net = deflate(totalLumpSum - dyr.totalWithdrawal, yearRow.year);
-  if (totalLumpSum > 0 && dyr.totalWithdrawal > 0) {
-    return net >= 0
-      ? `+${formatCurrency(net)}`
-      : `-${formatCurrency(Math.abs(net))}`;
-  }
-  if (totalLumpSum > 0) {
-    return `+${formatCurrency(deflate(totalLumpSum, yearRow.year))}`;
-  }
-  if (dyr.totalWithdrawal > 0) {
-    return `-${formatCurrency(deflate(dyr.totalWithdrawal, yearRow.year))}`;
-  }
-  return dyr.retirementBalance < 1 && dyr.projectedExpenses > 0
-    ? "depleted"
-    : "---";
+  deflate: ProjectionState["deflate"],
+): TooltipLineItem[] {
+  const items: TooltipLineItem[] = [];
+  const { rmdExcessAmount, reinvested } = yearRow;
+  if (rmdExcessAmount > 0.01)
+    items.push(
+      reinvested.rmd === 0
+        ? {
+            label: "RMD excess spent (not reinvested)",
+            amount: deflate(rmdExcessAmount, yearRow.year),
+            color: "gray",
+          }
+        : {
+            label: "RMD excess reinvested",
+            amount: deflate(rmdExcessAmount, yearRow.year),
+            prefix: "+",
+            color: "amber",
+          },
+    );
+  if (reinvested.socialSecurity > 0.01)
+    items.push({
+      label: "Social Security above spending, reinvested",
+      amount: deflate(reinvested.socialSecurity, yearRow.year),
+      prefix: "+",
+      color: "amber",
+    });
+  return items;
 }

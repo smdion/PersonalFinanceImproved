@@ -29,6 +29,7 @@ const row: AnnualRow = {
   lifetimeMatch: 0,
   isCurrentYear: true,
   isFinalized: false,
+  uncountedByAccounts: false,
 };
 
 describe("FinalizeYearModal Escape", () => {

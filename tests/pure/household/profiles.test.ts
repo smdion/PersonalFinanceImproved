@@ -279,24 +279,28 @@ describe("findActiveJob", () => {
 describe("filterActiveJobs", () => {
   const jobs = [
     {
+      id: 1,
       startDate: "2020-01-01",
       endDate: "2022-12-31",
       isSpeculative: false,
       name: "old",
     },
     {
+      id: 2,
       startDate: "2023-01-01",
       endDate: null,
       isSpeculative: false,
       name: "current",
     },
     {
+      id: 3,
       startDate: "2025-06-01",
       endDate: null,
       isSpeculative: false,
       name: "future",
     },
     {
+      id: 4,
       startDate: "2020-01-01",
       endDate: null,
       isSpeculative: true,
@@ -377,7 +381,7 @@ describe("jobYearsNote", () => {
         (id) => names[id]!,
       ),
     ).toBe(
-      "Alex's job ends in 2027; Sam's job starts in 2028 — counted in whole years.",
+      "Alex's job ends in 2027; Sam's job starts in 2028 — counted in whole years, except a job ending in the retirement year, which counts its months.",
     );
     expect(jobYearsNote({}, () => "")).toBeNull();
   });

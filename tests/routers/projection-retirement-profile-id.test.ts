@@ -18,11 +18,27 @@
  * is strong evidence the shared plumbing is correct for all four.
  */
 import "./setup-mocks";
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestCaller, seedStandardDataset } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+// The Simulation runs in this thread, at most 5 trials: these tests read the
+// resolved retirementAge, never a trial result.
+vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
+  const { calculateMonteCarlo } =
+    await import("@/lib/pure/simulation/monte-carlo");
+  return {
+    runMonteCarloOffThread: async (
+      input: Parameters<typeof calculateMonteCarlo>[0],
+    ) =>
+      calculateMonteCarlo({
+        ...input,
+        numTrials: Math.min(input.numTrials, 5),
+      }),
+    getMonteCarloProgress: () => null,
+  };
+});
 
 describe("projection router — retirementProfileId (view a non-active Retirement Profile)", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

@@ -7,30 +7,24 @@ import {
   planRetirementAge as planRetirementAgeOf,
 } from "@/lib/pure/household/household-timeline";
 import {
-  classifyAssetClasses,
-  stockShareByAge,
-} from "@/lib/pure/simulation/stock-share";
-import {
   COMPARISON_SEED,
   DEFAULT_SIMULATION,
   SIMULATION_CONFIDENCE_THRESHOLD,
 } from "@/lib/constants";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import * as schema from "@/lib/db/schema";
 import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
-import { calculateProjection } from "@/lib/pure/engine";
+import { calculateProjection, spendingYears } from "@/lib/pure/engine";
+import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
 import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
 import type { SimulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
-import {
-  interpolateAllocations,
-  weightedGeometricRate,
-} from "@/lib/pure/simulation/random";
+import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import {
   buildDecumulationDefaults,
   prepareProjectionRun,
   resolveProjectionOverrides,
+  setupNotes,
 } from "@/server/services/projection/projection-run";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import {
@@ -52,7 +46,7 @@ import { formatPercent } from "@/lib/utils/percent";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { computeAdjustedBenefit } from "@/lib/pure/retirement/social-security";
-import { parseAnnualPia } from "@/lib/config/social-security";
+import { fraBirthYear, parseAnnualPia } from "@/lib/config/social-security";
 
 /** The mean of `values`; 0 when there are none. */
 function average(values: readonly number[]): number {
@@ -73,7 +67,8 @@ export async function computeStrategyComparison(
 ) {
   // The household's saved "Changes by year" apply to every strategy
   // (D6) — a comparison without them describes a different plan.
-  const saved = await resolveProjectionOverrides(ctx.db, {});
+  const settingNotes: string[] = [];
+  const saved = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
   const [
     { payload },
     {
@@ -102,30 +97,12 @@ export async function computeStrategyComparison(
   const { settings, distributionTaxRates, baseEngineInput, planRetirementAge } =
     payload;
 
-  // Build MC-aligned deterministic return rates using geometric means
-  const simulationReturnRates: { label: string; rate: number }[] = [];
-  for (
-    let a = baseEngineInput.currentAge;
-    a <= planEndAgeOf(baseEngineInput);
-    a++
-  ) {
-    const allocations = interpolateAllocations(mcGlidePath, a);
-    const blended = weightedGeometricRate(mcAssetClasses, allocations);
-    simulationReturnRates.push({ label: `Age ${a}`, rate: blended });
-  }
-  const classBuckets = await ctx.db.select().from(schema.assetClassBuckets);
-  const mcBaseEngineInput = {
-    ...baseEngineInput,
-    returnRates: simulationReturnRates,
-    // VPW sizes by the stock share of the glide path this run uses.
-    stockShareByAge:
-      stockShareByAge(
-        mcGlidePath,
-        classifyAssetClasses(classBuckets),
-        baseEngineInput.currentAge,
-        planEndAgeOf(baseEngineInput),
-      ) ?? undefined,
-  };
+  const mcBaseEngineInput = await simulationEngineInput(
+    ctx.db,
+    baseEngineInput,
+    mcGlidePath,
+    mcAssetClasses,
+  );
   // Without a runnable Simulation the comparison still shows each
   // strategy, with no Success or Stability, and says why.
   const hasMcData = notConfigured === null;
@@ -140,7 +117,11 @@ export async function computeStrategyComparison(
     settings,
     { withdrawalTaxPreference: {} },
     distributionTaxRates,
+    settingNotes,
   );
+  // Every drop named (owner Q-unknown-type): outside the cached result,
+  // whose key can't see a saved setting's dropped name.
+  const notes = setupNotes([baseEngineInput], settingNotes);
 
   // Every strategy's lightweight Simulation uses a fixed `COMPARISON_SEED` (common
   // random numbers for a fair comparison), so no seed needs persisting.
@@ -174,9 +155,7 @@ export async function computeStrategyComparison(
   const cached = input?.forceRefresh
     ? null
     : await readProjectionCache<StrategyComparisonResult>(ctx.db, inputHash);
-  if (cached) {
-    return cached.result;
-  }
+  if (cached) return { ...cached.result, notes };
 
   function buildStrategyResults() {
     return Promise.all(
@@ -200,17 +179,15 @@ export async function computeStrategyComparison(
           ...saved,
         });
 
-        // Extract decumulation years for year-by-year data
-        const decumulationYears = result.projectionByYear.filter(
-          (y): y is Extract<typeof y, { phase: "decumulation" }> =>
-            y.phase === "decumulation",
-        );
-
-        const withdrawals = decumulationYears.map((y) => y.totalWithdrawal);
+        // The retirement years that spend, each figure a rate a year (a part year's over its share).
+        const decumulationYears = spendingYears(result.projectionByYear);
+        const withdrawals = decumulationYears.map(yearlyDraw);
         // What each strategy has the household spend — comparable across
         // strategies whether Social Security comes out of a strategy's
         // amount or on top of it (withdrawals alone aren't).
-        const spendings = decumulationYears.map(strategySpending);
+        const spendings = decumulationYears.map((y) =>
+          yearlyRate(strategySpending(y), y.proRateFraction),
+        );
         const avgWithdrawal = average(withdrawals);
 
         // Run lightweight MC (200 trials) for success rate + spending stability
@@ -253,7 +230,7 @@ export async function computeStrategyComparison(
           // differently-computed withdrawal.
           year1Spending: roundToCents(spendings[0] ?? 0),
           avgAnnualSpending: roundToCents(average(spendings)),
-          year1Withdrawal: decumulationYears[0]?.totalWithdrawal ?? 0,
+          year1Withdrawal: roundToCents(withdrawals[0] ?? 0),
           avgAnnualWithdrawal: roundToCents(avgWithdrawal),
           minAnnualWithdrawal:
             withdrawals.length > 0 ? roundToCents(Math.min(...withdrawals)) : 0,
@@ -272,11 +249,15 @@ export async function computeStrategyComparison(
           successRate,
           spendingStabilityRate,
           budgetStabilityRate,
-          yearByYear: decumulationYears.map((y, i) => ({
+          yearByYear: decumulationYears.map((y) => ({
             age: y.age,
             year: y.year,
             withdrawal: roundToCents(y.totalWithdrawal),
-            spending: roundToCents(spendings[i] ?? 0),
+            spending: roundToCents(strategySpending(y)),
+            yearlyWithdrawal: roundToCents(yearlyDraw(y)),
+            yearlySpending: roundToCents(
+              yearlyRate(strategySpending(y), y.proRateFraction),
+            ),
             retirementBalance: roundToCents(y.retirementBalance),
           })),
         };
@@ -292,7 +273,7 @@ export async function computeStrategyComparison(
     retirementAge: planRetirementAge,
   };
   await writeProjectionCache(ctx.db, inputHash, result, null);
-  return result;
+  return { ...result, notes };
 }
 
 export async function analyzeStrategy(
@@ -346,35 +327,18 @@ export async function analyzeStrategy(
       notConfigured,
     };
 
-  // Build MC return rates
-  const simulationReturnRates: { label: string; rate: number }[] = [];
-  for (
-    let a = baseEngineInput.currentAge;
-    a <= planEndAgeOf(baseEngineInput);
-    a++
-  ) {
-    const allocations = interpolateAllocations(mcGlidePath, a);
-    const blended = weightedGeometricRate(mcAssetClasses, allocations);
-    simulationReturnRates.push({ label: `Age ${a}`, rate: blended });
-  }
-
   const activeStrategy = readStoredStrategy(settings.withdrawalStrategy);
   const strategyMeta = getStrategyMeta(activeStrategy);
   const userStrategyParams = buildStrategyParams(settings);
   const activeParams = userStrategyParams[activeStrategy] ?? {};
 
-  const classBuckets = await ctx.db.select().from(schema.assetClassBuckets);
   const simulationBaseEngineInput = {
-    ...baseEngineInput,
-    returnRates: simulationReturnRates,
-    // VPW sizes by the stock share of the glide path this run uses.
-    stockShareByAge:
-      stockShareByAge(
-        mcGlidePath,
-        classifyAssetClasses(classBuckets),
-        baseEngineInput.currentAge,
-        planEndAgeOf(baseEngineInput),
-      ) ?? undefined,
+    ...(await simulationEngineInput(
+      ctx.db,
+      baseEngineInput,
+      mcGlidePath,
+      mcAssetClasses,
+    )),
     ...saved,
     // buildDecumulationDefaults already resolves the active strategy and its
     // params, so no override is needed (unlike computeStrategyComparison).
@@ -604,7 +568,7 @@ export async function analyzeStrategy(
               ...variantInput,
               socialSecurityAnnual: computeAdjustedBenefit(
                 soloPia,
-                solo.birthYear,
+                fraBirthYear(solo.dateOfBirth),
                 rounded * 12,
               ),
             };

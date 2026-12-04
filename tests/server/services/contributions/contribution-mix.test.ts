@@ -21,16 +21,25 @@ import { loadContributionMix } from "@/server/services/contributions/contributio
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
 
-async function mixFor(fromBonus: boolean, asOf: Date) {
-  const ctx = await createTestCaller();
-  const { db } = ctx;
-  const personId = await seedPerson(db, "Mix Person");
-  const jobId = seedJob(db, personId, {
-    annualSalary: "100000",
+const TEN_PERCENT = {
+  contributionValue: "10",
+  contributionMethod: "percent_of_salary",
+};
+
+async function mixFor(
+  fromBonus: boolean,
+  asOf: Date,
+  job: Parameters<typeof seedJob>[2] = {
     bonusPercent: "0.1",
     bonusMonth: 3,
     bonusDayOfMonth: 15,
-  });
+  },
+  contribution: Record<string, string> = TEN_PERCENT,
+) {
+  const ctx = await createTestCaller();
+  const { db } = ctx;
+  const personId = await seedPerson(db, "Mix Person");
+  const jobId = seedJob(db, personId, { annualSalary: "100000", ...job });
   const perfId = seedPerformanceAccount(db, { ownerPersonId: personId });
   const accountId = db
     .insert(sqliteSchema.contributionAccounts)
@@ -51,8 +60,7 @@ async function mixFor(fromBonus: boolean, asOf: Date) {
     contributionActiveFields: {
       contributionAccounts: {
         [String(accountId)]: {
-          contributionValue: "10",
-          contributionMethod: "percent_of_salary",
+          ...contribution,
           ...(fromBonus ? { fromBonus: true } : {}),
         },
       },
@@ -97,5 +105,20 @@ describe("loadContributionMix", () => {
       0,
     );
     expect(after.remainingThisYear).toBeCloseTo(afterOff.remainingThisYear, 2);
+  });
+
+  it("a job ending this year has only its own checks left (the engine's year-0 share)", async () => {
+    // Biweekly from Jan 9, the job ends Jun 30, as of Apr 8: 13 checks this
+    // year, 7 paid (Jan 9 … Apr 3), 6 left (Apr 17 … Jun 26). 500 a check is
+    // 13,000 a year at the schedule's 26 checks; 6 left put in 3,000, not the
+    // 19 paydays left in the year (9,500).
+    const mix = await mixFor(
+      false,
+      new Date(2026, 3, 8),
+      { anchorPayDate: "2026-01-09", endDate: "2026-06-30" },
+      { contributionValue: "500", contributionMethod: "fixed_per_period" },
+    );
+    expect(mix.employeePreTax).toBeCloseTo(13_000, 0);
+    expect(mix.remainingThisYear).toBeCloseTo(3_000, 0);
   });
 });

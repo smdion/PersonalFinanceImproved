@@ -5,11 +5,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { BalanceCell } from "./balance-cell";
 import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
 import { taxTypeLabel } from "@/lib/config/display-labels";
-import {
-  formatCurrency,
-  formatPercent,
-  maskAmountsInText,
-} from "@/lib/utils/format";
+import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
@@ -25,24 +21,27 @@ import {
   isQcdEligible,
 } from "@/lib/config/account-types";
 import { getSegmentBalance } from "@/lib/pure/accounts/account-balance";
-import type { TipColor, TooltipLineItem } from "../types";
+import type { TooltipLineItem } from "../types";
 import { rowTotal } from "../parent-category-filter";
+import { isDepleted } from "../projection-display";
 import { lumpSumTotal } from "./lump-sums";
 import {
   itemTaxType,
   colKeyParts,
   colBalance,
-  colWithdrawal,
-  colEngineTaxType,
+  computeAccountSplits,
   percentOf,
 } from "./projection-columns";
-import { slotBucketWithdrawal, iaBelongsToBucket } from "./bucket-slots";
+import { columnChangeParts, columnYear } from "./column-year.model";
 import type { ProjectionState } from "../projection-table-types";
 import {
   renderSimulationCell,
   type RenderSimulationCellOptions,
 } from "./projection-table-mc-cell";
 import { buildFullAccountNote } from "./account-notes";
+import { yearNotices } from "./year-notices.model";
+import { YearNoticesBadge } from "./year-notices-badge";
+import { RetirementSalaryCell } from "./retirement-salary-cell";
 import {
   CATEGORY_ORDER,
   decumYearAgesTooltip,
@@ -50,8 +49,15 @@ import {
   categoryCellText,
   taxTypeCellColor,
   taxTypeCellText,
-  totalWithdrawalText,
+  slotDebugLine,
+  reinvestedItems,
 } from "./projection-table-decum-row.model";
+import {
+  lumpSumsShown,
+  totalWithdrawalColor,
+  totalWithdrawalText,
+  withdrawalShown,
+} from "./withdrawal-total.model";
 import {
   categoryWithdrawalTooltip,
   taxTypeWithdrawalTooltip,
@@ -61,6 +67,13 @@ import {
   totalWithdrawalTooltip,
   taxTypeBalanceTooltip,
 } from "./projection-table-decum-balances.model";
+import {
+  inColumn,
+  inTaxBucket,
+  rowsShown,
+  shownTotal,
+  type ShownPart,
+} from "./parts-shown.model";
 
 type DecumulationRowProps = {
   /** A link landed on this year — scrolled to and ringed. */
@@ -89,11 +102,8 @@ function decumPortfolioBalanceTooltip(
   deflate: ProjectionState["deflate"],
 ) {
   const tb = dpt ? dpt.balance : rowTotal(yearRow);
-  const iabs = yearRow.individualAccountBalances ?? [];
-  const totalGrowth = (
-    dpt ? iabs.filter((ia) => ia.ownerPersonId === personFilter) : iabs
-  ).reduce((s, ia) => s + ia.growth, 0);
-  if (tb < 1 && Math.abs(totalGrowth) < 1)
+  const totalGrowth = shownTotal(yearRow, personFilter, "growth");
+  if (isDepleted(tb) && Math.abs(totalGrowth) < 1)
     return renderTooltip({
       kind: "info",
       lines: [
@@ -151,7 +161,6 @@ export function DecumulationRow({
     contributionView,
     diagMode,
     personFilter,
-    isPersonFiltered,
     visibleColumns,
     deflate,
     getPersonYearTotals,
@@ -193,7 +202,9 @@ export function DecumulationRow({
   );
   const dpt = getPersonYearTotals(yearRow);
   const yearLumpSums = dyr.config.lumpSums;
-  const totalLumpSum = lumpSumTotal(yearLumpSums);
+  const cellLumpSums = lumpSumsShown(yearLumpSums, personFilter);
+  const totalLumpSum = lumpSumTotal(cellLumpSums);
+  const drawnShown = withdrawalShown(yearRow, personFilter);
 
   // Detect milestone years for row highlighting
   const isSsStartRow =
@@ -214,7 +225,7 @@ export function DecumulationRow({
           ? "bg-blue-50 font-medium"
           : hasOverride
             ? "bg-amber-50"
-            : yearRow.retirementBalance < 1
+            : isDepleted(yearRow.retirementBalance)
               ? "bg-red-50"
               : isSsStartRow
                 ? "bg-teal-50"
@@ -237,9 +248,7 @@ export function DecumulationRow({
       <td className="px-2 py-1.5">
         <span className="text-caption font-medium text-amber-600">DRAW</span>
       </td>
-      <Tooltip content="No salary income during retirement" side="top">
-        <td className="text-faint px-2 py-1.5 text-right">---</td>
-      </Tooltip>
+      <RetirementSalaryCell yearRow={yearRow} state={state} />
       <Tooltip content="No contribution rate during retirement" side="top">
         <td className="text-faint px-2 py-1.5 text-right">---</td>
       </Tooltip>
@@ -247,24 +256,20 @@ export function DecumulationRow({
         ? getAllCategories()
             .filter((c) => visibleColumns.contributionCats.has(c))
             .map((cat) => {
-              const dSlot = dSlotMap.get(cat);
-              const withdrawal = dSlot?.withdrawal ?? 0;
-              // Get growth from individualAccountBalances for this category
-              const iabs = yearRow.individualAccountBalances ?? [];
-              const categoryAccounts = dpt
-                ? iabs.filter(
-                    (ia) =>
-                      ia.ownerPersonId === personFilter && ia.category === cat,
-                  )
-                : iabs.filter((ia) => ia.category === cat);
-              const catGrowth = categoryAccounts.reduce(
-                (s, ia) => s + ia.growth,
-                0,
+              // Its accounts listed; its draws, growth and balance from partsShown.
+              const categoryAccounts = rowsShown(yearRow, personFilter).filter(
+                (ia) => ia.category === cat,
               );
-              const catBalance = categoryAccounts.reduce(
-                (s, ia) => s + ia.balance,
-                0,
-              );
+              const total = (field: "growth" | "balance" | "withdrawal") =>
+                shownTotal(
+                  yearRow,
+                  personFilter,
+                  field,
+                  (p) => p.category === cat,
+                );
+              const withdrawal = total("withdrawal");
+              const catGrowth = total("growth");
+              const catBalance = total("balance");
               return (
                 <Tooltip
                   key={cat}
@@ -276,8 +281,7 @@ export function DecumulationRow({
                     yearRow,
                     deflate,
                     noteFor,
-                    yearLumpSums,
-                    engineSettings,
+                    cellLumpSums,
                     renderTooltip,
                     catGrowth,
                     catBalance,
@@ -286,10 +290,10 @@ export function DecumulationRow({
                   maxWidth={420}
                 >
                   <td
-                    className={`px-2 py-1.5 text-right ${categoryCellColor(yearLumpSums, cat, withdrawal)}`}
+                    className={`px-2 py-1.5 text-right ${categoryCellColor(cellLumpSums, cat, withdrawal)}`}
                   >
                     {categoryCellText(
-                      yearLumpSums,
+                      cellLumpSums,
                       cat,
                       withdrawal,
                       deflate,
@@ -303,32 +307,25 @@ export function DecumulationRow({
           (["preTax", "taxFree", "hsa", "afterTax"] as const)
             .filter((t) => visibleColumns.contributionTaxTypes.has(t))
             .map((bucket) => {
-              let bucketWithdrawal = 0;
-              const parts: {
-                cat: string;
-                withdrawal: number;
-              }[] = [];
-              for (const slot of dyr.slots) {
-                const withdrawal = slotBucketWithdrawal(slot, bucket);
-                if (withdrawal > 0) {
-                  parts.push({
-                    cat: slot.category,
-                    withdrawal,
-                  });
-                  bucketWithdrawal += withdrawal;
-                }
-              }
+              // Its draws from partsShown, by account type for the tooltip.
+              const inThisBucket = inTaxBucket(bucket);
+              const drawn = (keep: (part: ShownPart) => boolean) =>
+                shownTotal(yearRow, personFilter, "withdrawal", keep);
+              const bucketWithdrawal = drawn(inThisBucket);
+              const parts = getAllCategories()
+                .map((cat) => ({
+                  cat,
+                  withdrawal: drawn(
+                    (p) => inThisBucket(p) && p.category === cat,
+                  ),
+                }))
+                .filter((part) => part.withdrawal > 0);
               // Per-account "why was this account used" breakdown (see
               // buildNote), falling back to the `parts` aggregate below when
               // no individual-account data exists.
-              const bucketIabsAll = yearRow.individualAccountBalances ?? [];
-              const bucketIabs = (
-                dpt
-                  ? bucketIabsAll.filter(
-                      (ia) => ia.ownerPersonId === personFilter,
-                    )
-                  : bucketIabsAll
-              ).filter((ia) => iaBelongsToBucket(ia, bucket));
+              const bucketIabs = rowsShown(yearRow, personFilter).filter(
+                inThisBucket,
+              );
               const withdrawingAccounts = bucketIabs
                 .filter((ia) => (ia.draw?.withdrawal ?? 0) > 0.01)
                 .sort((a, b) => {
@@ -347,7 +344,7 @@ export function DecumulationRow({
                     parts.length > 0
                       ? taxTypeWithdrawalTooltip(
                           bucket,
-                          yearLumpSums,
+                          cellLumpSums,
                           withdrawingAccounts,
                           deflate,
                           yearRow,
@@ -357,7 +354,7 @@ export function DecumulationRow({
                           bucketWithdrawal,
                         )
                       : taxTypeLumpSumTooltip(
-                          yearLumpSums,
+                          cellLumpSums,
                           bucket,
                           renderTooltip,
                           deflate,
@@ -367,10 +364,10 @@ export function DecumulationRow({
                   side="top"
                 >
                   <td
-                    className={`px-2 py-1.5 text-right ${taxTypeCellColor(yearLumpSums, bucket, bucketWithdrawal)}`}
+                    className={`px-2 py-1.5 text-right ${taxTypeCellColor(cellLumpSums, bucket, bucketWithdrawal)}`}
                   >
                     {taxTypeCellText(
-                      yearLumpSums,
+                      cellLumpSums,
                       bucket,
                       bucketWithdrawal,
                       deflate,
@@ -383,10 +380,8 @@ export function DecumulationRow({
       <Tooltip
         content={totalWithdrawalTooltip(
           yearRow,
-          dpt,
           personFilter,
           dyr,
-          dSlotMap,
           yearLumpSums,
           deflate,
           noteFor,
@@ -405,20 +400,9 @@ export function DecumulationRow({
         maxWidth={460}
       >
         <td
-          className={`px-2 py-1.5 text-right font-medium ${
-            totalLumpSum > 0 && totalLumpSum > dyr.totalWithdrawal
-              ? "text-green-600"
-              : dyr.totalWithdrawal > 0 &&
-                  dyr.totalWithdrawal < dyr.targetWithdrawal
-                ? "text-amber-500"
-                : dyr.totalWithdrawal > 0
-                  ? "text-red-600"
-                  : dyr.retirementBalance < 1 && dyr.projectedExpenses > 0
-                    ? "text-red-400 italic"
-                    : "text-muted"
-          }`}
+          className={`px-2 py-1.5 text-right font-medium ${totalWithdrawalColor(totalLumpSum, drawnShown, yearRow)}`}
         >
-          {totalWithdrawalText(deflate, totalLumpSum, dyr, yearRow)}
+          {totalWithdrawalText(deflate, totalLumpSum, drawnShown, yearRow)}
         </td>
       </Tooltip>
       {balanceView === "taxType" ? (
@@ -430,16 +414,15 @@ export function DecumulationRow({
               : yearRow.balanceByTaxType[bucket];
             const dptTotal = dpt ? dpt.balance : rowTotal(yearRow);
             const pct = percentOf(balance, dptTotal);
-            // Compute growth for this tax bucket from individualAccountBalances
-            const bucketIabs = yearRow.individualAccountBalances ?? [];
-            const bucketAccounts = (
-              dpt
-                ? bucketIabs.filter((ia) => ia.ownerPersonId === personFilter)
-                : bucketIabs
-            ).filter((ia) => iaBelongsToBucket(ia, bucket));
-            const bucketGrowth = bucketAccounts.reduce(
-              (s, ia) => s + ia.growth,
-              0,
+            const inThisBucket = inTaxBucket(bucket);
+            const bucketAccounts = rowsShown(yearRow, personFilter).filter(
+              inThisBucket,
+            );
+            const bucketGrowth = shownTotal(
+              yearRow,
+              personFilter,
+              "growth",
+              inThisBucket,
             );
             return (
               <BalanceCell
@@ -451,10 +434,7 @@ export function DecumulationRow({
                   bucket,
                   deflate,
                   yearRow,
-                  dpt,
-                  dyr,
                   yearLumpSums,
-                  engineSettings,
                   renderTooltip,
                   pct,
                   bucketGrowth,
@@ -494,48 +474,20 @@ export function DecumulationRow({
                 : 0;
               // Build account items as data
               const decumulationAccountItems: TooltipLineItem[] = [];
-              const decumulationColTaxType = colEngineTaxType(col.key);
-              // Use engine's individualAccountBalances
-              const decumulationIabs = (
-                yearRow.individualAccountBalances ?? []
-              ).filter(
-                (ia) =>
-                  ia.category === catKey &&
-                  (decumulationColTaxType == null ||
-                    ia.taxType === decumulationColTaxType) &&
-                  (!isPersonFiltered || ia.ownerPersonId === personFilter),
+              const inThisColumn = inColumn(col.key);
+              const decumulationIabs = rowsShown(yearRow, personFilter).filter(
+                inThisColumn,
               );
               {
-                // Compute from balance changes — data-driven, no routing layers
-                const _decumulationPrevIabs =
-                  decumulationPreviousYear?.individualAccountBalances ?? [];
-                const seenDecumulationAccounts = new Set<string>();
-                const decumulationSplits: {
-                  name: string;
-                  entryTaxType: string;
-                  balance: number;
-                  growth: number;
-                  withdrawal: number;
-                }[] = [];
-                for (const ia of decumulationIabs) {
-                  const dk = `${catKey}-${ia.name}-${ia.taxType}`;
-                  if (seenDecumulationAccounts.has(dk)) continue;
-                  seenDecumulationAccounts.add(dk);
-                  decumulationSplits.push({
-                    name: ia.name,
-                    entryTaxType: ia.taxType,
-                    balance: ia.balance,
-                    growth: ia.growth,
-                    withdrawal: ia.draw?.withdrawal ?? 0,
-                  });
-                }
+                const decumulationSplits =
+                  computeAccountSplits(decumulationIabs);
                 const splitsTotal = decumulationSplits.reduce(
                   (s, e) => s + e.balance,
                   0,
                 );
                 for (const {
                   name: accountName,
-                  entryTaxType,
+                  taxType: entryTaxType,
                   balance: spBalance,
                   growth: spGrowth,
                 } of decumulationSplits) {
@@ -557,29 +509,12 @@ export function DecumulationRow({
                   });
                 }
               }
-              // RMD-excess / QCD lines, gated on this column's own category so
-              // they fire whichever overflow/IRA column the segment maps to.
-              const colRmdExcess = yearRow.rmdExcessAmount ?? 0;
-              const colRmdMode = engineSettings?.rmdExcessHandling;
-              if (
-                colRmdExcess > 0.01 &&
-                isOverflowTarget(catKey as AccountCategory)
-              ) {
-                if (colRmdMode === "spend") {
-                  decumulationAccountItems.push({
-                    label: "RMD excess spent (not reinvested)",
-                    amount: deflate(colRmdExcess, yearRow.year),
-                    color: "gray",
-                  });
-                } else {
-                  decumulationAccountItems.push({
-                    label: "RMD excess reinvested",
-                    amount: deflate(colRmdExcess, yearRow.year),
-                    prefix: "+",
-                    color: "amber",
-                  });
-                }
-              }
+              // Reinvested-money / QCD lines, gated on this column's own category
+              // so they fire whichever overflow/IRA column the segment maps to.
+              if (isOverflowTarget(catKey as AccountCategory))
+                decumulationAccountItems.push(
+                  ...reinvestedItems(yearRow, deflate),
+                );
               const colQcd = yearRow.qcdAmount ?? 0;
               if (colQcd > 0.01 && isQcdEligible(catKey)) {
                 decumulationAccountItems.push({
@@ -589,57 +524,27 @@ export function DecumulationRow({
                   color: "violet",
                 });
               }
-              // Calculate total withdrawal from slot data (data-driven via colWithdrawal)
-              const decumulationTotalWithdrawal = colWithdrawal(
-                dyr.slots,
-                col.key,
-              );
-              // Sum growth from engine's individual account balances for this column
-              const decumulationSplitGrowth = decumulationIabs.reduce(
-                (s, ia) => s + ia.growth,
-                0,
-              );
               const decumulationDeflatedBalance = deflate(bal, yearRow.year);
-              const decumulationDeflatedPrev = decumulationPreviousYear
-                ? deflate(decumulationPrevVal, decumulationPreviousYear.year)
-                : 0;
-              const decumulationDisplayChange = decumulationPreviousYear
-                ? decumulationDeflatedBalance - decumulationDeflatedPrev
-                : deflate(
-                    decumulationSplitGrowth - decumulationTotalWithdrawal,
-                    yearRow.year,
-                  );
-              const decumulationDisplayWithdrawal = deflate(
-                decumulationTotalWithdrawal,
-                yearRow.year,
-              );
-              const decumulationDisplayGrowth = deflate(
-                decumulationSplitGrowth,
-                yearRow.year,
-              );
-              const decumulationBoyBalance = decumulationPreviousYear
-                ? decumulationDeflatedPrev
-                : deflate(
-                    bal - decumulationSplitGrowth + decumulationTotalWithdrawal,
-                    yearRow.year,
-                  );
-              const decumulationChangeParts: {
-                label: string;
-                amount: number;
-                color: TipColor;
-              }[] = [];
-              if (Math.abs(decumulationDisplayGrowth) > 1)
-                decumulationChangeParts.push({
-                  label: "growth",
-                  amount: decumulationDisplayGrowth,
-                  color: decumulationDisplayGrowth >= 0 ? "blue" : "red",
-                });
-              if (decumulationDisplayWithdrawal > 0)
-                decumulationChangeParts.push({
-                  label: "withdrawn",
-                  amount: -decumulationDisplayWithdrawal,
-                  color: "red",
-                });
+              const decumulationYear = columnYear({
+                yearRow,
+                personFilter,
+                keep: inThisColumn,
+                deflate,
+                balance: bal,
+                prev: decumulationPreviousYear
+                  ? {
+                      balance: decumulationPrevVal,
+                      year: decumulationPreviousYear.year,
+                    }
+                  : null,
+              });
+              const {
+                displayChange: decumulationDisplayChange,
+                displayWithdrawal: decumulationDisplayWithdrawal,
+                boyBalance: decumulationBoyBalance,
+              } = decumulationYear;
+              const decumulationChangeParts =
+                columnChangeParts(decumulationYear);
               return (
                 <BalanceCell
                   key={col.key}
@@ -746,9 +651,9 @@ export function DecumulationRow({
               `Gross-up: ×${(dyr.grossUpFactor ?? 1).toFixed(3)}`,
               `Target withdrawal: ${formatCurrency(deflate(dyr.targetWithdrawal, yearRow.year))}`,
               `Actual withdrawal: ${formatCurrency(deflate(dyr.totalWithdrawal, yearRow.year))}`,
-              ...(dyr.bracketTraditionalCap != null
+              ...(dyr.bracketRoom != null
                 ? [
-                    `Bracket trad cap: ${formatCurrency(deflate(dyr.bracketTraditionalCap, yearRow.year))}`,
+                    `Bracket trad cap: ${formatCurrency(deflate(dyr.bracketRoom.traditionalCap, yearRow.year))}`,
                   ]
                 : []),
               ...(dyr.unmetNeed != null && dyr.unmetNeed > 0
@@ -773,10 +678,7 @@ export function DecumulationRow({
                         : ` ${c} pre-wd: n/a`;
                     })
                 : []),
-              ...dyr.slots.map(
-                (s) =>
-                  ` ${s.category}: -${formatCurrency(deflate(s.withdrawal, yearRow.year))} (trad ${formatCurrency(deflate(s.traditionalWithdrawal, yearRow.year))}, roth ${formatCurrency(deflate(s.rothWithdrawal, yearRow.year))})`,
-              ),
+              ...dyr.slots.map((s) => slotDebugLine(s, deflate, yearRow.year)),
               ...(dyr.rmdAmount > 0
                 ? [
                     `RMD: ${formatCurrency(deflate(dyr.rmdAmount, yearRow.year))}${dyr.rmdOverrodeRouting ? " (forced)" : ""}`,
@@ -801,18 +703,12 @@ export function DecumulationRow({
                     `IRMAA: ${formatCurrency(deflate(dyr.irmaaCost, yearRow.year))}/yr surcharge (${dyr.irmaaPaid ? "on top of your budget" : "in your budget"})`,
                   ]
                 : []),
-              ...(dyr.acaSubsidyPreserved
+              ...(dyr.acaStatus === "kept"
                 ? [
                     `ACA: subsidy preserved (${formatCurrency(deflate(dyr.acaMagiHeadroom, yearRow.year))} headroom)`,
                   ]
                 : []),
-              ...(!dyr.acaSubsidyPreserved &&
-              dyr.acaMagiHeadroom === 0 &&
-              (people ?? enginePeople ?? []).every(
-                (p) => yearRow.year - p.birthYear < 65,
-              )
-                ? [`ACA: subsidy lost`]
-                : []),
+              ...(dyr.acaStatus === "lost" ? [`ACA: subsidy lost`] : []),
             ]}
             side="left"
             maxWidth={320}
@@ -823,23 +719,10 @@ export function DecumulationRow({
             <span className="ml-1 cursor-help text-blue-300">diag</span>
           </Tooltip>
         )}
-        {dyr.warnings.length > 0 && (
-          <Tooltip
-            content={renderTooltip({
-              kind: "info",
-              lines: dyr.warnings.map((w) => ({
-                text: maskAmountsInText(w),
-                style: "note" as const,
-              })),
-            })}
-            side="left"
-          >
-            <span className="ml-1 text-amber-500">
-              {dyr.warnings.length} warning
-              {dyr.warnings.length > 1 ? "s" : ""}
-            </span>
-          </Tooltip>
-        )}
+        <YearNoticesBadge
+          notices={yearNotices(dyr, deflate)}
+          renderTooltip={renderTooltip}
+        />
       </td>
     </tr>
   );

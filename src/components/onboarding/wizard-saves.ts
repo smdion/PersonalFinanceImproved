@@ -1,13 +1,9 @@
-import {
-  BLANK_SALARY_ENTRY,
-  type SalaryEntry,
-} from "@/lib/db/shapes/salary-entry-defaults";
+import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
 import { type SetStateAction, type Dispatch } from "react";
 import { trpc } from "@/lib/trpc";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { type PersonDraft, type JobDraft } from "./wizard-state";
-import { taxFilingStatusSetting } from "@/lib/pure/tax/filing-status";
-import type { FilingStatusKey } from "@/lib/config/filing-status";
+import { w4BoxSetting } from "@/lib/pure/tax/filing-status";
 
 /** Saves the household the wizard collected, then completes first run. */
 export function finishSetup(
@@ -18,7 +14,7 @@ export function finishSetup(
   jobs: JobDraft[],
   createJob: ReturnType<typeof trpc.jobs.create.useMutation>,
   utils: ReturnType<typeof trpc.useUtils>,
-  updateSalaryProfile: ReturnType<typeof trpc.salaryProfile.update.useMutation>,
+  patchEntry: ReturnType<typeof trpc.salaryProfile.patchEntry.useMutation>,
   setTaxDataSyncEnabled: ReturnType<
     typeof trpc.settings.taxDataSync.setEnabled.useMutation
   >,
@@ -60,32 +56,27 @@ export function finishSetup(
         }
       }
 
-      // Each new job's Salary Profile entry: no bonus, W-4 box = return status.
+      // Each new job's Salary Profile entry: no bonus, the return's W-4 box.
       if (Object.keys(jobEntries).length > 0) {
         const profiles = await utils.salaryProfile.list.fetch();
         const baseline = profiles[0];
         const settings = await utils.settings.appSettings.list.fetch();
-        const filing: FilingStatusKey | null = taxFilingStatusSetting(
+        const w4Box = w4BoxSetting(
           settings.map((r) => ({ key: r.key, value: r.value })),
         );
-        if (baseline) {
-          const salaries = { ...baseline.salaries } as Record<
-            string,
-            SalaryEntry
-          >;
-          for (const [jobId, entry] of Object.entries(jobEntries)) {
-            salaries[jobId] = {
-              ...BLANK_SALARY_ENTRY,
-              salary: entry.salary,
-              payPeriod: entry.payPeriod,
-              ...(filing ? { w4FilingStatus: filing } : {}),
-            };
-          }
-          await updateSalaryProfile.mutateAsync({
-            id: baseline.id,
-            salaries,
-          });
-        }
+        // One entry each: the profile's other entries stay as stored.
+        if (baseline)
+          for (const [jobId, entry] of Object.entries(jobEntries))
+            await patchEntry.mutateAsync({
+              id: baseline.id,
+              jobId: Number(jobId),
+              fields: {
+                ...BLANK_SALARY_ENTRY,
+                salary: entry.salary,
+                payPeriod: entry.payPeriod,
+                ...(w4Box ? { w4FilingStatus: w4Box } : {}),
+              },
+            });
       }
 
       await setTaxDataSyncEnabled.mutateAsync({ enabled: taxDataSync });

@@ -20,7 +20,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useBudgetItemMutations } from "@/components/budget/use-budget-item-mutations";
 import type { MutableRefObject } from "react";
-import type { ContribResolutionStatus } from "@/lib/pure/household/profiles";
+import type { ContributionResolutionStatus } from "@/lib/config/contribution-resolution-labels";
 import {
   holdMutation,
   queryAnswer,
@@ -31,7 +31,7 @@ import {
 type RawItemLike = {
   id: number;
   contributionAccountId: number | null;
-  contribStatus?: ContribResolutionStatus[] | null;
+  contribStatus?: ContributionResolutionStatus[] | null;
   contribAmount?: number | null;
   contribAmounts?: number[] | null;
   amounts: number[];

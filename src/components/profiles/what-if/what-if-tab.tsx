@@ -10,15 +10,12 @@ import { useMemo, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
 import { accountDisplayName } from "@/lib/utils/format";
-import { useProfileIdSetting } from "@/lib/hooks/use-profile-id-setting";
+import { useActiveContributionProfile } from "@/lib/hooks/use-active-contrib-profile";
+import { useActiveSalaryProfile } from "@/lib/hooks/use-active-salary-profile";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { PROJECTION_DEBOUNCE_MS } from "@/lib/constants";
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { usePaycheckPersonViews } from "@/lib/hooks/use-paycheck-person-views";
-import {
-  SK_ACTIVE_CONTRIB_PROFILE_ID,
-  SK_ACTIVE_SALARY_PROFILE_ID,
-} from "@/lib/constants/settings-keys";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
 import { type ContribAccountFormValues } from "@/components/contributions/contrib-account-form";
 import {
@@ -62,12 +59,8 @@ export function WhatIfTab({
     trpc.contributionProfile.list.useQuery();
   const { data: salaryProfiles } = trpc.salaryProfile.list.useQuery();
 
-  const [activeContributionSetting] = useProfileIdSetting(
-    SK_ACTIVE_CONTRIB_PROFILE_ID,
-  );
-  const [activeSalarySetting] = useProfileIdSetting(
-    SK_ACTIVE_SALARY_PROFILE_ID,
-  );
+  const [activeContributionSetting] = useActiveContributionProfile();
+  const [activeSalarySetting] = useActiveSalaryProfile();
   const activeBudgetProfileId =
     budgetProfiles?.find((p) => p.isActive)?.id ?? null;
 

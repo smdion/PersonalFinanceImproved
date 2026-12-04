@@ -31,6 +31,7 @@ import {
   computeEmployerPlanPreTaxAccess,
   computeHsaAccess,
 } from "@/lib/pure/accounts/early-access";
+import { initRothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 
 const SRC_ROOT = path.resolve(__dirname, "../../src");
 
@@ -90,8 +91,13 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       category: "ira",
       taxType: "taxFree",
       ownerPersonId: 1,
-      ownerBirthYear: 1995,
-      rothBasisMeta: {
+      ownerBirth: { year: 1995, month: 1 },
+    };
+    const balance = 120000;
+    const year = 2026;
+    const currentAge = 2026 - 1995;
+    const basis = initRothBasisState(
+      {
         year: 2024,
         contributionBasis: 30000,
         conversionBasis: 0,
@@ -99,26 +105,24 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
         isSeeded: false,
         updatedAt: new Date("2024-01-01"),
       },
-    };
-    const balance = 120000;
-    const year = 2026;
-    const currentAge = 2026 - 1995;
+      year,
+    );
 
     const record = computeWithdrawalEligibility({
       year,
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), balance]]),
       indKey,
+      indBasis: new Map([[indKey(ia), basis]]),
     });
     const entry = record.byKey.get(indKey(ia))!;
 
     const slices = computeRothIraAccess({
       balance,
-      currentAge,
+      age59HalfMet: currentAge >= 59.5,
       currentYear: year,
       contributionBasis: 30000,
-      conversionBasis: 0,
-      latestConversionYear: null,
+      conversionLayers: [],
     });
     let expectedPenaltyFree = 0;
     for (const s of slices) {
@@ -134,7 +138,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       category: "401k",
       taxType: "preTax",
       ownerPersonId: 1,
-      ownerBirthYear: 1990,
+      ownerBirth: { year: 1990, month: 1 },
     };
     const balance = 400000;
     const year = 2026;
@@ -145,10 +149,15 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), balance]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
 
-    const slices = computeEmployerPlanPreTaxAccess(balance, currentAge, false);
+    const slices = computeEmployerPlanPreTaxAccess(
+      balance,
+      currentAge >= 59.5,
+      false,
+    );
     let expectedPenaltyFree = 0;
     for (const s of slices) {
       if (!s.penaltyFree) break;
@@ -163,7 +172,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       category: "hsa",
       taxType: "preTax",
       ownerPersonId: 1,
-      ownerBirthYear: 1985,
+      ownerBirth: { year: 1985, month: 1 },
     };
     const balance = 60000;
     const year = 2026;
@@ -174,6 +183,7 @@ describe("criterion 12B: exposure verdict agrees slice-for-slice with early-acce
       indAccounts: [ia],
       indBalance: new Map([[indKey(ia), balance]]),
       indKey,
+      indBasis: new Map(),
     });
     const entry = record.byKey.get(indKey(ia))!;
 

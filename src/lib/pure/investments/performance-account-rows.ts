@@ -10,6 +10,7 @@ import { accountDisplayName } from "@/lib/utils/format";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeReturn } from "./returns";
+import { readStoredRothBasis } from "@/lib/pure/accounts/stored-roth-basis";
 import { resolveMaster } from "./annual-rollups";
 import {
   parseAcceptedChecks,
@@ -26,8 +27,7 @@ export function resolveOwnerName(
   const name = peopleMap.get(ownerPersonId);
   if (name == null) {
     // Data-integrity invariant, not a user error — left as a plain Error so
-    // it lands as INTERNAL_SERVER_ERROR (logged, generic toast). Same for
-    // resolveMaster()'s two throws (annual-rollups.ts).
+    // it lands as INTERNAL_SERVER_ERROR (logged, generic toast).
     throw new Error(`people.id=${ownerPersonId} not found (orphan FK)`);
   }
   return name;
@@ -111,10 +111,11 @@ export function performanceAccountRows(
       .map((b) => ({
         ownerPersonId: b.ownerPersonId,
         ownerName: resolveOwnerName(b.ownerPersonId, peopleMap),
-        contributionBasis: toNumber(b.contributionBasis),
-        conversionBasis: toNumber(b.conversionBasis),
+        ...readStoredRothBasis({
+          contributionBasis: toNumber(b.contributionBasis),
+          conversionBasis: toNumber(b.conversionBasis),
+        }),
         latestConversionYear: b.latestConversionYear,
-        /** False when there's no basis row for this person and year yet. */
         recorded: !("recorded" in b),
       }))
       .sort((a, b) => a.ownerPersonId - b.ownerPersonId);
@@ -154,15 +155,14 @@ export function performanceAccountRows(
         owners.length > 0 || own ? sumBasis("contributionBasis") : null,
       conversionBasis:
         owners.length > 0 || own ? sumBasis("conversionBasis") : null,
-      latestConversionYear:
-        basisByOwner.reduce<number | null>(
-          (y, b) =>
-            b.latestConversionYear !== null &&
-            (y === null || b.latestConversionYear > y)
-              ? b.latestConversionYear
-              : y,
-          null,
-        ) ?? null,
+      latestConversionYear: basisByOwner.reduce<number | null>(
+        (y, b) =>
+          b.latestConversionYear !== null &&
+          (y === null || b.latestConversionYear > y)
+            ? b.latestConversionYear
+            : y,
+        null,
+      ),
       basisByOwner,
       checks: checksByRow.get(r.id) ?? [],
       note: r.note,

@@ -17,6 +17,8 @@ export type ContributionDraft = { method?: string; value?: string };
 /** One account row's values and callbacks, as each inline-editor cell reads them. */
 export type InlineRowProps = {
   isDisabled: boolean;
+  /** The profile sets an amount this version can't read (isMissingEntry). */
+  isMissing: boolean;
   ad: AccountDetail;
   af: Record<string, unknown>;
   drafts: Record<string, string>;

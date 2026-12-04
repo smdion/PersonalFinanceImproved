@@ -12,20 +12,23 @@ import {
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
 import {
-  earlyAccessSlices,
-  penaltyFreePrefixAmount,
-  type EarlyAccessSlice,
+  basisByClockOf,
+  conversionBasisOf,
+  type BasisByClock,
 } from "@/lib/pure/accounts/early-access";
+import { penaltyFreeThisYear } from "@/lib/pure/accounts/penalty-free-this-year";
+import {
+  ownedReason,
+  type OwnedFacts,
+} from "@/lib/pure/accounts/eligibility-reason-of";
 import { projectRuleOf55 } from "@/lib/pure/accounts/tax-buckets/tax-bucket-projection";
-import { ageInYear } from "@/lib/utils/date";
-import type {
-  RuleOf55Status,
-  RothBasisMeta,
-} from "@/lib/pure/accounts/account-balances.types";
-import { PENALTY_FREE_AGE } from "@/lib/constants";
+import type { Birth } from "@/lib/pure/household/age";
+import type { RuleOf55Status } from "@/lib/pure/accounts/account-balances.types";
+import { HALF_CENT } from "@/lib/constants";
 import { roundToCents } from "@/lib/utils/math";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
+import { categorySide } from "@/lib/pure/accounts/category-side";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 
 /** The structural subset of `IndividualAccountInput` this module needs, named locally
@@ -36,11 +39,8 @@ export type EligibilityAccountInput = {
   taxType: string;
   ownerPersonId?: number;
   ruleOf55?: RuleOf55Status | null;
-  rothBasisMeta?: RothBasisMeta | null;
-  /** `ownerPersonId`'s birth year, carried directly on the account — see
-   *  `IndividualAccountInput.ownerBirthYear`'s docblock for why this isn't
-   *  a separate `birthYearByPersonId` lookup. */
-  ownerBirthYear?: number;
+  /** `ownerPersonId`'s birth; in a projection, the owner's in `people`. */
+  ownerBirth?: Birth;
   /** Passed straight to `projectRuleOf55` (`opts.forceIneligible`); never checked here,
    *  since Rule-of-55-ineligible is not locked (pro_rata is "Rule of 55 OR 59½"). */
   ruleOf55ForceIneligible?: boolean;
@@ -67,15 +67,17 @@ export type AccountEligibility = {
   penaltyFreeAmount: number;
   /** Balance − penaltyFreeAmount. Every dollar here costs 10% if drawn. */
   penaltyExposedAmount: number;
-  /** Which early-access rule decided the verdict above, with the age,
-   *  year or basis that drove it. Always present. */
-  reason: EligibilityReason;
-  /** Start-of-year tracked Roth basis left (contribution + conversion); only with
-   *  `indBasis` on a taxFree-bucket account, absent (not zero) when unknown. */
-  basisRemaining?: number;
-  /** The basis figure rests on a stale or seeded, unreviewed `account_basis` row
-   *  (`RothBasisState.stale`/`isSeeded`): it may understate basis, never overstate. */
-  basisUncertain?: boolean;
+  /** Every dollar is penalty-exposed: nothing drawable penalty-free and
+   *  something exposed. */
+  locked: boolean;
+  /** Which early-access rule decided the verdict above, with the age, year
+   *  or basis that drove it; absent only where `ownedReason` gives none. */
+  reason?: EligibilityReason;
+  /** A Roth part's start-of-year tracked basis (contribution + conversion), and the same
+   *  by this year's clocks. Absent (not zero) when unknown. */
+  rothBasis?: { remaining: number; byClock: BasisByClock };
+  /** In the year 59½ falls, what `penalizedDraw` charges the draw by. */
+  beforeAge59Half?: OwnedFacts["thisYear"]["beforeAge59Half"];
   /** From the input's `allowPenalizedWithdrawals`, always present (default `false`):
    *  an internal record, not a cache-hashed payload field. */
   allowPenalizedWithdrawals: boolean;
@@ -113,25 +115,17 @@ function zeroByCategory(): Record<AccountCategory, number> {
   >;
 }
 
-/** Whether every dollar-bearing slice is penalty-exposed ($0 slices skipped: a $0
- *  "Contribution basis" slice must not unlock a pure-growth Roth IRA). Picks
- *  `eligibilityLocked` and the reason's kind; routing uses `penaltyFreePrefixAmount`. */
-function allSlicesLocked(slices: EarlyAccessSlice[]): boolean {
-  const dollarBearing = slices.filter((s) => s.amount > 0);
-  return dollarBearing.length > 0 && dollarBearing.every((s) => !s.penaltyFree);
-}
-
 /**
  * Per-account, per-dollar penalty exposure for one year, from current `indBalance` and each
- * account's owner and "now" Rule of 55. With `indBasis`, Roth basis comes from tracked basis
- * (the same figure the UI shows); without it, from `rothBasisMeta`.
+ * account's owner and "now" Rule of 55. Roth basis comes from tracked basis (the same figure
+ * the UI shows); a Roth part with none tracked throws.
  */
 export function computeWithdrawalEligibility(input: {
   year: number;
   indAccounts: EligibilityAccountInput[];
   indBalance: Map<string, number>;
   indKey: IndKeyFn;
-  indBasis?: Map<string, RothBasisState>;
+  indBasis: Map<string, RothBasisState>;
 }): EligibilityRecord {
   const { year, indAccounts, indBalance, indKey, indBasis } = input;
   const byKey = new Map<string, AccountEligibility>();
@@ -148,116 +142,76 @@ export function computeWithdrawalEligibility(input: {
   for (const ia of indAccounts) {
     const key = indKey(ia);
     const balance = indBalance.get(key) ?? 0;
-    const birthYear = ia.ownerBirthYear;
+    const birth = ia.ownerBirth;
 
-    let reason: EligibilityReason = { kind: "no_owner" };
-    let basisRemaining: number | undefined;
-    let basisUncertain: boolean | undefined;
-    let penaltyFreeAmount = balance; // default: joint/no-owner accounts are always fully penalty-free
-    const trackedBasis = indBasis?.get(key);
-    const contributionBasis =
-      trackedBasis?.contributionBasis ??
-      ia.rothBasisMeta?.contributionBasis ??
-      0;
-    const conversionBasis =
-      trackedBasis?.conversionBasis ?? ia.rothBasisMeta?.conversionBasis ?? 0;
-    const latestConversionYear =
-      trackedBasis?.latestConversionYear ??
-      ia.rothBasisMeta?.latestConversionYear ??
-      null;
-    // No resolvable owner (joint, or no birth year): no age to gate on, so no
-    // early-access exposure; same as computeTaxBucketAnalysis.
-    if (birthYear != null) {
-      const currentAge = ageInYear(birthYear, year);
+    let owned: OwnedFacts | null = null;
+    let rothBasis: AccountEligibility["rothBasis"];
+    let beforeAge59Half: AccountEligibility["beforeAge59Half"];
+    let penaltyFreeAmount = balance; // no owner (joint): no age to gate on, as in Tax Buckets
+    const trackedBasis = indBasis.get(key);
+    if (isTaxFreeBucket(ia.taxType) && !trackedBasis)
+      throw new Error(`Roth part ${key} has no tracked basis`);
+    const contributionBasis = trackedBasis?.contributionBasis ?? 0;
+    const conversionLayers = trackedBasis?.conversionLayers ?? [];
+    if (birth != null) {
       const rule = earlyAccessRuleOf(ia.category);
       const isRoth = isTaxFreeBucket(ia.taxType);
-      // Rule of 55 projected to `year` with the resolver the Tax Buckets
-      // "at retirement" view uses.
+      // Rule of 55 in `year`: the Tax Buckets "at retirement" resolver.
       const projected =
         rule === "employer_plan"
-          ? projectRuleOf55(ia.ruleOf55 ?? null, year, birthYear, {
+          ? projectRuleOf55(ia.ruleOf55 ?? null, year, birth.year, {
               forceIneligible: ia.ruleOf55ForceIneligible,
               ownerRetirementYear: ia.ownerRetirementYear,
             })
           : null;
       const ruleOf55Met = projected?.eligible ?? false;
-      const slices = earlyAccessSlices(rule, {
+      const free = penaltyFreeThisYear(rule, {
         balance,
-        currentAge,
+        birth,
         currentYear: year,
         isRoth,
         ruleOf55Met,
         contributionBasis,
-        conversionBasis,
-        latestConversionYear,
+        conversionLayers,
       });
-      if (slices) penaltyFreeAmount = penaltyFreePrefixAmount(slices);
+      ({ penaltyFreeAmount, beforeAge59Half } = free);
       if (isRoth && (rule === "ira_59_half" || rule === "employer_plan")) {
-        basisRemaining = roundToCents(contributionBasis + conversionBasis);
-        basisUncertain = trackedBasis?.stale || trackedBasis?.isSeeded;
+        const basis = { contributionBasis, conversionLayers };
+        rothBasis = {
+          remaining: roundToCents(contributionBasis + conversionBasisOf(basis)),
+          byClock: basisByClockOf(basis, year),
+        };
       }
-      if (rule === "ira_59_half" && slices) {
-        // 59½, or a Roth IRA's own ordering: contribution basis is always
-        // penalty-free regardless of age.
-        const locked = allSlicesLocked(slices);
-        const growthExposed = roundToCents(
-          Math.max(0, balance - penaltyFreeAmount),
-        );
-        if (currentAge >= PENALTY_FREE_AGE) {
-          reason = { kind: "age_reached", gate: "age_59_half" };
-        } else if (isRoth && !locked && growthExposed <= 0.005) {
-          reason = { kind: "basis_remaining", basis: basisRemaining ?? 0 };
-        } else if (isRoth && !locked) {
-          reason = {
-            kind: "basis_partial",
-            basis: basisRemaining ?? 0,
-            growthLocked: growthExposed,
-          };
-        } else if (isRoth) {
-          reason = { kind: "no_basis" };
-        } else {
-          reason = { kind: "locked", gate: "age_59_half", currentAge };
-        }
-      } else if (rule === "employer_plan") {
-        if (ruleOf55Met) {
-          reason =
-            projected?.separationYear != null
-              ? { kind: "rule_of_55", separationYear: projected.separationYear }
-              : { kind: "rule_of_55" };
-        } else if (currentAge >= PENALTY_FREE_AGE) {
-          reason = { kind: "age_reached", gate: "age_59_half" };
-        } else if (ia.ruleOf55ForceIneligible) {
-          reason = {
-            kind: "locked",
-            gate: "rule_of_55_unavailable",
-            currentAge,
-          };
-        } else {
-          reason = { kind: "locked", gate: "rule_of_55_or_age", currentAge };
-        }
-      } else if (rule === "hsa_non_medical" && slices) {
-        reason = allSlicesLocked(slices)
-          ? { kind: "locked", gate: "hsa_age_65", currentAge }
-          : { kind: "age_reached", gate: "hsa_age_65" };
-      } else {
-        // Rule "none" (brokerage): no age or employer gate, so the whole
-        // balance stays penalty-free.
-        reason = { kind: "always_available" };
-      }
+      owned = {
+        rule,
+        isRoth,
+        thisYear: free,
+        ruleOf55: projected,
+        ruleOf55ForceIneligible: ia.ruleOf55ForceIneligible,
+        balance,
+        basis: trackedBasis,
+        year,
+      };
     }
 
     const penaltyExposedAmount = roundToCents(
       Math.max(0, balance - penaltyFreeAmount),
     );
+    // Locked: every dollar is penalty-exposed (a partly exposed account isn't).
+    const locked = penaltyFreeAmount <= HALF_CENT && penaltyExposedAmount > 0;
+    const reason: EligibilityReason | undefined = owned
+      ? ownedReason(owned, { penaltyFreeAmount, penaltyExposedAmount, locked })
+      : { kind: "no_owner" };
     byKey.set(key, {
       indKey: key,
       category: ia.category,
       taxType: ia.taxType,
       penaltyFreeAmount,
       penaltyExposedAmount,
-      reason,
-      ...(basisRemaining != null ? { basisRemaining } : {}),
-      ...(basisUncertain ? { basisUncertain } : {}),
+      locked,
+      ...(reason ? { reason } : {}),
+      ...(rothBasis ? { rothBasis } : {}),
+      ...(beforeAge59Half ? { beforeAge59Half } : {}),
       allowPenalizedWithdrawals: ia.allowPenalizedWithdrawals ?? false,
     });
 
@@ -341,12 +295,9 @@ export function computeNonRetirementExclusion(
     if (balance <= 0) continue;
     total[ia.category] += balance;
     grandTotal += balance;
-    if (
-      getAccountTypeConfig(ia.category).balanceStructure === "roth_traditional"
-    ) {
-      if (isTaxFreeBucket(ia.taxType)) roth[ia.category] += balance;
-      else trad[ia.category] += balance;
-    }
+    const side = categorySide(ia.category, ia.taxType);
+    if (side === "roth") roth[ia.category] += balance;
+    else if (side === "traditional") trad[ia.category] += balance;
   }
 
   const roundCategoryMap = (

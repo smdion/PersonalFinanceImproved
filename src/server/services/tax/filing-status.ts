@@ -7,12 +7,13 @@ import type {
   W4FilingStatus,
 } from "@/lib/config/filing-status";
 import {
+  readProfileFilingStatus,
   taxFilingStatusSetting,
   type FilingStatusSource,
 } from "@/lib/pure/tax/filing-status";
 import { type SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
 import { w4FilingStatusOf } from "@/server/services/profiles/salary-profile";
-import type { Db } from "@/lib/db";
+import type { DbOrTx } from "@/lib/db";
 
 /** People ids, the primary person first (whose W-4 stands in first). */
 function primaryFirst(
@@ -31,11 +32,12 @@ function w4StandInForReturn(w4: W4FilingStatus): ReturnFilingStatus {
 }
 
 export async function thisYearFilingStatus(
-  db: Db,
+  db: DbOrTx,
   args: {
     appSettings: readonly { key: string; value: unknown }[];
-    /** The active Retirement Profile's (null = Auto / none). */
-    profileStatus: ReturnFilingStatus | null | undefined;
+    /** The active Retirement Profile's as stored (null = Auto / none; a
+     *  value this version doesn't know reads as Auto: readProfileFilingStatus). */
+    profileStatus: string | null | undefined;
     people: readonly { id: number; isPrimaryUser: boolean }[];
     /** The request's date: the jobs held this year. */
     asOf: Date;
@@ -48,8 +50,8 @@ export async function thisYearFilingStatus(
 }> {
   const household = taxFilingStatusSetting(args.appSettings);
   if (household) return { status: household, source: "household" };
-  if (args.profileStatus)
-    return { status: args.profileStatus, source: "retirementProfile" };
+  const profile = readProfileFilingStatus(args.profileStatus ?? null).value;
+  if (profile) return { status: profile, source: "retirementProfile" };
   const w4 = await w4FilingStatusOf(
     db,
     primaryFirst(args.people),

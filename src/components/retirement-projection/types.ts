@@ -1,12 +1,7 @@
-/** Domain types for the projection card — tooltip data shapes, accumulation/decumulation override form types, serialized override payloads, and account split computation inputs. */
+/** Domain types for the projection card — tooltip data shapes, lump sum events, serialized override payloads, and account split computation inputs. */
 import type { AccountCategory } from "@/lib/config/account-types";
-import {
-  getDefaultAccumulationOrder,
-  getDefaultDecumulationOrder,
-  buildCategoryRecord,
-  categoriesWithTaxPreference,
-  getLimitGroup,
-} from "@/lib/config/account-types";
+import type { WithdrawalRoutingMode } from "@/lib/config/withdrawal-routing";
+import type { LumpSumTargetIds } from "./lump-sum-target";
 
 // ---------------------------------------------------------------------------
 // Tooltip builder types
@@ -32,7 +27,6 @@ export type TooltipLineItem = {
   percent?: number;
   match?: number;
   matchLabel?: string;
-  associatedMatch?: number;
   color?: TipColor;
   sub?: TooltipLineItem[];
   /** Section eyebrow key for a money tooltip's `items`: items sharing a
@@ -52,16 +46,17 @@ export type TooltipData =
       header: string;
       meta?: string;
       meta2?: string;
+      /** The year's reinvested-money lines (`reinvestedItems`), as the chart shows them. */
+      reinvested?: TooltipLineItem[];
       /** RMD status, matching the chart tooltip: `satisfiedNotably` adds a
        *  checkmark when met; `shortfallAmount > 0` earns a red IRS excise-tax
-       *  line. `excessAmount` wording follows `excessMode` (rmdExcessHandling). */
+       *  line. */
       rmd?: {
         amount: number;
         isStartYear: boolean;
         satisfiedNotably: boolean;
         shortfallAmount: number;
         excessAmount: number;
-        excessMode: "reinvest" | "spend";
         /** Money sent directly to charity, satisfying part of the RMD
          *  tax-free. */
         qcdAmount?: number;
@@ -75,11 +70,11 @@ export type TooltipData =
        *  floor is cleared; never re-derive that threshold in a component. */
       shortfall?: {
         amount: number;
-        /** Portion attributable to excluding penalty-exposed money
-         *  (avoidPenalizedWithdrawals) — see RouteResult's docblock. */
+        /** What penalty-locked money could cover of `amount`; overlaps
+         *  `nonRetirementAmount` (each ≤ `amount`, never added). */
         penaltyAvoidedAmount?: number;
-        /** Portion attributable to excluding Portfolio-parented
-         *  ("non-retirement") money — see RouteResult's docblock. */
+        /** What Portfolio money could cover of `amount`; overlaps
+         *  `penaltyAvoidedAmount` (each ≤ `amount`, never added). */
         nonRetirementAmount?: number;
       };
       /** Guardrail/spending-strategy event for this year (e.g. Guyton-Klinger
@@ -93,7 +88,6 @@ export type TooltipData =
         prefix?: "+" | "-";
         match?: number;
         matchLabel?: string;
-        associatedMatch?: number;
       };
       taxSplit?: { traditional: number; roth: number };
       growth?: { amount: number };
@@ -127,22 +121,8 @@ export type TooltipData =
     };
 
 // ---------------------------------------------------------------------------
-// Accumulation override form types
+// Lump sum events
 // ---------------------------------------------------------------------------
-
-type LumpSumFormEntry = {
-  id: string;
-  amount: string;
-  targetAccount: AccountCategory;
-  /** Specific individual account name. When set, overrides targetAccount for routing. */
-  targetAccountName: string;
-  /** Owner of the targeted individual account — disambiguates
-   *  two household members' identically-named accounts. "" = not set (name
-   *  matches uniquely, or no specific account targeted). */
-  targetOwnerName: string;
-  taxType: "traditional" | "roth" | "";
-  label: string;
-};
 
 /** Standalone lump sum entry with year — used by shared LumpSumForm and DB persistence. */
 export type LumpSumEvent = {
@@ -151,88 +131,12 @@ export type LumpSumEvent = {
   amount: string; // negative for withdrawals
   targetAccount: AccountCategory;
   targetAccountName: string;
-  /** See LumpSumFormEntry.targetOwnerName. */
+  /** Owner of the targeted individual account — disambiguates two household
+   *  members' identically-named accounts. "" = not set. */
   targetOwnerName: string;
   taxType: "traditional" | "roth" | "";
   label: string;
-};
-
-export type AccumOverrideForm = {
-  year: string;
-  personName: string; // '' = household-wide
-  contributionRate: string;
-  routingMode: "waterfall" | "percentage" | "";
-  accountOrder: AccountCategory[];
-  accountSplits: Record<AccountCategory, string>;
-  taxSplits: Record<string, string>;
-  accountCaps: Record<AccountCategory, string>;
-  taxTypeCaps: { traditional: string; roth: string };
-  lumpSums: LumpSumFormEntry[];
-  reset: boolean;
-  notes: string;
-};
-
-export const emptyAccumForm: AccumOverrideForm = {
-  year: String(new Date().getFullYear() + 1),
-  personName: "",
-  contributionRate: "",
-  routingMode: "",
-  accountOrder: getDefaultAccumulationOrder(),
-  accountSplits: buildCategoryRecord(() => "") as Record<
-    AccountCategory,
-    string
-  >,
-  taxSplits: Object.fromEntries(
-    categoriesWithTaxPreference().map((cat) => [getLimitGroup(cat) ?? cat, ""]),
-  ),
-  accountCaps: buildCategoryRecord(() => "") as Record<AccountCategory, string>,
-  taxTypeCaps: { traditional: "", roth: "" },
-  lumpSums: [],
-  reset: false,
-  notes: "",
-};
-
-// ---------------------------------------------------------------------------
-// Decumulation override form types
-// ---------------------------------------------------------------------------
-
-export type DecumOverrideForm = {
-  year: string;
-  personName: string; // '' = household-wide
-  withdrawalRoutingMode: "waterfall" | "percentage" | "";
-  withdrawalOrder: AccountCategory[];
-  withdrawalSplits: Record<AccountCategory, string>;
-  withdrawalTaxPreference: Record<AccountCategory, "traditional" | "roth" | "">;
-  withdrawalAccountCaps: Record<AccountCategory, string>;
-  withdrawalTaxTypeCaps: { traditional: string; roth: string };
-  rothConversionTarget: string; // '' = no change, '0' = disable, '0.10'/'0.12'/etc = target bracket
-  lumpSums: LumpSumFormEntry[];
-  reset: boolean;
-  notes: string;
-};
-
-export const emptyDecumForm: DecumOverrideForm = {
-  year: String(new Date().getFullYear() + 1),
-  personName: "",
-  withdrawalRoutingMode: "",
-  withdrawalOrder: getDefaultDecumulationOrder(),
-  withdrawalSplits: buildCategoryRecord(() => "") as Record<
-    AccountCategory,
-    string
-  >,
-  withdrawalTaxPreference: buildCategoryRecord(
-    () => "" as "traditional" | "roth" | "",
-  ) as Record<AccountCategory, "traditional" | "roth" | "">,
-  withdrawalAccountCaps: buildCategoryRecord(() => "") as Record<
-    AccountCategory,
-    string
-  >,
-  withdrawalTaxTypeCaps: { traditional: "", roth: "" },
-  rothConversionTarget: "",
-  lumpSums: [],
-  reset: false,
-  notes: "",
-};
+} & LumpSumTargetIds;
 
 // ---------------------------------------------------------------------------
 // Serialized override types (what we store in state / send to API)
@@ -258,6 +162,9 @@ export type AccumOverride = {
     /** See LumpSum.targetParentCategory. */
     targetParentCategory?: "Retirement" | "Portfolio";
     label?: string;
+    /** See LumpSumTargetIds. */
+    targetPerformanceAccountId?: number | null;
+    targetOwnerPersonId?: number | null;
   }>;
   reset?: boolean;
   notes?: string;
@@ -266,7 +173,7 @@ export type AccumOverride = {
 export type DecumOverride = {
   year: number;
   personName?: string; // when set, override applies to this person only
-  withdrawalRoutingMode?: "waterfall" | "percentage";
+  withdrawalRoutingMode?: WithdrawalRoutingMode;
   withdrawalOrder?: AccountCategory[];
   withdrawalSplits?: Partial<Record<AccountCategory, number>>;
   withdrawalTaxPreference?: Record<string, "traditional" | "roth">;
@@ -281,6 +188,9 @@ export type DecumOverride = {
     targetOwnerName?: string;
     taxType?: "traditional" | "roth";
     label?: string;
+    /** See LumpSumTargetIds. */
+    targetPerformanceAccountId?: number | null;
+    targetOwnerPersonId?: number | null;
   }>;
   reset?: boolean;
   notes?: string;
@@ -290,19 +200,13 @@ export type DecumOverride = {
 // Account split types
 // ---------------------------------------------------------------------------
 
-type AccountSplit = {
+export type AccountSplit = {
   name: string;
   category: string;
   taxType: string;
   balance: number;
   contribution: number;
   growth: number;
-};
-
-export type AccountSplitsResult = {
-  splits: AccountSplit[];
-  splitContribution: number;
-  splitGrowth: number;
 };
 
 // ---------------------------------------------------------------------------
@@ -322,4 +226,5 @@ export type ColumnChangeInput = {
   prev: { balance: number; year: number } | null;
   splitContribution: number;
   splitGrowth: number;
+  splitWithdrawal: number;
 };

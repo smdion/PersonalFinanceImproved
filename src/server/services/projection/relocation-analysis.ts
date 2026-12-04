@@ -9,7 +9,8 @@ import {
 } from "@/server/services/contributions/caps";
 import type { CapPassed } from "@/lib/pure/contributions/contribution-caps";
 import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
-import { eq, asc } from "drizzle-orm";
+import { asc } from "drizzle-orm";
+import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
 import { DEFAULT_RETURN_RATE } from "@/lib/constants";
 import * as schema from "@/lib/db/schema";
 import { calculateRelocation } from "@/lib/pure/retirement/relocation";
@@ -35,11 +36,13 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { ageOnDate } from "@/lib/pure/household/age";
+import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import type { Db } from "@/lib/db";
+import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
 export const zRelocationAnalysisInput = z.object({
   /** Profile ID + column index for current budget scenario. */
@@ -104,7 +107,7 @@ export async function computeRelocationAnalysis(
     allJobs,
     retScenarios,
     returnRates,
-    allContributionsRaw,
+    contributionAccounts,
     snapshotData,
     allBudgetProfiles,
     allBudgetItems,
@@ -118,10 +121,7 @@ export async function computeRelocationAnalysis(
       .select()
       .from(schema.returnRateTable)
       .orderBy(asc(schema.returnRateTable.age)),
-    ctx.db
-      .select()
-      .from(schema.contributionAccounts)
-      .where(eq(schema.contributionAccounts.isActive, true)),
+    getActiveContributionAccountsByType(ctx.db),
     getLatestSnapshot(ctx.db),
     ctx.db
       .select()
@@ -131,9 +131,10 @@ export async function computeRelocationAnalysis(
     ctx.db.select().from(schema.performanceAccounts),
     ctx.db.select().from(schema.appSettings),
   ]);
-  // Filter to Retirement-only contributions for the relocation tool.
+  // Retirement-only contributions of a known type for the relocation tool
+  // (its projection notes name an unknown one).
   const perfCatMap = new Map(perfAccounts.map((p) => [p.id, p.parentCategory]));
-  const allContributions = allContributionsRaw.filter(
+  const allContributions = contributionAccounts.known.filter(
     (c) =>
       c.performanceAccountId != null &&
       isRetirementParent(perfCatMap.get(c.performanceAccountId)),
@@ -243,10 +244,9 @@ export async function computeRelocationAnalysis(
     return adj;
   });
 
-  // Age
-  // When a historical snapshot is selected, use its date as the reference point
+  // Age on a selected historical snapshot's calendar day, else today
   const referenceDate = snapshotData?.snapshot.snapshotDate
-    ? new Date(snapshotData.snapshot.snapshotDate)
+    ? parseLocalDateOnly(snapshotData.snapshot.snapshotDate)
     : ctx.scope.asOf;
   const age = ageOnDate(primaryPerson.dateOfBirth, referenceDate);
 
@@ -334,7 +334,6 @@ export async function computeRelocationAnalysis(
   );
   const resolveContributionProfile = async (profileId: number | null) => {
     const profile = await fetchContributionProfile(ctx.db, profileId);
-
     // jobSalaries already reflects the active Salary Profile: this is the
     // relocation analysis's comparison arm, so no Plan-specific salary applies.
     const resolved = resolveProfile(
@@ -359,6 +358,7 @@ export async function computeRelocationAnalysis(
       annualContributions: totals.totalContributions,
       employerMatch: totals.totalEmployerMatch,
       incompleteAccountIds: totals.incompleteIds,
+      notes: await readNotes(ctx.db, profile, activeContributions, activeJobs),
     };
   };
 
@@ -439,6 +439,7 @@ export async function computeRelocationAnalysis(
       employerMatch: roundToCents(currentContributionData.employerMatch),
       combinedSalary: roundToCents(currentContributionData.combinedSalary),
       incompleteAccountIds: currentContributionData.incompleteAccountIds,
+      notes: currentContributionData.notes,
     },
     relocationContribProfile: {
       annualContributions: roundToCents(
@@ -447,6 +448,7 @@ export async function computeRelocationAnalysis(
       employerMatch: roundToCents(relocContributionData.employerMatch),
       combinedSalary: roundToCents(relocContributionData.combinedSalary),
       incompleteAccountIds: relocContributionData.incompleteAccountIds,
+      notes: relocContributionData.notes,
     },
   };
 }

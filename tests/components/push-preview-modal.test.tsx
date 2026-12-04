@@ -47,3 +47,118 @@ describe("PushPreviewModal — destination wording", () => {
     ).toBeInTheDocument();
   });
 });
+
+describe("PushPreviewModal — unreadable amounts", () => {
+  it("names an item the push skips for a saved amount that isn't a number, never showing it as $0", () => {
+    render(
+      <PushPreviewModal
+        title="Push to YNAB"
+        items={[
+          ...items,
+          {
+            name: "Snacks",
+            field: "Goal Target",
+            currentYnab: 80,
+            newValue: 0,
+            skipReason: "unreadable",
+          },
+        ]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        direction="push"
+        destinationLabel="YNAB"
+      />,
+    );
+    expect(
+      screen.getByText(
+        "1 item not pushed — saved amount isn't a number: Snacks.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Snacks")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Push 1 Change" })).toBeTruthy();
+  });
+
+  it("names an item the push skips for having no saved amount in the column on its own", () => {
+    const skipped = (name: string, skipReason: "unreadable" | "missing") => ({
+      name,
+      field: "Goal Target",
+      currentYnab: 80,
+      newValue: 0,
+      skipReason,
+    });
+    render(
+      <PushPreviewModal
+        title="Push to YNAB"
+        items={[
+          ...items,
+          skipped("Snacks", "unreadable"),
+          skipped("Rent", "missing"),
+          skipped("Gas", "missing"),
+        ]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        direction="push"
+        destinationLabel="YNAB"
+      />,
+    );
+    expect(
+      screen.getByText(
+        "1 item not pushed — saved amount isn't a number: Snacks.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "2 items not pushed — no saved amount for this column: Rent, Gas.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("in a pull, names an item the pull skips and shows an amount it replaces as not a number, never $0", () => {
+    render(
+      <PushPreviewModal
+        title="Pull from YNAB"
+        items={[
+          ...items,
+          {
+            name: "Odd",
+            field: "Goal Target",
+            currentYnab: 0,
+            newValue: 50,
+            skipReason: "missing",
+          },
+          {
+            name: "Snacks",
+            field: "Goal Target",
+            currentYnab: 0,
+            newValue: 0,
+            currentReason: "unreadable",
+          },
+          {
+            name: "Gap",
+            field: "Goal Target",
+            currentYnab: 0,
+            newValue: 0,
+            currentReason: "missing",
+          },
+        ]}
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+        direction="pull"
+      />,
+    );
+    expect(
+      screen.getByText(
+        "1 item not pulled — saved amounts have no column to write into: Odd.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Odd")).not.toBeInTheDocument();
+    // Ledgr Now and the change: no $0 standing in for the saved value.
+    const cells = (name: string) =>
+      [...screen.getByText(name).closest("tr")!.querySelectorAll("td")]
+        .map((td) => td.textContent)
+        .slice(2);
+    expect(cells("Snacks")).toEqual(["not a number", "$0.00", "—"]);
+    expect(cells("Gap")).toEqual(["no saved amount", "$0.00", "—"]);
+    expect(screen.getByRole("button", { name: "Pull 3 Changes" })).toBeTruthy();
+  });
+});
