@@ -3,10 +3,8 @@
  * assuming the plan is followed (unlike "now", which counts only real separations). A "now"
  * entry and its projected row are joined on the part's `accountKey`.
  */
-import type {
-  EngineAccumulationYear,
-  EngineYearProjection,
-} from "@/lib/pure/engine/types/index";
+import type { EngineYearProjection } from "@/lib/pure/engine/types/index";
+import { transitionPointOf } from "@/lib/pure/accounts/tax-buckets/tax-bucket-transition";
 import {
   isTaxFreeBucket,
   isAfterTaxType,
@@ -38,9 +36,11 @@ import { ageInYear } from "@/lib/utils/date";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
 
 type TaxBucketProjectionResult = {
-  /** Null when the projection has no accumulation phase (already past the transition);
-   *  the page says so rather than showing a zeroed view. */
+  /** Null when retirement began before year 0, or the run states no retirement
+   *  year; the page says so rather than showing a zeroed view. */
   transitionYear: number | null;
+  /** Retirement starts in year 0: the entries hold today's opening balances. */
+  retirementStartsThisYear: boolean;
   entries: AccountAnalysisEntry[];
   /** "Now" accounts with no projected row, carried unchanged in `entries` and named
    *  here so the page flags them as not projected. */
@@ -174,6 +174,8 @@ export function computeTaxBucketProjection(input: {
    *  puts on each account (`IndividualAccountInput.ownerRetirementYear`),
    *  so both agree on when a still-active job ends. */
   retirementYearByPersonId?: Map<number, number>;
+  /** The plan's first retirement year (the engine's `retirementYear`). */
+  retirementYear?: number;
 }): TaxBucketProjectionResult {
   const {
     nowEntries,
@@ -184,22 +186,22 @@ export function computeTaxBucketProjection(input: {
   } = input;
   const peopleById = new Map(people.map((p) => [p.id, p]));
 
-  const accumulationYears = projectionByYear.filter(
-    (y): y is EngineAccumulationYear => y.phase === "accumulation",
+  const point = transitionPointOf(
+    projectionByYear,
+    nowEntries,
+    input.retirementYear,
   );
-  if (accumulationYears.length === 0) {
+  if (!point) {
     return {
       transitionYear: null,
+      retirementStartsThisYear: false,
       entries: [],
       unmatchedAccountNames: [],
       staleBasisAccountNames: [],
     };
   }
-  const transitionYearRow = accumulationYears[accumulationYears.length - 1]!;
-  const transitionYear = transitionYearRow.year;
-  // Year 0 of the accumulation phase is "now": a basis row older than it is
-  // stale, not just not yet rolled forward for this calendar year.
-  const currentYear = accumulationYears[0]!.year;
+  const { accumulationYears, currentYear } = point;
+  const transitionYear = point.year;
 
   // Each key's contributions by year through the transition: taxFree rows
   // feed Roth basis, afterTax rows brokerage cost basis.
@@ -217,19 +219,12 @@ export function computeTaxBucketProjection(input: {
     }
   }
 
-  const transitionBalanceByKey = new Map(
-    transitionYearRow.individualAccountBalances.map((balance) => [
-      balance.accountKey,
-      balance,
-    ]),
-  );
-
   const unmatchedAccountNames: string[] = [];
   const staleBasisAccountNames: string[] = [];
 
   const entries: AccountAnalysisEntry[] = nowEntries.map((now) => {
     const key = entryKeyOf(now);
-    const projected = transitionBalanceByKey.get(key);
+    const projected = point.balanceByKey.get(key);
     if (!projected) {
       unmatchedAccountNames.push(now.displayName);
       return now;
@@ -357,6 +352,7 @@ export function computeTaxBucketProjection(input: {
 
   return {
     transitionYear,
+    retirementStartsThisYear: point.startsThisYear,
     entries,
     unmatchedAccountNames,
     staleBasisAccountNames,

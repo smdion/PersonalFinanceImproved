@@ -44,6 +44,7 @@ async function inBrowser(caller: Caller, selection: unknown) {
           }),
         )
       : undefined,
+    retirementYear: "settings" in run ? run.settings.retirementYear : undefined,
   });
   return {
     projection: asReceived(projection),

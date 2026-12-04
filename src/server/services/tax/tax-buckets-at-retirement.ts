@@ -14,6 +14,7 @@ type ProjectionRun = {
     ruleOf55Override: boolean;
     retirementAge: number;
   }[];
+  settings?: { retirementYear: number };
 };
 
 /** The "At Retirement" entries; null while the projection has no result. */
@@ -48,5 +49,6 @@ export function taxBucketsAtRetirement(
     people: now.people,
     ruleOf55OverrideByPersonId,
     retirementYearByPersonId,
+    retirementYear: run.settings?.retirementYear,
   });
 }
