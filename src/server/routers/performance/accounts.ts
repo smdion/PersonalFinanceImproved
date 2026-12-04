@@ -30,6 +30,7 @@ import { zDecimal } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
+import { ownerForSave } from "@/server/services/household/owner-for-save";
 
 const performanceAccountInput = z.object({
   institution: z.string().trim().min(1),
@@ -92,17 +93,13 @@ export const accountProcedures = {
     create: performanceProcedure
       .input(performanceAccountInput.superRefine(accountBounds))
       .mutation(async ({ ctx, input }) => {
-        // Resolve owner name for programmatic label
-        // Joint accounts always get "Joint" prefix; individual accounts get person name.
-        let ownerName: string | null =
-          input.ownershipType === "joint" ? "Joint" : null;
-        if (input.ownershipType !== "joint" && input.ownerPersonId) {
-          const [person] = await ctx.db
-            .select({ name: schema.people.name })
-            .from(schema.people)
-            .where(eq(schema.people.id, input.ownerPersonId));
-          ownerName = person?.name ?? null;
-        }
+        const owner = await ownerForSave(
+          ctx.db,
+          { sent: input.ownerPersonId },
+          "this account",
+        );
+        // The label names the owner; a joint account's says "Joint".
+        const ownerName = input.ownershipType === "joint" ? "Joint" : owner;
         const accountLabel = buildAccountLabel({
           ownerName,
           accountType: input.accountType,
@@ -138,17 +135,17 @@ export const accountProcedures = {
           .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        // Resolve owner name for programmatic label
-        // Joint accounts always get "Joint" prefix; individual accounts get person name.
-        let ownerName: string | null =
-          data.ownershipType === "joint" ? "Joint" : null;
-        if (data.ownershipType !== "joint" && data.ownerPersonId) {
-          const [person] = await ctx.db
-            .select({ name: schema.people.name })
-            .from(schema.people)
-            .where(eq(schema.people.id, data.ownerPersonId));
-          ownerName = person?.name ?? null;
-        }
+        const [stored] = await ctx.db
+          .select({ ownerPersonId: schema.performanceAccounts.ownerPersonId })
+          .from(schema.performanceAccounts)
+          .where(eq(schema.performanceAccounts.id, id));
+        const owner = await ownerForSave(
+          ctx.db,
+          { sent: data.ownerPersonId, stored: stored?.ownerPersonId },
+          "this account",
+        );
+        // The label names the owner; a joint account's says "Joint".
+        const ownerName = data.ownershipType === "joint" ? "Joint" : owner;
         const accountLabel = buildAccountLabel({
           ownerName,
           accountType: data.accountType,

@@ -9,6 +9,7 @@ import {
   getLatestSnapshotId,
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
+import { ownerForSave } from "@/server/services/household/owner-for-save";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
@@ -59,6 +60,17 @@ export const snapshotAccountProcedures = {
     .mutation(async ({ ctx, input }) => {
       if (input.taxType !== undefined)
         await refuseTaxTypeEdit(ctx.db, input.id, input.taxType);
+      if (input.ownerPersonId != null) {
+        const [stored] = await ctx.db
+          .select({ ownerPersonId: schema.portfolioAccounts.ownerPersonId })
+          .from(schema.portfolioAccounts)
+          .where(eq(schema.portfolioAccounts.id, input.id));
+        const owner = {
+          sent: input.ownerPersonId,
+          stored: stored?.ownerPersonId,
+        };
+        await ownerForSave(ctx.db, owner, "this account row");
+      }
       const metaUpdates: Record<string, unknown> = {};
       if (input.ownerPersonId !== undefined)
         metaUpdates.ownerPersonId = input.ownerPersonId;
@@ -151,6 +163,11 @@ export const snapshotAccountProcedures = {
           code: "PRECONDITION_FAILED",
           message: "Accounts can only be added to the most recent snapshot.",
         });
+      await ownerForSave(
+        ctx.db,
+        { sent: input.ownerPersonId },
+        "this account row",
+      );
       refuseUnheldTaxType(
         {
           ...input,
