@@ -55,6 +55,7 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0111-lump-sum-targets.ts",
         "src/lib/db/migrate/v0112-retirement-one-source.ts",
         "src/lib/db/migrate/v0112-retirement-raise-rate.ts",
+        "src/lib/db/migrate/converter-pg.ts",
         "src/lib/db/migrate/v0106-active-fields.ts",
         "src/lib/db/migrate/v0106-performance-category.ts",
         "src/lib/db/migrate/v0106-retired-limits.ts",
