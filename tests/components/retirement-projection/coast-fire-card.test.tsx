@@ -133,6 +133,33 @@ describe("CoastFireCard", () => {
     expect(screen.getByText(/60% simulated/)).toBeInTheDocument();
   });
 
+  it("prints a stop-now rate below the bar rounded down, never as the bar", () => {
+    setDeterministic({
+      coastFireAge: 52,
+      status: "found",
+      sustainableWithdrawalToday: 40000,
+      projectedExpensesAtRetirementToday: 45000,
+    });
+    render(
+      <CoastFireCard
+        ageLabel={(age) => `Age ${age}`}
+        input={baseInput}
+        coastFireSimulationResult={{
+          coastFireAge: 55,
+          status: "found",
+          successRate: 0.92,
+          stopNowSuccessRate: 0.896,
+          spendingStabilityRate: 0.8,
+          confidenceThreshold: 0.9,
+          warning: null,
+          stopNowPenaltyAvoidedShortfallRate: 0,
+          stopNowMedianPenaltyAvoidedShortfallPV: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText(/89% simulated/)).toBeInTheDocument();
+  });
+
   it("a retiree whose plan passes at fixed returns but fails simulated says so, not 'the plan doesn't pass'", () => {
     setDeterministic({
       coastFireAge: 70,

@@ -11,6 +11,7 @@ import {
   formatCurrency,
   formatPercent,
   formatRelativeTime,
+  formatSuccessPercent,
 } from "@/lib/utils/format";
 import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
 import { KpiCard } from "./kpi-card";
@@ -379,7 +380,7 @@ function SimulatedDetail({
     <div className="text-caption leading-tight">
       <span className="text-faint">Stopping today: </span>
       <span className={`font-semibold ${stopNowColor}`}>
-        {formatPercent(mc.stopNowSuccessRate, 0)} simulated
+        {formatSuccessPercent(mc.stopNowSuccessRate)} simulated
       </span>
       <span className="text-faint ml-1">{tail}</span>
       {/* The full "why" (with the dollar figure) lives in KpiCard's "?"

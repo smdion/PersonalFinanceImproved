@@ -3,12 +3,11 @@
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
-
-/** A success rate as a whole percent, rounded down, so a rate below the bar never prints as it. */
-export function formatSuccessPercent(rate: number): string {
-  return formatPercent(Math.floor(rate * 100 + 1e-9) / 100, 0);
-}
+import {
+  formatCurrency,
+  formatPercent,
+  formatSuccessPercent,
+} from "@/lib/utils/format";
 
 export interface RiskNarrative {
   successRateNarrative: string;

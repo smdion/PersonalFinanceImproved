@@ -11,7 +11,7 @@ import {
 import { dominantFailureReason } from "@/lib/pure/retirement/plan-outcome";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { rowTotal } from "./parent-category-filter";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, successPercentPoints } from "@/lib/utils/format";
 import type { ProjectionState } from "./projection-table-types";
 import { KpiCard } from "./kpi-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
@@ -24,7 +24,7 @@ import { simulationDollars } from "@/lib/pure/simulation/dollars";
 // ---------------------------------------------------------------------------
 
 function CompactRing({ rate, size = 48 }: { rate: number; size?: number }) {
-  const pct = Math.round(rate * 100);
+  const pct = successPercentPoints(rate);
   const ring =
     pct >= 90
       ? "stroke-green-500"
@@ -277,7 +277,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
             "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
             ...(strategyGapUrgent
               ? [
-                  `⚠ Your money survives in ${(simulation.successRate * 100).toFixed(0)} out of 100 simulated futures, but only ${(simulation.spendingStabilityRate * 100).toFixed(0)} out of 100 stick to your strategy's own year-by-year target the whole way through. In about ${(strategyGap.share * 100).toFixed(0)} out of 100, the money lasts, yet at least one year's withdrawal falls more than 25% below that target. Open the Yearly Income Stability chart to see which years.`,
+                  `⚠ Your money survives in ${successPercentPoints(simulation.successRate)} out of 100 simulated futures, but only ${successPercentPoints(simulation.spendingStabilityRate)} out of 100 stick to your strategy's own year-by-year target the whole way through. In about ${(strategyGap.share * 100).toFixed(0)} out of 100, the money lasts, yet at least one year's withdrawal falls more than 25% below that target. Open the Yearly Income Stability chart to see which years.`,
                 ]
               : []),
           ]}

@@ -7,8 +7,7 @@ import {
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
-import { formatCurrency } from "@/lib/utils/format";
-import { formatSuccessPercent } from "./risk-narrative";
+import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
 
 /** Below the one Simulation bar the plan "needs attention" even when the deterministic run

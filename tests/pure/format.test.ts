@@ -5,6 +5,8 @@ import {
   personDisplayName,
   formatCurrency,
   formatPercent,
+  formatSuccessPercent,
+  successPercentPoints,
   formatDate,
   compactCurrency,
   formatNumber,
@@ -107,6 +109,16 @@ describe("formatPercent", () => {
 
   it("handles negative values", () => {
     expect(formatPercent(-0.1)).toBe("-10%");
+  });
+});
+
+describe("successPercentPoints / formatSuccessPercent", () => {
+  it("rounds a success rate down, so one below the bar never prints as it", () => {
+    expect(successPercentPoints(0.896)).toBe(89);
+    expect(successPercentPoints(0.9)).toBe(90);
+    expect(successPercentPoints(0.29)).toBe(29);
+    expect(successPercentPoints(1)).toBe(100);
+    expect(formatSuccessPercent(0.896)).toBe("89%");
   });
 });
 

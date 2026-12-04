@@ -1,5 +1,5 @@
 /** The Coast FIRE (Custom) age check: an age box and its pass/fail result. */
-import { formatPercent } from "@/lib/utils/format";
+import { formatSuccessPercent } from "@/lib/utils/format";
 import type { ProjectionState } from "../projection-table-types";
 
 export function CoastFireCustomAge({
@@ -76,7 +76,7 @@ export function CoastFireCustomAge({
             }`}
           >
             {coastFireProbeResult.passes ? "✓ Passes" : "✗ Doesn't pass"} (
-            {formatPercent(coastFireProbeResult.successRate, 0)})
+            {formatSuccessPercent(coastFireProbeResult.successRate)})
           </span>
         )}
     </div>

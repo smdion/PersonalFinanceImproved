@@ -8,7 +8,11 @@ import {
   OWNER_NOT_FOUND_LABEL,
 } from "@/lib/config/display-labels/owners";
 
-export { formatPercent } from "@/lib/utils/percent";
+export {
+  formatPercent,
+  formatSuccessPercent,
+  successPercentPoints,
+} from "@/lib/utils/percent";
 export {
   accountDisplayName,
   buildAccountLabel,

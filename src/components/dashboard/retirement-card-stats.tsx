@@ -5,7 +5,7 @@ import { Metric } from "@/components/ui/card";
 import { HelpTip } from "@/components/ui/help-tip";
 import { FocusLink } from "@/components/ui/focus-link";
 import { focusHref } from "@/lib/config/focus-topics";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { STATUS_COLORS } from "@/lib/utils/colors";
 import { simulationRateTone } from "@/lib/config/simulation-tones";
 
@@ -164,7 +164,7 @@ export function SimulatedSuccessRow({
               ].text
             }`}
           >
-            {formatPercent(simulationSummary.result.successRate, 0)}
+            {formatSuccessPercent(simulationSummary.result.successRate)}
           </FocusLink>
         </div>
       )}
