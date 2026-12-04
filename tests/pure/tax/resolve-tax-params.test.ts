@@ -26,18 +26,25 @@ import {
 // data, not a hand-typed copy.
 // ---------------------------------------------------------------------------
 
+// The 2025 and 2026 seed years: the cases below build any later year from 2026's rows.
+const SEED_NEWEST = 2026;
+const seedYears = <T extends { taxYear: number }>(rows: T[]) =>
+  rows.filter((r) => r.taxYear <= SEED_NEWEST);
+
 function parseLimits(): TaxParamsRowSets["contributionLimits"] {
-  return taxDataLimits();
+  return seedYears(taxDataLimits());
 }
 
 function parseWithholding(): TaxParamsRowSets["withholdingBrackets"] {
-  return taxDataWithholding();
+  return seedYears(taxDataWithholding());
 }
 
 function parseBracketMaps(
   needle: "threshold" | "magiThreshold",
 ): { taxYear: number; filingStatus: string; brackets: unknown[] }[] {
-  return taxDataBrackets(needle === "magiThreshold" ? "irmaa" : "ltcg");
+  return seedYears(
+    taxDataBrackets(needle === "magiThreshold" ? "irmaa" : "ltcg"),
+  );
 }
 
 function seedRows(overrides: Partial<TaxParamsRowSets> = {}): TaxParamsRowSets {
@@ -219,11 +226,11 @@ describe("resolveTaxParams — onMissing contract", () => {
 
 describe("resolvePaycheckTaxParams — the paycheck's tax year", () => {
   it("with no year picked: the as-of year's, not the newest stored", () => {
-    expect(resolvePaycheckTaxParams(seedRows(), 2026).resolvedYear).toBe(2026);
+    expect(resolvePaycheckTaxParams(seedRows(), 2025).resolvedYear).toBe(2025);
   });
 
   it("an as-of year past every stored year reads the newest before it", () => {
-    expect(resolvePaycheckTaxParams(seedRows(), 2040).resolvedYear).toBe(2027);
+    expect(resolvePaycheckTaxParams(seedRows(), 2040).resolvedYear).toBe(2026);
   });
 
   it("an as-of year before every stored year reads the oldest", () => {
@@ -231,8 +238,8 @@ describe("resolvePaycheckTaxParams — the paycheck's tax year", () => {
   });
 
   it("a picked year reads its own tables, or none when none are stored", () => {
-    expect(resolvePaycheckTaxParams(seedRows(), 2026, 2027)?.resolvedYear).toBe(
-      2027,
+    expect(resolvePaycheckTaxParams(seedRows(), 2025, 2026)?.resolvedYear).toBe(
+      2026,
     );
     expect(resolvePaycheckTaxParams(seedRows(), 2026, 2024)).toBeNull();
   });

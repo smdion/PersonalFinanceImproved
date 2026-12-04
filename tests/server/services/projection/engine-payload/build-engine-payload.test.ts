@@ -426,8 +426,8 @@ describe("buildEnginePayload — irmaa_brackets wiring (R43)", () => {
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
     const irmaa = payload!.distributionTaxRates.irmaaBrackets;
     expect(irmaa).toBeDefined();
-    // Seed Single tier 1 threshold (CMS 2026).
-    expect(irmaa!.Single?.[0]?.magiThreshold).toBe(109000);
+    // Seed Single tier 1 threshold (CMS 2027, the newest stored year).
+    expect(irmaa!.Single?.[0]?.magiThreshold).toBe(112000);
   });
 
   it("an admin edit to an irmaa_brackets row moves the resolved value", async () => {
@@ -504,11 +504,11 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
 
   afterAll(() => cleanup());
 
-  it("NULL pin => resolved year is the newest seeded year (2026)", async () => {
+  it("NULL pin => resolved year is the newest seeded year (2027)", async () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxDataYear).toBe(2026);
-    expect(payload!.distributionTaxRates.standardDeduction).toBe(32200);
+    expect(payload!.distributionTaxRates.taxDataYear).toBe(2027);
+    expect(payload!.distributionTaxRates.standardDeduction).toBe(33200);
   });
 
   it("pinning the active profile to 2025 re-prices under 2025 data", async () => {
@@ -524,7 +524,7 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
     expect(payload!.distributionTaxRates.taxDataYear).toBe(2025);
-    // 2025 MFJ standard deduction is 31500 (OBBBA); 2026 is 32200.
+    // 2025 MFJ standard deduction is 31500 (OBBBA); 2027 is 33200.
     expect(payload!.distributionTaxRates.standardDeduction).toBe(31500);
   });
 
@@ -547,7 +547,7 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
   // reference tables) specifically so a year like this — tax_brackets
   // seeded, contribution_limits not — is never selectable at all, pinned
   // or not. Pinning taxParamsYear to 2030 here degrades via "nearest" to
-  // the newest year that DOES have complete data (2026), never throws.
+  // the newest year that DOES have complete data (2027), never throws.
   // requireLimit() still throws for a genuinely incomplete resolved year
   // (see the contribution-limits-completeness coverage in
   // tests/pure/tax/resolve-tax-params.test.ts) — that's the case this test used to
@@ -581,8 +581,8 @@ describe("buildEnginePayload — tax_params_year profile pin (R43)", () => {
 
     const data = await fetchRetirementData(appDb, {});
     const payload = await buildEnginePayload(appDb, data, { asOf: new Date() });
-    expect(payload!.distributionTaxRates.taxDataYear).toBe(2026);
-    expect(payload!.distributionTaxRates.standardDeduction).toBe(32200);
+    expect(payload!.distributionTaxRates.taxDataYear).toBe(2027);
+    expect(payload!.distributionTaxRates.standardDeduction).toBe(33200);
 
     // Clean up so later tests in this describe block aren't affected by
     // vitest's shared beforeAll DB (none currently follow, but be defensive).
