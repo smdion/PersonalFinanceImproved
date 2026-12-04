@@ -31,6 +31,7 @@ import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
 import { ownerForSave } from "@/server/services/household/owner-for-save";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 const performanceAccountInput = z.object({
   institution: z.string().trim().min(1),
@@ -99,7 +100,8 @@ export const accountProcedures = {
           "this account",
         );
         // The label names the owner; a joint account's says "Joint".
-        const ownerName = input.ownershipType === "joint" ? "Joint" : owner;
+        const ownerName =
+          input.ownershipType === "joint" ? JOINT_OWNER_LABEL : owner;
         const accountLabel = buildAccountLabel({
           ownerName,
           accountType: input.accountType,
@@ -145,7 +147,8 @@ export const accountProcedures = {
           "this account",
         );
         // The label names the owner; a joint account's says "Joint".
-        const ownerName = data.ownershipType === "joint" ? "Joint" : owner;
+        const ownerName =
+          data.ownershipType === "joint" ? JOINT_OWNER_LABEL : owner;
         const accountLabel = buildAccountLabel({
           ownerName,
           accountType: data.accountType,

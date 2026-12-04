@@ -1,4 +1,5 @@
 import { getDisplayConfig } from "@/lib/config/account-types";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 /**
  * Programmatic account label: {Owner?} {Label?} {SubType || Type} ({Institution}),
@@ -43,7 +44,7 @@ export function accountDisplayName(
   // provided ownerName. When ownershipType is absent the caller's ownerName
   // is used as-is (backward-compat for objects that don't carry the field).
   const effectiveOwner =
-    account.ownershipType === "joint" ? "Joint" : ownerName;
+    account.ownershipType === "joint" ? JOINT_OWNER_LABEL : ownerName;
 
   // Priority 2: the label built from its parts whenever the owner is known
   // (joint, or the caller's owner name), so a person's rename shows at once;
