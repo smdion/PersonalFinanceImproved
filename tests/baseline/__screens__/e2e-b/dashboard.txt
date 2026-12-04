@@ -19,11 +19,11 @@ Bonus
 $30,000.00 gross / $21,105.00 net
 Riley
 $70,000.00
-Net annual (after tax + deductions)$215,242.05
-Per-period take-home$5,226.71 /$2,355.14
+Net annual (after tax + deductions)$215,455.11
+Per-period take-home$5,245.43 /$2,360.81
 Roth IRA MAGI (est.)Use backdoor$265,020.00
-Taxes (annual)$61,274.71
-Federal $41,072.80 · FICA $20,201.9115.5% effective?· 24.0% marginal?
+Taxes (annual)$61,040.31
+Federal $40,354.80 · FICA $20,685.5115.2% effective?· 24.0% marginal?
 Financial Checkup?
 3/6 on track
 8 recommendations →
@@ -57,7 +57,7 @@ Budget & Spending?
 4 of 4 at or under range · Household budget · full-year view
 $5,200.00/monthEssential $3,900.00 · Discretionary $1,300.00
 % of:
-Net ($215,242.05)
+Net ($215,455.11)
 Gross ($300,000.00)
 0%20%40%60%
 Housing2% / 25%-35%
@@ -65,7 +65,7 @@ Food6% / 10%-15%
 Transportation3% / 10%-15%
 Insurance1% / 10%-25%
 Portfolio6% ($12,000.00)
-Unallocated65% ($140,842.05)
+Unallocated65% ($141,055.11)
 Total: 84% of net
 On target Below Above Target?
 Contributions
@@ -98,7 +98,7 @@ $12,000.00
 Total
 $40,000.00$50,100.00 w/ match
 Retirement
-$2,106,977.24
+$2,106,989.67
 Nest egg in 2046 (today's $, baseline — fixed returns)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement20 yrs (2026 → 2046)
@@ -107,9 +107,9 @@ Pre-tax$405,000.00
 Roth$45,000.00
 HSA$28,000.00
 Contributions$28,000.00/yr(+ $10,100.00 match)
-Tax-advantaged room$29,750.00/yr
+Tax-advantaged room$32,000.00/yr
 Retirement budget$62,400.00/yr
-Est. Withdrawal (baseline)?$97,447.50/yr(Variable Percentage (VPW), varies)
+Est. Withdrawal (baseline)?$97,448.08/yr(Variable Percentage (VPW), varies)
 Coast FIRE?2032 (Jordan, 48)(baseline; see Projection Health for simulated)
 DurationLasts to 97+
 Readiness?

@@ -160,9 +160,13 @@ describe("checkForTaxDataUpdate", () => {
     try {
       const r = release((f) => {
         f.years["2026"]!.limits.ira_limit!.value = 7600;
-        f.years["2026"]!.limits.some_future_limit = {
+        // A new key starts in the newest year: an older year's key that a
+        // later year lacks is a dropped key, which the checks refuse.
+        const newest =
+          f.years[String(Math.max(...Object.keys(f.years).map(Number)))]!;
+        newest.limits.some_future_limit = {
           value: 1,
-          source: f.years["2026"]!.limits.ira_limit!.source,
+          source: newest.limits.ira_limit!.source,
         };
       });
       expect(await check(github(r))).toBe("pending");

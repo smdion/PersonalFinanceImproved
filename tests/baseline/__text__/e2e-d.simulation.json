@@ -12978,11 +12978,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
       "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
@@ -13124,7 +13119,7 @@
       "slots": [
        {
         "cappedByAccount": false,
-        "cappedByTaxType": true,
+        "cappedByTaxType": false,
         "category": "ira"
        },
        {
@@ -13195,11 +13190,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "roth"
-       }
-      ],
       "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
@@ -13341,7 +13331,7 @@
       "slots": [
        {
         "cappedByAccount": false,
-        "cappedByTaxType": true,
+        "cappedByTaxType": false,
         "category": "ira"
        },
        {

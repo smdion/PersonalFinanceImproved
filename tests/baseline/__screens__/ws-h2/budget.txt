@@ -3,7 +3,7 @@ Spends the take-home pay your Salary and Contribution profiles produce; Savings 
 View only — unlock to edit
 Your retirement projection spends Household budget · Standard ($43,800.00 a year) until retirement and Household budget · Standard ($43,800.00 a year) in retirement — change these on Retirement.
 ActiveHousehold budget
-Mode: StandardUnallocated: $985.16/moTotal spending + savings: $43,800.00/yr
+Mode: StandardUnallocated: $993.82/moTotal spending + savings: $43,800.00/yr
 Manage Modes
 Profiles
 + New
@@ -15,17 +15,17 @@ Standard●
 Gross Income
 $6,000.00
 Taxes
-−$824.84
+−$816.18
 Pre-Tax Deductions?
 −$540.00
 Take-Home Pay?
-$4,635.16
+$4,643.82
 Essential?
 −$3,400.00
 Discretionary?
 −$250.00
 Savings(Household budget)?
-$985.16
+$993.82
 Category / Item⋮
 Standard
 Housing

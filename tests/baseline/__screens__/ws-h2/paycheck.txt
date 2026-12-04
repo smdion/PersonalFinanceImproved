@@ -1,5 +1,6 @@
 Paycheck
 Tax Year:
+2027
 2026
 2025
 Showing Salary Profile “Current” and Contribution Profile “Current”
@@ -21,7 +22,7 @@ Federal taxable?
 $2,730.00
 Taxes?
 Federal withholding?
--$192.10
+-$187.77
 Social Security?
 -$178.56
 Medicare?
@@ -29,7 +30,7 @@ Medicare?
 After-tax deductions?
 None
 Net pay?
-$2,317.58
+$2,321.91
 Withholding (W-4)
 Filing status
 [Head of household]
@@ -42,13 +43,13 @@ $72,000.00
 Before-tax deductions
 $6,480.00
 Federal withholding
-$4,610.40
+$4,506.48
 Social Security + Medicare?
 $5,287.68
 After-tax deductions
 $0.00
 Net pay
-$55,621.92
+$55,725.84
 24 of 24 checks
 Bonus
 Bonus %

@@ -431,7 +431,10 @@ describe("validateTaxDataFile catches", () => {
 
     // The shipped 2026 withholding exception (the OBBBA jump from 2025)
     // carried into a next year that jumps again: excused the same way.
+    // The years after 2026 are left out, so that next year is 2027.
     const g = clone();
+    for (const y of Object.keys(g.years))
+      if (Number(y) > 2026) delete g.years[y];
     const withholding = nextYear(latest(g));
     withholding.withholding = JSON.parse(
       JSON.stringify(latest(g).withholding),
@@ -444,8 +447,8 @@ describe("validateTaxDataFile catches", () => {
         r.threshold *= 1.2;
         r.baseWithholding *= 1.2;
       }
-    g.years[y1] = withholding;
-    expect(latest(clone()).withholding.exception).toBeDefined();
+    g.years[years(g).y1] = withholding;
+    expect(clone().years["2026"]!.withholding.exception).toBeDefined();
     expect(validateTaxDataFile(g)).toEqual([]);
   });
 

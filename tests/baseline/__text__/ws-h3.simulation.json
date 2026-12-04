@@ -7929,13 +7929,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -7954,11 +7947,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -7971,15 +7959,7 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
-       ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $9.5 overflow → brokerage"
        ]
       },
       {
@@ -8032,13 +8012,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8057,11 +8030,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -8074,15 +8042,7 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
-       ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $19.48 overflow → brokerage"
        ]
       },
       {
@@ -8135,13 +8095,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8160,11 +8113,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -8177,15 +8125,7 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
-       ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $29.94 overflow → brokerage"
        ]
       },
       {
@@ -8238,13 +8178,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8263,11 +8196,6 @@
          "category": "brokerage",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
         }
        ],
        "slots": [
@@ -8280,15 +8208,7 @@
          "cappedByAccount": false,
          "cappedByTaxType": false,
          "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
         }
-       ],
-       "warnings": [
-        "HSA contributions over the IRS limit (Cameron) — $40.92 overflow → brokerage"
        ]
       },
       {
@@ -8341,13 +8261,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8365,11 +8278,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8451,13 +8359,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8475,11 +8376,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8561,13 +8457,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8585,11 +8474,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8671,13 +8555,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8695,11 +8572,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8781,13 +8653,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8805,11 +8670,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -8891,13 +8751,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -8915,11 +8768,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9001,13 +8849,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9025,11 +8866,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9111,13 +8947,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9135,11 +8964,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9221,13 +9045,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9245,11 +9062,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9331,13 +9143,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9355,11 +9160,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9441,13 +9241,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9465,11 +9258,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9551,13 +9339,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "accumulation",
@@ -9575,11 +9356,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9690,20 +9466,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -9739,11 +9501,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -9864,20 +9621,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -9913,11 +9656,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -10038,20 +9776,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10087,11 +9811,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -10212,20 +9931,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10261,11 +9966,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -10387,20 +10087,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10436,11 +10122,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -10561,20 +10242,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10610,11 +10277,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -10736,20 +10398,6 @@
          "name": "Joint Brokerage (Schwab)",
          "parentCategory": "Portfolio",
          "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "draw": {
-          "allowPenalizedWithdrawals": false,
-          "eligibilityLocked": false,
-          "reason": {
-           "kind": "no_owner"
-          }
-         },
-         "name": "Retirement brokerage (projected)",
-         "parentCategory": "Retirement",
-         "projectedOnly": true,
-         "taxType": "afterTax"
         }
        ],
        "phase": "decumulation",
@@ -10785,11 +10433,6 @@
         {
          "category": "brokerage",
          "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
        ],
@@ -15979,13 +15622,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
@@ -16003,938 +15639,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $9.5 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $19.48 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $29.94 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $40.92 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $52.43 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $64.5 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $77.13 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $90.35 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       }
-      ],
-      "warnings": [
-       "HSA contributions over the IRS limit (Cameron) — $104.19 overflow → brokerage"
-      ]
-     },
-     {
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "accountOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "hsa",
-        "brokerage"
-       ],
-       "routingMode": "waterfall"
-      },
-      "hasBudgetOverride": false,
-      "hasSalaryOverride": false,
-      "individualAccountBalances": [
-       {
-        "category": "401k",
-        "name": "Cameron 401k (Granite 401(k) plan)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "name": "Cameron HSA (HealthEquity)",
-        "ownerName": "Cameron",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "name": "Joint Brokerage (Schwab)",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
-       }
-      ],
-      "phase": "accumulation",
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17001,13 +15705,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
@@ -17025,11 +15722,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17096,13 +15788,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
@@ -17120,11 +15805,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17191,13 +15871,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
@@ -17215,11 +15888,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17286,13 +15954,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
@@ -17310,11 +15971,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17381,13 +16037,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "accumulation",
@@ -17405,11 +16054,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17476,12 +16120,88 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
        },
        {
         "category": "brokerage",
-        "name": "Retirement brokerage (projected)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
         "parentCategory": "Retirement",
-        "projectedOnly": true,
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
         "taxType": "afterTax"
        }
       ],
@@ -17501,10 +16221,669 @@
         "category": "brokerage",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
        },
        {
         "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
         "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ]
+     },
+     {
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "accountOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "hsa",
+        "brokerage"
+       ],
+       "routingMode": "waterfall"
+      },
+      "hasBudgetOverride": false,
+      "hasSalaryOverride": false,
+      "individualAccountBalances": [
+       {
+        "category": "401k",
+        "name": "Cameron 401k (Granite 401(k) plan)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "name": "Cameron HSA (HealthEquity)",
+        "ownerName": "Cameron",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "name": "Joint Brokerage (Schwab)",
+        "parentCategory": "Portfolio",
+        "taxType": "afterTax"
+       }
+      ],
+      "phase": "accumulation",
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Portfolio",
         "taxType": "afterTax"
        }
       ],
@@ -17600,20 +16979,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -17649,11 +17014,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17774,20 +17134,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -17823,11 +17169,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -17948,20 +17289,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -17997,11 +17324,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -18122,20 +17444,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -18171,11 +17479,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -18296,20 +17599,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -18345,11 +17634,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -18470,20 +17754,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -18519,11 +17789,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -18644,20 +17909,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -18693,11 +17944,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -18818,20 +18064,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -18867,11 +18099,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -18992,20 +18219,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -19041,11 +18254,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -19166,20 +18374,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -19215,11 +18409,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -19340,20 +18529,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -19389,11 +18564,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -19514,20 +18684,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -19563,11 +18719,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],
@@ -19688,20 +18839,6 @@
         "name": "Joint Brokerage (Schwab)",
         "parentCategory": "Portfolio",
         "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "draw": {
-         "allowPenalizedWithdrawals": false,
-         "eligibilityLocked": false,
-         "reason": {
-          "kind": "no_owner"
-         }
-        },
-        "name": "Retirement brokerage (projected)",
-        "parentCategory": "Retirement",
-        "projectedOnly": true,
-        "taxType": "afterTax"
        }
       ],
       "phase": "decumulation",
@@ -19737,11 +18874,6 @@
        {
         "category": "brokerage",
         "parentCategory": "Portfolio",
-        "taxType": "afterTax"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
       ],

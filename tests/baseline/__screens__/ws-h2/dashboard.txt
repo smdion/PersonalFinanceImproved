@@ -12,11 +12,11 @@ $72,000.00
 Projected (salary + bonus)
 Taylor
 $72,000.00
-Net annual (after tax + deductions)$55,621.92
-Per-period take-home$2,317.58
+Net annual (after tax + deductions)$55,725.84
+Per-period take-home$2,321.91
 Roth IRA MAGI (est.)Direct OK$65,520.00
-Taxes (annual)$9,898.08
-Federal $4,610.40 · FICA $5,287.687.0% effective?· 12.0% marginal?
+Taxes (annual)$9,794.08
+Federal $4,506.40 · FICA $5,287.686.9% effective?· 12.0% marginal?
 Financial Checkup?
 2/6 on track
 3 recommendations →
@@ -41,13 +41,13 @@ Budget & Spending?
 2 of 3 at or under range · Household budget · full-year view
 $3,650.00/monthEssential $3,400.00 · Discretionary $250.00
 % of:
-Net ($55,621.92)
+Net ($55,725.84)
 Gross ($72,000.00)
 0%10%20%30%40%
 Housing37% / 25%-35%
 Food14% / 10%-15%
 Transportation13% / 10%-15%
-Unallocated21% ($11,821.92)
+Unallocated21% ($11,925.84)
 Total: 85% of net
 On target Below Above Target?
 Contributions
@@ -66,16 +66,16 @@ $0.00
 Total
 $3,600.00
 Retirement
-$385,435.30
+$385,441.27
 Nest egg in 2053 (today's $, baseline — fixed returns)
 Run a simulation on the Retirement page to see the simulated range.
 Years to retirement27 yrs (2026 → 2053)
 Retirement accounts$85,000.00
 Pre-tax$85,000.00
 Contributions$3,600.00/yr
-Tax-advantaged room$20,900.00/yr
+Tax-advantaged room$21,900.00/yr
 Retirement budget$43,800.00/yr
-Est. Withdrawal (baseline)?$45,797.73/yr(Spending Decline, varies)
+Est. Withdrawal (baseline)?$45,792.15/yr(Spending Decline, varies)
 Coast FIRE?2030 (Taylor, 42)(baseline; see Projection Health for simulated)
 DurationLasts to 92+
 Readiness?

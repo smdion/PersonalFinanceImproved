@@ -197,20 +197,26 @@ describe("reconcile", () => {
   });
 
   it("a year started early gets a figure added in this release, carried forward", () => {
-    // "+ Year 2027" before a release that adds a new required figure: 2027
-    // has the household's own rows but not the new one.
+    // "+ Year" for the year after the newest shipped one, before a release
+    // that adds a new required figure: it has the household's own rows but
+    // not the new one, which is carried from the newest shipped year.
+    const file = readTaxData();
+    const newest = Math.max(...Object.keys(file.years).map(Number));
+    const early = newest + 1;
     const db = openTestSqlite();
     db.prepare(
-      "INSERT INTO contribution_limits (tax_year, limit_type, value, origin) VALUES (2027, 'ira_limit', '8000', 'user')",
-    ).run();
+      "INSERT INTO contribution_limits (tax_year, limit_type, value, origin) VALUES (?, 'ira_limit', '8000', 'user')",
+    ).run(early);
     reconcile(db);
-    expect(limit(db, 2027, "qcd_annual_limit")).toMatchObject({
+    expect(limit(db, early, "qcd_annual_limit")).toMatchObject({
       origin: "carried",
       confirmed_at: null,
     });
-    expect(Number(limit(db, 2027, "qcd_annual_limit").value)).toBe(111000);
+    expect(Number(limit(db, early, "qcd_annual_limit").value)).toBe(
+      file.years[String(newest)]!.limits.qcd_annual_limit!.value,
+    );
     // Its own rows stand; running again adds nothing more.
-    expect(limit(db, 2027, "ira_limit")).toMatchObject({
+    expect(limit(db, early, "ira_limit")).toMatchObject({
       value: "8000",
       origin: "user",
     });
@@ -218,9 +224,9 @@ describe("reconcile", () => {
       (
         db
           .prepare(
-            "SELECT COUNT(*) AS n FROM contribution_limits WHERE tax_year = 2027",
+            "SELECT COUNT(*) AS n FROM contribution_limits WHERE tax_year = ?",
           )
-          .get() as { n: number }
+          .get(early) as { n: number }
       ).n;
     const before = count();
     reconcile(db);

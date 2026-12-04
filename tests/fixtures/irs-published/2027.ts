@@ -1,7 +1,7 @@
 /**
  * 2027 tax figures as published, hand-keyed from each document (read
  * 2026-11-09), never from `tax-data/us-federal/2027.json`. Checked by
- * `tests/tax-data/irs-published.test.ts` once complete.
+ * `tests/tax-data/irs-published.test.ts`.
  *
  * - RP26: Rev. Proc. 2026-35 § 3 (2027 items),
  *   https://www.irs.gov/pub/irs-drop/rp-26-35.pdf. Pages are the PDF's
@@ -10,12 +10,13 @@
  *   Deductibles (Nov 17, 2026; read 2026-11-17), https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles
  * - HHS26: 2026 HHS Poverty Guidelines, 91 FR 1797 (Jan 15, 2026),
  *   https://www.govinfo.gov/content/pkg/FR-2026-01-15/pdf/2026-00755.pdf
- *
- * STILL BLANK (final unpublished as of 2026-11-17): Pub 15-T (2027) § 1
- * annual percentage-method tables, both columns (irs.gov/pub/irs-pdf/p15t.pdf
- * is still "For use in 2026"; only an early-release draft exists). Key them
- * from the final, then add this year to PUBLISHED in
- * tests/tax-data/irs-published.test.ts; that test lists any blank left.
+ * - T27D: Pub 15-T (2027) early-release draft (Nov 12, 2026; read
+ *   2026-12-03), https://www.irs.gov/pub/irs-dft/p15t--dft.pdf. Its
+ *   tables are in the PDF's attachment "2027 Pub 15-T numbers only.xlsx",
+ *   sheet "1B % Method Tables - Automated"; the PDF's own table pages
+ *   still show 2026 parameters. The draft keeps half-dollar thresholds
+ *   and a 3-decimal base unrounded: re-check every row against the final
+ *   Pub 15-T (2027) when it is published.
  */
 import type { PublishedYear } from "./types";
 
@@ -99,89 +100,90 @@ export const PUBLISHED_2027: PublishedYear = {
     },
   },
 
-  // BLANK: Pub 15-T (2027) not yet published (checked 2026-11-09).
+  // Columns A, C, D of each annual schedule as given in T27D's sheet
+  // "1B % Method Tables - Automated", unrounded.
   withholding: {
     Single: {
       standard: {
-        cite: "",
+        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, STANDARD, Single or Married Filing Separately",
         value: [
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
+          { atLeast: 0, tentative: 0, rate: 0 },
+          { atLeast: 8_000, tentative: 0, rate: 0.1 },
+          { atLeast: 20_800, tentative: 1_280, rate: 0.12 },
+          { atLeast: 60_025, tentative: 5_987, rate: 0.22 },
+          { atLeast: 117_125, tentative: 18_549, rate: 0.24 },
+          { atLeast: 216_325, tentative: 42_357, rate: 0.32 },
+          { atLeast: 272_550, tentative: 60_349, rate: 0.35 },
+          { atLeast: 669_375, tentative: 199_237.75, rate: 0.37 },
         ],
       },
       checkbox: {
-        cite: "",
+        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, W-4 Line 2 Checkbox, Single or Married Filing Separately",
         value: [
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
+          { atLeast: 0, tentative: 0, rate: 0 },
+          { atLeast: 8_300, tentative: 0, rate: 0.1 },
+          { atLeast: 14_700, tentative: 640, rate: 0.12 },
+          { atLeast: 34_312.5, tentative: 2_993.5, rate: 0.22 },
+          { atLeast: 62_862.5, tentative: 9_274.5, rate: 0.24 },
+          { atLeast: 112_462.5, tentative: 21_178.5, rate: 0.32 },
+          { atLeast: 140_575, tentative: 30_174.5, rate: 0.35 },
+          { atLeast: 338_987.5, tentative: 99_618.875, rate: 0.37 },
         ],
       },
     },
     MFJ: {
       standard: {
-        cite: "",
+        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, STANDARD, Married Filing Jointly",
         value: [
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
+          { atLeast: 0, tentative: 0, rate: 0 },
+          { atLeast: 20_300, tentative: 0, rate: 0.1 },
+          { atLeast: 45_900, tentative: 2_560, rate: 0.12 },
+          { atLeast: 124_350, tentative: 11_974, rate: 0.22 },
+          { atLeast: 238_550, tentative: 37_098, rate: 0.24 },
+          { atLeast: 436_950, tentative: 84_714, rate: 0.32 },
+          { atLeast: 549_400, tentative: 120_698, rate: 0.35 },
+          { atLeast: 813_950, tentative: 213_290.5, rate: 0.37 },
         ],
       },
       checkbox: {
-        cite: "",
+        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, W-4 Line 2 Checkbox, Married Filing Jointly",
         value: [
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
+          { atLeast: 0, tentative: 0, rate: 0 },
+          { atLeast: 16_600, tentative: 0, rate: 0.1 },
+          { atLeast: 29_400, tentative: 1_280, rate: 0.12 },
+          { atLeast: 68_625, tentative: 5_987, rate: 0.22 },
+          { atLeast: 125_725, tentative: 18_549, rate: 0.24 },
+          { atLeast: 224_925, tentative: 42_357, rate: 0.32 },
+          { atLeast: 281_150, tentative: 60_349, rate: 0.35 },
+          { atLeast: 413_425, tentative: 106_645.25, rate: 0.37 },
         ],
       },
     },
     HOH: {
       standard: {
-        cite: "",
+        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, STANDARD, Unmarried Head of Household",
         value: [
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
+          { atLeast: 0, tentative: 0, rate: 0 },
+          { atLeast: 16_325, tentative: 0, rate: 0.1 },
+          { atLeast: 34_575, tentative: 1_825, rate: 0.12 },
+          { atLeast: 85_975, tentative: 7_993, rate: 0.22 },
+          { atLeast: 125_425, tentative: 16_672, rate: 0.24 },
+          { atLeast: 224_625, tentative: 40_480, rate: 0.32 },
+          { atLeast: 280_875, tentative: 58_480, rate: 0.35 },
+          { atLeast: 677_675, tentative: 197_360, rate: 0.37 },
         ],
       },
       checkbox: {
-        cite: "",
+        cite: "Pub 15-T (2027) early-release draft, attachment 2027 Pub 15-T numbers only.xlsx, sheet 1B, W-4 Line 2 Checkbox, Unmarried Head of Household",
         value: [
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
-          { atLeast: NaN, tentative: NaN, rate: NaN },
+          { atLeast: 0, tentative: 0, rate: 0 },
+          { atLeast: 12_462.5, tentative: 0, rate: 0.1 },
+          { atLeast: 21_587.5, tentative: 912.5, rate: 0.12 },
+          { atLeast: 47_287.5, tentative: 3_996.5, rate: 0.22 },
+          { atLeast: 67_012.5, tentative: 8_336, rate: 0.24 },
+          { atLeast: 116_612.5, tentative: 20_240, rate: 0.32 },
+          { atLeast: 144_737.5, tentative: 29_240, rate: 0.35 },
+          { atLeast: 343_137.5, tentative: 98_680, rate: 0.37 },
         ],
       },
     },

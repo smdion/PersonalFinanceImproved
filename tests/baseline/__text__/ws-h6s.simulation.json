@@ -5106,20 +5106,6 @@
        ],
        "withdrawalRoutingMode": "bracket_filling"
       },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
       "hasBudgetOverride": false,
       "individualAccountBalances": [
        {
@@ -5197,11 +5183,6 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
         "category": "401k"
        },
        {
@@ -5213,6 +5194,11 @@
         "cappedByAccount": false,
         "cappedByTaxType": false,
         "category": "hsa"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
        }
       ],
       "strategyAction": "rmd_based",
@@ -5331,7 +5317,7 @@
       "slots": [
        {
         "cappedByAccount": false,
-        "cappedByTaxType": false,
+        "cappedByTaxType": true,
         "category": "ira"
        },
        {
