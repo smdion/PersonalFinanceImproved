@@ -904,6 +904,20 @@ describe("budget router — syncBudgetFromApi", () => {
       expect(amountsOf(itemIds[0]!)).toEqual([100, 1500, 300]);
     });
 
+    it.each(["ynab", "actual"] as const)(
+      "%s: writes a goal with a fraction of a cent in whole cents",
+      async (service) => {
+        const { result, amountsOf, itemIds } = await pullWith(
+          [{ id: "c1", goalTarget: 1234.567 }],
+          0,
+          () => {},
+          service,
+        );
+        expect(result.updated).toBe(1);
+        expect(amountsOf(itemIds[0]!)).toEqual([1234.57]);
+      },
+    );
+
     it("skips a linked category with no goal instead of zeroing the item", async () => {
       const { result, amountsOf, itemIds } = await pullWith(
         [{ id: "c1", goalTarget: null }],

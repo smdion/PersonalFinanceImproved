@@ -20,6 +20,7 @@ import type { BudgetAPIClient, PreparedGoalWrite } from "@/lib/budget-api";
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { writeStamp } from "@/lib/utils/clock";
+import { roundToCents } from "@/lib/utils/math";
 import { log } from "@/lib/logger";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
@@ -113,7 +114,7 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
       skippedUnwritable.push(item.subcategory);
       continue;
     }
-    amounts[colIndex] = apiCat.goalTarget;
+    amounts[colIndex] = roundToCents(apiCat.goalTarget);
 
     await ctx.db
       .update(schema.budgetItems)

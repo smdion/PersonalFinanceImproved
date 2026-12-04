@@ -16,6 +16,7 @@ import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import { storedAmountList } from "@/lib/pure/budget/item-amount";
+import { roundToCents } from "@/lib/utils/math";
 
 /**
  * The Contribution Profile a budget-linked item edit writes into (the one the page shows).
@@ -132,7 +133,7 @@ export const itemAmountProcedures = {
             message: "Column index out of bounds",
           });
         }
-        amounts[input.colIndex] = input.amount;
+        amounts[input.colIndex] = roundToCents(input.amount);
         return tx
           .update(schema.budgetItems)
           .set({ amounts })
@@ -271,7 +272,7 @@ export const itemAmountProcedures = {
             continue;
           }
 
-          for (const c of changes) amounts[c.colIndex] = c.amount;
+          for (const c of changes) amounts[c.colIndex] = roundToCents(c.amount);
           await tx
             .update(schema.budgetItems)
             .set({ amounts })

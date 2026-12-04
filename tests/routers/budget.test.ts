@@ -495,6 +495,32 @@ describe("budget router", () => {
       });
     });
 
+    it("stores an amount in whole cents, as a money column holds it", async () => {
+      const itemId = itemIds[1]!;
+      const single = await caller.budget.updateItemAmount({
+        id: itemId,
+        colIndex: 0,
+        amount: 123.456,
+      });
+      expect((single!.amounts as number[])[0]).toBe(123.46);
+      await caller.budget.updateItemAmounts({
+        updates: [{ id: itemId, colIndex: 0, amount: 10.004 }],
+      });
+      const row = db
+        .select()
+        .from(sqliteSchema.budgetItems)
+        .where(eq(sqliteSchema.budgetItems.id, itemId))
+        .get()!;
+      expect((row.amounts as number[])[0]).toBe(10);
+
+      // Restore
+      await caller.budget.updateItemAmount({
+        id: itemId,
+        colIndex: 0,
+        amount: 600,
+      });
+    });
+
     it("throws for out-of-bounds colIndex", async () => {
       await expect(
         caller.budget.updateItemAmount({
