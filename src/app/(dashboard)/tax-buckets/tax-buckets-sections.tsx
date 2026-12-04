@@ -80,10 +80,10 @@ export function TaxBucketSummary({
                     <Badge color="amber">locked</Badge>
                     <span className="tabular-nums">{fmt(b.locked)}</span>
                   </span>
-                  {b.excludedJoint > 0 && (
+                  {b.excluded > 0 && (
                     <span className="text-faint">
-                      +{fmt(b.excludedJoint)} in joint accounts not included in
-                      this split
+                      +{fmt(b.excluded)} in joint accounts not included in this
+                      split
                     </span>
                   )}
                 </div>

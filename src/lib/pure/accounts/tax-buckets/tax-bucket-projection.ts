@@ -234,34 +234,13 @@ export function computeTaxBucketProjection(input: {
     const person =
       now.ownerPersonId != null ? peopleById.get(now.ownerPersonId) : undefined;
 
-    // An account with no resolvable owner ID at all (data gap, not a real
-    // joint account) gets no recomputation — same as the "now" view.
-    if (now.ownerPersonId != null && !person) {
-      return {
-        ...now,
-        balance,
-        slices: [],
-        ruleOf55: null,
-        rothBasisMeta: null,
-        ageThresholdStatus: null,
-      };
-    }
-
     let slices: EarlyAccessSlice[] = [];
     let ruleOf55: RuleOf55Status | null = now.ruleOf55;
     let rothBasisMeta: RothBasisMeta | null = now.rothBasisMeta;
 
-    if (
-      now.rothBasisMeta &&
-      isTaxFreeBucket(now.taxType) &&
-      now.rothBasisMeta.year < currentYear
-    ) {
-      staleBasisAccountNames.push(now.displayName);
-    }
-
-    if (now.ownerPersonId == null) {
-      // Joint account, no single owner: age-gated rules stay unattributed; the
-      // brokerage basis/growth split needs no person, so project it as below.
+    if (!person) {
+      // No owner among the people (joint, or one who isn't there): age-gated
+      // rules stay unattributed; the brokerage basis/growth split needs none.
       let projectedCostBasis: number | null = now.costBasis;
       if (now.costBasis != null) {
         projectedCostBasis = transitionCostBasis(
@@ -283,7 +262,15 @@ export function computeTaxBucketProjection(input: {
       };
     }
 
-    const ageAtTransition = ageInYear(person!.birthYear, transitionYear);
+    if (
+      now.rothBasisMeta &&
+      isTaxFreeBucket(now.taxType) &&
+      now.rothBasisMeta.year < currentYear
+    ) {
+      staleBasisAccountNames.push(now.displayName);
+    }
+
+    const ageAtTransition = ageInYear(person.birthYear, transitionYear);
     const rule = earlyAccessRuleOf(now.category);
     const isRoth = isTaxFreeBucket(now.taxType);
     let basis = { contributionBasis: 0, conversionBasis: 0 };
@@ -302,11 +289,10 @@ export function computeTaxBucketProjection(input: {
       ruleOf55 = projectRuleOf55(
         now.ruleOf55,
         transitionYear,
-        person!.birthYear,
+        person.birthYear,
         {
-          forceIneligible:
-            ruleOf55OverrideByPersonId?.get(now.ownerPersonId) === false,
-          ownerRetirementYear: retirementYearByPersonId?.get(now.ownerPersonId),
+          forceIneligible: ruleOf55OverrideByPersonId?.get(person.id) === false,
+          ownerRetirementYear: retirementYearByPersonId?.get(person.id),
         },
       );
     }

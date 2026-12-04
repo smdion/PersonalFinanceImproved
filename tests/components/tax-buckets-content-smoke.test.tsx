@@ -111,6 +111,7 @@ function breakdownAnswer() {
     portfolioByTaxType: breakdown.portfolioByTaxType,
     accounts,
     unknownTypeNotes: [],
+    ownerNotes: [],
     people,
   };
 }

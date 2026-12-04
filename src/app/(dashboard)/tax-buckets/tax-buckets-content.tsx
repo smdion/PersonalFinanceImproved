@@ -99,6 +99,7 @@ export function TaxBucketsContent() {
         view={view}
       />
       <UnknownTypeNotes notes={data.unknownTypeNotes} />
+      <UnknownTypeNotes notes={data.ownerNotes} />
 
       <TaxBucketKpis
         activeEntries={activeEntries}

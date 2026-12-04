@@ -9,8 +9,8 @@ import { penaltyFreePrefixAmount } from "@/lib/pure/accounts/early-access";
 import { AccountEntry } from "./tax-buckets-account-row";
 
 /** Groups every entry into the 5 buckets across both people ("Now" and "At
- *  Retirement"). A type with no early-access rule counts as accessible, joint or
- *  not; other joint entries are left out of the split and called out. */
+ *  Retirement"). A type with no early-access rule counts as accessible. Other
+ *  entries with no owner among the people are left out of the split, called out. */
 export function buildBuckets(entries: AccountEntry[]) {
   const buckets = new Map<
     BucketKey,
@@ -18,7 +18,7 @@ export function buildBuckets(entries: AccountEntry[]) {
       balance: number;
       accessibleNow: number;
       locked: number;
-      excludedJoint: number;
+      excluded: number;
       entries: AccountEntry[];
     }
   >();
@@ -29,7 +29,7 @@ export function buildBuckets(entries: AccountEntry[]) {
         balance: 0,
         accessibleNow: 0,
         locked: 0,
-        excludedJoint: 0,
+        excluded: 0,
         entries: [],
       });
     }
@@ -46,8 +46,8 @@ export function buildBuckets(entries: AccountEntry[]) {
     } else if (hasEarlyAccessRule(entry.category, "none")) {
       // No early-access gate: all of it is penalty-free, as the engine has it.
       b.accessibleNow += entry.balance;
-    } else if (entry.ownerPersonId == null) {
-      b.excludedJoint += entry.balance;
+    } else {
+      b.excluded += entry.balance;
     }
   }
   let householdTotal = 0;

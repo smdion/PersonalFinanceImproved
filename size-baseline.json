@@ -35,7 +35,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 269,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 120,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 136,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 137,
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 101,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 332,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
@@ -245,7 +245,7 @@
     "src/lib/demo/profiles/recently-retired.ts": 932,
     "src/lib/demo/profiles/single-income.ts": 475,
     "src/lib/pure/accounts/eligibility.ts": 316,
-    "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 360,
+    "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 346,
     "src/lib/pure/advice/milestones/custom-goals.ts": 129,
     "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 383,
     "src/lib/pure/advice/milestones/habits.ts": 391,
@@ -937,7 +937,7 @@
       "computeTaxBucketAnalysis": 187
     },
     "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": {
-      "computeTaxBucketProjection": 196
+      "computeTaxBucketProjection": 182
     },
     "src/lib/pure/advice/milestones/input.ts": {
       "buildMilestoneInput": 212
