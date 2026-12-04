@@ -146,7 +146,7 @@ export function capSpecMoney(
 /**
  * The part of each spec's `wanted` money (in spec order) the year's IRS limits leave after the
  * money already in (`held`, with the year's employer money): one cap pass. Held money is never cut
- * while `wagesByPerson` is null (no IRA pay bound), as the retired months pass it.
+ * for the money wanted on top of it.
  */
 export function capAfterHeld(
   specs: readonly ContributionSpec[],
