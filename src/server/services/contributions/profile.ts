@@ -35,6 +35,7 @@ export function resolveProfile<
      *  formula multiplies; `salary` above may already include a bonus, so
      *  computing off it would compound. */
     baseSalary: number;
+    bonusGross: number;
     totalComp: number;
   },
 >(
@@ -69,7 +70,6 @@ export function resolveProfile<
   const jobSalaries = liveJobSalaries.map((js) => ({
     ...js,
     salary: js.baseSalary,
-    bonusGross: js.totalComp - js.baseSalary,
   }));
   const combinedSalary = jobSalaries.reduce((sum, js) => sum + js.salary, 0);
 

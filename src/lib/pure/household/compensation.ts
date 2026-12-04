@@ -140,12 +140,7 @@ export function resolveCompensation(
     bonusMultiplier: String(entry.bonusMultiplier),
     monthsInBonusYear: entry.monthsInBonusYear,
   };
-  const bonus = computeBonusGross(
-    entry.salary,
-    terms.bonusPercent,
-    terms.bonusMultiplier,
-    terms.monthsInBonusYear,
-  );
+  const bonus = computeBonusGross(entry.salary, terms);
   return {
     salary: entry.salary,
     bonus,
@@ -257,10 +252,19 @@ export function contributionPay(
 ): { salary: number; bonusGross: number } {
   return {
     salary: baseSalary,
-    bonusGross:
-      bonusOverride ??
-      getTotalCompensation(baseSalary, bonusTerms) - baseSalary,
+    bonusGross: thisYearBonusGross(baseSalary, bonusTerms, bonusOverride),
   };
+}
+
+/** This year's bonus: the set amount to the cent when there is one, else the formula's
+ *  (computeBonusGross). Paycheck's bonus check and the contributions' bonus read it. */
+export function thisYearBonusGross(
+  salary: number,
+  terms: FormulaBonusTerms,
+  bonusOverride: number | null | undefined,
+): number {
+  if (bonusOverride != null) return roundToCents(bonusOverride);
+  return computeBonusGross(salary, terms);
 }
 
 /**
@@ -271,28 +275,24 @@ export function getTotalCompensation(
   baseSalary: number,
   bonusTerms: BonusTerms,
 ): number {
-  const bonus = computeBonusGross(
-    baseSalary,
-    bonusTerms.bonusPercent,
-    bonusTerms.bonusMultiplier,
-    bonusTerms.monthsInBonusYear,
-  );
-  return baseSalary + bonus;
+  return baseSalary + computeBonusGross(baseSalary, bonusTerms);
 }
+
+/** Bonus terms as stored (strings) or as Paycheck's input holds them (numbers). */
+type FormulaBonusTerms = { [K in keyof BonusTerms]: BonusTerms[K] | number };
 
 /** Gross bonus: salary × bonusPercent × bonusMultiplier × (monthsInBonusYear / 12). */
 export function computeBonusGross(
   salary: number,
-  bonusPercent: string | null,
-  bonusMultiplier: string | null,
-  monthsInBonusYear: number | null,
+  terms: FormulaBonusTerms,
 ): number {
-  const pct = toNumber(bonusPercent);
+  const pct = toNumber(terms.bonusPercent);
   if (pct <= 0) return 0;
   // A stored 0 means no bonus; only null defaults to 1×. `toNumber` maps both
   // to 0, so check first.
+  const { bonusMultiplier } = terms;
   const mult = bonusMultiplier === null ? 1 : toNumber(bonusMultiplier);
-  const months = monthsInBonusYear ?? 12;
+  const months = terms.monthsInBonusYear ?? 12;
   return roundToCents(salary * pct * mult * (months / 12));
 }
 
@@ -309,14 +309,7 @@ export function thisYearJobPay(
   const comp = resolveCompensation(salaryProfileActiveMap, job.id);
   const salary = whatIf?.salary ?? comp.salary;
   const bonusTerms = applyActiveBonusTerms(whatIf, comp.terms);
-  const { bonusGross } = contributionPay(
-    salary,
-    bonusTerms,
-    comp.bonusOverride,
-  );
-  const totalComp =
-    comp.bonusOverride != null
-      ? salary + comp.bonusOverride
-      : getTotalCompensation(salary, bonusTerms);
+  const bonusGross = thisYearBonusGross(salary, bonusTerms, comp.bonusOverride);
+  const totalComp = salary + bonusGross;
   return { comp, salary, bonusTerms, bonusGross, totalComp };
 }

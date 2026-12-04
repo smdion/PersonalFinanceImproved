@@ -249,7 +249,7 @@ export const salaryEntrySchema = z
     bonusMultiplier: z.number().nonnegative(),
     monthsInBonusYear: z.number().min(0).max(12),
     /** This year's actual paid-out bonus, pinned once known; the formula fields above (what
-     *  growth/projection math uses) stay untouched. Only the live Paycheck display reads it. */
+     *  growth/projection math uses) stay untouched. This year's bonus reads it (`thisYearBonusGross`). */
     bonusOverride: z.number().nonnegative().nullable(),
     payPeriod: payPeriodSchema,
     /** Absent = DEFAULT_SALARY_DIVISOR, so older entries need no backfill. */

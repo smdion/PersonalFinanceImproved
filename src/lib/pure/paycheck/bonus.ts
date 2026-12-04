@@ -10,6 +10,7 @@ import { yearPaydays } from "./year-paydays";
 import { isPreTax, regularFicaExemptPerPeriod } from "./taxable-wages";
 import { bonusCheckNet } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
+import { thisYearBonusGross } from "../household/compensation";
 
 /**
  * Whether a contribution account is paid through payroll: its own
@@ -77,19 +78,11 @@ export function calculateBonus(
   /** Regular pay's FICA wages for the year — what has used the SS wage base before the bonus. */
   regularFicaWagesAnnual: number,
 ): BonusEstimate {
-  // The set bonus, else salary × bonus% × multiplier × (months in bonus year / 12);
-  // no bonus percent and no set amount: $0.
-  const bonusGross =
-    input.bonusOverride !== null
-      ? roundToCents(input.bonusOverride)
-      : input.bonusPercent > 0
-        ? roundToCents(
-            input.annualSalary *
-              input.bonusPercent *
-              input.bonusMultiplier *
-              (input.monthsInBonusYear / 12),
-          )
-        : 0;
+  const bonusGross = thisYearBonusGross(
+    input.annualSalary,
+    input,
+    input.bonusOverride,
+  );
 
   // What the bonus check takes, per bonusCheckContribution.
   const bonusLines: DeductionLine[] = input.contributionAccounts.flatMap(

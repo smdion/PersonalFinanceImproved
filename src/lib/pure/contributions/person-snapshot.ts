@@ -19,7 +19,6 @@ import {
   applyActiveBonusTerms,
   applyActiveSalary,
   contributionPay,
-  getTotalCompensation,
   resolveCompensation,
 } from "@/lib/pure/household/compensation";
 import type { ContributionAccountInput } from "@/lib/pure/paycheck/paycheck.types";
@@ -53,10 +52,7 @@ export function personPay(
   const salary = pay.salary;
   // Total compensation this year (salary + this year's bonus) — the
   // savings rate denominator.
-  const totalCompensation =
-    comp.bonusOverride != null
-      ? dbSalary + comp.bonusOverride
-      : getTotalCompensation(dbSalary, bonusTerms);
+  const totalCompensation = dbSalary + pay.bonusGross;
 
   return { dbSalary, pay, salary, totalCompensation };
 }
