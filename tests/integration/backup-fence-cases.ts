@@ -379,8 +379,10 @@ export function backupFenceCases(fresh: () => Promise<FenceDb>) {
     const { db, done } = await fresh();
     try {
       const { schema, createVersion, restoreVersion } = await app();
-      const { hasSyncedToday, transactionWindowStart } =
+      const { hasSyncedToday } =
         await import("@/server/services/sync/simplefin/sync");
+      const { transactionWindowStart } =
+        await import("@/lib/pure/sync/simplefin-window");
       const atVersion = daysAgo(30);
       await household(db, "Kept", ["simplefin"], atVersion);
       const version = await createVersion(db, {

@@ -24,6 +24,11 @@ import {
 import { ingestInvestmentData, type IngestSummary } from "./ingest";
 import { reidentifySimplefinAccounts } from "./reidentify";
 import { upsertSimplefinAccounts } from "./accounts";
+import {
+  DEFAULT_MAX_WINDOW_DAYS,
+  outFeeds,
+  transactionWindowStart,
+} from "@/lib/pure/sync/simplefin-window";
 import { utcDayOf } from "@/lib/utils/date";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -41,28 +46,7 @@ type SimplefinSyncResult = {
   investments?: Omit<IngestSummary, "warnings">;
 };
 
-/** Re-request this many days before the last successful sync so late-posting rows are caught. */
-const WINDOW_OVERLAP_DAYS = 5;
-/**
- * SimpleFIN keeps 90 days of transactions and an exact 90 can already be capped,
- * so ask for a day less; a smaller reported limit wins (learnWindowLimit).
- */
-const DEFAULT_MAX_WINDOW_DAYS = 89;
 const WINDOW_LIMIT_KEY = "simplefin_window_limit_days";
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-/** Start of the transaction window to request: last success minus the overlap, at most `maxDays` back. */
-export function transactionWindowStart(
-  lastSyncedAt: Date | null,
-  now: Date,
-  maxDays: number = DEFAULT_MAX_WINDOW_DAYS,
-): Date {
-  const earliest = now.getTime() - maxDays * DAY_MS;
-  if (!lastSyncedAt) return new Date(earliest);
-  return new Date(
-    Math.max(earliest, lastSyncedAt.getTime() - WINDOW_OVERLAP_DAYS * DAY_MS),
-  );
-}
 
 const LAST_ERROR_SETTING_KEY = "simplefin_last_error";
 const PARTIAL_SYNC_STATE_KEY = "simplefin_partial_sync_state";
@@ -290,6 +274,8 @@ export async function runSimplefinSync(
         externalAccountId: schema.simplefinAccounts.externalAccountId,
         orgName: schema.simplefinAccounts.orgName,
         accountName: schema.simplefinAccounts.accountName,
+        linkedPerformanceAccountId:
+          schema.simplefinAccounts.linkedPerformanceAccountId,
       })
       .from(schema.simplefinAccounts)
       .where(eq(schema.simplefinAccounts.isIncluded, true));
@@ -298,9 +284,8 @@ export async function runSimplefinSync(
     // limit (exceeding it can disable the connection). Replays don't count.
     await pruneSimplefinRequestLog(db, asOfDate);
     await stopAtSimplefinQuota(db, asOfDate);
-    // Based on the last complete investment ingest, not the balance sync:
-    // the first sync after upgrading (or after a failed ingest) must reach
-    // back the full window SimpleFIN still holds.
+    // Based on the last complete investment ingest, not the balance sync: a
+    // sync after a failed ingest reaches back the full window SimpleFIN holds.
     const windowStart = transactionWindowStart(
       await getInvestmentsSyncedAt(db),
       asOfDate,
@@ -390,6 +375,7 @@ export async function runSimplefinSync(
       return { totalBalance, accountCount, missingAccounts };
     });
     const { totalBalance, accountCount, missingAccounts } = synced;
+    const out = outFeeds(expectedIncluded, response, missingAccounts);
     const missingWarning =
       missingAccounts.length > 0
         ? `${missingAccounts.length} of ${expectedIncluded.length} linked account${expectedIncluded.length === 1 ? "" : "s"} didn't respond this sync (will retry): ${missingAccounts.map((a) => `${a.orgName} ${a.accountName}`).join(", ")}`
@@ -427,10 +413,8 @@ export async function runSimplefinSync(
       const { warnings, ...counts } = summary;
       investments = counts;
       ingestWarnings.push(...warnings);
-      // Only a complete ingest moves the window forward: an account that
-      // errored or didn't answer is re-requested from the old start.
-      if (accountIdsWithErrors.length === 0 && missingAccounts.length === 0)
-        await setInvestmentsSyncedAt(db, asOfDate);
+      // A feed that errored or didn't answer is asked for again from here.
+      if (out.length === 0) await setInvestmentsSyncedAt(db, asOfDate);
     } catch (e) {
       ingestWarnings.push(
         `Couldn't store holdings and transactions this sync: ${e instanceof Error ? e.message.slice(0, 200) : String(e)}`,
