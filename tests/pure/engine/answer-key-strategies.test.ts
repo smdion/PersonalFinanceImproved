@@ -294,8 +294,6 @@ function withdrawn(y: EngineYearProjection): number {
 // The v0.11 items each expected failure waits on (todo/v0.11.x.md
 // § Strategies, § Engine).
 const GK06_RULES = `v0.11 Strategies "Guardrails isn't the published GK06 rule set"`;
-const RAILS = `v0.11 Strategies "RMD Spending re-inflates a typed budget" (float noise on both rails)`;
-const TYPED_YEAR = `v0.11 Strategies "RMD Spending re-inflates a typed budget"`;
 const RMD_AGE = `v0.11 Strategies "RMD Spending starts at a hard-coded 72"`;
 const DECLINE_CARRY = `v0.11 Strategies "RMD Spending starts at a hard-coded 72" (Spending Decline: carry last year's amount)`;
 const REAL_BOUNDS = `v0.11 Strategies "Vanguard Dynamic: switch the ceiling and floor to real" (decision G4)`;
@@ -469,16 +467,13 @@ describe("answer key: Guardrails", () => {
     );
   });
 
-  xfail({
-    id: "strategies/C16 [WDR-08]",
-    todo: RAILS,
+  it("strategies/C16 [WDR-08] the lower rail is strict: 40,000", () => {
     // IWR 5%, candidate 40,000, B 1,000,000, π 0: 4.00% is exactly 0.8 ×
     // 5%, not "more than" 20% below (GK06 p7-8) → no raise: 40,000.
-    // Today 0.05 × 0.8 = 0.04000000000000001 > 0.04 reads as below the
-    // rail: 40,000 + 10% = 44,000 (verdict G3).
-    run: () => gk({ iwr: 0.05, prior: 40_000, pi: 0, R: 0.05, B: 1_000_000 }),
-    expected: 40_000,
-    today: 44_000,
+    cents(
+      gk({ iwr: 0.05, prior: 40_000, pi: 0, R: 0.05, B: 1_000_000 }),
+      40_000,
+    );
   });
 
   it("strategies/C17 [WDR-08] a loss year inside the band: freeze only, 50,000", () => {
@@ -872,14 +867,11 @@ describe("answer key: RMD Spending", () => {
   // N1: the real engine, Single born 1960, retired 2026 at 66 (RMD age
   // 75, so 2028 is in the pre-RMD phase), budget 80,000, π 3%; 2028 set
   // to 50,000 a month. A figure typed for a year "is what it says"
-  // (`expense-endings.ts:8`): 600,000, as Fixed and Forgo give. Today
-  // RMD Spending raises it by CPI: 618,000 (verdict N1,
-  // `rmd-spending.ts:34-35`). 2028 must be a later retirement year: as
-  // the first one the engine pays 600,000 and the case can't fail.
-  xfail({
-    id: "strategies/N1 [WDR-11]",
-    todo: TYPED_YEAR,
-    run: () =>
+  // (`expense-endings.ts:8`): 600,000, as Fixed and Forgo give. 2028 must
+  // be a later retirement year: as the first one the engine pays 600,000
+  // whatever the strategy does with a typed figure.
+  it("strategies/N1 [WDR-11] a typed year before the RMD age is what it says: 600,000", () => {
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -896,9 +888,9 @@ describe("answer key: RMD Spending", () => {
         ),
         { y2027: 2027, y2028: 2028 },
       ),
-    expected: { y2027: 82_400, y2028: 600_000 },
-    today: { y2027: 82_400, y2028: 618_000 },
-    tolerance: ENGINE,
+      { y2027: 82_400, y2028: 600_000 },
+      ENGINE,
+    );
   });
 
   it("strategies/C31 [WDR-11] Pub 590-B's example: 100,000 at 75 → 4,065.04", () => {

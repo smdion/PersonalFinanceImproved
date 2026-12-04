@@ -15,9 +15,9 @@ import type {
 // ---------------------------------------------------------------------------
 
 export interface GuytonKlingerParams {
-  /** If currentRate < initialRate × upperGuardrail, increase spending. */
+  /** If the draw's rate < initialRate × upperGuardrail, increase spending. */
   upperGuardrail: number;
-  /** If currentRate > initialRate × lowerGuardrail, decrease spending. */
+  /** If the draw's rate > initialRate × lowerGuardrail, decrease spending. */
   lowerGuardrail: number;
   /** Spending increase when upper guardrail triggers. E.g. 0.10 = 10%. */
   increasePercent: number;
@@ -190,14 +190,18 @@ export function applyGuytonKlinger(
   const draw = portfolioShare(projectedExpenses);
   // The withdrawal rule took spending under Social Security: covered too.
   if (draw <= 0) return covered(projectedExpenses);
-  const currentRate = draw / portfolioBalance;
-  if (currentRate < initialWithdrawalRate * gk.upperGuardrail) {
+  // Each rail is judged as dollars of draw, in cents, so a rate exactly on a
+  // rail (5% × 0.8 of the balance) is on it, never past it by float noise.
+  const drawCents = roundToCents(draw);
+  const railDraw = (rail: number) =>
+    roundToCents(initialWithdrawalRate * rail * portfolioBalance);
+  if (drawCents < railDraw(gk.upperGuardrail)) {
     // Portfolio has grown — increase spending
     projectedExpenses = roundToCents(
       projectedExpenses + draw * gk.increasePercent,
     );
     guardrailTriggered = "increase";
-  } else if (currentRate > initialWithdrawalRate * gk.lowerGuardrail) {
+  } else if (drawCents > railDraw(gk.lowerGuardrail)) {
     // Portfolio has shrunk — decrease spending
     projectedExpenses = roundToCents(
       projectedExpenses - draw * gk.decreasePercent,
