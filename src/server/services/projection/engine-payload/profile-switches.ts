@@ -166,7 +166,7 @@ export function buildProfileSwitches<
     const comp = resolveCompensation(salaryProfileActiveMap, j.id);
     return {
       job: { id: j.id, personId: j.personId },
-      ...contributionPay(comp.salary, comp.terms),
+      ...contributionPay(comp.salary, comp.terms, null),
       baseSalary: comp.salary,
       totalComp: getTotalCompensation(comp.salary, comp.terms),
     };
@@ -302,7 +302,7 @@ export function buildProfileSwitches<
           );
           return {
             job: { id: j.id, personId: j.personId },
-            ...contributionPay(comp.salary, comp.terms),
+            ...contributionPay(comp.salary, comp.terms, null),
             baseSalary: comp.salary,
             totalComp: getTotalCompensation(comp.salary, comp.terms),
           };

@@ -243,13 +243,13 @@ export function mergeSalaryProfileJobFields<J extends { id: number }>(
 
 /**
  * A job's pay as contributions see it: base salary (percent-of-pay and match) and
- * bonus (each account's own bonusCheckContribution). Pass `bonusOverride` for
- * this year's figures; omit it for anything projected forward.
+ * bonus (each account's own bonusCheckContribution). Pass the entry's `bonusOverride`
+ * for this year's figures, and null for anything projected forward.
  */
 export function contributionPay(
   baseSalary: number,
   bonusTerms: BonusTerms,
-  bonusOverride?: number | null,
+  bonusOverride: number | null,
 ): { salary: number; bonusGross: number } {
   return {
     salary: baseSalary,
@@ -262,7 +262,7 @@ export function contributionPay(
 export function thisYearBonusGross(
   salary: number,
   terms: FormulaBonusTerms,
-  bonusOverride: number | null | undefined,
+  bonusOverride: number | null,
 ): number {
   if (bonusOverride != null) return roundToCents(bonusOverride);
   return computeBonusGross(salary, terms);

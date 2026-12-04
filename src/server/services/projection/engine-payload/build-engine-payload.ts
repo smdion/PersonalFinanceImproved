@@ -244,7 +244,7 @@ export async function buildEnginePayload(
       job,
       // Base salary + the bonus (each account takes from it only when set
       // to, fromBonus; the formula bonus — the projection grows it forward).
-      ...contributionPay(salary, bonusTerms),
+      ...contributionPay(salary, bonusTerms, null),
       // This year's — the pinned bonus when there is one — for this year's
       // contribution lines (display specs), never for growth.
       bonusGrossThisYear: contributionPay(

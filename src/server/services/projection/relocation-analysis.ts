@@ -271,7 +271,7 @@ export async function computeRelocationAnalysis(
     const comp = resolveCompensation(salaryProfileActiveMap, j.id);
     return {
       job: j,
-      ...contributionPay(comp.salary, comp.terms),
+      ...contributionPay(comp.salary, comp.terms, null),
       baseSalary: comp.salary,
       totalComp: getTotalCompensation(comp.salary, comp.terms),
       resolvedBonusOverride: null,

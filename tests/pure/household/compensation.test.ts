@@ -83,7 +83,7 @@ describe("contributionPay", () => {
   it("is the base salary and the bonus, never folded into the salary", () => {
     // 120000 * 0.10 * 1 * (12/12) = 12000. Which accounts the bonus check
     // takes is each account's own election (bonusCheckContribution).
-    expect(contributionPay(120000, bonusTerms)).toEqual({
+    expect(contributionPay(120000, bonusTerms, null)).toEqual({
       salary: 120000,
       bonusGross: 12000,
     });
@@ -103,7 +103,9 @@ describe("contributionPay", () => {
   // 123,456.78 × 10% = 12,345.678, to the cent 12,345.68: the bonus Paycheck
   // shows (calculateBonus). The bonus checks' contributions take the same one.
   it("is the formula's bonus to the cent, as Paycheck's gross: 12,345.68", () => {
-    expect(contributionPay(123_456.78, bonusTerms).bonusGross).toBe(12_345.68);
+    expect(contributionPay(123_456.78, bonusTerms, null).bonusGross).toBe(
+      12_345.68,
+    );
   });
 
   // A set bonus is a whole-cent amount, as Paycheck reads it: 1,234.567 is 1,234.57.
