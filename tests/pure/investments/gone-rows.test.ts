@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   goneOwnerNotes,
+  ownerGroupKey,
   readablePerformanceRows,
 } from "@/lib/pure/investments/gone-rows";
 import { performanceAnnualRows } from "@/lib/pure/investments/performance-annual-rows";
@@ -86,5 +87,15 @@ describe("goneOwnerNotes", () => {
       expect.stringContaining('"A 401k (Acme)"'),
       expect.stringContaining('"D 401k (Acme)"'),
     ]);
+  });
+});
+
+describe("ownerGroupKey", () => {
+  it("groups a person by id, no owner as joint, and every gone owner as one", () => {
+    const people = new Map([[1, "Alex"]]);
+    expect(ownerGroupKey(1, people)).toBe(1);
+    expect(ownerGroupKey(null, people)).toBe("joint");
+    expect(ownerGroupKey(98, people)).toBe("gone");
+    expect(ownerGroupKey(99, people)).toBe("gone");
   });
 });

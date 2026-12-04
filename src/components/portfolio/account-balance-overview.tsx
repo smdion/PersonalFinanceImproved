@@ -26,7 +26,10 @@ import { withBookedTaxTypes } from "@/lib/pure/net-worth/tax-location";
 import { SummaryTable } from "./summary-table";
 import { SettingsLink } from "@/components/ui/settings-link";
 import { StoredDataNotes } from "@/components/ui/unknown-type-notes";
-import { goneOwnerNotes } from "@/lib/pure/investments/gone-rows";
+import {
+  goneOwnerNotes,
+  ownerGroupKey,
+} from "@/lib/pure/investments/gone-rows";
 
 export function AccountBalanceOverview() {
   const { data: latestSnap } =
@@ -86,12 +89,12 @@ export function AccountBalanceOverview() {
       .map(([inst, amount]) => ({ label: inst, amount: amount }));
 
     // --- Per Person (detail: person + taxType) ---
-    // Keyed by ownerPersonId, not display name: names aren't unique in the DB.
+    // Keyed by person id (names aren't unique); every gone owner shares one key.
     const byPersonTaxType = new Map<string, { name: string; amount: number }>();
     for (const a of accounts) {
       const name = personDisplayName(a.ownerPersonId, peopleMap);
       const taxLabel = taxTypeLabel(a.taxType);
-      const key = `${a.ownerPersonId ?? "null"}:${a.taxType}`;
+      const key = `${ownerGroupKey(a.ownerPersonId, peopleMap)}:${a.taxType}`;
       const existing = byPersonTaxType.get(key);
       const label = `${name} ${taxLabel}`;
       byPersonTaxType.set(key, {
@@ -110,7 +113,7 @@ export function AccountBalanceOverview() {
     >();
     for (const a of accounts) {
       const name = personDisplayName(a.ownerPersonId, peopleMap);
-      const key = a.ownerPersonId ?? "null";
+      const key = ownerGroupKey(a.ownerPersonId, peopleMap);
       const existing = byPerson.get(key);
       byPerson.set(key, {
         name,

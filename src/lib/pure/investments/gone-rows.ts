@@ -16,6 +16,16 @@ type NamedAccount = Parameters<typeof accountDisplayName>[0] & {
 const ownerGone = (id: number | null, peopleMap: Map<number, string>) =>
   id != null && !peopleMap.has(id);
 
+/** The row an owner's money groups under: the person's id, "joint" for no
+ *  owner, or one "gone" row for every owner not among the people. */
+export function ownerGroupKey(
+  id: number | null,
+  peopleMap: Map<number, string>,
+): number | "joint" | "gone" {
+  if (id == null) return "joint";
+  return ownerGone(id, peopleMap) ? "gone" : id;
+}
+
 /** One note per account whose stored owner isn't among the people: no
  *  person's figures count it. */
 export function goneOwnerNotes(
