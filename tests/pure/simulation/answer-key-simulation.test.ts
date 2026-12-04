@@ -315,41 +315,69 @@ describe('answer key: "vs budget" compares delivered spending', () => {
     // and Social Security stays above the budget (1.03 > 1.02). The
     // balance stays near 998,000: nothing runs out and no year draws less
     // than its target, so every trial is stable: "vs strategy" 100%.
-    // Today a year after the first with target 0 and draw 0 reads as a
-    // depleted portfolio (`runTrials`), so no trial is stable: 0%.
-    xfail({
-      id: "sim/SS [SIM-11]",
-      todo: 'v0.11.2 Simulation "Spending stability collapses when the post-retirement inflation rate is below general inflation"',
-      run: () => {
-        const h = {
-          start: 1_000_000,
-          spend: 40_000,
-          years: 30,
-          inflation: 0.03,
-        };
-        const r = calculateMonteCarlo({
-          ...flatSimulation(h, 0),
-          engineInput: {
-            ...retiree(h),
-            postRetirementInflationRate: 0.02,
-            socialSecurityEntries: [
-              {
-                personId: 1,
-                personName: "Ann",
-                birthYear: 1961,
-                startAge: 65,
-                annualAmount: 39_000,
-              },
-            ],
-          },
-        });
-        return {
-          success: r.successRate,
-          vsStrategy: r.spendingStabilityRate,
-        };
+    it("sim/SS [SIM-11] every trial is stable and succeeds", () => {
+      const h = {
+        start: 1_000_000,
+        spend: 40_000,
+        years: 30,
+        inflation: 0.03,
+      };
+      const r = calculateMonteCarlo({
+        ...flatSimulation(h, 0),
+        engineInput: {
+          ...retiree(h),
+          postRetirementInflationRate: 0.02,
+          socialSecurityEntries: [
+            {
+              personId: 1,
+              personName: "Ann",
+              birthYear: 1961,
+              startAge: 65,
+              annualAmount: 39_000,
+            },
+          ],
+        },
+      });
+      expect({
+        success: r.successRate,
+        vsStrategy: r.spendingStabilityRate,
+      }).toEqual({ success: 1, vsStrategy: 1 });
+    });
+  });
+
+  // Invented household: Fixed strategy, Roth 2,000,000, Retirement budget
+  // 40,000, 0% return and inflation, 10 years from 65. Social Security of
+  // 50,000 starts at 70 and covers the budget, so from 70 the strategy asks
+  // nothing of the portfolio: its baseline (`targetWithdrawal`) is 0 and it
+  // draws 0. Years 65-69 draw 40,000 of a 40,000 baseline: ratio 1. Years
+  // 70-74 asked nothing and got it, with no unmet need: ratio 1, no breach.
+  // So 10 bands, every median 1, 0 breached years, and every trial is
+  // stable: "vs strategy" 5 of 5 = 100%.
+  it("sim/T6 [SIM-11] a year with no strategy baseline and no unmet need reads 100% and breaches nothing", () => {
+    const sim = flatSimulation(
+      { start: 2_000_000, spend: 40_000, years: 10, inflation: 0 },
+      0,
+    );
+    const r = calculateMonteCarlo({
+      ...sim,
+      engineInput: {
+        ...sim.engineInput,
+        socialSecurityEntries: (
+          sim.engineInput.socialSecurityEntries ?? []
+        ).map((e) => ({ ...e, annualAmount: 50_000 })),
       },
-      expected: { success: 1, vsStrategy: 1 },
-      today: { success: 1, vsStrategy: 0 },
+    });
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      bands: bands.map((b) => b.age),
+      breachedYears: bands.filter((b) => (b.breachRate ?? 0) > 0).length,
+      p50: bands.map((b) => b.p50),
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      bands: [65, 66, 67, 68, 69, 70, 71, 72, 73, 74],
+      breachedYears: 0,
+      p50: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+      vsStrategy: 1,
     });
   });
 });

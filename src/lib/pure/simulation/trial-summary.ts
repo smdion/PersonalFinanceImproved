@@ -153,58 +153,32 @@ export function stabilityBands(records: TrialRecords) {
   if (!first) return { spendingStabilityBands: null };
   const { age: retirementStartAge, year: retirementStartYear } = first;
 
-  const stratRatioBands: MonteCarloPercentileBand[] = [];
-  const budgetRatioBands: MonteCarloPercentileBand[] = [];
-  for (let di = 0; di < records.numDecumulationYears; di++) {
-    const stratRatios = records.stratRatiosByDecumulationYear[di]!;
-    if (stratRatios.length === 0) continue;
-    const sortedStrat = [...stratRatios].sort((a, b) => a - b);
-    const stratMean = sumBy(stratRatios, (v) => v) / stratRatios.length;
-    const stratBreachRate = safeDivide(
-      stratRatios.filter((r) => r < SIMULATION_SPENDING_STABILITY_THRESHOLD)
-        .length,
-      stratRatios.length,
-      0,
-    );
-    stratRatioBands.push({
-      year: retirementStartYear + di,
-      age: retirementStartAge + di,
-      p5: percentile(sortedStrat, 5),
-      p10: percentile(sortedStrat, 10),
-      p25: percentile(sortedStrat, 25),
-      p50: percentile(sortedStrat, 50),
-      p75: percentile(sortedStrat, 75),
-      p90: percentile(sortedStrat, 90),
-      p95: percentile(sortedStrat, 95),
-      mean: stratMean,
-      breachRate: stratBreachRate,
+  // One band per spending year, from its trials' ratios (yearRatio).
+  const bandsOf = (byYear: number[][]) =>
+    byYear.flatMap((ratios, di): MonteCarloPercentileBand[] => {
+      if (ratios.length === 0) return [];
+      const sorted = [...ratios].sort((a, b) => a - b);
+      const breaches = ratios.filter(
+        (r) => r < SIMULATION_SPENDING_STABILITY_THRESHOLD,
+      ).length;
+      return [
+        {
+          year: retirementStartYear + di,
+          age: retirementStartAge + di,
+          p5: percentile(sorted, 5),
+          p10: percentile(sorted, 10),
+          p25: percentile(sorted, 25),
+          p50: percentile(sorted, 50),
+          p75: percentile(sorted, 75),
+          p90: percentile(sorted, 90),
+          p95: percentile(sorted, 95),
+          mean: sumBy(ratios, (v) => v) / ratios.length,
+          breachRate: breaches / ratios.length,
+        },
+      ];
     });
-
-    const budgetRatios = records.budgetRatiosByDecumulationYear[di]!;
-    if (budgetRatios.length > 0) {
-      const sortedBudget = [...budgetRatios].sort((a, b) => a - b);
-      const budgetMean = sumBy(budgetRatios, (v) => v) / budgetRatios.length;
-      const budgetBreachRate = safeDivide(
-        budgetRatios.filter((r) => r < SIMULATION_SPENDING_STABILITY_THRESHOLD)
-          .length,
-        budgetRatios.length,
-        0,
-      );
-      budgetRatioBands.push({
-        year: retirementStartYear + di,
-        age: retirementStartAge + di,
-        p5: percentile(sortedBudget, 5),
-        p10: percentile(sortedBudget, 10),
-        p25: percentile(sortedBudget, 25),
-        p50: percentile(sortedBudget, 50),
-        p75: percentile(sortedBudget, 75),
-        p90: percentile(sortedBudget, 90),
-        p95: percentile(sortedBudget, 95),
-        mean: budgetMean,
-        breachRate: budgetBreachRate,
-      });
-    }
-  }
+  const stratRatioBands = bandsOf(records.stratRatiosByDecumulationYear);
+  const budgetRatioBands = bandsOf(records.budgetRatiosByDecumulationYear);
 
   const spendingStabilityBands =
     stratRatioBands.length > 0

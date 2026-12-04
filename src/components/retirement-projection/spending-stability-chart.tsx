@@ -1,7 +1,10 @@
 "use client";
 
 import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { stabilityReading } from "@/lib/pure/simulation/stability-reading";
+import {
+  stabilityReading,
+  yearRatio,
+} from "@/lib/pure/simulation/stability-reading";
 import { useEffect, useRef } from "react";
 
 /** Yearly Income Stability bar chart: withdrawal as % of baseline per year
@@ -12,7 +15,6 @@ import {
   formatPercent,
   compactCurrency,
 } from "@/lib/utils/format";
-import { safeDivide } from "@/lib/utils/math";
 import { type WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import {
   ComposedChart,
@@ -132,11 +134,11 @@ export function SpendingStabilityChart({
           ? entry.raiseBaseline
           : year1Withdrawal * inflationFactor
         : entry.budget;
-      // Budget view: strategy spending vs budget; strategy view: withdrawal vs
-      // the strategy's own baseline. Zero baseline → 0% (as in trial-run.ts).
-      // The ratio is deflate-agnostic; only display dollars need `deflate`.
+      // Budget view: spending vs budget; strategy view: withdrawal vs its baseline, each
+      // read as the Simulation reads it (yearRatio). Only display dollars need `deflate`.
       const measured = isStrategy ? entry.draw : entry.spending;
-      const ratio = safeDivide(measured, baseline, 0);
+      const unmet = isStrategy && yearRow.unmetNeedMaterial === true;
+      const ratio = yearRatio(measured, baseline, unmet);
 
       const band = simulationBandMap?.get(yearRow.age);
 

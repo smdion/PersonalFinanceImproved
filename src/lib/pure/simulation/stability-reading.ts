@@ -22,6 +22,17 @@ export function runPhases(
   };
 }
 
+/** A year's stability ratio: what it drew or spent over its baseline. A year with no baseline
+ *  reads 0 when its need went unmet (the money ran out), else 1: it asked nothing, and got it. */
+export function yearRatio(
+  measured: number,
+  baseline: number,
+  unmetNeed: boolean,
+) {
+  if (baseline !== 0) return measured / baseline;
+  return unmetNeed ? 0 : 1;
+}
+
 export function stabilityReading(years: readonly EngineYearProjection[]) {
   return spendingYears(years).map((y) => ({
     row: y,

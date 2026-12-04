@@ -2,7 +2,7 @@
 import { planEndAge } from "@/lib/pure/household/household-timeline";
 import { assessPlan, type PlanFailureReason } from "../retirement/plan-outcome";
 import { calculateProjection } from "../engine";
-import { runPhases, stabilityReading } from "./stability-reading";
+import { runPhases, stabilityReading, yearRatio } from "./stability-reading";
 import { runInflationPath } from "../engine/inflation-path";
 import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import { createPRNG, sampleBlendedReturn, sampleNormalMeanStd } from "./random";
@@ -223,38 +223,23 @@ export function runTrials(
         );
       const baselineOf = (entry: (typeof readings)[number], i: number) =>
         strategyUsesRaise ? entry.raiseBaseline : inflatedYear1(i);
-      const isStable =
-        year1Withdrawal === 0 ||
-        readings.every((entry, i) => {
-          const baseline = baselineOf(entry, i);
-          // A depleted portfolio (both target and actual = 0) is NOT stable
-          if (baseline === 0 && entry.row.totalWithdrawal === 0 && i > 0)
-            return false;
-          return (
-            baseline === 0 ||
-            entry.draw >= SIMULATION_SPENDING_STABILITY_THRESHOLD * baseline
-          );
-        });
-      if (isStable) spendingStableCount++;
-
-      // Budget stability: strategySpending against the year's real budget (budgetOnlyExpenses,
-      // never changed by a strategy's guardrails, unlike projectedExpenses) — spending against
-      // spending, since the gross withdrawal is net of Social Security and gross of tax.
-      const isBudgetStable = readings.every(
-        (entry) =>
-          entry.budget === 0 ||
-          entry.spending >=
-            SIMULATION_SPENDING_STABILITY_THRESHOLD * entry.budget,
+      // Each year's ratio (yearRatio) feeds both the trial's verdict and the chart's bands.
+      // Budget: strategySpending against the year's real budget (budgetOnlyExpenses, never
+      // changed by a strategy's guardrails), so a budget year has no unmet-need reading.
+      const stratRatios = readings.map((entry, i) => {
+        const unmet = entry.row.unmetNeedMaterial === true;
+        return yearRatio(entry.draw, baselineOf(entry, i), unmet);
+      });
+      const budgetRatios = readings.map((entry) =>
+        yearRatio(entry.spending, entry.budget, false),
       );
-      if (isBudgetStable) budgetStableCount++;
-      // Per-year spending ratios for stability chart bands.
-      readings.slice(0, numDecumulationYears).forEach((entry, di) => {
-        stratRatiosByDecumulationYear[di]!.push(
-          safeDivide(entry.draw, baselineOf(entry, di), 0),
-        );
-        budgetRatiosByDecumulationYear[di]!.push(
-          safeDivide(entry.spending, entry.budget, 0),
-        );
+      const holds = (r: number) => r >= SIMULATION_SPENDING_STABILITY_THRESHOLD;
+      if (year1Withdrawal === 0 || stratRatios.every(holds))
+        spendingStableCount++;
+      if (budgetRatios.every(holds)) budgetStableCount++;
+      stratRatios.slice(0, numDecumulationYears).forEach((ratio, di) => {
+        stratRatiosByDecumulationYear[di]!.push(ratio);
+        budgetRatiosByDecumulationYear[di]!.push(budgetRatios[di]!);
       });
     } else {
       spendingStableCount++; // no decumulation = vacuously stable
