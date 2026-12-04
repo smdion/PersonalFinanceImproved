@@ -16,6 +16,7 @@ import { applyLumpSums } from "./lump-sum";
 import { isRetirementTraditional, perOwnerRmds } from "./helpers";
 import { irmaaOutsideNeed } from "./irmaa-charge";
 import { irmaaCapTerms } from "./whole-tax-year";
+import type { ConversionTaxTerms } from "../conversion-tax";
 import { refreshViews } from "./settle";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { yearNeed } from "./year-need";
@@ -153,6 +154,7 @@ export function yearRothConversion(
   state: ProjectionLoopState,
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced" | "parts">,
+  onTop: ConversionTaxTerms,
 ) {
   const { rmdStartAgeByPerson, indAccounts, indKey, input } = ctx;
   const { filingStatus } = input;
@@ -163,12 +165,10 @@ export function yearRothConversion(
     indBalance,
     indKey,
   );
-  const { grownTaxBrackets } = thisYear.tables;
   const { totalTraditionalWithdrawal } = flow.rmd;
   const { targetWithdrawal, pay } = flow.need;
   const { resolvedConversionTarget } = flow.route;
   const { taxableSS, taxFromSlots, standardDeduction } = flow.priced;
-  const { brokerageGainsPortion } = flow.parts;
   const share = thisYear.setup.spendingShare; // none past mid-December in year 0
   // RMD-aware conversion smoothing (rmd-smoothing.ts): per owner, so tracked accounts only.
   let rmdSmoothingTarget: number | undefined;
@@ -209,15 +209,13 @@ export function yearRothConversion(
       currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
       postRetirementInflationRate: ctx.validatedPostRetirementInflation,
     });
-    if (smoothingResult.householdSmoothingTarget > 0) {
+    if (smoothingResult.householdSmoothingTarget > 0)
       rmdSmoothingTarget = smoothingResult.householdSmoothingTarget;
-    }
   }
 
-  // The Roth conversion; its tax is paid from retirement brokerage money.
-  return performRothConversion({
+  const converted = performRothConversion({
     enableRothConversions: taxRates.enableRothConversions,
-    taxBrackets: grownTaxBrackets,
+    taxBrackets: thisYear.tables.grownTaxBrackets,
     taxMultiplier: taxRates.taxMultiplier,
     standardDeduction,
     rothConversionTarget: conversionRate(config, taxRates),
@@ -228,7 +226,7 @@ export function yearRothConversion(
     socialSecurity: { gross: thisYear.ssIncome, taxable: taxableSS },
     wages: pay.wages,
     rothTaxableGrowth: taxFromSlots.rothTaxableGrowth,
-    brokerageGainsPortion,
+    brokerageGainsPortion: flow.parts.brokerageGainsPortion,
     irmaa: irmaaCapTerms(ctx, thisYear, flow),
     filingStatus,
     balances,
@@ -245,5 +243,7 @@ export function yearRothConversion(
     },
     rmdSmoothingTarget,
     rmdSmoothingMaxBracketTarget: config.rmdSmoothingMaxBracketTarget,
+    taxOnTop: onTop.tax,
   });
+  return { ...converted, saleGainsOf: onTop.saleGainsOf };
 }

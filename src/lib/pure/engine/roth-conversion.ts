@@ -22,7 +22,7 @@ import {
   conversionRoomFor,
   convertiblePreTax,
 } from "./conversion-room";
-import { conversionTaxPaid } from "./conversion-tax";
+import { conversionTaxPaid, type ConversionTaxOnTop } from "./conversion-tax";
 import { conversionIncome, type ConversionYear } from "./conversion-income";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -63,14 +63,15 @@ export interface RothConversionInput {
    *  runs even with `enableRothConversions` off and may raise the target rate up to
    *  `rmdSmoothingMaxBracketTarget`; a conversion rate of 0 still wins. */
   rmdSmoothingTarget?: number;
-  /** Ceiling smoothing may raise the target rate to; always resolved when `rmdSmoothingTarget`
-   *  is supplied. */
+  /** The rate smoothing may raise the target to; resolved whenever `rmdSmoothingTarget` is. */
   rmdSmoothingMaxBracketTarget?: number;
+  /** The whole tax from the ordinary tax (`conversionTaxOnTop`); absent, the ordinary tax alone. */
+  taxOnTop?: ConversionTaxOnTop;
 }
 
 interface RothConversionResult {
   rothConversionAmount: number;
-  /** The year's tax on the income the conversion adds, the benefits it makes taxable included. */
+  /** All the tax the conversion adds to the year (`taxOnTop`'s), or its income's tax alone. */
   rothConversionTaxCost: number;
   taxableSSWithConversion: number;
   /** Part of a positive `rmdSmoothingTarget` not converted this year (ceiling, IRMAA cap or
@@ -176,9 +177,7 @@ export function performRothConversion(
     }
   }
 
-  if (conversion <= 0) {
-    return zero();
-  }
+  if (conversion <= 0) return zero();
 
   // The tax is paid from Retirement brokerage money only, never Traditional or Roth; a short brokerage
   // shrinks the conversion. Brokerage is the one after-tax category: a second needs its own exclusion.
@@ -191,6 +190,7 @@ export function performRothConversion(
     retirementOnlyAfterTax,
     { taxBrackets, taxMultiplier, standardDeduction },
     income,
+    input.taxOnTop,
   );
   if (paid.conversion <= 0) return zero();
   conversion = paid.conversion;

@@ -667,8 +667,11 @@ describe("end-to-end: LTCG brackets grow through the Roth-conversion recompute p
     // lgGrown.ltcgRate equal lgBase.ltcgRate (0.15) instead of dropping to 0.
     expect(lgGrown.ltcgRate).not.toBe(lgBase.ltcgRate);
 
-    const largeGainsDelta = lgBase.taxCost - lgGrown.taxCost;
-    const nearZeroGainsDelta = zgBase.taxCost - zgGrown.taxCost;
+    // The conversion's re-priced gains tax is in its own tax: the year's is both.
+    const yearTax = (y: typeof lgBase) =>
+      y.phase === "decumulation" ? y.taxCost + y.rothConversionTaxCost : NaN;
+    const largeGainsDelta = yearTax(lgBase) - yearTax(lgGrown);
+    const nearZeroGainsDelta = yearTax(zgBase) - yearTax(zgGrown);
 
     // The LTCG-specific contribution to the delta -- isolated from the
     // ordinary-bracket growth both scenarios share equally -- must clear

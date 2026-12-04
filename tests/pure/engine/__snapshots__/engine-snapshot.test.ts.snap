@@ -1683,14 +1683,14 @@ exports[`engine snapshot parity > fixture 31: RMD + Roth conversion + IRMAA — 
     },
     {
       "category": "401k",
-      "depletionAge": 88,
-      "depletionYear": 2041,
+      "depletionAge": 91,
+      "depletionYear": 2044,
       "subType": "traditional",
     },
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 4211361.85,
+    "allAccountsBalance": 4145341.75,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -1699,7 +1699,7 @@ exports[`engine snapshot parity > fixture 31: RMD + Roth conversion + IRMAA — 
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 72,
-    "allAccountsBalance": 1515454.19,
+    "allAccountsBalance": 1511562.56,
     "projectedExpenses": 58333.33,
     "totalWithdrawal": 23333.33,
   },
@@ -1707,7 +1707,7 @@ exports[`engine snapshot parity > fixture 31: RMD + Roth conversion + IRMAA — 
   "totalYears": 24,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 1515454.19,
+    "allAccountsBalance": 1511562.56,
     "phase": "decumulation",
     "projectedExpenses": 58333.33,
     "totalWithdrawal": 23333.33,
@@ -2220,7 +2220,7 @@ exports[`engine snapshot parity > fixture 41: rothConversionTarget override via 
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 2291569.67,
+    "allAccountsBalance": 2264293.38,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2229,7 +2229,7 @@ exports[`engine snapshot parity > fixture 41: rothConversionTarget override via 
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 66,
-    "allAccountsBalance": 914270.3,
+    "allAccountsBalance": 910937.46,
     "projectedExpenses": 50000,
     "totalWithdrawal": 50000,
   },
@@ -2237,7 +2237,7 @@ exports[`engine snapshot parity > fixture 41: rothConversionTarget override via 
   "totalYears": 25,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 914270.3,
+    "allAccountsBalance": 910937.46,
     "phase": "decumulation",
     "projectedExpenses": 50000,
     "totalWithdrawal": 50000,
@@ -2314,7 +2314,7 @@ exports[`engine snapshot parity > fixture 43: High-income: RMD + SS + LTCG + Rot
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 10144794.81,
+    "allAccountsBalance": 10099146.83,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2323,7 +2323,7 @@ exports[`engine snapshot parity > fixture 43: High-income: RMD + SS + LTCG + Rot
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 73,
-    "allAccountsBalance": 3793638.57,
+    "allAccountsBalance": 3792144.33,
     "projectedExpenses": 100000,
     "totalWithdrawal": 86792.45,
   },
@@ -2331,7 +2331,7 @@ exports[`engine snapshot parity > fixture 43: High-income: RMD + SS + LTCG + Rot
   "totalYears": 23,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 3793638.57,
+    "allAccountsBalance": 3792144.33,
     "phase": "decumulation",
     "projectedExpenses": 100000,
     "totalWithdrawal": 86792.45,
@@ -2909,7 +2909,7 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 2444448.17,
+    "allAccountsBalance": 2333934.79,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2918,7 +2918,7 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 66,
-    "allAccountsBalance": 1342635.17,
+    "allAccountsBalance": 1337842.36,
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
   },
@@ -2926,7 +2926,7 @@ exports[`engine snapshot parity > fixture 54: IRMAA awareness enabled, income ne
   "totalYears": 25,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 1342635.17,
+    "allAccountsBalance": 1337842.36,
     "phase": "decumulation",
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
@@ -2964,7 +2964,7 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
   ],
   "finalYear": {
     "age": 90,
-    "allAccountsBalance": 2440306.95,
+    "allAccountsBalance": 2334154,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -2973,7 +2973,7 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 66,
-    "allAccountsBalance": 1340837.29,
+    "allAccountsBalance": 1335929.72,
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
   },
@@ -2981,7 +2981,7 @@ exports[`engine snapshot parity > fixture 55: IRMAA awareness disabled, income n
   "totalYears": 25,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 1340837.29,
+    "allAccountsBalance": 1335929.72,
     "phase": "decumulation",
     "projectedExpenses": 75000,
     "totalWithdrawal": 38418.36,
@@ -3303,14 +3303,14 @@ exports[`engine snapshot parity > fixture 61: Two-person household with age gap 
     },
     {
       "category": "401k",
-      "depletionAge": 92,
-      "depletionYear": 2054,
+      "depletionAge": 90,
+      "depletionYear": 2052,
       "subType": "traditional",
     },
   ],
   "finalYear": {
     "age": 95,
-    "allAccountsBalance": 4164602.77,
+    "allAccountsBalance": 4087386.39,
   },
   "firstOverflowAge": 64,
   "firstOverflowAmount": 11464,
@@ -3319,7 +3319,7 @@ exports[`engine snapshot parity > fixture 61: Two-person household with age gap 
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 1114276.45,
+    "allAccountsBalance": 1108483.62,
     "projectedExpenses": 75645,
     "totalWithdrawal": 75645,
   },
@@ -3706,10 +3706,16 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
       "depletionYear": 2025,
       "subType": undefined,
     },
+    {
+      "category": "brokerage",
+      "depletionAge": 75,
+      "depletionYear": 2035,
+      "subType": undefined,
+    },
   ],
   "finalYear": {
     "age": 80,
-    "allAccountsBalance": 4491222.09,
+    "allAccountsBalance": 4433839.54,
   },
   "firstOverflowAge": null,
   "firstOverflowAmount": null,
@@ -3718,7 +3724,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
   "retirementDepletionYear": null,
   "retirementYear": {
     "age": 65,
-    "allAccountsBalance": 2860648.09,
+    "allAccountsBalance": 2860008.89,
     "projectedExpenses": 75000,
     "totalWithdrawal": 84700,
   },
@@ -3726,7 +3732,7 @@ exports[`engine snapshot parity > fixture 68: rmdSmoothingEnabled converts pre-R
   "totalYears": 16,
   "warningCount": 1,
   "year0": {
-    "allAccountsBalance": 2860648.09,
+    "allAccountsBalance": 2860008.89,
     "phase": "decumulation",
     "projectedExpenses": 75000,
     "totalWithdrawal": 84700,

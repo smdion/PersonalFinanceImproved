@@ -283,6 +283,7 @@ describe("answer key: the conversion amount and its tax", () => {
         conversion: {
           rothConversionAmount: 83_000,
           taxableSSWithConversion: 0,
+          saleGainsOf: () => 0,
         },
       } as never,
     );
@@ -440,6 +441,7 @@ describe("answer key: a conversion year's gains, line 25", () => {
         conversion: {
           rothConversionAmount: 10_000,
           taxableSSWithConversion: 0,
+          saleGainsOf: () => 0,
         },
       } as never,
     );
@@ -580,6 +582,7 @@ describe("answer key through the engine: a conversion and Social Security", () =
         conversion: {
           rothConversionAmount: 60_000,
           taxableSSWithConversion: 17_000,
+          saleGainsOf: () => 0,
         },
       } as never,
     );

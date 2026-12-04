@@ -376,7 +376,7 @@ export type EngineDecumulationYear = YearRowBase & {
   totalRothWithdrawal: number;
   /** Total Traditional withdrawals (taxable). */
   totalTraditionalWithdrawal: number;
-  /** Estimated tax cost on this year's withdrawals (traditional × trad rate + brokerage × brokerage rate). */
+  /** Tax on this year's withdrawals, as the draw was sized for it; what a conversion adds is its own. */
   taxCost: number;
   /** Tax on the taxable share of Social Security (part of `taxCost`) — owed whether or not anything
    *  is withdrawn, so it's left out of `effectiveTaxRate` and shown on its own line. */
@@ -501,7 +501,7 @@ export type EngineDecumulationYear = YearRowBase & {
   // --- Roth Conversion fields ---
   /** Amount converted from Traditional → Roth this year. */
   rothConversionAmount: number;
-  /** Tax cost of the Roth conversion (paid from portfolio). */
+  /** All the tax the conversion adds (its gains tax and NIIT too), paid from Retirement brokerage. */
   rothConversionTaxCost: number;
   /** True when the `irmaaAwareRothConversions` clamp reduced this year's conversion; undefined
    *  otherwise. No numeric field changes. */
@@ -510,7 +510,7 @@ export type EngineDecumulationYear = YearRowBase & {
   /** Strategy action taken this year (e.g. 'increase', 'decrease', 'skip_inflation', 'floor_applied'). */
   strategyAction: string | null;
   // --- NIIT (Net Investment Income Tax, 3.8% surtax) ---
-  /** NIIT amount: 3.8% × min(net investment income, MAGI - threshold). 0 if below threshold. */
+  /** The year's NIIT (3.8% × min(gains, MAGI − threshold)), in `taxCost` + `rothConversionTaxCost`. */
   niitAmount: number;
   // --- IRMAA fields ---
   /** Annual IRMAA surcharge, for everyone 65+ together (already multiplied

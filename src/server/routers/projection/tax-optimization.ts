@@ -116,7 +116,7 @@ function decumulationYears(
 
 /** Lifetime tax = Σ (withdrawal tax + Roth-conversion tax + IRMAA + early-withdrawal
  *  penalty) over decumulation, as `scoreCandidate` in `withdrawal-bracket-optimizer.ts`.
- *  NIIT is not added: the engine already folds it into `taxCost`. */
+ *  NIIT is not added: the engine folds it into `taxCost` and `rothConversionTaxCost`. */
 function lifetimeTax(years: EngineDecumulationYear[]): number {
   return years.reduce(
     (sum, y) =>
@@ -230,7 +230,7 @@ export const taxOptimizationRouter = createTRPCRouter({
       const years = decumulationYears(run.result.projectionByYear);
       let cumulative = 0;
       const rows = years.map((y) => {
-        // `y.taxCost` already includes NIIT; don't add `y.niitAmount`.
+        // NIIT is already in `taxCost` and `rothConversionTaxCost`; don't add `y.niitAmount`.
         cumulative += y.taxCost + y.irmaaCost + y.rothConversionTaxCost;
         return toTaxYearRow(y, cumulative);
       });
@@ -399,7 +399,7 @@ export const taxOptimizationRouter = createTRPCRouter({
       let cumOff = 0;
       const perYear = withYears.map((y) => {
         const off = offByYear.get(y.year);
-        // `taxCost` already includes NIIT — see the computeTaxProjection loop.
+        // NIIT is already in the two taxes — see the computeTaxProjection loop.
         cumWith += y.taxCost + y.irmaaCost + y.rothConversionTaxCost;
         cumOff += off
           ? off.taxCost + off.irmaaCost + off.rothConversionTaxCost

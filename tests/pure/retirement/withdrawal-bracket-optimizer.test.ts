@@ -384,10 +384,11 @@ describe("optimizeRothBracketTarget", () => {
     // better than 24%.
     const at22 = result.candidates.find((c) => c.target === 0.22)!;
     const at24 = result.candidates.find((c) => c.target === 0.24)!;
-    expect(at22.netCost).toBeCloseTo(345758, -1);
-    // The 24% path's IRMAA ($12,710.40 over the plan) counts whether or
-    // not IRMAA awareness is on.
-    expect(at24.netCost).toBeCloseTo(354754, -1);
+    // Each conversion's tax includes the tax on the gains its own brokerage
+    // sale realizes.
+    expect(at22.netCost).toBeCloseTo(359380, -1);
+    // The 24% path's IRMAA counts whether or not IRMAA awareness is on.
+    expect(at24.netCost).toBeCloseTo(375817, -1);
     expect(result.recommendedTarget).toBe(0.22);
   });
 
@@ -442,7 +443,9 @@ describe("optimizeRothBracketTarget", () => {
     const finalYear =
       result.projectionByYear[result.projectionByYear.length - 1];
     expect(finalYear?.balanceByTaxType.preTax).toBeCloseTo(0, 0);
-    expect(totalConversions).toBeCloseTo(920348, -2);
+    // Years whose brokerage can't pay the whole conversion tax convert what
+    // it can pay.
+    expect(totalConversions).toBeCloseTo(849875, -2);
 
     const rmdYears = decumYears.filter(
       (y) => ("rmdAmount" in y ? (y.rmdAmount ?? 0) : 0) > 0,
@@ -452,7 +455,7 @@ describe("optimizeRothBracketTarget", () => {
     // has already been converted away by 2038, so the RMD itself is small.
     expect(
       "rmdAmount" in rmdYears[0]! ? rmdYears[0].rmdAmount : undefined,
-    ).toBeCloseTo(12217.33, 0);
+    ).toBeCloseTo(16281.05, 0);
   });
 
   it("a household where every candidate carries the same non-depleting shortfall still produces a sensible ranking", () => {

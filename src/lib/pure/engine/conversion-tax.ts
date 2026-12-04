@@ -56,28 +56,63 @@ function incomeForTax(tax: number, t: ConversionTaxTables): number {
   return Math.max(scheduleIncome + residual, tax / MAX_EFFECTIVE_TAX_RATE);
 }
 
+/** A conversion's whole tax from its ordinary tax: `conversion`, the year's taxable benefits with
+ *  it, and that ordinary tax in; what it adds to the year's other tax included. */
+export type ConversionTaxOnTop = (
+  conversion: number,
+  taxableSS: number,
+  ordinaryTax: number,
+) => number;
+
+/** A year's conversion tax terms: the whole tax, and the gain a sale of `sold` realizes. */
+export type ConversionTaxTerms = {
+  tax: ConversionTaxOnTop;
+  saleGainsOf: (sold: number) => number;
+};
+
 /** The conversion `cash` (the Retirement brokerage) pays the tax of, and that tax (on the income it
- *  adds, `income`): the whole conversion when it covers it, else the largest whole-cent conversion
- *  whose rounded tax it can pay (0 when none), so a cent short never cancels the conversion. */
+ *  adds, `income`, and with `onTop` all it adds): the whole conversion when it covers it, else the
+ *  largest whole-cent conversion whose rounded tax it can pay (0 when none). */
 export function conversionTaxPaid(
   yearTaxableIncome: number,
   conversion: number,
   cash: number,
   t: ConversionTaxTables,
-  income: Pick<ConversionIncome, "added" | "within">,
+  income: Pick<ConversionIncome, "added" | "within" | "taxableSS">,
+  onTop?: ConversionTaxOnTop,
 ): { conversion: number; tax: number } {
-  const taxOf = (c: number) =>
-    conversionTaxCost(yearTaxableIncome, income.added(c), t);
+  const taxOf = (c: number) => {
+    const ordinary = conversionTaxCost(yearTaxableIncome, income.added(c), t);
+    return onTop ? onTop(c, income.taxableSS(c), ordinary) : ordinary;
+  };
   const tax = taxOf(conversion);
   if (cash >= tax) return { conversion, tax };
-  const shrunk = largestConversionTaxPaid(
+  const ordinaryOnly = largestConversionTaxPaid(
     yearTaxableIncome,
     conversion,
     cash,
     t,
     income,
   );
+  // The whole tax is at least the ordinary tax: the conversion it pays is at most that one.
+  const shrunk = onTop
+    ? largestFitting(ordinaryOnly, (c) => taxOf(c) <= cash)
+    : ordinaryOnly;
   return { conversion: shrunk, tax: shrunk > 0 ? taxOf(shrunk) : 0 };
+}
+
+/** The largest whole-cent amount, at most `upTo`, that `fits` (0 when none); `fits` holds for every
+ *  amount below one it holds for, as a tax that rises with the conversion does. */
+function largestFitting(upTo: number, fits: (amount: number) => boolean) {
+  let over = Math.round(upTo * 100) + 1;
+  let fitting = 0;
+  if (!fits(0)) return 0;
+  while (over - fitting > 1) {
+    const mid = Math.floor((fitting + over) / 2);
+    if (fits(mid / 100)) fitting = mid;
+    else over = mid;
+  }
+  return fitting / 100;
 }
 
 /** The largest whole-cent conversion, at most `conversion`, whose rounded tax `cash` pays. */

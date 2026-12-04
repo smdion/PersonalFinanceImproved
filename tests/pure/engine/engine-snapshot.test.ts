@@ -1677,8 +1677,9 @@ describe("engine snapshot parity", () => {
     // 2024 thresholds and estimated surcharges) — cliffs moved up, surcharges
     // too.
     // v0.11.1 CV1: a brokerage short of the conversion tax shrinks the
-    // conversion instead of skipping it.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4211361.85);
+    // conversion instead of skipping it. Each conversion's tax includes the
+    // tax on the gains its own brokerage sale realizes.
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4145341.75);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2310,7 +2311,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(60000);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2291569.67);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2264293.38);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2441,7 +2442,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(88593.85);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(10144794.81);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(10099146.83);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2921,7 +2922,7 @@ describe("engine snapshot parity", () => {
     // alone used to grow from a built-in 2026; v0.9.0). v0.9.2: the
     // corrected 2026 IRMAA table, as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2444448.17);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2333934.79);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3005,7 +3006,7 @@ describe("engine snapshot parity", () => {
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2440306.95);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2334154);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3375,7 +3376,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(75645);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4164602.77);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4087386.39);
     expect(metrics).toMatchSnapshot();
   });
 
