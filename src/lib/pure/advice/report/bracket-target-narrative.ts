@@ -59,6 +59,26 @@ export function describeBracketTargetQualitative(targetPct: number): string {
   )} now uses up that tax bracket while you control the amount; stopping there instead of going further into the next bracket avoids paying a higher rate today for savings that may not materialize.`;
 }
 
+/** The sentence on the optimizer's pick: none (the current target ranks first), a cheaper
+ *  target, or one that costs more but leaves less spending unmet. */
+function recommendationSentence(
+  sorted: BracketOptimizerCandidate[],
+  current: BracketOptimizerCandidate,
+  recommended: BracketOptimizerCandidate | undefined,
+): string {
+  const currentPercent = formatPercent(current.target, 0);
+  if (!recommended) {
+    return sorted.every((c) => current.netCost <= c.netCost)
+      ? `Among the bracket targets this projection tested (your own real marginal rates), ${currentPercent} is the lowest lifetime-cost choice.`
+      : `Among the bracket targets this projection tested (your own real marginal rates), ${currentPercent} scores best: every lower-cost target leaves more of your spending unmet.`;
+  }
+  const target = formatPercent(recommended.target, 0);
+  const extraCost = recommended.netCost - current.netCost;
+  return extraCost >= 0 && recommended.shortfallScore < current.shortfallScore
+    ? `Among the bracket targets this projection tested, ${target} scores as the better choice: it leaves less of your spending unmet than your current ${currentPercent} target, for about ${formatCurrency(extraCost)} more over your retirement. Worth reviewing on the Taxes settings page.`
+    : `Among the bracket targets this projection tested, ${target} scores as the lower-cost choice — about ${formatCurrency(-extraCost)} less over your retirement than your current ${currentPercent} target. Worth reviewing on the Taxes settings page.`;
+}
+
 /**
  * The numeric explanation: lifetime-cost difference against neighboring candidate brackets,
  * flagging when the household's setting isn't the optimizer's recommendation.
@@ -86,10 +106,12 @@ export function describeBracketTargetChoice(
   const current = findCandidate(sorted, currentTargetPercent);
   if (!current) return fallbackWithMath;
 
-  const cheapest = sorted.reduce((best, c) =>
-    c.netCost < best.netCost ? c : best,
-  );
-  const isCheapest = Math.abs(cheapest.target - current.target) < RATE_EPSILON;
+  // The optimizer's ranking (shortfall, then cost) picks; null keeps the current target.
+  const { recommendedTarget } = optimizer;
+  const recommended =
+    recommendedTarget == null
+      ? undefined
+      : findCandidate(sorted, recommendedTarget);
 
   const index = sorted.indexOf(current);
   const lower = index > 0 ? sorted[index - 1] : undefined;
@@ -100,15 +122,7 @@ export function describeBracketTargetChoice(
   ];
   if (mathSentence) parts.push(mathSentence);
 
-  if (isCheapest) {
-    parts.push(
-      `Among the bracket targets this projection tested (your own real marginal rates), ${formatPercent(currentTargetPercent, 0)} is the lowest lifetime-cost choice.`,
-    );
-  } else {
-    parts.push(
-      `Among the bracket targets this projection tested, ${formatPercent(cheapest.target, 0)} scores as the lower-cost choice — about ${formatCurrency(current.netCost - cheapest.netCost)} less over your retirement than your current ${formatPercent(currentTargetPercent, 0)} target. Worth reviewing on the Taxes settings page.`,
-    );
-  }
+  parts.push(recommendationSentence(sorted, current, recommended));
 
   if (lower) {
     const delta = current.netCost - lower.netCost;
