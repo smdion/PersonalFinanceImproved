@@ -427,7 +427,7 @@
     "src/server/services/projection/relocation-analysis.ts": 454,
     "src/server/services/projection/relocation-earliest-move.ts": 66,
     "src/server/services/projection/relocation-projection.ts": 462,
-    "src/server/services/projection/strategy-analysis.ts": 641,
+    "src/server/services/projection/strategy-analysis.ts": 626,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 118,
     "src/server/services/simulation/monte-carlo-projection.ts": 319,
@@ -1045,7 +1045,7 @@
       "computeRelocationFiProjection": 414
     },
     "src/server/services/projection/strategy-analysis.ts": {
-      "analyzeStrategy": 363,
+      "analyzeStrategy": 347,
       "computeStrategyComparison": 221
     },
     "src/server/services/savings/summary.ts": {

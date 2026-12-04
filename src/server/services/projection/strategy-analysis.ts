@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
+import { rankStrategyLevers } from "@/lib/pure/retirement/strategy-levers";
 import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
@@ -367,13 +368,11 @@ export async function analyzeStrategy(
   };
 
   // --- Diagnose ---
-  type DiagnosisGoal = "survival" | "smoothness" | "healthy";
-  let primaryGoal: DiagnosisGoal = "healthy";
-  if (baseline.successRate < SIMULATION_CONFIDENCE_THRESHOLD)
-    primaryGoal = "survival";
-  else if (baseline.stabilityRate < 0.5) primaryGoal = "smoothness";
-  const targetMetric: "survival" | "smoothness" =
-    primaryGoal === "healthy" ? "smoothness" : primaryGoal;
+  const primaryGoal =
+    baseline.successRate < SIMULATION_CONFIDENCE_THRESHOLD
+      ? "survival"
+      : "healthy";
+  const targetMetric = primaryGoal === "healthy" ? "smoothness" : primaryGoal;
 
   // --- Select levers ---
   type Lever =
@@ -615,20 +614,6 @@ export async function analyzeStrategy(
     });
   }
 
-  // Rank by improvement to primary goal, filter negligible, take top 3
-  const scored = recommendations
-    .map((r) => ({
-      ...r,
-      score:
-        primaryGoal === "survival"
-          ? r.successDelta * 2 + r.stabilityDelta
-          : r.stabilityDelta * 2 + r.successDelta,
-    }))
-    .filter((r) => r.score > 0.02)
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 3)
-    .map(({ score: _score, ...rest }) => rest);
-
   return {
     baseline: {
       successRate: baseline.successRate,
@@ -636,6 +621,6 @@ export async function analyzeStrategy(
     },
     diagnosis: primaryGoal,
     strategyLabel: strategyMeta.label,
-    recommendations: scored,
+    recommendations: rankStrategyLevers(recommendations),
   };
 }
