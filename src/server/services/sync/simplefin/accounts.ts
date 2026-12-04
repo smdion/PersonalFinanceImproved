@@ -2,7 +2,7 @@
 // names, last seen time and, when trusted, its balance.
 
 import "server-only";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, type Column } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { SimplefinAccount } from "@/lib/simplefin/client";
 import { toDecimalColumn } from "@/lib/utils/math";
@@ -45,8 +45,9 @@ export async function upsertSimplefinAccounts(
   ).map(toAccountRow);
   const trusted = response.accounts.filter((a) => !untrusted.has(a.id));
   if (trusted.length === 0) return { written: [], held };
+  const f = schema.simplefinAccounts;
   const rows = await db
-    .insert(schema.simplefinAccounts)
+    .insert(f)
     .values(
       trusted.map((a) => ({
         externalAccountId: a.id,
@@ -59,27 +60,31 @@ export async function upsertSimplefinAccounts(
       })),
     )
     .onConflictDoUpdate({
-      target: schema.simplefinAccounts.externalAccountId,
+      target: f.externalAccountId,
       set: {
-        orgName: sql`excluded.org_name`,
-        accountName: sql`excluded.account_name`,
-        lastBalance: newerReport("last_balance"),
-        lastBalanceDate: newerReport("last_balance_date"),
-        lastSeenAt: sql`excluded.last_seen_at`,
+        orgName: excluded(f.orgName),
+        accountName: excluded(f.accountName),
+        lastBalance: newerReport(f.lastBalance),
+        lastBalanceDate: newerReport(f.lastBalanceDate),
+        lastSeenAt: excluded(f.lastSeenAt),
       },
     })
     .returning();
   return { written: rows.map(toAccountRow), held };
 }
 
+/** A column's value in the row the upsert proposed. */
+function excluded(column: Column) {
+  return sql`excluded.${sql.identifier(column.name)}`;
+}
+
 /**
  * The balance pair's column from the newer report: `replacesStoredBalance` in SQL. A report
  * dated before the stored one keeps the stored value; an undated report is the newer one.
  */
-function newerReport(column: "last_balance" | "last_balance_date") {
-  return sql.raw(
-    `CASE WHEN excluded.last_balance_date < simplefin_accounts.last_balance_date THEN simplefin_accounts.${column} ELSE excluded.${column} END`,
-  );
+function newerReport(column: Column) {
+  const storedDate = schema.simplefinAccounts.lastBalanceDate;
+  return sql`CASE WHEN ${excluded(storedDate)} < ${storedDate} THEN ${column} ELSE ${excluded(column)} END`;
 }
 
 /** Stored accounts with an untrusted balance: names and last seen refresh, the balance pair stays. */
