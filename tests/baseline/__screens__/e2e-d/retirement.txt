@@ -29,10 +29,10 @@ Not reachable
 Already retired: the plan doesn't pass.
 Simulation— what was run
 Default?Tax-aware?
-6.72%?
+7.86%?
 return
 5–10%
-11.86%?
+10.74%?
 volatility
 8–16%
 4.00%?

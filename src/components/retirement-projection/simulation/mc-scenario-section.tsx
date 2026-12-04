@@ -85,7 +85,7 @@ export function ScenarioInputs({
         <AssumptionRow
           label="Blended Volatility"
           value={formatPercent(inputs.blendedVol, 1)}
-          tip="Weighted average standard deviation of returns. Higher = wider range of outcomes. Typical range: 8-16% (diversified to all-equity)."
+          tip="Standard deviation of the mix's yearly return, counting how the asset classes move together. Higher = wider range of outcomes. Typical range: 8-16% (diversified to all-equity)."
         />
         {withdrawalRateRows(inputs)}
       </div>

@@ -332,7 +332,7 @@ export function calculateXxx(input: XxxInput): XxxResult { ... }
 | E-Fund           | Essential expense coverage months                                                                                                                                                                                                                             |
 | Brokerage Goals  | View enricher: maps engine projection to per-goal status (funded/shortfall/tax cost)                                                                                                                                                                          |
 | Monte Carlo      | 500-trial simulation by default (Coast FIRE 1,000, strategy comparison 200; about 1.3 points of standard error on a 90% success rate at 500), with asset class correlations, glide path allocations, configurable presets                                     |
-| Random           | Distribution utilities (normal, log-normal) for the Simulation, and today's blended rate and shown volatility (`weightedGeometricRate`, `classWeightedVolatility`)                                                                                            |
+| Random           | Distribution utilities (normal, log-normal) for the Simulation, the fixed-return line's rate (`weightedGeometricRate`) and the shown return and volatility (`blendedReturnStats`)                                                                             |
 | Relocation       | Budget comparison, FI target/age impact, earliest safe relocation, large purchase modeling                                                                                                                                                                    |
 
 ### Relocation Calculator

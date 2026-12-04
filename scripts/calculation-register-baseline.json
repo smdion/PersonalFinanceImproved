@@ -618,7 +618,6 @@
     "src/lib/pure/simulation/monte-carlo.ts:SIMULATION_NOT_CONFIGURED_MESSAGE",
     "src/lib/pure/simulation/monte-carlo.ts:SimulationNotConfiguredError",
     "src/lib/pure/simulation/monte-carlo.ts:simulationNotConfigured",
-    "src/lib/pure/simulation/random.ts:blendedReturnStats",
     "src/lib/pure/simulation/random.ts:geometricMean",
     "src/lib/pure/simulation/random.ts:sampleBlendedReturn",
     "src/lib/pure/simulation/random.ts:sampleNormalMeanStd",

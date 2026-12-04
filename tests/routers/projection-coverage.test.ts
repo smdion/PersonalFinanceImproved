@@ -659,6 +659,37 @@ describe("projection router — computeSimulation", () => {
     }
   });
 
+  it("the shown return and volatility are what a trial draws at today's age", async () => {
+    // At 35 the seeded glide path (30: 80/20, 65: 40/60) holds Stocks
+    // 0.8 − 0.4 × 5/35 = 74.286%, Bonds 25.714%. Mean: .74286 × 10% +
+    // .25714 × 4% = 8.457%. Volatility (SP-53/55, the trials' covariance):
+    // log variances ln(1 + .0324/1.21) = .026425 and ln(1 + .0036/1.0816) =
+    // .0033229; the pair's covariance 1.1 × 1.04 × (e^(−.2 × .0093705) − 1)
+    // = −.0021420; variance .55184 × .0324 + .066122 × .0036 + 2 × .74286 ×
+    // .25714 × −.0021420 = .017299, so 13.153%. Not Σ w·σ at the next
+    // waypoint (.4 × 18% + .6 × 6% = 10.8%).
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      seedFullProjectionData(db);
+      seedAssetClasses(db);
+      seedCorrelations(db);
+      seedGlidePath(db);
+      const response = await caller.projection.computeSimulation({
+        numTrials: 100,
+        preset: "custom",
+        taxMode: "simple",
+        seed: 42,
+      });
+      const shown = response.simulationInputs!;
+      expect(shown.currentAge).toBe(35);
+      expect(shown.currentAllocation[1]).toBeCloseTo(0.742857, 5);
+      expect(shown.blendedReturn).toBeCloseTo(0.084571, 5);
+      expect(shown.blendedVol).toBeCloseTo(0.13153, 4);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("runs MC with advanced tax mode", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

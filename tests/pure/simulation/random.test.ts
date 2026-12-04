@@ -1,11 +1,10 @@
 /**
- * Tests for the two weighted blends in random.ts: the fixed-return line's
- * rate (Σ w·G) and the shown volatility (Σ w·σ, correlation-free, SIM-18).
- * Covers: weightedGeometricRate, classWeightedVolatility.
+ * Tests for the weighted blend in random.ts: the fixed-return line's rate
+ * (Σ w·G, SIM-18).
+ * Covers: weightedGeometricRate.
  */
 import { describe, it, expect } from "vitest";
 import {
-  classWeightedVolatility,
   geometricMean,
   weightedGeometricRate,
 } from "@/lib/pure/simulation/random";
@@ -36,21 +35,6 @@ describe("weightedGeometricRate", () => {
   it("leaves out a class at or below 0%", () => {
     expect(weightedGeometricRate(assetClasses, { 1: 1, 2: -0.5 })).toBe(
       geometricMean(0.1, 0.18),
-    );
-  });
-});
-
-describe("classWeightedVolatility", () => {
-  it("weights each class's deviation by its share, without correlation", () => {
-    expect(
-      classWeightedVolatility(assetClasses, { 1: 0.6, 2: 0.4 }),
-    ).toBeCloseTo(0.6 * 0.18 + 0.4 * 0.06, 12);
-  });
-
-  it("counts a missing class as 0%", () => {
-    expect(classWeightedVolatility(assetClasses, { 1: 0.5 })).toBeCloseTo(
-      0.09,
-      12,
     );
   });
 });

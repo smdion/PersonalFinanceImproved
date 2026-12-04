@@ -30,10 +30,10 @@ $45,797.73/yr sustainable
 vs $43,800.00 expenses
 Simulation— what was run
 Default?Tax-aware?
-7.27%?
+8.55%?
 return
 5–10%
-13.58%?
+12.88%?
 volatility
 8–16%
 4.00%?

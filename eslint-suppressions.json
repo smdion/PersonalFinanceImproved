@@ -4527,7 +4527,7 @@
   },
   "src/lib/pure/simulation/random.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 6
+      "count": 5
     }
   },
   "src/lib/pure/simulation/stress-test-run.ts": {
