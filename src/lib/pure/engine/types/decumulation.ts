@@ -1,6 +1,5 @@
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
-import type { LumpSum } from "./year-overrides";
 import type { z } from "zod/v4";
 import type { decumulationOverrideArraySchema } from "@/lib/pure/engine/types/overrides.schema";
 import type { LtcgBracketTable } from "../../../config/tax-tables";
@@ -204,8 +203,6 @@ export type ResolvedDecumulationConfig = {
   rothBracketTarget?: number;
   /** The Roth bracket overlay, resolved: only `applyRothBracketOverlay` reads it. */
   rothBracketOverlay: boolean;
-  /** Lump sums for this year only (NOT sticky-forward). Empty if none. */
-  lumpSums: LumpSum[];
   /** See DecumulationDefaults.avoidPenalizedWithdrawals. Always resolved
    *  (never undefined) — `resolveDecumulationConfig` defaults it to `true`. */
   avoidPenalizedWithdrawals: boolean;

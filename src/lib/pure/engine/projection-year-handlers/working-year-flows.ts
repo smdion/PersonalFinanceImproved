@@ -1,5 +1,5 @@
 /** A working year's flows, in order: contributions, the gap draw, growth, goal draws. */
-import type { resolveAccumulationConfig } from "../override-resolution";
+import type { EngineAccumulationYear } from "../types/projection-result";
 import type {
   PreYearSetup,
   ProjectionContext,
@@ -25,7 +25,7 @@ export function runWorkingYearFlows(
   setup: PreYearSetup,
   terms: {
     yearIndex: number;
-    config: ReturnType<typeof resolveAccumulationConfig>;
+    config: EngineAccumulationYear["config"];
     sized: ReturnType<typeof sizeYearContributions>;
   },
 ) {

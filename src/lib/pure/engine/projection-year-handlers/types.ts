@@ -6,6 +6,7 @@ import type {
   ProjectionInput,
   ProjectionResult,
   EngineYearProjection,
+  EngineDecumulationYear,
 } from "../types/projection-result";
 import type { AccountCategory } from "../../../config/account-types";
 import type {
@@ -21,7 +22,10 @@ import type {
   AccumulationDefaults,
   AccumulationOverride,
 } from "../types/accumulation";
-import type { DecumulationOverride } from "../types/decumulation";
+import type {
+  DecumulationOverride,
+  ResolvedDecumulationConfig,
+} from "../types/decumulation";
 import type { SpendingCrossYearState } from "../types/spending-strategy";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import type { makeIndKey } from "../individual-accounts/ledger";
@@ -32,7 +36,6 @@ import type { BrokerageBasis } from "../brokerage-basis";
 import type { LumpSumTargets } from "../lump-sum-targets";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import type { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
-import type { resolveDecumulationConfig } from "../override-resolution";
 import type {
   growIrmaaBrackets,
   growLtcgBrackets,
@@ -264,7 +267,7 @@ export type DecumulationYear = {
   year: number;
   age: number;
   setup: DecumulationSetup;
-  config: ReturnType<typeof resolveDecumulationConfig>;
+  config: EngineDecumulationYear["config"];
   eligibility: ReturnType<typeof computeWithdrawalEligibility> | undefined;
   taxRates: ProjectionInput["decumulationDefaults"]["distributionTaxRates"];
   tables: YearTaxTables;
@@ -282,18 +285,19 @@ export type DecumulationYear = {
 };
 
 /** What a year's draw reads, sized, routed and followed to each account: a
- *  retirement year's facts, or a gap year's. */
+ *  retirement year's facts, or a gap year's. Its settings, never its lump
+ *  sums: the settlement credits those. */
 export type DrawYear = Pick<
   DecumulationYear,
   | "year"
   | "age"
-  | "config"
   | "eligibility"
   | "taxRates"
   | "tables"
   | "ssIncome"
   | "retirementBasisRatio"
 > & {
+  config: ResolvedDecumulationConfig;
   setup: Pick<DecumulationSetup, "age" | "nonRetirement" | "totalBalance">;
 };
 

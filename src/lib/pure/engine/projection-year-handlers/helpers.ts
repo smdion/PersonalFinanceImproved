@@ -6,6 +6,56 @@ import type { IndividualAccountInput } from "../../accounts/account-balances.typ
 import { projectedSeparationYear } from "../../accounts/separation-year";
 import { rmdOwnerOf } from "../rmd-enforcement";
 import type { ProjectionContext, ProjectionLoopState } from "./types";
+import {
+  resolveAccumulationConfig,
+  resolveDecumulationConfig,
+} from "../override-resolution";
+import type { LumpSum } from "../types/year-overrides";
+import type {
+  EngineAccumulationYear,
+  EngineDecumulationYear,
+} from "../types/projection-result";
+
+/** The year's lump sums in its phase's list: exact year, never sticky. */
+function yearLumpSums(
+  overrides: readonly { year: number; lumpSums?: LumpSum[] }[],
+  year: number,
+): LumpSum[] {
+  return overrides.flatMap((o) => (o.year === year ? (o.lumpSums ?? []) : []));
+}
+
+/** A working year's config: its resolved settings and the year's lump sums. */
+export function accumulationYearConfig(
+  ctx: ProjectionContext,
+  state: ProjectionLoopState,
+  year: number,
+): EngineAccumulationYear["config"] {
+  const { accumulationDefaults } = state;
+  return {
+    ...resolveAccumulationConfig(
+      year,
+      accumulationDefaults,
+      ctx.sortedAccOverrides,
+    ),
+    lumpSums: yearLumpSums(ctx.sortedAccOverrides, year),
+  };
+}
+
+/** A retirement year's config: its resolved settings and the year's lump sums. */
+export function decumulationYearConfig(
+  ctx: ProjectionContext,
+  year: number,
+): EngineDecumulationYear["config"] {
+  const { decumulationDefaults } = ctx.input;
+  return {
+    ...resolveDecumulationConfig(
+      year,
+      decumulationDefaults,
+      ctx.sortedDecumulationOverrides,
+    ),
+    lumpSums: yearLumpSums(ctx.sortedDecumulationOverrides, year),
+  };
+}
 
 /** Each owner takes their own RMD: a real account and someone's RMD age. */
 export function perOwnerRmds(ctx: ProjectionContext): boolean {

@@ -15,6 +15,7 @@ import type {
   PlannedBrokerageDraw,
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
+  LumpSum,
 } from "./year-overrides";
 import type {
   AccumulationDefaults,
@@ -287,8 +288,8 @@ export type EngineAccumulationYear = YearRowBase & {
   proRateFraction: number | null;
   /** Total target contribution (salary × effective contribution rate). */
   targetContribution: number;
-  /** The fully resolved config that was used for this year. */
-  config: ResolvedAccumulationConfig;
+  /** The year's resolved settings and its lump sums (helpers.ts builds it). */
+  config: ResolvedAccumulationConfig & { lumpSums: LumpSum[] };
   /** Per-account routing breakdown. */
   slots: AccumulationSlot[];
   /** Total employee contributions across all accounts. */
@@ -366,8 +367,8 @@ export type EngineDecumulationYear = YearRowBase & {
   brokerageRampContribution: number;
   /** Target annual withdrawal (portfolio × withdrawal rate). */
   targetWithdrawal: number;
-  /** The fully resolved config that was used for this year. */
-  config: ResolvedDecumulationConfig;
+  /** The year's resolved settings and its lump sums (helpers.ts builds it). */
+  config: ResolvedDecumulationConfig & { lumpSums: LumpSum[] };
   /** Per-account withdrawal breakdown. */
   slots: DecumulationSlot[];
   /** Total amount withdrawn across all accounts. */

@@ -3952,7 +3952,7 @@
   },
   "src/lib/pure/engine/override-resolution.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 1
     },
     "ratchet/no-abbreviation": {
       "count": 5

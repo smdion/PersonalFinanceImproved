@@ -2,7 +2,7 @@ import { followInflows } from "../brokerage-basis";
 import type { AccumulationSlot } from "../types/routing";
 import { roundToCents, sumBy, safeDivide } from "../../../utils/math";
 import { isOverflowTarget } from "../../../config/account-types";
-import type { resolveAccumulationConfig } from "../override-resolution";
+import type { EngineAccumulationYear } from "../types/projection-result";
 import {
   countedOverflow,
   overflowTotal,
@@ -80,7 +80,7 @@ export function yearContributionTotals(
  *  credited to their account parts: cash in, so new basis in a brokerage
  *  account. The contributions' parts follow in distributeYearContributions. */
 export function creditYearLumpSums(
-  config: ReturnType<typeof resolveAccumulationConfig>,
+  config: EngineAccumulationYear["config"],
   ctx: ProjectionContext,
   state: ProjectionLoopState,
 ) {

@@ -77,7 +77,6 @@ export function makeAccumulationConfig(
     taxSplits: { "401k": 0.5, ira: 1.0 },
     accountCaps: buildCategoryRecord(() => null),
     taxTypeCaps: { traditional: null, roth: null },
-    lumpSums: [],
     ...overrides,
   };
 }
@@ -109,7 +108,6 @@ export function makeDecumulationConfig(
     } as Record<AccountCategory, "traditional" | "roth" | null>,
     withdrawalAccountCaps: buildCategoryRecord(() => null),
     withdrawalTaxTypeCaps: { traditional: null, roth: null },
-    lumpSums: [],
     // Resolved defaults (resolveDecumulationConfig): the overlay on, as on
     // every install saved before its switch existed.
     rothBracketOverlay: true,
