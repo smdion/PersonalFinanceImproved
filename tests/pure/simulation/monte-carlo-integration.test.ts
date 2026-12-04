@@ -549,7 +549,7 @@ describe("monte carlo integration", () => {
     expect(year1.allAccountsBalance).toBeLessThan(totalBalance * 1.3);
   });
 
-  it("budget stability isn't fooled by a guardrail-mutated baseline (advisor review, 2026-08-29)", () => {
+  it("budget stability isn't fooled by a guardrail-mutated baseline", () => {
     // A high initial withdrawal rate (~10% of a $2M balance against
     // $200k/yr) with Guyton-Klinger under real volatility -- guardrails
     // cut spending hard for most trials well before full depletion.
@@ -621,17 +621,6 @@ describe("monte carlo integration", () => {
     };
 
     const result = calculateMonteCarlo(mcInput);
-    // With the bug (baseline =
-    // y.projectedExpenses, which Guyton-Klinger overwrites to match its
-    // own already-cut target every year), budgetStabilityRate sits at
-    // successRate itself (0.2) -- the guardrail-mutated "budget" tracks
-    // the guardrail-mutated withdrawal by construction, so every
-    // surviving trial trivially reads as "budget-stable" regardless of
-    // how far the real budget was actually cut. With the fix (baseline =
-    // y.budgetOnlyExpenses, the real inflation-only budget line no
-    // strategy ever mutates), it correctly drops to ~0.025 -- almost none
-    // of even the surviving trials kept spending within 75% of the real
-    // stated budget.
     expect(result.successRate).toBeCloseTo(0.05, 5);
     expect(result.budgetStabilityRate).toBeLessThan(0.1);
     expect(result.budgetStabilityRate).toBeLessThan(result.successRate);

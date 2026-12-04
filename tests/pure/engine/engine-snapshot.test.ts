@@ -1849,8 +1849,8 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
-  it("fixture 34: Guyton-Klinger — prosperity rule skips inflation after loss year", () => {
-    // skipInflationAfterLoss = true: inflation adjustment skipped when portfolio declined
+  it("fixture 34: Guyton-Klinger — a 1% return below inflation is no loss year, so no raise is skipped", () => {
+    // skipInflationAfterLoss = true, but the rule needs a negative return: a flat 1% never triggers it
     const input = makeInput({
       currentAge: 67,
       retirementYear: AS_OF.getFullYear() - 2,
@@ -1859,7 +1859,7 @@ describe("engine snapshot parity", () => {
       annualExpenses: 55000,
       decumulationAnnualExpenses: 55000,
       inflationRate: 0.03,
-      returnRates: [{ label: "1%", rate: 0.01 }], // below inflation = loss in real terms
+      returnRates: [{ label: "1%", rate: 0.01 }], // below inflation, but not a loss
       startingBalances: {
         preTax: 450000,
         taxFree: 150000,

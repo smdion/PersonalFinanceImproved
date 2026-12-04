@@ -1843,7 +1843,7 @@ exports[`engine snapshot parity > fixture 33: Guyton-Klinger — lower guardrail
 }
 `;
 
-exports[`engine snapshot parity > fixture 34: Guyton-Klinger — prosperity rule skips inflation after loss year 1`] = `
+exports[`engine snapshot parity > fixture 34: Guyton-Klinger — a 1% return below inflation is no loss year, so no raise is skipped 1`] = `
 {
   "accountDepletions": [
     {
