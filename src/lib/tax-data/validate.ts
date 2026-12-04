@@ -15,6 +15,8 @@ import {
 } from "@/lib/db/shapes/json-schemas";
 import { irmaaFileBracketsSchema } from "./irmaa-brackets";
 import { withholdingContinuityBreaks } from "@/lib/pure/tax/withholding-continuity";
+import { fitsNumericColumn } from "@/lib/db/pg-decimal";
+import { contributionLimits } from "@/lib/db/pg/contributions";
 
 /** Indexed dollar figures may move −2%…+15% a year. */
 const INDEXED_BOUNDS = [0.98, 1.15] as const;
@@ -288,8 +290,8 @@ export function validateTaxDataFile(
     }
     for (const [k, l] of Object.entries(d.limits)) {
       if (!l.source?.trim()) add(`${y} ${k}: no source`);
-      if (typeof l.value !== "number" || !Number.isFinite(l.value))
-        add(`${y} ${k}: not a number`);
+      if (!fitsNumericColumn(contributionLimits.value, l.value))
+        add(`${y} ${k}: not a number the limits column holds`);
     }
     for (const s of ["withholding", "ltcg", "irmaa", "fpl"] as const) {
       const sec = d[s];

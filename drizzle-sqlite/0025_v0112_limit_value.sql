@@ -1,0 +1,3 @@
+-- v0.11.2 limit value (tag 0025): on PostgreSQL contribution_limits.value
+-- widens to numeric(14,6). SQLite stores the value as text of any length,
+-- so nothing changes here. No converter.

@@ -111,6 +111,25 @@ describe("validateTaxDataFile catches", () => {
     expect(validateTaxDataFile(f, { unknownKeys: "ignore" })).toEqual([]);
   });
 
+  it("a limit the PostgreSQL limits column can't hold (numeric(14,6)), on any install", () => {
+    const withValue = (value: number) => {
+      const f = clone();
+      latest(f).limits.made_up_limit = {
+        value,
+        source: latest(f).limits.ira_limit!.source,
+      };
+      return validateTaxDataFile(f, { unknownKeys: "ignore" }).join();
+    };
+    expect(withValue(1_000_000)).toBe("");
+    expect(withValue(99_999_999.999999)).toBe("");
+    expect(withValue(-99_999_999.999999)).toBe("");
+    expect(withValue(100_000_000)).toMatch(
+      /made_up_limit: not a number the limits column holds/,
+    );
+    // PostgreSQL rounds to six places first: this one becomes 100,000,000.
+    expect(withValue(99_999_999.9999996)).toMatch(/made_up_limit/);
+  });
+
   it("a missing citation, a dropped key, an out-of-bounds jump", () => {
     const f = clone();
     const l = latest(f).limits;

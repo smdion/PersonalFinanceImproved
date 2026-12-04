@@ -117,6 +117,8 @@ export const contributionLimits = sqliteTable(
     id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
     taxYear: integer("tax_year").notNull(),
     limitType: text("limit_type").notNull(),
+    /** A dollar limit or a rate: eight integer digits hold a $1,000,000
+     *  threshold, six places hold a rate. */
     value: decimalText("value").notNull(),
     notes: text("notes"),
     ...referenceOriginColumns,

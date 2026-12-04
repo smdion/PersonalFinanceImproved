@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0024_v0111_spouse_link`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0025_v0112_limit_value`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                      | PostgreSQL | SQLite |
 | ---- | ------------------------- | ---------- | ------ |
@@ -35,6 +35,7 @@
 | 0022 | v0111_roth_overlay        | yes        | yes    |
 | 0023 | v0111_lump_sum_targets    | yes        | yes    |
 | 0024 | v0111_spouse_link         | yes        | yes    |
+| 0025 | v0112_limit_value         | yes        | yes    |
 
 ## Relations
 
@@ -239,7 +240,7 @@ erDiagram
     serial id PK
     integer tax_year
     text limit_type
-    numeric_12_6 value
+    numeric_14_6 value
     text notes
     text origin
     integer source_version
@@ -1324,7 +1325,7 @@ erDiagram
 | id             | serial                   | yes      |          | PK    |
 | tax_year       | integer                  | yes      |          |       |
 | limit_type     | text                     | yes      |          |       |
-| value          | numeric(12, 6)           | yes      |          |       |
+| value          | numeric(14, 6)           | yes      |          |       |
 | notes          | text                     |          |          |       |
 | origin         | text                     | yes      | `'user'` |       |
 | source_version | integer                  |          |          |       |

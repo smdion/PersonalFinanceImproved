@@ -279,7 +279,7 @@ export function sameReferenceValue(
   b: unknown,
   json: boolean,
 ): boolean {
-  // Stored at scale 6 (decimal(12,6)): equal to that precision. Float
+  // Stored at scale 6 (decimal(14,6)): equal to that precision. Float
   // noise from a percent typed in Settings (1.45 → 0.0144999…) is no change.
   if (!json) return Math.abs(Number(a) - Number(b)) < 5e-7;
   return JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));

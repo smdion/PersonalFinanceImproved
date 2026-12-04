@@ -133,7 +133,9 @@ export const contributionLimits = pgTable(
     id: serial("id").primaryKey(),
     taxYear: integer("tax_year").notNull(),
     limitType: text("limit_type").notNull(),
-    value: decimal("value", { precision: 12, scale: 6 }).notNull(),
+    /** A dollar limit or a rate: eight integer digits hold a $1,000,000
+     *  threshold, six places hold a rate. */
+    value: decimal("value", { precision: 14, scale: 6 }).notNull(),
     notes: text("notes"),
     ...referenceOriginColumns,
   },
