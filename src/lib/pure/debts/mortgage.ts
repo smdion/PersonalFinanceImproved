@@ -53,16 +53,16 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
   }
 
   // Amortize historical (inactive) loans for reference.
-  // For refinanced loans, truncate at the refinance date (= the new loan's start date)
-  // so we show actual interest paid, not full-term projected interest.
+  // A refinanced loan ends a month before the refinancing loan's first payment
+  // (interest is paid in arrears: the payoff covers that month's payment).
   const historicalResults: MortgageLoanResult[] = [];
   for (const loan of loans.filter((l) => !l.isActive)) {
     // Find the loan that refinanced from this one
     const successor = loans.find((l) => l.refinancedFromId === loan.id);
     const wasRefinanced = !!successor;
-    // Use paidOffDate if set, else derive from refinance successor start date
     const endDate =
-      loan.paidOffDate ?? (successor ? successor.startDate : undefined);
+      loan.paidOffDate ??
+      (successor ? addMonths(successor.startDate, -1) : undefined);
     const result = amortizeLoan(
       loan,
       extraPayments,
@@ -160,7 +160,8 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
 
 /**
  * Amortizes one loan with and without its extra payments (interest saved, months ahead) and
- * computes current status. `endDate` truncates a refinanced loan at its refinance date.
+ * computes current status. An ended loan's schedule stops before `endDate`: a payment due
+ * that day is part of the payoff.
  */
 function amortizeLoan(
   loan: MortgageLoanInput,
@@ -175,10 +176,9 @@ function amortizeLoan(
   const fullStandardSchedule = buildAmortization(loan, []); // baseline without extras (full term)
   let standardSchedule = [...fullStandardSchedule];
 
-  // For refinanced loans, truncate schedules at the refinance date
   if (endDate) {
-    schedule = schedule.filter((e) => e.date <= endDate);
-    standardSchedule = standardSchedule.filter((e) => e.date <= endDate);
+    schedule = schedule.filter((e) => e.date < endDate);
+    standardSchedule = standardSchedule.filter((e) => e.date < endDate);
   }
 
   // Walk the schedule to find where we are today (or end of loan life for historical)
@@ -321,7 +321,7 @@ function buildAmortization(
     m <= loan.termMonths && balance > AMORTIZATION_BALANCE_TOLERANCE;
     m++
   ) {
-    const paymentDate = addMonths(loan.startDate, m);
+    const paymentDate = addMonths(loan.startDate, m - 1);
 
     // Interest accrued this month on the current balance
     const interest = roundToCents(balance * monthlyRate);

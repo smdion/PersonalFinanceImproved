@@ -333,20 +333,18 @@ describe("calculateMortgage", () => {
       expect(original?.refinancedInto).toBe("Refi 15yr");
     });
 
-    it("historical loan has paidOffDate matching refi start", () => {
+    it("historical loan ends the month before the refi's first payment", () => {
       expect(result.historicalLoans).toHaveLength(1);
       const hist = result.historicalLoans[0]!;
       expect(hist.wasRefinanced).toBe(true);
-      expect(hist.paidOffDate).toEqual(refiLoan.startDate);
+      expect(hist.paidOffDate?.toISOString().slice(0, 10)).toBe("2023-12-01");
     });
 
-    it("historical loan schedule is truncated at refinance date", () => {
+    it("historical loan's last payment is due two months before the refi's first", () => {
       const hist = result.historicalLoans[0]!;
       const lastEntry =
         hist.amortizationSchedule[hist.amortizationSchedule.length - 1]!;
-      expect(lastEntry.date.getTime()).toBeLessThanOrEqual(
-        refiLoan.startDate.getTime(),
-      );
+      expect(lastEntry.date.toISOString().slice(0, 10)).toBe("2023-11-01");
     });
 
     it("historical loan has endedBalance", () => {

@@ -33,7 +33,7 @@ describe("Historical page", () => {
     await page.mount();
     expect(screen.getByRole("heading", { name: "Historical" })).toBeTruthy();
     expect(screen.getByText("2026")).toBeTruthy();
-    expect(screen.getAllByText("$881,028.48").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$881,603.86").length).toBeGreaterThan(0);
   });
 
   it("saves a past year's edited cell", async () => {

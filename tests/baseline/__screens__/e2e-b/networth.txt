@@ -3,7 +3,7 @@ Balance updated: 3/1/2026
 Spreadsheet View
 Net Worth
 Market Value
-$881,028.48
+$881,603.86
 Using current market value for home
 X-Axis:
 Year
@@ -30,8 +30,8 @@ Assets$1,338,000.00
 Portfolio46%
 Home51%
 Cash3%
-Liabilities$456,971.52
-Net Worth$881,028.48
+Liabilities$456,396.14
+Net Worth$881,603.86
 Assets
 Investment Portfolioⓘ$618,000.00
 By Tax Type
@@ -46,11 +46,11 @@ $40,000.00
 Home (Market)$680,000.00
 Total Assets$1,338,000.00
 Liabilities
-Mortgage Balance$456,971.52
+Mortgage Balance$456,396.14
 Other debts, not itemized?
 $0.00
-Total Liabilities$456,971.52
-Home Equity ?$223,028.48
+Total Liabilities$456,396.14
+Home Equity ?$223,603.86
 Wealth Metrics ?
 Wealth Score294%
 AAW Score0.7x
@@ -59,8 +59,8 @@ FI Progress ?
 42%
 Target: $1,560,000.00
 Both Views ?
-Market Value$881,028.48
-Cost Basis$801,028.48
+Market Value$881,603.86
+Cost Basis$801,603.86
 Difference$80,000.00
 Financial Independence ?
 Annual Expenses$62,400.00

@@ -7,6 +7,7 @@ export type MortgageLoanInput = {
   originalBalance: number;
   interestRate: number;
   termMonths: number;
+  /** The first payment's due date; schedule row m falls m − 1 months later. */
   startDate: Date;
   monthlyPI: number;
   refinancedFromId?: number;

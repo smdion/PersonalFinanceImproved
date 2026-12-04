@@ -4,10 +4,10 @@ Home Value
 $680,000.00
 Purchase: $600,000.00
 Mortgage Balance
-$456,971.52
+$456,396.14
 Equity
-$223,028.48
-32.8% equity
+$223,603.86
+32.9% equity
 Home Improvements
 $0.00
 0 items
@@ -20,15 +20,15 @@ Rate
 Monthly P&I
 $2,955.44
 Remaining
-315 months
+314 months
 Payoff Date
-Jun 2052
+May 2052
 Ahead of Schedule
 —
 Interest Saved
 —
 Paid Off
-4.8%
+4.9%
 Property Taxes
 No property tax records yet.
 Utilities

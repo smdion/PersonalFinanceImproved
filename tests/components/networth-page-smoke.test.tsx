@@ -30,7 +30,7 @@ describe("Net worth page", () => {
   it("shows net worth, its location and composition", async () => {
     await page.mount();
     expect(screen.getByRole("heading", { name: "Trends" })).toBeTruthy();
-    expect(screen.getAllByText("$881,028.48").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$881,603.86").length).toBeGreaterThan(0);
     expect(screen.getByText("Net Worth Composition")).toBeTruthy();
     expect(screen.getByText("Financial Independence")).toBeTruthy();
   });

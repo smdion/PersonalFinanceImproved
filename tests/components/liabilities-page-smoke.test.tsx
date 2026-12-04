@@ -31,7 +31,7 @@ describe("Liabilities page", () => {
     await page.mount();
     expect(screen.getByRole("heading", { name: "Liabilities" })).toBeTruthy();
     expect(screen.getByText("Total Liabilities")).toBeTruthy();
-    expect(screen.getAllByText("$456,971.52").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("$456,396.14").length).toBeGreaterThan(0);
     expect(screen.getByText("Other debts")).toBeTruthy();
   });
 
