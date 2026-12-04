@@ -130,4 +130,29 @@ describe("runSimplefinSync with a report older than the stored one", () => {
     expect(Number(row.lastBalance)).toBe(540);
     expect(row.lastBalanceDate).toEqual(new Date((REPORTED - DAY) * 1000));
   });
+
+  it("an answer that lists an account twice keeps the newer-dated copy", async () => {
+    const copy = (balance: string, balanceDate: number) =>
+      sfAccount({
+        id: "A",
+        name: "Checking",
+        balance,
+        "balance-date": balanceDate,
+        holdings: undefined,
+        transactions: [],
+      });
+    respond(
+      sfAccountSet({
+        accounts: [
+          copy("560.00", REPORTED + 2 * DAY),
+          copy("550.00", REPORTED + DAY),
+        ],
+      }),
+    );
+    const result = await runSimplefinSync(ctx.rawDb, new Date(2026, 6, 8));
+    const row = stored();
+    expect(Number(row.lastBalance)).toBe(560);
+    expect(row.lastBalanceDate).toEqual(new Date((REPORTED + 2 * DAY) * 1000));
+    expect(result.totalBalance).toBe(560);
+  });
 });

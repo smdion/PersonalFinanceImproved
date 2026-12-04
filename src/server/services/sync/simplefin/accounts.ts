@@ -5,6 +5,7 @@ import "server-only";
 import { eq, sql } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { SimplefinAccount } from "@/lib/simplefin/client";
+import { replacesStoredBalance } from "@/lib/pure/sync/balance-report-order";
 import { toDecimalColumn } from "@/lib/utils/math";
 import type { DbOrTx } from "@/lib/db";
 
@@ -34,11 +35,15 @@ export async function upsertSimplefinAccounts(
   now: Date,
 ): Promise<{ written: SimplefinAccountRow[]; held: SimplefinAccountRow[] }> {
   const untrusted = new Set(response.accountIdsWithUntrustedBalance);
-  // Postgres rejects an ON CONFLICT batch that hits the same row twice, so dedupe
-  // repeated account ids, keeping the last occurrence.
-  const deduped = [
-    ...new Map(response.accounts.map((a) => [a.id, a])).values(),
-  ];
+  // Postgres rejects an ON CONFLICT batch that hits the same row twice, so a
+  // repeated account id keeps one copy, by the upsert's own rule.
+  const newest = new Map<string, SimplefinAccount>();
+  for (const a of response.accounts) {
+    const kept = newest.get(a.id);
+    if (!kept || replacesStoredBalance(a.balanceDate, kept.balanceDate))
+      newest.set(a.id, a);
+  }
+  const deduped = [...newest.values()];
   const held = (
     await markHeldAccountsSeen(
       db,
@@ -76,8 +81,8 @@ export async function upsertSimplefinAccounts(
 }
 
 /**
- * The balance pair's column from the newer report: a report dated before the stored one keeps
- * the stored value. An undated report counts as of when it is seen, so it is the newer one.
+ * The balance pair's column from the newer report: `replacesStoredBalance` in SQL. A report
+ * dated before the stored one keeps the stored value; an undated report is the newer one.
  */
 function newerReport(column: "last_balance" | "last_balance_date") {
   return sql.raw(
