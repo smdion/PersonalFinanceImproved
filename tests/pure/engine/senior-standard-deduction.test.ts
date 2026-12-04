@@ -20,21 +20,14 @@ import { calculateProjection } from "@/lib/pure/engine";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
-import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import {
+  makeAccumulationDefaults,
+  MFJ_2025_SCHEDULE,
+} from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput, type FixtureInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
-
-// Flat MFJ withholding brackets (first threshold is the SD-embedded 0% band,
-// same shape build-engine-payload feeds the engine).
-const MFJ_BRACKETS = [
-  { threshold: 0, baseWithholding: 0, rate: 0 },
-  { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
-];
 
 const BASE_SD = 32200;
 const PER_SENIOR = 1650; // 2026 MFJ per-spouse §63(f) amount
@@ -79,7 +72,7 @@ function makeInput(overrides: {
           hsa: 0,
           brokerage: 0.15,
           rothBracketTarget: 0.12,
-          taxBrackets: MFJ_BRACKETS,
+          taxBrackets: MFJ_2025_SCHEDULE,
           standardDeduction: BASE_SD,
           additionalStdDeduction65PerSenior:
             overrides.additionalStdDeduction65PerSenior,

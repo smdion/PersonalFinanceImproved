@@ -13,6 +13,7 @@ import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
 import { setRoth } from "@/lib/pure/accounts/account-balance";
 import { buildCategoryRecord, zeroBalance } from "@/lib/config/account-types";
 import { noHeldLedger } from "../fixtures/no-held-ledger";
+import { MFJ_2025_SCHEDULE } from "../fixtures/engine-fixtures";
 
 function rothState(
   contributionBasis: number,
@@ -31,19 +32,9 @@ function rothState(
   };
 }
 
-// The 2025 rate schedule for married filing jointly, Rev. Proc. 2024-40
-// § 2.01 Table 1 (taxable income over / tax on that / rate on the
-// excess), as `WithholdingBracket` rows. No standard deduction is passed,
-// so `ordinaryIncome` reads as taxable income.
-const MFJ_BRACKETS = [
-  { threshold: 0, baseWithholding: 0, rate: 0.1 },
-  { threshold: 23850, baseWithholding: 2385, rate: 0.12 },
-  { threshold: 96950, baseWithholding: 11157, rate: 0.22 },
-  { threshold: 206700, baseWithholding: 35302, rate: 0.24 },
-  { threshold: 394600, baseWithholding: 80398, rate: 0.32 },
-  { threshold: 501050, baseWithholding: 114462, rate: 0.35 },
-  { threshold: 751600, baseWithholding: 202154.5, rate: 0.37 },
-];
+// The 2025 MFJ rate schedule. No standard deduction is passed, so
+// `ordinaryIncome` reads as taxable income.
+const MFJ_BRACKETS = MFJ_2025_SCHEDULE;
 /** MFJ gains brackets (Rev. Proc. 2025-32 § 4.03): 0% to 98,900, 15% to
  *  613,700, then 20%. */
 const LTCG = {

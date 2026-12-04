@@ -34,15 +34,7 @@ import {
 } from "../../benchmarks/benchmark-helpers";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import { withAccountId } from "../fixtures/engine-input";
-import { paysInto } from "../fixtures/engine-fixtures";
-
-const MFJ_BRACKETS = [
-  { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
-  { threshold: 501050, baseWithholding: 87366, rate: 0.32 },
-];
+import { MFJ_2025_SCHEDULE, paysInto } from "../fixtures/engine-fixtures";
 
 const account = (
   name: string,
@@ -117,7 +109,7 @@ function household(): ProjectionInput {
         ...shippedTaxTables(),
         ...base.decumulationDefaults.distributionTaxRates,
         rothBracketTarget: 0.12,
-        taxBrackets: MFJ_BRACKETS,
+        taxBrackets: MFJ_2025_SCHEDULE,
       },
     },
     individualAccounts: [

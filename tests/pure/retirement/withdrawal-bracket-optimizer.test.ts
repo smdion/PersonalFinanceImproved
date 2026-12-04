@@ -21,22 +21,17 @@ import type {
 } from "@/lib/pure/engine/types";
 import { capsFromBaseLimits, withCapsAge } from "../../helpers/irs-limit-caps";
 import { shippedTaxTables } from "../../helpers/tax-data";
-import { makeAccumulationDefaults } from "../fixtures/engine-fixtures";
+import {
+  makeAccumulationDefaults,
+  MFJ_2025_SCHEDULE,
+} from "../fixtures/engine-fixtures";
 import { onePerson } from "../../fixtures/engine-people";
 import { engineInput } from "../fixtures/engine-input";
 
 const AS_OF = new Date("2025-03-07");
 
-const MFJ_BRACKETS = [
-  { threshold: 23850, baseWithholding: 0, rate: 0.1 },
-  { threshold: 96950, baseWithholding: 7310, rate: 0.12 },
-  { threshold: 206700, baseWithholding: 20480, rate: 0.22 },
-  { threshold: 394600, baseWithholding: 61818, rate: 0.24 },
-  { threshold: 501050, baseWithholding: 87366, rate: 0.32 },
-];
-
-/** Deliberately discontinuous: tax falls by $4,925 crossing $96,950 (the 12%
- *  band starts from a base of $2,385, not the $7,310 the 10% band reaches).
+/** Invented and deliberately discontinuous: tax falls by $4,925 crossing
+ *  $96,950 (its 12% band starts from $2,385, not the 10% band's $7,310).
  *  Just under the cliff a year can't meet its need, so the gross-up funds it
  *  at or above the cliff and spends up to the jump over budget. Also builds
  *  the depleting-candidate household. */
@@ -59,7 +54,7 @@ const CLIFF_BRACKETS = [
 function makeMainHousehold(
   currentTarget: number,
   conversionsOn: boolean,
-  brackets = MFJ_BRACKETS,
+  brackets = MFJ_2025_SCHEDULE,
 ): ProjectionInput {
   return engineInput(
     withCapsAge({
@@ -96,6 +91,7 @@ function makeMainHousehold(
           brokerage: 0.15,
           rothBracketTarget: currentTarget,
           taxBrackets: brackets,
+          standardDeduction: 32200,
           enableRothConversions: conversionsOn,
           rothConversionTarget: conversionsOn ? currentTarget : undefined,
         },
@@ -383,30 +379,27 @@ function makeDepletionHousehold(
 
 describe("optimizeRothBracketTarget", () => {
   it("recommends a genuinely cheaper lower target when one exists (RMD-avoidance case)", () => {
-    const result = optimizeRothBracketTarget(makeMainHousehold(0.22, true));
-    // Re-pinned for v0.9.5: continuous brackets (the old table had a tax
-    // cliff), Social Security's COLA and its tax counted. The 12% candidate
-    // is still the real minimum, not just directionally better than 22%.
-    const at12 = result.candidates.find((c) => c.target === 0.12)!;
+    const result = optimizeRothBracketTarget(makeMainHousehold(0.24, true));
+    // The 22% candidate is the real minimum, not just directionally
+    // better than 24%.
     const at22 = result.candidates.find((c) => c.target === 0.22)!;
-    expect(at12.netCost).toBeCloseTo(261565, -1);
-    // The 22% path's IRMAA ($13,860.25 over the plan) counts whether or
-    // not IRMAA awareness is on. CV1 (v0.11.1): its years whose brokerage
-    // can't pay the whole conversion tax now convert what it can pay
-    // instead of skipping, $310,541 → $304,582.
-    expect(at22.netCost).toBeCloseTo(304582, -1);
-    expect(result.recommendedTarget).toBe(0.12);
+    const at24 = result.candidates.find((c) => c.target === 0.24)!;
+    expect(at22.netCost).toBeCloseTo(345758, -1);
+    // The 24% path's IRMAA ($12,710.40 over the plan) counts whether or
+    // not IRMAA awareness is on.
+    expect(at24.netCost).toBeCloseTo(354754, -1);
+    expect(result.recommendedTarget).toBe(0.22);
   });
 
   it("returns recommendedTarget: null when the current setting is already optimal", () => {
-    const result = optimizeRothBracketTarget(makeMainHousehold(0.12, true));
-    expect(result.currentTarget).toBe(0.12);
+    const result = optimizeRothBracketTarget(makeMainHousehold(0.22, true));
+    expect(result.currentTarget).toBe(0.22);
     expect(result.recommendedTarget).toBeNull();
   });
 
   it("pins traditionalEnd, totalConversions and the first RMD", () => {
     const candidateInput = {
-      ...makeMainHousehold(0.12, true),
+      ...makeMainHousehold(0.22, true),
     };
     const result = calculateProjection(candidateInput);
     const decumYears = result.projectionByYear.filter(
@@ -420,20 +413,17 @@ describe("optimizeRothBracketTarget", () => {
     const finalYear =
       result.projectionByYear[result.projectionByYear.length - 1];
     expect(finalYear?.balanceByTaxType.preTax).toBeCloseTo(0, 0);
-    expect(totalConversions).toBeCloseTo(1201641, -2);
+    expect(totalConversions).toBeCloseTo(920348, -2);
 
     const rmdYears = decumYears.filter(
       (y) => ("rmdAmount" in y ? (y.rmdAmount ?? 0) : 0) > 0,
     );
     expect(rmdYears[0]?.year).toBe(2038);
-    // With conversions ON at 12% (this scenario), most Traditional money
-    // has already been converted away by 2038, so the RMD itself is small
-    // -- $72,255 is the conversions-OFF figure for this same household
-    // (a much larger untouched Traditional balance), a different pinned
-    // scenario, not this one.
+    // With conversions ON at 22% (this scenario), most Traditional money
+    // has already been converted away by 2038, so the RMD itself is small.
     expect(
       "rmdAmount" in rmdYears[0]! ? rmdYears[0].rmdAmount : undefined,
-    ).toBeCloseTo(4913.39, 0);
+    ).toBeCloseTo(12217.33, 0);
   });
 
   it("a household where every candidate carries the same non-depleting shortfall still produces a sensible ranking", () => {
@@ -539,15 +529,15 @@ describe("optimizeRothBracketTarget", () => {
   });
 
   it("with enableRothConversions off, searches rothBracketTarget alone (no joint conversion-target movement)", () => {
-    const result = optimizeRothBracketTarget(makeMainHousehold(0.22, false));
+    const result = optimizeRothBracketTarget(makeMainHousehold(0.12, false));
     // Conversions off means rothConversionTarget never gets threaded into
     // the candidate override -- a materially different (higher) netCost
     // scale than the conversions-on case, confirming the joint-movement
     // logic genuinely didn't fire.
-    const at12 = result.candidates.find((c) => c.target === 0.12)!;
+    const at22 = result.candidates.find((c) => c.target === 0.22)!;
     // Includes its IRMAA ($4,593.60 over the plan), counted with awareness off.
-    expect(at12.netCost).toBeCloseTo(832705.6748, -1);
-    expect(result.recommendedTarget).toBe(0.12);
+    expect(at22.netCost).toBeCloseTo(935336.3482, -1);
+    expect(result.recommendedTarget).toBe(0.22);
   });
 
   it("a Changes by year row with a conversion rate of 0 stays in force from its year in every candidate (Q-conversion-zero-2)", () => {
@@ -713,7 +703,7 @@ describe("optimizeRothBracketTarget", () => {
   });
 
   it("searched-policy-equals-adopted-policy: the winning candidate's own override set reproduces its scored netCost", () => {
-    const input = makeMainHousehold(0.22, true);
+    const input = makeMainHousehold(0.24, true);
     const result = optimizeRothBracketTarget(input);
     const winner = result.candidates.find(
       (c) => c.target === result.recommendedTarget,
@@ -760,9 +750,9 @@ describe("optimizeRothBracketTarget", () => {
     // nothing conversion gate in roth-conversion.ts that
     // accidentally "fixes" this household's discontinuity shouldn't
     // silently go unnoticed.
-    const result = optimizeRothBracketTarget(makeMainHousehold(0.12, true));
-    const at12 = result.candidates.find((c) => c.target === 0.12)!;
+    const result = optimizeRothBracketTarget(makeMainHousehold(0.22, true));
+    const at22 = result.candidates.find((c) => c.target === 0.22)!;
     const at32 = result.candidates.find((c) => c.target === 0.32)!;
-    expect(at32.netCost).toBeGreaterThan(at12.netCost);
+    expect(at32.netCost).toBeGreaterThan(at22.netCost);
   });
 });
