@@ -495,6 +495,40 @@ describe("ingestInvestmentData", () => {
     expect(summary.holdingsRecorded).toBe(0);
   });
 
+  it("an account the response named in an error isn't stored on its report's holdings alone", async () => {
+    const summary = await run(
+      [
+        account({
+          id: "sf-checking",
+          holdings: [
+            {
+              symbol: "EXCHX",
+              description: "Example Fund",
+              shares: 2,
+              marketValue: 200,
+              costBasisPerShare: null,
+            },
+          ],
+          transactions: [
+            {
+              id: "c-untrusted",
+              posted: at("2026-05-12T12:00:00Z"),
+              transactedAt: null,
+              amount: 200,
+              description: "BUY EXCHX",
+              pending: false,
+            },
+          ],
+        }),
+      ],
+      ["sf-checking"],
+      ["sf-checking"],
+    );
+    expect(summary.accountsStored).toBe(0);
+    expect(observations(checkingId)).toHaveLength(0);
+    expect(transactions(checkingId)).toHaveLength(0);
+  });
+
   it("redacts stored card spending when an account is relinked to an HSA", async () => {
     const hsaPerf = registry.get("sf-hsa")!.linkedPerformanceAccountId!;
     ctx.db
