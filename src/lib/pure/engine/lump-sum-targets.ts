@@ -103,14 +103,19 @@ function namedTarget(
   };
 }
 
-/** A run's lump sums resolved: the parts they resolve over (the run's
- *  declared parts; none when it holds no real account), each one's target,
- *  and those that pick no single part, by year (none without parts). */
+/** A run's lump sums resolved: the parts they resolve over (declared; none
+ *  without a real account), each one's target, those that pick no single
+ *  part (none without parts), and each year's from both phases' lists. */
 export type ResolvedLumpSums = {
   parts: readonly IndividualAccountInput[];
   targets: LumpSumTargets;
   unresolved: UnresolvedLumpSum[];
+  byYear: LumpSumsByYear;
 };
+
+/** Each year's lump sums: the accumulation list's, then the decumulation
+ *  list's, in saved order. A year applies them whatever its phase. */
+export type LumpSumsByYear = ReadonlyMap<number, readonly LumpSum[]>;
 
 /** Resolves every lump sum of the run's overrides, both phases. */
 export function resolveLumpSums(input: ProjectionInput): ResolvedLumpSums {
@@ -118,6 +123,9 @@ export function resolveLumpSums(input: ProjectionInput): ResolvedLumpSums {
     ...input.accumulationOverrides,
     ...input.decumulationOverrides,
   ].flatMap((o) => (o.lumpSums ?? []).map((ls) => ({ year: o.year, ls })));
+  const byYear = new Map<number, LumpSum[]>();
+  for (const { year, ls } of years)
+    byYear.set(year, [...(byYear.get(year) ?? []), ls]);
   const declared =
     years.length > 0
       ? declareOpeningParts(input.individualAccounts, input)
@@ -132,7 +140,7 @@ export function resolveLumpSums(input: ProjectionInput): ResolvedLumpSums {
       ? [unresolvedLumpSum(year, ls, target.reason)]
       : [];
   });
-  return { parts, targets, unresolved };
+  return { parts, targets, unresolved, byYear };
 }
 
 /** The fact a lump sum that picks no single part states: where it is shared

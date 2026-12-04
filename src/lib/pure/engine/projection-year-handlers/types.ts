@@ -33,7 +33,7 @@ import type { SpecParts } from "../individual-accounts/spec-accounts";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { BrokerageBasis } from "../brokerage-basis";
-import type { LumpSumTargets } from "../lump-sum-targets";
+import type { LumpSumsByYear, LumpSumTargets } from "../lump-sum-targets";
 import type { YearIncome } from "@/lib/pure/tax/year-income";
 import type { computeWithdrawalEligibility } from "@/lib/pure/accounts/eligibility";
 import type {
@@ -140,6 +140,8 @@ export type ProjectionContext = {
   input: ProjectionInput;
   /** Each lump sum's target, resolved once for the run (lump-sum-targets.ts). */
   lumpSumTargets: LumpSumTargets;
+  /** Each year's lump sums from both phases' lists (lump-sum-targets.ts). */
+  lumpSumsByYear: LumpSumsByYear;
 
   // Validated rates
   salaryGrowthRate: number;

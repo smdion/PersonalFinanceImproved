@@ -28,6 +28,7 @@ function yearStart(portfolioTraditionalIra: number) {
   const ctx = {
     ...buildProjectionContext(input, validateEngineInputs(input, [])),
     lumpSumTargets: resolveLumpSums(input).targets,
+    lumpSumsByYear: resolveLumpSums(input).byYear,
   };
   const state = buildProjectionState(input, ctx);
   const setup = runPreYearSetup(ctx, state, 0);

@@ -10,18 +10,15 @@ import {
   resolveAccumulationConfig,
   resolveDecumulationConfig,
 } from "../override-resolution";
-import type { LumpSum } from "../types/year-overrides";
 import type {
   EngineAccumulationYear,
   EngineDecumulationYear,
 } from "../types/projection-result";
 
-/** The year's lump sums in its phase's list: exact year, never sticky. */
-function yearLumpSums(
-  overrides: readonly { year: number; lumpSums?: LumpSum[] }[],
-  year: number,
-): LumpSum[] {
-  return overrides.flatMap((o) => (o.year === year ? (o.lumpSums ?? []) : []));
+/** The year's lump sums, whichever phase's list holds them: exact year,
+ *  never sticky (none: an empty list). */
+function yearLumpSums(ctx: ProjectionContext, year: number) {
+  return [...(ctx.lumpSumsByYear.get(year) ?? [])];
 }
 
 /** A working year's config: its resolved settings and the year's lump sums. */
@@ -37,7 +34,7 @@ export function accumulationYearConfig(
       accumulationDefaults,
       ctx.sortedAccOverrides,
     ),
-    lumpSums: yearLumpSums(ctx.sortedAccOverrides, year),
+    lumpSums: yearLumpSums(ctx, year),
   };
 }
 
@@ -53,7 +50,7 @@ export function decumulationYearConfig(
       decumulationDefaults,
       ctx.sortedDecumulationOverrides,
     ),
-    lumpSums: yearLumpSums(ctx.sortedDecumulationOverrides, year),
+    lumpSums: yearLumpSums(ctx, year),
   };
 }
 

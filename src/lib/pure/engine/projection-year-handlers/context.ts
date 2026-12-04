@@ -34,7 +34,7 @@ export function buildProjectionContext(
     inflationRate: number;
     postRetirementInflationRate: number;
   },
-): Omit<ProjectionContext, "lumpSumTargets"> {
+): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
   const OVERFLOW_CATEGORY: AccountCategory =
     ACCOUNT_CATEGORIES.find(isOverflowTarget)!;

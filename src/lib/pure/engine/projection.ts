@@ -91,6 +91,7 @@ export function calculateProjection(
   const ctx = {
     ...buildProjectionContext(input, validated),
     lumpSumTargets: lumpSums.targets,
+    lumpSumsByYear: lumpSums.byYear,
   };
 
   // Date/age boundary validation: retired from year 0, with none of it worked.

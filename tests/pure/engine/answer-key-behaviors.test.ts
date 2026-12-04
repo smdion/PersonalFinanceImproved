@@ -858,17 +858,15 @@ describe("answer key: a retirement year split by month (decision D3, J26)", () =
     cents(end(5_000), end(undefined));
   });
 
-  // The year's lump sums are its settlement's: one of 30,000 in both the
-  // working and the retirement overrides for 2027 is credited once.
+  // The year's lump sums are its settlement's, whichever list holds them:
+  // one of 30,000 saved in the working overrides for 2027 is credited once,
+  // never by the work months as well.
   it("engine/D3-work-lump-sum-once [ENG-05] a lump sum in the split year is credited once: 30,000", () => {
     const lumpSums = [{ amount: 30_000, targetAccount: "401k" as const }];
     const end = (withLumpSum: boolean) =>
       workMonths(
         withLumpSum
-          ? {
-              accumulationOverrides: [{ year: 2027, lumpSums }],
-              decumulationOverrides: [{ year: 2027, lumpSums }],
-            }
+          ? { accumulationOverrides: [{ year: 2027, lumpSums }] }
           : {},
       ).allAccountsBalance;
     cents(end(true) - end(false), 30_000);
