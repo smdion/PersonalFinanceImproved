@@ -14,12 +14,14 @@ import { withAsyncTransactions } from "@/lib/db/sqlite-transactions";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
-import { vi } from "vitest";
+import { afterAll, vi } from "vitest";
 import type { Session } from "next-auth";
 import { openTestSqlite } from "../helpers/db-harness";
 import type { Permission } from "@/lib/config/permissions";
 import { releaseTopLevelTestDb, setTopLevelTestDb } from "./setup-mocks";
 import {
+  closePostgresTestDatabases,
+  DROP_WAIT_MS,
   openPostgresTestDatabase,
   ROUTERS_ON_POSTGRES,
 } from "./postgres-router-db";
@@ -34,6 +36,10 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 // Import tRPC caller factory
 import { createCallerFactory } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
+
+// File-level: runs after the file's own hooks, so every caller's database
+// is dropped before the file's process exits.
+if (ROUTERS_ON_POSTGRES) afterAll(closePostgresTestDatabases, DROP_WAIT_MS);
 
 // Type alias — the caller factory expects the PG-typed db, but at runtime we pass SQLite.
 // This is the same pattern used in production (schema.ts does `as typeof pg`).
