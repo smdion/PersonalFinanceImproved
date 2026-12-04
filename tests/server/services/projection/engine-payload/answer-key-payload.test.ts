@@ -27,6 +27,7 @@ import {
   beforeAll,
   beforeEach,
   describe,
+  expect,
   it,
   vi,
 } from "vitest";
@@ -585,7 +586,7 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   // the snapshot's April 1: January–February, 120,000 × 2/12 = 20,000, base
   // salary only. With a job from March 1 that the projection follows, that
   // job's months before the plan count at its pay, so none is sent.
-  async function wagesBefore(nextJob: boolean) {
+  async function wagesBefore(nextJob: boolean, salaryEntry = true) {
     const { db, appDb, cleanup } = await freshDb();
     try {
       const id = person(db, "Alex", "1958-08-15", true);
@@ -600,18 +601,24 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
         amount: 500_000,
         label: "Alex 401k",
       });
-      seedJob(db, id, {
-        annualSalary: "120000",
+      const ended = {
         startDate: "2010-01-01",
         endDate: "2026-02-28",
-      });
+      };
+      if (salaryEntry) seedJob(db, id, { annualSalary: "120000", ...ended });
+      else
+        db.insert(sqliteSchema.jobs)
+          .values({ personId: id, employerName: "OldCo", ...ended })
+          .run();
       if (nextJob)
         seedJob(db, id, { annualSalary: "90000", startDate: "2026-03-01" });
       const data = await fetchRetirementData(appDb, {});
       const payload = (await buildEnginePayload(appDb, data, {
         asOf: new Date(),
       }))!;
-      return { id, sent: payload.baseEngineInput.firstYearWagesBefore };
+      const input = payload.baseEngineInput;
+      const notes = input.inputWarnings ?? [];
+      return { id, sent: input.firstYearWagesBefore, notes };
     } finally {
       cleanup();
     }
@@ -625,6 +632,16 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
   it("payload/Y0W-job-change [ENG-05] a job change (the next job current from March 1): none sent", async () => {
     const { sent } = await wagesBefore(true);
     if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
+  });
+
+  // The ended job has no Salary Profile entry: its wages count as $0 only
+  // with a note that names the job (RULES review rule 4). None is sent.
+  it("payload/Y0W-no-salary [ENG-05] an ended job with no Salary Profile entry: none sent, the job named", async () => {
+    const { sent, notes } = await wagesBefore(false, false);
+    if (sent !== undefined) throw new Error(`sent ${JSON.stringify(sent)}`);
+    expect(notes.filter((n) => n.includes("OldCo"))).toEqual([
+      "The job at OldCo (ended 2026-02-28) has no salary in the active Salary Profile, so the Projection counts its pay this year as $0. Add its salary on the Paycheck page.",
+    ]);
   });
 });
 

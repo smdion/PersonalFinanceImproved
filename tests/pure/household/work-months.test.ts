@@ -192,6 +192,18 @@ describe("jobYears: year 0's wages of a job that ended before the plan", () => {
     const later = job({ id: 2, personId: 1, startDate: "2026-09-01" });
     expect(wagesBefore([later])).toBeUndefined();
   });
+
+  it("no salary for the ended job (no Salary Profile entry): none sent, the job named", () => {
+    const years = jobYears([], [ended], 2026, APRIL, () => undefined);
+    expect(years.splitMonths.firstYearWagesBefore).toBeUndefined();
+    expect(years.unpricedJobs.map((j) => j.id)).toEqual([1]);
+  });
+
+  it("a salary for it: no job named", () => {
+    expect(jobYears([], [ended], 2026, APRIL, salaryOf).unpricedJobs).toEqual(
+      [],
+    );
+  });
 });
 
 const limits = { "401k_employee_limit": 20000, "401k_catchup_limit": 7000 };

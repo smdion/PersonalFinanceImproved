@@ -69,7 +69,7 @@ import { resolveTaxYear } from "@/lib/pure/tax/resolve-tax-year";
 import { startingAccounts } from "./accounts";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
 import { projectionJobs } from "@/lib/pure/household/profiles";
-import { jobYears } from "@/lib/pure/household/work-months";
+import { payloadJobYears } from "./job-years";
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_IRS_LIMIT_GROWTH_RATE,
@@ -229,12 +229,11 @@ export async function buildEnginePayload(
   });
   const age = timeline.currentAge;
   const planDates = { ...timeline, asOfDate };
-  const { workingYearsByPerson, splitYear, splitMonths } = jobYears(
+  const years = payloadJobYears(
     activeJobs,
     patchedJobs,
-    timeline.retirementYear,
-    asOfDate,
-    (jobId) => resolveCompensation(salaryProfileActiveMap, jobId).salary,
+    { retirementYear: timeline.retirementYear, asOf: asOfDate },
+    salaryProfileActiveMap,
   );
   const jobSalaries = activeJobs.map((job) => {
     const comp = resolveCompensation(salaryProfileActiveMap, job.id);
@@ -377,6 +376,7 @@ export async function buildEnginePayload(
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
+  inputWarnings.push(...years.notes);
 
   // Budget overrides from DB (stored as monthly, engine expects monthly too)
   const dbBudgetOverrides = budgetOverrideRows
@@ -452,7 +452,7 @@ export async function buildEnginePayload(
     perfRetirementBehaviorMap,
     perfContributionScalingMap,
     personNameById,
-    splitYear,
+    splitYear: years.splitYear,
   };
 
   // The row as the profile's contribution data reads it: its type narrowed, no label as null.
@@ -642,8 +642,8 @@ export async function buildEnginePayload(
     salaryOverrides: dbSalaryOverrides,
     salaryByPerson: hasMultiplePeople ? salaryByPerson : undefined,
     salaryPersonId: hasMultiplePeople ? undefined : soleEarnerId,
-    workingYearsByPerson,
-    ...splitMonths,
+    workingYearsByPerson: years.workingYearsByPerson,
+    ...years.splitMonths,
     perPersonSalaryOverrides: hasMultiplePeople
       ? perPersonSalaryOverrides
       : undefined,
