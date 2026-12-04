@@ -178,13 +178,15 @@ export async function loadPaycheckData(
   }
   const effectiveJobs = profileResult.jobs;
   const asOfDate = ctx.scope.asOf;
-  // The IRS-limit cap pass: every figure below reads the capped value.
+  // The IRS-limit cap pass: every figure below reads the capped value. A
+  // picked year caps at its stored limits; none picked, at this year's.
+  const pickedYear = input?.taxYearOverride;
   const capHousehold = await loadCapHousehold(
     ctx.db,
     people,
-    limitsRecord,
+    pickedYear == null ? null : limitsRecord,
     asOfDate,
-    taxYear,
+    pickedYear,
     salaryProfileActiveMap,
   );
   const effectiveContributions = capForRequest(

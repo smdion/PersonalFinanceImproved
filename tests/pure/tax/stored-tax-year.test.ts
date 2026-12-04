@@ -4,7 +4,15 @@
  * them from that year only (yearCapContext).
  */
 import { describe, expect, it } from "vitest";
-import { storedYearFor, yearIrsLimits } from "@/lib/pure/tax/stored-tax-year";
+import {
+  readIrsLimitGrowthRate,
+  storedYearFor,
+  yearIrsLimits,
+} from "@/lib/pure/tax/stored-tax-year";
+import {
+  IRS_LIMIT_GROWTH_RATE,
+  IRS_LIMIT_GROWTH_RATE_MAX,
+} from "@/lib/constants";
 import { yearCapContext } from "@/lib/pure/engine/spec-routing";
 import { capContributions } from "@/lib/pure/contributions/cap-contributions";
 
@@ -106,5 +114,28 @@ describe("yearCapContext — limits grow from their own year", () => {
   it("a year past the newest grows the newest by the years since it", () => {
     expect(limit(2028)).toBe(26_010);
     expect(limit(2029)).toBe(26_530.2);
+  });
+});
+
+describe("readIrsLimitGrowthRate: the stored setting, bounded", () => {
+  it("reads a stored rate, else the constant", () => {
+    expect(readIrsLimitGrowthRate("0.03")).toEqual({ rate: 0.03 });
+    expect(readIrsLimitGrowthRate(undefined)).toEqual({
+      rate: IRS_LIMIT_GROWTH_RATE,
+    });
+    expect(readIrsLimitGrowthRate("not a rate")).toEqual({
+      rate: IRS_LIMIT_GROWTH_RATE,
+    });
+  });
+
+  it("bounds a rate outside [0, MAX] and names the stored one", () => {
+    expect(readIrsLimitGrowthRate("-0.01")).toEqual({
+      rate: 0,
+      clampedFrom: -0.01,
+    });
+    expect(readIrsLimitGrowthRate("5")).toEqual({
+      rate: IRS_LIMIT_GROWTH_RATE_MAX,
+      clampedFrom: 5,
+    });
   });
 });

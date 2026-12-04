@@ -398,11 +398,11 @@
     "src/server/services/budget/annual-expenses.ts": 54,
     "src/server/services/budget/linked-items.ts": 168,
     "src/server/services/contributions/account-edits.ts": 191,
-    "src/server/services/contributions/caps.ts": 319,
+    "src/server/services/contributions/caps.ts": 313,
     "src/server/services/contributions/live-data.ts": 85,
     "src/server/services/contributions/profile-detail.ts": 130,
     "src/server/services/contributions/profile.ts": 285,
-    "src/server/services/contributions/summary.ts": 684,
+    "src/server/services/contributions/summary.ts": 672,
     "src/server/services/debts/other-liabilities.ts": 54,
     "src/server/services/demo/demo-seed.ts": 427,
     "src/server/services/investments/current-balances.ts": 465,
@@ -412,7 +412,7 @@
     "src/server/services/net-worth/year-assets.ts": 211,
     "src/server/services/net-worth/year-end-history.ts": 567,
     "src/server/services/paycheck/household-totals.ts": 93,
-    "src/server/services/paycheck/job-net-pay.ts": 256,
+    "src/server/services/paycheck/job-net-pay.ts": 250,
     "src/server/services/paycheck/summary.ts": 391,
     "src/server/services/performance/finalize-year.ts": 395,
     "src/server/services/performance/summary.ts": 156,
@@ -420,7 +420,7 @@
     "src/server/services/profiles/retirement-year.ts": 51,
     "src/server/services/profiles/salary-profile.ts": 207,
     "src/server/services/projection/coast-fire.ts": 284,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 794,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 781,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 446,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -997,7 +997,7 @@
       "computeBudgetActiveSummary": 213
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 597,
+      "computeContributionSummary": 584,
       "computeContributionSummary.results.map()": 377
     },
     "src/server/services/demo/demo-seed.ts": {
@@ -1019,7 +1019,7 @@
       "buildYearEndHistory": 471
     },
     "src/server/services/paycheck/job-net-pay.ts": {
-      "computeJobNetPayPerCheck": 209
+      "computeJobNetPayPerCheck": 203
     },
     "src/server/services/paycheck/summary.ts": {
       "computePaycheckSummary": 352,
@@ -1033,7 +1033,7 @@
       "computeCoastFireSimulation": 227
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 712
+      "buildEnginePayload": 702
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 275

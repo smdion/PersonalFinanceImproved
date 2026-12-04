@@ -203,13 +203,7 @@ export async function computeJobNetPayPerCheck(
   const capped = new Map(
     capForRequest(
       applyContribActiveFields(householdAccounts.known, accountActiveFields),
-      await loadCapHousehold(
-        db,
-        await getAllPeople(db),
-        limitsRecord,
-        asOfDate,
-        resolvedTax.resolvedYear,
-      ),
+      await loadCapHousehold(db, await getAllPeople(db), null, asOfDate),
       mergeSalaryProfileJobFields(allJobs, salaryProfileActiveMap),
       salaryProfileActiveMap,
       new Map(),

@@ -45,11 +45,8 @@ import {
 } from "@/lib/config/account-types";
 import type { SimpleTaxModeParts } from "@/lib/pure/tax/simple-tax-mode";
 import { sumBy, safeDivide } from "@/lib/utils/math";
-import {
-  IRS_LIMIT_GROWTH_RATE,
-  IRS_LIMIT_GROWTH_RATE_MAX,
-  FALLBACK_CONTRIBUTION_RATE,
-} from "@/lib/constants";
+import { FALLBACK_CONTRIBUTION_RATE } from "@/lib/constants";
+import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
@@ -296,25 +293,15 @@ export async function buildEnginePayload(
       ? toNumber(String(rampRaw).replace(/"/g, ""))
       : 0;
   // Settable in Settings → Reference Data → Return Rates, else the constant.
-  // Bounded here, the single read point: a NaN or out-of-range value would
-  // compound through Math.pow(1 + rate, year) and wreck every projection.
-  const limitGrowthRaw = settingsMap.get(SK_IRS_LIMIT_GROWTH_RATE);
-  const limitGrowthParsed = toNumber(String(limitGrowthRaw));
-  let irsLimitGrowthRate = IRS_LIMIT_GROWTH_RATE;
-  if (limitGrowthRaw != null && Number.isFinite(limitGrowthParsed)) {
-    irsLimitGrowthRate = Math.min(
-      Math.max(limitGrowthParsed, 0),
-      IRS_LIMIT_GROWTH_RATE_MAX,
-    );
-    if (irsLimitGrowthRate !== limitGrowthParsed) {
-      // A stored value outside [0, MAX] is used clamped — record it so the
-      // stored-vs-used divergence is findable rather than silent.
-      log("warn", "irs_limit_growth_rate_clamped", {
-        stored: limitGrowthParsed,
-        used: irsLimitGrowthRate,
-      });
-    }
-  }
+  const { rate: irsLimitGrowthRate, clampedFrom } = readIrsLimitGrowthRate(
+    settingsMap.get(SK_IRS_LIMIT_GROWTH_RATE),
+  );
+  // A stored value outside [0, MAX] is used clamped: logged, so it is findable.
+  if (clampedFrom !== undefined)
+    log("warn", "irs_limit_growth_rate_clamped", {
+      stored: clampedFrom,
+      used: irsLimitGrowthRate,
+    });
 
   const {
     irsLimitPeople,
