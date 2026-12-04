@@ -128,7 +128,7 @@
     "src/components/profiles/what-if/what-if-save-actions.tsx": 140,
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
-    "src/components/profiles/what-if/what-if-tab.tsx": 563,
+    "src/components/profiles/what-if/what-if-tab.tsx": 561,
     "src/components/retirement-projection/coast-fire-card.tsx": 397,
     "src/components/retirement-projection/decumulation-config.tsx": 429,
     "src/components/retirement-projection/index.tsx": 159,
@@ -725,7 +725,7 @@
       "WhatIfDeductionsEditor": 156
     },
     "src/components/profiles/what-if/what-if-tab.tsx": {
-      "WhatIfTab": 525
+      "WhatIfTab": 523
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
       "DecumulationConfig": 326

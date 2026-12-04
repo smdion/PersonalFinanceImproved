@@ -98,21 +98,19 @@ export function WhatIfTab({
   // ── Sandbox edit state (salary/bonus + budget item drafts) ──
   const sandbox = useSandboxState(salaryId, budgetId);
 
-  // ── Tax year: the sandbox's own, NOT the Paycheck page's persisted one ──
-  const currentYear = new Date().getFullYear();
-  const [taxYear, setTaxYear] = useState<number>(currentYear);
-  const { data: taxBrackets } = trpc.settings.taxBrackets.list.useQuery();
+  // ── Tax year: the sandbox's own (none: the as-of year's), NOT Paycheck's ──
+  const [taxYear, setTaxYear] = useState<number | undefined>(undefined);
+  // Years with stored limits: a year with only tax brackets prices empty.
   const { data: contributionLimitsAll } =
     trpc.settings.contributionLimits.list.useQuery();
   const availableYears = useMemo(() => {
     const yrs = new Set<number>();
-    for (const tb of taxBrackets ?? []) yrs.add(tb.taxYear);
     for (const l of contributionLimitsAll ?? []) yrs.add(l.taxYear);
     return Array.from(yrs).sort((a, b) => b - a);
-  }, [taxBrackets, contributionLimitsAll]);
+  }, [contributionLimitsAll]);
 
   // ── Paycheck panel ──
-  const { views, isLoading: paycheckLoading } = usePaycheckPersonViews({
+  const { views, isLoading, rawData } = usePaycheckPersonViews({
     contributionProfileId: contribId,
     salaryProfileId: salaryId,
     taxYearOverride: taxYear,
@@ -470,13 +468,13 @@ export function WhatIfTab({
         setPickedContributionId={setPickedContributionId}
         setPickedSalaryId={setPickedSalaryId}
         setTaxYear={setTaxYear}
-        taxYear={taxYear}
+        taxYear={rawData?.taxYear}
       />
 
       {/* ── Step 1: Salary/bonus edits ── */}
       <WhatIfSalaryStep
         netMonthlyIncome={netMonthlyIncome}
-        paycheckLoading={paycheckLoading}
+        paycheckLoading={isLoading}
         salaryProfileName={salaryProfileName}
         sandbox={sandbox}
         views={views}
@@ -492,7 +490,7 @@ export function WhatIfTab({
         contribTotals={contributionTotals}
         deductionMakeRealPendingId={deductionMakeRealPendingId}
         handleMakeDeductionReal={handleMakeDeductionReal}
-        paycheckLoading={paycheckLoading}
+        paycheckLoading={isLoading}
         sandbox={sandbox}
         setMakeRealAddition={setMakeRealAddition}
         views={views}

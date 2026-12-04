@@ -283,4 +283,42 @@ describe("WhatIfTab smoke", () => {
       expect(opts.sandboxSalaryEntries).toEqual({});
     }
   });
+
+  it("picks no tax year until one is clicked, and marks the year the paycheck priced on", () => {
+    setQuery("settings.contributionLimits.list", [
+      { taxYear: 2026 },
+      { taxYear: 2027 },
+    ] as never);
+    // A year with brackets only would price empty: no chip for it.
+    setQuery("settings.taxBrackets.list", [{ taxYear: 2028 }] as never);
+    paycheckViews.mockImplementation((opts: unknown) => ({
+      views,
+      isLoading: false,
+      rawData: {
+        taxYear: (opts as { taxYearOverride?: number }).taxYearOverride ?? 2026,
+      },
+    }));
+    try {
+      renderTab();
+      const first = committedPaycheckInputs[0] as { taxYearOverride?: number };
+      expect(first.taxYearOverride).toBeUndefined();
+      expect(screen.getByRole("button", { name: "2026" })).toHaveClass(
+        "bg-blue-600",
+      );
+      expect(screen.queryByRole("button", { name: "2028" })).toBeNull();
+
+      fireEvent.click(screen.getByRole("button", { name: "2027" }));
+      expect(paycheckViews.mock.lastCall![0]).toMatchObject({
+        taxYearOverride: 2027,
+      });
+      expect(screen.getByRole("button", { name: "2027" })).toHaveClass(
+        "bg-blue-600",
+      );
+      expect(screen.getByRole("button", { name: "2026" })).not.toHaveClass(
+        "bg-blue-600",
+      );
+    } finally {
+      paycheckViews.mockImplementation(() => ({ views, isLoading: false }));
+    }
+  });
 });

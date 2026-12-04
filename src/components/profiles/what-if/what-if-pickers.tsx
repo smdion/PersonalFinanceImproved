@@ -18,8 +18,8 @@ export type WhatIfPickersProps = {
   setPickedBudgetId: Dispatch<SetStateAction<number | null>>;
   setPickedContributionId: Dispatch<SetStateAction<number | null>>;
   setPickedSalaryId: Dispatch<SetStateAction<number | null>>;
-  setTaxYear: Dispatch<SetStateAction<number>>;
-  taxYear: number;
+  setTaxYear: Dispatch<SetStateAction<number | undefined>>;
+  taxYear: number | undefined;
 };
 
 export function WhatIfPickers({
