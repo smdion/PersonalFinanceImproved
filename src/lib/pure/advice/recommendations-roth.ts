@@ -52,9 +52,9 @@ export function recommendationsFromRothIra(
           action: advice.action,
           context,
           impact: null,
-          // Someone contributes directly: point to their route, set with
-          // the contribution elections; otherwise the Roth IRA check.
-          focus: view.routes.some((r) => r.route === "direct")
+          // Someone contributes: point to their route, set with the
+          // contribution elections; otherwise the Roth IRA check.
+          focus: view.routes.length
             ? { topic: "contributionElections" }
             : { topic: "rothIra" },
           source: "ledgr",
@@ -62,8 +62,8 @@ export function recommendationsFromRothIra(
       ]
     : [];
   // The pro-rata blocker is measured on Dec 31 of the conversion year —
-  // only actionable while that date is ahead.
-  if (pastYear) return out;
+  // only actionable while that date is ahead, and only where direct isn't safe.
+  if (pastYear || j.verdict === "direct") return out;
   for (const p of view.proRata)
     out.push({
       id: `proRata:${p.personId}`,
