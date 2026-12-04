@@ -18,7 +18,7 @@ export type CapRow = {
   reducesCompensation: boolean;
   /** The plan's employer and its gross pay; none = no employer known (no 415(c) step). */
   employer?: PlanEmployer;
-  /** Money already in this year (an ended job's): never cut, counted against the limits first. */
+  /** Money already in this year (an ended job's): counted first, cut only by a limit it passes alone. */
   alreadyIn?: true;
 };
 

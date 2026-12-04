@@ -139,7 +139,7 @@ export function holdToAnnualAdditions(
 
 /** Each plan held to its 415(c) ceiling: deferrals + employer money within min(limit, pay), the rest
  *  catch-up up to what's left of it and pay less other deferrals (414(v)(3)(A), (v)(2)(A)(ii)).
- *  Only employee money is cut; an ended job's plan goes first and is never cut. */
+ *  Only employee money is cut; an ended job's plan goes first, never above what it put in. */
 function holdPlans(
   rows: readonly CapRow[],
   ctx: CapContext,
@@ -171,10 +171,8 @@ function holdPlans(
       d - Math.min(d, Math.max(0, bound - employer(d)));
     const fits = (d: number) =>
       catchupAt(d) <= Math.min(catchup, (pay ?? Infinity) - (d - catchupAt(d)));
-    const already = isAlreadyIn(first);
-    const most = already
-      ? Math.max(kept, 0)
-      : largestFit(bound + catchup, fits);
+    const fit = largestFit(bound + catchup, fits);
+    const most = isAlreadyIn(first) ? Math.min(Math.max(kept, 0), fit) : fit;
     catchupLeft.set(
       pid,
       Math.max(0, catchup - catchupAt(Math.min(kept, most))),
@@ -202,8 +200,8 @@ function holdPlans(
 }
 
 /** Water-fill: a person's rows in a limit group take one factor f on their configured money (a plan's
- *  rows held to its ceiling), the largest f within what the 402(g) cut left them. Ended-job and joint
- *  rows, and a group counting employer money, stay as they are. True when a row got money back. */
+ *  rows held to its ceiling), the largest f within their 402(g) room and what ended plans returned.
+ *  Ended-job and joint rows, and a group counting employer money, stay. True when a row got more. */
 function giveBack(
   rows: readonly CapRow[],
   state: PassState,
@@ -213,18 +211,27 @@ function giveBack(
   const ceilingOf = new Map<number, Plan>();
   for (const plan of held) for (const i of plan.index) ceilingOf.set(i, plan);
   const groups = new Map<string, number[]>();
+  const endedOf = new Map<string, number[]>();
   rows.forEach((r, i) => {
     const group = getLimitGroup(r.accountType);
-    if (!group || r.personId === null || isAlreadyIn(r)) return;
+    if (!group || r.personId === null) return;
     if (countsEmployerMoney(r.accountType)) return;
     const at = `${r.personId}:${group}`;
-    groups.set(at, [...(groups.get(at) ?? []), i]);
+    const into = isAlreadyIn(r) ? endedOf : groups;
+    into.set(at, [...(into.get(at) ?? []), i]);
   });
   let changed = false;
-  for (const index of groups.values()) {
-    if (!index.some((i) => state.kept[i]! < afterDeferralCut[i]! - 1e-9))
-      continue;
-    const room = sumBy(index, (i) => afterDeferralCut[i]!);
+  for (const [at, index] of groups) {
+    // Deferrals returned to correct 415(c) don't count toward 402(g) (Rev. Proc. 2021-30 § 6.06(2)).
+    const returned = sumBy(
+      endedOf.get(at) ?? [],
+      (i) => afterDeferralCut[i]! - state.kept[i]!,
+    );
+    const below = index.some(
+      (i) => state.kept[i]! < afterDeferralCut[i]! - 1e-9,
+    );
+    if (!below && returned <= 1e-9) continue;
+    const room = sumBy(index, (i) => afterDeferralCut[i]!) + returned;
     /** Row i's factor at f: f, or its plan's ceiling share when that is lower. */
     const factorAt = (i: number, f: number) => {
       const plan = ceilingOf.get(i);

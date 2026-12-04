@@ -526,6 +526,32 @@ describe("capContributionsByLimitGroup — money already in from an ended job", 
     expect(r.get(now.id)!.cappedAnnual).toBeCloseTo(4000, 2);
   });
 
+  it("an ended plan over its 415(c) ceiling on its own is held to it and shows over", () => {
+    // 40, no catch-up. Ended job: 20,000 deferred and 60,000 employer against 72,000 leaves
+    // 12,000 of the deferrals, 8,000 over. The 8,000 returned frees 402(g) room (Rev. Proc. 2021-30
+    // § 6.06(2)): 20,000 − 12,000 = 8,000 left, so the job now keeps all its 5,000.
+    const lim = { ...limits, "401k_total_additions_limit": 72000 };
+    const earlier = row({
+      personId: 1,
+      accountType: "401k",
+      regularAnnual: 20000,
+      employerAnnual: 60000,
+      ...ended(1, 100000),
+    });
+    const now = row({
+      personId: 1,
+      accountType: "401k",
+      regularAnnual: 5000,
+      employer: { key: 2, pay: 60000 },
+    });
+    const r = cap([now, earlier], [person(1, 40)], "Single", lim);
+    expect(r.get(earlier.id)!).toMatchObject({
+      cappedAnnual: 12000,
+      overBy: 8000,
+    });
+    expect(r.get(now.id)!.cappedAnnual).toBeCloseTo(5000, 2);
+  });
+
   it("a joint row's is never cut either: the row held now takes what the limit leaves", () => {
     // One person, 40: the household's IRA limit is 6,000. An ended job's joint row put
     // in 2,000, so the joint row held now keeps 6,000 − 2,000 = 4,000 of its 7,500.
