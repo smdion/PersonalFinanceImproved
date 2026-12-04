@@ -3,7 +3,7 @@ import { calendarYear } from "@/lib/utils/date";
 import { desc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
-import { zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
@@ -83,7 +83,7 @@ export const assetsRouter = createTRPCRouter({
   updateHomeImprovement: adminProcedure
     .input(
       z.object({
-        id: z.number(),
+        id: zId,
         description: z.string().min(1).optional(),
         cost: zMoneyNumber.optional(),
         note: z.string().optional(),
@@ -105,7 +105,7 @@ export const assetsRouter = createTRPCRouter({
     }),
 
   deleteHomeImprovement: adminProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.homeImprovementItems)
@@ -146,7 +146,7 @@ export const assetsRouter = createTRPCRouter({
 
   /** Delete an other asset and the budget-API mappings that point at it. */
   deleteOtherAsset: adminProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
         await dropMappingsTo(tx, { assetId: input.id });
@@ -161,7 +161,7 @@ export const assetsRouter = createTRPCRouter({
 
   /** Property taxes by year, newest first, for one loan or all; with none, year-end history's figures stand in (id 0). */
   listPropertyTaxes: protectedProcedure
-    .input(z.object({ loanId: z.number() }).optional())
+    .input(z.object({ loanId: zId }).optional())
     .query(async ({ ctx, input }) => {
       const rows = input?.loanId
         ? await ctx.db
@@ -207,7 +207,7 @@ export const assetsRouter = createTRPCRouter({
   upsertPropertyTax: adminProcedure
     .input(
       z.object({
-        loanId: z.number(),
+        loanId: zId,
         year: zYear,
         assessedValue: zMoneyNumber.nullable().optional(),
         taxAmount: zMoneyNumber,
@@ -238,7 +238,7 @@ export const assetsRouter = createTRPCRouter({
     }),
 
   deletePropertyTax: adminProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.propertyTaxes)

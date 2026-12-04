@@ -3,6 +3,7 @@
  * an entry is complete (salary + bonus terms) or absent (DESIGN § The Salary Profile layer).
  */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { log } from "@/lib/logger";
@@ -175,7 +176,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * this profile actually produces for each job without a second round trip.
    */
   getById: protectedProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .query(({ ctx, input }) => loadSalaryProfileDetail(ctx, input)),
 
   /**
@@ -212,7 +213,7 @@ export const salaryProfileRouter = createTRPCRouter({
   update: contributionProfileProcedure
     .input(
       z.object({
-        id: z.number(),
+        id: zId,
         name: z.string().min(1).max(100).optional(),
         description: z.string().max(500).nullish(),
         salaries: salaryEntriesSchema.optional(),
@@ -248,8 +249,8 @@ export const salaryProfileRouter = createTRPCRouter({
   patchEntry: contributionProfileProcedure
     .input(
       z.object({
-        id: z.number(),
-        jobId: z.number(),
+        id: zId,
+        jobId: zId,
         fields: salaryEntrySchema.partial(),
         unset: z.array(z.string()).optional(),
       }),
@@ -295,12 +296,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * transactional read-merge-write pattern as patchEntry.
    */
   removeEntry: contributionProfileProcedure
-    .input(
-      z.object({
-        id: z.number(),
-        jobId: z.number(),
-      }),
-    )
+    .input(z.object({ id: zId, jobId: zId }))
     .mutation(async ({ ctx, input }) => {
       const updated = await mergeSalaryEntries(
         ctx.db,
@@ -320,7 +316,7 @@ export const salaryProfileRouter = createTRPCRouter({
    * Plan still uses it (the scenarios FK is `set null`).
    */
   delete: contributionProfileProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) => deleteProfile(ctx.db, "salary", input.id)),
 
   /**
@@ -328,6 +324,6 @@ export const salaryProfileRouter = createTRPCRouter({
    * see contributionProfile.setActive for why it isn't settings.appSettings.upsert.
    */
   setActive: contributionProfileProcedure
-    .input(z.object({ id: z.number().nullable() }))
+    .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) => setActiveProfile(ctx.db, "salary", input.id)),
 });

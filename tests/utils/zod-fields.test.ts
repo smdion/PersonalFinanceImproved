@@ -6,6 +6,7 @@
 import { describe, it, expect } from "vitest";
 import {
   zCalendarDate,
+  zId,
   zMoneyNumber,
   zMonthKey,
   zYear,
@@ -47,6 +48,21 @@ describe("zCalendarDate", () => {
 
   it("keeps a nullable field's null", () => {
     expect(zCalendarDate.nullable().parse(null)).toBeNull();
+  });
+});
+
+describe("zId", () => {
+  it.each([
+    [1, true],
+    [2_147_483_647, true],
+    [0, false],
+    [-1, false],
+    [1.5, false],
+    [2_147_483_648, false],
+    [1e300, false],
+    [Number.NaN, false],
+  ])("%d accepted: %s", (id, accepted) => {
+    expect(zId.safeParse(id).success).toBe(accepted);
   });
 });
 

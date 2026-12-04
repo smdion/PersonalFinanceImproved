@@ -12,6 +12,7 @@ import {
 import { getAllPeople } from "@/server/data/people";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter } from "../trpc";
 import { taxTreatmentToShortLabel } from "@/lib/config/display-labels";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
@@ -198,11 +199,9 @@ export const contributionProfileRouter = createTRPCRouter({
     };
   }),
 
-  /**
-   * Get a single profile with fully resolved per-account details.
-   */
+  /** Get a single profile with fully resolved per-account details. */
   getById: protectedProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .query(({ ctx, input }) => loadContributionProfileDetailNoted(ctx, input)),
 
   /**
@@ -252,7 +251,7 @@ export const contributionProfileRouter = createTRPCRouter({
   update: contributionProfileProcedure
     .input(
       z.object({
-        id: z.number(),
+        id: zId,
         name: z.string().min(1).max(100).optional(),
         description: z.string().max(500).nullish(),
         // Without the schema's own default: absent means "unchanged" — a
@@ -300,8 +299,8 @@ export const contributionProfileRouter = createTRPCRouter({
   setAccountActiveFields: contributionProfileProcedure
     .input(
       z.object({
-        profileId: z.number(),
-        accountId: z.number(),
+        profileId: zId,
+        accountId: zId,
         fields: contributionAccountFieldsPatchWriteSchema,
         unset: z.array(z.string()).optional(),
       }),
@@ -350,8 +349,8 @@ export const contributionProfileRouter = createTRPCRouter({
   setDeductionActiveFields: contributionProfileProcedure
     .input(
       z.object({
-        profileId: z.number(),
-        deductionId: z.number(),
+        profileId: zId,
+        deductionId: zId,
         fields: deductionActiveFieldsSchema,
         unset: z.array(z.string()).optional(),
       }),
@@ -372,7 +371,7 @@ export const contributionProfileRouter = createTRPCRouter({
    * one any Plan uses (the scenarios FK is `set null`, so deleting would unset those Plans).
    */
   delete: contributionProfileProcedure
-    .input(z.object({ id: z.number() }))
+    .input(z.object({ id: zId }))
     .mutation(({ ctx, input }) =>
       deleteProfile(ctx.db, "contribution", input.id),
     ),
@@ -380,7 +379,7 @@ export const contributionProfileRouter = createTRPCRouter({
   /** Make a profile the globally-active one, or clear the setting (null),
    *  under the contributionProfile permission, not admin. */
   setActive: contributionProfileProcedure
-    .input(z.object({ id: z.number().nullable() }))
+    .input(z.object({ id: zId.nullable() }))
     .mutation(({ ctx, input }) =>
       setActiveProfile(ctx.db, "contribution", input.id),
     ),

@@ -16,7 +16,7 @@ import {
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
-import { zCalendarDate, zDecimal } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zDecimal, zId } from "@/lib/utils/zod-fields";
 import {
   targetModeSchema,
   budgetApiServiceSchema,
@@ -145,7 +145,7 @@ export const goalProcedures = {
         category: z.string().min(1),
         subcategory: z.string().min(1),
         isEssential: z.boolean().default(false),
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
         // Which service's link to carry over; omitted copies every service the goal
         // is linked to.
         service: budgetApiServiceSchema.optional(),

@@ -201,11 +201,13 @@ describe("salaryProfile router", () => {
       }
     });
 
-    it("returns null for an unknown id — 0 included, it is not a sentinel", async () => {
+    it("returns null for an unknown id (0 is no id: refused, never a sentinel)", async () => {
       const { caller, cleanup } = await createTestCaller(adminSession);
       try {
         expect(await caller.salaryProfile.getById({ id: 9999 })).toBeNull();
-        expect(await caller.salaryProfile.getById({ id: 0 })).toBeNull();
+        await expect(
+          caller.salaryProfile.getById({ id: 0 }),
+        ).rejects.toMatchObject({ code: "BAD_REQUEST" });
       } finally {
         cleanup();
       }
@@ -406,6 +408,22 @@ describe("salaryProfile router", () => {
         await expect(
           caller.salaryProfile.delete({ id: profileId }),
         ).rejects.toThrow("used by Plan");
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("refuses an id no integer column holds as a field error, on both databases", async () => {
+      const { caller, cleanup } = await createTestCaller(adminSession);
+      try {
+        for (const id of [2_147_483_648, 1.5, 0]) {
+          await expect(
+            caller.salaryProfile.delete({ id }),
+          ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+          await expect(
+            caller.salaryProfile.getById({ id }),
+          ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+        }
       } finally {
         cleanup();
       }

@@ -34,6 +34,10 @@ export const zNonNegativeDecimal = zDecimal
     message: "Too large for a dollar amount",
   });
 
+/** A row id a request names: a whole number from 1 to the largest an
+ *  integer column holds (PostgreSQL int4). */
+export const zId = z.number().int().positive().max(2_147_483_647);
+
 /** A calendar year a request may name, 1900–2100: one range for every
  *  year field. For router inputs, never for stored JSON. */
 export const zYear = z.number().int().min(1900).max(2100);

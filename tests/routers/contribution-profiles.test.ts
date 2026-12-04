@@ -58,11 +58,13 @@ describe("contributionProfiles router", () => {
     });
   });
 
-  // ── GETBYID — id 0 is no longer a sentinel ──
+  // ── GETBYID — id 0 is never a sentinel ──
 
   describe("getById (id=0)", () => {
-    it("returns null — 0 is just an id that does not exist", async () => {
-      expect(await caller.contributionProfile.getById({ id: 0 })).toBeNull();
+    it("refuses 0, which is no row id, as a field error", async () => {
+      await expect(
+        caller.contributionProfile.getById({ id: 0 }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
     });
 
     it("the migration-seeded baseline resolves like any other profile", async () => {
@@ -213,9 +215,15 @@ describe("contributionProfiles router", () => {
       expect(found).toBeUndefined();
     });
 
-    it("throws for id 0 — no longer a sentinel, just a missing row", async () => {
+    it("refuses id 0, which is no row id, as a field error", async () => {
       await expect(
         caller.contributionProfile.delete({ id: 0 }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+
+    it("throws for an id no row has", async () => {
+      await expect(
+        caller.contributionProfile.delete({ id: 999_999 }),
       ).rejects.toThrow("Profile not found");
     });
   });

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { log } from "@/lib/logger";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -52,9 +53,7 @@ async function rewriteItemAmounts(
 export const columnProcedures = {
   /** Add a new column (budget mode) to the target profile (active if not given). */
   addColumn: budgetProcedure
-    .input(
-      z.object({ label: z.string().min(1), profileId: z.number().optional() }),
-    )
+    .input(z.object({ label: z.string().min(1), profileId: zId.optional() }))
     .mutation(({ ctx, input }) =>
       // Atomic: the new column must land on the profile AND on every item's
       // amounts array together, or the budget is left ragged.
@@ -91,7 +90,7 @@ export const columnProcedures = {
     .input(
       z.object({
         colIndex: z.number().int().min(0),
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
       }),
     )
     .mutation(({ ctx, input }) =>
@@ -141,7 +140,7 @@ export const columnProcedures = {
       z.object({
         colIndex: z.number().int().min(0),
         label: z.string().trim().min(1),
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
       }),
     )
     .mutation(({ ctx, input }) =>
@@ -165,7 +164,7 @@ export const columnProcedures = {
     .input(
       z.object({
         columnMonths: columnMonthsSchema,
-        profileId: z.number().optional(),
+        profileId: zId.optional(),
       }),
     )
     .mutation(({ ctx, input }) =>

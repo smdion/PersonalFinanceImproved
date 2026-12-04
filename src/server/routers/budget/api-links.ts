@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -94,7 +95,7 @@ export const apiLinkProcedures = {
   setSyncDirection: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number(),
+        budgetItemId: zId,
         service: budgetApiServiceSchema,
         syncDirection: z.enum(["pull", "push", "both"]),
       }),
@@ -125,7 +126,7 @@ export const apiLinkProcedures = {
 
   /** Get API actuals for linked budget items (activity + balance from cached month data). */
   listApiActuals: protectedProcedure
-    .input(z.object({ profileId: z.number().optional() }).optional())
+    .input(z.object({ profileId: zId.optional() }).optional())
     .query(async ({ ctx, input }) => {
       const active = await getActiveBudgetApi(ctx.db);
       if (active === "none")
