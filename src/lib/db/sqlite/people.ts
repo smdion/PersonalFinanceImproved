@@ -15,21 +15,25 @@ import { sql } from "drizzle-orm";
 // 1. People & Jobs
 // ────────────────────────────────────────────────────────────────────────────
 
-export const people = sqliteTable("people", {
-  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-  name: text("name").notNull(),
-  dateOfBirth: text("date_of_birth").notNull(),
-  isPrimaryUser: integer("is_primary_user", { mode: "boolean" })
-    .notNull()
-    .default(false),
-  /** Their spouse on the joint return, on both rows (one writer keeps it mutual; a one-sided
-   *  link reads as none). Null = none stored: `spousePair` takes a joint return of exactly two
-   *  people. SET NULL: deleting a spouse unlinks the other. */
-  spousePersonId: integer("spouse_person_id").references(
-    (): AnySQLiteColumn => people.id,
-    { onDelete: "set null" },
-  ),
-});
+export const people = sqliteTable(
+  "people",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    name: text("name").notNull(),
+    dateOfBirth: text("date_of_birth").notNull(),
+    isPrimaryUser: integer("is_primary_user", { mode: "boolean" })
+      .notNull()
+      .default(false),
+    /** Their spouse on the joint return, on both rows (one writer keeps it mutual; a one-sided
+     *  link reads as none). Null = none stored: `spousePair` takes a joint return of exactly two
+     *  people. SET NULL: deleting a spouse unlinks the other. */
+    spousePersonId: integer("spouse_person_id").references(
+      (): AnySQLiteColumn => people.id,
+      { onDelete: "set null" },
+    ),
+  },
+  (table) => [index("people_spouse_person_id_idx").on(table.spousePersonId)],
+);
 
 export const jobs = sqliteTable(
   "jobs",

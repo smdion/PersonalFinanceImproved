@@ -34,7 +34,6 @@ describe("Projection: a joint $100 per check in a one-schedule household", () =>
         grossUpForTaxes: true,
         socialSecurityMonthly: "2500",
         ssStartAge: 67,
-        raisesDuringRetirement: false,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,

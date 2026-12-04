@@ -23,9 +23,9 @@ export type ActiveProfileRows = {
 };
 
 /**
- * A person's settings, each looked up once: their per-person row's field,
- * or the profile's household value where it is null or they have no row
- * (every person with a settings row in a profile has a per-person row).
+ * A person's settings, each looked up once: their per-person row's field, or
+ * the profile's household value where it is null or they have no row (every
+ * person with a settings row in a profile has one). Rule of 55 has none.
  */
 export function settingsFor(personId: number, profile: ActiveProfileRows) {
   const { activeProfileId, settings } = profile;
@@ -52,7 +52,8 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
     // PIA is per person with no household value. null is "not opted in".
     socialSecurityPia: pp?.socialSecurityPia ?? null,
     ssStartAge: ps?.ssStartAge ?? settings.ssStartAge,
-    ruleOf55Override: ps?.ruleOf55Override ?? settings.ruleOf55Override,
+    // Only the per-person row holds it; null there is "not overridden".
+    ruleOf55Override: pp?.ruleOf55Override ?? true,
   };
 }
 

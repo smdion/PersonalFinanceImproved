@@ -107,7 +107,6 @@ describe("retirement profile-switch salary injection", () => {
       grossUpForTaxes: true,
       socialSecurityMonthly: "2500",
       ssStartAge: 67,
-      raisesDuringRetirement: false,
       enableRothConversions: false,
       withdrawalStrategy: "fixed" as const,
       gkSkipInflationAfterLoss: true,

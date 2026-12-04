@@ -200,9 +200,14 @@ export function settingsBeforeTag(
       ps?.socialSecurityMonthly ?? settings.socialSecurityMonthly,
     socialSecurityPia: pp?.socialSecurityPia ?? null,
     ssStartAge: ps?.ssStartAge ?? settings.ssStartAge,
-    ruleOf55Override: ps?.ruleOf55Override ?? settings.ruleOf55Override,
+    ruleOf55Override: ruleOf55Of(ps) ?? ruleOf55Of(settings) ?? true,
   };
 }
+
+/** The Rule of 55 copy a settings row held before tag 0026 dropped it
+ *  (settingsRow keeps it on these invented rows). */
+const ruleOf55Of = (row: object | undefined): boolean | null | undefined =>
+  (row as { ruleOf55Override?: boolean | null } | undefined)?.ruleOf55Override;
 
 /**
  * What every reader of these rows reads, for each profile with a household

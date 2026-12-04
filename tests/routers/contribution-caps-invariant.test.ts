@@ -92,7 +92,6 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
         grossUpForTaxes: true,
         socialSecurityMonthly: "2500",
         ssStartAge: 67,
-        raisesDuringRetirement: false,
         enableRothConversions: false,
         withdrawalStrategy: "fixed",
         gkSkipInflationAfterLoss: true,

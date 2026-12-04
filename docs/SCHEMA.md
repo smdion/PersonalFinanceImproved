@@ -6,36 +6,37 @@
 
 ## Schema version
 
-**Schema version: `0025_v0112_limit_value`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0026_v0112_retirement_one_source`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
-| Tag  | Name                      | PostgreSQL | SQLite |
-| ---- | ------------------------- | ---------- | ------ |
-| 0000 | v9_initial_schema         | yes        | yes    |
-| 0001 | v090_tax_data_origin      | yes        | yes    |
-| 0002 | v090_tax_data_updates     | yes        | yes    |
-| 0003 | v090_utility_feed         | yes        | yes    |
-| 0004 | v090_debts                | yes        | yes    |
-| 0005 | v092_filing_status_auto   | yes        | yes    |
-| 0006 | v095_milestones           | yes        | yes    |
-| 0007 | v095_redact_change_log    | yes        | yes    |
-| 0008 | v095_irmaa_budget         | yes        | yes    |
-| 0009 | v095_holding_reports      | yes        | yes    |
-| 0010 | v095_market_closes        | yes        | yes    |
-| 0011 | v096_budget_mortgage_link | yes        | yes    |
-| 0012 | v096_gap_year_settings    | yes        | yes    |
-| 0013 | v097_loan_feed            | yes        | yes    |
-| 0014 | v0102_display_name_custom | yes        | yes    |
-| 0015 | v0102_dead_data           | yes        | yes    |
-| 0016 | v0102_match_rate          | yes        | yes    |
-| 0017 | v0102_match_value         | yes        | yes    |
-| 0018 | v0106_money               | yes        | yes    |
-| 0019 | v0106_credentials         | yes        | yes    |
-| 0020 | v0106_stored_json         | yes        | yes    |
-| 0021 | v0110_job_entries         | yes        | yes    |
-| 0022 | v0111_roth_overlay        | yes        | yes    |
-| 0023 | v0111_lump_sum_targets    | yes        | yes    |
-| 0024 | v0111_spouse_link         | yes        | yes    |
-| 0025 | v0112_limit_value         | yes        | yes    |
+| Tag  | Name                        | PostgreSQL | SQLite |
+| ---- | --------------------------- | ---------- | ------ |
+| 0000 | v9_initial_schema           | yes        | yes    |
+| 0001 | v090_tax_data_origin        | yes        | yes    |
+| 0002 | v090_tax_data_updates       | yes        | yes    |
+| 0003 | v090_utility_feed           | yes        | yes    |
+| 0004 | v090_debts                  | yes        | yes    |
+| 0005 | v092_filing_status_auto     | yes        | yes    |
+| 0006 | v095_milestones             | yes        | yes    |
+| 0007 | v095_redact_change_log      | yes        | yes    |
+| 0008 | v095_irmaa_budget           | yes        | yes    |
+| 0009 | v095_holding_reports        | yes        | yes    |
+| 0010 | v095_market_closes          | yes        | yes    |
+| 0011 | v096_budget_mortgage_link   | yes        | yes    |
+| 0012 | v096_gap_year_settings      | yes        | yes    |
+| 0013 | v097_loan_feed              | yes        | yes    |
+| 0014 | v0102_display_name_custom   | yes        | yes    |
+| 0015 | v0102_dead_data             | yes        | yes    |
+| 0016 | v0102_match_rate            | yes        | yes    |
+| 0017 | v0102_match_value           | yes        | yes    |
+| 0018 | v0106_money                 | yes        | yes    |
+| 0019 | v0106_credentials           | yes        | yes    |
+| 0020 | v0106_stored_json           | yes        | yes    |
+| 0021 | v0110_job_entries           | yes        | yes    |
+| 0022 | v0111_roth_overlay          | yes        | yes    |
+| 0023 | v0111_lump_sum_targets      | yes        | yes    |
+| 0024 | v0111_spouse_link           | yes        | yes    |
+| 0025 | v0112_limit_value           | yes        | yes    |
+| 0026 | v0112_retirement_one_source | yes        | yes    |
 
 ## Relations
 
@@ -661,8 +662,6 @@ erDiagram
     numeric_8_6 post_retirement_inflation
     numeric_8_6 salary_annual_increase
     numeric_14_2 salary_cap
-    boolean raises_during_retirement
-    boolean rule_of_55_override
     numeric_8_6 withdrawal_rate
     numeric_8_6 tax_multiplier
     boolean gross_up_for_taxes
@@ -1923,8 +1922,6 @@ erDiagram
 | post_retirement_inflation                | numeric(8, 6)  |          |                     |                                                   |
 | salary_annual_increase                   | numeric(8, 6)  | yes      |                     |                                                   |
 | salary_cap                               | numeric(14, 2) |          |                     |                                                   |
-| raises_during_retirement                 | boolean        | yes      | `false`             |                                                   |
-| rule_of_55_override                      | boolean        | yes      | `true`              |                                                   |
 | withdrawal_rate                          | numeric(8, 6)  | yes      | `'0.04'`            |                                                   |
 | tax_multiplier                           | numeric(8, 6)  | yes      | `'1.0'`             |                                                   |
 | gross_up_for_taxes                       | boolean        | yes      | `true`              |                                                   |

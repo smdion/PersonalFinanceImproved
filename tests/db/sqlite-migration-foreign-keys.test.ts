@@ -91,6 +91,7 @@ describe("SQLite table recreates in the real migrator", () => {
         "DROP TABLE `people`;",
         "ALTER TABLE `__new_people` RENAME TO `people`;",
         "PRAGMA foreign_keys=ON;",
+        "CREATE INDEX `people_spouse_person_id_idx` ON `people` (`spouse_person_id`);",
       ].join("--> statement-breakpoint\n"),
     );
   }

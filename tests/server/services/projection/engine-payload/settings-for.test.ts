@@ -23,7 +23,6 @@ const household = {
   withdrawalRate: "0.04",
   socialSecurityMonthly: "2000",
   ssStartAge: 67,
-  ruleOf55Override: false,
 } as SettingsRow;
 
 const settingsRow = (over: Partial<SettingsRow>) =>
@@ -58,7 +57,8 @@ const householdValues = {
   socialSecurityMonthly: "2000",
   socialSecurityPia: null,
   ssStartAge: 67,
-  ruleOf55Override: false,
+  // No per-person row: not overridden.
+  ruleOf55Override: true,
 };
 
 describe("settingsFor", () => {
@@ -75,7 +75,6 @@ describe("settingsFor", () => {
       salaryAnnualIncrease: "0.05",
       socialSecurityMonthly: "1200",
       ssStartAge: 68,
-      ruleOf55Override: true,
     });
 
   it("with no profile, a retirement_settings row: its values, and no PIA", () => {
@@ -126,10 +125,15 @@ describe("settingsFor", () => {
   });
 
   it("a profile-people row's empty field reads the household value", () => {
-    const pp = profilePerson({ ssStartAge: null, ruleOf55Override: null });
-    const own = settingsFor(2, rows({ profilePeople: [pp] }));
-    expect(own.ssStartAge).toBe(67);
-    expect(own.ruleOf55Override).toBe(false);
+    const pp = profilePerson({ ssStartAge: null });
+    expect(settingsFor(2, rows({ profilePeople: [pp] })).ssStartAge).toBe(67);
+  });
+
+  it("an empty Rule of 55 setting is not overridden, whatever another person's is", () => {
+    const off = profilePerson({ personId: 1, ruleOf55Override: false });
+    const pp = profilePerson({ ruleOf55Override: null });
+    const own = settingsFor(2, rows({ profilePeople: [off, pp] }));
+    expect(own.ruleOf55Override).toBe(true);
   });
 
   it("an explicit 0 raise rate stays 0", () => {
@@ -201,7 +205,7 @@ describe("perPersonSettingsFor", () => {
         socialSecurityMonthly: "2000",
         socialSecurityPia: null,
         ssStartAge: 67,
-        ruleOf55Override: false,
+        ruleOf55Override: true,
       },
       {
         personId: 2,

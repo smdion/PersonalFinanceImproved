@@ -43,7 +43,6 @@ function seedSingleFiler(t: TestCaller, personId: number) {
       grossUpForTaxes: true,
       socialSecurityMonthly: "0",
       ssStartAge: 67,
-      raisesDuringRetirement: false,
       enableRothConversions: false,
       withdrawalStrategy: "fixed",
       gkSkipInflationAfterLoss: true,

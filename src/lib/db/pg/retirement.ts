@@ -51,13 +51,6 @@ export const retirementSettings = pgTable(
       scale: 6,
     }).notNull(),
     salaryCap: decimal("salary_cap", { precision: 14, scale: 2 }),
-    raisesDuringRetirement: boolean("raises_during_retirement")
-      .notNull()
-      .default(false),
-    /** Per-person Rule of 55 override: true (default) = use the computed status; false = force
-     *  this person's employer plans ineligible ("what if I'm not at a qualifying job"). Never
-     *  forces eligibility on. */
-    ruleOf55Override: boolean("rule_of_55_override").notNull().default(true),
     withdrawalRate: decimal("withdrawal_rate", { precision: 8, scale: 6 })
       .notNull()
       .default(DEFAULT_WITHDRAWAL_RATE.toString()),
@@ -346,6 +339,8 @@ export const retirementProfilePeople = pgTable(
       scale: 2,
     }),
     ssStartAge: integer("ss_start_age"),
+    /** Rule of 55 override: true or null = the computed status; false = this person's employer
+     *  plans are ineligible ("what if I'm not at a qualifying job"). Never forces eligibility on. */
     ruleOf55Override: boolean("rule_of_55_override"),
     salaryAnnualIncrease: decimal("salary_annual_increase", {
       precision: 8,

@@ -72,6 +72,12 @@ function atEntry(idx: number, recorded: string[]): Database.Database {
 }
 
 type Column = { name: string; type: string; pk: number; notnull: number };
+/** Columns a later tag drops with a plain DROP COLUMN, not a recreate:
+ *  every replay ends without them. */
+const DROPPED_LATER: Readonly<Record<string, readonly string[]>> = {
+  retirement_settings: ["raises_during_retirement", "rule_of_55_override"],
+};
+
 const columnsOf = (db: Database.Database, table: string) =>
   db.prepare(`PRAGMA table_info("${table}")`).all() as Column[];
 const keysOf = (db: Database.Database, table: string) =>
@@ -252,7 +258,10 @@ describe("every legitimate recreate replay is unchanged", () => {
       const row = after.row[0]!;
       // Before the recreate it runs and drops its own columns; past it the
       // table is untouched. Every other column keeps its value.
-      const dropped = at < recreate.idx ? recreate.drops : [];
+      const dropped = [
+        ...(at < recreate.idx ? recreate.drops : []),
+        ...(DROPPED_LATER[table] ?? []),
+      ];
       for (const c of dropped) expect(row).not.toHaveProperty(c);
       const kept = Object.fromEntries(
         Object.entries(before).filter(([c]) => !dropped.includes(c)),

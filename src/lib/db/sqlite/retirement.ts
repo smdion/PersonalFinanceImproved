@@ -37,17 +37,6 @@ export const retirementSettings = sqliteTable(
     postRetirementInflation: decimalText("post_retirement_inflation"),
     salaryAnnualIncrease: decimalText("salary_annual_increase").notNull(),
     salaryCap: decimalText("salary_cap"),
-    raisesDuringRetirement: integer("raises_during_retirement", {
-      mode: "boolean",
-    })
-      .notNull()
-      .default(false),
-    /** Per-person Rule of 55 override: true (default) = use the computed status; false = force
-     *  this person's employer plans ineligible ("what if I'm not at a qualifying job"). Never
-     *  forces eligibility on. */
-    ruleOf55Override: integer("rule_of_55_override", { mode: "boolean" })
-      .notNull()
-      .default(true),
     withdrawalRate: decimalText("withdrawal_rate")
       .notNull()
       .default(DEFAULT_WITHDRAWAL_RATE.toString()),
@@ -279,6 +268,8 @@ export const retirementProfilePeople = sqliteTable(
      *  of socialSecurityMonthly: null until the household fills it in. */
     socialSecurityPia: decimalText("social_security_pia"),
     ssStartAge: integer("ss_start_age"),
+    /** Rule of 55 override: true or null = the computed status; false = this person's employer
+     *  plans are ineligible ("what if I'm not at a qualifying job"). Never forces eligibility on. */
     ruleOf55Override: integer("rule_of_55_override", { mode: "boolean" }),
     salaryAnnualIncrease: decimalText("salary_annual_increase"),
   },
