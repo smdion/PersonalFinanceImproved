@@ -86,9 +86,27 @@ export const monthsBeforePlan = (
   idle: number | undefined,
 ) => (idle === undefined ? planStart : Math.max(0, planStart - idle));
 
-/** A working year's full-year `wages` as its whole tax year: each earner's part (by `pay`) counts
- *  the plan's months left (`share` of the year) and the months before the plan they worked, so an
- *  earner whose work started in year 0 counts from that start (`firstYearJobStarts`). */
+/** An earner's part of a year's wages: their `pay` in it, the `months` that pay covers, and the
+ *  months of the tax year they `worked`. */
+export type EarnerMonths = { pay: number; months: number; worked: number };
+
+/** Year 0's `wages` as its whole tax year: each earner's part (by `pay`) runs at the rate of the
+ *  months it covers over the months of the year they worked. The one rule a split year 0's work
+ *  months and a working year 0 both read. */
+export function taxYearWages(
+  wages: number,
+  earners: readonly EarnerMonths[],
+): number {
+  const paid = sumBy(earners, (e) => e.pay);
+  const worked = sumBy(earners, (e) =>
+    safeDivide(e.pay * e.worked, e.months, 0),
+  );
+  return roundToCents(safeDivide(wages * worked, paid, wages));
+}
+
+/** A working year's full-year `wages` as its whole tax year (`taxYearWages`): each earner worked
+ *  the plan's months left (`share` of the year) and the months before the plan, so an earner
+ *  whose work started in year 0 counts from that start (`firstYearJobStarts`). */
 export function workedYearWages(
   input: Pick<ProjectionInput, "firstYearJobStarts">,
   wages: number,
@@ -100,12 +118,12 @@ export function workedYearWages(
   if (!pay || !started || share >= 1) return wages;
   const left = Math.round(MONTHS_PER_YEAR * share);
   const planStart = MONTHS_PER_YEAR - left;
-  const months = (id: string) =>
-    left + monthsBeforePlan(planStart, starts?.[Number(id)]);
-  const paid = sumBy(Object.values(pay), (own) => own);
-  const worked = sumBy(Object.entries(pay), ([id, own]) => own * months(id));
-  const whole = paid * MONTHS_PER_YEAR;
-  return roundToCents(safeDivide(wages * worked, whole, wages));
+  const earners = Object.entries(pay).map(([id, own]) => ({
+    pay: own,
+    months: MONTHS_PER_YEAR,
+    worked: left + monthsBeforePlan(planStart, starts?.[Number(id)]),
+  }));
+  return taxYearWages(wages, earners);
 }
 
 /** A working year's income: its wages and, in a gap year, the draw's

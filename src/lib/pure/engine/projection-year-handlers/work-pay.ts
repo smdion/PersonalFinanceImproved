@@ -1,9 +1,13 @@
 /** A split retirement year's work months: their pay, its wages and the tax the wages owe alone. */
-import { roundToCents, safeDivide, sumBy } from "../../../utils/math";
+import { roundToCents, sumBy } from "../../../utils/math";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import { computeTaxFromSlots } from "../tax-estimation";
 import { NO_INCOME_BESIDE, type IncomeBeside } from "../draw-cost";
-import { monthsBeforePlan, payrollTaxSkipped } from "./working-year-wages";
+import {
+  monthsBeforePlan,
+  payrollTaxSkipped,
+  taxYearWages,
+} from "./working-year-wages";
 import type {
   EngineDecumulationYear,
   ProjectionInput,
@@ -68,7 +72,7 @@ export function yearWorkPay(
   const pretaxSaved = payrollTaxSkipped(saving.slots);
   const monthsWages = roundToCents(gross - pretaxSaved);
   const earned = { ...pay, total: gross };
-  const wages = taxYearWages(ctx.input, thisYear.setup, monthsWages, earned);
+  const wages = splitYearWages(ctx.input, thisYear.setup, monthsWages, earned);
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
   const saved = saving.credits && creditedTotals(saving.credits);
   const onRow = {
@@ -92,10 +96,10 @@ const payLeftOut = (
   setup.year === input.retirementYear &&
   setup.year === input.asOfDate.getFullYear();
 
-/** The work months' `wages` as their tax year reads them. In a split year 0, each earner's part
- *  (by `pay`) runs at their own work months' rate over the months before the plan they worked:
- *  all of them, or those from their first day at work in year 0. After year 0, as they are. */
-function taxYearWages(
+/** The work months' `wages` as their tax year reads them (`taxYearWages`). In a split year 0,
+ *  each earner worked their work months and the months before the plan: all of them, or those
+ *  from their first day at work in year 0. After year 0, as they are. */
+function splitYearWages(
   input: Pick<ProjectionInput, "firstYearJobStarts">,
   setup: Pick<DecumulationYear["setup"], "planShare" | "workMonths">,
   wages: number,
@@ -108,14 +112,10 @@ function taxYearWages(
     ([id, months]) => ({
       pay: pay.byPerson?.[Number(id)] ?? pay.total,
       months,
-      before: monthsBeforePlan(planStart, starts[Number(id)]),
+      worked: monthsBeforePlan(planStart, starts[Number(id)]) + months,
     }),
   );
-  const paid = sumBy(earners, (e) => e.pay);
-  const worked = sumBy(earners, (e) =>
-    safeDivide(e.pay * (e.before + e.months), e.months, 0),
-  );
-  return roundToCents(safeDivide(wages * worked, paid, 0));
+  return taxYearWages(wages, earners);
 }
 
 /** The tax ordinary income owes alone, with no draw: the year's grown brackets and deduction
