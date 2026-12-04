@@ -40,8 +40,9 @@ type PaidConversion = Omit<Converted, "saleGains"> & {
   saleGainsOf: (sold: number) => number;
 };
 
-/** Passes at most. Each rises to the least sale that pays its own tax; a sold dollar adds at most
- *  its gain share × (the top rate + 3.8%) of tax, so at 41% 30 passes close a $1B tax to a cent. */
+/** Passes at most. Each rises to the least sale that pays its own tax; a sold dollar adds at most its
+ *  gain share × (20% + 3.8%, + 85% × the ordinary rate while benefits phase in) of tax. At 41% a
+ *  pass, 30 close a $1B gap to a cent; at 55%, a $500,000 one. */
 const SALE_PASSES = 30;
 
 /** The conversion year re-priced: the row keeps the tax its draw was sized for, and the
@@ -52,15 +53,15 @@ export function repriceConversionYear(
   flow: PricedTerms & { conversion: PaidConversion },
 ) {
   const { conversion } = flow;
-  const year = priceConversionYear(ctx, thisYear, flow, {
-    ...conversion,
-    saleGains: conversion.saleGainsOf(conversion.rothConversionTaxCost),
-  });
+  const saleGains = conversion.saleGainsOf(conversion.rothConversionTaxCost);
+  // The year's income holds the sale's gains, and benefits taxable with them, as the IRMAA cap reads.
+  const year = {
+    ...priceConversionYear(ctx, thisYear, flow, { ...conversion, saleGains }),
+    saleGains,
+  };
   if (conversion.rothConversionAmount <= 0) return year;
   const drawOnly = priceConversionYear(ctx, thisYear, flow, noConversion(flow));
-  // The year's record leaves the tax sale's gains out, as the IRMAA cap sizes the conversion.
-  const income = pricedYearIncome(thisYear, flow, conversion);
-  return { ...year, taxCost: drawOnly.taxCost, income };
+  return { ...year, taxCost: drawOnly.taxCost };
 }
 
 /** The year with no conversion: its benefits taxable as the draw was priced. */
@@ -89,18 +90,21 @@ export function conversionTaxOnTop(
   // The ratio of the parts that pay the tax (`payConversionTaxFromParts`); with none, nothing sells.
   const gainShare = Math.max(0, 1 - (ratio ?? 1));
   const saleGainsOf = (sold: number) => roundToCents(sold * gainShare);
-  const tax: ConversionTaxOnTop = (conversion, taxableSS, ordinaryTax) => {
-    const toPay = (sold: number) =>
-      roundToCents(
-        ordinaryTax +
+  const tax: ConversionTaxOnTop = (conversion, withSale) => {
+    const toPay = (sold: number) => {
+      const saleGains = saleGainsOf(sold);
+      const year = withSale(saleGains);
+      return roundToCents(
+        year.ordinaryTax +
           priceConversionYear(ctx, thisYear, flow, {
             rothConversionAmount: conversion,
-            taxableSSWithConversion: taxableSS,
-            saleGains: saleGainsOf(sold),
+            taxableSSWithConversion: year.taxableSS,
+            saleGains,
           }).taxCost -
           drawOnly.taxCost,
       );
-    let sold = toPay(ordinaryTax);
+    };
+    let sold = toPay(withSale(0).ordinaryTax);
     for (let pass = 1; pass < SALE_PASSES; pass++) {
       const next = toPay(sold);
       if (next === sold) break;

@@ -56,12 +56,18 @@ function incomeForTax(tax: number, t: ConversionTaxTables): number {
   return Math.max(scheduleIncome + residual, tax / MAX_EFFECTIVE_TAX_RATE);
 }
 
-/** A conversion's whole tax from its ordinary tax: `conversion`, the year's taxable benefits with
- *  it, and that ordinary tax in; what it adds to the year's other tax included. */
+/** A conversion's year with its tax sale's gains: the year's taxable benefits, and the conversion's
+ *  ordinary tax (on itself and the benefits it and the gains make taxable). */
+export type ConversionSaleYear = (saleGains: number) => {
+  taxableSS: number;
+  ordinaryTax: number;
+};
+
+/** A conversion's whole tax from its ordinary tax: `conversion` and its year by its tax sale's gains
+ *  in; what it adds to the year's other tax included. */
 export type ConversionTaxOnTop = (
   conversion: number,
-  taxableSS: number,
-  ordinaryTax: number,
+  withSale: ConversionSaleYear,
 ) => number;
 
 /** A year's conversion tax terms: the whole tax, and the gain a sale of `sold` realizes. */
@@ -69,6 +75,24 @@ export type ConversionTaxTerms = {
   tax: ConversionTaxOnTop;
   saleGainsOf: (sold: number) => number;
 };
+
+/** A conversion's tax, `c` → its whole tax with `onTop`, else its income's tax alone. Gains count
+ *  in provisional income as a conversion does (Pub 915 line 3), so the benefits read `c + gains`. */
+export function conversionTaxOf(
+  yearTaxableIncome: number,
+  t: ConversionTaxTables,
+  income: Pick<ConversionIncome, "added" | "taxableSS">,
+  onTop?: ConversionTaxOnTop,
+): (c: number) => number {
+  const ordinaryTax = (c: number, gains: number) =>
+    conversionTaxCost(yearTaxableIncome, income.added(c + gains) - gains, t);
+  if (!onTop) return (c) => ordinaryTax(c, 0);
+  return (c) =>
+    onTop(c, (gains) => ({
+      taxableSS: income.taxableSS(c + gains),
+      ordinaryTax: ordinaryTax(c, gains),
+    }));
+}
 
 /** The conversion `cash` (the Retirement brokerage) pays the tax of, and that tax (on the income it
  *  adds, `income`, and with `onTop` all it adds): the whole conversion when it covers it, else the
@@ -81,10 +105,7 @@ export function conversionTaxPaid(
   income: Pick<ConversionIncome, "added" | "within" | "taxableSS">,
   onTop?: ConversionTaxOnTop,
 ): { conversion: number; tax: number } {
-  const taxOf = (c: number) => {
-    const ordinary = conversionTaxCost(yearTaxableIncome, income.added(c), t);
-    return onTop ? onTop(c, income.taxableSS(c), ordinary) : ordinary;
-  };
+  const taxOf = conversionTaxOf(yearTaxableIncome, t, income, onTop);
   const tax = taxOf(conversion);
   if (cash >= tax) return { conversion, tax };
   const ordinaryOnly = largestConversionTaxPaid(
@@ -103,7 +124,10 @@ export function conversionTaxPaid(
 
 /** The largest whole-cent amount, at most `upTo`, that `fits` (0 when none); `fits` holds for every
  *  amount below one it holds for, as a tax that rises with the conversion does. */
-function largestFitting(upTo: number, fits: (amount: number) => boolean) {
+export function largestFitting(
+  upTo: number,
+  fits: (amount: number) => boolean,
+) {
   let over = Math.round(upTo * 100) + 1;
   let fitting = 0;
   if (!fits(0)) return 0;

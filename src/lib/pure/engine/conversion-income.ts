@@ -4,12 +4,14 @@ import { roundToCents } from "../../utils/math";
 import { taxableSSFor, type ComputeTaxFromSlotsResult } from "./tax-estimation";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 
-/** What a conversion adds to the year's ordinary income, and the year's benefits with it. */
+/** What a conversion adds to the year's ordinary income, and the year's benefits with it. `beside`
+ *  is the income added beside the year's: a conversion, and its tax sale's gains (Pub 915 line 3
+ *  sums them into provisional income). */
 export interface ConversionIncome {
-  /** The year's taxable benefits with `conversion` converted. */
-  taxableSS: (conversion: number) => number;
-  /** `conversion` plus the benefits it makes taxable. */
-  added: (conversion: number) => number;
+  /** The year's taxable benefits with `beside` added. */
+  taxableSS: (beside: number) => number;
+  /** `beside` plus the benefits it makes taxable. */
+  added: (beside: number) => number;
   /** The largest whole-cent conversion whose added income is at most `income`. */
   within: (income: number) => number;
 }
@@ -33,16 +35,16 @@ export function conversionIncome(year: ConversionYear): ConversionIncome {
   if (!filingStatus || gross <= 0) {
     return {
       taxableSS: () => taxable,
-      added: (conversion) => conversion,
+      added: (beside) => beside,
       within: (income) => income,
     };
   }
   // Every share, the one before the conversion included, is read from the one rule.
-  const shareAt = (conversion: number) =>
-    taxableSSFor(gross, year.wages, year, filingStatus, conversion);
+  const shareAt = (beside: number) =>
+    taxableSSFor(gross, year.wages, year, filingStatus, beside);
   const before = shareAt(0);
-  const added = (conversion: number) =>
-    roundToCents(conversion + shareAt(conversion) - before);
+  const added = (beside: number) =>
+    roundToCents(beside + shareAt(beside) - before);
   return {
     taxableSS: shareAt,
     added,

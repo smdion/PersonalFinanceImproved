@@ -85,9 +85,10 @@ export function runWorkingYearFlows(
   );
   const income = wholeTaxYear(
     workingYearIncome(wages, gapRun?.income),
-    // The year's RMD money stays whole.
+    // The year's RMD money stays whole; a working year converts nothing, so sells nothing for it.
     {
       share: proRate,
+      saleGains: 0,
       ...(gapRun?.rmdMoney ?? { rmdAdded: 0, portfolioRmd: 0 }),
     },
     ctx.input.filingStatus,

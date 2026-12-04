@@ -243,7 +243,7 @@ export function yearRothConversion(
     },
     rmdSmoothingTarget,
     rmdSmoothingMaxBracketTarget: config.rmdSmoothingMaxBracketTarget,
-    taxOnTop: onTop.tax,
+    taxTerms: onTop,
   });
   return { ...converted, saleGainsOf: onTop.saleGainsOf };
 }

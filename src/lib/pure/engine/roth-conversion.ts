@@ -22,7 +22,7 @@ import {
   conversionRoomFor,
   convertiblePreTax,
 } from "./conversion-room";
-import { conversionTaxPaid, type ConversionTaxOnTop } from "./conversion-tax";
+import { conversionTaxPaid, type ConversionTaxTerms } from "./conversion-tax";
 import { conversionIncome, type ConversionYear } from "./conversion-income";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -65,14 +65,15 @@ export interface RothConversionInput {
   rmdSmoothingTarget?: number;
   /** The rate smoothing may raise the target to; resolved whenever `rmdSmoothingTarget` is. */
   rmdSmoothingMaxBracketTarget?: number;
-  /** The whole tax from the ordinary tax (`conversionTaxOnTop`); absent, the ordinary tax alone. */
-  taxOnTop?: ConversionTaxOnTop;
+  /** The whole tax and its sale's gains (`conversionTaxOnTop`); absent, the ordinary tax alone. */
+  taxTerms?: ConversionTaxTerms;
 }
 
 interface RothConversionResult {
   rothConversionAmount: number;
-  /** All the tax the conversion adds to the year (`taxOnTop`'s), or its income's tax alone. */
+  /** All the tax the conversion adds to the year (`taxTerms`'), or its income's tax alone. */
   rothConversionTaxCost: number;
+  /** The year's taxable benefits with the conversion and its tax sale's gains. */
   taxableSSWithConversion: number;
   /** Part of a positive `rmdSmoothingTarget` not converted this year (ceiling, IRMAA cap or
    *  balance ran out). Set only when a target was supplied. */
@@ -162,21 +163,14 @@ export function performRothConversion(
     Math.min(conversionRoom, Math.max(0, retirementOnlyPreTax)),
   );
 
-  // IRMAA-aware cap: the conversion's MAGI, its benefits included, stays below the next cliff.
-  const { irmaa } = input;
-  if (irmaa && input.filingStatus && conversion > 0) {
-    const maxConversionForCliff = irmaaConversionCap(
-      irmaa.year,
-      input.filingStatus,
-      irmaa.brackets,
-      conversionIncome(irmaa.year),
-    );
-    if (maxConversionForCliff != null && maxConversionForCliff < conversion) {
-      conversion = maxConversionForCliff;
-      irmaaCapped = true;
-    }
-  }
-
+  // IRMAA-aware cap: the conversion's MAGI, with its benefits and its tax sale's gains, stays below
+  // the next cliff.
+  const { taxTerms } = input;
+  const tables = { taxBrackets, taxMultiplier, standardDeduction };
+  const pricing = { yearTaxableIncome, tables, income };
+  const cap = irmaaConversionCap(input, conversion, pricing);
+  conversion = cap.conversion;
+  irmaaCapped = cap.capped;
   if (conversion <= 0) return zero();
 
   // The tax is paid from Retirement brokerage money only, never Traditional or Roth; a short brokerage
@@ -188,13 +182,14 @@ export function performRothConversion(
     yearTaxableIncome,
     conversion,
     retirementOnlyAfterTax,
-    { taxBrackets, taxMultiplier, standardDeduction },
+    tables,
     income,
-    input.taxOnTop,
+    taxTerms?.tax,
   );
   if (paid.conversion <= 0) return zero();
   conversion = paid.conversion;
   const taxCostOfConversion = paid.tax;
+  const saleGains = taxTerms ? taxTerms.saleGainsOf(taxCostOfConversion) : 0;
 
   // Traditional → Roth on each category's parts, by Retirement-only balance;
   // the tax from the overflow category's parts, each at its own basis.
@@ -208,7 +203,7 @@ export function performRothConversion(
   return {
     rothConversionAmount: conversion,
     rothConversionTaxCost: taxCostOfConversion,
-    taxableSSWithConversion: income.taxableSS(conversion),
+    taxableSSWithConversion: income.taxableSS(conversion + saleGains),
     ...(smoothingActive
       ? {
           rmdSmoothingShortfall: roundToCents(

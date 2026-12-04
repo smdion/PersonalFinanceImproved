@@ -54,7 +54,7 @@ export type GapYearRun = {
   rmd: WorkingYearRmd | null;
   accounts: GapYearAccounts | null;
   income: IncomeBesideWages;
-  rmdMoney: Omit<YearPart, "share">;
+  rmdMoney: Omit<YearPart, "share" | "saleGains">;
   warnings: string[];
 };
 
