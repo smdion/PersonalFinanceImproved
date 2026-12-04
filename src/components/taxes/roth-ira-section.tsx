@@ -63,6 +63,7 @@ export function RothIraSection({
   }
 
   const j = view.judgement;
+  const advice = rothIraAdvice(view, "until the tax-filing deadline");
   const income = inputs?.investmentIncome;
   const coverageGaps = [
     ...(inputs?.unfedTaxableAccounts.length
@@ -125,12 +126,12 @@ export function RothIraSection({
             </div>
             <p
               className={
-                j.verdict === "direct"
+                advice?.action === null
                   ? "text-muted"
                   : "text-primary font-medium"
               }
             >
-              {rothIraAdvice(view, "until the tax-filing deadline")?.summary}
+              {advice?.summary}
             </p>
             <div className="flex justify-between">
               <span>Safety margin below the phase-out</span>
