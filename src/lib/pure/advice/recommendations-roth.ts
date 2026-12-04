@@ -49,7 +49,7 @@ export function recommendationsFromRothIra(
           area: "moneyMoves",
           urgency: urgency(W.rothIra.nowFrom),
           title: `${taxYear} Roth IRA: direct or backdoor`,
-          action: advice.action,
+          action: advice.action.text,
           context,
           impact: null,
           // Someone contributes: point to their route, set with the

@@ -280,6 +280,16 @@ export type StandInPreview = {
 export const ROTH_IRA_ROUTE_VALUES = ["direct", "backdoor"] as const;
 export type RothIraRoute = (typeof ROTH_IRA_ROUTE_VALUES)[number];
 
+/** The change the Roth IRA advice asks for (`rothIraAdvice`'s action). */
+export const ROTH_IRA_STEP_VALUES = [
+  "switchToDirect",
+  "switchToBackdoor",
+  "useBackdoor",
+  "keepDirect",
+  "waitForFinalIncome",
+] as const;
+export type RothIraStep = (typeof ROTH_IRA_STEP_VALUES)[number];
+
 // ── Debts (labels and the high-interest line per kind: lib/config/debts.ts) ──
 
 export const DEBT_KIND_VALUES = [

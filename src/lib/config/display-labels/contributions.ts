@@ -1,5 +1,7 @@
 // Contribution labels: view periods, methods, employer match, HSA coverage,
-// unnamed brokerage contributions and joint-account refusals.
+// unnamed brokerage contributions, the Roth IRA step and joint-account refusals.
+
+import type { RothIraStep } from "../enum-values";
 
 /** A contribution view's period: its option label and an amount's suffix. */
 export const CONTRIBUTION_PERIOD_TEXT = {
@@ -65,6 +67,15 @@ export const UNNAMED_BROKERAGE_LABEL = {
   retirement: "Retirement Brokerage",
   portfolio: "Long Term Brokerage",
 } as const;
+
+/** The Roth IRA advice's step in a few words: the dashboard line. */
+export const ROTH_IRA_STEP_SHORT_LABELS: Record<RothIraStep, string> = {
+  switchToDirect: "Switch to direct",
+  switchToBackdoor: "Switch to backdoor",
+  useBackdoor: "Use backdoor",
+  keepDirect: "Keep direct",
+  waitForFinalIncome: "Wait for final income",
+};
 
 /** Why a joint account with no job refuses a percent: it has no pay of its own. */
 export const JOINT_PERCENT_REFUSED = {

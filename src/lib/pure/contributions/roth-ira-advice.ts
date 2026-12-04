@@ -1,15 +1,29 @@
 import type { RothIraView } from "@/lib/pure/contributions/roth-ira";
+import type { RothIraStep } from "@/lib/config/enum-values";
 import { formatCurrency } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
 
+type RothIraAction = { step: RothIraStep; text: string };
+type RothIraAdvice = {
+  summary: string;
+  action: RothIraAction | null;
+  detail: string | null;
+};
+
+const ask = (step: RothIraStep, text: string): RothIraAction => ({
+  step,
+  text,
+});
+
 /**
- * The verdict as each person's contribution route, worded once: `action` one line (null when
- * nothing to do), `detail` the how or fallback, `whenAllowed` when the year's money is allowed.
+ * The verdict as each person's contribution route, worded once: `action` the step asked and
+ * its line (null when nothing to do), `detail` the how or fallback, `whenAllowed` when the
+ * year's money is allowed.
  */
 export function rothIraAdvice(
   view: RothIraView,
   whenAllowed: string,
-): { summary: string; action: string | null; detail: string | null } | null {
+): RothIraAdvice | null {
   const j = view.judgement;
   if (!j) return null;
   const direct = view.routes.filter((r) => r.route === "direct");
@@ -43,7 +57,10 @@ export function rothIraAdvice(
   };
   const toDirect = (taxed: typeof backdoor, lead: string, then: string) => ({
     summary: `${lead}, and pre-tax IRA money makes ${names(taxed)}'s backdoor mostly taxable: contribute directly.`,
-    action: `Switch ${names(taxed)} to direct Roth IRA contributions — the backdoor is mostly taxable`,
+    action: ask(
+      "switchToDirect",
+      `Switch ${names(taxed)} to direct Roth IRA contributions — the backdoor is mostly taxable`,
+    ),
     detail: `${switchTo("Direct")} ${depositNote(taxed)}${then} ${proRataNote}`,
   });
   // How far income sits from the phase-out — the reason in one phrase.
@@ -75,7 +92,10 @@ export function rothIraAdvice(
     if (direct.length)
       return {
         summary: `Over the limit — ${names(direct)} contribute${direct.length === 1 ? "s" : ""} directly: switch to the backdoor Roth.`,
-        action: `Switch ${names(direct)} to the backdoor Roth — ${where}`,
+        action: ask(
+          "switchToBackdoor",
+          `Switch ${names(direct)} to the backdoor Roth — ${where}`,
+        ),
         detail: `${whereToSwitch} Anything already put in directly this year can be recharacterized before the filing deadline. ${howBackdoor}`,
       };
     if (backdoor.length)
@@ -87,7 +107,7 @@ export function rothIraAdvice(
       };
     return {
       summary: "Over the limit — use the backdoor Roth.",
-      action: `Use the backdoor Roth — ${where}`,
+      action: ask("useBackdoor", `Use the backdoor Roth — ${where}`),
       detail: `Contributions are allowed ${whenAllowed}. ${howBackdoor}`,
     };
   }
@@ -107,7 +127,10 @@ export function rothIraAdvice(
   if (switchable.length)
     return {
       summary: `Close to the limit and ${names(switchable)} contribute${switchable.length === 1 ? "s" : ""} directly — switching to the backdoor removes the risk.`,
-      action: `Switch ${names(switchable)} to the backdoor Roth — ${where}`,
+      action: ask(
+        "switchToBackdoor",
+        `Switch ${names(switchable)} to the backdoor Roth — ${where}`,
+      ),
       detail: `${whereToSwitch} ${otherNotes ? `${otherNotes} ${proRataNote} ` : ""}Staying direct? ${stayingDirect} ${howBackdoor}`,
     };
   if (backdoorTaxed.length)
@@ -119,7 +142,7 @@ export function rothIraAdvice(
   if (keepDirect.length)
     return {
       summary: `Close to the limit and ${names(keepDirect)} contribute${keepDirect.length === 1 ? "s" : ""} directly. Pre-tax IRA money makes the backdoor mostly taxable: stay direct and check once the year's income is final.`,
-      action: `Keep ${names(keepDirect)} direct — ${where}`,
+      action: ask("keepDirect", `Keep ${names(keepDirect)} direct — ${where}`),
       detail: `${stayingDirect} ${proRataNote}`,
     };
   if (backdoor.length)
@@ -133,12 +156,15 @@ export function rothIraAdvice(
   if (blocked.length === j.people.length)
     return {
       summary: `Too close to call — wait until the year's income is final (contributions are allowed ${whenAllowed}). Allowed directly at today's estimate: ${allowed}. ${proRataNote}`,
-      action: `Wait for the year's final income — ${where}`,
+      action: ask(
+        "waitForFinalIncome",
+        `Wait for the year's final income — ${where}`,
+      ),
       detail: `Contributions are allowed ${whenAllowed}; allowed directly today: ${allowed}. ${proRataNote}`,
     };
   return {
     summary: `Too close to call — wait until the year's income is final (contributions are allowed ${whenAllowed}), or use the backdoor, which works at any income. Allowed directly at today's estimate: ${allowed}.`,
-    action: `Use the backdoor Roth — ${where}`,
+    action: ask("useBackdoor", `Use the backdoor Roth — ${where}`),
     detail: `Or wait until the year's income is final (contributions are allowed ${whenAllowed}); allowed directly today: ${allowed}. ${blocked.length ? `Not for ${names(blocked)}: ${proRataNote} ` : ""}${howBackdoor}`,
   };
 }

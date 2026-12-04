@@ -187,12 +187,13 @@ describe("HouseholdIncomeCard", () => {
     expect(screen.queryByText(/Roth IRA MAGI/)).not.toBeInTheDocument();
   });
 
-  it("with portfolio access: one Roth IRA line — MAGI and the verdict", () => {
+  it("with portfolio access: one Roth IRA line — MAGI and the advice's step", () => {
     user = { role: "admin", name: "T", permissions: [] };
     render(<HouseholdIncomeCard />);
-    // 63,000 wage AGI + 4,500 investment income, inside 60k–75k.
+    // 63,000 wage AGI + 4,500 investment income, inside 60k–75k: too close
+    // to call, and Pat's pre-tax IRA money rules out the backdoor.
     expect(screen.getByText("$67,500.00")).toBeInTheDocument();
-    expect(screen.getByText("Too close to call")).toBeInTheDocument();
+    expect(screen.getByText("Wait for final income")).toBeInTheDocument();
     expect(screen.getByText("Roth IRA MAGI (est.)")).toBeInTheDocument();
     // The detail is on the Taxes page, not the card.
     expect(screen.queryByText(/pre-tax in IRAs/)).not.toBeInTheDocument();
