@@ -6,6 +6,8 @@ import type {
   EngineDecumulationYear,
 } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
+import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
+import { formatPercent } from "@/lib/utils/format";
 
 interface ActionItem {
   title: string;
@@ -20,7 +22,6 @@ export interface ActionItemsSection {
 }
 
 const PENALTY_SHORTFALL_RATE_THRESHOLD = 0.05;
-const SUCCESS_RATE_THRESHOLD = 0.85;
 
 export function buildActionItems(
   projectionResult: ProjectionResult,
@@ -29,11 +30,10 @@ export function buildActionItems(
 ): ActionItemsSection {
   const items: ActionItem[] = [];
 
-  if (mcResult.successRate < SUCCESS_RATE_THRESHOLD) {
+  if (mcResult.successRate < SIMULATION_CONFIDENCE_THRESHOLD) {
     items.push({
       title: "Improve your projection's success rate",
-      detail:
-        "Your simulation succeeds in less than 85% of tested market conditions. Consider increasing your savings rate, lowering your Retirement budget, delaying retirement, or reviewing your investment allocation.",
+      detail: `Your simulation succeeds in less than ${formatPercent(SIMULATION_CONFIDENCE_THRESHOLD, 0)} of tested market conditions. Consider increasing your savings rate, lowering your Retirement budget, delaying retirement, or reviewing your investment allocation.`,
     });
   }
 

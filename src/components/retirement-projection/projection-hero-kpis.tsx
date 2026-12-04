@@ -16,7 +16,7 @@ import type { ProjectionState } from "./projection-table-types";
 import { KpiCard } from "./kpi-card";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
-import { SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD } from "@/lib/constants";
+import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 
 // ---------------------------------------------------------------------------
@@ -236,12 +236,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement Budget, not this Initial Withdrawal Rate field.`
           : `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. For ${strategyMeta.label}, the knob to lower is ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "your Strategy Params rate"}, not this Initial Withdrawal Rate field.`;
 
-    // "vs strategy" trailing Portfolio Survival by a real margin means the
-    // plan deviates from the strategy even though the money survives. Both
-    // figures come from the same Simulation run.
-    const strategyGapUrgent =
-      simulation.successRate - simulation.spendingStabilityRate >
-      SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD;
+    const strategyGap = strategyStabilityGap(simulation);
+    const strategyGapUrgent = strategyGap.alert;
     return (
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {/* Card 1: Portfolio Survival */}
@@ -281,7 +277,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
             "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
             ...(strategyGapUrgent
               ? [
-                  `⚠ Your money survives in ${(simulation.successRate * 100).toFixed(0)} out of 100 simulated futures, but only ${(simulation.spendingStabilityRate * 100).toFixed(0)} out of 100 stick to your strategy's own year-by-year target the whole way through. In the other ${((simulation.successRate - simulation.spendingStabilityRate) * 100).toFixed(0)}, something forces at least one year's withdrawal off target — most likely a Required Minimum Distribution (RMD) later in retirement, pulling out more than the strategy itself wanted. Open the Yearly Income Stability chart to see which years.`,
+                  `⚠ Your money survives in ${(simulation.successRate * 100).toFixed(0)} out of 100 simulated futures, but only ${(simulation.spendingStabilityRate * 100).toFixed(0)} out of 100 stick to your strategy's own year-by-year target the whole way through. In the other ${(strategyGap.share * 100).toFixed(0)}, something forces at least one year's withdrawal off target — most likely a Required Minimum Distribution (RMD) later in retirement, pulling out more than the strategy itself wanted. Open the Yearly Income Stability chart to see which years.`,
                 ]
               : []),
           ]}

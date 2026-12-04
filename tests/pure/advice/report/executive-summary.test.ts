@@ -129,6 +129,24 @@ describe("buildVerdict", () => {
     );
     expect(v.onTrack).toBe(false);
   });
+
+  it("never prints a rate below the bar as the bar", () => {
+    const summary = buildExecutiveSummary(
+      projectionResult({ retirementDepletionYear: null }),
+      mcResult({ successRate: 0.898 }),
+      {},
+    );
+    expect(summary.verdict.onTrack).toBe(false);
+    expect(summary.narrative).toMatch(/only succeeds 89% of the time/);
+  });
+
+  it("judges by the one 90% bar: 87% success needs attention", () => {
+    const v = buildVerdict(
+      projectionResult({ retirementDepletionYear: null }),
+      mcResult({ successRate: 0.87 }),
+    );
+    expect(v.onTrack).toBe(false);
+  });
 });
 
 describe("buildExecutiveSummary", () => {
