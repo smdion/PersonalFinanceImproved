@@ -199,6 +199,27 @@ describe("firstDecumulationYearStatedNeed", () => {
     expect(result.firstDecumulationYearStatedNeed).not.toBe(48000);
     expect(result.firstDecumulationYearStatedNeed).toBeCloseTo(81461.39, 2);
   });
+
+  it("Rate-Seeded year 1 doesn't mark its row as set for the year when it skips the typed figure; a later typed year does", () => {
+    const base = calculateProjection(makeInput());
+    const firstYear = base.projectionByYear.find(
+      (y) => y.phase === "decumulation",
+    )!.year;
+    const result = calculateProjection(
+      makeInput({
+        rateSeededDecumulationYear1: true,
+        budgetOverrides: [
+          { year: firstYear, value: 4000 },
+          { year: firstYear + 2, value: 4000 },
+        ],
+      }),
+    );
+    const row = (year: number) =>
+      result.projectionByYear.find((y) => y.year === year)!;
+    expect(row(firstYear).hasBudgetOverride).toBe(false);
+    expect(row(firstYear + 2).hasBudgetOverride).toBe(true);
+    expect(row(firstYear + 2).projectedExpenses).toBe(48000);
+  });
 });
 
 describe("firstDecumulationYearStatedNeed when retirement starts before a full year", () => {

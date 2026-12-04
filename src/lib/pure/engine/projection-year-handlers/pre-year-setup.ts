@@ -202,8 +202,7 @@ export function runPreYearSetup(
     : inflation.postRate(yearIndex);
   const expenseInflation =
     !isAccumulation && !strategyUsesRaise ? 0 : effectiveInflation;
-  // Rate-Seeded year 1 ignores a same-year budget override, or the scenario
-  // would be a no-op whenever one is set; later years' overrides apply.
+  // A rate-seeded year 1 skips a budget typed for it; later typed years apply.
   const skipOverrideThisYear =
     decumulationExpensesJustSet && input.rateSeededDecumulationYear1 === true;
   const typedThisYear = budgetOverrideMap.has(year) && !skipOverrideThisYear;
@@ -300,6 +299,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
+    typedThisYear,
     ...shares,
     retirementBalance,
     totalBalance,
