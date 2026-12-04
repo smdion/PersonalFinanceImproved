@@ -109,7 +109,7 @@ export function MethodologyContent() {
           This is why simulation matters: a single average return (deterministic
           mode) tells you nothing about sequence risk. By running hundreds of
           randomized return sequences, simulation reveals how sensitive your
-          projection is to unlucky timing. Success rates below 85% often
+          projection is to unlucky timing. Success rates below 90% often
           indicate that sequence risk could derail your retirement if early
           retirement years coincide with a downturn.
         </p>

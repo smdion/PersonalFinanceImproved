@@ -169,8 +169,8 @@ export const SIMULATION_RETURN_CLAMP_MAX = 1.0;
 export const SIMULATION_SPENDING_STABILITY_THRESHOLD = 0.75;
 
 /** Alert when Lifetime Income Stability's "vs strategy" rate trails Portfolio Survival by
- *  more than this: something (RMDs, routing, liquidity, penalties) forces deviations from
- *  the strategy even though the portfolio survives. */
+ *  more than this: that many trials last, yet cut a year's withdrawal below 75% of the
+ *  strategy's own target. */
 export const SIMULATION_STRATEGY_STABILITY_GAP_ALERT_THRESHOLD = 0.1;
 
 /** The Simulation's default inflation spread around the plan's own rates: a Custom
