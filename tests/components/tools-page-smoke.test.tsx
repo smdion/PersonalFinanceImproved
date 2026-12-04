@@ -3,6 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import {
   holdMutation,
   mutationCalls,
+  queryOptions,
   resetTrpcMock,
   setQuery,
 } from "./trpc-mock";
@@ -197,6 +198,19 @@ describe("ToolsPage smoke", () => {
     expect(
       screen.getByText("Portfolio Projection Comparison"),
     ).toBeInTheDocument();
+  });
+
+  it("with no budget profile, Save is disabled and the page says why", async () => {
+    setQuery("budget.listProfiles", []);
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
+    expect(screen.getByRole("button", { name: /^Save$/i })).toBeDisabled();
+    expect(screen.getByText(/budget profile first/i)).toBeInTheDocument();
+    expect(queryOptions("projection.computeRelocationAnalysis")).toContainEqual(
+      expect.objectContaining({ enabled: false }),
+    );
   });
 
   it("invokes the save-scenario mutation path", async () => {

@@ -26,6 +26,8 @@ type Props = {
   isAdmin: boolean;
 
   saveIsPending: boolean;
+  /** False with no budget profile: a scenario names one, so none can be saved. */
+  canSave: boolean;
   deleteIsPending: boolean;
 
   /** Save-in-place: create new (when no selection) or update the selected scenario. */
@@ -50,6 +52,7 @@ export function RelocationScenariosControls({
   loadScenario,
   isAdmin,
   saveIsPending,
+  canSave,
   deleteIsPending,
   onSaveClick,
   onSaveAsClick,
@@ -87,13 +90,18 @@ export function RelocationScenariosControls({
         </select>
         {isAdmin && (
           <>
-            <Button size="sm" disabled={saveIsPending} onClick={onSaveClick}>
+            <Button
+              size="sm"
+              disabled={saveIsPending || !canSave}
+              onClick={onSaveClick}
+            >
               {selectedScenarioId ? "Update" : "Save"}
             </Button>
             {selectedScenarioId && (
               <>
                 <button
-                  className="bg-surface-strong text-secondary hover:bg-surface-strong rounded px-3 py-1 text-sm"
+                  className="bg-surface-strong text-secondary hover:bg-surface-strong rounded px-3 py-1 text-sm disabled:opacity-50"
+                  disabled={!canSave}
                   onClick={onSaveAsClick}
                 >
                   Save As
@@ -128,7 +136,8 @@ export function RelocationScenariosControls({
               if (
                 e.key === "Enter" &&
                 saveScenarioName.trim() &&
-                !saveIsPending
+                !saveIsPending &&
+                canSave
               ) {
                 onSaveDialogSubmit();
               }
@@ -137,7 +146,7 @@ export function RelocationScenariosControls({
           />
           <Button
             size="sm"
-            disabled={!saveScenarioName.trim() || saveIsPending}
+            disabled={!saveScenarioName.trim() || saveIsPending || !canSave}
             onClick={onSaveDialogSubmit}
           >
             {saveIsPending ? "Saving..." : "Save"}

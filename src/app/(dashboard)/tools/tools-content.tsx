@@ -125,6 +125,7 @@ export function ToolsContent() {
   const relocProfiles = budgetProfilesQuery.data ?? [];
   const relocDefaultProfileId =
     relocProfiles.find((p) => p.isActive)?.id ?? relocProfiles[0]?.id;
+  const hasBudgetProfile = relocDefaultProfileId !== undefined;
   const effectiveCurrentProfileId =
     relocCurrentProfileId ?? relocDefaultProfileId ?? 0;
   const effectiveTargetProfileId =
@@ -338,7 +339,7 @@ export function ToolsContent() {
   const relocQuery = trpc.projection.computeRelocationAnalysis.useQuery(
     debouncedRelocInput,
     {
-      enabled: effectiveCurrentProfileId > 0 && effectiveTargetProfileId > 0,
+      enabled: hasBudgetProfile,
       placeholderData: (prev) => prev,
     },
   );
@@ -371,7 +372,7 @@ export function ToolsContent() {
       salaryProfileId: effectiveSalaryProfileId,
     },
     {
-      enabled: effectiveCurrentProfileId > 0 && effectiveTargetProfileId > 0,
+      enabled: hasBudgetProfile,
       placeholderData: (prev) => prev,
     },
   );
@@ -408,6 +409,7 @@ export function ToolsContent() {
           loadScenario={loadScenario}
           isAdmin={isAdmin(user)}
           saveIsPending={saveMutation.isPending}
+          canSave={hasBudgetProfile}
           deleteIsPending={deleteMutation.isPending}
           onSaveClick={handleSaveClick}
           onSaveAsClick={handleSaveAsClick}
