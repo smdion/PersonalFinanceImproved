@@ -387,13 +387,13 @@ export async function buildEnginePayload(
     accumulationExpenses,
     accumulationContributionLines,
     decumulationExpenses,
+    decumulationTyped,
   } = await resolvePhaseExpenses(db, {
     allBudgetProfiles,
     allBudgetItems,
     globalActiveCol,
     opts: profileOpts,
   });
-  const annualExpensesVal = accumulationExpenses;
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {
@@ -406,7 +406,7 @@ export async function buildEnginePayload(
       profile: decProfile,
       column: decCol,
       annual: decumulationExpenses,
-      typed: !!opts.decumulationExpenseOverride,
+      typed: decumulationTyped,
     },
     asOfDate,
   });
@@ -589,7 +589,7 @@ export async function buildEnginePayload(
     taxParamsVersion: resolvedTax.version,
     accumulationExpenses,
     decumulationExpenses,
-    annualExpensesVal,
+    annualExpensesVal: accumulationExpenses,
   });
 
   // Base engine input (without accumulationOverrides, decumulationOverrides, decumulationDefaults)
@@ -652,7 +652,7 @@ export async function buildEnginePayload(
     })),
     individualAccounts: openingParts(individualAccounts, portfolioByAccount),
     ...(inputWarnings.length > 0 ? { inputWarnings, accountNoteAt } : {}),
-    annualExpenses: annualExpensesVal,
+    annualExpenses: accumulationExpenses,
     expenseEndings,
     // Always passed: retirement starts from the Retirement budget, and the
     // Coast FIRE need test has a need, even when it equals the working one.
@@ -753,7 +753,7 @@ export async function buildEnginePayload(
     derivedAccumulationDefaults,
     simpleTaxMode,
     distributionTaxRates,
-    annualExpensesVal,
+    annualExpensesVal: accumulationExpenses,
     accumulationExpenses,
     decumulationExpenses,
     accProfile,

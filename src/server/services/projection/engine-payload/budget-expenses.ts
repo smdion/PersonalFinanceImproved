@@ -8,6 +8,7 @@ import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { Db } from "@/lib/db";
+import { resolveRetirementBudget } from "./retirement-budget";
 
 export async function resolvePhaseExpenses(
   db: Db,
@@ -47,14 +48,15 @@ export async function resolvePhaseExpenses(
   const accItems = accProfile
     ? allBudgetItems.filter((i) => i.profileId === accProfile.id)
     : [];
-  // Decumulation phase: profile + column
+  // Decumulation phase: the Retirement budget's profile + column
+  const retirementBudget = resolveRetirementBudget(opts);
   const decProfile = pickBudgetProfileOrActive(
     allBudgetProfiles,
-    opts.decumulationBudgetProfileId,
+    retirementBudget.profileId,
   );
   const decCol = clampBudgetColumn(
     decProfile,
-    opts.decumulationBudgetColumn ?? globalActiveCol,
+    retirementBudget.column ?? globalActiveCol,
   );
   const decumulationItems = decProfile
     ? allBudgetItems.filter((i) => i.profileId === decProfile.id)
@@ -71,7 +73,7 @@ export async function resolvePhaseExpenses(
         contribProfileId: opts.contributionProfileId ?? null,
         salaryProfileId: opts.salaryProfileId ?? null,
       });
-  const resolvedDecumulationItems = opts.decumulationExpenseOverride
+  const resolvedDecumulationItems = retirementBudget.annualExpenses
     ? decumulationItems
     : await resolveLinkedBudgetItemAmounts(
         dated,
@@ -86,7 +88,7 @@ export async function resolvePhaseExpenses(
     opts.accumulationExpenseOverride ??
     computeBudgetAnnualTotal(resolvedAccItems, accCol, accProfile);
   const decumulationExpenses =
-    opts.decumulationExpenseOverride ??
+    retirementBudget.annualExpenses ??
     computeBudgetAnnualTotal(resolvedDecumulationItems, decCol, decProfile);
   return {
     accProfile,
@@ -103,5 +105,7 @@ export async function resolvePhaseExpenses(
           accProfile,
         ),
     decumulationExpenses,
+    /** The Retirement budget is a typed amount, not the profile's total. */
+    decumulationTyped: !!retirementBudget.annualExpenses,
   };
 }
