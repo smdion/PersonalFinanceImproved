@@ -633,9 +633,8 @@ describe("monte carlo integration", () => {
     // of even the surviving trials kept spending within 75% of the real
     // stated budget.
     expect(result.successRate).toBeCloseTo(0.175, 5);
-    expect(result.budgetStabilityRate).not.toBeNull();
-    expect(result.budgetStabilityRate!).toBeLessThan(0.1);
-    expect(result.budgetStabilityRate!).toBeLessThan(result.successRate);
+    expect(result.budgetStabilityRate).toBeLessThan(0.1);
+    expect(result.budgetStabilityRate).toBeLessThan(result.successRate);
   });
 });
 

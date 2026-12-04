@@ -269,7 +269,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         );
         const bands = r.spendingStabilityBands?.budgetRatio;
         return {
-          vsBudget: r.budgetStabilityRate ?? Number.NaN,
+          vsBudget: r.budgetStabilityRate,
           year3: bands?.[2]?.p50 ?? Number.NaN,
           year4: bands?.[3]?.p50 ?? Number.NaN,
         };

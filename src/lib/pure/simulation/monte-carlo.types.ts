@@ -102,9 +102,8 @@ export type MonteCarloResult = {
   successRate: number;
   /** % of trials where withdrawals stayed ≥75% of initial inflation-adjusted withdrawal in every decumulation year. */
   spendingStabilityRate: number;
-  /** % of trials where withdrawals stayed ≥75% of the user's retirement budget (inflation-adjusted) in every decumulation year.
-   *  Null when the run has no trials. */
-  budgetStabilityRate: number | null;
+  /** % of trials where withdrawals stayed ≥75% of the user's retirement budget (inflation-adjusted) in every decumulation year. */
+  budgetStabilityRate: number;
   /** % of trials that failed because `avoidPenalizedWithdrawals` left a year's need unfunded
    *  (savings out of reach before 59½), as opposed to running out of money. */
   penaltyAvoidedShortfallRate: number;

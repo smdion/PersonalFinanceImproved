@@ -221,7 +221,6 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
 
   if (simulation) {
     // MC-primary hero
-    const hasBudgetStability = simulation.budgetStabilityRate !== null;
     const retSpan = engineSettings.endAge - engineSettings.retirementAge;
 
     // Long-horizon tip names the strategy's real knob: the withdrawal rate
@@ -298,14 +297,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
               </div>
             </div>
             <div className="flex flex-col items-center gap-1">
-              <CompactRing
-                rate={
-                  hasBudgetStability
-                    ? simulation.budgetStabilityRate!
-                    : simulation.spendingStabilityRate
-                }
-                size={56}
-              />
+              <CompactRing rate={simulation.budgetStabilityRate} size={56} />
               <div className="text-micro text-faint">vs budget</div>
             </div>
           </div>

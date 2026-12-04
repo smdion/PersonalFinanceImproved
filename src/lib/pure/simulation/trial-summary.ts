@@ -219,7 +219,7 @@ export function trialOutcomes(records: TrialRecords, numTrials: number) {
   const budgetStabilityRate = safeDivide(
     records.budgetStableCount,
     numTrials,
-    null,
+    0,
   );
 
   // Terminal balance stats

@@ -161,7 +161,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 1056,
     "src/components/retirement-projection/projection-display.ts": 144,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 464,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 456,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 316,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -427,7 +427,7 @@
     "src/server/services/projection/relocation-analysis.ts": 454,
     "src/server/services/projection/relocation-earliest-move.ts": 66,
     "src/server/services/projection/relocation-projection.ts": 462,
-    "src/server/services/projection/strategy-analysis.ts": 646,
+    "src/server/services/projection/strategy-analysis.ts": 641,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 118,
     "src/server/services/simulation/monte-carlo-projection.ts": 319,
@@ -742,7 +742,7 @@
       "ProjectionChart.content": 317
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 374
+      "ProjectionHeroKpis": 366
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 260
@@ -1045,7 +1045,7 @@
       "computeRelocationFiProjection": 414
     },
     "src/server/services/projection/strategy-analysis.ts": {
-      "analyzeStrategy": 368,
+      "analyzeStrategy": 363,
       "computeStrategyComparison": 221
     },
     "src/server/services/savings/summary.ts": {

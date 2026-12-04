@@ -363,10 +363,7 @@ export async function analyzeStrategy(
   });
   const baseline = {
     successRate: baselineSimulation.successRate,
-    // The budget rate when computable, else the spending rate.
-    stabilityRate:
-      baselineSimulation.budgetStabilityRate ??
-      baselineSimulation.spendingStabilityRate,
+    stabilityRate: baselineSimulation.budgetStabilityRate,
   };
 
   // --- Diagnose ---
@@ -589,9 +586,7 @@ export async function analyzeStrategy(
       returnClampMax: preset!.returnClampMax,
     });
 
-    const variantStability =
-      variantSimulation.budgetStabilityRate ??
-      variantSimulation.spendingStabilityRate;
+    const variantStability = variantSimulation.budgetStabilityRate;
 
     // Format display values
     const formatVal = (v: number, l: Lever) => {
