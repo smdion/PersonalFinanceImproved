@@ -69,7 +69,7 @@ describe("cFIREsim apples-to-apples comparison", () => {
   );
 
   it(
-    "matches cFIREsim at 3.25% SWR, 75/25, 40yr horizon (your scenario)",
+    "matches cFIREsim at 3.25% SWR, 75/25, 40yr horizon (invented early-retirement case)",
     { timeout: 300_000 },
     () => {
       // Conservative retirement portfolio estimate (~cFIREsim 10th percentile)
