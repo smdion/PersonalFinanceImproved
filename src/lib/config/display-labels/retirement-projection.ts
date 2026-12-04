@@ -1,6 +1,19 @@
-// Retirement projection labels: the projected brokerage, the table's notes
-// (unmet need, household draw, pay left out) and salary cell, the bridge's
-// sources, and the note on a lump sum that picks no account.
+// Retirement projection labels: the projected brokerage, the table's notes (unmet need,
+// household draw, pay left out) and salary cell, the bridge's sources, the note on a lump
+// sum that picks no account, and the Simulation's figures the methodology pages state.
+import {
+  DEFAULT_SIMULATION_INFLATION_RISK,
+  SHORTFALL_MATERIALITY,
+  SIMULATION_DEFAULT_TRIALS,
+} from "@/lib/constants";
+
+/** The Simulation's figures the methodology pages state, read from the constants that set
+ *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */
+export const SIMULATION_METHOD_FIGURES = {
+  trials: String(SIMULATION_DEFAULT_TRIALS),
+  inflationSpread: `${Math.round(DEFAULT_SIMULATION_INFLATION_RISK.stdDev * 1000) / 10}%`,
+  shortfallFloor: `$${SHORTFALL_MATERIALITY.minimum} or ${Math.round(SHORTFALL_MATERIALITY.shareOfNeed * 100)}% of the year's need`,
+} as const;
 
 /** The projection-only retirement brokerage the engine declares when the
  *  household has no Retirement brokerage (engine/opening-state.ts). */

@@ -97,7 +97,8 @@ export type MonteCarloInput = {
 
 /** Full result from a Monte Carlo simulation. */
 export type MonteCarloResult = {
-  /** % of trials where portfolio balance stays above $0 through projection end. */
+  /** Share of trials the plan judge passes (assessPlan): retirement money lasts and no year's
+   *  spending falls short by more than the materiality floor (SHORTFALL_MATERIALITY). */
   successRate: number;
   /** % of trials where withdrawals stayed ≥75% of initial inflation-adjusted withdrawal in every decumulation year. */
   spendingStabilityRate: number;

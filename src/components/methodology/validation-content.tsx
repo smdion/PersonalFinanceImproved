@@ -2,6 +2,7 @@
 
 import { ProseSection } from "@/components/ui/prose-section";
 import { MethodologyTableHead } from "./methodology-table";
+import { SIMULATION_METHOD_FIGURES } from "@/lib/config/display-labels";
 
 export function ValidationContent() {
   return (
@@ -55,9 +56,10 @@ export function ValidationContent() {
           </table>
         </div>
         <p className="text-faint mt-1 text-xs">
-          *At high SWRs, log-normal simulation produces a fatter left tail than
-          historical sequences &mdash; this is an expected methodological
-          difference, not a bug.
+          *At high SWRs the engine&apos;s range is wider: it draws sequences
+          history never produced (expected, not a bug). A trial fails when
+          retirement money runs out or a year falls short by over the greater of{" "}
+          {SIMULATION_METHOD_FIGURES.shortfallFloor}.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
@@ -90,11 +92,10 @@ export function ValidationContent() {
           </table>
         </div>
         <p className="mt-2">
-          The &plusmn;8pp tolerance accounts for a fundamental methodological
-          difference: cFIREsim replays ~98 historical 30-year windows, while our
-          engine generates thousands of unique return sequences from a
-          statistical distribution. At moderate withdrawal rates (3&ndash;4%)
-          the methods converge closely.
+          The &plusmn;8pp tolerance covers a methodological difference: cFIREsim
+          replays ~98 historical 30-year windows, while these tests draw
+          thousands of sequences from a statistical distribution. At moderate
+          withdrawal rates (3&ndash;4%) the methods converge closely.
         </p>
 
         <h4 className="text-secondary mt-4 font-semibold">
