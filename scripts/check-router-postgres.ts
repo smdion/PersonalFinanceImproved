@@ -37,14 +37,18 @@ export type Known = {
 };
 
 /** Each test's outcome by "<file> > <describe> > … > <title>", and the
- *  files that failed without running their tests. */
+ *  files that failed with no failed test: one that didn't load, or a hook
+ *  that failed and left its tests skipped. */
 export function outcomes(report: Report, root: string) {
   const tests = new Map<string, string>();
   const brokenFiles: string[] = [];
   for (const file of report.testResults) {
     const rel = path.relative(root, file.name).split(path.sep).join("/");
-    if (file.status === "failed" && file.assertionResults.length === 0)
-      brokenFiles.push(`${rel}: ${file.message ?? "failed to run"}`);
+    const testFailed = file.assertionResults.some((t) => t.status === "failed");
+    if (file.status === "failed" && !testFailed)
+      brokenFiles.push(
+        `${rel}: ${file.message || (file.assertionResults.length === 0 ? "failed to run" : "failed outside its tests (a hook, or an error after them)")}`,
+      );
     for (const t of file.assertionResults)
       tests.set([rel, ...t.ancestorTitles, t.title].join(" > "), t.status);
   }

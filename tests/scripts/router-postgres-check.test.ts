@@ -71,6 +71,31 @@ describe("check-router-postgres", () => {
     ]);
   });
 
+  it("fails on a file that failed outside its tests, whose tests were skipped", () => {
+    const hook = {
+      testResults: [
+        {
+          name: `${root}/tests/routers/c.test.ts`,
+          status: "failed",
+          message: "",
+          assertionResults: [
+            { ancestorTitles: ["router"], title: "reads", status: "skipped" },
+          ],
+        },
+        {
+          name: `${root}/tests/routers/a.test.ts`,
+          status: "failed",
+          assertionResults: [
+            { ancestorTitles: ["router"], title: "pins 300", status: "failed" },
+          ],
+        },
+      ],
+    };
+    expect(check(hook)).toEqual([
+      "file failed to run: tests/routers/c.test.ts: failed outside its tests (a hook, or an error after them)",
+    ]);
+  });
+
   it("fails on an entry whose reason isn't stated", () => {
     expect(
       check(report([["tests/routers/a.test.ts", "pins 300", "failed"]]), {
