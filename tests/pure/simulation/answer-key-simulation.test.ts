@@ -380,6 +380,41 @@ describe('answer key: "vs budget" compares delivered spending', () => {
       vsStrategy: 1,
     });
   });
+
+  // Invented household: Fixed strategy, Roth 100,000, Retirement budget
+  // 40,000, 0% return and inflation, 6 years from 65, Social Security of
+  // 50,000 from 65. The budget is 10,000 a month (120,000 a year) from 2028.
+  // 2026-27: Social Security covers the budget, so the strategy draws 0 of a
+  // 0 baseline (ratio 1), and the 10,000 left over each year is saved
+  // (120,000 by 2028). 2028 draws 70,000 of 70,000 (ratio 1), 2029 the last
+  // 50,000 (its target is capped at the balance: ratio 1). 2030 asks
+  // 70,000, the money is gone and the need goes unmet: baseline 0, ratio 0.
+  // So every trial breaches 75% in 2030: "vs strategy" 0 of 5 = 0%. A year 1
+  // that draws nothing doesn't make the trial stable.
+  it("sim/T7 [SIM-11] a first year Social Security covers doesn't make a trial stable when a later year's need goes unmet", () => {
+    const sim = flatSimulation(
+      { start: 100_000, spend: 40_000, years: 6, inflation: 0 },
+      0,
+    );
+    const r = calculateMonteCarlo({
+      ...sim,
+      engineInput: {
+        ...sim.engineInput,
+        socialSecurityEntries: (
+          sim.engineInput.socialSecurityEntries ?? []
+        ).map((e) => ({ ...e, startAge: 65, annualAmount: 50_000 })),
+        budgetOverrides: [{ year: 2028, value: 10_000 }],
+      },
+    });
+    const bands = r.spendingStabilityBands?.stratRatio ?? [];
+    expect({
+      p50: bands.map((b) => b.p50),
+      vsStrategy: r.spendingStabilityRate,
+    }).toEqual({
+      p50: [1, 1, 1, 1, 0, 0],
+      vsStrategy: 0,
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

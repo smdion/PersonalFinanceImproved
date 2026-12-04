@@ -234,8 +234,7 @@ export function runTrials(
         yearRatio(entry.spending, entry.budget, false),
       );
       const holds = (r: number) => r >= SIMULATION_SPENDING_STABILITY_THRESHOLD;
-      if (year1Withdrawal === 0 || stratRatios.every(holds))
-        spendingStableCount++;
+      if (stratRatios.every(holds)) spendingStableCount++;
       if (budgetRatios.every(holds)) budgetStableCount++;
       stratRatios.slice(0, numDecumulationYears).forEach((ratio, di) => {
         stratRatiosByDecumulationYear[di]!.push(ratio);
