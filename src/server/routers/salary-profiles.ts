@@ -11,10 +11,8 @@ import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-
 import { createTRPCRouter } from "../trpc";
 import { protectedProcedure, contributionProfileProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
-import {
-  salaryEntriesSchema,
-  salaryEntrySchema,
-} from "@/lib/db/shapes/json-schemas";
+import { salaryEntrySchema } from "@/lib/db/shapes/json-schemas";
+import { salaryEntryWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
 import { activeProfileId } from "@/server/data/active-profile";
 import { checkSalaryEntries } from "@/lib/db/stored-salary-entries";
@@ -187,7 +185,7 @@ export const salaryProfileRouter = createTRPCRouter({
       z.object({
         name: z.string().min(1).max(100),
         description: z.string().max(500).optional(),
-        salaries: salaryEntriesSchema.optional(),
+        salaries: z.record(z.string(), salaryEntryWriteSchema).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -216,7 +214,7 @@ export const salaryProfileRouter = createTRPCRouter({
         id: zId,
         name: z.string().min(1).max(100).optional(),
         description: z.string().max(500).nullish(),
-        salaries: salaryEntriesSchema.optional(),
+        salaries: z.record(z.string(), salaryEntryWriteSchema).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -251,7 +249,7 @@ export const salaryProfileRouter = createTRPCRouter({
       z.object({
         id: zId,
         jobId: zId,
-        fields: salaryEntrySchema.partial(),
+        fields: salaryEntryWriteSchema.partial(),
         unset: z.array(z.string()).optional(),
       }),
     )

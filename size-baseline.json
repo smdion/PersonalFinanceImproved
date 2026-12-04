@@ -382,7 +382,7 @@
     "src/server/routers/projection/strategy.ts": 85,
     "src/server/routers/projection/tax-optimization.ts": 432,
     "src/server/routers/retirement/index.ts": 15,
-    "src/server/routers/salary-profiles.ts": 329,
+    "src/server/routers/salary-profiles.ts": 327,
     "src/server/routers/savings/api-sync.ts": 14,
     "src/server/routers/savings/index.ts": 28,
     "src/server/routers/savings/profile-allocations.ts": 347,

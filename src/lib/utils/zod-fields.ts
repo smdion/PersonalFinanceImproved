@@ -2,6 +2,7 @@
 // code only: a client component that imports this file bundles Zod.
 import { z } from "zod/v4";
 import { isCalendarDate } from "./date";
+import { roundToCents } from "./math";
 
 /** A string holding a finite number: never "", "NaN" or "Infinity". */
 export const zDecimal = z
@@ -24,6 +25,10 @@ const MONEY_LIMIT = 999_999_999_999.99;
  *  money column holds, so nothing past it reaches a JSON column unchecked.
  *  For router inputs, never for stored JSON. */
 export const zMoneyNumber = z.number().min(-MONEY_LIMIT).max(MONEY_LIMIT);
+
+/** zMoneyNumber rounded to whole cents, as a money column stores it: for a
+ *  dollar amount a save writes into a JSON column. Never for a percent. */
+export const zCentsNumber = zMoneyNumber.overwrite(roundToCents);
 
 /** A dollar amount a request sends as a decimal string for a figure that
  *  can't be below zero (a balance, a basis), within what a money column

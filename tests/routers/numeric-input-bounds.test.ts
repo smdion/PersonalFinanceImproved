@@ -27,22 +27,6 @@ const PAST_INT4 = "whole number past int4";
 
 const json = (procedure: string, paths: string[]) =>
   paths.map((p) => [`${procedure} ${p}`, HELD_IN_JSON] as const);
-const salaryEntry = (procedure: string, at: string) =>
-  json(
-    procedure,
-    [
-      "additionalFedWithholding",
-      "bonusMultiplier",
-      "bonusOverride",
-      "bonusPercent",
-      "budgetPeriodsPerMonth",
-      "extraPaycheckRouting.baseNetPayPerCheck",
-      "extraPaycheckRouting.baseYear",
-      "extraPaycheckRouting.rules[].splits[].pct",
-      "extraPaycheckRouting.yearlyGrowth.value",
-      "salary",
-    ].map((p) => `${at}.${p}`),
-  );
 const contributionFields = (procedure: string) =>
   json(procedure, [
     "contributionActiveFields.contributionAccounts.employerMatchRate",
@@ -352,9 +336,6 @@ const UNBOUNDED_KNOWN = new Map<string, string>([
     "[].meanReturn",
     "[].stdDev",
   ]),
-  ...salaryEntry("salaryProfile.create", "salaries"),
-  ...salaryEntry("salaryProfile.update", "salaries"),
-  ...salaryEntry("salaryProfile.patchEntry", "fields"),
   ...json("settings.appSettings.upsert", ["value"]),
   ...["create", "update"].flatMap((verb) =>
     json(

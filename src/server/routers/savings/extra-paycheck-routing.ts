@@ -1,6 +1,7 @@
 import { eq, asc, isNull, and } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zMoneyNumber, zMonthKey } from "@/lib/utils/zod-fields";
+import { zMonthKey } from "@/lib/utils/zod-fields";
+import { yearlyGrowthWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
@@ -125,13 +126,7 @@ export const extraPaycheckRoutingProcedures = {
           ),
           /** Per-year growth rates; keyed by year string e.g. "2027". */
           yearlyGrowth: z
-            .record(
-              z.string(),
-              z.object({
-                type: z.enum(["pct", "dollar"]),
-                value: zMoneyNumber,
-              }),
-            )
+            .record(z.string(), yearlyGrowthWriteSchema)
             .optional(),
         }),
       )
@@ -217,10 +212,7 @@ export const extraPaycheckRoutingProcedures = {
       .input(
         z.object({
           jobId: z.number().int(),
-          yearlyGrowth: z.record(
-            z.string(),
-            z.object({ type: z.enum(["pct", "dollar"]), value: zMoneyNumber }),
-          ),
+          yearlyGrowth: z.record(z.string(), yearlyGrowthWriteSchema),
         }),
       )
       .mutation(async ({ ctx, input }) => {
