@@ -161,9 +161,11 @@ type GetAccountsResult = {
   notices?: string[];
   /** A transaction-history limit (days) the provider reported, if any. */
   windowLimitDays?: number | null;
-  /** Account ids named by a v2 `errlist` entry, or sent in a shape Ledgr
-   *  can't read: their data this run is not trustworthy. */
+  /** Accounts named by a v2 `errlist` entry or read only in part: their data
+   *  this run is incomplete (never gone, voided or complete). */
   accountIdsWithErrors: string[];
+  /** The `errlist`-named ones: their balance this run isn't written. */
+  accountIdsWithUntrustedBalance: string[];
   /** Institutions an error may have left accounts out of (see errorScope). */
   errorScope: ReturnType<typeof errorScope>;
 };
@@ -326,6 +328,20 @@ function mapResponse(
       errorCount: providerErrors.length,
     });
   }
+  // A notice isn't an account failure, even if the provider scoped it to
+  // one. A connection-level error (e.g. "sign in again") covers every
+  // account on that connection.
+  const named = errlist
+    .filter((e) => !CAPPED_NOTICE.test(e.msg))
+    .flatMap((e) =>
+      e.account_id
+        ? [e.account_id]
+        : e.conn_id
+          ? checked.accounts
+              .filter(({ a }) => a.conn_id === e.conn_id)
+              .map(({ a }) => a.id)
+          : [],
+    );
   return {
     accounts: checked.accounts.map(({ a, holdings, transactions }) => ({
       id: a.id,
@@ -362,25 +378,8 @@ function mapResponse(
     notices,
     windowLimitDays,
     errorScope: errorScope(json, checked, connectionNames, CAPPED_NOTICE),
-    // A notice isn't an account failure, even if the provider scoped it to
-    // one. A connection-level error (e.g. "sign in again") covers every
-    // account on that connection.
-    accountIdsWithErrors: [
-      ...new Set([
-        ...checked.erroredIds,
-        ...errlist
-          .filter((e) => !CAPPED_NOTICE.test(e.msg))
-          .flatMap((e) =>
-            e.account_id
-              ? [e.account_id]
-              : e.conn_id
-                ? checked.accounts
-                    .filter(({ a }) => a.conn_id === e.conn_id)
-                    .map(({ a }) => a.id)
-                : [],
-          ),
-      ]),
-    ],
+    accountIdsWithErrors: [...new Set([...checked.erroredIds, ...named])],
+    accountIdsWithUntrustedBalance: [...new Set(named)],
   };
 }
 

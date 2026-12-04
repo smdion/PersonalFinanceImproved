@@ -48,6 +48,7 @@ const emptyResponse = {
   accounts: [],
   providerErrors: [],
   accountIdsWithErrors: [],
+  accountIdsWithUntrustedBalance: [],
   errorScope: [],
 };
 

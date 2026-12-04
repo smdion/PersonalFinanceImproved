@@ -75,6 +75,7 @@ function answer(
     accounts,
     providerErrors: [],
     accountIdsWithErrors: [],
+    accountIdsWithUntrustedBalance: [],
     errorScope: [],
     ...over,
   };

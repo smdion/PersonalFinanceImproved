@@ -51,6 +51,7 @@ const response = (accountIdsWithErrors: string[] = []) => ({
   ],
   providerErrors: [],
   accountIdsWithErrors,
+  accountIdsWithUntrustedBalance: [],
   errorScope: [],
 });
 

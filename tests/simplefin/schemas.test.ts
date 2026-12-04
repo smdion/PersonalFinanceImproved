@@ -273,6 +273,7 @@ describe("a broken holding or transaction doesn't block the balance", () => {
       expect(a.holdings).toBeNull();
       expect(a.transactions).toHaveLength(1);
       expect(r.accountIdsWithErrors).toEqual(["ACT-1"]);
+      expect(r.accountIdsWithUntrustedBalance).toEqual([]);
       expect(r.providerErrors).toHaveLength(1);
       expect(r.providerErrors[0]).toMatch(/^SimpleFIN: \/accounts: /);
       expect(r.providerErrors[0]).toMatch(field);
@@ -321,6 +322,7 @@ describe("a broken holding or transaction doesn't block the balance", () => {
       expect(a.transactions.map((t) => t.id)).toEqual(["TRN-1"]);
       expect(a.holdings).toHaveLength(1);
       expect(r.accountIdsWithErrors).toEqual(["ACT-1"]);
+      expect(r.accountIdsWithUntrustedBalance).toEqual([]);
       expect(r.providerErrors[0]).toMatch(field);
       expect(r.providerErrors[0]).toMatch(
         /\(account "Savings": those transactions left out\)$/,

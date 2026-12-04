@@ -384,6 +384,7 @@ describe("getAccounts — full request (holdings + transactions)", () => {
       startDate,
     });
     expect(r.accountIdsWithErrors.sort()).toEqual(["a1", "a2"]);
+    expect(r.accountIdsWithUntrustedBalance.sort()).toEqual(["a1", "a2"]);
   });
 
   it("treats SimpleFIN's 'date range was capped' message as a notice, not an error", async () => {
@@ -402,6 +403,7 @@ describe("getAccounts — full request (holdings + transactions)", () => {
     expect(r.notices).toHaveLength(1);
     expect(r.windowLimitDays).toBe(90);
     expect(r.accountIdsWithErrors).toEqual([]);
+    expect(r.accountIdsWithUntrustedBalance).toEqual([]);
   });
 
   it("still reports real errors that arrive with a capped notice", async () => {

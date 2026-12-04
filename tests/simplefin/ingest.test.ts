@@ -82,12 +82,14 @@ describe("ingestInvestmentData", () => {
   const run = (
     accounts: SimplefinAccount[],
     accountIdsWithErrors: string[] = [],
+    accountIdsWithUntrustedBalance: string[] = [],
   ) =>
     ingestInvestmentData(ctx.rawDb, {
       accounts,
       registry,
       windowStart: "2026-05-01",
       accountIdsWithErrors: new Set(accountIdsWithErrors),
+      accountIdsWithUntrustedBalance: new Set(accountIdsWithUntrustedBalance),
       now: new Date(),
     });
 
@@ -419,6 +421,7 @@ describe("ingestInvestmentData", () => {
         registry,
         windowStart,
         accountIdsWithErrors: new Set(),
+        accountIdsWithUntrustedBalance: new Set(),
         now: new Date(),
       });
     await sync("2026-03-01");
@@ -441,6 +444,30 @@ describe("ingestInvestmentData", () => {
     expect(
       transactions(brokerageId).filter((r) => r.voidedAt !== null),
     ).toHaveLength(voidedBefore);
+  });
+
+  it("records no balance report for an account the response named in an error", async () => {
+    const reports = () =>
+      ctx.db
+        .select()
+        .from(ctx.schema.simplefinAccountBalances)
+        .where(
+          eq(ctx.schema.simplefinAccountBalances.simplefinAccountId, hsaId),
+        )
+        .all();
+    const before = reports();
+    await run(
+      [
+        account({
+          id: "sf-hsa",
+          balance: 0,
+          balanceDate: new Date("2026-05-20T08:00:00Z"),
+        }),
+      ],
+      ["sf-hsa"],
+      ["sf-hsa"],
+    );
+    expect(reports()).toEqual(before);
   });
 
   it("redacts stored card spending when an account is relinked to an HSA", async () => {

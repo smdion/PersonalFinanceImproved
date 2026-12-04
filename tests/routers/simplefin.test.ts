@@ -15,6 +15,7 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { saveSimplefinConnection } from "@/server/services/sync/simplefin/sync";
+import { sfAccount, sfAccountSet } from "../fixtures/simplefin-protocol";
 import {
   SIMPLEFIN_DAILY_REQUEST_LIMIT,
   countSimplefinRequestsLastDay,
@@ -550,6 +551,32 @@ describe("simplefin router", () => {
       try {
         await ctx.caller.simplefin.testConnection();
         expect(log()).toEqual([["/accounts", "bad_response", 200]]);
+      } finally {
+        vi.unstubAllGlobals();
+        ctx.cleanup();
+      }
+    });
+
+    it("stores and counts no new account whose balance SimpleFIN names in an error", async () => {
+      const { ctx } = await connected(() => ({
+        status: 200,
+        body: JSON.stringify(
+          sfAccountSet({
+            errlist: [
+              { code: "con.auth", msg: "Sign in again", conn_id: "CON-1" },
+            ],
+            accounts: [sfAccount({ id: "A" }), sfAccount({ id: "B" })],
+          }),
+        ),
+      }));
+      try {
+        expect(await ctx.caller.simplefin.testConnection()).toMatchObject({
+          ok: true,
+          accountCount: 0,
+        });
+        expect(
+          ctx.db.select().from(sqliteSchema.simplefinAccounts).all(),
+        ).toEqual([]);
       } finally {
         vi.unstubAllGlobals();
         ctx.cleanup();

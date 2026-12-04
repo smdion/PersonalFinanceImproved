@@ -351,7 +351,7 @@
     "src/lib/pure/simulation/trial-run.ts": 296,
     "src/lib/pure/simulation/trial-summary.ts": 287,
     "src/lib/pure/sync/budget-preview.ts": 354,
-    "src/lib/simplefin/client.ts": 458,
+    "src/lib/simplefin/client.ts": 457,
     "src/lib/tax-data/validate.ts": 391,
     "src/lib/utils/colors.ts": 375,
     "src/server/data/budget-profiles.ts": 37,
@@ -437,8 +437,8 @@
     "src/server/services/sync/preview.ts": 418,
     "src/server/services/sync/savings-goal-push.ts": 213,
     "src/server/services/sync/simplefin.ts": 295,
-    "src/server/services/sync/simplefin/ingest.ts": 522,
-    "src/server/services/sync/simplefin/sync.ts": 550,
+    "src/server/services/sync/simplefin/ingest.ts": 524,
+    "src/server/services/sync/simplefin/sync.ts": 486,
     "src/server/services/sync/sync-all.ts": 249,
     "src/server/services/sync/sync-names.ts": 171,
     "src/server/trpc.ts": 508
@@ -1064,7 +1064,7 @@
       "pushContributionsToApi": 185
     },
     "src/server/services/sync/simplefin/sync.ts": {
-      "runSimplefinSync": 190
+      "runSimplefinSync": 191
     },
     "src/server/services/sync/sync-all.ts": {
       "syncAll": 225

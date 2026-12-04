@@ -442,6 +442,7 @@ export async function ingestInvestmentData(
     /** "YYYY-MM-DD" — the start-date requested from SimpleFIN. */
     windowStart: string;
     accountIdsWithErrors: ReadonlySet<string>;
+    accountIdsWithUntrustedBalance: ReadonlySet<string>;
     now: Date;
   },
 ): Promise<IngestSummary> {
@@ -477,8 +478,9 @@ export async function ingestInvestmentData(
     if (!linked && !hasInvestedHoldings(account.holdings)) continue;
     summary.accountsStored++;
     const label = `${account.orgName} ${account.name}`.trim();
+    const untrusted = args.accountIdsWithUntrustedBalance.has(account.id);
 
-    if (account.balanceDate) {
+    if (account.balanceDate && !untrusted) {
       await db
         .insert(schema.simplefinAccountBalances)
         .values({
