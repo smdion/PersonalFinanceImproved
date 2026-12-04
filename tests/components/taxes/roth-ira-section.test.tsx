@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import type { RothIraView } from "@/lib/pure/contributions/roth-ira";
+import type { PaycheckSummaryQuery } from "@/lib/hooks/use-household-income-summary";
 import { buildRothIraView } from "@/lib/pure/contributions/roth-ira";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -25,10 +26,13 @@ vi.mock("@/lib/hooks/use-roth-ira", () => ({
 
 const { RothIraSection } = await import("@/components/taxes/roth-ira-section");
 
+// useRothIra is mocked above, so the section never reads its summary.
+const unreadSummary = {} as PaycheckSummaryQuery;
+
 const renderSection = () =>
   render(
     <TooltipProvider>
-      <RothIraSection wageAgi={120_000} people={[]} />
+      <RothIraSection summary={unreadSummary} wageAgi={120_000} people={[]} />
     </TooltipProvider>,
   );
 

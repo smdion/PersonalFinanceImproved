@@ -404,7 +404,7 @@ describe("optimizeRothBracketTarget", () => {
             {
               ...shippedTaxTables(),
               taxBrackets: [
-                ...MFJ_BRACKETS.slice(0, 2),
+                ...MFJ_2025_SCHEDULE.slice(0, 2),
                 { threshold: 150000, baseWithholding: 13700, rate: 0.15 },
               ],
             },
@@ -416,7 +416,7 @@ describe("optimizeRothBracketTarget", () => {
       (c) => c.target,
     );
     expect([...targets].sort((a, b) => a - b)).toEqual([
-      0.1, 0.12, 0.15, 0.22, 0.24, 0.32,
+      0.1, 0.12, 0.15, 0.22, 0.24, 0.32, 0.35, 0.37,
     ]);
   });
 
