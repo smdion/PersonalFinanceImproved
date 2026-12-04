@@ -69,6 +69,11 @@ export const zPaycheckSummaryInput = z
   })
   .optional();
 
+/** The note for a paycheck year priced on an earlier year's withholding tables. */
+function withholdingStandInNote(taxYear: number, withholdingYear: number) {
+  return `${taxYear}'s withholding tables (Tax Brackets) are not all stored yet, so withholding reads ${withholdingYear}'s. Add them in Settings → Reference Data.`;
+}
+
 /** The household's people, jobs, capped contributions and withholding tables under a profile
  *  pair, tax year and What-If: what each job's paycheck input is built from. */
 export async function loadPaycheckData(
@@ -100,7 +105,8 @@ export async function loadPaycheckData(
   const allContributions = contributionAccounts.known;
 
   // Same resolver as the retirement engine: a picked year, never another
-  // year's figures; with none picked, the as-of year's.
+  // year's limits; with none picked, the as-of year's. A year with no
+  // withholding tables yet reads the newest earlier year's, named in a note.
   const resolvedTax = resolvePaycheckTaxParams(
     {
       vintage: allTaxParams,
@@ -116,9 +122,17 @@ export async function loadPaycheckData(
   // A picked year is the paycheck's year (shown empty with no tables stored);
   // with none picked, `resolvedTax` is never null.
   const taxYear = input?.taxYearOverride ?? resolvedTax!.resolvedYear;
+  const withholdingYear = resolvedTax?.sectionYears?.withholding;
   const { tables: allBrackets, rateNotesOf } = readWithholdingTables(
-    allBracketRows.filter((b) => b.taxYear === resolvedTax?.resolvedYear),
+    allBracketRows.filter((b) => b.taxYear === withholdingYear),
   );
+  // The notes for the tables a paycheck read: an earlier year's, a negative rate.
+  const tableNotesOf = (used: ReadonlySet<(typeof allBrackets)[number]>) => [
+    ...(withholdingYear != null && withholdingYear !== taxYear
+      ? [withholdingStandInNote(taxYear, withholdingYear)]
+      : []),
+    ...rateNotesOf(used),
+  ];
   const priced = new Set<(typeof allBrackets)[number]>(); // the tables read
 
   const limitsRecord: Record<string, number> = resolvedTax?.limits ?? {};
@@ -191,7 +205,7 @@ export async function loadPaycheckData(
     resolvedTax,
     taxYear,
     allBrackets,
-    rateNotesOf,
+    tableNotesOf,
     priced,
     limitsRecord,
     limitsMap,

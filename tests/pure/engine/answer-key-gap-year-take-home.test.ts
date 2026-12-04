@@ -106,6 +106,8 @@ function gapYear(
   byPerson: Record<number, PaycheckInput> = { 2: BO_PAYCHECK },
   /** The paycheck tables' year: 2026's, as the return tables'. */
   taxYear: number | undefined = 2026,
+  /** The withholding tables' year when earlier than the limits'. */
+  withholdingYear?: number,
 ) {
   const rates = household([]).decumulationDefaults.distributionTaxRates;
   const input = household(
@@ -125,7 +127,7 @@ function gapYear(
       annualExpenses: 100_000,
       decumulationAnnualExpenses: 100_000,
       inflationRate: 0.03,
-      paychecks: { taxYear, byPerson },
+      paychecks: { taxYear, withholdingYear, byPerson },
     },
     {
       distributionTaxRates: {
@@ -184,6 +186,16 @@ describe("answer key: a gap year's take-home is the paycheck's net (decision D7)
     const account = acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax");
     const gap = gapDraw(2035, account, { 2: BO_PAYCHECK }, 2027);
     cents({ need: gap.need }, { need: 66_718.08 });
+  });
+
+  it("engine/D7-table-year [ENG-15] 2027 limits with 2026's withholding tables: the table grows from 2026, the need 66,680.04", () => {
+    // 2027's tables aren't stored, so the paycheck reads 2026's: the
+    // 10,000 grows 1.03^9 to 13,047.73, as engine/D7-indexed (66,680.04).
+    // Bo's pay never reaches the wage base and the table takes no standard
+    // deduction, so the limits' year moves nothing here.
+    const account = acct("Bo Brokerage", "brokerage", 1_000_000, 2, "afterTax");
+    const gap = gapDraw(2035, account, { 2: BO_PAYCHECK }, 2027, 2026);
+    cents({ need: gap.need }, { need: 66_680.04 });
   });
 
   it("engine/D7-stacked [ENG-15] the draw's tax stacks on 60,000 of wages: 62,237.77 drawn, 10,671.33 of tax", () => {

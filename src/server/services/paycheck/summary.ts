@@ -51,7 +51,7 @@ export async function computePaycheckSummary(
     resolvedTax,
     taxYear,
     allBrackets,
-    rateNotesOf,
+    tableNotesOf,
     priced,
     limitsRecord,
     limitsMap,
@@ -382,7 +382,7 @@ export async function computePaycheckSummary(
       : null,
     rothIra,
     hsaBuffers,
-    unknownTypeNotes: [...contributionAccounts.notes, ...rateNotesOf(priced)],
+    unknownTypeNotes: [...contributionAccounts.notes, ...tableNotesOf(priced)],
     // The tax-data vintage this summary was priced under — for a
     // "Tax data: YYYY" indicator, matching the retirement projection side.
     taxYear,

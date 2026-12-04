@@ -243,6 +243,18 @@ describe("resolvePaycheckTaxParams — the paycheck's tax year", () => {
     );
     expect(resolvePaycheckTaxParams(seedRows(), 2026, 2024)).toBeNull();
   });
+
+  it("a year with limits but no withholding tables reads the newest earlier year's", () => {
+    const rows = seedRows({
+      withholdingBrackets: parseWithholding().filter((r) => r.taxYear < 2026),
+    });
+    expect(resolvePaycheckTaxParams(rows, 2026).sectionYears?.withholding).toBe(
+      2025,
+    );
+    expect(
+      resolvePaycheckTaxParams(rows, 2025, 2026)?.sectionYears?.withholding,
+    ).toBe(2025);
+  });
 });
 
 // ---------------------------------------------------------------------------

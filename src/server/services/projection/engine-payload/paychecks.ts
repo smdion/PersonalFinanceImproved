@@ -1,6 +1,9 @@
 /** Each earner's paycheck input as the Paycheck page builds it: what a gap year's take-home reads. */
 import type { Db } from "@/lib/db";
-import type { PaycheckInput } from "@/lib/pure/paycheck/paycheck.types";
+import type {
+  EarnerPaychecks,
+  PaycheckInput,
+} from "@/lib/pure/paycheck/paycheck.types";
 import { createRequestScope } from "@/server/data/request-scope";
 import {
   jobPaycheckSetup,
@@ -8,14 +11,14 @@ import {
 } from "@/server/services/paycheck/paycheck-setup";
 
 /** Each projection job's paycheck input (one per person; same profiles, no What-If, the formula
- *  bonus) and their tables' year, which later withholding grows from. A job matching no
- *  withholding table is left out: the engine names it. */
+ *  bonus), its limits' year and its withholding tables' year, which later years grow each from.
+ *  A job matching no withholding table is left out: the engine names it. */
 export async function earnerPaychecks(
   db: Db,
   asOf: Date,
   profiles: { contributionProfileId?: number; salaryProfileId?: number },
   jobs: readonly { id: number; personId: number }[],
-): Promise<{ taxYear: number; byPerson: Record<number, PaycheckInput> }> {
+): Promise<EarnerPaychecks> {
   const data = await loadPaycheckData(
     { db, scope: createRequestScope(db, asOf, null) },
     {
@@ -33,5 +36,9 @@ export async function earnerPaychecks(
     if (setup)
       byPerson[person.id] = { ...setup.paycheckInput, bonusOverride: null };
   }
-  return { taxYear: data.taxYear, byPerson };
+  return {
+    taxYear: data.taxYear,
+    withholdingYear: data.resolvedTax?.sectionYears?.withholding ?? undefined,
+    byPerson,
+  };
 }

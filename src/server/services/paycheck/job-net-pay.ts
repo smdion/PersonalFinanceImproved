@@ -123,7 +123,9 @@ export async function computeJobNetPayPerCheck(
     asOfDate.getFullYear(),
   );
   const { tables: allBrackets } = readWithholdingTables(
-    allBracketRows.filter((b) => b.taxYear === resolvedTax.resolvedYear),
+    allBracketRows.filter(
+      (b) => b.taxYear === resolvedTax.sectionYears?.withholding,
+    ),
   );
 
   // Accounts carry no contribution value: the active Contribution Profile's.

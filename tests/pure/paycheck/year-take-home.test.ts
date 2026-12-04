@@ -69,12 +69,12 @@ const paycheck = (
 });
 
 /** No growth: the table as it is. */
-const SAME_TABLE = 1;
+const SAME_TABLE = { table: 1, limits: 1 };
 
 describe("a year of a paycheck's take-home", () => {
-  it("grows its withholding table's dollar amounts by one factor, its rates and Additional Medicare's threshold kept", () => {
-    // × 1.1: 10,000 → 11,000; 1g 500 → 550; deduction 1,000 → 1,100;
-    // wage base 184,500 → 202,950.
+  it("grows its withholding table's dollar amounts from the table's year and its limits from theirs, its rates and Additional Medicare's threshold kept", () => {
+    // Table × 1.1: 10,000 → 11,000; 1g 500 → 550. Limits × 1.2: deduction
+    // 1,000 → 1,200; wage base 184,500 → 221,400.
     const base = paycheck([]);
     const table = {
       ...base.taxBrackets,
@@ -85,15 +85,15 @@ describe("a year of a paycheck's take-home", () => {
       { ...base, taxBrackets: table },
       1,
       { preTax: 0, hsa: 0 },
-      1.1,
+      { table: 1.1, limits: 1.2 },
     ).taxBrackets;
     expect(grown.brackets[1]!.min).toBeCloseTo(11_000, 6);
     expect(grown.brackets[0]!.max).toBeCloseTo(11_000, 6);
     expect(grown.brackets[1]!.max).toBeNull();
     expect(grown.brackets[1]!.rate).toBe(0.1);
     expect(grown.w4Adjustment).toBeCloseTo(550, 6);
-    expect(grown.standardDeduction).toBeCloseTo(1_100, 6);
-    expect(grown.socialSecurityWageBase).toBeCloseTo(202_950, 6);
+    expect(grown.standardDeduction).toBeCloseTo(1_200, 6);
+    expect(grown.socialSecurityWageBase).toBeCloseTo(221_400, 6);
     expect(grown.medicareAdditionalThreshold).toBe(200_000);
   });
 

@@ -2,7 +2,7 @@
 
 import type { GapYearDraw } from "./gap-year-draw";
 import type { OwnerRmd, WorkingYearRmd } from "./rmd";
-import type { PaycheckInput } from "../../paycheck/paycheck.types";
+import type { EarnerPaychecks } from "../../paycheck/paycheck.types";
 import type { IrsLimitYears } from "../../tax/stored-tax-year";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type {
@@ -79,8 +79,8 @@ export type ProjectionInput = {
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */
   retirementYearByPerson?: Record<number, number>;
-  /** Each earner's Paycheck page input by person id, its tables' year (none: no growth). */
-  paychecks?: { taxYear?: number; byPerson: Record<number, PaycheckInput> };
+  /** Each earner's Paycheck page input, with its limits' and withholding tables' years. */
+  paychecks?: EarnerPaychecks;
   /** The working budget's contribution lines, a year, in today's dollars. */
   budgetContributionLines: number;
   /** The projection's last year, its last row (the last person's end age). */

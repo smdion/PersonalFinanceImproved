@@ -68,7 +68,7 @@ interface ResolveTaxParamsOptions {
    *  shows empty, never another year's figures. */
   onMissing?: "throw" | "nearest" | "null";
   /** Resolve withholding / LTCG / IRMAA / FPL each from its own newest complete year ≤ the
-   *  limits year (else the oldest complete), for the retirement projection only. A section
+   *  limits year (else the oldest complete), for the projection and the paycheck. A section
    *  ahead of the limits year is ignored until that year exists. */
   sectionFallback?: boolean;
 }
@@ -151,7 +151,8 @@ function storedYearOf(years: readonly number[], year: number): number {
 
 /**
  * The paycheck's tax year: a picked year's tables, or null when none are stored (shown empty),
- * else the as-of year's, else the newest stored year before it, else the oldest.
+ * else the as-of year's, else the newest stored year before it, else the oldest. Withholding
+ * reads its own newest complete year at or before it (`sectionYears`), as the projection does.
  */
 export function resolvePaycheckTaxParams(
   rows: TaxParamsRowSets,
@@ -168,15 +169,21 @@ export function resolvePaycheckTaxParams(
   pickedYear?: number,
 ): ResolvedTaxParams | null {
   return pickedYear != null
-    ? resolveTaxParams(rows, pickedYear, { onMissing: "null" })
-    : resolveTaxParams(rows, asOfYear, { onMissing: "nearest" });
+    ? resolveTaxParams(rows, pickedYear, {
+        onMissing: "null",
+        sectionFallback: true,
+      })
+    : resolveTaxParams(rows, asOfYear, {
+        onMissing: "nearest",
+        sectionFallback: true,
+      });
 }
 
 // Overloads: only `onMissing: "null"` can return null.
 export function resolveTaxParams(
   rows: TaxParamsRowSets,
   requestedYear: number | undefined,
-  opts: { onMissing: "null" },
+  opts: { onMissing: "null"; sectionFallback?: boolean },
 ): ResolvedTaxParams | null;
 export function resolveTaxParams(
   rows: TaxParamsRowSets,

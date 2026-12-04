@@ -120,9 +120,15 @@ function paycheckTakeHome(
 ) {
   const { input } = ctx;
   const warnings: string[] = [];
-  // The paychecks' tables grow from their own year, as each return table does from its.
-  const tableYear = input.paychecks?.taxYear;
-  const growth = ctx.inflation.growthSinceVintage(year, tableYear);
+  // The paychecks' tables and limits each grow from their own year, as each return table does.
+  const limitsYear = input.paychecks?.taxYear;
+  const growth = {
+    table: ctx.inflation.growthSinceVintage(
+      year,
+      input.paychecks?.withholdingYear ?? limitsYear,
+    ),
+    limits: ctx.inflation.growthSinceVintage(year, limitsYear),
+  };
   const paid = [...payByPerson].flatMap(([personId, pay]) => {
     if (pay <= 0) return [];
     const paycheck =
