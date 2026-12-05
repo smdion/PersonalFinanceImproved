@@ -13,6 +13,7 @@ import type { AccountOwnership } from "@/lib/config/enum-values";
 import { type CapPassed, computeValue } from "./contribution-caps";
 import { fractionFromPercent } from "./contribution-amount";
 import { toNumber } from "@/lib/utils/numbers";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import {
   jobPayFor,
   annualContributionWithBonus,
@@ -221,7 +222,7 @@ export function buildProfileContribData(
       }
 
       const contribOwner =
-        c.personId != null ? ctx.personNameById.get(c.personId) : undefined;
+        resolveOwnerName(c.personId, ctx.personNameById) ?? undefined;
       const contribParentCat =
         c.parentCategory ??
         (c.performanceAccountId

@@ -7,8 +7,8 @@ import { describe, expect, it } from "vitest";
 import {
   performanceAccountRows,
   performanceBalanceMismatch,
-  resolveOwnerName,
 } from "@/lib/pure/investments/performance-account-rows";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { household, perfLookups } from "../../helpers/performance-household";
 
 describe("performance summary account rows", () => {

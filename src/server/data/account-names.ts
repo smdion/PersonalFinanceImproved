@@ -1,6 +1,7 @@
 /** Tracked (Ledgr) account names, built once for every server view that lists accounts. */
 import * as schema from "@/lib/db/schema";
 import { accountDisplayName } from "@/lib/utils/format";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import type { Db } from "@/lib/db";
 
 /** Each tracked (Ledgr) account's name, as every page shows it (accountDisplayName). */
@@ -32,7 +33,7 @@ export async function loadTrackedAccountNames(
       a.id,
       accountDisplayName(
         a,
-        a.ownerPersonId != null ? names.get(a.ownerPersonId) : undefined,
+        resolveOwnerName(a.ownerPersonId, names) ?? undefined,
       ),
     ]),
   );

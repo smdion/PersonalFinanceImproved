@@ -5,7 +5,7 @@ import { loadLatestSubAccounts } from "@/server/data/sub-accounts";
 import { suggestLinks } from "@/lib/pure/sync/simplefin-link-suggestions";
 import { recogniseAccountKind } from "@/lib/config/simplefin-account-kinds";
 import { taxTypeLabel } from "@/lib/config/display-labels";
-import { accountDisplayName } from "@/lib/utils/format";
+import { loadTrackedAccountNames } from "@/server/data/account-names";
 import type { Db } from "@/lib/db";
 import { asc } from "drizzle-orm";
 import { countsAsFeed, isUnclaimedDebt } from "@/lib/pure/sync/simplefin-feeds";
@@ -35,23 +35,10 @@ export async function loadLinkContext(
   db: Parameters<typeof loadLatestSubAccounts>[0],
   rows: (typeof schema.simplefinAccounts.$inferSelect)[],
 ) {
-  const [subs, perf, people] = await Promise.all([
+  const [subs, perfLabel] = await Promise.all([
     loadLatestSubAccounts(db),
-    db.select().from(schema.performanceAccounts),
-    db
-      .select({ id: schema.people.id, name: schema.people.name })
-      .from(schema.people),
+    loadTrackedAccountNames(db),
   ]);
-  const names = new Map(people.map((p) => [p.id, p.name]));
-  const perfLabel = new Map(
-    perf.map((a) => [
-      a.id,
-      accountDisplayName(
-        a,
-        a.ownerPersonId != null ? names.get(a.ownerPersonId) : undefined,
-      ),
-    ]),
-  );
   const subByKey = new Map(subs.map((sub) => [sub.key, sub]));
   const takenKeys = new Set(rows.map((r) => r.linkedSubKey).filter(Boolean));
   const takenWhole = new Set(

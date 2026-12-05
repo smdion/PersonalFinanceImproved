@@ -11,6 +11,7 @@ import {
   loansFedBySimplefin,
 } from "@/server/services/sync/loan-feed";
 import { accountDisplayName } from "@/lib/utils/format";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { TRPCError } from "@trpc/server";
 import { loadLinkContext } from "@/server/services/sync/simplefin";
 import {
@@ -91,7 +92,7 @@ export const linksProcedures = {
       id: a.id,
       label: accountDisplayName(
         a,
-        a.ownerPersonId != null ? peopleMap.get(a.ownerPersonId) : undefined,
+        resolveOwnerName(a.ownerPersonId, peopleMap) ?? undefined,
       ),
       // Only worth choosing between when the account has more than one.
       subAccounts: subs

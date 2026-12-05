@@ -23,8 +23,8 @@ import {
 import {
   performanceAccountRows,
   performanceBalanceMismatch,
-  resolveOwnerName,
 } from "@/lib/pure/investments/performance-account-rows";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 
 export async function computePerformanceSummary(ctx: { db: Db }) {
   const [annual, stored, perfAccounts, people, basisRows] = await Promise.all([

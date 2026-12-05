@@ -4,6 +4,7 @@
  * (RULES.md Single Computation Path).
  */
 import { accountDisplayName } from "@/lib/utils/account-name";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 
 type PortfolioLabelAccount = {
   accountType: string;
@@ -30,8 +31,7 @@ export function portfolioAccountLabel(
   ownerPersonId: number | null,
   peopleMap: Map<number, string>,
 ): string {
-  const ownerName =
-    ownerPersonId != null ? peopleMap.get(ownerPersonId) : undefined;
+  const ownerName = resolveOwnerName(ownerPersonId, peopleMap);
   const ownershipType =
     ownerPersonId != null ? "individual" : (perf?.ownershipType ?? null);
   return accountDisplayName(

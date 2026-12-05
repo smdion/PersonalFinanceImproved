@@ -4,6 +4,7 @@ import { getAllPeople } from "@/server/data/people";
 import { thisYearFilingStatus } from "@/server/services/tax/filing-status";
 import type { FilingStatusSource } from "@/lib/pure/tax/filing-status";
 import { accountDisplayName } from "@/lib/utils/account-name";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { getLimitGroup } from "@/lib/config/account-types";
 import { applyContribActiveFields } from "./profile";
 import type {
@@ -192,7 +193,7 @@ async function irsLimitJudge(
       if (!check.touched.includes(c.id) || !c.cap) return [];
       if ((now.get(keyOf(c)) ?? 0) <= (was.get(keyOf(c)) ?? 0) + 0.01)
         return [];
-      const owner = c.personId != null ? nameOf.get(c.personId) : undefined;
+      const owner = resolveOwnerName(c.personId, nameOf) ?? undefined;
       const name = accountDisplayName(
         {
           accountType: c.accountType,

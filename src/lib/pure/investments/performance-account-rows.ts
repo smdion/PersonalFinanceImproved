@@ -7,6 +7,7 @@ import type { accountTypeToPerformanceCategory } from "@/lib/config/display-labe
 import type { isRetirementParent } from "@/lib/config/account-types";
 import { toNumber } from "@/lib/utils/numbers";
 import { accountDisplayName } from "@/lib/utils/format";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { computeReturn } from "./returns";
@@ -18,15 +19,6 @@ import {
 } from "./performance-annotations";
 import type { PerfCheck } from "./performance-checks";
 import type { performanceAnnualRows } from "./performance-annual-rows";
-
-/** The owner's name; null with no owner, or one who isn't among the people
- *  (`readablePerformanceRows` names that account). */
-export function resolveOwnerName(
-  ownerPersonId: number | null,
-  peopleMap: Map<number, string>,
-): string | null {
-  return ownerPersonId == null ? null : (peopleMap.get(ownerPersonId) ?? null);
-}
 
 export function performanceAccountRows(
   accounts: (Parameters<typeof performanceAnnualRows>[1][number] & {

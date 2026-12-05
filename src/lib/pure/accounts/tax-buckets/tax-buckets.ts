@@ -18,6 +18,7 @@ import {
   type OpeningMoney,
 } from "@/lib/pure/accounts/opening-totals";
 import { accountDisplayName } from "@/lib/utils/account-name";
+import { resolveOwnerName } from "@/lib/utils/resolve-owner";
 import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import { bookedTaxType } from "@/lib/config/tax-treatment-buckets";
 import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
@@ -148,9 +149,8 @@ export function computeTaxBucketBreakdown(
       const a = { ...row, taxType: key };
       const knownBasis = rowBasis({ row: a, category: cat });
       const basis = knownBasis ?? 0;
-      const ownerName = a.ownerPersonId
-        ? personNameById.get(a.ownerPersonId)
-        : undefined;
+      const ownerName =
+        resolveOwnerName(a.ownerPersonId, personNameById) ?? undefined;
       const displayName = accountDisplayName(a, ownerName);
       const pCat = a.parentCategory ?? "Retirement";
       const rowMoney: OpeningMoney = {

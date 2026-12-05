@@ -1,6 +1,7 @@
 /** Stored rows that name a gone row, as on a database without foreign-key
  *  checks: read, never refused; left out where they can't count, and named. */
 import { accountDisplayName } from "@/lib/utils/format";
+import { resolveOwner } from "@/lib/utils/resolve-owner";
 
 type AccountRowRef = {
   year: number;
@@ -14,7 +15,7 @@ type NamedAccount = Parameters<typeof accountDisplayName>[0] & {
 };
 
 const ownerGone = (id: number | null, peopleMap: Map<number, string>) =>
-  id != null && !peopleMap.has(id);
+  resolveOwner(id, peopleMap).kind === "gone";
 
 /** The row an owner's money groups under: the person's id, "joint" for no
  *  owner, or one "gone" row for every owner not among the people. */
@@ -22,8 +23,8 @@ export function ownerGroupKey(
   id: number | null,
   peopleMap: Map<number, string>,
 ): number | "joint" | "gone" {
-  if (id == null) return "joint";
-  return ownerGone(id, peopleMap) ? "gone" : id;
+  const owner = resolveOwner(id, peopleMap);
+  return owner.kind === "person" ? owner.id : owner.kind;
 }
 
 /** One note per account whose stored owner isn't among the people: no
