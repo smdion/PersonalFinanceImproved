@@ -306,6 +306,7 @@ export async function computeContributionSummary(
         activeJob,
         effectiveSalaryMap,
         person,
+        currentYear,
       );
       const periodsPerYear = getPeriodsPerYear(activeJob.payPeriod);
       const checks = jobChecksLeft(activeJob, activeJob.payPeriod, asOfDate);

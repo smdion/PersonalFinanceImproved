@@ -204,6 +204,13 @@
       "when": 1796399302249,
       "tag": "0028_v0112_retirement_raise_rate",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "6",
+      "when": 1796486834604,
+      "tag": "0029_v0112_bonus_year",
+      "breakpoints": true
     }
   ]
 }

@@ -48,8 +48,9 @@ export async function loadLiveContribData(db: Db, asOf: Date) {
   );
 
   // This year's pay: its set bonus when there is one.
+  const year = asOf.getFullYear();
   const jobSalaries = activeJobs.map((j) => {
-    const pay = thisYearJobPay(j, salaryProfileActiveMap, undefined);
+    const pay = thisYearJobPay(j, salaryProfileActiveMap, undefined, year);
     return {
       job: { id: j.id },
       salary: pay.salary,

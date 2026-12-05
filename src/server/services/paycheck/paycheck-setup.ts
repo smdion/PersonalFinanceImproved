@@ -255,7 +255,11 @@ export function jobPaycheckSetup(
   data.priced.add(bracketRow);
   // A job has no salary/bonus of its own — the Salary Profile, then
   // (current job only) the What-If sandbox.
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+  const comp = resolveCompensation(
+    salaryProfileActiveMap,
+    job.id,
+    (opts.asOf ?? asOfDate).getFullYear(),
+  );
   const salary = opts.sandbox
     ? applyActiveSalary(person.id, comp.salary, effectiveSalaryMap)
     : comp.salary;

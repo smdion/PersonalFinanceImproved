@@ -35,8 +35,9 @@ export function personPay(
   activeJob: { id: number },
   effectiveSalaryMap: SalaryActiveMap,
   person: { id: number },
+  year: number,
 ) {
-  const comp = resolveCompensation(salaryProfileActiveMap, activeJob.id);
+  const comp = resolveCompensation(salaryProfileActiveMap, activeJob.id, year);
   // The What-If sandbox can override salary and/or bonus terms
   // independently of the Salary Profile's own resolved values.
   const personEntry = effectiveSalaryMap.get(person.id);

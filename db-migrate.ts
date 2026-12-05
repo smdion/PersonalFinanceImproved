@@ -34,6 +34,7 @@ import {
   runConverterPg,
   runConverterSqlite,
 } from "./src/lib/db/migrate/migration-converters";
+import { writeStamp } from "./src/lib/utils/clock";
 
 function log(
   level: "info" | "warn" | "error",
@@ -862,13 +863,21 @@ async function applyStatementsPg(
 }
 
 /** A tag's data converter (migration-converters.ts) on PostgreSQL, inside
- *  the caller's transaction: pending loop and squash replay alike. */
+ *  the caller's transaction: pending loop and squash replay alike.
+ *  `upgradeDay` is the run's one clock read. */
 async function convertPg(
   client: import("pg").PoolClient,
   tag: string,
   phase: "beforeSql" | "afterSql",
+  upgradeDay: Date,
 ): Promise<void> {
-  const run = await runConverterPg(client, MIGRATION_CONVERTERS, tag, phase);
+  const run = await runConverterPg(
+    client,
+    MIGRATION_CONVERTERS,
+    tag,
+    phase,
+    upgradeDay,
+  );
   if (run) log("info", "migration_conversion", { tag, ...run });
 }
 
@@ -904,6 +913,7 @@ async function createPgMigrationsTable(
 async function handleSquashUpgrade(
   pool: import("pg").Pool,
   migrationsFolder: string,
+  upgradeDay: Date,
 ): Promise<SquashResult> {
   const client = await pool.connect();
   let backupPathBeforeFailure: string | null = null;
@@ -977,9 +987,9 @@ async function handleSquashUpgrade(
         const sqlPath = path.resolve(`${migrationsFolder}/${entry.tag}.sql`);
         if (!fs.existsSync(sqlPath)) continue;
         const sql = fs.readFileSync(sqlPath, "utf-8");
-        await convertPg(client, entry.tag, "beforeSql");
+        await convertPg(client, entry.tag, "beforeSql", upgradeDay);
         await replayStatementsPg(client, sql);
-        await convertPg(client, entry.tag, "afterSql");
+        await convertPg(client, entry.tag, "afterSql", upgradeDay);
         await client.query(
           "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ($1, $2)",
           [
@@ -1085,6 +1095,8 @@ export async function runPostgres() {
         ? { rejectUnauthorized: false }
         : false,
   });
+  // The run's one clock read: the day every converter sees.
+  const upgradeDay = writeStamp();
 
   try {
     // Refuse a database older than the baseline before anything else —
@@ -1095,7 +1107,7 @@ export async function runPostgres() {
     // journal, a schema squash occurred. Backs up, then clears the old
     // journal and replays the new one in one transaction — so the pre-apply
     // loop and Drizzle's migrate() below become no-ops.
-    const squash = await handleSquashUpgrade(pool, "./drizzle");
+    const squash = await handleSquashUpgrade(pool, "./drizzle", upgradeDay);
     let backupPath = squash.backupPath;
 
     // Apply pending migrations here, before Drizzle's migrate(): strictly, in
@@ -1166,9 +1178,9 @@ export async function runPostgres() {
             const sql = fs.readFileSync(sqlPath, "utf-8");
             const hash = crypto.createHash("sha256").update(sql).digest("hex");
             if (recordedHashes.has(hash)) continue;
-            await convertPg(preClient, entry.tag, "beforeSql");
+            await convertPg(preClient, entry.tag, "beforeSql", upgradeDay);
             await applyStatementsPg(preClient, sql);
-            await convertPg(preClient, entry.tag, "afterSql");
+            await convertPg(preClient, entry.tag, "afterSql", upgradeDay);
             await preClient.query(
               "INSERT INTO drizzle.__drizzle_migrations (hash, created_at) VALUES ($1, $2)",
               [hash, String(entry.when)],
@@ -1711,8 +1723,15 @@ function convertSqlite(
   sqlite: SqliteDb,
   tag: string,
   phase: "beforeSql" | "afterSql",
+  upgradeDay: Date,
 ): void {
-  const run = runConverterSqlite(sqlite, MIGRATION_CONVERTERS, tag, phase);
+  const run = runConverterSqlite(
+    sqlite,
+    MIGRATION_CONVERTERS,
+    tag,
+    phase,
+    upgradeDay,
+  );
   if (run)
     log("info", "migration_conversion", { tag, dialect: "sqlite", ...run });
 }
@@ -1741,6 +1760,7 @@ const CREATE_SQLITE_MIGRATIONS_TABLE =
 function handleSQLiteSquashUpgrade(
   sqlite: SqliteDb,
   migrationsFolder: string,
+  upgradeDay: Date,
 ): string | null {
   const tableExists = sqlite
     .prepare(
@@ -1801,9 +1821,9 @@ function handleSQLiteSquashUpgrade(
         const sqlPath = path.resolve(`${migrationsFolder}/${entry.tag}.sql`);
         if (!fs.existsSync(sqlPath)) continue;
         const sql = fs.readFileSync(sqlPath, "utf-8");
-        convertSqlite(sqlite, entry.tag, "beforeSql");
+        convertSqlite(sqlite, entry.tag, "beforeSql", upgradeDay);
         replayStatementsSqlite(sqlite, sql, journal, migrationsFolder, entry);
-        convertSqlite(sqlite, entry.tag, "afterSql");
+        convertSqlite(sqlite, entry.tag, "afterSql", upgradeDay);
         sqlite
           .prepare(
             "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",
@@ -1868,8 +1888,15 @@ export function runSQLite() {
     );
   }
 
+  // The run's one clock read: the day every converter sees.
+  const upgradeDay = writeStamp();
+
   // Handle squash upgrade before running Drizzle's migrate()
-  let backupPath = handleSQLiteSquashUpgrade(sqlite, "./drizzle-sqlite");
+  let backupPath = handleSQLiteSquashUpgrade(
+    sqlite,
+    "./drizzle-sqlite",
+    upgradeDay,
+  );
 
   // Apply pending migrations strictly, as on PostgreSQL (see the pre-apply
   // there). Databases that still carry pre-squash history went through the
@@ -1925,9 +1952,9 @@ export function runSQLite() {
           const sql = fs.readFileSync(sqlPath, "utf-8");
           const hash = crypto.createHash("sha256").update(sql).digest("hex");
           if (appliedHashes.has(hash)) continue;
-          convertSqlite(sqlite, entry.tag, "beforeSql");
+          convertSqlite(sqlite, entry.tag, "beforeSql", upgradeDay);
           applyStatementsSqlite(sqlite, sql);
-          convertSqlite(sqlite, entry.tag, "afterSql");
+          convertSqlite(sqlite, entry.tag, "afterSql", upgradeDay);
           sqlite
             .prepare(
               "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)",

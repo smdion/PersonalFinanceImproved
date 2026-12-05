@@ -237,6 +237,7 @@ export async function restoreVersion(
     rawTableMap,
     { from: version.schemaVersion, to: CURRENT_SCHEMA_VERSION },
     isPostgres() ? "postgres" : "sqlite",
+    version.createdAt,
   );
 
   // Rebuild the table data map with transformed data, including tables the
@@ -336,6 +337,7 @@ export async function importBackup(
     backup.tables,
     { from: backup.schemaVersion, to: CURRENT_SCHEMA_VERSION },
     backup.sourceDialect,
+    backup.exportedAt,
   );
 
   if (transformed) {

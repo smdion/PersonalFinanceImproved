@@ -46,10 +46,8 @@ import {
   milestoneChecklistSchema,
   savingsTargetSourceSchema,
 } from "@/lib/pure/advice/milestones/milestones";
-import {
-  applyHouseholdTimeZone,
-  isValidTimeZone,
-} from "@/server/data/household-timezone";
+import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
+import { isValidTimeZone } from "@/lib/utils/time-zone";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import { RBAC_SETTINGS_PREFIX, RBAC_ADMIN_GROUP_KEY } from "@/server/auth";
 import { PERMISSIONS } from "@/lib/config/permissions";

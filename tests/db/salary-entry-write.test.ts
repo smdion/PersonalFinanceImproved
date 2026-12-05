@@ -18,14 +18,14 @@ const routing = (overrides: Record<string, unknown>) => ({
 
 describe("salaryEntryWriteSchema", () => {
   it("rounds each dollar amount to whole cents", () => {
-    const parsed = salaryEntryWriteSchema.parse(
-      salaryEntry({
+    const parsed = salaryEntryWriteSchema.parse({
+      ...salaryEntry({
         salary: 85_000.005,
-        bonusOverride: 1_000.004,
         additionalFedWithholding: 12.345,
         otherEarnings: { "3": 40.126 },
       }),
-    );
+      bonusOverride: 1_000.004,
+    });
     expect(parsed.salary).toBe(85_000.01);
     expect(parsed.bonusOverride).toBe(1_000);
     expect(parsed.additionalFedWithholding).toBe(12.35);
@@ -47,11 +47,37 @@ describe("salaryEntryWriteSchema", () => {
     ["bonusMultiplier", { bonusMultiplier: 100.5 }],
     ["budgetPeriodsPerMonth", { budgetPeriodsPerMonth: 32 }],
     ["additionalFedWithholding", { additionalFedWithholding: 1e15 }],
-    ["bonusOverride", { bonusOverride: 1e15 }],
   ])("refuses %s past its range", (field, overrides) => {
     const result = salaryEntryWriteSchema.safeParse(salaryEntry(overrides));
     expect(result.success).toBe(false);
     expect(result.error?.issues[0]?.path).toEqual([field]);
+  });
+
+  it.each([
+    ["an amount past its range", 1e15],
+    ["an amount below zero", -1],
+    ["a year past zYear", { amount: 5_000, year: 2101 }],
+    ["a year that isn't whole", { amount: 5_000, year: 2026.5 }],
+    ["an unknown key", { amount: 5_000, year: 2026, note: 1 }],
+  ])("refuses a set bonus with %s", (_, bonusOverride) => {
+    const result = salaryEntryWriteSchema.safeParse({
+      ...salaryEntry(),
+      bonusOverride,
+    });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]?.path[0]).toBe("bonusOverride");
+  });
+
+  it("takes a set bonus as an amount alone or with its year, to the cent", () => {
+    const write = (bonusOverride: unknown) =>
+      salaryEntryWriteSchema.parse({ ...salaryEntry(), bonusOverride })
+        .bonusOverride;
+    expect(write(4_000.005)).toBe(4_000.01);
+    expect(write({ amount: 4_000.004, year: 2025 })).toEqual({
+      amount: 4_000,
+      year: 2025,
+    });
+    expect(write(null)).toBeNull();
   });
 
   it("refuses a key the entry doesn't have, as the stored shape does", () => {

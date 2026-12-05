@@ -36,7 +36,7 @@ import {
   useEditLock,
 } from "@/components/ui/edit-lock-toggle";
 import { salaryEntryEdit } from "@/lib/db/shapes/salary-entry-edit";
-import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
+import type { SalaryEntryWrite } from "@/lib/db/shapes/salary-entry-write";
 import { toast } from "@/lib/hooks/use-toast";
 import { SK_PAYCHECK_TAX_YEAR } from "@/lib/constants/settings-keys";
 import { TaxYearChips } from "@/components/paycheck/tax-year-chips";
@@ -173,8 +173,8 @@ export function PaycheckContent() {
    */
   function patchSalaryEntry(
     jobId: number,
-    defaults: SalaryEntry,
-    updates: Partial<SalaryEntry>,
+    defaults: SalaryEntryWrite,
+    updates: Partial<SalaryEntryWrite>,
   ) {
     if (!displayedSalaryProfile) return;
     const existing = displayedSalaryProfile.salaries[String(jobId)];
@@ -358,8 +358,8 @@ export function PaycheckContent() {
                           const job = d.job!;
                           // Salary, bonus, pay schedule and W-4 edits land in
                           // the displayed Salary Profile's entry for this job
-                          // (see SalaryEntry); untouched fields keep resolved values.
-                          const salaryProfileEntryDefaults: SalaryEntry = {
+                          // (see SalaryEntryWrite); untouched fields keep resolved values.
+                          const salaryProfileEntryDefaults: SalaryEntryWrite = {
                             salary: d.salary,
                             ...d.resolvedBonusTerms,
                             payPeriod: job.payPeriod,

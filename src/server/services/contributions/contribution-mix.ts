@@ -53,20 +53,20 @@ export async function loadContributionMix(
   ]);
   if (!contribs.some((c) => c.performanceAccountId != null)) return new Map();
 
-  const salaryMap = await loadEffectiveSalaryProfile(db, null);
+  const active = await loadEffectiveSalaryProfile(db, null);
   const { contribs: effective, jobs } = await loadAndApplyContribProfile(
     db,
     null,
     contribs,
     filterActiveJobs(allJobs, asOf),
-    salaryMap,
+    active,
   );
   // Capped over a person's rows (a limit spans accounts), then the tracked.
   const rows = capForRequest(
     effective,
     await loadCapHousehold(db, await getAllPeople(db), null, asOf),
     jobs,
-    salaryMap,
+    active,
     new Map(),
   ).filter((c) => c.performanceAccountId != null);
   // The employer matches what's deferred, on the pay it came from — the
@@ -75,9 +75,9 @@ export async function loadContributionMix(
 
   const resolved = rows.map((c) => {
     const { periodsPerYear, job } = rowPaySchedule(c, jobs);
-    // This year's pay: base salary and the bonus (the actual when set).
+    const year = asOf.getFullYear(); // this year's pay, its set bonus included
     const comp =
-      c.jobId != null && job ? resolveCompensation(salaryMap, job.id) : null;
+      c.jobId != null && job ? resolveCompensation(active, job.id, year) : null;
     const pay = comp
       ? contributionPay(comp.salary, comp.terms, comp.bonusOverride)
       : { salary: 0, bonusGross: 0 };

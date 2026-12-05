@@ -7,19 +7,10 @@ import * as schema from "@/lib/db/schema";
 import { log } from "@/lib/logger";
 import { SK_HOUSEHOLD_TIMEZONE } from "@/lib/constants/settings-keys";
 import type { Db } from "@/lib/db";
+import { isValidTimeZone } from "@/lib/utils/time-zone";
 
 /** The container's own zone, before any household setting applied. */
 const containerTimeZone = process.env.TZ;
-
-export function isValidTimeZone(tz: unknown): tz is string {
-  if (typeof tz !== "string" || tz === "") return false;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: tz });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** Run server date math in `tz`; null/invalid falls back to the container's zone. */
 export function applyHouseholdTimeZone(tz: unknown): void {

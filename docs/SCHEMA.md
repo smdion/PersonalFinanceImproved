@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0028_v0112_retirement_raise_rate`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0029_v0112_bonus_year`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -39,6 +39,7 @@
 | 0026 | v0112_retirement_one_source    | yes        | yes    |
 | 0027 | v0112_first_retirement_profile | yes        | yes    |
 | 0028 | v0112_retirement_raise_rate    | yes        | yes    |
+| 0029 | v0112_bonus_year               | yes        | yes    |
 
 ## Relations
 

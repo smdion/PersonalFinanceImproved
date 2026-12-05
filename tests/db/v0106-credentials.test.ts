@@ -55,6 +55,7 @@ const NO_KEY = {
   encryptionKey: (): Buffer => {
     throw new Error("asked for a key");
   },
+  upgradeDay: () => new Date("2026-03-07T12:00:00"),
 };
 
 describe("the credentials converter", () => {
@@ -202,7 +203,10 @@ describe("the credentials converter", () => {
           },
         ],
       },
-      { encryptionKey: () => Buffer.from(KEY_TEXT, "base64") },
+      {
+        ...NO_KEY,
+        encryptionKey: () => Buffer.from(KEY_TEXT, "base64"),
+      },
     );
     expect(result.notes).toEqual([
       "6 connection configs encrypted, 1 unwrapped from text; 2 stored-version copies encrypted",

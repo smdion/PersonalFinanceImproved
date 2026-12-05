@@ -1,0 +1,5 @@
+-- v0.11.2 a set bonus's year (tag 0029). No schema change: the converter in
+-- src/lib/db/migrate/v0112-bonus-year.ts runs after this SQL, as restore runs
+-- it on an older backup. Each Salary Profile entry whose set bonus is a bare
+-- amount gets the household's year on upgrade day beside it. A replay finds
+-- nothing: every set bonus then holds its year.

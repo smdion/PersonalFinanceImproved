@@ -227,13 +227,13 @@ export async function buildEnginePayload(
     salaryProfileActiveMap,
     data,
   );
-  const jobSalaries = activeJobs.map((job) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+  const jobSalaries = activeJobs.map((j) => {
+    const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
     const salary = comp.salary;
     const bonusTerms = comp.terms;
     const totalComp = getTotalCompensation(salary, bonusTerms);
     return {
-      job,
+      job: j,
       // Base salary + the bonus (each account takes from it only when set
       // to, fromBonus; the formula bonus — the projection grows it forward).
       ...contributionPay(salary, bonusTerms, null),

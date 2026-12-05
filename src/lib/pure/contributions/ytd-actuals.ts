@@ -68,6 +68,7 @@ export function splitYtdActuals(
       job,
       salaryProfileActiveMap,
       whatIfForJob(job, effectiveJobs, asOfDate, effectiveSalaryMap),
+      asOfDate.getFullYear(),
     );
     const periodsPerYear = getPeriodsPerYear(job.payPeriod);
     // Expected YTD counts the checks this job has paid — none before

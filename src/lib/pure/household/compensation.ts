@@ -112,13 +112,14 @@ export type SalaryEntryMap = Record<string, SalaryEntry>;
 export type SalaryProfileActiveMap = Map<number, SalaryEntry>;
 
 /**
- * What one job earns under a Salary Profile: its entry, or $0 if absent.
- * `bonus`/`totalComp` are formula figures (projections grow them); `bonusOverride`
- * comes back unapplied for this-year displays.
+ * What one job earns under a Salary Profile in `year` (the caller's household year): its
+ * entry, or $0 if absent. `bonus`/`totalComp` are formula figures (projections grow them);
+ * `bonusOverride` is the set bonus only when it was set for `year`, unapplied, else null.
  */
 export function resolveCompensation(
   salaryProfileActiveMap: SalaryProfileActiveMap,
   jobId: number,
+  year: number,
 ): {
   salary: number;
   bonus: number;
@@ -147,8 +148,9 @@ export function resolveCompensation(
     totalComp: entry.salary + bonus,
     terms,
     // A stored entry may lack the key (`undefined`); like `null`, that means no
-    // override.
-    bonusOverride: entry.bonusOverride ?? null,
+    // set bonus. One set for another year reads as none.
+    bonusOverride:
+      entry.bonusOverride?.year === year ? entry.bonusOverride.amount : null,
   };
 }
 
@@ -174,7 +176,7 @@ export function resolvePersonYearIncome(
   if (year === currentYear && activeJobId != null) {
     const hasEntry = salaryProfileActiveMap.has(activeJobId);
     const job = { id: activeJobId };
-    const pay = thisYearJobPay(job, salaryProfileActiveMap, undefined);
+    const pay = thisYearJobPay(job, salaryProfileActiveMap, undefined, year);
     return { salary: pay.salary, bonus: pay.bonusGross, recorded: hasEntry };
   }
   return { salary: 0, bonus: 0, recorded: false };
@@ -298,13 +300,14 @@ export function computeBonusGross(
 }
 
 /** This year's pay for a job: Salary Profile compensation plus the job's own What-If tweak
- *  (whatIfForJob: the current job's only), and the set bonus when there is one (`totalComp`). */
+ *  (whatIfForJob: the current job's only), and `year`'s set bonus when there is one (`totalComp`). */
 export function thisYearJobPay(
   job: { id: number },
   salaryProfileActiveMap: SalaryProfileActiveMap,
   whatIf: SalaryOverrideEntry | undefined,
+  year: number,
 ) {
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
   const salary = whatIf?.salary ?? comp.salary;
   const bonusTerms = applyActiveBonusTerms(whatIf, comp.terms);
   const bonusGross = thisYearBonusGross(salary, bonusTerms, comp.bonusOverride);

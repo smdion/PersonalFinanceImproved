@@ -39,6 +39,13 @@ function instantOf(match: RegExpExecArray): number | undefined {
   return isStoredYear(new Date(ms).getUTCFullYear()) ? ms : undefined;
 }
 
+/** The instant in ms of a date and time as PostgreSQL or ISO text writes it; undefined
+ *  when the text isn't one (TIMESTAMP_TEXT, instantOf). */
+export function timestampTextMs(text: string): number | undefined {
+  const match = TIMESTAMP_TEXT.exec(text);
+  return match ? instantOf(match) : undefined;
+}
+
 /** The value as `target` stores it; undefined when it can't be read as a time. A PostgreSQL
  *  time onto SQLite keeps whole seconds, the precision SQLite stores. */
 function converted(value: unknown, target: "postgres" | "sqlite"): unknown {

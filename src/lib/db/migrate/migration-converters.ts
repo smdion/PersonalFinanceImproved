@@ -39,6 +39,7 @@ import { JOB_ENTRIES_CONVERTER, JOB_ENTRIES_TAG } from "./v0110-job-entries";
 import { ROTH_OVERLAY_CONVERTER, ROTH_OVERLAY_TAG } from "./v0111-roth-overlay";
 import { LUMP_SUM_TARGETS_CONVERTERS } from "./v0111-lump-sum-targets";
 import { RETIREMENT_TAG_CONVERTERS } from "./v0112-retirement-raise-rate";
+import { BONUS_YEAR_CONVERTER, BONUS_YEAR_TAG } from "./v0112-bonus-year";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -93,6 +94,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [ROTH_OVERLAY_TAG]: ROTH_OVERLAY_CONVERTER,
   ...LUMP_SUM_TARGETS_CONVERTERS,
   ...RETIREMENT_TAG_CONVERTERS,
+  [BONUS_YEAR_TAG]: BONUS_YEAR_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];
@@ -103,10 +105,11 @@ function convertWith(
   c: DataConverter,
   tables: ConverterTables,
   path: RefusalPath,
+  upgradeDay: Date | undefined,
 ): ConverterResult {
   let result: ConverterResult;
   try {
-    result = c.convert(tables, keyContext(path));
+    result = c.convert(tables, keyContext(path, upgradeDay));
   } catch (e) {
     if (e instanceof ConverterRefusal) throw declaredRefusal(c, e, path);
     throw e;
@@ -195,6 +198,7 @@ export async function runConverterPg(
   converters: Readonly<Record<string, TagConverters>>,
   tag: string,
   phase: Phase,
+  upgradeDay?: Date,
 ): Promise<ConversionRun | null> {
   const list = convertersAt(converters, tag, phase);
   if (list.length === 0) return null;
@@ -209,7 +213,7 @@ export async function runConverterPg(
       if (rows[0]?.["present"])
         tables[table] = frozenCopy(await selectPg(client, table));
     }
-    const result = convertWith(c, tables, "upgrade");
+    const result = convertWith(c, tables, "upgrade", upgradeDay);
     for (const s of statements(result, (i) => `$${i}`, false)) {
       if (s.deleted) await refuseReferencedPg(client, s.deleted);
       const done = await client.query(s.sql, s.params).catch((e: unknown) => {
@@ -263,6 +267,7 @@ export function runConverterSqlite(
   converters: Readonly<Record<string, TagConverters>>,
   tag: string,
   phase: Phase,
+  upgradeDay?: Date,
 ): ConversionRun | null {
   const list = convertersAt(converters, tag, phase);
   if (list.length === 0) return null;
@@ -279,7 +284,7 @@ export function runConverterSqlite(
         tables[table] = frozenCopy(
           sqlite.prepare(`SELECT * FROM ${quoted(table)}`).all(),
         );
-    const result = convertWith(c, tables, "upgrade");
+    const result = convertWith(c, tables, "upgrade", upgradeDay);
     for (const s of statements(result, () => "?", true)) {
       if (s.deleted) refuseReferencedSqlite(sqlite, s.deleted);
       let changed: number;
@@ -302,6 +307,7 @@ export function convertBackup(
   converters: Readonly<Record<string, TagConverters>>,
   tag: string,
   references: readonly Reference[] = [],
+  upgradeDay?: Date,
 ): ConversionRun | null {
   const list = convertersAt(converters, tag, "restore");
   if (list.length === 0) return null;
@@ -311,7 +317,7 @@ export function convertBackup(
       const rows = tables[table];
       read[table] = rows && frozenCopy(rows);
     }
-    const result = convertWith(c, read, "restore");
+    const result = convertWith(c, read, "restore", upgradeDay);
     applyToBackup(tables, result, references);
     return result;
   });
@@ -319,15 +325,17 @@ export function convertBackup(
 }
 
 /** The restore step, whatever the backup's version: every converter in
- *  registry (journal) order, each a no-op where its work is done. */
+ *  registry (journal) order, each a no-op where its work is done.
+ *  `upgradeDay` is the restore's one clock read, which every converter sees. */
 export function convertBackupInOrder(
   tables: Record<string, unknown[]>,
   converters: Readonly<Record<string, TagConverters>> = MIGRATION_CONVERTERS,
   references: readonly Reference[] = [],
+  upgradeDay?: Date,
 ): { tag: string; run: ConversionRun }[] {
   const runs: { tag: string; run: ConversionRun }[] = [];
   for (const tag of Object.keys(converters)) {
-    const run = convertBackup(tables, converters, tag, references);
+    const run = convertBackup(tables, converters, tag, references, upgradeDay);
     if (run) runs.push({ tag, run });
   }
   return runs;

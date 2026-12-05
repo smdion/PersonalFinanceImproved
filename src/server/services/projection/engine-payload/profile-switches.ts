@@ -161,7 +161,7 @@ export function buildProfileSwitches<
   // The active Salary Profile's salaries (the only live source): the baseline
   // a switch's stored salary override is grown from below.
   const liveJobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id);
+    const comp = resolveCompensation(salaryProfileActiveMap, j.id, currentYear);
     return {
       job: { id: j.id, personId: j.personId },
       ...contributionPay(comp.salary, comp.terms, null),
@@ -299,6 +299,7 @@ export function buildProfileSwitches<
           const comp = resolveCompensation(
             switchedSalaryProfileActiveMap,
             j.id,
+            currentYear,
           );
           return {
             job: { id: j.id, personId: j.personId },

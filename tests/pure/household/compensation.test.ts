@@ -9,6 +9,7 @@ import {
   resolveCompensation,
   resolvePersonYearIncome,
   applySalaryProfileRow,
+  thisYearJobPay,
   type SalaryProfileActiveMap,
 } from "@/lib/pure/household/compensation";
 import type { BonusTerms } from "@/lib/pure/paycheck/paycheck.types";
@@ -206,7 +207,11 @@ describe("resolvePersonYearIncome", () => {
   const map: SalaryProfileActiveMap = new Map([
     [
       1,
-      salaryEntry({ salary: 100_000, bonusPercent: 0.1, bonusOverride: 4_000 }),
+      salaryEntry({
+        salary: 100_000,
+        bonusPercent: 0.1,
+        bonusOverride: { amount: 4_000, year: 2026 },
+      }),
     ],
   ]);
 
@@ -217,12 +222,53 @@ describe("resolvePersonYearIncome", () => {
       recorded: true,
     });
   });
+
+  it("a new year with no recorded row: last year's set bonus gives way to the formula, 10,000", () => {
+    expect(resolvePersonYearIncome(2027, 2027, undefined, 1, map)).toEqual({
+      salary: 100_000,
+      bonus: 10_000,
+      recorded: true,
+    });
+  });
+});
+
+describe("a set bonus counts only in the year it was set for", () => {
+  // 100,000 at 10% is a 10,000 formula bonus; 5,000 was set for 2025.
+  const map: SalaryProfileActiveMap = new Map([
+    [
+      1,
+      salaryEntry({
+        salary: 100_000,
+        bonusPercent: 0.1,
+        bonusOverride: { amount: 5_000, year: 2025 },
+      }),
+    ],
+  ]);
+
+  it("in 2025 the set 5,000 is the bonus", () => {
+    expect(resolveCompensation(map, 1, 2025).bonusOverride).toBe(5_000);
+    expect(thisYearJobPay({ id: 1 }, map, undefined, 2025).bonusGross).toBe(
+      5_000,
+    );
+  });
+
+  it("in 2026 it reads the formula's 10,000 (no set bonus)", () => {
+    expect(resolveCompensation(map, 1, 2026).bonusOverride).toBeNull();
+    expect(thisYearJobPay({ id: 1 }, map, undefined, 2026)).toMatchObject({
+      bonusGross: 10_000,
+      totalComp: 110_000,
+    });
+  });
+
+  it("a year before it was set reads the formula too", () => {
+    expect(resolveCompensation(map, 1, 2024).bonusOverride).toBeNull();
+  });
 });
 
 describe("resolveCompensation", () => {
   it("returns $0/no bonus when the profile has no entry for the job", () => {
     const map: SalaryProfileActiveMap = new Map();
-    const comp = resolveCompensation(map, 1);
+    const comp = resolveCompensation(map, 1, 2026);
     expect(comp).toEqual({
       salary: 0,
       bonus: 0,
@@ -249,7 +295,7 @@ describe("resolveCompensation", () => {
         }),
       ],
     ]);
-    const comp = resolveCompensation(map, 1);
+    const comp = resolveCompensation(map, 1, 2026);
     expect(comp.salary).toBe(120000);
     expect(comp.bonus).toBe(12000);
     expect(comp.totalComp).toBe(132000);
@@ -267,7 +313,7 @@ describe("resolveCompensation", () => {
         }),
       ],
     ]);
-    expect(resolveCompensation(map, 1).bonus).toBe(5000);
+    expect(resolveCompensation(map, 1, 2026).bonus).toBe(5000);
   });
 
   it("an entry for a DIFFERENT job never applies", () => {
@@ -282,7 +328,7 @@ describe("resolveCompensation", () => {
         }),
       ],
     ]);
-    expect(resolveCompensation(map, 1).salary).toBe(0);
+    expect(resolveCompensation(map, 1, 2026).salary).toBe(0);
   });
 });
 

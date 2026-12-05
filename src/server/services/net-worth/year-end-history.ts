@@ -150,8 +150,9 @@ export async function buildYearEndHistory(
     activeSalaryProfileId !== null
       ? await loadAndApplySalaryProfile(db, activeSalaryProfileId)
       : new Map();
+  const year = asOfDate.getFullYear();
   const payOf = (job: { id: number }) =>
-    thisYearJobPay(job, salaryProfileActiveMap, undefined).totalComp;
+    thisYearJobPay(job, salaryProfileActiveMap, undefined, year).totalComp;
 
   // Build cumulative home improvements by year from items table (source of truth).
   // The net_worth_annual.home_improvements_cumulative column is per-year, not cumulative — ignore it.

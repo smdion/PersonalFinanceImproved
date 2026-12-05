@@ -201,11 +201,15 @@ describe("answer key: this year's pay on the contribution summary", () => {
       bonusPercent: 0.1,
       bonusMultiplier: 1,
       monthsInBonusYear: 12,
-      bonusOverride: 15_000,
+      bonusOverride: { amount: 15_000, year: 2026 },
     } as SalaryEntry;
-    const p = personPay(new Map([[10, entry]]), { id: 10 }, new Map(), {
-      id: 1,
-    });
+    const p = personPay(
+      new Map([[10, entry]]),
+      { id: 10 },
+      new Map(),
+      { id: 1 },
+      2026,
+    );
     cents(
       { total: p.totalCompensation, bonus: p.pay.bonusGross },
       { total: 115_000, bonus: 15_000 },

@@ -5,7 +5,6 @@
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
 import { log } from "@/lib/logger";
 import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-paycheck-materializer";
 import { createTRPCRouter } from "../trpc";
@@ -26,6 +25,8 @@ import {
 } from "@/server/services/profiles/profile-lifecycle";
 import { loadSalaryProfileDetail } from "@/server/services/profiles/salary-profile";
 import {
+  checkedSalaryEntries,
+  datedSetBonus,
   existingJobKeys,
   mergeSalaryEntries,
   refuseEntriesWithoutJobs,
@@ -104,48 +105,6 @@ async function refreshExtraPaycheckRoutingIfActive(
   }
 }
 
-/**
- * w4FilingStatus + w4Box2cChecked form a composite key into the federal withholding
- * bracket table; validated at write time so a mismatch is never persisted (RULES.md).
- */
-async function assertSalaryEntryTaxBracketsExist(
-  { db, scope }: { db: typeof import("@/lib/db").db; scope: { asOf: Date } },
-  salaries: SalaryEntryMap | undefined,
-): Promise<void> {
-  const entries = Object.entries(salaries ?? {});
-  if (entries.length === 0) return;
-  const taxYear = scope.asOf.getFullYear();
-  const brackets = await db
-    .select({
-      filingStatus: schema.taxBrackets.filingStatus,
-      w4Checkbox: schema.taxBrackets.w4Checkbox,
-    })
-    .from(schema.taxBrackets)
-    .where(eq(schema.taxBrackets.taxYear, taxYear));
-  const bracketKeys = new Set(
-    brackets.map((b) => `${b.filingStatus}|${b.w4Checkbox}`),
-  );
-
-  for (const [jobId, entry] of entries) {
-    if (!bracketKeys.has(`${entry.w4FilingStatus}|${entry.w4Box2cChecked}`)) {
-      // Missing reference data, not a user mistake — BAD_REQUEST is skipped
-      // by errorLoggingMiddleware, so log it explicitly.
-      log("error", "tax_brackets_missing", {
-        taxYear,
-        filingStatus: entry.w4FilingStatus,
-        box2c: entry.w4Box2cChecked,
-      });
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message:
-          `No tax bracket data found for filing status "${entry.w4FilingStatus}" ` +
-          `(multiple jobs: ${entry.w4Box2cChecked}) for tax year ${taxYear} — ` +
-          `cannot save this entry for job ${jobId}.`,
-      });
-    }
-  }
-}
-
 export const salaryProfileRouter = createTRPCRouter({
   /** All salary profiles, oldest first. Real rows only. */
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -189,8 +148,8 @@ export const salaryProfileRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await assertSalaryEntryTaxBracketsExist(ctx, input.salaries);
-      return createProfile(ctx.db, "salary", input);
+      const salaries = await checkedSalaryEntries(ctx, input.salaries);
+      return createProfile(ctx.db, "salary", { ...input, salaries });
     }),
 
   /**
@@ -218,13 +177,13 @@ export const salaryProfileRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      await assertSalaryEntryTaxBracketsExist(ctx, input.salaries);
+      const salaries = await checkedSalaryEntries(ctx, input.salaries);
 
       const updates: Partial<typeof schema.salaryProfiles.$inferInsert> = {};
       if (input.name !== undefined) updates.name = input.name;
       if (input.description !== undefined)
         updates.description = input.description ?? null;
-      if (input.salaries !== undefined) updates.salaries = input.salaries;
+      if (salaries !== undefined) updates.salaries = salaries;
 
       const updated = await updateSalaryProfile(ctx.db, input.id, updates);
 
@@ -260,7 +219,7 @@ export const salaryProfileRouter = createTRPCRouter({
         return mergeSalaryEntries(tx, input.id, async (salaries) => {
           const mergedEntry: Record<string, unknown> = { ...salaries[key] };
           for (const field of input.unset ?? []) delete mergedEntry[field];
-          Object.assign(mergedEntry, input.fields);
+          Object.assign(mergedEntry, datedSetBonus(input.fields, ctx.scope));
 
           const parsed = parseKeepingNewKeys(salaryEntrySchema, mergedEntry);
           if (!parsed.success) {
@@ -273,7 +232,7 @@ export const salaryProfileRouter = createTRPCRouter({
             });
           }
 
-          await assertSalaryEntryTaxBracketsExist(
+          await checkedSalaryEntries(
             { db: tx, scope: ctx.scope },
             { [key]: parsed.data },
           );

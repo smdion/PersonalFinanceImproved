@@ -90,6 +90,7 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       backup(PROFILES, false),
       { from: BEFORE, to: CURRENT },
       "postgres",
+      undefined,
     );
     expect(salariesOf(tables)).toEqual(PROFILES.map((c) => c.after));
   });
@@ -100,6 +101,7 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       { ...backup([], false), app_settings: [setting] },
       { from: BEFORE, to: CURRENT },
       "postgres",
+      undefined,
     );
     expect(tables["app_settings"]).toEqual([setting]);
   });
@@ -128,10 +130,12 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
       structuredClone(tables),
       { from: BEFORE, to: CURRENT },
       "sqlite",
+      undefined,
     );
     const unnamed = transformFromSource(
       structuredClone(tables),
       { from: BEFORE, to: CURRENT },
+      undefined,
       undefined,
     );
     expect(unnamed.tables).toEqual(named.tables);
@@ -262,6 +266,8 @@ describe("the entry shape as of the tag", () => {
     complete({ salary: -1 }),
     complete({ bonusOverride: -1 }),
     complete({ bonusOverride: 500 }),
+    complete({ bonusOverride: { amount: 500, year: 2026 } }),
+    complete({ bonusOverride: { amount: 500.004, year: 2026 } }),
     complete({ payWeek: "third" }),
     complete({ w4FilingStatus: "MFS" }),
     complete({ w4Box2cChecked: "yes" }),

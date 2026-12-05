@@ -181,7 +181,8 @@ export async function computeJobNetPayPerCheck(
       message: `No tax bracket data found for the filing status set by the active Salary Profile for job ${jobId}.`,
     });
 
-  const comp = resolveCompensation(salaryProfileActiveMap, job.id);
+  const year = asOfDate.getFullYear();
+  const comp = resolveCompensation(salaryProfileActiveMap, job.id, year);
   const currentSalary = comp.salary;
   const bonusTerms = comp.terms;
   const basis = jobCheckBasis(resolvedJob, asOfDate);

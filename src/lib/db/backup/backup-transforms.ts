@@ -901,11 +901,12 @@ type TransformResult = {
 };
 
 /** Transform a backup's tables to the current schema: as-is when current, transformed when
- *  from a known older version, an error when unknown. */
+ *  from a known older version, an error when unknown. `madeAt` is when the backup was made. */
 export function transformBackupToCurrentSchema(
   tables: TableData,
   schemaVersion: string,
   currentVersion: string,
+  madeAt?: string | Date,
 ): TransformResult {
   if (schemaVersion === currentVersion) {
     return { tables, transformed: false, sourceVersion: schemaVersion };
@@ -964,7 +965,7 @@ export function transformBackupToCurrentSchema(
   transformV0810ProfileSets(cloned);
   transformV095SsInAmount(cloned);
   restoreLinks(cloned, schemaVersion);
-  convertRestoredBackup(cloned);
+  convertRestoredBackup(cloned, madeAt);
 
   log("info", "backup_transform_complete", {
     from: schemaVersion,

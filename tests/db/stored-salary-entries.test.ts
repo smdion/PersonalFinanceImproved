@@ -169,3 +169,48 @@ describe("unreadableSalaryNotes", () => {
     ]);
   });
 });
+
+describe("a set bonus stored as an amount alone (no year)", () => {
+  // The bonus-year tag gives every stored set bonus its year, so a bare amount is an old shape.
+  const bare = { ...salaryEntry({ salary: 90_000 }), bonusOverride: 5_000 };
+  const grouped = salaryEntry({
+    salary: 80_000,
+    bonusOverride: { amount: 4_000, year: 2026 },
+  });
+  const row = () => ({
+    id: 4,
+    name: "Plan B",
+    // eslint-disable-next-line no-restricted-syntax -- a stored entry of the old shape, which the entry type refuses
+    salaries: { "3": bare, "5": grouped } as unknown as Record<
+      string,
+      SalaryEntry
+    >,
+  });
+
+  it("reads as unreadable: the entry is left out and kept as stored", () => {
+    eventsDuring(() => {
+      const read = checkSalaryEntries(row());
+      expect(Object.keys(read.salaries)).toEqual(["5"]);
+      expect(read.salaries["5"]?.bonusOverride).toEqual({
+        amount: 4_000,
+        year: 2026,
+      });
+      expect(read.unreadable).toEqual({ entries: { "3": bare }, root: false });
+    });
+  });
+
+  it("is named, and a save of another job never rewrites it", () => {
+    eventsDuring(() => {
+      const read = checkSalaryEntries(row());
+      expect(
+        unreadableSalaryNotes(read, [{ id: 3, employerName: "Invented Co" }]),
+      ).toEqual([
+        'The saved salary for Invented Co in Salary Profile "Plan B" can\'t be read by this version of Ledgr, so that job has none there. Update Ledgr, or enter it again.',
+      ]);
+      const saved = withUnreadableEntries(read.unreadable, {
+        "5": salaryEntry({ salary: 81_000 }),
+      });
+      expect(saved["3"]).toBe(bare);
+    });
+  });
+});

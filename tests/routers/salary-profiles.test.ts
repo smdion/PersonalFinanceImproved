@@ -716,8 +716,9 @@ describe("salaryProfile router", () => {
       }
     });
 
-    // Money in stored JSON is whole cents: a set bonus of 1,234.567 saves as 1,234.57.
-    it("saves a set bonus to the cent", async () => {
+    // Money in stored JSON is whole cents: a set bonus of 1,234.567 saves as 1,234.57, set for
+    // the request's household year (TEST_NOW, 2026).
+    it("saves a set bonus to the cent, for this year", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);
       try {
         const personId = await seedPerson(db, "Alex");
@@ -730,10 +731,32 @@ describe("salaryProfile router", () => {
           jobId,
           fields: { bonusOverride: 1234.567 },
         });
-        const saved = (
-          updated.salaries as Record<string, { bonusOverride: number | null }>
-        )[String(jobId)]!;
-        expect(saved.bonusOverride).toBe(1234.57);
+        expect(updated.salaries[String(jobId)]?.bonusOverride).toEqual({
+          amount: 1234.57,
+          year: 2026,
+        });
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("keeps a sent set bonus's year", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const jobId = seedJob(db, personId, { annualSalary: "100000" });
+        const profileId = seedSalaryProfile(db, {
+          salaries: { [String(jobId)]: entry({ salary: 100000 }) },
+        });
+        const updated = await caller.salaryProfile.patchEntry({
+          id: profileId,
+          jobId,
+          fields: { bonusOverride: { amount: 2_000, year: 2025 } },
+        });
+        expect(updated.salaries[String(jobId)]?.bonusOverride).toEqual({
+          amount: 2_000,
+          year: 2025,
+        });
       } finally {
         cleanup();
       }
@@ -887,7 +910,10 @@ describe("salaryProfile router", () => {
         const jobId = seedJob(db, personId, { annualSalary: "100000" });
         const profileId = seedSalaryProfile(db, {
           salaries: {
-            [String(jobId)]: entry({ salary: 150000, bonusOverride: 5000 }),
+            [String(jobId)]: entry({
+              salary: 150000,
+              bonusOverride: { amount: 5000, year: 2026 },
+            }),
           },
         });
 
@@ -1041,13 +1067,13 @@ describe("salary profile merge helpers", () => {
 
 describe("resolveCompensation — the single definition of pay under a profile", () => {
   it("no entry: salary and bonus are both zero", () => {
-    const c = resolveCompensation(new Map(), 1);
+    const c = resolveCompensation(new Map(), 1, 2026);
     expect(c).toMatchObject({ salary: 0, bonus: 0, totalComp: 0 });
   });
 
   it("a complete entry resolves salary and bonus together", () => {
     const map = new Map([[1, entry({ salary: 200000, bonusPercent: 0.1 })]]);
-    const c = resolveCompensation(map, 1);
+    const c = resolveCompensation(map, 1, 2026);
     expect(c).toMatchObject({
       salary: 200000,
       bonus: 20000,
@@ -1059,7 +1085,7 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 200000, bonusPercent: 0.25, bonusMultiplier: 2 })],
     ]);
-    expect(resolveCompensation(map, 1).totalComp).toBe(
+    expect(resolveCompensation(map, 1, 2026).totalComp).toBe(
       200000 + 200000 * 0.25 * 2,
     );
   });
@@ -1068,11 +1094,14 @@ describe("resolveCompensation — the single definition of pay under a profile",
     const map = new Map([
       [1, entry({ salary: 100000, bonusPercent: 0.1, monthsInBonusYear: 6 })],
     ]);
-    expect(resolveCompensation(map, 1).bonus).toBe(5000);
+    expect(resolveCompensation(map, 1, 2026).bonus).toBe(5000);
   });
 
   it("an entry for a DIFFERENT job never applies", () => {
     const map = new Map([[11, entry({ salary: 90000 })]]);
-    expect(resolveCompensation(map, 1)).toMatchObject({ salary: 0, bonus: 0 });
+    expect(resolveCompensation(map, 1, 2026)).toMatchObject({
+      salary: 0,
+      bonus: 0,
+    });
   });
 });

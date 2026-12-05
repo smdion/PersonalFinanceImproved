@@ -4665,6 +4665,11 @@
       "count": 1
     }
   },
+  "src/lib/utils/time-zone.ts": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
   "src/server/auth.config.ts": {
     "@typescript-eslint/consistent-type-assertions": {
       "count": 1
@@ -4691,11 +4696,6 @@
   "src/server/data/fund-facts.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 8
-    }
-  },
-  "src/server/data/household-timezone.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/server/data/investments.ts": {

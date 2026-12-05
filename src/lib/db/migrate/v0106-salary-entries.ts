@@ -25,6 +25,7 @@ import {
   oneOf,
   recordOf,
   refusedKeys,
+  type Check,
   type Fields,
 } from "./frozen-shape";
 
@@ -54,6 +55,15 @@ const isStoredDate = (value: unknown) =>
   typeof value === "string" && isCalendarDate(value);
 
 const atLeastZero = numberIn(0);
+/** A set bonus: an amount, or (from the bonus-year tag on) an amount and its year. */
+const yearSetBonus = objectOf(
+  {
+    amount: { check: atLeastZero },
+    year: { check: numberIn(-Infinity, Infinity, true) },
+  },
+  true,
+);
+const setBonus: Check = (v) => atLeastZero(v) || yearSetBonus(v);
 const split = objectOf(
   {
     goalId: { check: numberIn(-Infinity, Infinity, true) },
@@ -111,7 +121,7 @@ export const SALARY_ENTRY_FIELDS: Fields = {
   bonusPercent: { check: atLeastZero },
   bonusMultiplier: { check: atLeastZero },
   monthsInBonusYear: { check: numberIn(0, 12) },
-  bonusOverride: { check: nullable(atLeastZero) },
+  bonusOverride: { check: nullable(setBonus) },
   payPeriod: { check: oneOf(PAY_PERIODS) },
   // A key a later release added: the config's values, optional.
   salaryDivisor: { check: oneOf(SALARY_DIVISOR_VALUES), optional: true },

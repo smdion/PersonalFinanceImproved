@@ -236,8 +236,9 @@ export async function computeRelocationAnalysis(
     filterActiveJobs(allJobs, referenceDate),
     salaryProfileActiveMap,
   );
+  const year = referenceDate.getFullYear();
   const jobSalaries = activeJobs.map((j) => {
-    const comp = resolveCompensation(salaryProfileActiveMap, j.id);
+    const comp = resolveCompensation(salaryProfileActiveMap, j.id, year);
     return {
       job: j,
       ...contributionPay(comp.salary, comp.terms, null),

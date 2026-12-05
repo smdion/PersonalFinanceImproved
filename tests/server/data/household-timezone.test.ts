@@ -1,9 +1,7 @@
 import "../../helpers/setup-mocks";
 import { describe, it, expect, afterEach } from "vitest";
-import {
-  applyHouseholdTimeZone,
-  isValidTimeZone,
-} from "@/server/data/household-timezone";
+import { applyHouseholdTimeZone } from "@/server/data/household-timezone";
+import { isValidTimeZone } from "@/lib/utils/time-zone";
 
 const original = process.env.TZ;
 afterEach(() => {

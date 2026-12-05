@@ -233,6 +233,7 @@ export const extraPaycheckRoutingSchema = z
 
 // ── salary_profiles ─────────────────────────────────────────────
 
+const centsAtLeastZero = z.number().nonnegative().transform(roundToCents);
 /**
  * salary_profiles.salaries: jobId → a complete entry (salary, bonus, pay schedule, W-4, extra-
  * paycheck routing) or no key (the job resolves to $0, never a fallback). `.strict()` rejects a
@@ -245,8 +246,10 @@ export const salaryEntrySchema = z
     bonusPercent: z.number().nonnegative(),
     bonusMultiplier: z.number().nonnegative(),
     monthsInBonusYear: z.number().min(0).max(12),
-    /** This year's bonus once known, to the cent (`thisYearBonusGross`); the formula's stay above. */
-    bonusOverride: z.number().nonnegative().transform(roundToCents).nullable(),
+    /** A set bonus to the cent, counted only in its household year (`resolveCompensation`). */
+    bonusOverride: z
+      .strictObject({ amount: centsAtLeastZero, year: z.number().int() })
+      .nullable(),
     payPeriod: payPeriodSchema,
     /** Absent = DEFAULT_SALARY_DIVISOR, so older entries need no backfill. */
     salaryDivisor: salaryDivisorSchema.optional(),

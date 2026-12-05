@@ -434,13 +434,19 @@ type JobColumnOverrides = Omit<
 type SalaryEntryOverrides = Partial<
   Omit<
     SalaryEntry,
-    "salary" | "bonusPercent" | "bonusMultiplier" | "monthsInBonusYear"
+    | "salary"
+    | "bonusPercent"
+    | "bonusMultiplier"
+    | "monthsInBonusYear"
+    | "bonusOverride"
   >
 > & {
   annualSalary?: string;
   bonusPercent?: string;
   bonusMultiplier?: string;
   monthsInBonusYear?: number;
+  /** A set bonus; an amount alone is set for the test clock's year (the request's year). */
+  bonusOverride?: number | SalaryEntry["bonusOverride"];
 };
 
 /**
@@ -497,7 +503,10 @@ export function seedJob(
     bonusPercent: Number(bonusPercent ?? "0"),
     bonusMultiplier: Number(bonusMultiplier ?? "1"),
     monthsInBonusYear: monthsInBonusYear ?? 12,
-    bonusOverride: bonusOverride ?? null,
+    bonusOverride:
+      typeof bonusOverride === "number"
+        ? { amount: bonusOverride, year: new Date().getFullYear() }
+        : (bonusOverride ?? null),
     payPeriod: payPeriod ?? "biweekly",
     ...(salaryDivisor ? { salaryDivisor } : {}),
     payWeek: payWeek ?? "na",

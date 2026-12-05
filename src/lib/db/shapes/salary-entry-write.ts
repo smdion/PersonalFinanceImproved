@@ -39,12 +39,24 @@ const extraPaycheckRoutingWriteSchema = extraPaycheckRoutingSchema.extend({
   yearlyGrowth: z.record(z.string(), yearlyGrowthWriteSchema).optional(),
 });
 
+/** A set bonus as a save sends it: an amount alone (the save dates it with the household's
+ *  year, `datedSetBonus`) or an amount with the year it is set for. */
+const setBonusWriteSchema = z
+  .union([
+    zCentsNumber.min(0),
+    z.strictObject({ amount: zCentsNumber.min(0), year: zYear }),
+  ])
+  .nullable();
+
+/** One job's entry as a save sends it (its set bonus an amount, or an amount and year). */
+export type SalaryEntryWrite = z.input<typeof salaryEntryWriteSchema>;
+
 /** One job's entry as a save writes it. */
 export const salaryEntryWriteSchema = salaryEntrySchema.extend({
   salary: zCentsNumber.min(0),
   bonusPercent: z.number().min(0).max(BONUS_PERCENT_MAX),
   bonusMultiplier: z.number().min(0).max(BONUS_MULTIPLIER_MAX),
-  bonusOverride: zCentsNumber.min(0).nullable(),
+  bonusOverride: setBonusWriteSchema,
   budgetPeriodsPerMonth: z
     .number()
     .positive()

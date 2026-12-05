@@ -22,16 +22,21 @@ export function payloadJobYears<J extends Job>(
   data: Pick<RetirementData, "salaryProfileRow" | "allEarnings">,
 ) {
   const unreadable = data.salaryProfileRow?.unreadable;
+  const { retirementYear, asOf } = dates;
   // Its entry's base salary, this year's bonus (the set one when there is one), other pay per
   // check (`jobEarningLines`, as Paycheck reads it) and pay calendar.
   const compOf = (id: number) => {
     const entry = salaries.get(id);
     if (!entry) return undefined;
-    const { salary, bonusGross } = thisYearJobPay({ id }, salaries, undefined);
+    const { salary, bonusGross } = thisYearJobPay(
+      { id },
+      salaries,
+      undefined,
+      asOf.getFullYear(),
+    );
     const earnings = jobEarningLines(data.allEarnings, id, entry);
     return { salary, bonusGross, earnings, calendar: entry };
   };
-  const { retirementYear, asOf } = dates;
   const years = jobYears(activeJobs, jobs, retirementYear, asOf, compOf);
   const named = (id: number) =>
     !(unreadable && salaryUnreadable(unreadable, id));
