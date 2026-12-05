@@ -33,3 +33,13 @@ export const COMPOSITION_BUCKET_LABELS: Record<CompositionBucket, string> = {
   cash: "Cash",
   other: "Other",
 };
+
+/** The sync warning for a feed out longer than SimpleFIN keeps its
+ *  transactions; the dates come formatted. */
+export function windowGapWarning(
+  account: string,
+  from: string,
+  through: string,
+): string {
+  return `${account}: SimpleFIN can't send its transactions from ${from} through ${through}. Check this account's next Performance and Roth basis fills: their suggestions leave out those days' money.`;
+}

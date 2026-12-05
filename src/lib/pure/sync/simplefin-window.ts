@@ -1,8 +1,11 @@
 /**
- * SimpleFIN's transaction window: the start a sync asks for, and the accounts
- * that hold it back.
+ * SimpleFIN's transaction window: the start a sync asks for, the accounts
+ * that hold it back, and the warning for days it can't send any more.
  */
+import { utcDayOf } from "@/lib/utils/date";
+import { formatDate } from "@/lib/utils/format";
 import { MS_PER_DAY } from "@/lib/constants";
+import { windowGapWarning } from "@/lib/config/display-labels";
 import { countsAsFeed } from "./simplefin-feeds";
 
 /** Re-request this many days before the last complete sync, so late-posting rows are caught. */
@@ -49,5 +52,28 @@ export function outFeeds(
       countsAsFeed({ ...a, isIncluded: true }) &&
       (response.accountIdsWithErrors.includes(a.externalAccountId) ||
         missing.some((m) => m.id === a.id)),
+  );
+}
+
+/**
+ * One warning per feed out this sync when the window starts after the days
+ * the last complete sync left to fetch: those days, a partly fetched first
+ * one included, can't be sent.
+ */
+export function windowGapWarnings(
+  lastSyncedAt: Date | null,
+  windowStart: Date,
+  out: readonly { orgName: string; accountName: string }[],
+): string[] {
+  if (!lastSyncedAt) return [];
+  const wanted = lastSyncedAt.getTime() - WINDOW_OVERLAP_DAYS * MS_PER_DAY;
+  if (wanted >= windowStart.getTime()) return [];
+  const from = formatDate(utcDayOf(new Date(wanted)), "medium");
+  const through = formatDate(
+    utcDayOf(new Date(windowStart.getTime() - 1)),
+    "medium",
+  );
+  return out.map((a) =>
+    windowGapWarning(`${a.orgName} ${a.accountName}`.trim(), from, through),
   );
 }

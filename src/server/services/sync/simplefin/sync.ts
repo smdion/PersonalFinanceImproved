@@ -28,6 +28,7 @@ import {
   DEFAULT_MAX_WINDOW_DAYS,
   outFeeds,
   transactionWindowStart,
+  windowGapWarnings,
 } from "@/lib/pure/sync/simplefin-window";
 import { utcDayOf } from "@/lib/utils/date";
 import { toDecimalColumn } from "@/lib/utils/math";
@@ -284,10 +285,10 @@ export async function runSimplefinSync(
     // limit (exceeding it can disable the connection). Replays don't count.
     await pruneSimplefinRequestLog(db, asOfDate);
     await stopAtSimplefinQuota(db, asOfDate);
-    // Based on the last complete investment ingest, not the balance sync: a
-    // sync after a failed ingest reaches back the full window SimpleFIN holds.
+    // The last complete investment ingest sets the window, not the balance sync.
+    const syncedAt = await getInvestmentsSyncedAt(db);
     const windowStart = transactionWindowStart(
-      await getInvestmentsSyncedAt(db),
+      syncedAt,
       asOfDate,
       await getWindowLimitDays(db),
     );
@@ -424,6 +425,7 @@ export async function runSimplefinSync(
     const allWarnings = [
       ...providerErrors,
       ...(missingWarning ? [missingWarning] : []),
+      ...windowGapWarnings(syncedAt, windowStart, out),
       ...ingestWarnings,
     ];
     await setSimplefinLastError(
