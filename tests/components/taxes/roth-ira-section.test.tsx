@@ -26,13 +26,17 @@ vi.mock("@/lib/hooks/use-roth-ira", () => ({
 
 const { RothIraSection } = await import("@/components/taxes/roth-ira-section");
 
-// useRothIra is mocked above, so the section never reads its summary.
-const unreadSummary = {} as PaycheckSummaryQuery;
+// useRothIra is mocked above, so the section reads only the summary's
+// household tax and people.
+const summary = {
+  data: { householdTax: { wageAgi: 120_000 }, people: [] },
+  // eslint-disable-next-line no-restricted-syntax -- an invented query result holds only the fields the section reads
+} as unknown as PaycheckSummaryQuery;
 
 const renderSection = () =>
   render(
     <TooltipProvider>
-      <RothIraSection summary={unreadSummary} wageAgi={120_000} people={[]} />
+      <RothIraSection summary={summary} />
     </TooltipProvider>,
   );
 
@@ -69,6 +73,15 @@ describe("RothIraSection summary", () => {
     const summary = screen.getByText(/contribute directly\.$/);
     expect(summary).toHaveClass("text-primary");
     expect(summary).not.toHaveClass("text-muted");
+  });
+
+  it("renders nothing until the summary has a household tax", () => {
+    state.view = viewFor("direct", 0);
+    const { container } = render(
+      // eslint-disable-next-line no-restricted-syntax -- a query that hasn't answered yet: no data
+      <RothIraSection summary={{} as unknown as PaycheckSummaryQuery} />,
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("a verdict with nothing to do is muted", () => {

@@ -19,7 +19,6 @@ import {
 import { ROTH_IRA_MFS_PHASEOUT } from "@/lib/config/tax-params";
 import { rothIraAdvice } from "@/lib/pure/contributions/roth-ira-advice";
 import { OtherJobsNotes } from "@/components/taxes/other-jobs-note";
-import type { RouterOutputs } from "@/lib/trpc";
 
 const BASIS_TEXT: Record<InvestmentIncomeBasis, string> = {
   actual: "the year's actual",
@@ -33,22 +32,14 @@ const BASIS_TEXT: Record<InvestmentIncomeBasis, string> = {
 const notCounted = () =>
   `Not counted: bank/HYSA interest, gains from selling investments, RSU/ESPP and other pay outside salary and bonus, a job change mid-year (only the current job), traditional IRA deductions. Married filing separately isn't modelled: its Roth IRA phase-out is ${formatCurrency(ROTH_IRA_MFS_PHASEOUT.start, 0)}–${formatCurrency(ROTH_IRA_MFS_PHASEOUT.end, 0)}.`;
 
-type RothIraSectionProps = {
-  /** The page's paycheck summary: the Roth IRA view reads its year. */
-  summary: PaycheckSummaryQuery;
-  wageAgi: number;
-  /** The paycheck summary's people: a second current job is noted. */
-  people: RouterOutputs["paycheck"]["computeSummary"]["people"];
-};
-
-export function RothIraSection({
-  summary,
-  wageAgi,
-  people,
-}: RothIraSectionProps) {
+/** `summary`: the page's paycheck summary. The Roth IRA view reads its year,
+ *  the wage AGI its household tax, and a second current job its people. */
+export function RothIraSection({ summary }: { summary: PaycheckSummaryQuery }) {
   const user = useUser();
   const { available, view, inputs, marginSetting, setMarginSetting } =
     useRothIra(summary);
+  const household = summary.data;
+  if (!household?.householdTax) return null;
 
   if (!available || !view) {
     return (
@@ -61,7 +52,7 @@ export function RothIraSection({
               maxWidth={280}
             />
           </span>
-          <span>{formatCurrency(wageAgi)}</span>
+          <span>{formatCurrency(household.householdTax.wageAgi)}</span>
         </div>
         <p className="text-faint mt-2 text-xs">
           The Roth IRA check needs investment income and IRA balances, which
@@ -114,7 +105,7 @@ export function RothIraSection({
           <span>{formatCurrency(view.magi)}</span>
         </div>
         <OtherJobsNotes
-          people={people}
+          people={household.people}
           counted="pay is in this MAGI, so it may be low: check the direct limit by hand"
         />
         {j && (

@@ -52,11 +52,7 @@ export function TaxesContent() {
           )}
           {data.householdTax && (
             <FocusTarget topic="rothIra">
-              <RothIraSection
-                summary={summary}
-                wageAgi={data.householdTax.wageAgi}
-                people={data.people}
-              />
+              <RothIraSection summary={summary} />
             </FocusTarget>
           )}
         </div>
