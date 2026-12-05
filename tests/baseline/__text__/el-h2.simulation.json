@@ -6078,10 +6078,6 @@
      },
      {
       "category": "brokerage"
-     },
-     {
-      "category": "401k",
-      "subType": "traditional"
      }
     ],
     "holdsRealAccount": true,
@@ -8720,6 +8716,9 @@
       "rmdByPerson": [
        {
         "personName": "Robin"
+       },
+       {
+        "personName": "Quinn"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -8749,12 +8748,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "401k"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,
@@ -8902,6 +8901,9 @@
       "rmdByPerson": [
        {
         "personName": "Robin"
+       },
+       {
+        "personName": "Quinn"
        }
       ],
       "rmdOverrodeRouting": true,
@@ -8931,12 +8933,12 @@
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "403b"
+        "category": "401k"
        },
        {
         "cappedByAccount": false,
         "cappedByTaxType": false,
-        "category": "401k"
+        "category": "403b"
        },
        {
         "cappedByAccount": false,

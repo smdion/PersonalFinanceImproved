@@ -428,11 +428,11 @@
     "src/server/services/projection/relocation-analysis.ts": 424,
     "src/server/services/projection/relocation-earliest-move.ts": 66,
     "src/server/services/projection/relocation-projection.ts": 386,
-    "src/server/services/projection/strategy-analysis.ts": 626,
+    "src/server/services/projection/strategy-analysis.ts": 628,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 118,
-    "src/server/services/simulation/monte-carlo-projection.ts": 319,
-    "src/server/services/simulation/simulation-engine-input.ts": 33,
+    "src/server/services/simulation/monte-carlo-projection.ts": 320,
+    "src/server/services/simulation/simulation-engine-input.ts": 35,
     "src/server/services/simulation/simulation-stock-share.ts": 25,
     "src/server/services/sync/budget-api-push.ts": 405,
     "src/server/services/sync/preview.ts": 418,
@@ -1004,9 +1004,6 @@
     "src/server/services/investments/current-balances.ts": {
       "computeCurrentBalances": 375
     },
-    "src/server/services/investments/holdings-overview.ts": {
-      "loadHoldingsOverview": 157
-    },
     "src/server/services/investments/sec-facts.ts": {
       "refreshOne": 203
     },
@@ -1043,14 +1040,14 @@
       "computeRelocationFiProjection": 360
     },
     "src/server/services/projection/strategy-analysis.ts": {
-      "analyzeStrategy": 347,
-      "computeStrategyComparison": 221
+      "analyzeStrategy": 348,
+      "computeStrategyComparison": 222
     },
     "src/server/services/savings/summary.ts": {
       "computeSavingsSummary": 309
     },
     "src/server/services/simulation/monte-carlo-projection.ts": {
-      "computeMonteCarloProjection": 275
+      "computeMonteCarloProjection": 276
     },
     "src/server/services/sync/budget-api-push.ts": {
       "pushSnapshotToBudgetApi": 234

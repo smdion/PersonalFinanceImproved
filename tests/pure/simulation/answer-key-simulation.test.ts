@@ -12,9 +12,8 @@
  * run in the benchmark project:
  * `tests/benchmarks/answer-key-simulation-reference.test.ts`.
  *
- * Not written as figures: K6 calls a function that doesn't exist yet;
- * K7 and K9 are blocked (the `it.todo`s at the end name what unblocks
- * them).
+ * Not written as figures: K7 and K9 are blocked (the `it.todo`s at the
+ * end name what unblocks them).
  */
 import { describe, expect, it } from "vitest";
 import { xfail } from "../../fixtures/answer-key";
@@ -33,6 +32,7 @@ import {
   blendedReturnStats,
   buildCorrelationMatrix,
   choleskyDecomposition,
+  portfolioMedianRate,
   createPRNG,
 } from "@/lib/pure/simulation/random";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
@@ -148,6 +148,25 @@ describe("answer key: seeded draws, Cholesky and blend moments", () => {
     expect(stats).not.toBeNull();
     expect(Math.abs(stats!.expectedReturn - 0.08)).toBeLessThanOrEqual(1e-12);
     expect(Math.abs(stats!.volatility - 0.11292)).toBeLessThanOrEqual(5e-6);
+  });
+
+  it("sim/K6 [SIM-18] 60/40 median rate: 7.4145%, not Σ w·G's 7.041%", () => {
+    // Decision F2: the fixed-return line compounds at the mix's median rate.
+    // K5's moments, mean .08 and variance .0127504, read as a log-normal:
+    // s² = ln(1 + .0127504 / 1.08²) = .0108721; m = ln 1.08 − s²/2 =
+    // .0769610 − .0054360 = .0715250; e^m − 1 = .074145. The skeptic's 4M
+    // draws give exp(E ln(1 + R_p)) − 1 = 7.408% ± .005% (D5); this closed
+    // form is within .01 point. Σ w·G = .6 × 8.5562% + .4 × 4.7674% = 7.041%.
+    const classes = [STOCKS, BONDS];
+    const rate = portfolioMedianRate(
+      classes,
+      buildCorrelationMatrix(classes, [
+        { classAId: 1, classBId: 2, correlation: STOCK_BOND_CORRELATION },
+      ]),
+      { 1: 0.6, 2: 0.4 },
+    );
+    expect(Math.abs(rate - 0.074145)).toBeLessThanOrEqual(5e-6);
+    expect(Math.abs(rate - 0.07408)).toBeLessThanOrEqual(1e-4);
   });
 });
 
@@ -659,14 +678,6 @@ describe("answer key: the worst 5% sentence", () => {
 // ---------------------------------------------------------------------------
 
 describe("answer key: Simulation cases waiting on an item", () => {
-  // K6 (decision F2): the portfolio median rate for K5's 60/40 is
-  // exp(E ln Σ wᵢRᵢ) − 1 = 7.408% ± 0.005% a year (the skeptic's 4M draws,
-  // D5; SP-10); Σ w·G = .6 × 8.5562% + .4 × 4.7674% = 7.041% is the wrong
-  // answer today's baseline compounds at (weightedGeometricRate). The
-  // function doesn't exist yet (v0.11): write against it when added.
-  it.todo(
-    'sim/K6: blocked on v0.11 Simulation "Decided: compound at the true median rate" (decision F2: no portfolioMedianRate yet)',
-  );
   // K7: displayed volatility on the Default preset at 65 (weights
   // .40/.20/.25/.09/.06) is 9.24% by the blendedReturnStats formula, not
   // the 11.47% Σ w·s shown; F1 re-sources those rows, so the figure goes

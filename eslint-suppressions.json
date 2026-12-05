@@ -4515,7 +4515,7 @@
   },
   "src/lib/pure/simulation/random.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 5
+      "count": 4
     }
   },
   "src/lib/pure/simulation/stress-test-run.ts": {
@@ -5143,12 +5143,6 @@
     }
   },
   "src/server/services/investments/holdings-overview.ts": {
-    "max-lines-per-function": {
-      "count": 1
-    },
-    "ratchet/no-guarded-division": {
-      "count": 1
-    },
     "ratchet/no-unregistered-fallback": {
       "count": 1
     }

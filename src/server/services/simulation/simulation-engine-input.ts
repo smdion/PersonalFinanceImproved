@@ -4,26 +4,28 @@ import {
   type PlanYears,
 } from "@/lib/pure/household/household-timeline";
 import {
+  buildCorrelationMatrix,
   interpolateAllocations,
-  weightedGeometricRate,
+  portfolioMedianRate,
   type GlidePathEntry,
   type WeightedAssetClass,
 } from "@/lib/pure/simulation/random";
 import { simulationStockShareByAge } from "./simulation-stock-share";
 
-/** A base input run on the Simulation's returns: each age's geometric rate
- *  on the glide path, and the glide path's stock share by age (VPW). */
+/** A base input on the Simulation's returns: each age's median rate and stock share (VPW). */
 export async function simulationEngineInput<Base extends PlanYears>(
   db: Db,
   input: Base,
   glidePath: GlidePathEntry[],
   assetClasses: readonly WeightedAssetClass[],
+  correlations: Parameters<typeof buildCorrelationMatrix>[1],
 ) {
+  const matrix = buildCorrelationMatrix(assetClasses, correlations);
   const simulationReturnRates: { label: string; rate: number }[] = [];
   for (let a = input.currentAge; a <= planEndAgeOf(input); a++) {
     const allocations = interpolateAllocations(glidePath, a);
-    const blended = weightedGeometricRate(assetClasses, allocations);
-    simulationReturnRates.push({ label: `Age ${a}`, rate: blended });
+    const rate = portfolioMedianRate(assetClasses, matrix, allocations);
+    simulationReturnRates.push({ label: `Age ${a}`, rate });
   }
   return {
     ...input,

@@ -82,23 +82,23 @@ export function geometricMean(meanReturn: number, stdDev: number): number {
   return Math.exp(m) - 1;
 }
 
-/** The figures a class needs for the weighted blend below. */
+/** The figures a class needs for a weighted blend. */
 export type WeightedAssetClass = {
   id: number;
   meanReturn: number;
   stdDev: number;
 };
 
-/** Σ w·G over classes above 0%: the fixed-return line and the holdings' compounding rate.
- *  Not the portfolio's median rate (RULES § Known Gaps). */
-export function weightedGeometricRate(
+/** The mix's median compounding rate, the fixed-return line's and the holdings' rate: the
+ *  geometric mean of the blended return's exact mean and deviation (blendMoments), as a
+ *  log-normal. Close to exp(E ln(1 + R_p)) − 1, which Σ w·G understates. */
+export function portfolioMedianRate(
   assetClasses: readonly WeightedAssetClass[],
+  correlationMatrix: number[][],
   allocations: Record<number, number>,
 ): number {
-  return assetClasses.reduce((sum, ac) => {
-    const w = allocations[ac.id] ?? 0;
-    return w > 0 ? sum + w * geometricMean(ac.meanReturn, ac.stdDev) : sum;
-  }, 0);
+  const blend = blendMoments(assetClasses, correlationMatrix, allocations);
+  return geometricMean(blend.expectedReturn, blend.volatility);
 }
 
 // ---------------------------------------------------------------------------
@@ -264,6 +264,16 @@ export function blendedReturnStats(
 ): { expectedReturn: number; volatility: number } | null {
   if (glidePath.length === 0 || assetClasses.length === 0) return null;
   const allocations = interpolateAllocations(glidePath, age);
+  return blendMoments(assetClasses, correlationMatrix, allocations);
+}
+
+/** The exact mean and standard deviation of one year's return of a mix (weights by class id),
+ *  each class log-normal and correlated by `correlationMatrix` (in `assetClasses` order). */
+function blendMoments(
+  assetClasses: readonly WeightedAssetClass[],
+  correlationMatrix: number[][],
+  allocations: Record<number, number>,
+) {
   const weight = assetClasses.map((a) => allocations[a.id] ?? 0);
   const log = assetClasses.map((a) => logNormalParams(a.meanReturn, a.stdDev));
   let expectedReturn = 0;

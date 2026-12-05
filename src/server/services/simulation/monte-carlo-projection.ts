@@ -170,14 +170,15 @@ export async function computeMonteCarloProjection(
 
   const { returnClampMin, returnClampMax } = preset;
 
-  // Deterministic rates use GEOMETRIC means (the median compounding rate), so
-  // compounding doesn't overstate growth; the trials compound on their own.
+  // The fixed-return line compounds at the mix's median rate (portfolioMedianRate), so
+  // it tracks the trials' median; the trials compound on their own.
   // simInput's ages are the household's in either tax mode.
   const mcEngineInput = await simulationEngineInput(
     ctx.db,
     simInput,
     mcGlidePath,
     mcAssetClasses,
+    mcCorrelations,
   );
 
   // Cache key covers every trial input plus an explicit client seed's value, so

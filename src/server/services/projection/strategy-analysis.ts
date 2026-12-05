@@ -103,6 +103,7 @@ export async function computeStrategyComparison(
     baseEngineInput,
     mcGlidePath,
     mcAssetClasses,
+    mcCorrelations,
   );
   // Without a runnable Simulation the comparison still shows each
   // strategy, with no Success or Stability, and says why.
@@ -339,6 +340,7 @@ export async function analyzeStrategy(
       baseEngineInput,
       mcGlidePath,
       mcAssetClasses,
+      mcCorrelations,
     )),
     ...saved,
     // buildDecumulationDefaults already resolves the active strategy and its

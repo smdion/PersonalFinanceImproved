@@ -332,7 +332,7 @@ export function calculateXxx(input: XxxInput): XxxResult { ... }
 | E-Fund           | Essential expense coverage months                                                                                                                                                                                                                             |
 | Brokerage Goals  | View enricher: maps engine projection to per-goal status (funded/shortfall/tax cost)                                                                                                                                                                          |
 | Monte Carlo      | 500-trial simulation by default (Coast FIRE 1,000, strategy comparison 200; about 1.3 points of standard error on a 90% success rate at 500), with asset class correlations, glide path allocations, configurable presets                                     |
-| Random           | Distribution utilities (normal, log-normal) for the Simulation, the fixed-return line's rate (`weightedGeometricRate`) and the shown return and volatility (`blendedReturnStats`)                                                                             |
+| Random           | Distribution utilities (normal, log-normal) for the Simulation, the fixed-return line's rate (`portfolioMedianRate`) and the shown return and volatility (`blendedReturnStats`)                                                                               |
 | Relocation       | Budget comparison, FI target/age impact, earliest safe relocation, large purchase modeling                                                                                                                                                                    |
 
 ### Relocation Calculator
@@ -880,7 +880,7 @@ The Simulation runs the whole projection many times, each trial with its own ran
 - **Success bar.** 90% (`SIMULATION_CONFIDENCE_THRESHOLD`) for Coast FIRE, the strategy comparison's diagnosis, and the report's on-track verdict and action items (`lib/pure/advice/report/`). The screens' colour tones rate 90% and up best and 75% and up next; a tone judges nothing.
 - **Bands** are the 5th to 95th percentiles of each year's retirement balance across all trials (linear between order statistics, R's type 7). Failed trials stay in, at $0 once their money is gone.
 - **Today's dollars.** Each trial's figures are divided by that trial's own price index before the percentiles are taken. A row uses the index at its start (`growth(t)`, 1 for the first row): right for the year's withdrawal, but a year-end balance reads high: by a year's inflation for a retired household, and by the part of the first year left at the as-of date for a working one.
-- **Fixed-return line.** The Simulation's own fixed-return line compounds, each year, the weighted sum of each class's geometric mean (`services/simulation/monte-carlo-projection.ts`).
+- **Fixed-return line.** The Simulation's own fixed-return line compounds, each year, at the mix's median rate (`portfolioMedianRate`): the geometric mean of the blend's exact mean and deviation, read as a log-normal. A weighted sum of each class's geometric mean understates it, since diversification lowers the mix's drag. The holdings' expected return reads the same rate.
 
 ---
 
