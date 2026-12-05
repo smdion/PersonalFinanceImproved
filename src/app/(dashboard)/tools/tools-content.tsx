@@ -4,6 +4,7 @@
  *  state; sub-sections live in `src/components/tools/relocation/`. */
 
 import { useState, useMemo, useCallback } from "react";
+import { skipToken } from "@tanstack/react-query";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
@@ -125,11 +126,10 @@ export function ToolsContent() {
   const relocProfiles = budgetProfilesQuery.data ?? [];
   const relocDefaultProfileId =
     relocProfiles.find((p) => p.isActive)?.id ?? relocProfiles[0]?.id;
-  const hasBudgetProfile = relocDefaultProfileId !== undefined;
   const effectiveCurrentProfileId =
-    relocCurrentProfileId ?? relocDefaultProfileId ?? 0;
+    relocCurrentProfileId ?? relocDefaultProfileId;
   const effectiveTargetProfileId =
-    relocTargetProfileId ?? relocDefaultProfileId ?? 0;
+    relocTargetProfileId ?? relocDefaultProfileId;
 
   // Contribution profiles for relocation selectors
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -180,24 +180,31 @@ export function ToolsContent() {
     [peopleLookup],
   );
 
-  const buildScenarioParams = useCallback(
-    (): RelocationScenarioParams => ({
-      currentProfileId: effectiveCurrentProfileId,
-      currentBudgetColumn: relocCurrentCol,
-      currentExpenseOverride: relocCurrentOverride
-        ? parseFloat(relocCurrentOverride)
-        : null,
-      relocationProfileId: effectiveTargetProfileId,
-      relocationBudgetColumn: relocTargetCol,
-      relocationExpenseOverride: relocTargetOverride
-        ? parseFloat(relocTargetOverride)
-        : null,
-      yearAdjustments: relocYearAdjustments,
-      largePurchases: relocLargePurchases,
-      currentContributionProfileId: effectiveCurrentContributionProfileId,
-      relocationContributionProfileId: effectiveTargetContributionProfileId,
-      moveYear: relocMoveYear,
-    }),
+  // The comparison as the queries and a save send it; null with no budget profile.
+  const relocInput = useMemo(
+    () =>
+      effectiveCurrentProfileId === undefined ||
+      effectiveTargetProfileId === undefined
+        ? null
+        : {
+            currentProfileId: effectiveCurrentProfileId,
+            currentBudgetColumn: relocCurrentCol,
+            currentExpenseOverride: relocCurrentOverride
+              ? parseFloat(relocCurrentOverride)
+              : null,
+            relocationProfileId: effectiveTargetProfileId,
+            relocationBudgetColumn: relocTargetCol,
+            relocationExpenseOverride: relocTargetOverride
+              ? parseFloat(relocTargetOverride)
+              : null,
+            yearAdjustments: relocYearAdjustments,
+            contributionOverrides: [] as never[],
+            largePurchases: relocLargePurchases,
+            currentContributionProfileId: effectiveCurrentContributionProfileId,
+            relocationContributionProfileId:
+              effectiveTargetContributionProfileId,
+            moveYear: relocMoveYear,
+          },
     [
       effectiveCurrentProfileId,
       relocCurrentCol,
@@ -257,22 +264,17 @@ export function ToolsContent() {
         (s) => s.id === selectedScenarioId,
       );
       // If the query hasn't loaded yet, don't clobber the name with a placeholder.
-      if (!existing) return;
+      if (!existing || !relocInput) return;
       saveMutation.mutate({
         id: selectedScenarioId,
         name: existing.name,
-        params: buildScenarioParams(),
+        params: relocInput,
       });
     } else {
       setSaveScenarioName("");
       setShowSaveDialog(true);
     }
-  }, [
-    selectedScenarioId,
-    scenariosQuery.data,
-    saveMutation,
-    buildScenarioParams,
-  ]);
+  }, [selectedScenarioId, scenariosQuery.data, saveMutation, relocInput]);
 
   const handleSaveAsClick = useCallback(() => {
     setSaveScenarioName("");
@@ -287,11 +289,11 @@ export function ToolsContent() {
   }, [selectedScenarioId, deleteMutation]);
 
   const handleSaveDialogSubmit = useCallback(() => {
-    if (!saveScenarioName.trim()) return;
+    if (!saveScenarioName.trim() || !relocInput) return;
     saveMutation.mutate(
       {
         name: saveScenarioName.trim(),
-        params: buildScenarioParams(),
+        params: relocInput,
       },
       {
         onSuccess: (result) => {
@@ -300,73 +302,18 @@ export function ToolsContent() {
         },
       },
     );
-  }, [saveScenarioName, saveMutation, buildScenarioParams]);
+  }, [saveScenarioName, saveMutation, relocInput]);
 
-  const relocInput = useMemo(
-    () => ({
-      currentProfileId: effectiveCurrentProfileId,
-      currentBudgetColumn: relocCurrentCol,
-      currentExpenseOverride: relocCurrentOverride
-        ? parseFloat(relocCurrentOverride)
-        : null,
-      relocationProfileId: effectiveTargetProfileId,
-      relocationBudgetColumn: relocTargetCol,
-      relocationExpenseOverride: relocTargetOverride
-        ? parseFloat(relocTargetOverride)
-        : null,
-      yearAdjustments: relocYearAdjustments,
-      contributionOverrides: [] as never[],
-      largePurchases: relocLargePurchases,
-      currentContributionProfileId: effectiveCurrentContributionProfileId,
-      relocationContributionProfileId: effectiveTargetContributionProfileId,
-      moveYear: relocMoveYear,
-    }),
-    [
-      effectiveCurrentProfileId,
-      relocCurrentCol,
-      relocCurrentOverride,
-      effectiveTargetProfileId,
-      relocTargetCol,
-      relocTargetOverride,
-      relocYearAdjustments,
-      relocLargePurchases,
-      effectiveCurrentContributionProfileId,
-      effectiveTargetContributionProfileId,
-      relocMoveYear,
-    ],
-  );
   const debouncedRelocInput = useDebouncedValue(relocInput, 600);
   const relocQuery = trpc.projection.computeRelocationAnalysis.useQuery(
-    debouncedRelocInput,
-    {
-      enabled: hasBudgetProfile,
-      placeholderData: (prev) => prev,
-    },
+    debouncedRelocInput ?? skipToken,
+    { placeholderData: (prev) => prev },
   );
   const relocFiQuery = trpc.projection.computeRelocationFiProjection.useQuery(
-    {
-      currentProfileId: debouncedRelocInput.currentProfileId,
-      currentBudgetColumn: debouncedRelocInput.currentBudgetColumn,
-      currentExpenseOverride: debouncedRelocInput.currentExpenseOverride,
-      currentContributionProfileId:
-        debouncedRelocInput.currentContributionProfileId,
-      relocationProfileId: debouncedRelocInput.relocationProfileId,
-      relocationBudgetColumn: debouncedRelocInput.relocationBudgetColumn,
-      relocationExpenseOverride: debouncedRelocInput.relocationExpenseOverride,
-      relocationContributionProfileId:
-        debouncedRelocInput.relocationContributionProfileId,
-      yearAdjustments: debouncedRelocInput.yearAdjustments.map((a) => ({
-        year: a.year,
-        monthlyExpenses: a.monthlyExpenses,
-      })),
-      largePurchases: debouncedRelocInput.largePurchases,
-      moveYear: debouncedRelocInput.moveYear,
-      salaryProfileId: effectiveSalaryProfileId,
-    },
-    {
-      enabled: hasBudgetProfile,
-      placeholderData: (prev) => prev,
-    },
+    debouncedRelocInput
+      ? { ...debouncedRelocInput, salaryProfileId: effectiveSalaryProfileId }
+      : skipToken,
+    { placeholderData: (prev) => prev },
   );
   // No return rate: the engine figures wait for one (the notice says so).
   const relocFiState = relocFiQuery.data;
@@ -401,7 +348,7 @@ export function ToolsContent() {
           loadScenario={loadScenario}
           isAdmin={isAdmin(user)}
           saveIsPending={saveMutation.isPending}
-          canSave={hasBudgetProfile}
+          canSave={relocInput !== null}
           deleteIsPending={deleteMutation.isPending}
           onSaveClick={handleSaveClick}
           onSaveAsClick={handleSaveAsClick}
@@ -412,17 +359,17 @@ export function ToolsContent() {
           setSaveScenarioName={setSaveScenarioName}
           onSaveDialogSubmit={handleSaveDialogSubmit}
         />
-        {relocQuery.data?.budgetInfo ? (
+        {relocQuery.data?.budgetInfo && relocInput ? (
           <div className="space-y-4">
             <RelocationBudgetSelectors
               budgetInfo={relocQuery.data.budgetInfo}
-              effectiveCurrentProfileId={effectiveCurrentProfileId}
+              effectiveCurrentProfileId={relocInput.currentProfileId}
               setRelocCurrentProfileId={setRelocCurrentProfileId}
               relocCurrentCol={relocCurrentCol}
               setRelocCurrentCol={setRelocCurrentCol}
               relocCurrentOverride={relocCurrentOverride}
               setRelocCurrentOverride={setRelocCurrentOverride}
-              effectiveTargetProfileId={effectiveTargetProfileId}
+              effectiveTargetProfileId={relocInput.relocationProfileId}
               setRelocTargetProfileId={setRelocTargetProfileId}
               relocTargetCol={relocTargetCol}
               setRelocTargetCol={setRelocTargetCol}

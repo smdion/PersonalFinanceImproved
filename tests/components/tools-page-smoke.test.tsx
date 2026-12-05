@@ -1,9 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { skipToken } from "@tanstack/react-query";
 import {
   holdMutation,
   mutationCalls,
-  queryOptions,
+  queryCalls,
   resetTrpcMock,
   setQuery,
 } from "./trpc-mock";
@@ -208,9 +209,12 @@ describe("ToolsPage smoke", () => {
 
     expect(screen.getByRole("button", { name: /^Save$/i })).toBeDisabled();
     expect(screen.getByText(/budget profile first/i)).toBeInTheDocument();
-    expect(queryOptions("projection.computeRelocationAnalysis")).toContainEqual(
-      expect.objectContaining({ enabled: false }),
-    );
+    // No profile id stands in for the missing one: neither query runs.
+    for (const path of [
+      "projection.computeRelocationAnalysis",
+      "projection.computeRelocationFiProjection",
+    ] as const)
+      expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
   });
 
   it("invokes the save-scenario mutation path", async () => {
