@@ -7,9 +7,9 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { DEFAULT_INFLATION_RATE, DEFAULT_RETURN_RATE } from "@/lib/constants";
 import type { ChainedReturn } from "@/lib/pure/investments/returns";
 
-/** Long-run nominal S&P 500 average (~10%, Ibbotson/SBBI since 1926), the
- *  "beating the market" reference. Informational only, not used in any calculation. */
-const MARKET_AVERAGE_NOMINAL_RETURN = 0.1;
+/** Long-run nominal S&P 500 return, dividends in: the geometric average for 1928–2025
+ *  (Damodaran, histretSP), the "beating the market" reference. Informational only. */
+const MARKET_AVERAGE_NOMINAL_RETURN = 0.1002;
 
 /**
  * CAGR/cumulative headline for a multi-year filtered view; the caller renders it only when
@@ -41,7 +41,7 @@ export function FilteredSummary({
                 `Bad: below ${formatPercent(DEFAULT_INFLATION_RATE, 0)} — losing ground to inflation`,
                 `Better: ${formatPercent(DEFAULT_INFLATION_RATE, 0)}–${formatPercent(DEFAULT_RETURN_RATE, 0)} — ahead of inflation, below this app's ${formatPercent(DEFAULT_RETURN_RATE, 0)} (nominal) retirement-planning default`,
                 `Good: around ${formatPercent(DEFAULT_RETURN_RATE, 0)} — matches this app's own default planning assumption (a deliberately conservative nominal estimate, not tied to a specific historical dataset)`,
-                `Best: ${formatPercent(MARKET_AVERAGE_NOMINAL_RETURN, 0)}+ — at/above the long-run nominal S&P 500 average (~10%, Ibbotson/SBBI data since 1926), rarely sustained for long stretches`,
+                `Best: ${formatPercent(MARKET_AVERAGE_NOMINAL_RETURN, 0)}+ — at/above the long-run nominal S&P 500 average (about 10% a year, dividends in, 1928–2025, Damodaran's histretSP data), rarely sustained for long stretches`,
               ]}
               maxWidth={320}
             />
