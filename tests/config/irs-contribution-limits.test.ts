@@ -57,6 +57,18 @@ const IRS_LIMITS: Record<
       value: 70000,
       source: "IRS Notice 2024-80 — IRC §415(c)(1)(A)",
     },
+    "401k_compensation_limit": {
+      value: 350000,
+      source: "IRS Notice 2024-80 — IRC §401(a)(17)",
+    },
+    supplemental_mandatory_rate: {
+      value: 0.37,
+      source: "Treas. Reg. §31.3402(g)-1(a)(2) — the top IRC §1(j)(2) rate",
+    },
+    supplemental_mandatory_threshold: {
+      value: 1000000,
+      source: "Treas. Reg. §31.3402(g)-1(a)(2) — not indexed",
+    },
     ira_limit: {
       value: 7000,
       source: "IRS Notice 2024-80",
@@ -157,6 +169,18 @@ const IRS_LIMITS: Record<
       value: 72000,
       source: "IRS Notice 2025-67 — IRC §415(c)(1)(A)",
     },
+    "401k_compensation_limit": {
+      value: 360000,
+      source: "IRS Notice 2025-67 — IRC §401(a)(17)",
+    },
+    supplemental_mandatory_rate: {
+      value: 0.37,
+      source: "Treas. Reg. §31.3402(g)-1(a)(2); IRS Publication 15 (2026) § 7",
+    },
+    supplemental_mandatory_threshold: {
+      value: 1000000,
+      source: "Treas. Reg. §31.3402(g)-1(a)(2); IRS Publication 15 (2026) § 7",
+    },
     ira_limit: {
       value: 7500,
       source: "IRS Notice 2025-67",
@@ -243,6 +267,20 @@ const IRS_LIMITS: Record<
     hdhp_min_deductible_family: {
       value: 3400,
       source: "IRS Rev. Proc. 2025-19",
+    },
+  },
+  2027: {
+    "401k_compensation_limit": {
+      value: 375000,
+      source: "IRS Notice 2026-66 — IRC §401(a)(17)",
+    },
+    supplemental_mandatory_rate: {
+      value: 0.37,
+      source: "Treas. Reg. §31.3402(g)-1(a)(2) — the top IRC §1(j)(2) rate",
+    },
+    supplemental_mandatory_threshold: {
+      value: 1000000,
+      source: "Treas. Reg. §31.3402(g)-1(a)(2) — not indexed",
     },
   },
 };
