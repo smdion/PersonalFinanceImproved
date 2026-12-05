@@ -39,12 +39,12 @@ export async function computeRelocationFiProjection(
     moveYear: number | null;
   },
 ) {
-  // Fetch all DB tables once — both scenarios share the same base data,
-  // the Salary Profile row included. Each scenario applies its own
-  // Contribution Profile (the two buildEnginePayload calls below).
-  const data = await fetchRetirementData(ctx.db, {
-    salaryProfileId: input.salaryProfileId ?? undefined,
-  });
+  // Each scenario reads its own data; both read the same Salary Profile row.
+  const salaryProfileId = input.salaryProfileId ?? undefined;
+  const [currentData, relocData] = await Promise.all([
+    fetchRetirementData(ctx.db, { salaryProfileId }),
+    fetchRetirementData(ctx.db, { salaryProfileId }),
+  ]);
 
   // The Retirement page's saved accumulation overrides, so the current scenario's
   // balances match that page's projection.
@@ -54,18 +54,18 @@ export async function computeRelocationFiProjection(
     decumulationOverrides: dbDecumulationOverrides,
   } = await resolveProjectionOverrides(ctx.db, {}, settingNotes);
 
-  const currentProfile = data.allBudgetProfiles.find(
+  const currentProfile = currentData.allBudgetProfiles.find(
     (p) => p.id === input.currentProfileId,
   );
-  const relocProfile = data.allBudgetProfiles.find(
+  const relocProfile = relocData.allBudgetProfiles.find(
     (p) => p.id === input.relocationProfileId,
   );
   if (!currentProfile || !relocProfile) return null;
 
-  const currentItems = data.allBudgetItems.filter(
+  const currentItems = currentData.allBudgetItems.filter(
     (i) => i.profileId === currentProfile.id,
   );
-  const relocItems = data.allBudgetItems.filter(
+  const relocItems = relocData.allBudgetItems.filter(
     (i) => i.profileId === relocProfile.id,
   );
 
@@ -113,7 +113,7 @@ export async function computeRelocationFiProjection(
   // Build engine payloads — each scenario applies its own contribution
   // profile, but shares the same (Plan-pinned or globally-active)
   // Salary Profile, matching every other engine-backed endpoint.
-  const currentPayload = await buildEnginePayload(ctx.db, data, {
+  const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,
     accumulationExpenseOverride: currentAnnualExpenses,
     contributionProfileId: input.currentContributionProfileId ?? undefined,
@@ -124,7 +124,7 @@ export async function computeRelocationFiProjection(
   if (currentPayload.notConfigured)
     return { notConfigured: currentPayload.notConfigured };
 
-  const relocPayload = await buildEnginePayload(ctx.db, data, {
+  const relocPayload = await buildEnginePayload(ctx.db, relocData, {
     asOf: ctx.scope.asOf,
     accumulationExpenseOverride: relocationAnnualExpenses,
     contributionProfileId: input.relocationContributionProfileId ?? undefined,
