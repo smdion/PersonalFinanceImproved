@@ -2,11 +2,7 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/profile-switches";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import {
-  budgetShareLeft,
-  calculateProjection,
-  isWorkingYear,
-} from "@/lib/pure/engine";
+import { calculateProjection } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
@@ -18,11 +14,11 @@ import {
 import { safeDivide } from "@/lib/utils/math";
 import {
   precomputePurchases,
-  purchaseMonthlyForYear,
   steadyStateMonthly,
 } from "@/lib/pure/retirement/relocation";
 import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "./relocation-earliest-move";
+import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -121,32 +117,19 @@ export async function computeRelocationFiProjection(
   // The engine inflates last year's expenses when a year has no override, so each
   // year from the first adjusted one to retirement gets an explicit value.
   const purchasePrecomp = precomputePurchases(input.largePurchases);
-  const adjustmentByYear = new Map(
-    input.yearAdjustments.map((a) => [a.year, a.monthlyExpenses]),
-  );
-  const inflationRate = toNumber(relocPayload.settings.annualInflation);
   const currentAge = currentPayload.age;
-  // Expense schedules are keyed to the ENGINE's year 0 (the snapshot's
-  // year, which can trail the calendar), so year N carries N years of
-  // inflation exactly like the engine's own un-overridden expenses.
+  // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
   const relocBase = relocPayload.baseEngineInput;
-  // A year's spending, monthly: its typed adjustment as typed, else the budget inflated
-  // less the lines ended by then (the engine's own trimming); plus its large purchases.
-  const monthlyFor = (y: number) =>
-    (adjustmentByYear.get(y) ??
-      (relocationAnnualExpenses / 12) *
-        Math.pow(1 + inflationRate, y - engineBaseYear) *
-        budgetShareLeft(relocBase.expenseEndings, "accumulation", y)) +
-    purchaseMonthlyForYear(y, purchasePrecomp);
-  // Every working year from `from` on. Stops at the first retirement year: a budget
-  // override there replaces the seeded retirement budget (and later years inflate from it).
-  const relocExpensesFrom = (from: number) => {
-    const schedule: { year: number; value: number }[] = [];
-    for (let y = from; isWorkingYear(relocBase, y); y++)
-      schedule.push({ year: y, value: monthlyFor(y) });
-    return schedule;
-  };
+  const relocExpensesFrom = relocationExpenseSchedule(
+    relocBase,
+    {
+      annual: relocationAnnualExpenses,
+      inflationRate: toNumber(relocPayload.settings.annualInflation),
+    },
+    input.yearAdjustments,
+    purchasePrecomp,
+  );
 
   const affectedYears = [
     ...input.yearAdjustments.map((a) => a.year),
