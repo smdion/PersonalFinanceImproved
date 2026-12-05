@@ -21,9 +21,9 @@ $508,618.94
 Range $446,640.57 – $735,886.20
 Baseline: $385,441.27 (fixed returns)
 End Balance
-$720,459.71
-Range $450,845.59 – $1,141,305.85 in 2080
-Baseline: $413,050.68 (fixed returns)
+$720,459.72
+Range $450,845.58 – $1,141,305.84 in 2080
+Baseline: $413,050.66 (fixed returns)
 Coast FIRE?
 2030 (Taylor, 42)
 $45,792.15/yr sustainable
@@ -204,8 +204,8 @@ DRAW
 $314,292.06
 $0.00
 $314,292.06
-$441,351.03
-~$61.67 tax (0.4% eff.) + $57.95 on Social Security
+$441,351.01
+~$61.66 tax (0.4% eff.) + $57.95 on Social Security
 2065
 DRAW
 ---
@@ -215,7 +215,7 @@ DRAW
 $306,420.97
 $5,218.48
 $311,639.45
-$433,404.14
+$433,404.15
 ~$22.01 tax (0.2% eff.) + $22.91 on Social Security
 2070
 DRAW
@@ -235,9 +235,9 @@ DRAW
 -$17,542.33
 -$17,542.33
 $251,521.93
-$107,679.88
-$359,201.81
-$552,062.68
+$107,679.87
+$359,201.79
+$552,062.70
 ~$507.57 tax (2.9% eff.) + $560.69 on Social Security
 2080
 DRAW
@@ -245,10 +245,10 @@ DRAW
 ---
 -$18,875.18
 -$18,875.18
-$197,925.16
-$215,125.53
-$413,050.68
-$720,459.71
+$197,925.15
+$215,125.51
+$413,050.66
+$720,459.72
 ~$626.56 tax (3.3% eff.) + $677.17 on Social Security
 Lifetime Tax Paid (Retirement)$19,850.58(3.9% effective)
 How contributions & distributions are projected

@@ -230,6 +230,8 @@ interface ComputeTaxFromSlotsInput {
 
 export interface ComputeTaxFromSlotsResult {
   taxCost: number;
+  /** `taxCost` before its one rounding: what a difference of two taxes is taken from. */
+  unroundedTaxCost: number;
   actualTraditionalRate: number;
   /** `totalTraditionalWithdrawal + rothTaxableGrowth + taxableSS`: this year's ordinary income
    *  before LTCG stacking. Read this rather than re-deriving it. */
@@ -240,8 +242,7 @@ export interface ComputeTaxFromSlotsResult {
   brokerageBasisPortion: number;
   /** Taxable-gains portion of the brokerage withdrawal. */
   brokerageGainsPortion: number;
-  /** Tax on the brokerage withdrawal alone (subset of taxCost), exposed so callers don't
-   *  re-derive it from rounded components. */
+  /** Tax on the brokerage withdrawal alone (subset of taxCost), in cents: its own line. */
   brokerageTaxCost: number;
   /** Tax on taxable Social Security (subset of taxCost) at the withdrawals' average ordinary rate.
    *  Owed regardless of withdrawals, so `withdrawalTaxCost` leaves it out. */
@@ -336,27 +337,26 @@ export function computeTaxFromSlots(
       : roundToCents(brokerageGainsPortion * taxRates.brokerage);
   }
 
-  // Taxable Social Security is ordinary income too: the rate above is the
-  // average over all of it, so its share is owed at that rate. (With no
-  // brackets, the flat fallback rate — 0 in simple tax mode.)
-  const ssTaxCost = roundToCents(taxableSS * actualTraditionalRate);
-  const taxCost = roundToCents(
+  // Taxable Social Security is ordinary income, owed at the average rate above (no brackets: the
+  // fallback rate, 0 in simple mode). The sum is rounded once; the gains' tax is already in cents.
+  const ssTax = taxableSS * actualTraditionalRate;
+  const unroundedTaxCost =
     totalTraditionalWithdrawal * actualTraditionalRate +
-      rothTaxableGrowth * actualTraditionalRate +
-      rothTaxFreePortion * taxRates.roth +
-      hsaWithdrawal * taxRates.hsa +
-      brokerageTaxCost +
-      ssTaxCost,
-  );
+    rothTaxableGrowth * actualTraditionalRate +
+    rothTaxFreePortion * taxRates.roth +
+    hsaWithdrawal * taxRates.hsa +
+    brokerageTaxCost +
+    ssTax;
 
   return {
-    taxCost,
+    taxCost: roundToCents(unroundedTaxCost),
+    unroundedTaxCost,
     actualTraditionalRate,
     actualTaxableIncome,
     brokerageBasisPortion,
     brokerageGainsPortion,
     brokerageTaxCost,
-    ssTaxCost,
+    ssTaxCost: roundToCents(ssTax),
     totalTraditionalWithdrawal,
     totalRothWithdrawal,
     hsaWithdrawal,

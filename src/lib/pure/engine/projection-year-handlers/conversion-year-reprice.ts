@@ -138,7 +138,8 @@ function priceConversionYear(
   const { saleGains } = conversion;
   const brokerageGainsPortion = flow.parts.brokerageGainsPortion + saleGains;
   let brokerageTaxCost = taxFromSlots.brokerageTaxCost;
-  let taxCost = taxFromSlots.taxCost;
+  // The year's tax before its one rounding: the row's is taken from it (`taxAboveIncomeBeside`).
+  let unroundedTax = taxFromSlots.unroundedTaxCost;
   // Roth conversions are ordinary income, with the benefits they make taxable,
   // and can push the gains into a higher LTCG bracket: the gains are re-priced
   // on the revised ordinary income, and the shown rate reads it as taxable income.
@@ -176,11 +177,14 @@ function priceConversionYear(
     );
     // Re-priced through the same computeTaxFromSlots call, never a hand copy; the
     // benefits the conversion makes taxable are taxed in the conversion's tax.
-    taxCost = priceTax(taxableSS, brokerageTaxCost).taxCost;
+    unroundedTax = priceTax(taxableSS, brokerageTaxCost).unroundedTaxCost;
   } else {
     // With no filing status the tax sale's gains pay the flat rate, as the draw's do.
     if (saleGains > 0)
-      taxCost = roundToCents(taxCost + saleGains * taxRates.brokerage);
+      unroundedTax = priceTax(
+        taxableSS,
+        brokerageGainsPortion * taxRates.brokerage,
+      ).unroundedTaxCost;
     // Display-only: marginal bracket at the ceiling of the gains stack.
     // No tax is actually computed from this value.
     postConversionLtcgRate =
@@ -194,7 +198,10 @@ function priceConversionYear(
   }
 
   // The work months' pay pays its own tax: the row's is what the draws and conversion add.
-  taxCost = taxAboveIncomeBeside(taxCost, flow.priced.cost.pay.taxAlone);
+  let taxCost = taxAboveIncomeBeside(
+    { unroundedTaxCost: unroundedTax },
+    flow.priced.cost.pay.taxAlone,
+  );
   const income = {
     ...pricedYearIncome(thisYear, flow, conversion),
     realizedGains: brokerageGainsPortion,

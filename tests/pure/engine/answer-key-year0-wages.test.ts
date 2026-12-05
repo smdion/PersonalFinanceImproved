@@ -145,15 +145,13 @@ describe("answer key: a retired year 0 whose job ended before the plan (Y0W 2)",
 
   // Brackets 10% to 60,000. The RMD's tax stacks on the 20,000:
   // 10% × (60,000 − 20,000) = 4,000, then 30% × (61,493.78 − 60,000) =
-  // 448.13: 4,448.13 (4,448.134; the engine reads 4,448.14, within the
-  // case's cent). On no wages it would be 10% × 41,493.78 = 4,149.38.
+  // 448.134: 4,448.13. On no wages it would be 10% × 41,493.78 = 4,149.38.
   it("engine/Y0W-retired-ended [ENG-05] the RMD's tax stacks on the 20,000 earned before the plan: 4,448.13", () => {
     const y = row(retiredEnded(20_000, 60_000), 2026);
     if (y.phase !== "decumulation") throw new Error("2026 isn't retired");
     cents(
       { draw: y.totalTraditionalWithdrawal, tax: y.taxCost },
       { draw: 41_493.78, tax: 4_448.13 },
-      0.01,
     );
   });
 

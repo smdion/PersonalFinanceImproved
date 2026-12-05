@@ -297,7 +297,7 @@ $0.00
 $0.00
 $4,810,434.63
 1 warning
-Lifetime Tax Paid (Retirement)$54,097.64(2.3% effective)
+Lifetime Tax Paid (Retirement)$54,097.63(2.3% effective)
 How contributions & distributions are projected
 Accumulation Engine?
 Routes contributions across 401k, IRA, HSA, and brokerage using waterfall, percentage, or per-account specs. Handles IRS limit growth, catch-up contributions (SECURE 2.0), employer matches, Roth/Traditional splits, and overflow to brokerage.

@@ -1895,25 +1895,25 @@ describe("answer key: Social Security above the need (decision D6)", () => {
   // Need 60,000 × 10/12 = 50,000; Social Security 100,000 × 10/12 =
   // 83,333.33, so its surplus is 33,333.33 and nothing else is drawn.
   // Taxable Social Security: provisional income 41,493.78 + 41,666.67 =
-  // 83,160.45; 0.85 × (83,160.45 − 44,000) + 6,000 = 39,286.38. Tax at 20%,
-  // each stream in cents: 8,298.76 on the RMD + 7,857.28 on Social Security
-  // = 16,156.04, all paid by the surplus. The RMD's excess is all of it,
-  // 41,493.78; the surplus left, 33,333.33 − 16,156.04 = 17,177.29, is
-  // reinvested beside it: 58,671.07. Spending: 41,493.78 − 16,156.04 −
-  // 58,671.07 + 83,333.33 = 50,000.
+  // 83,160.45; 0.85 × (83,160.45 − 44,000) + 6,000 = 39,286.38. Tax at 20%
+  // on 41,493.78 + 39,286.38 = 80,780.16, rounded once: 16,156.03, all paid
+  // by the surplus. The RMD's excess is all of it, 41,493.78; the surplus
+  // left, 33,333.33 − 16,156.03 = 17,177.30, is reinvested beside it:
+  // 58,671.08. Spending: 41,493.78 − 16,156.03 − 58,671.08 + 83,333.33 =
+  // 50,000.
   it("engine/D6-RMD [RET-06] an RMD and Social Security past the need share one reinvestment", () => {
     const y0 = retiredRow(years(benefits(100_000), IRA()), 2026);
     cents(y0.rmdAmount, 41_493.78);
-    cents(y0.taxCost, 16_156.04);
+    cents(y0.taxCost, 16_156.03);
     cents(y0.rmdExcessAmount, 41_493.78);
     cents(y0.reinvested.rmd, 41_493.78);
-    cents(y0.reinvested.socialSecurity, 17_177.29);
+    cents(y0.reinvested.socialSecurity, 17_177.3);
     cents(y0.spending, 50_000);
-    cents(y0.balanceByTaxType.afterTax, 58_671.07);
+    cents(y0.balanceByTaxType.afterTax, 58_671.08);
   });
 
   // With RMD money set to be spent, the RMD's 41,493.78 is spent; Social
-  // Security's 17,177.29 past the need is still reinvested (the setting
+  // Security's 17,177.30 past the need is still reinvested (the setting
   // names RMD money only). Spending: 50,000 + 41,493.78 = 91,493.78.
   it("engine/D6-spend [RET-06] spent RMD money leaves Social Security's surplus reinvested", () => {
     const y0 = retiredRow(
@@ -1922,9 +1922,9 @@ describe("answer key: Social Security above the need (decision D6)", () => {
     );
     cents(y0.rmdExcessAmount, 41_493.78);
     cents(y0.reinvested.rmd, 0);
-    cents(y0.reinvested.socialSecurity, 17_177.29);
+    cents(y0.reinvested.socialSecurity, 17_177.3);
     cents(y0.spending, 91_493.78);
-    cents(y0.balanceByTaxType.afterTax, 17_177.29);
+    cents(y0.balanceByTaxType.afterTax, 17_177.3);
   });
 });
 

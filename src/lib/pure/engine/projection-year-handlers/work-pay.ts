@@ -139,8 +139,8 @@ function splitYearWages(
   return taxYearWages(wages, earners);
 }
 
-/** The tax ordinary income owes alone, with no draw: the year's grown brackets and deduction
- *  on it. A retirement year's work months and a gap year's pay are priced here. */
+/** The tax ordinary income owes alone, with no draw, unrounded: the year's grown brackets and
+ *  deduction on it. A retirement year's work months and a gap year's pay are priced here. */
 export function taxAloneOn(
   ctx: Pick<ProjectionContext, "input">,
   balances: ProjectionLoopState["balances"],
@@ -161,7 +161,7 @@ export function taxAloneOn(
     filingStatus: ctx.input.filingStatus,
     rothTaxableGrowth: 0,
     penaltyCost: 0,
-  }).taxCost;
+  }).unroundedTaxCost;
 }
 
 /** The work months' pay: each earner's own salary for their own months (`workMonths`), each
