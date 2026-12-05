@@ -4,7 +4,10 @@ import { formatCurrency } from "@/lib/utils/format";
 import { useRothIra } from "@/lib/hooks/use-roth-ira";
 import { useHouseholdIncomeSummary } from "@/lib/hooks/use-household-income-summary";
 import { rothIraAdvice } from "@/lib/pure/contributions/roth-ira-advice";
-import { ROTH_IRA_STEP_SHORT_LABELS } from "@/lib/config/display-labels";
+import {
+  ROTH_IRA_STEP_SHORT_LABELS,
+  UNTIL_FILING_DEADLINE,
+} from "@/lib/config/display-labels";
 
 /** Verdict in a few words: the dashboard line when the advice asks nothing. */
 const SHORT_VERDICT = {
@@ -22,7 +25,7 @@ export function RothIraLine({ wageAgi }: { wageAgi: number }) {
   const { available, view } = useRothIra(useHouseholdIncomeSummary());
   const j = view?.judgement ?? null;
   const action = view
-    ? rothIraAdvice(view, "until the tax-filing deadline")?.action
+    ? rothIraAdvice(view, UNTIL_FILING_DEADLINE)?.action
     : null;
   return (
     <div className="flex justify-between">

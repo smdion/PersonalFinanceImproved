@@ -8,7 +8,10 @@ import type {
   RecommendationUrgency,
 } from "@/lib/pure/advice/recommendations";
 import { formatCurrency } from "@/lib/utils/format";
-import { filingStatusLabel } from "@/lib/config/display-labels";
+import {
+  filingStatusLabel,
+  UNTIL_FILING_DEADLINE,
+} from "@/lib/config/display-labels";
 import type { RothIraView } from "@/lib/pure/contributions/roth-ira";
 import { rothIraAdvice } from "@/lib/pure/contributions/roth-ira-advice";
 
@@ -34,7 +37,7 @@ export function recommendationsFromRothIra(
     pastYear || (taxYear === thisYear && monthDay >= nowFrom) ? "now" : "soon";
   const deadline = pastYear
     ? `by the ${taxYear} filing deadline`
-    : "until the tax-filing deadline";
+    : UNTIL_FILING_DEADLINE;
   const range = `${formatCurrency(j.phaseOutStart, 0)}–${formatCurrency(j.phaseOutEnd, 0)}`;
   // What to do given how each person contributes (direct or backdoor) —
   // nothing when the route they use already fits this income.

@@ -77,6 +77,10 @@ export const ROTH_IRA_STEP_SHORT_LABELS: Record<RothIraStep, string> = {
   waitForFinalIncome: "Wait for final income",
 };
 
+/** When a year's money outside payroll (an IRA, an HSA funded directly) is
+ *  allowed: up to the next spring's filing deadline (IRC 6072(a)). */
+export const UNTIL_FILING_DEADLINE = "until the tax-filing deadline";
+
 /** Why a joint account with no job refuses a percent: it has no pay of its own. */
 export const JOINT_PERCENT_REFUSED = {
   salary:

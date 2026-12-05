@@ -12,6 +12,7 @@ import {
 } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { isHighInterestDebt } from "@/lib/config/debts";
+import { UNTIL_FILING_DEADLINE } from "@/lib/config/display-labels";
 import {
   definition,
   meetsMoneyGuyRate,
@@ -128,7 +129,7 @@ function limitGapStep(r: MilestoneLimit, year: number): string {
   const gap = r.limit - r.contributed;
   const base = `${r.owner} ${r.label}: ${formatCurrency(gap)} more reaches the ${year} IRS limit`;
   if (r.payroll === false)
-    return `${base} — ${year} contributions are allowed until the tax-filing deadline`;
+    return `${base} — ${year} contributions are allowed ${UNTIL_FILING_DEADLINE}`;
   if (r.payroll === true && r.checksLeft != null)
     return r.checksLeft > 0
       ? `${base} — about ${formatCurrency(gap / r.checksLeft)} more a paycheck for the ${r.checksLeft} left this year`

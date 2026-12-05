@@ -12,7 +12,10 @@ import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useRothIra } from "@/lib/hooks/use-roth-ira";
 import type { PaycheckSummaryQuery } from "@/lib/hooks/use-household-income-summary";
 import type { InvestmentIncomeBasis } from "@/lib/pure/investments/investment-income";
-import { filingStatusLabel } from "@/lib/config/display-labels";
+import {
+  filingStatusLabel,
+  UNTIL_FILING_DEADLINE,
+} from "@/lib/config/display-labels";
 import { ROTH_IRA_MFS_PHASEOUT } from "@/lib/config/tax-params";
 import { rothIraAdvice } from "@/lib/pure/contributions/roth-ira-advice";
 import { OtherJobsNotes } from "@/components/taxes/other-jobs-note";
@@ -69,7 +72,7 @@ export function RothIraSection({
   }
 
   const j = view.judgement;
-  const advice = rothIraAdvice(view, "until the tax-filing deadline");
+  const advice = rothIraAdvice(view, UNTIL_FILING_DEADLINE);
   const income = inputs?.investmentIncome;
   const coverageGaps = [
     ...(inputs?.unfedTaxableAccounts.length
