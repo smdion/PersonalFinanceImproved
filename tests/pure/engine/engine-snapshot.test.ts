@@ -1918,7 +1918,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(27265.69);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(152056.07);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -1992,7 +1992,7 @@ describe("engine snapshot parity", () => {
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(32563.7);
-    expect(metrics.finalYear?.allAccountsBalance).toBe(139351.05);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(0);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -3664,7 +3664,7 @@ describe("engine snapshot parity", () => {
     // The QCD debit lands on the IRA's part, so the withdrawal fan-out sees
     // the post-QCD capacity; the QCD, maximized to the cap, leaves the
     // account each year rather than compounding.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2320452.46);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2315744.75);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });

@@ -10,6 +10,9 @@ import type {
   GuytonKlingerStrategyParams,
 } from "../types/spending-strategy";
 
+/** GK06 p7: capital preservation stops this many years before the horizon. */
+const CAPITAL_PRESERVATION_SUNSET_YEARS = 15;
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -48,6 +51,8 @@ export interface GuytonKlingerInput {
   isFirstDecumulationYear: boolean;
   /** Year index > 0 (needed to check if inflation was applied). */
   yearIndex: number;
+  /** Years from this year to the Projection's final year: capital preservation is off under 15. */
+  yearsToProjectionEnd: number;
   // --- Cross-year state (orchestrator-owned) ---
   /** Initial withdrawal rate, set on first decumulation year. Null if not yet set. */
   initialWithdrawalRate: number | null;
@@ -164,20 +169,9 @@ export function applyGuytonKlinger(
   });
   if (portfolioShare(projectedExpenses) <= 0) return covered(projectedExpenses);
 
-  // Withdrawal rule: skip inflation adjustment after a loss year
-  if (
-    gk.skipInflationAfterLoss &&
-    input.priorYearReturn != null &&
-    input.priorYearReturn < 0
-  ) {
-    // Undo the inflation adjustment that was applied by the orchestrator
-    if (!hasBudgetOverride && yearIndex > 0) {
-      projectedExpenses = projectedExpenses / (1 + effectiveInflation);
-      guardrailTriggered = "skip_inflation";
-    }
-  }
-
-  initialWithdrawalRate = rescaleForSocialSecurity(
+  // This year's initial rate, restated for a Social Security change on the
+  // year's spending before any rule.
+  const anchor = rescaleForSocialSecurity(
     initialWithdrawalRate,
     projectedExpenses,
     input.priorSsIncome,
@@ -185,23 +179,44 @@ export function applyGuytonKlinger(
     input.ssIncome,
     input.ssGrowthFactor ?? 1,
   );
+  initialWithdrawalRate = anchor;
+  // Each rate is judged as dollars of draw, in cents, so a rate exactly on a
+  // rail (5% × 0.8 of the balance) is on it, never past it by float noise.
+  const drawCents = (spending: number) =>
+    roundToCents(portfolioShare(spending));
+  const railDraw = (rail: number) =>
+    roundToCents(anchor * rail * portfolioBalance);
+
+  // Withdrawal rule (GK06 p5): after a loss year, skip the inflation raise
+  // when the raised amount's rate would be above the initial rate.
+  if (
+    gk.skipInflationAfterLoss &&
+    input.priorYearReturn != null &&
+    input.priorYearReturn < 0 &&
+    !hasBudgetOverride &&
+    yearIndex > 0 &&
+    drawCents(projectedExpenses) > railDraw(1)
+  ) {
+    projectedExpenses = projectedExpenses / (1 + effectiveInflation);
+    guardrailTriggered = "skip_inflation";
+  }
 
   // Check guardrails — moves are a share of the portfolio draw.
   const draw = portfolioShare(projectedExpenses);
   // The withdrawal rule took spending under Social Security: covered too.
   if (draw <= 0) return covered(projectedExpenses);
-  // Each rail is judged as dollars of draw, in cents, so a rate exactly on a
-  // rail (5% × 0.8 of the balance) is on it, never past it by float noise.
-  const drawCents = roundToCents(draw);
-  const railDraw = (rail: number) =>
-    roundToCents(initialWithdrawalRate * rail * portfolioBalance);
-  if (drawCents < railDraw(gk.upperGuardrail)) {
+  const judged = drawCents(projectedExpenses);
+  if (judged < railDraw(gk.upperGuardrail)) {
     // Portfolio has grown — increase spending
     projectedExpenses = roundToCents(
       projectedExpenses + draw * gk.increasePercent,
     );
     guardrailTriggered = "increase";
-  } else if (drawCents > railDraw(gk.lowerGuardrail)) {
+  } else if (
+    // Capital preservation is off in the Projection's final 15 years (GK06 p7).
+    input.yearsToProjectionEnd >= CAPITAL_PRESERVATION_SUNSET_YEARS &&
+    judged > railDraw(gk.lowerGuardrail)
+  ) {
     // Portfolio has shrunk — decrease spending
     projectedExpenses = roundToCents(
       projectedExpenses - draw * gk.decreasePercent,
@@ -251,6 +266,7 @@ export function applyGuytonKlingerStrategy(
     isFirstDecumulationYear:
       input.crossYearState.initialWithdrawalRate === null,
     yearIndex: input.yearIndex,
+    yearsToProjectionEnd: input.yearsToProjectionEnd,
     initialWithdrawalRate: input.crossYearState.initialWithdrawalRate,
     priorYearReturn: input.crossYearState.priorYearReturn,
     priorSsIncome: input.crossYearState.priorYearSsIncome,

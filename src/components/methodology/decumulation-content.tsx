@@ -205,13 +205,14 @@ export function DecumulationMethodologyContent() {
             spending that responds to portfolio performance. When your current
             withdrawal rate drops below the upper guardrail (portfolio grew),
             spending increases. When it rises above the lower guardrail
-            (portfolio shrank), spending decreases. The withdrawal rule skips
-            inflation adjustments after a loss year. The withdrawal rate is
-            spending less Social Security, with tax left out, over the
-            portfolio&apos;s balance at the end of last year. A raise or cut is
-            10% of that amount. When Social Security starts (or changes), the
-            starting rate moves by the same step: it&apos;s not market news, so
-            it neither raises nor cuts spending by itself.
+            (portfolio shrank), spending decreases, until the Projection&apos;s
+            last 15 years. After a loss year, the withdrawal rule skips the
+            inflation raise if the rate would top the starting rate. The
+            withdrawal rate is spending less Social Security, with tax left out,
+            over the portfolio&apos;s balance at the end of last year. A raise
+            or cut is 10% of that amount. When Social Security starts (or
+            changes), the starting rate moves by the same step: it&apos;s not
+            market news, so it neither raises nor cuts spending by itself.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want explicit rules for when to increase or

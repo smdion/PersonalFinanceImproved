@@ -632,7 +632,7 @@ describe("monte carlo integration", () => {
     // strategy ever mutates), it correctly drops to ~0.025 -- almost none
     // of even the surviving trials kept spending within 75% of the real
     // stated budget.
-    expect(result.successRate).toBeCloseTo(0.175, 5);
+    expect(result.successRate).toBeCloseTo(0.05, 5);
     expect(result.budgetStabilityRate).toBeLessThan(0.1);
     expect(result.budgetStabilityRate).toBeLessThan(result.successRate);
   });

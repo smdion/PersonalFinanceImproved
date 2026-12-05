@@ -29,6 +29,7 @@ function makeInput(
     cpiInflation: 0.025,
     hasBudgetOverride: false,
     yearIndex: 1,
+    yearsToProjectionEnd: 30,
     age: 66,
     ssIncome: 0,
     crossYearState: initialCrossYearState(),

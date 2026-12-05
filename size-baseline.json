@@ -68,7 +68,7 @@
     "src/components/investments/holdings-section.tsx": 794,
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
-    "src/components/methodology/decumulation-content.tsx": 862,
+    "src/components/methodology/decumulation-content.tsx": 863,
     "src/components/methodology/methodology-content.tsx": 552,
     "src/components/methodology/validation-content.tsx": 525,
     "src/components/net-worth/spreadsheet/spreadsheet-year-over-year-table.tsx": 461,
@@ -633,7 +633,7 @@
       "AccumulationMethodologyContent": 364
     },
     "src/components/methodology/decumulation-content.tsx": {
-      "DecumulationMethodologyContent": 848
+      "DecumulationMethodologyContent": 849
     },
     "src/components/methodology/methodology-content.tsx": {
       "MethodologyContent": 546
@@ -953,7 +953,7 @@
       "distributeContributions": 206
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-      "runPreYearSetup": 269
+      "runPreYearSetup": 270
     },
     "src/lib/pure/engine/rmd-enforcement.ts": {
       "enforceOwnerRmds": 152

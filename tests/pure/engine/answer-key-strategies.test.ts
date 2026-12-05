@@ -117,6 +117,7 @@ function input(
     cpiInflation: 0,
     hasBudgetOverride: false,
     yearIndex: 1,
+    yearsToProjectionEnd: 30,
     age: 70,
     ssIncome: 0,
     ssIncomeToday: 0,
@@ -293,7 +294,6 @@ function withdrawn(y: EngineYearProjection): number {
 
 // The v0.11 items each expected failure waits on (todo/v0.11.x.md
 // § Strategies, § Engine).
-const GK06_RULES = `v0.11 Strategies "Guardrails isn't the published GK06 rule set"`;
 const RMD_AGE = `v0.11 Strategies "RMD Spending starts at a hard-coded 72"`;
 const DECLINE_CARRY = `v0.11 Strategies "RMD Spending starts at a hard-coded 72" (Spending Decline: carry last year's amount)`;
 const REAL_BOUNDS = `v0.11 Strategies "Vanguard Dynamic: switch the ceiling and floor to real" (decision G4)`;
@@ -486,17 +486,15 @@ describe("answer key: Guardrails", () => {
     );
   });
 
-  xfail({
-    id: "strategies/C18 [WDR-08]",
-    todo: GK06_RULES,
+  it("strategies/C18 [WDR-08] a loss year with the rate under the initial: no freeze, 51,500", () => {
     // IWR 5%, w 50,000, π 3%, R −8%, B 1,100,000. Candidate 51,500 ÷
     // 1,100,000 = 4.68%, not above 5% → no freeze (GK06 p5 needs both
     // the loss and the rate above IWR); 4.68% is inside the rails →
-    // 51,500. Today the freeze is unconditional: 50,000 (verdict G1).
-    run: () =>
+    // 51,500.
+    cents(
       gk({ iwr: 0.05, prior: 50_000, pi: 0.03, R: -0.08, B: 1_100_000 }),
-    expected: 51_500,
-    today: 50_000,
+      51_500,
+    );
   });
 
   it("strategies/C19 [WDR-08] the frozen amount is tested, not the inflated one: 50,000", () => {
@@ -521,8 +519,8 @@ describe("answer key: Guardrails", () => {
 
   // C21, the sunset, through the engine: the rule (DECISIONS "Guardrails
   // sunset (OPEN-4)") is "live while the year is at least 15 years before
-  // the Projection's final year", and the strategy function takes no
-  // year or end today, so only an engine run lets the fix land. The key's
+  // the Projection's final year", and the engine is what knows the final
+  // year, so the case runs the engine. The key's
   // own figures (age 86, horizon 100, w 50,000, R +1%, B 700,000: 51,500;
   // at 85, 46,350) are the same rule at rule level; the engine can't reach
   // B 700,000 after a gain year from a 5% anchor, so this ledger reaches
@@ -535,33 +533,30 @@ describe("answer key: Guardrails", () => {
   //         R +1% → (806,000 − 46,350) × 1.01 = 767,246.50.
   //   2029: candidate 47,740.50 ÷ 767,246.50 = 6.22% > 6%, no loss; CPR
   //         off in the final 15 years → 47,740.50 (GK06 p7; MS25 p21).
-  //         Today the cut fires: 47,740.50 × 0.9 = 42,966.45.
-  // The Projection ends 2043 (`projectionEndYear`; the last row is 2042,
-  // E7). Either reading of "final year" puts 2027 inside the live years
-  // (≤ 2027 or ≤ 2028) and 2029 outside them, so the case doesn't turn
-  // on E7's fix.
-  xfail({
-    id: "strategies/C21 [WDR-08]",
-    todo: GK06_RULES,
-    run: () =>
-      pick(
-        engineAmounts(
-          retiree({
-            birthYear: 1956,
-            startYear: 2026,
-            endYear: 2043,
-            accounts: [roth(1_000_000)],
-            spend: 50_000,
-            inflation: 0.03,
-            returns: { 70: -0.3, 71: 0.3, 72: 0.01, 73: 0 },
-            strategy: "guyton_klinger",
-          }),
-        ),
-        { live2027: 2027, inside2028: 2028, sunset2029: 2029 },
+  // The Projection ends 2043 (`projectionEndYear`). Either reading of
+  // "final year" (2042 or 2043) puts 2027 inside the live years (≤ 2027
+  // or ≤ 2028) and 2029 outside them.
+  it("strategies/C21 [WDR-08] capital preservation stops in the final 15 years", () => {
+    const got = pick(
+      engineAmounts(
+        retiree({
+          birthYear: 1956,
+          startYear: 2026,
+          endYear: 2043,
+          accounts: [roth(1_000_000)],
+          spend: 50_000,
+          inflation: 0.03,
+          returns: { 70: -0.3, 71: 0.3, 72: 0.01, 73: 0 },
+          strategy: "guyton_klinger",
+        }),
       ),
-    expected: { live2027: 45_000, inside2028: 46_350, sunset2029: 47_740.5 },
-    today: { live2027: 45_000, inside2028: 46_350, sunset2029: 42_966.45 },
-    tolerance: ENGINE,
+      { live2027: 2027, inside2028: 2028, sunset2029: 2029 },
+    );
+    cents(
+      got,
+      { live2027: 45_000, inside2028: 46_350, sunset2029: 47_740.5 },
+      ENGINE,
+    );
   });
 
   it("strategies/C22 [WDR-08] prosperity has no sunset: 56,650 at 95", () => {

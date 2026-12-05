@@ -264,6 +264,7 @@ export function runPreYearSetup(
       ),
       hasBudgetOverride: budgetOverrideMap.has(year),
       yearIndex,
+      yearsToProjectionEnd: input.projectionEndYear - year,
       age,
       primaryPersonAge: primaryAge,
       // A couple's VPW uses the younger spouse's age.

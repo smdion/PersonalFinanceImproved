@@ -29,6 +29,7 @@ function makeGKInput(
     hasBudgetOverride: false,
     isFirstDecumulationYear: false,
     yearIndex: 1,
+    yearsToProjectionEnd: 30,
     initialWithdrawalRate: 0.05,
     priorYearReturn: 0.07,
     priorSsIncome: null,
@@ -147,6 +148,48 @@ describe("applyGuytonKlinger", () => {
       expect(result.guardrailTriggered).toBe("decrease");
       expect(result.projectedExpenses).toBeCloseTo(45000, -2); // 50000 * 0.9
     });
+
+    it("cuts while 15 years remain, not with 14 (GK06 p7 sunset)", () => {
+      const cut = (yearsToProjectionEnd: number) =>
+        applyGuytonKlinger(
+          makeGKInput({ portfolioBalance: 600000, yearsToProjectionEnd }),
+        );
+      expect(cut(15).projectedExpenses).toBe(45000);
+      expect(cut(14).guardrailTriggered).toBeNull();
+      expect(cut(14).projectedExpenses).toBe(50000);
+    });
+
+    it("keeps the raise in the final 15 years (prosperity has no sunset)", () => {
+      const result = applyGuytonKlinger(
+        makeGKInput({ portfolioBalance: 2000000, yearsToProjectionEnd: 0 }),
+      );
+      expect(result.guardrailTriggered).toBe("increase");
+    });
+  });
+
+  describe("withdrawal rule rate test (GK06 p5)", () => {
+    const afterLoss = (portfolioBalance: number) =>
+      applyGuytonKlinger(
+        makeGKInput({
+          priorYearReturn: -0.08,
+          projectedExpenses: 51500,
+          portfolioBalance,
+        }),
+      );
+
+    it("freezes when the raised amount's rate is above the initial rate", () => {
+      // 51,500 ÷ 1,000,000 = 5.15% > 5% → 50,000.
+      const result = afterLoss(1000000);
+      expect(result.guardrailTriggered).toBe("skip_inflation");
+      expect(result.projectedExpenses).toBeCloseTo(50000, 2);
+    });
+
+    it("keeps the raise when the rate is exactly the initial rate", () => {
+      // 51,500 ÷ 1,030,000 = 5.00%, not above → 51,500.
+      const result = afterLoss(1030000);
+      expect(result.guardrailTriggered).toBeNull();
+      expect(result.projectedExpenses).toBe(51500);
+    });
   });
 
   describe("no guardrail triggered", () => {
@@ -185,6 +228,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       cpiInflation: 0.03,
       hasBudgetOverride: false,
       yearIndex: 0,
+      yearsToProjectionEnd: 30,
       age: 65,
       ssIncome: 0,
       crossYearState: initialCrossYearState(),
@@ -202,6 +246,7 @@ describe("applyGuytonKlingerStrategy (wrapper)", () => {
       cpiInflation: 0.03,
       hasBudgetOverride: false,
       yearIndex: 1,
+      yearsToProjectionEnd: 30,
       age: 66,
       ssIncome: 0,
       crossYearState: {
@@ -314,6 +359,7 @@ describe("applyGuytonKlinger — the withdrawal rate is what the portfolio pays"
         cpiInflation: 0.025,
         hasBudgetOverride: false,
         yearIndex: year,
+        yearsToProjectionEnd: 30,
         age: 65 + year,
         crossYearState: { ...state, priorYearReturn: 0 },
       });

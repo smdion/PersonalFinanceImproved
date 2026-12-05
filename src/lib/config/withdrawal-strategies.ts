@@ -268,7 +268,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.01,
         default: 1.2,
         tooltip:
-          "If current withdrawal rate exceeds initial rate × this factor, decrease spending (capital preservation rule).",
+          "If current withdrawal rate exceeds initial rate × this factor, decrease spending (capital preservation rule). Off in the Projection's final 15 years.",
         group: "preservation",
       },
       {
@@ -292,7 +292,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         type: "boolean",
         default: true,
         tooltip:
-          "Skip inflation adjustment in years following a portfolio loss (Guyton and Klinger's withdrawal rule).",
+          "After a year the portfolio lost money, skip the inflation adjustment when the adjusted withdrawal rate would be above the initial rate (Guyton and Klinger's withdrawal rule).",
       },
     ],
     crossYearStateKeys: [
@@ -302,7 +302,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "priorYearSsIncome",
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below 80% of the initial rate (portfolio doing well), increase spending 10%. If it exceeds 120% (portfolio struggling), cut spending 10%. Also skips inflation after loss years. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. The 10% moves are 10% of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below 80% of the initial rate (portfolio doing well), increase spending 10%. If it exceeds 120% (portfolio struggling), cut spending 10%. After a loss year it also skips the inflation raise, when the raised amount's rate would be above the initial rate. The 10% cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. The 10% moves are 10% of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
       strengths: [
         "Strong portfolio protection — 100% success rate in most scenarios",
         "Responds to both good and bad markets with clear, rule-based adjustments",
