@@ -692,9 +692,6 @@
       "YearRow": 715,
       "YearRow.map()": 387
     },
-    "src/components/portfolio/account-balance-overview.tsx": {
-      "AccountBalanceOverview": 238
-    },
     "src/components/portfolio/new-snapshot-form.tsx": {
       "NewSnapshotForm": 592,
       "NewSnapshotForm.iife()": 180,

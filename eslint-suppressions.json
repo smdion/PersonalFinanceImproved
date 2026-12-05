@@ -1644,16 +1644,7 @@
     }
   },
   "src/components/portfolio/account-balance-overview.tsx": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "ratchet/no-abbreviation": {
-      "count": 7
-    },
-    "ratchet/no-config-reach-through": {
       "count": 1
     }
   },
