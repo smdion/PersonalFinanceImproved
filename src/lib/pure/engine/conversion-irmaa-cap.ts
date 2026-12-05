@@ -7,7 +7,7 @@ import {
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { conversionIncome, type ConversionYear } from "./conversion-income";
-import { largestFitting } from "./conversion-tax";
+import { largestUnder } from "./conversion-tax";
 import { countReachingAgeRule } from "@/lib/pure/household/age";
 
 /** Whether anyone is on Medicare in the premium year that reads `year`'s
@@ -87,8 +87,7 @@ function capUnderCliff(
   );
   if (!saleGainsAt) return alone;
   // The sale's gains rise with the conversion, so the cap is at most the conversion's alone.
-  const fits = (c: number) =>
-    roundToCents(magiWithoutConversion + income.added(c + saleGainsAt(c))) <=
-    nextCliff;
-  return fits(alone) ? alone : largestFitting(alone, fits);
+  const magiAt = (c: number) =>
+    roundToCents(magiWithoutConversion + income.added(c + saleGainsAt(c)));
+  return largestUnder(alone, magiAt, nextCliff);
 }

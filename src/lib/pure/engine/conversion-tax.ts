@@ -147,10 +147,7 @@ export function conversionTaxPaid(
 
 /** The largest whole-cent amount, at most `upTo`, that `fits` (0 when none); `fits` holds for every
  *  amount below one it holds for, as a tax that rises with the conversion does. */
-export function largestFitting(
-  upTo: number,
-  fits: (amount: number) => boolean,
-) {
+function largestFitting(upTo: number, fits: (amount: number) => boolean) {
   let over = Math.round(upTo * 100) + 1;
   let fitting = 0;
   if (!fits(0)) return 0;
@@ -160,6 +157,40 @@ export function largestFitting(
     else over = mid;
   }
   return fitting / 100;
+}
+
+/** The largest whole-cent amount, at most `upTo`, whose `measure` is at most `limit` (0 when none).
+ *  `measure` rises at least a dollar a dollar, so the top less its excess fits: secant steps from
+ *  there, each checked a cent above, then halving whatever is left. */
+export function largestUnder(
+  upTo: number,
+  measure: (amount: number) => number,
+  limit: number,
+): number {
+  let over = Math.round(upTo * 100);
+  let overAt = measure(over / 100);
+  if (overAt <= limit) return over / 100;
+  let fit = Math.max(0, Math.floor(over - (overAt - limit) * 100));
+  let fitAt = measure(fit / 100);
+  if (fitAt > limit && fit > 0) {
+    fit = 0;
+    fitAt = measure(0);
+  }
+  if (fitAt > limit) return 0;
+  const probe = (cents: number) => {
+    const at = measure(cents / 100);
+    if (at <= limit) [fit, fitAt] = [cents, at];
+    else [over, overAt] = [cents, at];
+    return at <= limit;
+  };
+  for (let step = 0; step < 6 && over - fit > 1; step++) {
+    const share = (limit - fitAt) / (overAt - fitAt);
+    const guess = fit + Math.floor(share * (over - fit));
+    if (probe(Math.min(over - 1, Math.max(fit + 1, guess))) && over - fit > 1)
+      probe(fit + 1);
+  }
+  while (over - fit > 1) probe(Math.floor((fit + over) / 2));
+  return fit / 100;
 }
 
 /** The largest whole-cent conversion, at most `conversion`, whose rounded tax `cash` pays. */

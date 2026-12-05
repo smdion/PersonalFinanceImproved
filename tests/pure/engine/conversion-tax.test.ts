@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   conversionTaxCost,
   conversionTaxPaid,
+  largestUnder,
 } from "@/lib/pure/engine/conversion-tax";
 import {
   conversionIncome,
@@ -137,5 +138,36 @@ describe("conversionTaxPaid (CV1)", () => {
     expect(r.conversion).toBeLessThan(
       paidFor(income, 20_000, 1_000).conversion,
     );
+  });
+});
+
+describe("largestUnder", () => {
+  /** The largest whole cent at most `upTo` whose measure is at most `limit`, cent by cent. */
+  const byCents = (
+    upTo: number,
+    measure: (a: number) => number,
+    limit: number,
+  ) => {
+    let cents = Math.round(upTo * 100);
+    while (cents > 0 && measure(cents / 100) > limit) cents--;
+    return measure(cents / 100) <= limit ? cents / 100 : 0;
+  };
+  // Rises 1, then 1.85, then 1.27 a dollar, with each figure rounded to the cent: a conversion,
+  // the benefits it phases in, and a sale's gains on its tax.
+  const kinked = (a: number) =>
+    Math.round(
+      100 * (a + 0.85 * Math.max(0, a - 300) - 0.58 * Math.max(0, a - 700)),
+    ) / 100;
+
+  it("matches the cent-by-cent answer across kinks and limits", () => {
+    for (const limit of [0, 0.5, 299.99, 300, 512.34, 1_000, 1_087.77, 1_234])
+      expect(largestUnder(1_000, kinked, limit)).toBe(
+        byCents(1_000, kinked, limit),
+      );
+  });
+
+  it("keeps the top when it fits, and gives 0 when nothing does", () => {
+    expect(largestUnder(1_000, kinked, 5_000)).toBe(1_000);
+    expect(largestUnder(1_000, (a) => a + 10, 5)).toBe(0);
   });
 });

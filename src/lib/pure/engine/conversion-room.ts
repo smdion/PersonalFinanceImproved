@@ -9,7 +9,7 @@ import type {
 } from "../accounts/account-balances.types";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ConversionIncome } from "./conversion-income";
-import { largestFitting } from "./conversion-tax";
+import { largestUnder } from "./conversion-tax";
 
 /** The Traditional money a conversion can draw on: the pre-tax balance less Portfolio-parented
  *  Traditional, which isn't retirement money. */
@@ -137,8 +137,7 @@ export function conversionRoomFor(input: ConversionRoomInput): number | null {
     // bracket's room has no top to search below.
     const alone = income.within(limit);
     if (!saleGainsAt || !Number.isFinite(alone)) return alone;
-    const fits = (c: number) => ordinaryAdded(c) <= limit;
-    return fits(alone) ? alone : largestFitting(alone, fits);
+    return largestUnder(alone, ordinaryAdded, limit);
   };
   const room = roomUnder(conversionTarget);
   if (rmdSmoothingTarget === undefined || rmdSmoothingTarget <= 0) return room;
