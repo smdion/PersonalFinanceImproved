@@ -131,9 +131,8 @@ describe("answer key: the conversion amount and its tax", () => {
     // of 83,000's 9,820. The year's tax may reach 1,780 + 4,300 = 6,080:
     // the 10% band ends at taxable 24,800 (tax 2,480), so 6,080 − 2,480
     // = 3,600 at 12% = 30,000 more, taxable 54,800, gross 87,000: 37,000
-    // (7,000 at 10% + 30,000 at 12% = 4,300.00). The tax is charged to the
-    // cent, so each further cent adds 0.0012 and four still round to
-    // 4,300.00 (0.0048); a fifth would be 4,300.01. Converted 37,000.04,
+    // (7,000 at 10% + 30,000 at 12% = 4,300.00). The cash covers the exact
+    // tax: one cent more adds 0.0012, past the 4,300. Converted 37,000.00,
     // all the brokerage paid.
     const r = convert({
       traditional: 50_000,
@@ -146,16 +145,15 @@ describe("answer key: the conversion amount and its tax", () => {
         tax: r.rothConversionTaxCost,
         brokerage: r.balances.afterTax,
       },
-      { amount: 37_000.04, tax: 4_300, brokerage: 0 },
+      { amount: 37_000, tax: 4_300, brokerage: 0 },
     );
   });
 
-  it("ret/RET10-6 [RET-10] the shrunk conversion is the largest cent whose tax rounds within the brokerage", () => {
+  it("ret/RET10-6 [RET-10] the shrunk conversion is the largest cent whose exact tax the brokerage covers", () => {
     // RET10-5 with 5,000 of brokerage: 5,000 − 700 (the 10% part) =
     // 4,300 at 12% = 35,833.333…, so 42,833.33 costs 700 + 4,299.9996 =
-    // 4,999.9996. The tax is charged to the cent: 42,833.37 costs
-    // 5,000.0044 → 5,000.00, 42,833.38 costs 5,000.0056 → 5,000.01.
-    // Converted 42,833.37; the brokerage is left at 0.
+    // 4,999.9996, charged as 5,000.00; 42,833.34 costs 5,000.0008, past
+    // the cash. Converted 42,833.33; the brokerage is left at 0.
     const r = convert({
       traditional: 50_000,
       preTax: 500_000,
@@ -167,7 +165,7 @@ describe("answer key: the conversion amount and its tax", () => {
         tax: r.rothConversionTaxCost,
         brokerage: r.balances.afterTax,
       },
-      { amount: 42_833.37, tax: 5_000, brokerage: 0 },
+      { amount: 42_833.33, tax: 5_000, brokerage: 0 },
     );
   });
 
@@ -721,15 +719,17 @@ describe("answer key: the IRMAA cap and the benefits a conversion makes taxable"
     const parts = conversionParts(balances, accountBalance);
     const saleGainsOf = (sold: number) => Math.round(sold * 90) / 100;
     // At 0% on the gains, the whole tax is the ordinary tax with the
-    // sale's benefits: the least sale that pays it, from the tax alone up.
+    // sale's benefits: the least sale (in cents) that pays it, from the tax
+    // alone up; the exact tax at that sale is returned.
+    const toCents = (x: number) => Math.round(x * 100) / 100;
     const tax = (_conversion: number, withSale: ConversionSaleYear) => {
-      let sold = withSale(0).ordinaryTax;
-      let next = withSale(saleGainsOf(sold)).ordinaryTax;
-      while (next !== sold) {
-        sold = next;
-        next = withSale(saleGainsOf(sold)).ordinaryTax;
+      let sold = toCents(withSale(0).exactOrdinaryTax);
+      let exact = withSale(saleGainsOf(sold)).exactOrdinaryTax;
+      while (toCents(exact) !== sold) {
+        sold = toCents(exact);
+        exact = withSale(saleGainsOf(sold)).exactOrdinaryTax;
       }
-      return sold;
+      return exact;
     };
     const r = performRothConversion({
       ...withIrmaaCap(

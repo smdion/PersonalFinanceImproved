@@ -3,6 +3,7 @@ import {
   conversionTaxCost,
   conversionTaxPaid,
   largestUnder,
+  unroundedConversionTax,
 } from "@/lib/pure/engine/conversion-tax";
 import {
   conversionIncome,
@@ -30,8 +31,8 @@ const paidFor = (
   rule: ConversionIncome = noBenefits,
 ) => conversionTaxPaid(income, conversion, cash, t, rule);
 
-/** The paid conversion is the largest whole cent: its tax fits the cash and
- *  one cent more doesn't (or the conversion is whole). */
+/** The paid conversion is the largest whole cent: its exact tax fits the
+ *  cash's whole cents and one cent more doesn't (or the conversion is whole). */
 function expectLargest(
   income: number,
   conversion: number,
@@ -40,14 +41,25 @@ function expectLargest(
   rule: ConversionIncome = noBenefits,
 ) {
   const r = paidFor(income, conversion, cash, t, rule);
-  const taxOf = (c: number) => conversionTaxCost(income, rule.added(c), t);
+  const exactTax = (c: number) =>
+    unroundedConversionTax(income, rule.added(c), t);
+  const wholeCents = Math.floor(cash * 100 + 1e-6) / 100;
   expect(r.tax).toBeLessThanOrEqual(cash);
-  expect(r.tax).toBe(taxOf(r.conversion));
+  expect(r.tax).toBe(conversionTaxCost(income, rule.added(r.conversion), t));
+  expect(exactTax(r.conversion)).toBeLessThanOrEqual(wholeCents + 1e-6);
   const oneCentMore = Math.round(r.conversion * 100 + 1) / 100;
   if (oneCentMore <= conversion)
-    expect(taxOf(oneCentMore)).toBeGreaterThan(cash);
+    expect(exactTax(oneCentMore)).toBeGreaterThan(wholeCents);
   return r;
 }
+
+describe("conversionTaxCost", () => {
+  it("is the difference of the unrounded year taxes, rounded once", () => {
+    // 12% band: 50,000.04 owes 3,670.5048 and 50,000.08 owes 3,670.5096,
+    // so 0.04 converted adds 0.0048: 0.00 (rounding each tax first read 0.01).
+    expect(conversionTaxCost(50_000.04, 0.04, tables)).toBe(0);
+  });
+});
 
 describe("conversionTaxPaid (CV1)", () => {
   it("keeps the whole conversion and its tax when the cash covers it", () => {
@@ -59,28 +71,27 @@ describe("conversionTaxPaid (CV1)", () => {
     });
   });
 
-  it("is the largest cent whose rounded tax the cash pays, in the band the year sits in", () => {
+  it("is the largest cent whose exact tax the cash pays, in the band the year sits in", () => {
     // Income 50,000 sits in the 12% band (tax without 3,670.50): $1 pays
-    // 0.12 × c rounded to ≤ 1.00, so c < 1.005 ÷ 0.12 = 8.375: 8.37
-    // (1.0044 → 1.00); 8.38 costs 1.0056 → 1.01.
+    // 0.12 × c ≤ 1.00, so c ≤ 8.333…: 8.33 (0.9996, paid as 1.00); 8.34
+    // costs 1.0008, more than the cash.
     expect(paidFor(50_000, 46_175, 1)).toEqual({
-      conversion: 8.37,
+      conversion: 8.33,
       tax: 1,
       saleGains: 0,
     });
   });
 
-  it("with no cash, converts only what its rounded tax leaves at 0", () => {
-    // 12%: 0.04 costs 0.0048 → 0.00; 0.05 costs 0.006 → 0.01.
+  it("with no cash, converts only what is untaxed", () => {
+    // 12%: even 0.01 costs 0.0012, more than no cash.
     expect(paidFor(50_000, 46_175, 0)).toEqual({
-      conversion: 0.04,
+      conversion: 0,
       tax: 0,
       saleGains: 0,
     });
     // Income 10,000: the 6,550 up to 16,550 is untaxed, then 10%.
     const r = expectLargest(10_000, 100_000, 0);
-    expect(r.conversion).toBeGreaterThanOrEqual(6_550);
-    expect(r.conversion).toBeLessThan(6_550.06);
+    expect(r.conversion).toBe(6_550);
   });
 
   it("solves across bands: the 0% band, then 10%", () => {
@@ -89,16 +100,26 @@ describe("conversionTaxPaid (CV1)", () => {
     expect(r.conversion).toBeLessThan(11_550.06);
   });
 
+  it("pays from the cash's whole cents, so the tax charged never passes it", () => {
+    // 12%: 0.9999 of cash covers 8.33's exact 0.9996, but that is charged
+    // as 1.00; the cash's whole cents, 0.99, convert 8.25 (0.99).
+    expect(paidFor(50_000, 46_175, 0.9999)).toEqual({
+      conversion: 8.25,
+      tax: 0.99,
+      saleGains: 0,
+    });
+  });
+
   it("never exceeds the conversion it shrinks", () => {
     expect(paidFor(50_000, 5, 1_000).conversion).toBe(5);
   });
 
   it("scales by the tax multiplier", () => {
     // 1.5 × 12%: 18¢ a dollar over a tax without of 5,505.75; $9 pays
-    // c < 9.005 ÷ 0.18 = 50.027…: 50.02 (9.0036 → 9.00).
+    // c ≤ 9 ÷ 0.18 = 50: 50.00.
     const t = { ...tables, taxMultiplier: 1.5 };
     expect(paidFor(50_000, 46_175, 9, t)).toEqual({
-      conversion: 50.02,
+      conversion: 50,
       tax: 9,
       saleGains: 0,
     });
@@ -106,20 +127,17 @@ describe("conversionTaxPaid (CV1)", () => {
 
   it("keeps the effective-rate ceiling's tax as the engine prices it", () => {
     // A multiplier of 10 pushes the schedule past MAX_EFFECTIVE_TAX_RATE
-    // (50%): every converted dollar costs 50¢, so $100 pays $200 (and a
-    // cent more only where its half cent rounds down).
+    // (50%): every converted dollar costs 50¢, so $100 pays $200.
     const t = { ...tables, taxMultiplier: 10 };
     const r = expectLargest(50_000, 46_175, 100, t);
-    expect(r.tax).toBe(100);
-    expect(r.conversion).toBeGreaterThanOrEqual(200);
-    expect(r.conversion).toBeLessThanOrEqual(200.01);
+    expect(r).toEqual({ conversion: 200, tax: 100, saleGains: 0 });
   });
 
   it("is the largest payable cent for any start, cash and multiplier", () => {
     for (const taxMultiplier of [1, 0.02, 1.37]) {
       const t = { ...tables, taxMultiplier };
       for (const income of [0, 12_345.67, 33_725, 96_174.99, 250_000]) {
-        for (const cash of [0, 0.01, 1, 333.33, 12_000]) {
+        for (const cash of [0, 0.01, 0.9999, 1, 333.3349, 333.33, 12_000]) {
           expectLargest(income, 500_000, cash, t);
         }
       }

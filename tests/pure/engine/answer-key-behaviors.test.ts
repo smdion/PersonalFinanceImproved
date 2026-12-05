@@ -1974,8 +1974,8 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
   // to 500,000 with no deduction, conversions to the 10% bracket. Her
   // RMD, 41,493.78, covers the need; past its 10% tax, 4,149.38, the
   // 27,344.40 left is reinvested before the conversion (RET-06), so it
-  // pays the conversion's tax: 27,344.40 ÷ 10% = 273,444 converted (to the
-  // cent its tax rounds to, 273,444.06), and the brokerage ends empty.
+  // pays the conversion's tax: 27,344.40 ÷ 10% = 273,444.00 converted (the
+  // largest cent whose exact tax the cash covers), and the brokerage ends empty.
   it("engine/D4-RMD [RET-11] RMD money past the need pays the same year's conversion tax", () => {
     const y0 = retiredRow(
       years(
@@ -2005,7 +2005,7 @@ describe("answer key: a brokerage too small for the conversion's tax (decision D
       {
         rmd: 41_493.78,
         tax: 4_149.38,
-        converted: 273_444.06,
+        converted: 273_444,
         conversionTax: 27_344.4,
         reinvested: 27_344.4,
         brokerage: 0,

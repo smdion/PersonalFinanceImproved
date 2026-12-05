@@ -1680,7 +1680,7 @@ describe("engine snapshot parity", () => {
     // conversion instead of skipping it. Each conversion's tax includes the
     // tax on the gains its own brokerage sale realizes, and the IRMAA cap
     // and the year's MAGI count those gains.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4144339.33);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4144339.19);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -2312,7 +2312,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(60000);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2264293.39);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2264293.35);
     expect(metrics).toMatchSnapshot();
   });
 
@@ -2923,7 +2923,7 @@ describe("engine snapshot parity", () => {
     // alone used to grow from a built-in 2026; v0.9.0). v0.9.2: the
     // corrected 2026 IRMAA table, as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2342575.03);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2342574.94);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3007,7 +3007,7 @@ describe("engine snapshot parity", () => {
     // Same rmd-enforcement.ts residual fix
     // as fixture 31.
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(2334153.95);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(2334153.8);
     expectFirstRmdAndClaimYears(result, input); // pins current behavior
     expect(metrics).toMatchSnapshot();
   });
@@ -3377,7 +3377,7 @@ describe("engine snapshot parity", () => {
     // T13: explicit numeric assertions (see fixture 1 comment).
     expect(result.sustainableWithdrawal).toBe(75645);
     // v0.11.1 CV1, as fixture 31.
-    expect(metrics.finalYear?.allAccountsBalance).toBe(4087386.52);
+    expect(metrics.finalYear?.allAccountsBalance).toBe(4087386.25);
     expect(metrics).toMatchSnapshot();
   });
 

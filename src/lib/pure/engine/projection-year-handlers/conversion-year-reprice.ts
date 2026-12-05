@@ -6,7 +6,7 @@ import {
   ltcgStackBase,
 } from "@/lib/pure/tax/ltcg";
 import { estimateEffectiveTaxRate } from "../tax-estimation";
-import { taxAboveIncomeBeside } from "../draw-cost";
+import { unroundedTaxAbove } from "../draw-cost";
 import type { ConversionTaxOnTop, ConversionTaxTerms } from "../conversion-tax";
 import { yearMagi } from "@/lib/pure/tax/year-income";
 import { retirementBrokerageBasisRatio } from "../brokerage-basis";
@@ -90,27 +90,32 @@ export function conversionTaxOnTop(
   // The ratio of the parts that pay the tax (`payConversionTaxFromParts`); with none, nothing sells.
   const gainShare = Math.max(0, 1 - (ratio ?? 1));
   const saleGainsOf = (sold: number) => roundToCents(sold * gainShare);
+  // Exact (unrounded), and rising with the conversion: its ordinary tax, gains tax, NIIT and sale
+  // all do, so `conversionTaxPaid` bisects for the largest conversion the cash covers.
   const tax: ConversionTaxOnTop = (conversion, withSale) => {
-    const toPay = (sold: number) => {
+    const exactAt = (sold: number) => {
       const saleGains = saleGainsOf(sold);
       const year = withSale(saleGains);
-      return roundToCents(
-        year.ordinaryTax +
-          priceConversionYear(ctx, thisYear, flow, {
-            rothConversionAmount: conversion,
-            taxableSSWithConversion: year.taxableSS,
-            saleGains,
-          }).taxCost -
-          drawOnly.taxCost,
+      return (
+        year.exactOrdinaryTax +
+        priceConversionYear(ctx, thisYear, flow, {
+          rothConversionAmount: conversion,
+          taxableSSWithConversion: year.taxableSS,
+          saleGains,
+        }).unroundedTaxCost -
+        drawOnly.unroundedTaxCost
       );
     };
-    let sold = toPay(withSale(0).ordinaryTax);
+    // The sale is whole cents, so passes compare cents; the tax is the settled sale's.
+    let sold = roundToCents(withSale(0).exactOrdinaryTax);
+    let exact = exactAt(sold);
     for (let pass = 1; pass < SALE_PASSES; pass++) {
-      const next = toPay(sold);
+      const next = roundToCents(exact);
       if (next === sold) break;
       sold = next;
+      exact = exactAt(sold);
     }
-    return sold;
+    return exact;
   };
   return { tax, saleGainsOf };
 }
@@ -138,7 +143,7 @@ function priceConversionYear(
   const { saleGains } = conversion;
   const brokerageGainsPortion = flow.parts.brokerageGainsPortion + saleGains;
   let brokerageTaxCost = taxFromSlots.brokerageTaxCost;
-  // The year's tax before its one rounding: the row's is taken from it (`taxAboveIncomeBeside`).
+  // The year's tax before its one rounding: the row's is the part above the pay's own tax.
   let unroundedTax = taxFromSlots.unroundedTaxCost;
   // Roth conversions are ordinary income, with the benefits they make taxable,
   // and can push the gains into a higher LTCG bracket: the gains are re-priced
@@ -198,7 +203,7 @@ function priceConversionYear(
   }
 
   // The work months' pay pays its own tax: the row's is what the draws and conversion add.
-  let taxCost = taxAboveIncomeBeside(
+  const taxAbove = unroundedTaxAbove(
     { unroundedTaxCost: unroundedTax },
     flow.priced.cost.pay.taxAlone,
   );
@@ -213,9 +218,15 @@ function priceConversionYear(
   const niitAmount = filingStatus
     ? computeNiit(currentYearMagi, brokerageGainsPortion, filingStatus)
     : 0;
-  if (niitAmount > 0) {
-    taxCost = roundToCents(taxCost + niitAmount);
-  }
+  // NIIT is its own cent line; the year's tax is rounded once.
+  const unroundedTaxCost = taxAbove + niitAmount;
+  const taxCost = roundToCents(unroundedTaxCost);
 
-  return { taxCost, postConversionLtcgRate, income, niitAmount };
+  return {
+    taxCost,
+    unroundedTaxCost,
+    postConversionLtcgRate,
+    income,
+    niitAmount,
+  };
 }

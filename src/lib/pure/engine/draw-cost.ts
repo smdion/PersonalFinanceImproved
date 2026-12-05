@@ -33,7 +33,8 @@ export function taxAboveIncomeBeside(
   return roundToCents(unroundedTaxAbove(priced, taxAlone));
 }
 
-const unroundedTaxAbove = (
+/** `taxAboveIncomeBeside` before its one rounding: what a further difference is taken from. */
+export const unroundedTaxAbove = (
   priced: Pick<ComputeTaxFromSlotsResult, "unroundedTaxCost">,
   taxAlone: number,
 ) => Math.max(0, priced.unroundedTaxCost - taxAlone);
