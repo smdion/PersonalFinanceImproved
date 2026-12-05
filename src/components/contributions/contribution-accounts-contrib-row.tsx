@@ -18,7 +18,7 @@ import {
 } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import type { ContribRow } from "./contribution-accounts-types";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, ownerDisplayName } from "@/lib/utils/format";
 import { InlineText, InlineSelect } from "./contribution-accounts-inline";
 import {
   resolveContributionFieldDisplayState,
@@ -68,7 +68,7 @@ export function ContributionRow({
   const hasCoverage =
     cfg?.irsLimitKeys && "coverageVariant" in cfg.irsLimitKeys;
 
-  const personLabel = people.find((p) => p.id === c.personId)?.name ?? "?";
+  const personLabel = ownerDisplayName(c.personId, people);
   const jLabel = c.jobId
     ? (jobs.find((j) => j.id === c.jobId)?.employerName ?? String(c.jobId))
     : "Personal";

@@ -3,6 +3,7 @@
  * read one match. A profile entry that sets only the percent type over a
  * dollar account holds the rate it read then; after the account's dollars
  * change, the figure and the text both show that rate, as the engine reads.
+ * The row names an owner who isn't among the people as not found.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -90,6 +91,23 @@ describe("the contribution row's match", () => {
         storedMatchRate(merged.employerMatchRate),
       ),
     ).toMatchObject({ kind: "percent_of_contribution", rate: 0.4 });
+  });
+});
+
+describe("the contribution row's owner", () => {
+  it("names an owner who isn't among the people as not found", () => {
+    render(
+      <ContributionRow
+        contrib={{ ...account, personId: 99 }}
+        people={[{ id: 1, name: "Invented Saver" }]}
+        jobs={[{ id: 1, employerName: "TestCo" }]}
+        accountTypeOptions={[]}
+        activeProfileName={null}
+        activeProfileFields={null}
+        onUpdate={vi.fn()}
+      />,
+    );
+    expect(screen.getByText("Owner not found")).toBeInTheDocument();
   });
 });
 
