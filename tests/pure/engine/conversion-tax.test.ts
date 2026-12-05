@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  conversionTaxCost,
   conversionTaxPaid,
   largestUnder,
   unroundedConversionTax,
 } from "@/lib/pure/engine/conversion-tax";
+import { roundToCents } from "@/lib/utils/math";
 import {
   conversionIncome,
   type ConversionIncome,
@@ -23,6 +23,9 @@ const incomeWith = (benefits: number, traditional: number) =>
     filingStatus: "MFJ",
   });
 const noBenefits = incomeWith(0, 0);
+/** A conversion's tax as the engine records it: the unrounded difference, rounded once. */
+const roundedTax = (...args: Parameters<typeof unroundedConversionTax>) =>
+  roundToCents(unroundedConversionTax(...args));
 const paidFor = (
   income: number,
   conversion: number,
@@ -45,7 +48,7 @@ function expectLargest(
     unroundedConversionTax(income, rule.added(c), t);
   const wholeCents = Math.floor(cash * 100 + 1e-6) / 100;
   expect(r.tax).toBeLessThanOrEqual(cash);
-  expect(r.tax).toBe(conversionTaxCost(income, rule.added(r.conversion), t));
+  expect(r.tax).toBe(roundedTax(income, rule.added(r.conversion), t));
   expect(exactTax(r.conversion)).toBeLessThanOrEqual(wholeCents + 1e-6);
   const oneCentMore = Math.round(r.conversion * 100 + 1) / 100;
   if (oneCentMore <= conversion)
@@ -53,17 +56,17 @@ function expectLargest(
   return r;
 }
 
-describe("conversionTaxCost", () => {
+describe("unroundedConversionTax", () => {
   it("is the difference of the unrounded year taxes, rounded once", () => {
     // 12% band: 50,000.04 owes 3,670.5048 and 50,000.08 owes 3,670.5096,
     // so 0.04 converted adds 0.0048: 0.00 (rounding each tax first read 0.01).
-    expect(conversionTaxCost(50_000.04, 0.04, tables)).toBe(0);
+    expect(roundedTax(50_000.04, 0.04, tables)).toBe(0);
   });
 });
 
 describe("conversionTaxPaid (CV1)", () => {
   it("keeps the whole conversion and its tax when the cash covers it", () => {
-    const tax = conversionTaxCost(50_000, 10_000, tables);
+    const tax = roundedTax(50_000, 10_000, tables);
     expect(paidFor(50_000, 10_000, tax)).toEqual({
       conversion: 10_000,
       tax,
@@ -151,7 +154,7 @@ describe("conversionTaxPaid (CV1)", () => {
     const rule = incomeWith(40_000, 20_000);
     const income = 24_000;
     const whole = paidFor(income, 20_000, 1e9, tables, rule);
-    expect(whole.tax).toBe(conversionTaxCost(income, 35_600, tables));
+    expect(whole.tax).toBe(roundedTax(income, 35_600, tables));
     const r = expectLargest(income, 20_000, 1_000, tables, rule);
     expect(r.conversion).toBeLessThan(
       paidFor(income, 20_000, 1_000).conversion,

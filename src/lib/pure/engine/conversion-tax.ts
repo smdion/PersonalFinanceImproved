@@ -236,19 +236,9 @@ function largestConversionTaxPaid(
   return cents / 100;
 }
 
-/** The incremental tax of a conversion adding `addedIncome` on top of `yearTaxableIncome`, in
- *  cents: tax(income + added) − tax(income), not effective_rate × conversion, rounded once. */
-export function conversionTaxCost(
-  yearTaxableIncome: number,
-  addedIncome: number,
-  t: ConversionTaxTables,
-): number {
-  return roundToCents(
-    unroundedConversionTax(yearTaxableIncome, addedIncome, t),
-  );
-}
-
-/** `conversionTaxCost` before its one rounding: what the cash is held against. */
+/** The incremental tax of a conversion adding `addedIncome` on top of `yearTaxableIncome`:
+ *  tax(income + added) − tax(income), not effective_rate × conversion. Unrounded: what the
+ *  cash is held against; callers round it once. */
 export function unroundedConversionTax(
   yearTaxableIncome: number,
   addedIncome: number,
