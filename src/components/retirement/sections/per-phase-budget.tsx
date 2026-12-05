@@ -93,12 +93,11 @@ export function PerPhaseBudgetSection({
                   className="bg-surface-primary rounded border px-2 py-1 text-sm disabled:cursor-not-allowed disabled:opacity-50"
                   value={decumulationBudgetProfileId ?? ""}
                   disabled={!isEditable || budgetNotUsed}
-                  onChange={(e) => {
+                  onChange={(e) =>
                     setDecumulationBudgetProfileId(
                       e.target.value ? Number(e.target.value) : null,
-                    );
-                    setDecumulationBudgetCol(null);
-                  }}
+                    )
+                  }
                 >
                   {profiles.map((p) => (
                     <option key={p.id} value={p.id}>

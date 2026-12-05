@@ -1113,6 +1113,37 @@ describe("retirement.retirementProfiles", () => {
     });
   });
 
+  it("update with another Budget Profile and no column clears the column", async () => {
+    const first = await caller.budget.createProfile({ name: "Column first" });
+    const other = await caller.budget.createProfile({ name: "Column other" });
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: first!.id,
+      retirementBudgetColumn: 1,
+    });
+    const moved = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: other!.id,
+    });
+    expect(moved).toMatchObject({
+      retirementBudgetProfileId: other!.id,
+      retirementBudgetColumn: null,
+    });
+    const kept = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetColumn: 1,
+    });
+    expect(kept).toMatchObject({
+      retirementBudgetProfileId: other!.id,
+      retirementBudgetColumn: 1,
+    });
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: null,
+      retirementBudgetColumn: null,
+    });
+  });
+
   it("update refuses a Retirement budget on a Budget Profile that doesn't exist", async () => {
     await expect(
       caller.retirement.retirementProfiles.update({

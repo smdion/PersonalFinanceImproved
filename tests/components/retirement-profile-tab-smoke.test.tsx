@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
@@ -97,6 +97,12 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 describe("RetirementProfileTab smoke", () => {
+  // The tab's first import transforms its whole tree; on a cold runner that
+  // alone outlasts one case's timeout, so it is paid once here.
+  beforeAll(async () => {
+    await import("@/components/profiles/retirement/retirement-profile-tab");
+  }, 120_000);
+
   beforeEach(() => {
     vi.clearAllMocks();
     currentRole = "admin";
@@ -173,6 +179,35 @@ describe("RetirementProfileTab smoke", () => {
     fireEvent.blur(view.getByDisplayValue("80000"));
     expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
       { id: 1, retirementBudgetAmount: 80_000 },
+    ]);
+  });
+
+  it("picking the Retirement budget's Budget Profile saves it and its column in one write", async () => {
+    const summary = {
+      isActive: false,
+      columnLabels: ["Base"],
+      columnTotals: [10_000],
+      columnMonths: null,
+      weightedAnnualTotal: null,
+    };
+    setQuery("projection.getProjectionMetadata", {
+      ...mockProjectionData,
+      budgetProfileSummaries: [
+        { ...summary, id: 7, name: "Budget", isActive: true },
+        { ...summary, id: 8, name: "Lean" },
+      ],
+    } as MockOutput<"projection.getProjectionMetadata">);
+    setQuery("retirement.retirementProfiles.list", [
+      { id: 1, name: "Current", retirementBudgetAmount: null },
+    ]);
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Budget Source" }), {
+      target: { value: "8" },
+    });
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
+      { id: 1, retirementBudgetProfileId: 8 },
     ]);
   });
 

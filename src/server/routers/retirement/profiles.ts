@@ -46,8 +46,8 @@ export const profileProcedures = {
       ),
 
     /** Rename / re-describe a profile, set its tax-law year, or set its Retirement budget
-     *  (other assumptions are edited through retirementSettings.upsert). `taxParamsYear` null
-     *  tracks the latest enacted tax data. A null Retirement budget part reads today's Budget's. */
+     *  (other assumptions: retirementSettings.upsert). `taxParamsYear` null tracks the latest tax
+     *  data. A null budget part reads today's Budget's; a new Budget Profile clears the column. */
     update: adminProcedure
       .input(
         z.object({

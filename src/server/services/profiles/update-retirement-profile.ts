@@ -16,11 +16,15 @@ export type RetirementProfileUpdate = {
   retirementBudgetAmount?: number | null;
 };
 
-/** Writes the fields given; a Budget Profile id that names no profile is refused. */
+/** Writes the fields given; a Budget Profile id that names no profile is refused.
+ *  A column indexes its own Budget Profile, so a profile given without one clears it. */
 export async function updateRetirementProfile(
   db: Db,
   { id, retirementBudgetAmount, ...fields }: RetirementProfileUpdate,
 ) {
+  const clearsColumn =
+    fields.retirementBudgetProfileId !== undefined &&
+    fields.retirementBudgetColumn === undefined;
   const budgetProfileId = fields.retirementBudgetProfileId;
   if (budgetProfileId != null) {
     const found = await db
@@ -37,6 +41,7 @@ export async function updateRetirementProfile(
     .update(schema.retirementProfiles)
     .set({
       ...fields,
+      ...(clearsColumn && { retirementBudgetColumn: null }),
       ...(retirementBudgetAmount !== undefined && {
         retirementBudgetAmount:
           retirementBudgetAmount === null
