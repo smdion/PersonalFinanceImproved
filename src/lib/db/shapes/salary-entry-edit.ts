@@ -28,6 +28,7 @@ const BLANK_IS_NULL = new Set<EntryField>([
 const TEXT_FIELDS = new Set<EntryField>([
   "payPeriod",
   "payWeek",
+  "salaryDivisor",
   "w4FilingStatus",
   "anchorPayDate",
   "bonusDestination",

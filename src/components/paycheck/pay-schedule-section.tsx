@@ -3,8 +3,16 @@
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { FieldRow } from "@/components/ui/field-row";
 import { HelpTip } from "@/components/ui/help-tip";
-import { PAY_WEEK_LABELS } from "@/lib/config/display-labels";
-import { PAY_WEEK_VALUES } from "@/lib/config/enum-values";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import {
+  PAY_WEEK_LABELS,
+  SALARY_DIVISOR_OPTIONS,
+} from "@/lib/config/display-labels";
+import {
+  DEFAULT_SALARY_DIVISOR,
+  PAY_WEEK_VALUES,
+  type SalaryDivisor,
+} from "@/lib/config/enum-values";
 import { PayPeriodOptions } from "@/components/paycheck/pay-period-options";
 import { payPeriodConfig } from "@/lib/config/pay-periods";
 import { DateInput } from "@/components/ui/date-input";
@@ -26,6 +34,7 @@ export function PayScheduleSection({
   job: {
     payPeriod: string;
     payWeek: string;
+    salaryDivisor?: SalaryDivisor | undefined;
     anchorPayDate: string | null;
     budgetPeriodsPerMonth: number | null;
   };
@@ -84,6 +93,22 @@ export function PayScheduleSection({
             onCommit={(v) => onUpdateJob("anchorPayDate", v)}
             disabled={!editable}
             className={selectClass}
+          />
+        </FieldRow>
+        <FieldRow
+          label={
+            <>
+              Salary ÷
+              <HelpTip text="What each check divides the salary by. Pay periods: the schedule's usual number, so a year with an extra payday pays an extra check. Year's paydays: this year's own count, so the year's pay stays the salary. It matters only in a year with more paydays than usual." />
+            </>
+          }
+        >
+          <SegmentedControl
+            ariaLabel="Salary divisor"
+            value={job.salaryDivisor ?? DEFAULT_SALARY_DIVISOR}
+            options={SALARY_DIVISOR_OPTIONS}
+            onChange={(v) => onUpdateJob("salaryDivisor", v)}
+            disabled={!editable}
           />
         </FieldRow>
         <FieldRow

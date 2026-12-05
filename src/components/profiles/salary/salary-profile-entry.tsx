@@ -38,6 +38,7 @@ export function detailForJob(sd: Detail, jobId: number): Detail {
     estimatedBonus: opt.estimatedBonus,
     payPeriod: opt.payPeriod,
     payWeek: opt.payWeek,
+    salaryDivisor: opt.salaryDivisor,
     anchorPayDate: opt.anchorPayDate,
     budgetPeriodsPerMonth: opt.budgetPeriodsPerMonth,
     w4FilingStatus: opt.w4FilingStatus,

@@ -64,8 +64,32 @@ describe("PayScheduleSection", () => {
     expect(onUpdateJob).toHaveBeenCalledWith("anchorPayDate", "2026-01-23");
   });
 
+  it("shows the salary divisor (pay periods when unset) and saves the other choice", () => {
+    const onUpdateJob = vi.fn();
+    render(<PayScheduleSection job={job} onUpdateJob={onUpdateJob} />);
+    const group = screen.getByRole("radiogroup", { name: "Salary divisor" });
+    expect(group).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Pay periods" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Year's paydays" }));
+    expect(onUpdateJob).toHaveBeenCalledWith("salaryDivisor", "paydays");
+  });
+
+  it("shows a saved payday divisor and saves pay periods back", () => {
+    const onUpdateJob = vi.fn();
+    render(
+      <PayScheduleSection
+        job={{ ...job, salaryDivisor: "paydays" }}
+        onUpdateJob={onUpdateJob}
+      />,
+    );
+    expect(screen.getByRole("radio", { name: "Year's paydays" })).toBeChecked();
+    fireEvent.click(screen.getByRole("radio", { name: "Pay periods" }));
+    expect(onUpdateJob).toHaveBeenCalledWith("salaryDivisor", "pay_periods");
+  });
+
   it("is read-only when locked", () => {
     render(<PayScheduleSection job={job} onUpdateJob={vi.fn()} readOnly />);
+    expect(screen.getByRole("radio", { name: "Pay periods" })).toBeDisabled();
     expect(screen.getByLabelText("Pay period")).toBeDisabled();
     expect(screen.getByLabelText("Pay week")).toBeDisabled();
     expect(screen.getByLabelText("A known payday")).toBeDisabled();

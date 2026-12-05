@@ -112,7 +112,7 @@
     "src/components/profiles/salary/salary-profile-edit-actions.ts": 83,
     "src/components/profiles/salary/salary-profile-edit-panel.tsx": 158,
     "src/components/profiles/salary/salary-profile-edit-rows.tsx": 137,
-    "src/components/profiles/salary/salary-profile-entry.tsx": 255,
+    "src/components/profiles/salary/salary-profile-entry.tsx": 256,
     "src/components/profiles/salary/salary-profile-list.tsx": 190,
     "src/components/profiles/salary/salary-profile-manager.tsx": 151,
     "src/components/profiles/savings/savings-allocation-panel.tsx": 437,
