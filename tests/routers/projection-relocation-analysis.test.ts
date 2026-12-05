@@ -1226,9 +1226,41 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
       })
       .returning({ id: cpSchema.contributionProfiles.id })
       .get().id;
+    // A budget line linked to the account: it spends what the account saves.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    (db as any)
+      .insert(cpSchema.budgetItems)
+      .values({
+        profileId,
+        category: "Savings",
+        subcategory: "401k",
+        amounts: [0],
+        contributionAccountId: contribAcct.id,
+      })
+      .run();
   });
 
   afterAll(() => cleanup());
+
+  it("each scenario's linked budget line spends what its own Contribution Profile saves", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      currentContributionProfileId: contribProfileId,
+      relocationContributionProfileId: null,
+    });
+    const r = result.result!;
+    assert("currentContribProfile" in result);
+    // No Contribution Profile is active, so the relocation scenario's line saves nothing;
+    // the current scenario's line spends what its profile (15% of salary) saves.
+    expect(r.relocationAnnualExpenses).toBe(2000 * 12);
+    expect(r.currentAnnualExpenses - r.relocationAnnualExpenses).toBeCloseTo(
+      result.currentContribProfile!.annualContributions,
+      0,
+    );
+  });
 
   it("null contribution profile uses live DB data", async () => {
     const result = await caller.projection.computeRelocationAnalysis({

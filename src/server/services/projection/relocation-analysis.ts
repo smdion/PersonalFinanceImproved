@@ -22,14 +22,13 @@ import {
   mergeSalaryProfileJobFields,
 } from "@/lib/pure/household/compensation";
 import { getLatestSnapshot } from "@/server/data/snapshots";
-import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
+import { budgetSummaries } from "@/server/services/projection/engine-payload/display";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { fetchContributionProfile } from "@/server/services/contributions/profile";
 import { resolveProfile } from "@/server/services/contributions/profile";
 import type { ContribRowWithActiveFields } from "@/server/services/contributions/profile";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { toNumber } from "@/lib/utils/numbers";
-import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { getAllPeople } from "@/server/data/people";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import {
@@ -39,10 +38,7 @@ import {
 import { ageOnDate } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import {
-  budgetColumnSum,
-  clampBudgetColumn,
-} from "@/lib/pure/budget/item-amount";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import type { Db } from "@/lib/db";
@@ -145,47 +141,28 @@ export async function computeRelocationAnalysis(
 
   if (allBudgetProfiles.length === 0) return { result: null, budgetInfo: null };
 
-  // Per-profile column totals through the contribution-account chain
-  // (resolveLinkedBudgetItemAmounts), not raw `amounts`, which is stale for
-  // contribution-linked items. Active profiles, as the salary control arm below.
-  const profileSummaries = await Promise.all(
-    allBudgetProfiles.map(async (p) => {
-      const items = allBudgetItems.filter((i) => i.profileId === p.id);
-      const labels = p.columnLabels;
-      const months = (p.columnMonths as number[] | null) ?? null;
-      const numColumns = labels.length;
-      const activeProfiles = await resolveProfileSelection(ctx.scope);
-      const resolvedItems = await resolveLinkedBudgetItemAmounts(
-        ctx,
-        items,
-        numColumns,
-        activeProfiles,
-      );
-      const totals = labels.map((_: string, colIndex: number) =>
-        budgetColumnSum(resolvedItems, colIndex, numColumns),
-      );
-      const weightedAnnualTotal = months
-        ? roundToCents(
-            totals.reduce((sum, t, i) => sum + t * (months[i] ?? 0), 0),
-          )
-        : null;
-      return {
-        id: p.id,
-        name: p.name,
-        isActive: p.isActive,
-        columnLabels: labels,
-        columnMonths: months,
-        columnTotals: totals,
-        weightedAnnualTotal,
-      };
-    }),
-  );
+  // Each profile's column totals, its contribution-linked lines resolved under a
+  // Contribution Profile (none named: the active one) and the active Salary Profile.
+  // The pickers list the active one's; each scenario spends under its own.
+  const summariesUnder = async (contributionProfileId: number | null) =>
+    (
+      await budgetSummaries(allBudgetProfiles, allBudgetItems, ctx.db, {
+        asOf: ctx.scope.asOf,
+        contributionProfileId: contributionProfileId ?? undefined,
+      })
+    ).budgetProfileSummaries;
+  const [profileSummaries, currentSummaries, relocSummaries] =
+    await Promise.all([
+      summariesUnder(null),
+      summariesUnder(input.currentContributionProfileId),
+      summariesUnder(input.relocationContributionProfileId),
+    ]);
 
   // Look up current and relocation monthly expenses
-  const currentProfile = profileSummaries.find(
+  const currentProfile = currentSummaries.find(
     (p) => p.id === input.currentProfileId,
   );
-  const relocProfile = profileSummaries.find(
+  const relocProfile = relocSummaries.find(
     (p) => p.id === input.relocationProfileId,
   );
   if (!currentProfile || !relocProfile)
@@ -224,7 +201,7 @@ export async function computeRelocationAnalysis(
   // Resolve year adjustments: when a profileId is set, look up the monthly amount from that profile+column
   const resolvedYearAdjustments = input.yearAdjustments.map((adj) => {
     if (adj.profileId != null && adj.budgetColumn != null) {
-      const adjProfile = profileSummaries.find((p) => p.id === adj.profileId);
+      const adjProfile = relocSummaries.find((p) => p.id === adj.profileId);
       if (adjProfile) {
         return {
           ...adj,
