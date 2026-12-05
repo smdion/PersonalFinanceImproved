@@ -3,7 +3,7 @@
 /** Sub-account UI: renders individual sub-account rows with owner/active controls, a collapsible inactive section, and an add-sub-account form. */
 
 import React, { useId, useState } from "react";
-import { formatCurrency } from "@/lib/utils/format";
+import { formatCurrency, ownerDisplayName } from "@/lib/utils/format";
 import { taxTypeLabel } from "@/lib/config/display-labels";
 import { taxTypesHeldBy } from "@/lib/config/tax-treatment-buckets";
 import { LabelOptions } from "@/components/ui/label-options";
@@ -38,9 +38,7 @@ export function SubAccountRow({
 }) {
   const taxLabel = taxTypeLabel(sub.taxType);
   const subLabel = sub.label || sub.subType || taxLabel;
-  const ownerName = sub.ownerPersonId
-    ? (people.find((p) => p.id === sub.ownerPersonId)?.name ?? "?")
-    : JOINT_OWNER_LABEL;
+  const ownerName = ownerDisplayName(sub.ownerPersonId, people);
   const {
     editingKey: editingLabel,
     editValue: labelDraft,

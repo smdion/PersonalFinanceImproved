@@ -3,6 +3,7 @@ import { formatList } from "@/lib/utils/format-list";
 import {
   stripInstitutionSuffix,
   personDisplayName,
+  ownerDisplayName,
   formatCurrency,
   formatPercent,
   formatSuccessPercent,
@@ -73,6 +74,13 @@ describe("personDisplayName", () => {
 
   it("names an owner who isn't among the people as not found, never a throw (a database without foreign-key checks)", () => {
     expect(personDisplayName(99, peopleMap)).toBe("Owner not found");
+  });
+
+  it("reads a list of people the same way", () => {
+    const people = [{ id: 1, name: "Alice" }];
+    expect(ownerDisplayName(1, people)).toBe("Alice");
+    expect(ownerDisplayName(null, people)).toBe("Joint");
+    expect(ownerDisplayName(99, people)).toBe("Owner not found");
   });
 });
 

@@ -11,7 +11,12 @@ import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CellButton } from "@/components/ui/cell-button";
-import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
+import {
+  formatCurrency,
+  formatDate,
+  formatPercent,
+  ownerDisplayName,
+} from "@/lib/utils/format";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { DEBT_KIND_CONFIG } from "@/lib/config/debts";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
@@ -75,9 +80,7 @@ export function DebtsCard() {
   const open = debts?.filter((d) => d.open) ?? [];
   const paid = debts?.filter((d) => !d.open) ?? [];
   const ownerName = (id: number | null) =>
-    id == null
-      ? JOINT_OWNER_LABEL
-      : (people?.find((p) => p.id === id)?.name ?? "—");
+    people || id == null ? ownerDisplayName(id, people ?? []) : "—";
   const save = () => {
     const toNum = (v: string) => (v.trim() === "" ? null : v.trim());
     const rate =

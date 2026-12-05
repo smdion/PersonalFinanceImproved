@@ -45,7 +45,7 @@
     "src/components/budget/budget-summary-table.tsx": 570,
     "src/components/contributions/contrib-account-form.tsx": 597,
     "src/components/contributions/contrib-card.tsx": 360,
-    "src/components/contributions/contribution-accounts-card.tsx": 666,
+    "src/components/contributions/contribution-accounts-card.tsx": 664,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 656,
     "src/components/contributions/contribution-accounts.tsx": 415,
     "src/components/contributions/contribution-snapshot.tsx": 591,
@@ -59,7 +59,7 @@
     "src/components/dashboard/retirement-card-stats.tsx": 200,
     "src/components/dashboard/retirement-card.tsx": 174,
     "src/components/dashboard/savings-goals-card.tsx": 406,
-    "src/components/debts/debts-card.tsx": 530,
+    "src/components/debts/debts-card.tsx": 533,
     "src/components/debts/mortgage-settings.tsx": 800,
     "src/components/help/help-content.tsx": 1030,
     "src/components/historical/cells.tsx": 668,
@@ -542,7 +542,7 @@
       "useBudgetItemMutations": 177
     },
     "src/components/contributions/contribution-accounts-card.tsx": {
-      "AccountCard": 614
+      "AccountCard": 612
     },
     "src/components/contributions/contribution-accounts-contrib-row.tsx": {
       "ContributionRow": 429
@@ -583,7 +583,7 @@
       "SavingsGoalsCardImpl": 384
     },
     "src/components/debts/debts-card.tsx": {
-      "DebtsCard": 477
+      "DebtsCard": 475
     },
     "src/components/debts/mortgage-settings.tsx": {
       "LoanFormFields": 222,

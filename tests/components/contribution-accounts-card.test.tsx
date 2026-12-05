@@ -90,6 +90,16 @@ describe("AccountCard", () => {
     expect(screen.getByText("Retirement")).toBeInTheDocument();
   });
 
+  it("names an owner who isn't among the people as not found", () => {
+    render(
+      <AccountCard
+        {...defaultProps}
+        account={{ ...baseAccount, ownerPersonId: 99 }}
+      />,
+    );
+    expect(screen.getByText("Owner not found")).toBeInTheDocument();
+  });
+
   it("renders balance", () => {
     render(<AccountCard {...defaultProps} />);
     expect(screen.getByText("$150,000.00")).toBeInTheDocument();

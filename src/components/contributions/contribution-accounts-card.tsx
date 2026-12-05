@@ -7,6 +7,7 @@ import {
   formatCurrency,
   formatPercent,
   accountDisplayName,
+  ownerDisplayName,
 } from "@/lib/utils/format";
 import {
   EARLY_WITHDRAWAL_PENALTY_RATE,
@@ -44,7 +45,6 @@ import {
   type AccountInsight,
 } from "../portfolio/account-live-data";
 import type { Holding } from "@/components/investments/fund-holding-row";
-import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function AccountCard({
   account: pa,
@@ -211,9 +211,7 @@ export function AccountCard({
         </div>
         {/* Owner */}
         <div className="text-muted w-20 text-center text-xs">
-          {pa.ownerPersonId
-            ? (people.find((p) => p.id === pa.ownerPersonId)?.name ?? "?")
-            : JOINT_OWNER_LABEL}
+          {ownerDisplayName(pa.ownerPersonId, people)}
         </div>
         {/* Category */}
         <div className="text-muted w-20 text-center text-xs">
