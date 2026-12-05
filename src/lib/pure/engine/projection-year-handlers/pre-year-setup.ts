@@ -8,7 +8,7 @@ import { socialSecurityForYear } from "../social-security-income";
 import { ageInYear } from "../../../utils/date";
 import { roundToCents } from "../../../utils/math";
 import { recordStatedNeed, yearShares } from "./stated-need";
-import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
+import { getStrategyMeta } from "@/lib/config/withdrawal-strategies";
 import { applySpendingStrategy } from "../spending-strategy";
 import { buildSpecToAccountMapping } from "../individual-accounts/spec-accounts";
 import { resolveReturnRateForAge } from "../growth-application";
@@ -196,7 +196,7 @@ export function runPreYearSetup(
   // Apply a budget override (sticky-forward) or inflate expenses, using the
   // post-retirement rate after retirement; balance-sized strategies skip it.
   const strategyUsesRaise =
-    WITHDRAWAL_STRATEGY_CONFIG[activeStrategy].usesPostRetirementRaise;
+    getStrategyMeta(activeStrategy).usesPostRetirementRaise;
   const effectiveInflation = isAccumulation
     ? inflation.rate(yearIndex)
     : inflation.postRate(yearIndex);
@@ -240,7 +240,7 @@ export function runPreYearSetup(
   let strategyAction: string | null = null;
   state.portfolioWithdrawal = null;
 
-  if (!isAccumulation && activeStrategy !== "fixed") {
+  if (!isAccumulation && !getStrategyMeta(activeStrategy).noSpendingRule) {
     const { ssIncome, ssIncomeToday, ssGrowthFactor } = socialSecurityForYear(
       input,
       year,

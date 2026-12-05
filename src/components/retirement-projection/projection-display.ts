@@ -3,6 +3,7 @@ import {
   getAllCategories,
   getAccountTypeConfig,
 } from "@/lib/config/account-types";
+import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatPercent } from "@/lib/utils/format";
 import { CHART_COLORS } from "@/lib/utils/colors";
 import type { TipColor } from "./types";
@@ -72,15 +73,12 @@ type StrategyEventStyle = {
  *  household's own settings (the % actually applied that year). */
 export function buildStrategyEventStyle(
   engineSettings:
-    | {
+    | ({
         withdrawalStrategy?: string | null;
         gkIncreasePct?: string | number | null;
         gkDecreasePct?: string | number | null;
         vdCeilingPercent?: string | number | null;
-        vdFloorPercent?: string | number | null;
-        cpFloorPercent?: string | number | null;
-        enFloorPercent?: string | number | null;
-      }
+      } & Readonly<Record<string, unknown>>)
     | null
     | undefined,
 ): Record<string, StrategyEventStyle> {
@@ -88,10 +86,12 @@ export function buildStrategyEventStyle(
   const gkIncreasePct = pct(engineSettings?.gkIncreasePct);
   const gkDecreasePct = pct(engineSettings?.gkDecreasePct);
   const vdCeilingPercent = pct(engineSettings?.vdCeilingPercent);
-  const vdFloorPercent = pct(engineSettings?.vdFloorPercent);
-  const cpFloorPercent = pct(engineSettings?.cpFloorPercent);
-  const enFloorPercent = pct(engineSettings?.enFloorPercent);
-  const activeStrategy = engineSettings?.withdrawalStrategy;
+  // The active strategy's floor field: its stored column, and what it bounds.
+  const floorField = storedStrategyConfig(
+    engineSettings?.withdrawalStrategy ?? "",
+  )?.paramFields.find((f) => f.key === "floorPercent");
+  const floorPercent = floorField && pct(engineSettings?.[floorField.column]);
+  const yearOverYear = floorField?.yearOverYear === true;
 
   return {
     increase: {
@@ -124,21 +124,10 @@ export function buildStrategyEventStyle(
     floor_applied: {
       color: CHART_COLORS.guardrailSkipInflationMarker,
       label:
-        activeStrategy === "vanguard_dynamic" && vdFloorPercent
-          ? `▼ floor @${vdFloorPercent}`
-          : "▼ floor",
-      tooltipText:
-        activeStrategy === "vanguard_dynamic"
-          ? `Year-over-year floor reached${vdFloorPercent ? ` (max -${vdFloorPercent}/yr)` : ""} — cut limited, real spending still fell just not as much as your balance alone would set`
-          : `Nominal floor reached${
-              activeStrategy === "endowment"
-                ? enFloorPercent
-                  ? ` (${enFloorPercent} of your initial withdrawal)`
-                  : ""
-                : cpFloorPercent
-                  ? ` (${cpFloorPercent} of your initial withdrawal)`
-                  : ""
-            } — spending held at the floor instead of following your balance down further`,
+        yearOverYear && floorPercent ? `▼ floor @${floorPercent}` : "▼ floor",
+      tooltipText: yearOverYear
+        ? `Year-over-year floor reached${floorPercent ? ` (max -${floorPercent}/yr)` : ""} — cut limited, real spending still fell just not as much as your balance alone would set`
+        : `Nominal floor reached${floorPercent ? ` (${floorPercent} of your initial withdrawal)` : ""} — spending held at the floor instead of following your balance down further`,
     },
   };
 }

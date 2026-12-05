@@ -38,6 +38,8 @@ type ParamField = {
   group?: string;
   /** Analyzer lever config — when present, the analyzer tests adjusting this param. */
   lever?: ParamLever;
+  /** A limit on the change from last year, not a share of the first withdrawal. */
+  yearOverYear?: true;
 };
 
 // Strategy config shape
@@ -80,12 +82,15 @@ type WithdrawalStrategyConfig = {
   usesWithdrawalRate: boolean;
   /** Whether the strategy uses the Post-Retirement Raise to grow expenses. */
   usesPostRetirementRaise: boolean;
-  /** Whether the strategy reacts only to return VOLATILITY (guardrails, loss years), which the
-   *  smooth deterministic projection never has; hides the deterministic bars on the Yearly
-   *  Income Stability chart (spending-stability-chart.tsx). */
+  /** Reacts only to return VOLATILITY (guardrails, loss years), which the smooth projection never
+   *  has: the Yearly Income Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
   reactsToVolatility: boolean;
   /** Spending anchors on the first retirement year's rate (strategyAnchorRate). */
   tracksAnchorRate?: true;
+  /** No yearly rule: spending is the budget grown by the raise, and the engine runs none. */
+  noSpendingRule?: true;
+  /** The rule starts at the RMD age; before it, spending is the budget grown by inflation. */
+  fromRmdAge?: true;
   /** Appended to "driven by the Retirement budget" in the reference-rate tip. */
   referenceRateNote?: string;
   /** Which SpendingCrossYearState fields this strategy reads/writes. */
@@ -103,6 +108,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Inflation-adjusted constant withdrawal — the classic safe withdrawal rate approach",
     morningstarRef: "Base Case",
+    noSpendingRule: true,
     incomeSource: "budget",
     usesWithdrawalRate: true,
     usesPostRetirementRaise: true,
@@ -165,6 +171,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     description:
       "Withdraw based on IRS Required Minimum Distribution factor, scaled by a multiplier",
     morningstarRef: "Method 2",
+    fromRmdAge: true,
     incomeSource: "formula",
     usesWithdrawalRate: false,
     usesPostRetirementRaise: false,
@@ -565,6 +572,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       {
         key: "floorPercent",
         column: "vdFloorPercent",
+        yearOverYear: true,
         label: "Floor (max real YoY decrease)",
         type: "percent",
         min: 0.01,
@@ -743,12 +751,4 @@ export function strategyParamFields(): StrategyParamField[] {
   return getAllStrategyKeys().flatMap((k) => [
     ...WITHDRAWAL_STRATEGY_CONFIG[k].paramFields,
   ]);
-}
-
-/** Zod-compatible enum tuple. */
-export function withdrawalStrategyEnum(): [
-  WithdrawalStrategyType,
-  ...WithdrawalStrategyType[],
-] {
-  return WITHDRAWAL_STRATEGY_VALUES;
 }

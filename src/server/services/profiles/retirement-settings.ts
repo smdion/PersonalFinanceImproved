@@ -13,7 +13,7 @@ import {
   isRetirementParent,
   tracksCostBasis,
 } from "@/lib/config/account-types";
-import { withdrawalStrategyEnum } from "@/lib/config/withdrawal-strategies";
+import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
 import { zDecimal } from "@/lib/utils/zod-fields";
@@ -69,7 +69,7 @@ export const retirementSettingsInput = z.object({
   rothBracketOverlay: z.boolean().optional(),
   enableRothConversions: z.boolean().optional(),
   rothConversionTarget: zDecimal.nullable().optional(),
-  withdrawalStrategy: z.enum(withdrawalStrategyEnum()).optional(),
+  withdrawalStrategy: z.enum(WITHDRAWAL_STRATEGY_VALUES).optional(),
   discretionaryWithdrawalOrder: z
     .enum(["roth_first", "brokerage_first"])
     .optional(),

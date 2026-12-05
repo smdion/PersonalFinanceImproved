@@ -126,7 +126,7 @@ export function DecumulationConfig({
   const strategyKey = (activeSpendingStrategy ??
     "fixed") as WithdrawalStrategyType;
   const strategyCfg = storedStrategyConfig(strategyKey);
-  const isDynamic = strategyKey !== "fixed";
+  const isDynamic = !strategyCfg?.noSpendingRule;
   // A saved mode this version doesn't know runs as the default (setup notes).
   const knownMode = knownRoutingMode(persistedWithdrawalRoutingMode);
   const persistedModeLabel =

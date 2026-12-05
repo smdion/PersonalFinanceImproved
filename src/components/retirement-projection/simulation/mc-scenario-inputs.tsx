@@ -8,7 +8,7 @@ import type { Dispatch, SetStateAction } from "react";
 export function withdrawalRateRows(inputs: SimulationInputs) {
   const strategy = inputs.withdrawalStrategy as WithdrawalStrategyType;
   const cfg = storedStrategyConfig(strategy);
-  const isDynamic = strategy !== "fixed";
+  const isDynamic = !cfg?.noSpendingRule;
   // No strategy reads this rate to compute spending. `usesWithdrawalRate` (not
   // `incomeSource`) splits budget-seeded strategies (Fixed, Forgo, Spending-
   // Decline, Guyton-Klinger) from the 4 balance-derived ones.

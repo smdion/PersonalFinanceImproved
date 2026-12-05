@@ -18,10 +18,9 @@ export function renderWithdrawalRow(
   sustainableWithdrawal: number,
 ) {
   const strategyKey = settings.withdrawalStrategy as string | undefined;
-  const strategyLabel = strategyKey
-    ? (storedStrategyConfig(strategyKey)?.label ?? strategyKey)
-    : "Fixed";
-  const isDynamic = strategyKey && strategyKey !== "fixed";
+  const strategyCfg = storedStrategyConfig(strategyKey ?? "");
+  const strategyLabel = strategyCfg?.label ?? strategyKey ?? "Fixed";
+  const isDynamic = strategyKey && !strategyCfg?.noSpendingRule;
   return (
     <div className="flex justify-between">
       <span className="text-muted">

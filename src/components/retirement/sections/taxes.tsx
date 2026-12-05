@@ -237,7 +237,7 @@ export function TaxesSection({
           </div>
           {withdrawalSized(settings) && (
             <span className="text-caption text-faint">
-              {settings.withdrawalStrategy === "rmd_spending"
+              {runningStrategyConfig(settings.withdrawalStrategy).fromRmdAge
                 ? "From the RMD age, no effect: "
                 : "No effect with this strategy: "}
               it sets the withdrawal itself, tax comes out of it, and Social
