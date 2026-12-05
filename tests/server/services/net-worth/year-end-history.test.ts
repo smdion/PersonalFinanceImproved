@@ -134,6 +134,30 @@ describe("buildYearEndHistory", () => {
     }
   });
 
+  // The YTD ratio weights the same jobs gross counts: a second current job is left out.
+  it("the live row's YTD ratio weights one current job per person, as gross counts", async () => {
+    const ytdRatioOf = async (secondJob: boolean) => {
+      const other = await createTestDb();
+      try {
+        const sam = await seedPerson(other.db, "Sam");
+        seedJob(other.db, sam, { annualSalary: "50000", payPeriod: "monthly" });
+        if (secondJob)
+          seedJob(other.db, sam, {
+            annualSalary: "20000",
+            startDate: "2026-02-01",
+          });
+        const rows = await buildYearEndHistory(other.rawDb, AS_OF);
+        return rows.find((r) => r.year === 2026)!.ytdRatio;
+      } finally {
+        other.cleanup();
+      }
+    };
+    const firstJobOnly = await ytdRatioOf(false);
+    expect(firstJobOnly).toBeGreaterThan(0);
+    invalidateYearEndCache();
+    expect(await ytdRatioOf(true)).toBe(firstJobOnly);
+  });
+
   it("caches targeted calls per targeting, never across different targeting", async () => {
     const profileA = { budgetProfileId: 1, budgetColumn: 0 };
     const before = await buildYearEndHistory(ctx.rawDb, AS_OF, profileA);

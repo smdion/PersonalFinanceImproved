@@ -37,7 +37,7 @@ import {
 } from "@/lib/config/display-labels";
 import { sumAccounts, computeReturn } from "@/lib/pure/investments/returns";
 import { storedOrComputedReturn } from "@/lib/pure/investments/annual-rollups";
-import { filterActiveJobs } from "@/lib/pure/household/profiles";
+import { filterActiveJobs, findActiveJob } from "@/lib/pure/household/profiles";
 import { isDiscountBasisEmployerContribution } from "@/lib/config/account-types";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import type { Db } from "@/lib/db";
@@ -297,8 +297,11 @@ export async function buildYearEndHistory(
         )
       : 0;
 
-    const activeJobs = mergeSalaryProfileJobFields(
-      filterActiveJobs(jobs, asOfDate),
+    // Each person's one counted job (`findActiveJob`), as this year's gross counts it.
+    const countedJobs = mergeSalaryProfileJobFields(
+      filterActiveJobs(jobs, asOfDate).filter(
+        (j) => findActiveJob(jobs, j.personId, asOfDate)?.id === j.id,
+      ),
       salaryProfileActiveMap,
     );
     const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
@@ -478,7 +481,7 @@ export async function buildYearEndHistory(
         const asOf = perfStamp ? new Date(perfStamp) : asOfDate;
         let totalSalary = 0;
         let weightedRatio = 0;
-        for (const job of activeJobs) {
+        for (const job of countedJobs) {
           // No entry for this job in the active Salary Profile — no
           // schedule to weight this job's contribution to the ratio by;
           // excluded, not defaulted to a guessed period count.
