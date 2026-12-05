@@ -82,6 +82,13 @@ const RETIRED_UI_WORD_CASED = /\bMC\b/;
 const HIDDEN_ATTRIBUTE =
   /^(?:className|key|id|href|src|htmlFor|name|type|role|value|data-.*|on[A-Z].*)$/;
 
+/** The glossary term "Retirement budget" (GLOSSARY.md) written in another case, if any. */
+function offCaseRetirementBudget(text) {
+  for (const [term] of text.matchAll(/\bretirement\s+budgets?\b/gi))
+    if (!/^Retirement\s+budget/.test(term)) return term;
+  return undefined;
+}
+
 /** The retired word in `text`, if any: "MC" in capitals only. */
 function retiredUiWord(text) {
   const match = RETIRED_UI_WORD.exec(text);
@@ -588,6 +595,12 @@ const customRules = {
           context.report({
             node,
             message: `"${word}" on screen. Say "Simulation" for MC, and "active" for a profile, never pin, override or customize.`,
+          });
+        const term = offCaseRetirementBudget(text);
+        if (term)
+          context.report({
+            node,
+            message: `"${term}" on screen. The glossary term is "Retirement budget", in that case.`,
           });
       };
       const stringOf = (node) => {
