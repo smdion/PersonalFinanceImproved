@@ -60,8 +60,8 @@ export type RetirementBridge =
       /** The tightest point: penalty-free money left after the year's
        *  withdrawals, at its lowest across the bridge. */
       cushion: { amount: number; year: number } | null;
-      /** Spending cut by the withdrawal strategy's guardrails during the
-       *  bridge (the budget less what the strategy spent). */
+      /** In the bridge years the strategy spends less than the budget, the
+       *  budget less what it spent, summed. */
       strategyCut: number;
       /** Early-withdrawal penalties paid during the bridge (accounts the
        *  household lets take penalized draws, and the 59½ year's months

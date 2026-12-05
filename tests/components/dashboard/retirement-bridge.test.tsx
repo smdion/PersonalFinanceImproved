@@ -72,7 +72,7 @@ describe("RetirementBridge", () => {
       screen.getByRole("link", { name: "Covered" }).getAttribute("href"),
     ).toBe("/tax-buckets?focus=earlyAccess");
     expect(
-      screen.getByText("2044–2045 · until locked accounts open"),
+      screen.getByText("2044–2045 · while some retirement money is locked"),
     ).toBeTruthy();
     expect(screen.getByText("Tightest: 2044, $240k to spare")).toBeTruthy();
     const tip = screen.getByTestId("tip").textContent;

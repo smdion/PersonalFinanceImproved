@@ -51,7 +51,7 @@ function detailLines(b: Extract<Bridge, { status: "bridge" }>): string[] {
     b.sources.some((s) => s.kind === "workplacePlan") &&
       "Rule of 55 needs you to leave that employer in or after the year you turn 55.",
     b.strategyCut > 0 &&
-      `Guardrails cut ${compactCurrency(b.strategyCut)} of spending in these years.`,
+      `Your spending strategy spends ${compactCurrency(b.strategyCut)} less than your Retirement budget, summed over the bridge years it spends below it.`,
     b.penaltyCost > 0 &&
       `Includes ${compactCurrency(b.penaltyCost)} of early-withdrawal penalties.`,
     b.conversionsDuring &&
@@ -129,7 +129,7 @@ export function RetirementBridge({
         <span className="text-muted text-xs">
           {shortYears.length
             ? `${shortYears.length} of ${b.years.length} yr${b.years.length === 1 ? "" : "s"} · ${range}`
-            : `${range} · until locked accounts open`}
+            : `${range} · while some retirement money is locked`}
         </span>
       </div>
       {shortYears.length > 0 && firstCause ? (

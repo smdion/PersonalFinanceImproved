@@ -309,14 +309,14 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "priorYearSsIncome",
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below 80% of the initial rate (portfolio doing well), increase spending 10%. If it exceeds 120% (portfolio struggling), cut spending 10%. After a loss year it also skips the inflation raise, when the raised amount's rate would be above the initial rate. The 10% cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. The 10% moves are 10% of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below the Upper Guardrail times the initial rate (80% by default; portfolio doing well), increase spending by the Increase % (10% by default). If it exceeds the Lower Guardrail times the initial rate (120% by default; portfolio struggling), cut spending by the Decrease % (10% by default). After a loss year it also skips the inflation raise, when the raised amount's rate would be above the initial rate (Skip Inflation After Loss, on by default). The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
       strengths: [
-        "Strong portfolio protection — 100% success rate in most scenarios",
+        "Strong portfolio protection — the cuts slow withdrawals while the portfolio struggles",
         "Responds to both good and bad markets with clear, rule-based adjustments",
         "Well-researched (Guyton & Klinger 2006, widely used by financial planners)",
       ],
       weaknesses: [
-        "Spending cuts can compound — multiple 10% cuts stack multiplicatively",
+        "Spending cuts can compound — several cuts stack multiplicatively",
         "Very conservative on the upside — massive portfolio growth may produce only modest spending increases",
         "The withdrawal rule (skip inflation after loss) adds to real spending erosion",
         "Can leave very large unspent legacies while restricting current spending",
@@ -324,7 +324,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who prioritize portfolio survival and accept variable income for safety.",
       stabilityNote:
-        "Lower stability than Fixed/Forgo despite 100% success. The guardrail cuts and inflation skips erode real spending over time — the strategy sacrifices income stability for portfolio preservation.",
+        "Lower stability than Fixed/Forgo, even in trials where the portfolio lasts. The guardrail cuts and inflation skips erode real spending over time — the strategy sacrifices income stability for portfolio preservation.",
     },
   },
 
@@ -596,16 +596,16 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["priorYearSpending"],
     guide: {
-      how: "Take 5% of your portfolio's balance at the end of last year, but limit the change from last year's spending: it can rise at most 5% or fall at most 2.5%. Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them: at 3% inflation, a year at the 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
+      how: "Take the Base Withdrawal % of your portfolio's balance at the end of last year (5% by default), but limit the change from last year's spending: it can rise at most the Ceiling (5% by default) or fall at most the Floor (2.5% by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them: at 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
       strengths: [
-        "Excellent downside protection — real spending can only fall 2.5% per year, not 30%+",
-        "Asymmetric guardrails favor stability (tighter floor than ceiling)",
+        "Excellent downside protection — real spending can fall each year only by the Floor (2.5% by default), not 30%+",
+        "With the defaults, a tighter floor than ceiling favors stability",
         "Based on Vanguard research (2012), well-tested methodology",
-        "High success rate — typically 100%",
+        "Spending moves with the balance within the ceiling and floor, so withdrawals shrink as the portfolio falls",
       ],
       weaknesses: [
-        "Compounding 2.5% annual cuts during prolonged bear markets can still erode spending significantly",
-        "Slow to recover spending after downturns (5% ceiling limits the bounce-back)",
+        "Compounding floor cuts (2.5% a year by default) during prolonged bear markets can still erode spending significantly",
+        "Slow to recover spending after downturns (the Ceiling, 5% by default, limits the bounce-back)",
         "No absolute floor — spending can drift down indefinitely through compounding small cuts",
       ],
       bestFor:
@@ -644,7 +644,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.005,
         default: 0.1,
         tooltip:
-          '"The withdrawal percentage stops growing when it reaches 10%" (Bogleheads). Past this the percentage holds.',
+          "The withdrawal percentage stops growing when it reaches this cap, and holds there. Bogleheads suggests 10%.",
         lever: { delta: -0.2, unit: "relative", targets: ["survival"] },
       },
       {
@@ -675,9 +675,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: [],
     guide: {
-      how: "Each year, withdraw a percentage of the portfolio that depends on your age (the younger spouse's, for a couple) and how much is in stocks — the payment that would spend the balance by age 100 at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks it's 5.0%; it rises every year, and stops growing at 10%. Social Security comes on top.",
+      how: "Each year, withdraw a percentage of the portfolio that depends on your age (the younger spouse's, for a couple) and how much is in stocks — the payment that would spend the balance by the end age (100 by default) at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks and the defaults it's 5.0%; it rises every year, and stops growing at the cap you set (10% by default). Social Security comes on top.",
       strengths: [
-        "Spends the portfolio down on purpose; with the 10% limit on, some balance remains at the end",
+        "Spends the portfolio down on purpose; with the cap on, some balance remains at the end",
         "Self-correcting: the withdrawal follows the balance, so it can't run out before the end age",
         "Simple yearly rule with a published table to check against",
       ],
