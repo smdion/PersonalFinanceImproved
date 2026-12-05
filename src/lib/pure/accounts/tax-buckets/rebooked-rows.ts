@@ -41,19 +41,28 @@ export function taxTypeRefusals<R extends RowFacts>(rows: readonly R[]) {
   }));
 }
 
-/** A new snapshot's refusals, leaving out each row carried over from
- *  `previousRows` (same account part, `snapshotAccountKey`, and account
- *  type): that is old data, which the read counts as its account type's. */
+const carriedKey = (row: PartFacts) =>
+  `${snapshotAccountKey(row)}|${row.accountType}`;
+
+/** A new snapshot's rows that aren't carried over from `previousRows` (same
+ *  account part, `snapshotAccountKey`, and account type): the new data its
+ *  save enters. A carried row is old data, never refused. */
+export function newRows<R extends PartFacts>(
+  rows: readonly R[],
+  previousRows: readonly PartFacts[],
+): R[] {
+  const carried = new Set(previousRows.map(carriedKey));
+  return rows.filter((row) => !carried.has(carriedKey(row)));
+}
+
+/** A new snapshot's refusals for its `newRows`; the read counts a carried
+ *  row as its account type's. */
 export function newRowRefusals<R extends PartFacts>(
   rows: readonly R[],
   previousRows: readonly PartFacts[],
 ) {
-  const carried = new Set(
-    previousRows.map((p) => `${snapshotAccountKey(p)}|${p.accountType}`),
-  );
-  return taxTypeRefusals(rows).filter(
-    ({ row }) => !carried.has(`${snapshotAccountKey(row)}|${row.accountType}`),
-  );
+  const entered = new Set(newRows(rows, previousRows));
+  return taxTypeRefusals(rows).filter(({ row }) => entered.has(row));
 }
 
 /** One note per projected row `rebookedRows` finds, naming the row and both

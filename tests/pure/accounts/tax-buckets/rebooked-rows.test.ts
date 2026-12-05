@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   newRowRefusals,
+  newRows,
   rebookedRowsWarning,
   taxTypeRefusals,
 } from "@/lib/pure/accounts/tax-buckets/rebooked-rows";
@@ -86,6 +87,18 @@ describe("newRowRefusals", () => {
     expect(
       newRowRefusals([carried, entered], [{ ...carried }]).map((r) => r.row),
     ).toEqual([entered]);
+  });
+});
+
+describe("newRows", () => {
+  it("keeps a row whose part, owner or account type is new, and drops a carried one", () => {
+    const carried = row({ ownerPersonId: 1 });
+    const newOwner = row({ ownerPersonId: 2 });
+    const newPart = row({ ownerPersonId: 1, taxType: "taxFree" });
+    const newType = row({ ownerPersonId: 1, accountType: "403b" });
+    expect(
+      newRows([carried, newOwner, newPart, newType], [{ ...carried }]),
+    ).toEqual([newOwner, newPart, newType]);
   });
 });
 

@@ -121,6 +121,36 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("owner writes", () => {
         }),
       ).resolves.toEqual({ amountEdited: false });
     }));
+
+  it("a new snapshot refuses a new row's owner not among the people, and keeps a carried one", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const performanceAccountId = seedPerformanceAccount(db);
+      seedSnapshot(db, "2025-01-15", [
+        { performanceAccountId, amount: "1000", ownerPersonId: 99 },
+      ]);
+      const row = {
+        institution: "Fidelity",
+        taxType: "preTax" as const,
+        accountType: "401k" as const,
+        amount: "1100",
+        performanceAccountId,
+      };
+      await expect(
+        caller.netWorth.portfolioSnapshots.create({
+          snapshotDate: "2025-02-15",
+          accounts: [
+            { ...row, ownerPersonId: 99 },
+            { ...row, taxType: "taxFree", ownerPersonId: 98 },
+          ],
+        }),
+      ).rejects.toThrow(`${refusal(98)}, so this snapshot isn't saved`);
+      await expect(
+        caller.netWorth.portfolioSnapshots.create({
+          snapshotDate: "2025-02-15",
+          accounts: [{ ...row, ownerPersonId: 99 }],
+        }),
+      ).resolves.toBeDefined();
+    }));
 });
 
 describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
