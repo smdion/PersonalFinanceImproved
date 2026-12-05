@@ -12,6 +12,7 @@ import type {
   ContributionAccountInput,
 } from "@/lib/pure/paycheck/paycheck.types";
 import { toNumber } from "@/lib/utils/numbers";
+import { payCalendarDayOf } from "@/lib/utils/date";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import { checkBasis } from "@/lib/pure/paycheck/year-paydays";
 
@@ -91,7 +92,7 @@ export function buildPaycheckInputForJob(
 }
 
 /** A job's dates as the paycheck reads them: a known payday (its start when none is set), its
- *  start, and its last day at noon UTC. */
+ *  start, and its last day on the pay calendar (payCalendarDayOf). */
 export function jobScheduleDates(
   job: Pick<JobForPaycheckInput, "anchorPayDate" | "startDate" | "endDate">,
 ) {
@@ -99,9 +100,7 @@ export function jobScheduleDates(
     // `null` = no anchor, use the start date; `undefined` can't reach here (JobForPaycheckInput).
     anchorPayDate: new Date(job.anchorPayDate ?? job.startDate),
     startDate: new Date(job.startDate),
-    endDate: job.endDate
-      ? new Date(`${job.endDate.slice(0, 10)}T12:00:00Z`)
-      : null,
+    endDate: job.endDate ? payCalendarDayOf(job.endDate) : null,
   };
 }
 

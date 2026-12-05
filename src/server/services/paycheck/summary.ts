@@ -79,14 +79,15 @@ export async function computePaycheckSummary(
         Number(String(j.endDate).slice(0, 4)) === taxYear,
     );
     const endedYears = endedJobs.flatMap((job) => {
-      const end = new Date(`${String(job.endDate).slice(0, 10)}T12:00:00Z`);
+      const dates = jobScheduleDates(job);
+      const end = dates.endDate!;
       const ended = jobPaycheckSetup(data, job, person, {
         sandbox: false,
         asOf: end,
       });
       if (!ended) return [];
       const endedPaycheck = calculatePaycheck(ended.paycheckInput);
-      const anchor = jobScheduleDates(job).anchorPayDate;
+      const anchor = dates.anchorPayDate;
       const pay = endedJobChecks(
         { ...job, payPeriod: job.payPeriod!, endDate: String(job.endDate) },
         endedPaycheck.bonusEstimate.bonusGross,

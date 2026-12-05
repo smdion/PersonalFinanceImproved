@@ -5,6 +5,7 @@ import {
   parseLocalDateOnly,
   localMidnight,
   payCalendarDay,
+  payCalendarDayOf,
 } from "@/lib/utils/date";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { PENALTY_FREE_AGE } from "@/lib/constants";
@@ -114,7 +115,9 @@ describe("payCalendarDay", () => {
   ])("Dec 31 and Jan 1 stay those days on both getters (%s)", (tz) => {
     process.env.TZ = tz;
     for (const day of ["2026-12-31", "2027-01-01"]) {
-      const d = payCalendarDay(parseLocalDateOnly(day));
+      const d = payCalendarDayOf(day);
+      expect(payCalendarDayOf(`${day}T23:00:00Z`)).toEqual(d);
+      expect(payCalendarDay(parseLocalDateOnly(day))).toEqual(d);
       expect([calendarDateOf(d), d.toISOString().slice(0, 10)]).toEqual([
         day,
         day,

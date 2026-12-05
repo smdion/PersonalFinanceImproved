@@ -32,7 +32,7 @@ export type EndedJobTerms = {
  */
 export function endedJobChecks(job: EndedJob, bonusGross: number) {
   const dates = jobScheduleDates(job);
-  const end = new Date(`${job.endDate.slice(0, 10)}T12:00:00Z`);
+  const end = dates.endDate!;
   const calendar = {
     asOfDate: end,
     payPeriod: job.payPeriod,
