@@ -31,6 +31,7 @@ import type { Session } from "next-auth";
 import type { AppRouter } from "@/server/routers";
 import { DEMO_PROFILES } from "@/lib/demo";
 import { runMigrator } from "./fresh-install-cases";
+import { childFailure } from "../helpers/child-failure";
 
 type Caller = ReturnType<AppRouter["createCaller"]>;
 
@@ -107,10 +108,7 @@ function runScript(script: string, args: string[]) {
     encoding: "utf8",
     timeout: 180_000,
   });
-  if (result.status !== 0)
-    throw new Error(
-      `${script} exited ${result.status}:\n${result.stderr}\n${result.stdout}`,
-    );
+  if (result.status !== 0) throw childFailure(script, result);
 }
 
 /** A backup file's tables, each table's rows in a fixed order. */

@@ -14,6 +14,7 @@ import {
   pointAtTestDatabase,
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
+import { childFailure } from "../helpers/child-failure";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
 import { spawnSync } from "node:child_process";
@@ -75,10 +76,7 @@ describe.skipIf(skipWithoutPostgres)(
         encoding: "utf8",
         timeout: 180_000,
       });
-      if (r.status !== 0)
-        throw new Error(
-          `db-migrate.ts exited ${r.status}:\n${r.stderr}\n${r.stdout}`,
-        );
+      if (r.status !== 0) throw childFailure("db-migrate.ts", r);
     }
 
     const insertRow = (id: number, target: string | null) =>

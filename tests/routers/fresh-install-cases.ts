@@ -10,6 +10,7 @@
 import { it, expect } from "vitest";
 import { spawnSync } from "node:child_process";
 import * as path from "node:path";
+import { childFailure } from "../helpers/child-failure";
 import type { Session } from "next-auth";
 import type { AppRouter } from "@/server/routers";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
@@ -77,10 +78,7 @@ export function runMigrator(env: Record<string, string> = {}): void {
     encoding: "utf8",
     timeout: 180_000,
   });
-  if (result.status !== 0)
-    throw new Error(
-      `db-migrate.ts exited ${result.status}:\n${result.stderr}\n${result.stdout}`,
-    );
+  if (result.status !== 0) throw childFailure("db-migrate.ts", result);
 }
 
 /** The wizard's steps (createLocalAdmin, then Finish), then saving the
