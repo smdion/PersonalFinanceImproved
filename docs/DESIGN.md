@@ -525,11 +525,12 @@ the demo seed. It takes every settings row with no profile, adds everyone
 without one the way `people.create` adds a person (one helper), so each
 person has both rows, and makes the profile active, in one transaction
 under the first-profile lock (which `people.create` takes too). An install that already has a
-profile is never touched. An install upgraded with settings rows and no profile gets the same
-profile once, from tag 0027's SQL. A restored backup like it gets it from the restore step
+profile is never touched. An install upgraded with settings rows and no profile gets
+"Current Retirement" once, from tag 0027's SQL. A restored backup like it gets it from the restore step
 (`backup-transforms.ts`). Each person's lowest-id settings row joins the profile. Each person
 gets a per-person row holding the values the engine read. For a person with no settings row of
-their own, that row holds the household row's values. So every projection reads a profile.
+their own, that row holds the household row's values. Unlike the save path, it gives that person
+no settings row. So every projection reads a profile.
 
 **A Plan is a named set of profiles** — one of each kind, nothing else
 (`scenarios`: `name`, `description`, four profile FKs, `ON DELETE set null`).
@@ -931,7 +932,11 @@ also drops the columns the migration drops. A migration that only renames
 or removes a JSON key, moving the value unchanged (no arithmetic, no lookup
 across rows; migration 0014), may instead be one SQL file per dialect plus a
 restore step in `src/lib/db/`, held together by one shared case list that
-all three must pass (`tests/db/display-name-custom-cases.ts`). Any
+all three must pass (`tests/db/display-name-custom-cases.ts`). A tag that
+only copies stored values into new rows, picking each row by a fixed rule,
+can take the same form (tag 0027). A plain-SQL tag that adds or deletes rows
+declares their tables in `SQL_TAG_ROW_COUNTS` (`src/lib/db/migrate/sql-row-counts.ts`).
+The release gate's row-count check reads them beside the converters' lists. Any
 conversion that computes a value uses the one converter. A new migration's tag reaches
 `KNOWN_SCHEMA_VERSIONS` from the drizzle journal, so only a data-changing
 one needs a transform. The journal has two read paths: `version-logic.ts`

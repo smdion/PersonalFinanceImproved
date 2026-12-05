@@ -4,15 +4,19 @@
  * profile, gets "Current Retirement", active, holding each person's
  * settings row and a per-person row made from it; as a pending migration
  * and in either squash replay, twice over, and a later start writes
- * nothing; from before the one-source tag too, Rule of 55 "off" kept. An
- * install that has a profile is left as it is.
+ * nothing; from before the one-source tag too, Rule of 55 "off" kept; and
+ * through scripts/test-migration.sh. An install that has a profile is left
+ * as it is.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { childFailure } from "../helpers/child-failure";
 import {
   ADOPTION,
   HELD_PROFILE,
@@ -162,6 +166,38 @@ describe("the first-retirement-profile tag through the real migrator (SQLite)", 
       expect(adoption()).toEqual(ADOPTION);
     }
   });
+
+  it(
+    "passes the release gate's migration test, whose row-count check allows the tables the tag declares",
+    { timeout: 180_000 },
+    () => {
+      installBefore();
+      const env: NodeJS.ProcessEnv = { ...process.env };
+      for (const key of Object.keys(env))
+        if (key.startsWith("VITEST")) delete env[key];
+      delete env.SQLITE_PATH;
+      delete env.DATABASE_URL;
+      env.ENCRYPTION_KEY = randomBytes(32).toString("base64");
+      const r = spawnSync(
+        "bash",
+        [
+          path.join(REPO, "scripts", "test-migration.sh"),
+          path.join(dir, "ledgr.db"),
+        ],
+        { cwd: REPO, env, encoding: "utf8", timeout: 180_000 },
+      );
+      if (r.status !== 0) throw childFailure("test-migration.sh", r);
+      for (const table of [
+        "app_settings",
+        "retirement_profile_people",
+        "retirement_profiles",
+      ])
+        expect(r.stdout).toContain(
+          `${table} (grows, allowed by a pending tag)`,
+        );
+      expect(r.stdout).toContain("MIGRATION TEST PASSED");
+    },
+  );
 
   it("leaves an install that has a profile as it is", () => {
     installBefore(HELD_PROFILE);

@@ -1,7 +1,7 @@
 /**
  * scripts/migration-row-counts.ts: the row-count changes test-migration.sh
- * allows come from the converters of the tags the database hasn't
- * recorded, as each declares them, and from no other tag; the pending
+ * allows come from the converters and the plain SQL of the tags the
+ * database hasn't recorded, as each declares them, and from no other tag; the pending
  * tags and the conversion log lines each must leave come from the same.
  */
 import { describe, it, expect, afterEach } from "vitest";
@@ -9,7 +9,12 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
-import type { DataConverter } from "@/lib/db/migrate/migration-converters";
+import {
+  MIGRATION_CONVERTERS,
+  tagConverters,
+  type DataConverter,
+} from "@/lib/db/migrate/migration-converters";
+import { SQL_TAG_ROW_COUNTS } from "@/lib/db/migrate/sql-row-counts";
 import {
   expectedConversions,
   pendingTags,
@@ -68,10 +73,33 @@ describe("rowCountAllowances", () => {
   it("allows nothing when every tag is recorded or declares nothing", () => {
     const folder = journal(["0001_a"]);
     const registry = { "0001_a": converter({ grows: ["t"] }) };
+    const sql = { "0001_a": { grows: ["s"] } };
     expect(
-      rowCountAllowances(folder, new Set([hash("0001_a")]), registry),
+      rowCountAllowances(folder, new Set([hash("0001_a")]), registry, sql),
     ).toEqual([]);
-    expect(rowCountAllowances(folder, new Set(), {})).toEqual([]);
+    expect(rowCountAllowances(folder, new Set(), {}, {})).toEqual([]);
+  });
+
+  it("adds a pending plain-SQL tag's declared tables to its converters'", () => {
+    const folder = journal(["0001_a", "0002_b"]);
+    const registry = { "0001_a": converter({ grows: ["t"] }) };
+    const sql = {
+      "0001_a": { grows: ["t"], shrinks: ["u"] },
+      "0002_b": { grows: ["v"] },
+    };
+    expect(rowCountAllowances(folder, new Set(), registry, sql)).toEqual([
+      "t|grows",
+      "u|shrinks",
+      "v|grows",
+    ]);
+  });
+
+  it("each plain-SQL declaration names a tag in both journals that has no converter", () => {
+    for (const tag of Object.keys(SQL_TAG_ROW_COUNTS)) {
+      expect(tagConverters(tag, MIGRATION_CONVERTERS)).toEqual([]);
+      for (const folder of ["drizzle", "drizzle-sqlite"])
+        expect(pendingTags(folder, new Set())).toContain(tag);
+    }
   });
 
   it("lists the pending tags, and the conversion lines each with converters logs", () => {

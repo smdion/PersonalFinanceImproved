@@ -17,9 +17,10 @@
 #     converters logged its migration_conversion lines (one per phase);
 #   - row counts are unchanged, apart from the reference tables (the
 #     tax-data reconcile may add rows), app_settings' one upgrade-backup
-#     flag row, and the tables a pending migration's converters declare
-#     they grow or shrink (DataConverter.rowCounts, read by
-#     scripts/migration-row-counts.ts), each printed before → after.
+#     flag row, and the tables a pending migration's converters or plain
+#     SQL declare they grow or shrink (DataConverter.rowCounts and
+#     SQL_TAG_ROW_COUNTS, read by scripts/migration-row-counts.ts), each
+#     printed before → after.
 #
 # The source must be v0.8.14 or later (v0.9.0 refuses older databases).
 #
@@ -229,7 +230,7 @@ fi
 
 # Reference tables may gain rows (the tax-data reconcile), never lose them;
 # app_settings gains the upgrade-backup flag; a pending migration's
-# converters may grow or shrink the tables they declare. Every other table
+# converters or plain SQL may grow or shrink the tables they declare. Every other table
 # is unchanged.
 REFERENCE_TABLES="contribution_limits tax_brackets ltcg_brackets irmaa_brackets fpl_by_household tax_params"
 if [[ "$DIALECT" == postgresql ]]; then
@@ -258,7 +259,7 @@ expected() {
   (cd "$REPO" && echo "$RECORDED_BEFORE" | node_modules/.bin/tsx scripts/migration-row-counts.ts "$FOLDER" "$@")
 }
 if ! ALLOWED="$(expected)" || ! PENDING="$(expected --pending)" || ! CONVERSIONS="$(expected --conversions)"; then
-  err "Reading the pending tags and their converters' allowances failed"
+  err "Reading the pending tags and their declared allowances failed"
   exit 1
 fi
 if [[ -z "$PENDING" ]] && ! $ALLOW_NOTHING_PENDING; then
@@ -363,7 +364,7 @@ COUNTS_AFTER="$(row_counts)"
 count_of() { grep "^$1|" <<< "$2" | cut -d'|' -f2; }
 while IFS='|' read -r t way; do
   [[ -z "$t" ]] && continue
-  warn "$t ($way, allowed by a pending converter): $(count_of "$t" "$COUNTS_BEFORE") → $(count_of "$t" "$COUNTS_AFTER")"
+  warn "$t ($way, allowed by a pending tag): $(count_of "$t" "$COUNTS_BEFORE") → $(count_of "$t" "$COUNTS_AFTER")"
 done <<< "$ALLOWED"
 CHANGED=$(awk -F'|' -v refs=" $REFERENCE_TABLES " '
   FILENAME == ARGV[1] { allow[$1 "|" $2] = 1; next }
