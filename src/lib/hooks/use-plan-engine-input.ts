@@ -15,11 +15,9 @@ import { useActiveRetirementProfile } from "@/lib/hooks/use-active-retirement-pr
 import { useEffectiveProfileId } from "@/lib/hooks/use-effective-profile-id";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
-import type { ProfileSelection } from "@/lib/pure/household/profile-selection.schema";
+import type { ProjectionRequest } from "@/lib/pure/household/profile-selection.schema";
 
-type PlanEngineInput = {
-  selection: ProfileSelection;
-  snapshotId?: number;
+type PlanEngineInput = ProjectionRequest & {
   decumulationDefaults: {
     withdrawalTaxPreference: ReturnType<
       typeof defaultDecumulationConfig

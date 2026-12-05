@@ -25,6 +25,12 @@ export const profileSelectionSchema = z
 
 export type ProfileSelection = z.infer<typeof profileSelectionSchema>;
 
+/** What a page's projection runs on: its profiles and its snapshot (none: the latest). */
+export type ProjectionRequest = {
+  selection: ProfileSelection;
+  snapshotId?: number;
+};
+
 /** The picks a budget or savings request takes: its pay profiles. Null or
  *  absent is the active one (an id still loading, or a Plan missing that kind). */
 export const payProfileSelectionSchema = z

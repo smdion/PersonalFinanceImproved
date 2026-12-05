@@ -229,6 +229,7 @@ export function RetirementContent() {
           stockAllocationPercent={
             data.planHealth.currentStockAllocationPercent ?? undefined
           }
+          projectionInput={debouncedEngineInput}
         />
       ) : pageTab === "comparison" ? (
         /* Strategy Comparison tab — rendered directly, no collapsible */

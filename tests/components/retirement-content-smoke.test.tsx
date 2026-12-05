@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import {
   holdMutation,
@@ -167,6 +167,12 @@ vi.mock("@/lib/trpc", async () => ({
 const COMPARISON = "projection.computeStrategyComparison";
 
 describe("RetirementContent smoke", () => {
+  // The page's first import transforms its whole tree; on a cold runner that
+  // alone outlasts one case's timeout, so it is paid once here.
+  beforeAll(async () => {
+    await import("@/app/(dashboard)/retirement/retirement-content");
+  }, 120_000);
+
   beforeEach(() => {
     vi.clearAllMocks();
     resetTrpcMock();
