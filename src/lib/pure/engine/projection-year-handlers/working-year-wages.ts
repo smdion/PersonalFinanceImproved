@@ -12,6 +12,7 @@ import type { IncomeBesideWages, YearIncome } from "@/lib/pure/tax/year-income";
 import type { AccumulationSlot } from "../types/routing";
 import type { ProjectionInput } from "../types/projection-result";
 import { salaryByPersonOf } from "./salary-by-person";
+import { otherWagesOn } from "./other-wages";
 import type { PreYearSetup, ProjectionContext } from "./types";
 
 const NOTHING_BESIDE_WAGES: IncomeBesideWages = {
@@ -129,8 +130,8 @@ export function workedYearWages(
 }
 
 /** A working year's wages as its whole tax year (`workedYearWages` of `fullYearWages`), from its
- *  salary, what its slots save and its `wagesBeforePlan` (`before`): what its record writes and
- *  its draw's tax stacks on. */
+ *  salary and its followed jobs' other pay (`otherWagesOn`), what its slots save and its
+ *  `wagesBeforePlan` (`before`): what its record writes and its draw's tax stacks on. */
 export function workingYearWages(
   ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
   setup: YearZeroSetup,
@@ -143,11 +144,13 @@ export function workingYearWages(
 ): number {
   const { slots, proRate, lateYearCut } = saved;
   const salary = setup.effectiveSalary;
+  const salaries = salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson);
+  const other = otherWagesOn(ctx.input, salaries);
   const worked = workedYearWages(
     ctx.input,
-    fullYearWages(salary, slots, proRate, lateYearCut),
+    fullYearWages(salary + other.total, slots, proRate, lateYearCut),
     proRate,
-    salaryByPersonOf(ctx, salary, setup.effectiveSalaryByPerson),
+    other.withOther,
   );
   return roundToCents(worked + before);
 }
@@ -162,8 +165,8 @@ type YearZeroSetup = Pick<
 >;
 
 /** Year 0's wages before the plan that no pay in the plan carries, gross: each earner with 0 work
- *  months at their salary for the months before the plan they worked, and the known wages of
- *  jobs that ended before the plan (`firstYearWagesBefore`). 0 after year 0. */
+ *  months at their salary and other pay for the months before the plan they worked, and the known
+ *  wages of jobs that ended before the plan (`firstYearWagesBefore`). 0 after year 0. */
 export function wagesBeforePlan(
   ctx: Pick<ProjectionContext, "input" | "hasPerPersonSalary">,
   setup: YearZeroSetup,
@@ -175,11 +178,10 @@ export function wagesBeforePlan(
     (w) => w,
   );
   const planStart = Math.round(MONTHS_PER_YEAR * (1 - setup.planShare));
-  const salaries = salaryByPersonOf(
-    ctx,
-    setup.effectiveSalary,
-    setup.effectiveSalaryByPerson,
-  );
+  const salaries = otherWagesOn(
+    input,
+    salaryByPersonOf(ctx, setup.effectiveSalary, setup.effectiveSalaryByPerson),
+  ).withOther;
   const starts = input.firstYearJobStarts ?? {};
   const unpaid = sumBy(Object.entries(salaries ?? {}), ([id, salary]) =>
     setup.workMonths?.[Number(id)] === 0

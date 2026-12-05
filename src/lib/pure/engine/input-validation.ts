@@ -12,6 +12,7 @@ import {
 } from "../../constants";
 import { bookedTaxType } from "../../config/tax-treatment-buckets";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
+import { startingSalaryOf } from "./projection-year-handlers/other-wages";
 
 /**
  * Validate and clamp engine inputs. Pushes warnings for any clamped values.
@@ -187,17 +188,34 @@ function validateJobStarts(input: ProjectionInput): void {
   namesHouseholdPeople(input, starts, "Year-0 job starts");
 }
 
-/** Each person's year-0 wages before the plan are a finite amount, 0 or more, and name one of
- *  the household's people. */
-function validateWagesBefore(input: ProjectionInput): void {
-  const wages = input.firstYearWagesBefore;
+/** Each person's wages in a by-person wage input are a finite amount, 0 or more, and name one
+ *  of the household's people. */
+function validateWagesByPerson(
+  input: ProjectionInput,
+  wages: Record<number, number> | undefined,
+  what: string,
+): void {
   if (wages === undefined) return;
   const amounts = Object.values(wages);
   if (!amounts.every((w) => Number.isFinite(w) && w >= 0))
+    throw new Error(`${what} must each be 0 or more: ${amounts.join(", ")}`);
+  namesHouseholdPeople(input, wages, what);
+}
+
+/** Year-0 wages before the plan; and other wages, each an earner's with a year-0 salary above 0
+ *  to hold them as a share of (`startingSalaryOf`). */
+function validateWagesBefore(input: ProjectionInput): void {
+  const what = "Year-0 wages before the plan";
+  validateWagesByPerson(input, input.firstYearWagesBefore, what);
+  const other = input.otherWagesByPerson;
+  validateWagesByPerson(input, other, "Other wages");
+  const unpaid = Object.keys(other ?? {}).filter(
+    (id) => !(Number(startingSalaryOf(input, Number(id))) > 0),
+  );
+  if (unpaid.length > 0)
     throw new Error(
-      `Year-0 wages before the plan must each be 0 or more: ${amounts.join(", ")}`,
+      `Other wages name person ${unpaid.join(", ")}, who has no salary to hold them as a share of`,
     );
-  namesHouseholdPeople(input, wages, "Year-0 wages before the plan");
 }
 
 /** Throws when a by-person input names someone outside the household's people. */

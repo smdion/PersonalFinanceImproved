@@ -795,6 +795,59 @@ describe("answer key: year 0's wages of a job that ended before the plan (Y0W)",
     }
   });
 
+  /** The engine input for Alex holding a job now (biweekly, 26 checks a year) with `otherPay`. */
+  async function followedOtherPay(
+    annualSalary: string,
+    otherPay: Parameters<typeof withOtherPay>[2],
+  ) {
+    const { db, appDb, cleanup } = await freshDb();
+    try {
+      const id = person(db, "Alex", "1980-08-15", true);
+      holding(db, {
+        ownerPersonId: id,
+        accountType: "401k",
+        parentCategory: "Retirement",
+        taxType: "preTax",
+        amount: 500_000,
+        label: "Alex 401k",
+      });
+      const jobId = seedJob(db, id, { annualSalary, startDate: "2020-01-01" });
+      withOtherPay(db, jobId, otherPay);
+      const data = await fetchRetirementData(appDb, {});
+      const payload = (await buildEnginePayload(appDb, data, {
+        asOf: new Date(),
+      }))!;
+      const input = payload.baseEngineInput;
+      return { id, input, notes: input.inputWarnings ?? [] };
+    } finally {
+      cleanup();
+    }
+  }
+
+  // 200 shift pay (cash) and 50 group life (imputed), both federally taxable, on each of 26
+  // checks: 26 × 250 = 6,500. 100 a check of per diem isn't federally taxable: left out.
+  it("payload/FOLLOWED-OTHER-PAY [ENG-05] a followed job's taxable other pay, a full year of checks: 6,500", async () => {
+    const { id, input } = await followedOtherPay("100000", [
+      { name: "Shift pay", isCash: true, federalTaxable: true, amount: 200 },
+      { name: "Group life", isCash: false, federalTaxable: true, amount: 50 },
+      { name: "Per diem", isCash: true, federalTaxable: false, amount: 100 },
+    ]);
+    expect(input.otherWagesByPerson).toEqual({ [id]: 6_500 });
+    expect(input.currentSalary).toBe(100_000);
+  });
+
+  // A job with other pay and no salary: other pay is held as a share of salary, so it counts
+  // none, and a note names the job (RULES review rule 4).
+  it("payload/FOLLOWED-OTHER-PAY-no-salary [ENG-05] other pay on a job with no salary: none sent, the job named", async () => {
+    const { input, notes } = await followedOtherPay("0", [
+      { name: "Shift pay", isCash: true, federalTaxable: true, amount: 200 },
+    ]);
+    expect(input.otherWagesByPerson).toBeUndefined();
+    expect(notes.filter((n) => n.includes("other pay"))).toEqual([
+      "The job at TestCo has other pay but no salary in the active Salary Profile, so the Projection doesn't count its other pay. Add its salary on the Paycheck page.",
+    ]);
+  });
+
   // The entry is stored but this version can't read it: one note, the unreadable one, names the
   // job; the no-salary note's advice (add it) would contradict it (update Ledgr).
   it("payload/Y0W-unreadable-salary [ENG-05] an ended job whose entry can't be read: one note names it", async () => {

@@ -76,6 +76,8 @@ export type ProjectionInput = {
   firstYearJobStarts?: Record<number, number>;
   /** Year-0 pay of jobs ended before the as-of day, of people with no job followed (personId → $). */
   firstYearWagesBefore?: Record<number, number>;
+  /** Each earner's followed job's federally taxable other pay for year 0, at year-0 salary. */
+  otherWagesByPerson?: Record<number, number>;
   /** Each earner's own retirement year (personId → year). Someone retiring
    *  before `retirementYear` has no pay from then and their contributions
    *  stop, while the accumulation handler runs on for the others. */

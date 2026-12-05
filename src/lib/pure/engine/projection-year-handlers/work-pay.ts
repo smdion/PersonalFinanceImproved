@@ -9,6 +9,7 @@ import {
   taxYearWages,
   wagesBeforePlan,
 } from "./working-year-wages";
+import { otherWagesOn } from "./other-wages";
 import type {
   EngineDecumulationYear,
   ProjectionInput,
@@ -52,8 +53,8 @@ function creditedTotals(
 }
 
 /** A retirement year's work months (UD-02) are paid each earner's share of their salary; wages are
- *  that pay less its pre-tax and HSA payroll money (W-2), as the tax year reads them, plus year 0's
- *  `wagesBeforePlan`. Their own tax is the year's brackets and deduction on the wages alone. */
+ *  that pay and its other pay (`otherWagesOn`) less its pre-tax and HSA payroll money (W-2), plus
+ *  year 0's `wagesBeforePlan`. Their own tax is the year's brackets and deduction on them alone. */
 export function yearWorkPay(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
@@ -74,8 +75,12 @@ export function yearWorkPay(
     return { gross: 0, wages: before, portfolioRmd: 0, taxAlone, onRow };
   }
   const pretaxSaved = payrollTaxSkipped(saving.slots);
-  const monthsWages = roundToCents(gross - pretaxSaved);
-  const earned = { ...pay, total: gross };
+  const other = otherWagesOn(ctx.input, payByPerson(ctx.input, pay));
+  const monthsWages = roundToCents(gross + other.total - pretaxSaved);
+  const earned = {
+    total: gross + other.total,
+    ...(pay.byPerson && { byPerson: other.withOther }),
+  };
   const worked = splitYearWages(ctx.input, thisYear.setup, monthsWages, earned);
   const wages = roundToCents(worked + before);
   const taxAlone = taxAloneOn(ctx, state.balances, thisYear, wages);
@@ -89,6 +94,17 @@ export function yearWorkPay(
   };
   return { gross, wages, portfolioRmd: 0, taxAlone, onRow };
 }
+
+/** The work months' pay by person: each earner's own, else the household's as `salaryPersonId`'s
+ *  (as `salaryByPersonOf` reads a working year's). */
+const payByPerson = (
+  input: Pick<ProjectionInput, "salaryPersonId">,
+  pay: { total: number; byPerson?: Record<number, number> },
+) => {
+  if (pay.byPerson) return pay.byPerson;
+  const id = input.salaryPersonId;
+  return id === undefined ? undefined : { [id]: pay.total };
+};
 
 /** Whether the year is year 0 as the retirement year, the household paid, but with no job ending
  *  in it (no work months): it is then retired all year, and its pay is left out. */
