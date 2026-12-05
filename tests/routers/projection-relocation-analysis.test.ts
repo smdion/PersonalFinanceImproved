@@ -672,6 +672,29 @@ describe("projection.computeRelocationAnalysis -- different profiles for current
     const r = result.result!;
     expect(r.annualExpenseDelta).toBeLessThan(0);
   });
+
+  it("a column past the profile's columns reads its last column, as the projection does", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: cheapProfileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: expensiveProfileId,
+      relocationBudgetColumn: 1,
+      yearAdjustments: [
+        {
+          year: 2030,
+          monthlyExpenses: 0,
+          profileId: expensiveProfileId,
+          budgetColumn: 1,
+        },
+      ],
+    });
+    const r = result.result!;
+    expect(r.relocationAnnualExpenses).toBe(42000);
+    // The year adjustment's profile and column read the same last column, $3,500 a month.
+    expect(
+      r.projectionByYear.find((y) => y.year === 2030)!.relocationExpenses,
+    ).toBe(42000);
+  });
 });
 
 // ---------------------------------------------------------------------------

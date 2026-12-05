@@ -425,7 +425,7 @@
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 446,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 442,
+    "src/server/services/projection/relocation-analysis.ts": 445,
     "src/server/services/projection/relocation-earliest-move.ts": 66,
     "src/server/services/projection/relocation-projection.ts": 386,
     "src/server/services/projection/strategy-analysis.ts": 626,

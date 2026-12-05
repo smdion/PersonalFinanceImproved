@@ -39,7 +39,10 @@ import {
 import { ageOnDate } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import { budgetColumnSum } from "@/lib/pure/budget/item-amount";
+import {
+  budgetColumnSum,
+  clampBudgetColumn,
+} from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import type { Db } from "@/lib/db";
@@ -205,7 +208,7 @@ export async function computeRelocationAnalysis(
         ) / 12
       );
     }
-    return profile.columnTotals[col] ?? 0;
+    return profile.columnTotals[clampBudgetColumn(profile, col)] ?? 0;
   };
   const currentMonthly = resolveMonthly(
     currentProfile,

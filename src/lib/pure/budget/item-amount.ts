@@ -103,6 +103,16 @@ export function amountListWithColumn(
   return list !== null && col >= 0 && col < list.length ? list : null;
 }
 
+/** A picked column inside a profile's columns: past its last, the last; below 0, 0.
+ *  No profile counts as one column; a profile with none gives -1, a column with no budget. */
+export function clampBudgetColumn(
+  profile: { columnLabels: readonly string[] } | undefined,
+  column: number,
+): number {
+  const last = Math.max(0, profile?.columnLabels.length ?? 1) - 1;
+  return Math.min(Math.max(0, column), last);
+}
+
 /** The items' monthly total in column `col` of `columns` (see budgetItemAmount). */
 export function budgetColumnSum(
   items: readonly { amounts: readonly number[] }[],

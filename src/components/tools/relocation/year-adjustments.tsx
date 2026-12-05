@@ -8,6 +8,7 @@ import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { formatCurrency } from "@/lib/utils/format";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { RelocationBudgetInfo, YearAdjustmentRow } from "./types";
 
 export type RelocAdjFormState = {
@@ -62,7 +63,7 @@ export function RelocationYearAdjustments({
               ? budgetInfo.profiles.find((p) => p.id === adj.profileId)
               : null;
             const adjLabel = adjProf
-              ? `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[adj.budgetColumn ?? 0] ?? ""}` : ""}`
+              ? `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, adj.budgetColumn ?? 0)] ?? ""}` : ""}`
               : `${formatCurrency(adj.monthlyExpenses)}/mo`;
             return (
               <div

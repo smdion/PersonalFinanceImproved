@@ -20,14 +20,14 @@ Salary: $270,000.00Contributions: $28,000.00/yrMatch: $10,100.00/yr
 Planned Move Year
 [] Earliest viable: 2026 (age 42)
 Monthly Delta?
--$5,200.00
--100.0% decrease
+$0.00
+0.0%
 Additional Nest Egg Needed?
 $0.00
 Target: $1,560,000.00 → $1,560,000.00
 Left Over After Spending?
-+23%
-77% → 100%
++0%
+77% → 77%
 Portfolio at Retirement?
 +$0.00
 $3,732,482.57 → $3,732,482.57
@@ -49,7 +49,7 @@ Move Path Balance (today's $)
 Gap
 Reloc Expenses
 2026
-42Retire (reloc)MOVE
+42MOVE
 $41,895.19
 $539,470.12
 $41,895.19
@@ -81,7 +81,7 @@ $1,549,799.86
 $0.00
 $7,636.38/mo
 2040
-56Retire
+56RetireRetire (reloc)
 $49,104.19
 $1,649,687.74
 $49,104.19

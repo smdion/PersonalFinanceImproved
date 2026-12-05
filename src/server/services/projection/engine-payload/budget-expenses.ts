@@ -6,6 +6,7 @@ import type * as schema from "@/lib/db/schema";
 import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { Db } from "@/lib/db";
 
 export async function resolvePhaseExpenses(
@@ -40,10 +41,9 @@ export async function resolvePhaseExpenses(
     (opts.accumulationBudgetProfileId
       ? allBudgetProfiles.find((p) => p.id === opts.accumulationBudgetProfileId)
       : undefined) ?? defaultProfile;
-  const accMaxCol = Math.max(0, accProfile?.columnLabels.length ?? 1) - 1;
-  const accCol = Math.min(
-    Math.max(0, opts.accumulationBudgetColumn ?? globalActiveCol),
-    accMaxCol,
+  const accCol = clampBudgetColumn(
+    accProfile,
+    opts.accumulationBudgetColumn ?? globalActiveCol,
   );
   const accItems = accProfile
     ? allBudgetItems.filter((i) => i.profileId === accProfile.id)
@@ -53,11 +53,9 @@ export async function resolvePhaseExpenses(
     (opts.decumulationBudgetProfileId
       ? allBudgetProfiles.find((p) => p.id === opts.decumulationBudgetProfileId)
       : undefined) ?? defaultProfile;
-  const decumulationMaxCol =
-    Math.max(0, decProfile?.columnLabels.length ?? 1) - 1;
-  const decCol = Math.min(
-    Math.max(0, opts.decumulationBudgetColumn ?? globalActiveCol),
-    decumulationMaxCol,
+  const decCol = clampBudgetColumn(
+    decProfile,
+    opts.decumulationBudgetColumn ?? globalActiveCol,
   );
   const decumulationItems = decProfile
     ? allBudgetItems.filter((i) => i.profileId === decProfile.id)

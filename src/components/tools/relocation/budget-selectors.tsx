@@ -9,6 +9,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { formatCurrency } from "@/lib/utils/format";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type {
   RelocationBudgetInfo,
   RelocationContributionProfile,
@@ -123,7 +124,7 @@ export function RelocationBudgetSelectors({
               <select
                 aria-label="Current budget column"
                 className="rounded border px-2 py-1 text-sm"
-                value={relocCurrentCol}
+                value={clampBudgetColumn(currentProf, relocCurrentCol)}
                 onChange={(e) => setRelocCurrentCol(Number(e.target.value))}
               >
                 {(currentProf?.columnLabels ?? []).map((label, i) => (
@@ -200,7 +201,7 @@ export function RelocationBudgetSelectors({
               <select
                 aria-label="Relocation budget column"
                 className="rounded border px-2 py-1 text-sm"
-                value={relocTargetCol}
+                value={clampBudgetColumn(targetProf, relocTargetCol)}
                 onChange={(e) => setRelocTargetCol(Number(e.target.value))}
               >
                 {(targetProf?.columnLabels ?? []).map((label, i) => (
