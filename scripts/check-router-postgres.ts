@@ -119,9 +119,6 @@ function runSuite(): string {
       "vitest",
       "run",
       "--project=node",
-      // Each file's setup builds its own PostgreSQL database; on a busy
-      // runner that outruns vitest's 10 s hook default.
-      "--hookTimeout=60000",
       ...routerFiles(),
       "--reporter=default",
       "--reporter=json",

@@ -27,6 +27,8 @@ const execArgv = process.allowedNodeEnvironmentFlags.has("--localstorage-file")
     ]
   : [];
 
+const routersOnPostgres = process.env.LEDGR_ROUTER_DIALECT === "postgres";
+
 export default defineConfig({
   esbuild: {
     jsx: "automatic",
@@ -41,7 +43,11 @@ export default defineConfig({
     // there, not a correctness issue. A genuine hang still fails
     // regardless of 10s vs 15s; this just adds headroom for load
     // variance rather than masking anything.
-    testTimeout: 15000,
+    // The router suite on PostgreSQL creates and drops a database per
+    // caller, which a busy runner's disk can hold for a minute. The
+    // runner's CLI flags don't reach the projects, so the limits are here.
+    testTimeout: routersOnPostgres ? 60000 : 15000,
+    ...(routersOnPostgres && { hookTimeout: 60000 }),
     // Every core: router tests wait on SQLite I/O (all 4 cores ~12% faster).
     // Projects inherit this via `extends: true`; the CLI's --maxWorkers never
     // reaches them, so cap a run with VITEST_MAX_WORKERS=N.
