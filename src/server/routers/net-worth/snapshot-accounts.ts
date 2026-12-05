@@ -10,6 +10,7 @@ import {
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
 import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
@@ -60,17 +61,13 @@ export const snapshotAccountProcedures = {
     .mutation(async ({ ctx, input }) => {
       if (input.taxType !== undefined)
         await refuseTaxTypeEdit(ctx.db, input.id, input.taxType);
-      if (input.ownerPersonId != null) {
-        const [stored] = await ctx.db
-          .select({ ownerPersonId: schema.portfolioAccounts.ownerPersonId })
-          .from(schema.portfolioAccounts)
-          .where(eq(schema.portfolioAccounts.id, input.id));
-        const owner = {
-          sent: input.ownerPersonId,
-          stored: stored?.ownerPersonId,
-        };
-        await personForSave(ctx.db, owner, "this account row");
-      }
+      await personForUpdate(
+        ctx.db,
+        schema.portfolioAccounts,
+        input.id,
+        input.ownerPersonId,
+        "this account row",
+      );
       const metaUpdates: Record<string, unknown> = {};
       if (input.ownerPersonId !== undefined)
         metaUpdates.ownerPersonId = input.ownerPersonId;

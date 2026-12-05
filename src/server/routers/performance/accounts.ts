@@ -31,6 +31,7 @@ import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
 import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 const performanceAccountInput = z.object({
@@ -137,13 +138,11 @@ export const accountProcedures = {
           .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const [stored] = await ctx.db
-          .select({ ownerPersonId: schema.performanceAccounts.ownerPersonId })
-          .from(schema.performanceAccounts)
-          .where(eq(schema.performanceAccounts.id, id));
-        const owner = await personForSave(
+        const owner = await personForUpdate(
           ctx.db,
-          { sent: data.ownerPersonId, stored: stored?.ownerPersonId },
+          schema.performanceAccounts,
+          id,
+          data.ownerPersonId,
           "this account",
         );
         // The label names the owner; a joint account's says "Joint".

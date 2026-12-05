@@ -20,6 +20,7 @@ import {
   storeSet,
 } from "@/server/services/projection/saved-override-store";
 import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
 
 const salaryBounds = fitsColumnsOf(schema.retirementSalaryOverrides);
 const budgetBounds = fitsColumnsOf(schema.retirementBudgetOverrides);
@@ -99,12 +100,13 @@ export const overrideProcedures = {
           .superRefine(salaryBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const [stored] = await ctx.db
-          .select({ personId: schema.retirementSalaryOverrides.personId })
-          .from(schema.retirementSalaryOverrides)
-          .where(eq(schema.retirementSalaryOverrides.id, id));
-        const person = { sent: data.personId, stored: stored?.personId };
-        await personForSave(ctx.db, person, savedSalary);
+        await personForUpdate(
+          ctx.db,
+          schema.retirementSalaryOverrides,
+          id,
+          data.personId,
+          savedSalary,
+        );
         return ctx.db
           .update(schema.retirementSalaryOverrides)
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
@@ -163,12 +165,13 @@ export const overrideProcedures = {
           .superRefine(budgetBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const [stored] = await ctx.db
-          .select({ personId: schema.retirementBudgetOverrides.personId })
-          .from(schema.retirementBudgetOverrides)
-          .where(eq(schema.retirementBudgetOverrides.id, id));
-        const person = { sent: data.personId, stored: stored?.personId };
-        await personForSave(ctx.db, person, savedBudget);
+        await personForUpdate(
+          ctx.db,
+          schema.retirementBudgetOverrides,
+          id,
+          data.personId,
+          savedBudget,
+        );
         return ctx.db
           .update(schema.retirementBudgetOverrides)
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })

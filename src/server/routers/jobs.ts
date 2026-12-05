@@ -9,6 +9,7 @@ import { zCalendarDate } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { personForSave } from "@/server/services/household/person-for-save";
+import { personForUpdate } from "@/server/services/household/person-for-update";
 
 // A job is identity/lifecycle only: pay schedule, W-4, bonus and salary fields live in
 // the Salary Profile entry (salaryEntrySchema in json-schemas.ts).
@@ -61,12 +62,13 @@ export const jobsProcedures = {
     update: adminProcedure
       .input(z.object({ id: z.number().int() }).extend(jobInput.shape))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
-        const [stored] = await ctx.db
-          .select({ personId: schema.jobs.personId })
-          .from(schema.jobs)
-          .where(eq(schema.jobs.id, id));
-        const person = { sent: data.personId, stored: stored?.personId };
-        await personForSave(ctx.db, person, "this job");
+        await personForUpdate(
+          ctx.db,
+          schema.jobs,
+          id,
+          data.personId,
+          "this job",
+        );
         const result = await ctx.db
           .update(schema.jobs)
           .set(data)
