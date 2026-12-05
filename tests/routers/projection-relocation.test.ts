@@ -352,13 +352,13 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         yearAdjustments: [],
         largePurchases: [
           {
+            name: "House",
             purchaseYear: nextYear,
             purchasePrice: 300000,
             downPaymentPercent: 0.2,
             loanRate: 0.065,
             loanTermYears: 30,
             ongoingMonthlyCost: 300,
-            saleProceeds: null,
           },
         ],
         moveYear: null,
@@ -379,13 +379,12 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const purchase = {
+        name: "House",
         purchaseYear: 2030,
         purchasePrice: 300000,
         downPaymentPercent: 0.2,
         loanRate: 0.065,
         loanTermYears: 30,
-        ongoingMonthlyCost: null,
-        saleProceeds: null,
       };
       for (const bad of [{ loanRate: 6.5 }, { loanTermYears: 51 }])
         await expect(

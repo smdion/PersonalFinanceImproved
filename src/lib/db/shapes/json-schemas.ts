@@ -167,14 +167,15 @@ const yearAdjustmentSchema = z.object({
   notes: z.string().optional(),
 });
 
-const largePurchaseSchema = z.object({
+/** A Relocation large purchase: the save, the analysis and the projection all take this shape. */
+export const largePurchaseSchema = z.object({
   name: z.string(),
-  purchasePrice: zCentsNumber,
+  purchasePrice: zCentsNumber.min(0),
   downPaymentPercent: z.number().min(0).max(1).optional(),
   loanRate: z.number().min(0).max(1).optional(),
   loanTermYears: z.number().int().min(0).max(50).optional(),
-  ongoingMonthlyCost: zCentsNumber.optional(),
-  saleProceeds: zCentsNumber.optional(),
+  ongoingMonthlyCost: zCentsNumber.min(0).optional(),
+  saleProceeds: zCentsNumber.min(0).optional(),
   purchaseYear: zYear,
 });
 

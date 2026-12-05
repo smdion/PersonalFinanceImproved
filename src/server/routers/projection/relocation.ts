@@ -12,7 +12,10 @@ import {
   adminProcedure,
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { relocationScenarioParamsSchema } from "@/lib/db/shapes/json-schemas";
+import {
+  largePurchaseSchema,
+  relocationScenarioParamsSchema,
+} from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRelocationFiProjection } from "@/server/services/projection/relocation-projection";
@@ -50,24 +53,7 @@ export const relocationProjectionRouter = createTRPCRouter({
             }),
           )
           .default([]),
-        largePurchases: z
-          .array(
-            z.object({
-              purchaseYear: zYear,
-              purchasePrice: zMoneyNumber.min(0),
-              downPaymentPercent: z
-                .number()
-                .min(0)
-                .max(1)
-                .nullable()
-                .default(null),
-              loanRate: z.number().min(0).max(1).nullable().default(null),
-              loanTermYears: z.int().min(0).max(50).nullable().default(null),
-              ongoingMonthlyCost: zMoneyNumber.min(0).nullable().default(null),
-              saleProceeds: zMoneyNumber.min(0).nullable().default(null),
-            }),
-          )
-          .default([]),
+        largePurchases: z.array(largePurchaseSchema).default([]),
         moveYear: zYear.nullable().default(null),
       }),
     )

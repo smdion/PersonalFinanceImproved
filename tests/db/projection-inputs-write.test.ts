@@ -55,6 +55,20 @@ describe("relocationScenarioParamsSchema", () => {
     );
     expect(result.error?.issues[0]?.path).toEqual(["largePurchases", 0, field]);
   });
+
+  it.each([["purchasePrice"], ["ongoingMonthlyCost"], ["saleProceeds"]])(
+    "refuses a large purchase's negative %s",
+    (field) => {
+      const result = relocationScenarioParamsSchema.safeParse(
+        params({ largePurchases: [purchase({ [field]: -1 })] }),
+      );
+      expect(result.error?.issues[0]?.path).toEqual([
+        "largePurchases",
+        0,
+        field,
+      ]);
+    },
+  );
 });
 
 describe("assetClassOverrideSchema", () => {

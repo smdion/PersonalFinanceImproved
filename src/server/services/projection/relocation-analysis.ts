@@ -1,6 +1,7 @@
 /** computeRelocationAnalysis's input: the two budget/contribution scenarios. */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
+import { largePurchaseSchema } from "@/lib/db/shapes/json-schemas";
 import type { RequestScope } from "@/server/data/request-scope";
 import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
 import {
@@ -78,20 +79,7 @@ export const zRelocationAnalysisInput = z.object({
     )
     .default([]),
   /** Large purchases tied to the relocation (home, car, furniture, etc.). */
-  largePurchases: z
-    .array(
-      z.object({
-        name: z.string(),
-        purchasePrice: z.number().min(0),
-        downPaymentPercent: z.number().min(0).max(1).optional(),
-        loanRate: z.number().min(0).max(1).optional(),
-        loanTermYears: z.number().int().min(0).max(50).optional(),
-        ongoingMonthlyCost: z.number().min(0).optional(),
-        saleProceeds: z.number().min(0).optional(),
-        purchaseYear: zYear,
-      }),
-    )
-    .default([]),
+  largePurchases: z.array(largePurchaseSchema).default([]),
   /** Contribution profile for current scenario (null = live DB). */
   currentContributionProfileId: z.number().int().nullable().default(null),
   /** Contribution profile for relocation scenario (null = live DB). */

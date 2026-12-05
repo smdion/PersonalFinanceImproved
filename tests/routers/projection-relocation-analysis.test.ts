@@ -296,6 +296,22 @@ describe("projection.computeRelocationAnalysis", () => {
           }),
         ).rejects.toThrow(/too_big|Too big/i);
     });
+
+    it("refuses a purchase's dollars past the money limit, as a save does", async () => {
+      await expect(
+        caller.projection.computeRelocationAnalysis({
+          ...minimalInput,
+          largePurchases: [
+            {
+              name: "House",
+              purchasePrice: 300000,
+              ongoingMonthlyCost: 1e13,
+              purchaseYear: 2030,
+            },
+          ],
+        }),
+      ).rejects.toThrow(/too_big|Too big/i);
+    });
   });
 
   describe("auth", () => {

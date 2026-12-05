@@ -18,33 +18,9 @@ import {
   precomputePurchases,
   purchaseMonthlyForYear,
   steadyStateMonthly,
-  type RelocationPurchaseInput,
 } from "@/lib/pure/retirement/relocation";
+import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "./relocation-earliest-move";
-
-/** Converts the router's nullable large-purchase input to `RelocationPurchaseInput` once,
- *  so every call site shares lib/pure/retirement/relocation.ts's precomputed data. */
-function toRelocationPurchaseInput(
-  purchases: {
-    purchaseYear: number;
-    purchasePrice: number;
-    downPaymentPercent: number | null;
-    loanRate: number | null;
-    loanTermYears: number | null;
-    ongoingMonthlyCost: number | null;
-    saleProceeds: number | null;
-  }[],
-): RelocationPurchaseInput[] {
-  return purchases.map((p) => ({
-    purchasePrice: p.purchasePrice,
-    downPaymentPercent: p.downPaymentPercent ?? undefined,
-    loanRate: p.loanRate ?? undefined,
-    loanTermYears: p.loanTermYears ?? undefined,
-    ongoingMonthlyCost: p.ongoingMonthlyCost ?? undefined,
-    saleProceeds: p.saleProceeds ?? undefined,
-    purchaseYear: p.purchaseYear,
-  }));
-}
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -59,7 +35,7 @@ export async function computeRelocationFiProjection(
     relocationContributionProfileId: number | null;
     salaryProfileId: number | null;
     yearAdjustments: { year: number; monthlyExpenses: number }[];
-    largePurchases: Parameters<typeof toRelocationPurchaseInput>[0];
+    largePurchases: RelocationLargePurchase[];
     moveYear: number | null;
   },
 ) {
@@ -179,9 +155,7 @@ export async function computeRelocationFiProjection(
   // --- Build relocation budget overrides ---
   // The engine inflates last year's expenses when a year has no override, so each
   // year from the first adjusted one to retirement gets an explicit value.
-  const purchasePrecomp = precomputePurchases(
-    toRelocationPurchaseInput(input.largePurchases),
-  );
+  const purchasePrecomp = precomputePurchases(input.largePurchases);
   const adjustmentByYear = new Map(
     input.yearAdjustments.map((a) => [a.year, a.monthlyExpenses]),
   );
