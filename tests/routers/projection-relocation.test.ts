@@ -682,4 +682,40 @@ describe("projection.relocation — move-year handoff", () => {
       cleanup();
     }
   });
+
+  it("each scenario saves what its own Contribution Profile sets", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const [account] = db.select().from(schema.contributionAccounts).all();
+      const savingYearly = (value: string) =>
+        seedContributionProfile(db, {
+          name: `Saves ${value}`,
+          contributionActiveFields: {
+            contributionAccounts: {
+              [String(account!.id)]: {
+                contributionMethod: "fixed_annual",
+                contributionValue: value,
+              },
+            },
+          },
+        });
+      const result = await caller.projection.computeRelocationFiProjection({
+        ...baseInput,
+        currentProfileId,
+        currentContributionProfileId: savingYearly("6000"),
+        relocationProfileId: relocProfileId,
+        relocationContributionProfileId: savingYearly("12000"),
+        moveYear: null,
+      });
+      assert(result && !("notConfigured" in result));
+      // Year 1: each amount grown once by the 2% raise.
+      const row = result.projectionRows[1]!;
+      expect(row.currentContribution).toBeCloseTo(6000 * 1.02, 0);
+      expect(row.relocationContribution).toBeCloseTo(12000 * 1.02, 0);
+    } finally {
+      cleanup();
+    }
+  });
 });

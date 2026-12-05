@@ -39,11 +39,16 @@ export async function computeRelocationFiProjection(
     moveYear: number | null;
   },
 ) {
-  // Each scenario reads its own data; both read the same Salary Profile row.
-  const salaryProfileId = input.salaryProfileId ?? undefined;
+  // Each scenario reads its own Contribution Profile (null: the active one);
+  // both read the same Salary Profile row.
+  const scenarioData = (contributionProfileId: number | null) =>
+    fetchRetirementData(ctx.db, {
+      salaryProfileId: input.salaryProfileId ?? undefined,
+      contributionProfileId: contributionProfileId ?? undefined,
+    });
   const [currentData, relocData] = await Promise.all([
-    fetchRetirementData(ctx.db, { salaryProfileId }),
-    fetchRetirementData(ctx.db, { salaryProfileId }),
+    scenarioData(input.currentContributionProfileId),
+    scenarioData(input.relocationContributionProfileId),
   ]);
 
   // The Retirement page's saved accumulation overrides, so the current scenario's
@@ -110,13 +115,11 @@ export async function computeRelocationFiProjection(
           relocProfile,
         );
 
-  // Build engine payloads — each scenario applies its own contribution
-  // profile, but shares the same (Plan-pinned or globally-active)
-  // Salary Profile, matching every other engine-backed endpoint.
+  // Build engine payloads: each applies the Contribution Profile its own read
+  // resolved, and both share the Salary Profile, as every engine-backed endpoint.
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,
     accumulationExpenseOverride: currentAnnualExpenses,
-    contributionProfileId: input.currentContributionProfileId ?? undefined,
     salaryProfileId: input.salaryProfileId ?? undefined,
   });
   if (!currentPayload) return null;
@@ -127,7 +130,6 @@ export async function computeRelocationFiProjection(
   const relocPayload = await buildEnginePayload(ctx.db, relocData, {
     asOf: ctx.scope.asOf,
     accumulationExpenseOverride: relocationAnnualExpenses,
-    contributionProfileId: input.relocationContributionProfileId ?? undefined,
     salaryProfileId: input.salaryProfileId ?? undefined,
   });
   if (!relocPayload) return null;
