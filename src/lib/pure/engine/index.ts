@@ -13,6 +13,7 @@ export { specOwners } from "./opening-state";
 export { conversionOff } from "./conversion-room";
 export { contributionGrowth } from "./contribution-projection";
 export { resolveDecumulationConfig } from "./override-resolution";
+export { budgetShareLeft } from "./expense-endings";
 
 export {
   estimateEffectiveTaxRate,

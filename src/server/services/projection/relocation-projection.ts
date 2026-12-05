@@ -2,7 +2,11 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { ageStepAt } from "@/server/services/projection/engine-payload/profile-switches";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
-import { calculateProjection, isWorkingYear } from "@/lib/pure/engine";
+import {
+  budgetShareLeft,
+  calculateProjection,
+  isWorkingYear,
+} from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
@@ -161,58 +165,43 @@ export async function computeRelocationFiProjection(
   const adjustmentByYear = new Map(
     input.yearAdjustments.map((a) => [a.year, a.monthlyExpenses]),
   );
-  const baseMonthly = relocationAnnualExpenses / 12;
   const inflationRate = toNumber(relocPayload.settings.annualInflation);
   const currentAge = currentPayload.age;
   // Expense schedules are keyed to the ENGINE's year 0 (the snapshot's
   // year, which can trail the calendar), so year N carries N years of
   // inflation exactly like the engine's own un-overridden expenses.
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
-  // The engine's working years: these schedules run in them only.
-  const working = (year: number) =>
-    isWorkingYear(relocPayload.baseEngineInput, year);
+  const relocBase = relocPayload.baseEngineInput;
+  // A year's spending, monthly: its typed adjustment as typed, else the budget inflated
+  // less the lines ended by then (the engine's own trimming); plus its large purchases.
+  const monthlyFor = (y: number) =>
+    (adjustmentByYear.get(y) ??
+      (relocationAnnualExpenses / 12) *
+        Math.pow(1 + inflationRate, y - engineBaseYear) *
+        budgetShareLeft(relocBase.expenseEndings, "accumulation", y)) +
+    purchaseMonthlyForYear(y, purchasePrecomp);
+  // Every working year from `from` on. Stops at the first retirement year: a budget
+  // override there replaces the seeded retirement budget (and later years inflate from it).
+  const relocExpensesFrom = (from: number) => {
+    const schedule: { year: number; value: number }[] = [];
+    for (let y = from; isWorkingYear(relocBase, y); y++)
+      schedule.push({ year: y, value: monthlyFor(y) });
+    return schedule;
+  };
 
   const affectedYears = [
     ...input.yearAdjustments.map((a) => a.year),
     ...input.largePurchases.map((p) => p.purchaseYear),
   ];
-  const firstAffectedYear =
-    affectedYears.length > 0 ? Math.min(...affectedYears) : Infinity;
-
-  const relocBudgetOverrides: { year: number; value: number }[] = [];
-  if (isFinite(firstAffectedYear)) {
-    // Stops at the first retirement year: a budget override there replaces
-    // the seeded retirement budget (and later years inflate from it).
-    for (let y = firstAffectedYear; working(y); y++) {
-      const base = adjustmentByYear.has(y)
-        ? adjustmentByYear.get(y)!
-        : baseMonthly * Math.pow(1 + inflationRate, y - engineBaseYear);
-      const purchaseAddl = purchaseMonthlyForYear(y, purchasePrecomp);
-      relocBudgetOverrides.push({ year: y, value: base + purchaseAddl });
-    }
-  }
+  const relocBudgetOverrides =
+    affectedYears.length > 0
+      ? relocExpensesFrom(Math.min(...affectedYears))
+      : [];
 
   // Moving partway through: ONE run from today on the current scenario switching to
-  // the relocation's expenses and contribution profile at moveYear, so salary growth,
-  // inflation and year-0 contributions keep counting from today.
-  const relocExpensesFrom = (moveYear: number) => {
-    const explicit = new Map(
-      relocBudgetOverrides.map((o) => [o.year, o.value]),
-    );
-    const schedule: { year: number; value: number }[] = [];
-    for (let y = moveYear; working(y); y++) {
-      schedule.push({
-        year: y,
-        value:
-          explicit.get(y) ??
-          baseMonthly * Math.pow(1 + inflationRate, y - engineBaseYear) +
-            purchaseMonthlyForYear(y, purchasePrecomp),
-      });
-    }
-    return schedule;
-  };
+  // the relocation's expenses and contribution profile at moveYear (relocExpensesFrom),
+  // so salary growth, inflation and year-0 contributions keep counting from today.
   const currentBase = currentPayload.baseEngineInput;
-  const relocBase = relocPayload.baseEngineInput;
   // A ProfileSwitch doesn't carry routing/splits, so a different relocation
   // Contribution Profile also gets a sticky-forward accumulation override at the
   // move year (the household's own overrides for that year still win).
