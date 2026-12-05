@@ -13,9 +13,6 @@ export function TableArea({
   accumulationBudgetProfileId,
   accumulationBudgetColumn,
   accumulationExpenseOverride,
-  decumulationBudgetProfileId,
-  decumulationBudgetColumn,
-  decumulationExpenseOverride,
 }: ProjectionTableProps & {
   reportMode: ReportMode;
 }) {
@@ -32,9 +29,6 @@ export function TableArea({
           accumulationBudgetProfileId={accumulationBudgetProfileId}
           accumulationBudgetColumn={accumulationBudgetColumn}
           accumulationExpenseOverride={accumulationExpenseOverride}
-          decumulationBudgetProfileId={decumulationBudgetProfileId}
-          decumulationBudgetColumn={decumulationBudgetColumn}
-          decumulationExpenseOverride={decumulationExpenseOverride}
         />
       )}
     </div>

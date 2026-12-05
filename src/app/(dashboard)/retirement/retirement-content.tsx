@@ -277,7 +277,6 @@ export function RetirementContent() {
             <ProjectionCard
               people={peopleLookup}
               withdrawalRate={parseFloat(settings.withdrawalRate) * 100}
-              {...retirementBudgetLabels(data)}
               parentCategoryFilter="Retirement"
               contributionProfileId={
                 effectiveContributionProfileId ?? undefined
@@ -296,17 +295,4 @@ export function RetirementContent() {
       {pageTab !== "planHealth" && <Disclaimer className="mt-3" />}
     </div>
   );
-}
-
-/** The Retirement budget the projection spent, for the table's labels. */
-function retirementBudgetLabels(data: {
-  decumulationBudgetProfileId: number | null;
-  decumulationBudgetColumn: number;
-  decumulationExpenseOverride: number | null;
-}) {
-  return {
-    decumulationBudgetProfileId: data.decumulationBudgetProfileId ?? undefined,
-    decumulationBudgetColumn: data.decumulationBudgetColumn,
-    decumulationExpenseOverride: data.decumulationExpenseOverride ?? undefined,
-  };
 }

@@ -43,9 +43,6 @@ export function ProjectionTable({
   accumulationBudgetProfileId,
   accumulationBudgetColumn,
   accumulationExpenseOverride,
-  decumulationBudgetProfileId,
-  decumulationBudgetColumn,
-  decumulationExpenseOverride,
 }: ProjectionTableProps) {
   const focusedYear = useFocusMatch("projectionYear")?.year ?? null;
   const {
@@ -396,9 +393,6 @@ export function ProjectionTable({
                       decumOverrideNotes={decumOverrideNotes}
                       salaryOverrideNotes={salaryOverrideNotes}
                       budgetOverrideNotes={budgetOverrideNotes}
-                      decumulationBudgetProfileId={decumulationBudgetProfileId}
-                      decumulationBudgetColumn={decumulationBudgetColumn}
-                      decumulationExpenseOverride={decumulationExpenseOverride}
                       people={people}
                       simulationCellOpts={simulationCellOpts}
                     />

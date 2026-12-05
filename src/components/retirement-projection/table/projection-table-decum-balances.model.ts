@@ -32,11 +32,8 @@ export function totalWithdrawalTooltip(
     note?: string;
     noteLocked?: boolean;
   },
-  decumulationBudgetProfileId: number | undefined,
-  budgetProfileSummaries: ProjectionState["budgetProfileSummaries"],
-  decumulationExpenseOverride: number | undefined,
+  projection: ProjectionState["engineData"],
   budgetOverrideNotes: string | null | undefined,
-  decumulationBudgetColumn: number | undefined,
   isSsStartRow: boolean,
   renderTooltip: ProjectionState["renderTooltip"],
   isRmdStartRow: boolean,
@@ -51,12 +48,13 @@ export function totalWithdrawalTooltip(
     noteFor,
   );
   const totalGrowth = shownTotal(yearRow, personFilter, "growth");
+  const spent = projection?.result ? projection : undefined;
   const budgetProfileName = spendingSourceLabel(
     dyr.spendingSource,
-    decumulationExpenseOverride,
-    decumulationBudgetProfileId,
-    budgetProfileSummaries,
-    decumulationBudgetColumn,
+    spent?.decumulationExpenseOverride ?? undefined,
+    spent?.decumulationBudgetProfileId ?? undefined,
+    spent?.budgetProfileSummaries,
+    spent?.decumulationBudgetColumn,
     budgetOverrideNotes,
   );
   // SS/RMD context for withdrawal tooltip

@@ -330,6 +330,43 @@ describe("decumulation row view model", () => {
     expect(totalWithdrawalText(deflate, 0, 0, empty)).toBe("depleted");
   });
 
+  it("totalWithdrawalTooltip names the Retirement budget the projection's response spent", () => {
+    const yr = { ...decum(2035), withdrawalSized: false };
+    const spent = {
+      result: projection,
+      decumulationBudgetProfileId: 7,
+      decumulationBudgetColumn: 1,
+      decumulationExpenseOverride: null,
+      budgetProfileSummaries: [
+        { id: 7, name: "Retire", columnLabels: ["Lean", "Full"] },
+      ],
+    } as unknown as ProjectionState["engineData"];
+    const label = (engineData: ProjectionState["engineData"]) =>
+      (
+        dataOf(
+          totalWithdrawalTooltip(
+            yr,
+            "all",
+            yr,
+            yr.config.lumpSums,
+            deflate,
+            () => ({}),
+            engineData,
+            undefined,
+            false,
+            renderTooltip,
+            false,
+            undefined,
+            undefined,
+          ),
+        ) as { budget?: { profile: string } }
+      ).budget?.profile;
+    expect(label(spent)).toBe("Retire (Full)");
+    expect(label({ result: null } as ProjectionState["engineData"])).toBe(
+      undefined,
+    );
+  });
+
   it("totalWithdrawalTooltip keeps the penalty-locked shortfall, deflated", () => {
     const yr = decum(2035);
     const data = dataOf(
@@ -340,9 +377,6 @@ describe("decumulation row view model", () => {
         yr.config.lumpSums,
         deflate,
         () => ({}),
-        undefined,
-        undefined,
-        undefined,
         undefined,
         undefined,
         false,
@@ -465,9 +499,6 @@ describe("the withdrawal total a retirement year shows", () => {
         yr.config.lumpSums,
         deflate,
         () => ({}),
-        undefined,
-        undefined,
-        undefined,
         undefined,
         undefined,
         false,
