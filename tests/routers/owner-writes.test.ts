@@ -1,6 +1,7 @@
-/** A save that names a person who isn't among the household's people is
- *  refused, naming the id; a person the row already stores, sent back
- *  unchanged, is no new data. Foreign keys are switched off the SQLite way,
+/** A save that names a person who isn't among the household's people, or a
+ *  saved set's performance account that isn't among its accounts, is refused,
+ *  naming the id; one the row already stores, sent back unchanged, is no new
+ *  data. Foreign keys are switched off the SQLite way,
  *  as on a database without them, so the cases run on SQLite only. */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
@@ -386,5 +387,69 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           overrides: [],
         }),
       ).resolves.toBeDefined();
+    }));
+});
+
+describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
+  const accountRefusal = (id: number) =>
+    `Performance account ${id} isn't among the household's accounts`;
+  const event = (id: string, targetPerformanceAccountId: number) => ({
+    id,
+    year: "2030",
+    amount: "-1000",
+    targetAccount: "brokerage",
+    targetAccountName: "",
+    targetOwnerName: "",
+    targetPerformanceAccountId,
+    taxType: "",
+    label: "Planned",
+  });
+
+  it("a Brokerage saved set refuses an event's account not among the performance accounts, and keeps a stored one", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const save = (overrides: Record<string, unknown>[]) =>
+        caller.retirement.projectionOverrides.save({
+          overrideType: "brokerage",
+          overrides,
+        });
+      await expect(save([event("a", 77)])).rejects.toThrow(
+        `${accountRefusal(77)}, so this Brokerage change isn't saved`,
+      );
+      const accountId = seedPerformanceAccount(db);
+      await save([event("a", accountId)]);
+      await db
+        .update(sqliteSchema.projectionOverrides)
+        .set({ overrides: [event("a", 78)] })
+        .where(eq(sqliteSchema.projectionOverrides.overrideType, "brokerage"));
+      await expect(
+        save([event("a", 78), event("b", accountId)]),
+      ).resolves.toBeDefined();
+      await expect(save([event("a", 78), event("c", 77)])).rejects.toThrow(
+        accountRefusal(77),
+      );
+    }));
+
+  it("a Changes by year save refuses a lump sum's account not among the performance accounts", () =>
+    withoutForeignKeys(async (caller) => {
+      const save = (overrideType: "accumulation" | "decumulation") =>
+        caller.retirement.projectionOverrides.save({
+          overrideType,
+          overrides: [
+            {
+              year: 2030,
+              lumpSums: [
+                {
+                  amount: 1000,
+                  targetAccount: "brokerage",
+                  targetPerformanceAccountId: 77,
+                },
+              ],
+            },
+          ],
+        });
+      await expect(save("accumulation")).rejects.toThrow(
+        `${accountRefusal(77)}, so this lump sum isn't saved`,
+      );
+      await expect(save("decumulation")).rejects.toThrow(accountRefusal(77));
     }));
 });
