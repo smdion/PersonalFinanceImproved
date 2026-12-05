@@ -34,10 +34,7 @@ describe("BelowZeroNote", () => {
       belowZero: { contributionBasis: -500 },
     };
     render(
-      <BulkBasisGroups
-        groups={new Map([["Sam", [row]]])}
-        updateRow={() => {}}
-      />,
+      <BulkBasisGroups groups={new Map([[1, [row]]])} updateRow={() => {}} />,
     );
     expect(screen.getByRole("note").textContent).toContain(
       "Saved contribution basis -$500.00 is below zero",

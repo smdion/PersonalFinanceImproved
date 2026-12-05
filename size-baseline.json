@@ -33,7 +33,7 @@
     "src/app/(dashboard)/savings/savings-content.tsx": 865,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 108,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
     "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 137,
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 101,

@@ -9,6 +9,7 @@ export function hasEditableRothBasis(
 ): entry is AccountAnalysisEntry & {
   performanceAccountId: number;
   ownerPersonId: number;
+  ownerName: string;
 } {
   return (
     isTaxFreeBucket(entry.taxType) &&
