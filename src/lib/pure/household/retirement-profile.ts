@@ -50,8 +50,7 @@ export function pickProfileSettingsRow<
   profileId: number | null,
   primaryPersonId: number | null,
 ): T | undefined {
-  const inProfile =
-    profileId == null ? rows : rows.filter((r) => r.profileId === profileId);
+  const inProfile = rows.filter((r) => r.profileId === profileId);
   return (
     (primaryPersonId != null
       ? inProfile.find((r) => r.personId === primaryPersonId)

@@ -5106,6 +5106,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "rule_of_55_override": {
+          "name": "rule_of_55_override",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
         "withdrawal_rate": {
           "name": "withdrawal_rate",
           "type": "numeric(8, 6)",

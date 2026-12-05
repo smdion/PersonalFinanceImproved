@@ -17,8 +17,8 @@ const SETTINGS = "retirement_settings";
 const PERSON_ROWS = "retirement_profile_people";
 const RULE_OF_55 = "rule_of_55_override";
 
-/** The settings columns the tag drops. */
-const DROPPED_COLUMNS = ["raises_during_retirement", RULE_OF_55] as const;
+/** The settings column the tag drops. */
+const DROPPED_COLUMNS = ["raises_during_retirement"] as const;
 
 const rowsOf = (
   tables: Readonly<Record<string, readonly unknown[] | undefined>>,
@@ -27,7 +27,7 @@ const rowsOf = (
 
 /** The primary person's id as the engine picks it: the first person (by id)
  *  marked primary, else the first person. */
-function primaryPersonId(people: readonly Row[]): unknown {
+export function primaryPersonId(people: readonly Row[]): unknown {
   const byId = [...people].sort((a, b) => Number(a["id"]) - Number(b["id"]));
   return (byId.find((p) => asBool(p["is_primary_user"]) === true) ?? byId[0])?.[
     "id"
@@ -36,7 +36,7 @@ function primaryPersonId(people: readonly Row[]): unknown {
 
 /** Each profile's household settings row, as `pickProfileSettingsRow` picks
  *  it: the primary person's row, else the lowest person id's. */
-function householdRows(settings: readonly Row[], primary: unknown) {
+export function householdRows(settings: readonly Row[], primary: unknown) {
   const byProfile = new Map<unknown, Row>();
   for (const s of settings) {
     const held = byProfile.get(s["profile_id"]);
@@ -51,17 +51,14 @@ function householdRows(settings: readonly Row[], primary: unknown) {
 }
 
 /** An "off" read that has no per-person row to move to, so it reads the
- *  computed status after the tag: a settings row with no profile, and a
- *  person with no per-person row in a profile whose household row is off. */
+ *  computed status after the tag: a person with no per-person row in a
+ *  profile whose household row is off. */
 function lostOffNotes(
   tables: Readonly<Record<string, readonly unknown[] | undefined>>,
   household: ReadonlyMap<unknown, Row>,
   personRows: readonly Row[],
 ): string[] {
   const isOff = (r: Row | undefined) => asBool(r?.[RULE_OF_55]) === false;
-  const noProfile = rowsOf(tables, SETTINGS).filter(
-    (s) => isEmpty(s["profile_id"]) && isOff(s),
-  ).length;
   let noRow = 0;
   for (const [profileId, row] of household) {
     if (!isOff(row)) continue;
@@ -73,16 +70,16 @@ function lostOffNotes(
       )
         noRow++;
   }
-  return noProfile + noRow === 0
+  return noRow === 0
     ? []
     : [
-        `${noProfile} settings rows with no profile and ${noRow} people with no per-person row read Rule of 55 off; they now read the computed status`,
+        `${noRow} people with no per-person row read Rule of 55 off; they now read the computed status`,
       ];
 }
 
 // Gated on structure: an empty per-person setting in a profile whose
-// household row still holds the column. After the SQL the column is gone,
-// so a replay writes nothing.
+// household row holds the column. A replay writes only a setting that is
+// still empty.
 export const RETIREMENT_ONE_SOURCE_CONVERTER = {
   tables: ["people", SETTINGS, PERSON_ROWS],
   runs: "beforeSql",
@@ -125,8 +122,8 @@ export const RETIREMENT_ONE_SOURCE_CONVERTERS = {
   [RETIREMENT_ONE_SOURCE_TAG]: RETIREMENT_ONE_SOURCE_CONVERTER,
 } as const;
 
-/** Restore, after every converter has read them: an older backup's settings
- *  rows lose the columns the tag drops. */
+/** Restore, after every converter has read it: an older backup's settings
+ *  rows lose the column the tag drops. */
 export function dropRetirementSettingsCopies(
   tables: Record<string, unknown[]>,
 ): void {

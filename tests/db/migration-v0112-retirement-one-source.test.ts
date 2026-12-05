@@ -2,9 +2,9 @@
  * The retirement one-source tag through the real SQLite migrator: an
  * install at the tag before it gets each empty per-person Rule of 55
  * setting filled from its profile's household settings row, the settings
- * table loses raises_during_retirement and rule_of_55_override, and
- * people.spouse_person_id gets its index; as a pending migration and in
- * either squash replay, twice over, and a later start writes nothing.
+ * table loses raises_during_retirement, and people.spouse_person_id gets
+ * its index; as a pending migration and in either squash replay, twice
+ * over, and a later start writes nothing.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import Database from "better-sqlite3";
@@ -101,7 +101,7 @@ describe("the retirement one-source tag through the real migrator (SQLite)", () 
     return got.map((v) => (v === null ? null : v === 1));
   };
 
-  /** The settings table's dropped columns still there, and the people
+  /** The settings table's dropped column still there, and the people
    *  table's indexes on the spouse column. */
   const shape = () => {
     const db = open();
@@ -111,9 +111,7 @@ describe("the retirement one-source tag through the real migrator (SQLite)", () 
       }[]
     )
       .map((c) => c.name)
-      .filter((n) =>
-        ["raises_during_retirement", "rule_of_55_override"].includes(n),
-      );
+      .filter((n) => n === "raises_during_retirement");
     const spouseIndexes = (
       db.prepare("PRAGMA index_list(people)").all() as { name: string }[]
     )

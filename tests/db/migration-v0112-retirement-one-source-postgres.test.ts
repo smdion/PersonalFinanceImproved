@@ -2,9 +2,9 @@
  * The retirement one-source tag through the real migrator on PostgreSQL
  * (db-migrate.ts's runPostgres, run as the image runs it): each empty
  * per-person Rule of 55 setting takes its profile's household settings
- * row's value, the settings table loses raises_during_retirement and
- * rule_of_55_override, and people.spouse_person_id gets its index; as a
- * pending migration and in a squash replay, twice over. Only when
+ * row's value, the settings table loses raises_during_retirement, and
+ * people.spouse_person_id gets its index; as a pending migration and in a
+ * squash replay, twice over. Only when
  * TEST_DATABASE_URL names a throwaway database (CI's PostgreSQL job): it
  * drops the database's schemas.
  */
@@ -128,12 +128,12 @@ describe.skipIf(skipWithoutPostgres)(
       return PERSON_ROWS.map((c) => rows.find((r) => r.id === c.id)?.v);
     };
 
-    /** The settings table's dropped columns still there, and the people
+    /** The settings table's dropped column still there, and the people
      *  table's indexes on the spouse column. */
     const shape = async () => ({
       columns: (
         await client.query<{ c: string }>(
-          "SELECT column_name AS c FROM information_schema.columns WHERE table_name = 'retirement_settings' AND column_name IN ('raises_during_retirement', 'rule_of_55_override')",
+          "SELECT column_name AS c FROM information_schema.columns WHERE table_name = 'retirement_settings' AND column_name = 'raises_during_retirement'",
         )
       ).rows.map((r) => r.c),
       spouseIndexes: (

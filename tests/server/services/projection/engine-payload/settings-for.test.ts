@@ -77,29 +77,6 @@ describe("settingsFor", () => {
       ssStartAge: 68,
     });
 
-  it("with no profile, a retirement_settings row: its values, and no PIA", () => {
-    const own = ownSettings(null);
-    const noProfile = { ...household, profileId: null };
-    expect(
-      settingsFor(
-        2,
-        rows({
-          activeProfileId: null,
-          retSettings: [noProfile, own],
-          settings: noProfile,
-        }),
-      ),
-    ).toEqual({
-      retirementAge: 62,
-      endAge: 92,
-      salaryAnnualIncrease: 0.05,
-      socialSecurityMonthly: "1200",
-      socialSecurityPia: null,
-      ssStartAge: 68,
-      ruleOf55Override: true,
-    });
-  });
-
   it("in a profile, ages come from the profile-people row, never the settings row", () => {
     // The money migration gives every such settings row its profile-people row.
     const own = ownSettings(1);

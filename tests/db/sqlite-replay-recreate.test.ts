@@ -75,7 +75,7 @@ type Column = { name: string; type: string; pk: number; notnull: number };
 /** Columns a later tag drops with a plain DROP COLUMN, not a recreate:
  *  every replay ends without them. */
 const DROPPED_LATER: Readonly<Record<string, readonly string[]>> = {
-  retirement_settings: ["raises_during_retirement", "rule_of_55_override"],
+  retirement_settings: ["raises_during_retirement"],
 };
 
 const columnsOf = (db: Database.Database, table: string) =>

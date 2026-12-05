@@ -51,6 +51,7 @@ export const retirementSettings = pgTable(
       scale: 6,
     }).notNull(),
     salaryCap: decimal("salary_cap", { precision: 14, scale: 2 }),
+    ruleOf55Override: boolean("rule_of_55_override").notNull().default(true),
     withdrawalRate: decimal("withdrawal_rate", { precision: 8, scale: 6 })
       .notNull()
       .default(DEFAULT_WITHDRAWAL_RATE.toString()),

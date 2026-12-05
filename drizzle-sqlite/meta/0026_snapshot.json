@@ -4361,6 +4361,14 @@
           "notNull": false,
           "autoincrement": false
         },
+        "rule_of_55_override": {
+          "name": "rule_of_55_override",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": true
+        },
         "withdrawal_rate": {
           "name": "withdrawal_rate",
           "type": "text",

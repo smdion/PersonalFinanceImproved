@@ -28,15 +28,16 @@ export const SETTINGS = [
   { id: 702, profileId: 41, personId: 72, ruleOf55: false },
   // Profile B: no primary row, so the lowest person id's (on).
   { id: 703, profileId: 42, personId: 71, ruleOf55: true },
-  // No profile: no per-person row can hold its "off".
+  // No profile, in an install that has profiles: the engine never read it,
+  // so no note counts it (tag 0027 carries a no-profile install's "off").
   { id: 704, profileId: null, personId: 74, ruleOf55: false },
 ] as const;
 
-/** The converter's notes: what it filled, and the "off" reads it can't
- *  move (settings row 704, and person 74 in profile A). */
+/** The converter's notes: what it filled, and the "off" read it can't
+ *  move (person 74 in profile A). */
 export const NOTES = [
   "3 per-person Rule of 55 settings filled from the household row, 2 of them off",
-  "1 settings rows with no profile and 1 people with no per-person row read Rule of 55 off; they now read the computed status",
+  "1 people with no per-person row read Rule of 55 off; they now read the computed status",
 ];
 
 export type PersonRowCase = {

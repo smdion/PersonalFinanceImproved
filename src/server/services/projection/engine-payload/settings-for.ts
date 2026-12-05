@@ -31,27 +31,24 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
   const { activeProfileId, settings } = profile;
   const pp = profile.profilePeople.find((r) => r.personId === personId);
   // Only this profile's row: another profile's values never stand in.
-  // With no profile at all (null), every row has a null profile id.
   const rs = profile.retSettings.find(
     (s) => s.personId === personId && s.profileId === activeProfileId,
   );
-  // With no profile there are no per-person rows: the settings row holds them.
-  const ps = activeProfileId === null ? rs : pp;
   // The raise rate's live source is retirement_settings (the column on
   // retirement_profile_people is never read). No row there: the primary's
   // rate; an explicit 0 is a real rate (a cap, a freeze) and is kept.
   const ownRaiseRate = rs ? toNumber(rs.salaryAnnualIncrease) : NaN;
   return {
-    retirementAge: ps?.retirementAge ?? settings.retirementAge,
-    endAge: ps?.endAge ?? settings.endAge,
+    retirementAge: pp?.retirementAge ?? settings.retirementAge,
+    endAge: pp?.endAge ?? settings.endAge,
     salaryAnnualIncrease: Number.isFinite(ownRaiseRate)
       ? ownRaiseRate
       : profile.primaryRaiseRate,
     socialSecurityMonthly:
-      ps?.socialSecurityMonthly ?? settings.socialSecurityMonthly,
+      pp?.socialSecurityMonthly ?? settings.socialSecurityMonthly,
     // PIA is per person with no household value. null is "not opted in".
     socialSecurityPia: pp?.socialSecurityPia ?? null,
-    ssStartAge: ps?.ssStartAge ?? settings.ssStartAge,
+    ssStartAge: pp?.ssStartAge ?? settings.ssStartAge,
     // Only the per-person row holds it; null there is "not overridden".
     ruleOf55Override: pp?.ruleOf55Override ?? true,
   };

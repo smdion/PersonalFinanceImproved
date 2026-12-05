@@ -2,7 +2,8 @@
  * The retirement one-source tag (v0112-retirement-one-source.ts) as the
  * restore step runs it: an empty per-person Rule of 55 setting takes the
  * household row's value, a set one stays, a replay writes nothing, and a
- * restored settings row loses the two columns the tag drops.
+ * restored settings row loses raises_during_retirement and keeps its Rule of
+ * 55 copy.
  */
 import { describe, it, expect } from "vitest";
 import { RETIREMENT_ONE_SOURCE_CONVERTER } from "@/lib/db/migrate/v0112-retirement-one-source";
@@ -83,14 +84,14 @@ describe("the retirement one-source tag", () => {
     expect(r.notes).toEqual(NOTES);
   });
 
-  it("a settings row with no Rule of 55 column (after the tag) fills nothing", () => {
+  it("a settings row with no Rule of 55 column (after its drop) fills nothing", () => {
     const tables = backup();
     for (const row of tables["retirement_settings"]!)
       delete row["rule_of_55_override"];
     expect(RETIREMENT_ONE_SOURCE_CONVERTER.convert(tables).updates).toEqual([]);
   });
 
-  it("a backup from before the tag restores filled, without the dropped columns", () => {
+  it("a backup from before the tag restores filled, without the dropped column", () => {
     const before = TAGS[TAGS.indexOf(TAG) - 1]!;
     const { tables } = transformBackupToCurrentSchema(
       backup(),
@@ -100,7 +101,7 @@ describe("the retirement one-source tag", () => {
     expect(personRows(tables)).toEqual(PERSON_ROWS.map((c) => c.after));
     for (const row of tables["retirement_settings"]!) {
       expect(row).not.toHaveProperty("raises_during_retirement");
-      expect(row).not.toHaveProperty("rule_of_55_override");
+      expect(row).toHaveProperty("rule_of_55_override");
     }
   });
 });

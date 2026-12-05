@@ -37,6 +37,9 @@ export const retirementSettings = sqliteTable(
     postRetirementInflation: decimalText("post_retirement_inflation"),
     salaryAnnualIncrease: decimalText("salary_annual_increase").notNull(),
     salaryCap: decimalText("salary_cap"),
+    ruleOf55Override: integer("rule_of_55_override", { mode: "boolean" })
+      .notNull()
+      .default(true),
     withdrawalRate: decimalText("withdrawal_rate")
       .notNull()
       .default(DEFAULT_WITHDRAWAL_RATE.toString()),
