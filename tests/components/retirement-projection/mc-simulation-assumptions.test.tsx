@@ -70,7 +70,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
       />,
     );
     const trigger = screen.getByTitle(
-      /Retirement Budget, adjusted by guardrails/,
+      /Retirement budget, adjusted by guardrails/,
     );
     expect(trigger).toBeInTheDocument();
     // Must NOT get the balance-derived claim — GK has no "actual rate" in
@@ -112,7 +112,7 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
     render(<SimulationAssumptions inputs={baseInputs()} numTrials={200} />);
     expect(
       screen.getByTitle(
-        /Your actual spending is driven by the Retirement Budget/,
+        /Your actual spending is driven by the Retirement budget/,
       ),
     ).toBeInTheDocument();
   });

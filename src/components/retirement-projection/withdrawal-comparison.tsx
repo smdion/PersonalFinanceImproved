@@ -142,7 +142,7 @@ export function WithdrawalComparisonCard({
                   </span>
                 </th>
                 <th className="px-2 py-1.5 text-right font-medium">
-                  <span title="% of scenarios where spending never drops below 75% of your stated retirement budget (inflation-adjusted). Measures whether your actual needs are met.">
+                  <span title="% of scenarios where spending never drops below 75% of your stated Retirement budget (inflation-adjusted). Measures whether your actual needs are met.">
                     Stab. (Budget)
                   </span>
                 </th>

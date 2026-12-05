@@ -86,7 +86,7 @@ type WithdrawalStrategyConfig = {
   reactsToVolatility: boolean;
   /** Spending anchors on the first retirement year's rate (strategyAnchorRate). */
   tracksAnchorRate?: true;
-  /** Appended to "driven by the Retirement Budget" in the reference-rate tip. */
+  /** Appended to "driven by the Retirement budget" in the reference-rate tip. */
   referenceRateNote?: string;
   /** Which SpendingCrossYearState fields this strategy reads/writes. */
   crossYearStateKeys: readonly string[];
@@ -110,7 +110,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     paramFields: [],
     crossYearStateKeys: [],
     guide: {
-      how: "Your first-year withdrawal is set by your retirement budget. Each subsequent year, that amount is adjusted upward by your post-retirement raise rate to maintain purchasing power.",
+      how: "Your first-year withdrawal is set by your Retirement budget. Each subsequent year, that amount is adjusted upward by your post-retirement raise rate to maintain purchasing power.",
       strengths: [
         "Predictable, stable income — you know exactly what to expect each year",
         "Simple to understand and implement",
@@ -200,7 +200,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: [],
     guide: {
-      how: "Each year from the RMD age (73, or 75 if born 1960 or later), withdraw your portfolio balance divided by the IRS life expectancy factor, times an optional multiplier. Before RMD age, spending tracks your retirement budget with inflation.",
+      how: "Each year from the RMD age (73, or 75 if born 1960 or later), withdraw your portfolio balance divided by the IRS life expectancy factor, times an optional multiplier. Before RMD age, spending tracks your Retirement budget with inflation.",
       strengths: [
         "Self-correcting from RMD age: a multiplier of 1 or less takes only a share of what's left each year; above 1 it can run the portfolio out, and so can the budget-funded years before RMD age",
         "Spending naturally increases as time horizon shortens (higher % in later years)",

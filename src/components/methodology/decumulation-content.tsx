@@ -48,7 +48,7 @@ export function DecumulationMethodologyContent() {
             <strong>Annual expense need (budget-seeded strategies)</strong> —
             for Fixed, Forgo Inflation After Loss, Spending Decline, and
             Guardrails, your retirement &ldquo;salary&rdquo; (set by the
-            Retirement Budget) is the starting point. Fixed and Guardrails grow
+            Retirement budget) is the starting point. Fixed and Guardrails grow
             it each year by the Post-Retirement Raise rate (Guardrails then
             applies guardrail raises/cuts on top); Spending Decline compounds it
             by inflation minus its own decline rate instead, never reading the

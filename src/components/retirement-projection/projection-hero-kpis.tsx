@@ -233,7 +233,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
       strategyMeta.incomeSource === "formula"
         ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. ${strategyMeta.label} has no user-set rate to lower; consider a lower ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "Strategy Params setting"} in Strategy Params if you want to slow spending.`
         : strategyMeta.usesWithdrawalRate
-          ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement Budget, not this Initial Withdrawal Rate field.`
+          ? `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. Early retirees often need a lower withdrawal rate — for ${strategyMeta.label}, that means a smaller Retirement budget, not this Initial Withdrawal Rate field.`
           : `Your projection spans ${retSpan} years — longer than the classic 30-year 4% rule. For ${strategyMeta.label}, the knob to lower is ${strategyMeta.paramFields.find((f) => typeof f.default === "number")?.label ?? "your Strategy Params rate"}, not this Initial Withdrawal Rate field.`;
 
     const strategyGap = strategyStabilityGap(simulation);
@@ -273,7 +273,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           tooltip={[
             '% of simulated futures where income NEVER dropped below the 75% floor, in ANY year, across your entire retirement — a much stricter bar than "how does a typical year look," since it only takes one bad year, in one simulated future, to fail. See the Yearly Income Stability chart for the year-by-year detail behind this number.',
             '"vs Strategy": compares against the strategy\'s own target for each year. Measures self-consistency.',
-            '"vs Budget": compares against your stated retirement budget. Measures whether your actual needs are met.',
+            '"vs Budget": compares against your stated Retirement budget. Measures whether your actual needs are met.',
             "Fixed and Forgo track your Retirement budget, so the rings stay close; Guardrails and Spending Decline move away from it by design. Balance-based strategies (RMD-Based, Constant %, Endowment, Vanguard, VPW) follow the balance; the gap shows how often they cover your Retirement budget.",
             ...(strategyGapUrgent
               ? [

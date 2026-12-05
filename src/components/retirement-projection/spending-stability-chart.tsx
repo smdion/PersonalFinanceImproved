@@ -218,7 +218,7 @@ export function SpendingStabilityChart({
               ? usesPostRetirementRaise
                 ? "the strategy's own year-by-year target"
                 : "year-1 amount"
-              : "retirement budget"}{" "}
+              : "Retirement budget"}{" "}
             (inflation-adjusted)
           </span>
         </h5>

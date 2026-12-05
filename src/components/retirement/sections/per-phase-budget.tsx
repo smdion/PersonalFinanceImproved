@@ -62,7 +62,7 @@ export function PerPhaseBudgetSection({
             incomeSource === "formula"
               ? "your portfolio balance using IRS/endowment formulas"
               : usesWithdrawalRate
-                ? "your retirement budget"
+                ? "your Retirement budget"
                 : "a strategy-specific portfolio percentage"
           }.`}
           {dimmedSettingsNote(
@@ -75,7 +75,7 @@ export function PerPhaseBudgetSection({
       <div
         className={`grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-2 ${budgetNotUsed ? "opacity-40" : ""}`}
       >
-        {/* Retirement Budget source */}
+        {/* Retirement budget source */}
         <div>
           <span className="text-muted">
             Budget Source
