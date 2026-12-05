@@ -15,6 +15,7 @@ import {
 } from "@/lib/pure/household/compensation";
 import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
 import type { SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
+import { loadYearGross } from "@/server/services/net-worth/year-gross-income";
 import { getEffectiveCash } from "@/server/services/budget/account-balances";
 import { getEffectiveOtherAssets } from "@/server/services/net-worth/other-assets";
 import {
@@ -296,12 +297,11 @@ export async function buildYearEndHistory(
         )
       : 0;
 
-    // This year's pay per active job, its set bonus included
     const activeJobs = mergeSalaryProfileJobFields(
       filterActiveJobs(jobs, asOfDate),
       salaryProfileActiveMap,
     );
-    const combinedGross = activeJobs.reduce((s, job) => s + payOf(job), 0);
+    const gross = await loadYearGross(db, salaryProfileActiveMap, asOfDate);
 
     const netWorth =
       portfolioTotal +
@@ -378,7 +378,7 @@ export async function buildYearEndHistory(
         setting("current_home_improvements", 0),
       mortgageBalance,
       otherLiabilities,
-      grossIncome: combinedGross,
+      grossIncome: gross.grossIncome,
       combinedAgi: 0,
       ssaEarnings: null,
       effectiveTaxRate: null,
