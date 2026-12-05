@@ -7,6 +7,7 @@ import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
+import { personForSave } from "@/server/services/household/person-for-save";
 
 export const retirementProfilePersonInput = z.object({
   profileId: z.number().int(),
@@ -81,8 +82,28 @@ export async function syncProfilePerson(
     });
 }
 
+/** A user's save of one (profile, person) row: refused for a person not
+ *  among the people, unless the profile already holds their row. */
+export async function saveRetirementProfilePerson(
+  save: Parameters<typeof upsertRetirementProfilePerson>[0],
+) {
+  const { profileId, personId } = save.input;
+  const [held] = await save.ctx.db
+    .select({ personId: schema.retirementProfilePeople.personId })
+    .from(schema.retirementProfilePeople)
+    .where(
+      and(
+        eq(schema.retirementProfilePeople.profileId, profileId),
+        eq(schema.retirementProfilePeople.personId, personId),
+      ),
+    );
+  const person = { sent: personId, stored: held?.personId };
+  await personForSave(save.ctx.db, person, "this Retirement profile's row");
+  return upsertRetirementProfilePerson(save);
+}
+
 /** Create or update one (profile, person) row; a field not sent keeps its stored value. */
-export async function upsertRetirementProfilePerson({
+async function upsertRetirementProfilePerson({
   ctx,
   input,
 }: {

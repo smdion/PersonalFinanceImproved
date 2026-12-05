@@ -9,8 +9,8 @@ import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import {
   retirementProfileHouseholdInput,
   retirementProfilePersonInput,
+  saveRetirementProfilePerson,
   upsertRetirementProfileHouseholdFields,
-  upsertRetirementProfilePerson,
 } from "@/server/services/profiles/retirement-profile-people";
 
 export const profilePeopleProcedures = {
@@ -37,7 +37,7 @@ export const profilePeopleProcedures = {
           fitsColumnsOf(schema.retirementProfilePeople),
         ),
       )
-      .mutation(upsertRetirementProfilePerson),
+      .mutation(saveRetirementProfilePerson),
 
     // "Projection Through" (end age) and Social Security "Start Age" are one
     // household-wide control but stored per person: fan the sent field to every

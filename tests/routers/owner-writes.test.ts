@@ -1,16 +1,23 @@
-/** A save that names an owner who isn't among the household's people is
- *  refused, naming the owner; an owner the row already stores, sent back
+/** A save that names a person who isn't among the household's people is
+ *  refused, naming the id; a person the row already stores, sent back
  *  unchanged, is no new data. Foreign keys are switched off the SQLite way,
  *  as on a database without them, so the cases run on SQLite only. */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
+import { eq } from "drizzle-orm";
 import {
   adminSession,
   createTestCaller,
+  seedContributionAccount,
+  seedJob,
   seedPerformanceAccount,
+  seedPerson,
+  seedRetirementProfile,
+  seedRetirementProfilePerson,
   seedSnapshot,
 } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
+import * as sqliteSchema from "@/lib/db/schema-sqlite";
 
 const refusal = (id: number) =>
   `Person ${id} isn't among the household's people`;
@@ -113,5 +120,161 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("owner writes", () => {
           label: "Renamed",
         }),
       ).resolves.toEqual({ amountEdited: false });
+    }));
+});
+
+describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
+  const debt = {
+    name: "Car loan",
+    kind: "auto_loan" as const,
+    balance: "1000",
+    balanceAsOf: "2026-01-01",
+  };
+
+  it("a debt's create and owner edit refuse a person not among the people", () =>
+    withoutForeignKeys(async (caller) => {
+      await expect(
+        caller.debts.create({ ...debt, ownerPersonId: 99 }),
+      ).rejects.toThrow(refusal(99));
+      const created = await caller.debts.create({
+        ...debt,
+        ownerPersonId: null,
+      });
+      await expect(
+        caller.debts.update({ id: created!.id, ownerPersonId: 99 }),
+      ).rejects.toThrow(refusal(99));
+    }));
+
+  it("a debt keeps a stored person sent back unchanged", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const [stored] = await db
+        .insert(sqliteSchema.debts)
+        .values({ ...debt, ownerPersonId: 99 })
+        .returning();
+      await expect(
+        caller.debts.update({ id: stored!.id, ownerPersonId: 99, name: "Car" }),
+      ).resolves.toEqual({ ok: true });
+    }));
+
+  it("a job's create and update refuse a person not among the people", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const job = { employerName: "Acme", startDate: "2020-01-01" };
+      await expect(
+        caller.jobs.create({ ...job, personId: 99 }),
+      ).rejects.toThrow(refusal(99));
+      const id = seedJob(db, 98);
+      await expect(
+        caller.jobs.update({ id, ...job, personId: 99 }),
+      ).rejects.toThrow(refusal(99));
+      await expect(
+        caller.jobs.update({ id, ...job, personId: 98 }),
+      ).resolves.toMatchObject({ personId: 98, employerName: "Acme" });
+    }));
+
+  it("a contribution account's create and update refuse a person not among the people", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const account = {
+        accountType: "401k" as const,
+        taxTreatment: "pre_tax" as const,
+        employerMatchType: "none" as const,
+        ownership: "individual" as const,
+      };
+      await expect(
+        caller.contribution.accounts.create({ ...account, personId: 99 }),
+      ).rejects.toThrow(refusal(99));
+      const id = seedContributionAccount(db, { personId: 98 });
+      await expect(
+        caller.contribution.accounts.update({ id, ...account, personId: 99 }),
+      ).rejects.toThrow(refusal(99));
+      await expect(
+        caller.contribution.accounts.update({ id, ...account, personId: 98 }),
+      ).resolves.toMatchObject({ personId: 98 });
+    }));
+
+  it("a historical salary refuses a person not among the people", () =>
+    withoutForeignKeys(async (caller, db) => {
+      await expect(
+        caller.historical.upsertSalary({ personId: 99, year: 2020, salary: 1 }),
+      ).rejects.toThrow(refusal(99));
+      await db
+        .insert(sqliteSchema.historicalSalaries)
+        .values({ personId: 98, year: 2020, salary: "1.00", bonus: "0.00" });
+      await expect(
+        caller.historical.upsertSalary({ personId: 98, year: 2020, salary: 2 }),
+      ).resolves.toMatchObject({ personId: 98, year: 2020 });
+    }));
+
+  it("retirement overrides and a profile's person row refuse a person not among the people", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const year = { personId: 99, projectionYear: 2030 };
+      await expect(
+        caller.retirement.retirementSalaryOverrides.create({
+          ...year,
+          overrideSalary: "1000",
+        }),
+      ).rejects.toThrow(refusal(99));
+      await expect(
+        caller.retirement.retirementBudgetOverrides.create({
+          ...year,
+          overrideMonthlyBudget: "1000",
+        }),
+      ).rejects.toThrow(refusal(99));
+      const profileId = await seedRetirementProfile(db);
+      const ages = { retirementAge: 65, endAge: 90 };
+      await expect(
+        caller.retirement.retirementProfilePeople.upsertPerson({
+          profileId,
+          personId: 99,
+          ...ages,
+        }),
+      ).rejects.toThrow(refusal(99));
+      await seedRetirementProfilePerson(db, profileId, 98);
+      await expect(
+        caller.retirement.retirementProfilePeople.upsertPerson({
+          profileId,
+          personId: 98,
+          ...ages,
+        }),
+      ).resolves.toMatchObject({ personId: 98, endAge: 90 });
+    }));
+
+  it("a retirement settings save refuses a person not among the people, and keeps a stored one", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const settings = {
+        retirementAge: 65,
+        endAge: 95,
+        returnAfterRetirement: "0.04",
+        annualInflation: "0.03",
+        salaryAnnualIncrease: "0.03",
+      };
+      await expect(
+        caller.retirement.retirementSettings.upsert({
+          ...settings,
+          personId: 99,
+        }),
+      ).rejects.toThrow(
+        `${refusal(99)}, so this retirement settings row isn't saved`,
+      );
+      const personId = await seedPerson(db);
+      const profileId = await seedRetirementProfile(db);
+      await caller.retirement.retirementSettings.upsert({
+        ...settings,
+        personId,
+        profileId,
+      });
+      await db
+        .delete(sqliteSchema.retirementProfilePeople)
+        .where(eq(sqliteSchema.retirementProfilePeople.personId, personId));
+      await db
+        .delete(sqliteSchema.people)
+        .where(eq(sqliteSchema.people.id, personId));
+      await expect(
+        caller.retirement.retirementSettings.upsert({
+          ...settings,
+          personId,
+          profileId,
+          retirementAge: 66,
+        }),
+      ).resolves.toMatchObject({ personId, retirementAge: 66 });
     }));
 });

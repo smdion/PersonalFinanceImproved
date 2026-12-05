@@ -14,6 +14,7 @@ import { getAllPeople } from "@/server/data/people";
 import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { findActiveJob } from "@/lib/pure/household/profiles";
+import { personForSave } from "@/server/services/household/person-for-save";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 
 export const historicalRouter = createTRPCRouter({
@@ -195,6 +196,8 @@ export const historicalRouter = createTRPCRouter({
             eq(schema.historicalSalaries.year, input.year),
           ),
         );
+      const person = { sent: input.personId, stored: existing[0]?.personId };
+      await personForSave(ctx.db, person, "this salary");
 
       let fallbackSalary = toNumber(existing[0]?.salary);
       let fallbackBonus = toNumber(existing[0]?.bonus);

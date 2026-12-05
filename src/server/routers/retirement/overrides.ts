@@ -19,9 +19,12 @@ import {
   storedSet,
   storeSet,
 } from "@/server/services/projection/saved-override-store";
+import { personForSave } from "@/server/services/household/person-for-save";
 
 const salaryBounds = fitsColumnsOf(schema.retirementSalaryOverrides);
 const budgetBounds = fitsColumnsOf(schema.retirementBudgetOverrides);
+const savedSalary = "this salary change";
+const savedBudget = "this retirement budget change";
 
 /** What each kind's saved set reads as: the projection's override shapes
  *  (resolveProjectionOverrides) and the Brokerage page's planned events
@@ -73,13 +76,14 @@ export const overrideProcedures = {
           })
           .superRefine(salaryBounds),
       )
-      .mutation(({ ctx, input }) =>
-        ctx.db
+      .mutation(async ({ ctx, input }) => {
+        await personForSave(ctx.db, { sent: input.personId }, savedSalary);
+        return ctx.db
           .insert(schema.retirementSalaryOverrides)
           .values({ ...input, createdBy: getSessionUserLabel(ctx.session) })
           .returning()
-          .then(firstRow),
-      ),
+          .then(firstRow);
+      }),
     update: adminProcedure
       .input(
         z
@@ -94,14 +98,20 @@ export const overrideProcedures = {
           })
           .superRefine(salaryBounds),
       )
-      .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db
+      .mutation(async ({ ctx, input: { id, ...data } }) => {
+        const [stored] = await ctx.db
+          .select({ personId: schema.retirementSalaryOverrides.personId })
+          .from(schema.retirementSalaryOverrides)
+          .where(eq(schema.retirementSalaryOverrides.id, id));
+        const person = { sent: data.personId, stored: stored?.personId };
+        await personForSave(ctx.db, person, savedSalary);
+        return ctx.db
           .update(schema.retirementSalaryOverrides)
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
           .where(eq(schema.retirementSalaryOverrides.id, id))
           .returning()
-          .then(firstRow),
-      ),
+          .then(firstRow);
+      }),
     delete: adminProcedure
       .input(z.object({ id: z.number().int() }))
       .mutation(({ ctx, input }) =>
@@ -132,13 +142,14 @@ export const overrideProcedures = {
           })
           .superRefine(budgetBounds),
       )
-      .mutation(({ ctx, input }) =>
-        ctx.db
+      .mutation(async ({ ctx, input }) => {
+        await personForSave(ctx.db, { sent: input.personId }, savedBudget);
+        return ctx.db
           .insert(schema.retirementBudgetOverrides)
           .values({ ...input, createdBy: getSessionUserLabel(ctx.session) })
           .returning()
-          .then(firstRow),
-      ),
+          .then(firstRow);
+      }),
     update: adminProcedure
       .input(
         z
@@ -151,14 +162,20 @@ export const overrideProcedures = {
           })
           .superRefine(budgetBounds),
       )
-      .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db
+      .mutation(async ({ ctx, input: { id, ...data } }) => {
+        const [stored] = await ctx.db
+          .select({ personId: schema.retirementBudgetOverrides.personId })
+          .from(schema.retirementBudgetOverrides)
+          .where(eq(schema.retirementBudgetOverrides.id, id));
+        const person = { sent: data.personId, stored: stored?.personId };
+        await personForSave(ctx.db, person, savedBudget);
+        return ctx.db
           .update(schema.retirementBudgetOverrides)
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
           .where(eq(schema.retirementBudgetOverrides.id, id))
           .returning()
-          .then(firstRow),
-      ),
+          .then(firstRow);
+      }),
     delete: adminProcedure
       .input(z.object({ id: z.number().int() }))
       .mutation(({ ctx, input }) =>

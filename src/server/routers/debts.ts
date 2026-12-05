@@ -11,6 +11,7 @@ import { debtPayoffEstimate } from "@/lib/pure/debts/debts";
 import { debtBalance, isOpenDebt } from "@/lib/pure/debts/debt-balance";
 import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liabilities";
 import { dropMappingsTo } from "@/server/data/delete-references";
+import { personForSave } from "@/server/services/household/person-for-save";
 
 const zDate = z.string().refine(isCalendarDate, "Not a date (YYYY-MM-DD)");
 /** Annual rate as a fraction: 0 ≤ r < 1 (6.5% is 0.065, not 6.5). */
@@ -79,6 +80,7 @@ export const debtsRouter = createTRPCRouter({
   create: adminProcedure
     .input(z.object(debtFields))
     .mutation(async ({ ctx, input }) => {
+      await personForSave(ctx.db, { sent: input.ownerPersonId }, "this debt");
       const [row] = await ctx.db
         .insert(schema.debts)
         .values({
@@ -105,6 +107,17 @@ export const debtsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
+      if (fields.ownerPersonId != null) {
+        const [stored] = await ctx.db
+          .select({ ownerPersonId: schema.debts.ownerPersonId })
+          .from(schema.debts)
+          .where(eq(schema.debts.id, id));
+        const person = {
+          sent: fields.ownerPersonId,
+          stored: stored?.ownerPersonId,
+        };
+        await personForSave(ctx.db, person, "this debt");
+      }
       const set = Object.fromEntries(
         Object.entries(fields).filter(([, v]) => v !== undefined),
       );

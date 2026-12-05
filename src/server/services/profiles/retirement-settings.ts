@@ -23,6 +23,7 @@ import {
   lockFirstRetirementProfile,
 } from "@/server/services/profiles/first-retirement-profile";
 import { syncProfilePerson } from "@/server/services/profiles/retirement-profile-people";
+import { personForSave } from "@/server/services/household/person-for-save";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
 import {
@@ -133,6 +134,19 @@ async function withStoredRouting(
   };
 }
 
+/** A settings save for a person not among the people is refused, unless
+ *  the row it updates already names them. */
+const refuseUnknownPerson = (
+  tx: DbOrTx,
+  sent: number,
+  stored: { personId: number } | undefined,
+) =>
+  personForSave(
+    tx,
+    { sent, stored: stored?.personId },
+    "this retirement settings row",
+  );
+
 export async function upsertRetirementSettings(
   ctx: { db: Db; scope: { asOf: Date } },
   input: z.output<typeof retirementSettingsInput>,
@@ -191,6 +205,7 @@ export async function upsertRetirementSettings(
           profileScope,
         ),
       );
+    await refuseUnknownPerson(tx, input.personId, existing[0]);
     // filing_status: null = "Auto" (follow this year's filing status,
     // resolved when read — lib/pure/tax/filing-status.ts); not sent = keep
     // what's stored. Never defaulted here.

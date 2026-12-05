@@ -35,6 +35,7 @@ import {
 import { firstRow } from "@/lib/utils/first-row";
 import { isJointPercentRow } from "@/lib/pure/contributions/row-pay";
 import { JOINT_PERCENT_REFUSED } from "@/lib/config/display-labels";
+import { personForSave } from "@/server/services/household/person-for-save";
 
 // No contributionMethod/contributionValue: an account is structural; the amount and
 // method are always a Contribution Profile's active-field entry (contributionProfile.update).
@@ -68,6 +69,7 @@ export const contributionAccountInput = z.object({
   priorYearContribAmount: zDecimal.optional(),
 });
 const accountBounds = fitsColumnsOf(schema.contributionAccounts);
+const savedAccount = "this contribution account";
 
 // Downstream consumers treat personId === null as ownership === "joint"; enforce that
 // invariant at the write boundary.
@@ -139,6 +141,7 @@ export const contributionAccountsProcedures = {
           .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input }) => {
+        await personForSave(ctx.db, { sent: input.personId }, savedAccount);
         // When linked to a master account, sync parentCategory from its parentCategory
         let resolvedParentCategory =
           input.parentCategory ?? getParentCategory(input.accountType);
@@ -245,10 +248,13 @@ export const contributionAccountsProcedures = {
             employerMatchValue: schema.contributionAccounts.employerMatchValue,
             employerMatchRate: schema.contributionAccounts.employerMatchRate,
             employerMatchType: schema.contributionAccounts.employerMatchType,
+            personId: schema.contributionAccounts.personId,
           })
           .from(schema.contributionAccounts)
           .where(eq(schema.contributionAccounts.id, id))
           .then(firstRow);
+        const person = { sent: data.personId, stored: stored?.personId };
+        await personForSave(ctx.db, person, savedAccount);
         // The incoming performanceAccountId, else the row's.
         const perfAccountId =
           data.performanceAccountId !== undefined
