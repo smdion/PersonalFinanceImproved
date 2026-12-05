@@ -328,7 +328,7 @@
     "src/lib/pure/engine/withdrawal-trial.ts": 247,
     "src/lib/pure/household/compensation.ts": 313,
     "src/lib/pure/household/retirement-profile.ts": 65,
-    "src/lib/pure/investments/finalize-year.ts": 155,
+    "src/lib/pure/investments/finalize-year.ts": 156,
     "src/lib/pure/investments/holding-periods.ts": 408,
     "src/lib/pure/investments/performance-account-rows.ts": 198,
     "src/lib/pure/investments/performance-annual-rows.ts": 317,

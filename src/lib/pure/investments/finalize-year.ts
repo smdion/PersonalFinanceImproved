@@ -107,12 +107,12 @@ export function nextYearAnnualRow(
   };
 }
 
-/** The household's gross income (salary + bonus) for the finalized year,
- *  and whether anyone's income for it was recorded. */
-export function yearGrossIncome(
+/** The household's gross income (salary + bonus) for the year, whether anyone's
+ *  income for it was recorded, and each person's (`resolvePersonYearIncome`). */
+export function yearGrossIncome<P extends { id: number }>(
   year: number,
   currentYear: number,
-  allPeople: { id: number }[],
+  allPeople: readonly P[],
   allJobs: (JobLike & { id: number })[],
   salaryRowByPerson: Map<
     number,
@@ -121,21 +121,22 @@ export function yearGrossIncome(
   salaryProfileActiveMap: SalaryProfileActiveMap,
   asOf: Date,
 ) {
-  let grossIncome = 0;
-  let anyIncomeRecorded = false;
-  for (const person of allPeople) {
-    const activeJob = findActiveJob(allJobs, person.id, asOf);
-    const income = resolvePersonYearIncome(
+  const perPerson = allPeople.map((person) => ({
+    person,
+    income: resolvePersonYearIncome(
       year,
       currentYear,
       salaryRowByPerson.get(person.id),
-      activeJob?.id ?? null,
+      findActiveJob(allJobs, person.id, asOf)?.id ?? null,
       salaryProfileActiveMap,
-    );
-    grossIncome += income.salary + income.bonus;
-    if (income.recorded) anyIncomeRecorded = true;
-  }
-  return { grossIncome, anyIncomeRecorded };
+    ),
+  }));
+  const grossIncome = perPerson.reduce(
+    (sum, { income }) => sum + (income.salary + income.bonus),
+    0,
+  );
+  const anyIncomeRecorded = perPerson.some(({ income }) => income.recorded);
+  return { grossIncome, anyIncomeRecorded, perPerson };
 }
 
 /** Of the two snapshots bracketing Dec 31, the one nearest it, or none. */

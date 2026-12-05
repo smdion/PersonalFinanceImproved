@@ -12,6 +12,7 @@ import { loadYearAssets } from "@/server/services/net-worth/year-assets";
 import { toNumber } from "@/lib/utils/numbers";
 import { getAllPeople } from "@/server/data/people";
 import { resolvePersonYearIncome } from "@/lib/pure/household/compensation";
+import { yearGrossIncome } from "@/lib/pure/investments/finalize-year";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import { findActiveJob } from "@/lib/pure/household/profiles";
 import { personForSave } from "@/server/services/household/person-for-save";
@@ -39,9 +40,8 @@ export const historicalRouter = createTRPCRouter({
         null,
       );
 
-      // Past years come only from historical_salaries. The current year fills
-      // from the active Salary Profile's entry for each person's current job
-      // until it is recorded; a recorded fact beats the live estimate.
+      // Past years come only from historical_salaries; the current year is
+      // each person's income as finalizing records it (`yearGrossIncome`).
       const salaryByYear = new Map<number, Map<string, number>>();
       const salaryDetailsByYear = new Map<
         number,
@@ -50,43 +50,41 @@ export const historicalRouter = createTRPCRouter({
       const personIdByName: Record<string, number> = {};
       for (const person of people) personIdByName[person.name] = person.id;
 
-      const recordedYears = new Set<number>();
+      const setSalary = (
+        year: number,
+        name: string,
+        base: number,
+        bonus: number,
+      ) => {
+        if (!salaryByYear.has(year)) salaryByYear.set(year, new Map());
+        if (!salaryDetailsByYear.has(year))
+          salaryDetailsByYear.set(year, new Map());
+        salaryByYear.get(year)!.set(name, base);
+        salaryDetailsByYear
+          .get(year)!
+          .set(name, { base, bonus, total: base + bonus });
+      };
       for (const row of historicalSalaryRows) {
         const person = people.find((p) => p.id === row.personId);
-        if (!person) continue;
-        const base = toNumber(row.salary);
-        const bonus = toNumber(row.bonus);
-        if (!salaryByYear.has(row.year)) salaryByYear.set(row.year, new Map());
-        if (!salaryDetailsByYear.has(row.year))
-          salaryDetailsByYear.set(row.year, new Map());
-        salaryByYear.get(row.year)!.set(person.name, base);
-        salaryDetailsByYear
-          .get(row.year)!
-          .set(person.name, { base, bonus, total: base + bonus });
-        if (row.year === currentYear) recordedYears.add(person.id);
+        if (!person || row.year === currentYear) continue;
+        const [base, bonus] = [toNumber(row.salary), toNumber(row.bonus)];
+        setSalary(row.year, person.name, base, bonus);
       }
-
-      for (const person of people) {
-        if (recordedYears.has(person.id)) continue;
-        const activeJob = findActiveJob(jobs, person.id, ctx.scope.asOf);
-        const comp = resolvePersonYearIncome(
-          currentYear,
-          currentYear,
-          undefined,
-          activeJob?.id,
-          salaryProfileActiveMap,
-        );
-        if (!salaryByYear.has(currentYear))
-          salaryByYear.set(currentYear, new Map());
-        if (!salaryDetailsByYear.has(currentYear))
-          salaryDetailsByYear.set(currentYear, new Map());
-        salaryByYear.get(currentYear)!.set(person.name, comp.salary);
-        salaryDetailsByYear.get(currentYear)!.set(person.name, {
-          base: comp.salary,
-          bonus: comp.bonus,
-          total: comp.salary + comp.bonus,
-        });
-      }
+      const { perPerson } = yearGrossIncome(
+        currentYear,
+        currentYear,
+        people,
+        jobs,
+        new Map(
+          historicalSalaryRows
+            .filter((row) => row.year === currentYear)
+            .map((row) => [row.personId, row]),
+        ),
+        salaryProfileActiveMap,
+        ctx.scope.asOf,
+      );
+      for (const { person, income } of perPerson)
+        setSalary(currentYear, person.name, income.salary, income.bonus);
 
       // Merge all data into year-end rows
       const history = years.map(({ row, assets }) => {
