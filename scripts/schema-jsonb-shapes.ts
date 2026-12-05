@@ -66,8 +66,7 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     note: "cache, loose by design",
   },
   "budget_items.amounts": {
-    shape: `${SCHEMAS}#budgetAmountsSchema`,
-    parsed: "read and write",
+    reader: "lib/pure/budget/item-amount.ts#storedAmountList",
     note: "one amount per column of its profile",
   },
   "budget_profiles.column_labels": {

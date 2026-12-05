@@ -10,7 +10,6 @@ import { describe, it, expect } from "vitest";
 import {
   columnLabelsSchema,
   columnMonthsSchema,
-  budgetAmountsSchema,
   settingValueSchema,
   salaryEntriesSchema,
   extraPaycheckRoutingSchema,
@@ -67,25 +66,6 @@ describe("columnMonthsSchema", () => {
 
   it("rejects non-number elements", () => {
     const result = columnMonthsSchema.safeParse([6, "three"]);
-    expect(result.success).toBe(false);
-  });
-});
-
-// ── Budget Amounts Schema ────────────────────────────────────────
-
-describe("budgetAmountsSchema", () => {
-  it("accepts array of numbers", () => {
-    const result = budgetAmountsSchema.safeParse([100, 200, 0]);
-    expect(result.success).toBe(true);
-  });
-
-  it("accepts empty array", () => {
-    const result = budgetAmountsSchema.safeParse([]);
-    expect(result.success).toBe(true);
-  });
-
-  it("rejects non-number elements", () => {
-    const result = budgetAmountsSchema.safeParse([100, "two hundred"]);
     expect(result.success).toBe(false);
   });
 });

@@ -41,11 +41,6 @@ export const columnLabelsSchema = z.array(z.string().min(1)).min(1);
 /** budget_profiles.column_months — per-column month counts (nullable) */
 export const columnMonthsSchema = z.array(z.number().min(0)).nullable();
 
-// ── budget_items ────────────────────────────────────────────────
-
-/** budget_items.amounts — per-column dollar amounts */
-export const budgetAmountsSchema = z.array(z.number());
-
 // ── tax_brackets ────────────────────────────────────────────────
 
 /** Single entry inside tax_brackets.brackets */
