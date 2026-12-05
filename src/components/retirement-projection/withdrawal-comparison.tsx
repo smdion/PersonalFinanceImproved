@@ -2,6 +2,7 @@
 
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/monte-carlo";
 import { strategySummary } from "@/lib/pure/retirement/strategy-summary";
+import { MEANINGFUL_CHANGE } from "@/lib/pure/retirement/strategy-levers";
 import { flatDeflator, toTodaysDollars } from "@/lib/pure/simulation/dollars";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { useState } from "react";
@@ -417,9 +418,9 @@ export function WithdrawalComparisonCard({
         ) : analyzerQuery.data?.diagnosis === "healthy" ? (
           <div className="text-faint rounded-lg border border-green-500/20 bg-green-950/20 p-3 text-xs">
             Your strategy is well-optimized — no single parameter change
-            produces a meaningful improvement (&gt;2pp). Consider broader
-            changes like increasing guaranteed income or adjusting your
-            timeline.
+            produces a meaningful improvement (&gt;{MEANINGFUL_CHANGE * 100}pp).
+            Consider broader changes like increasing guaranteed income or
+            adjusting your timeline.
             <button
               onClick={() => setAnalyzerEnabled(false)}
               className="text-caption text-faint hover:text-secondary ml-2"
@@ -439,10 +440,10 @@ export function WithdrawalComparisonCard({
           </div>
         ) : analyzerQuery.data ? (
           <div className="text-faint rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-xs">
-            No parameter changes produce a meaningful improvement (&gt;2pp) for
-            your current configuration. The biggest gains would come from
-            changes outside strategy parameters (saving more, delaying
-            retirement, increasing guaranteed income).
+            No parameter changes produce a meaningful improvement (&gt;
+            {MEANINGFUL_CHANGE * 100}pp) for your current configuration. The
+            biggest gains would come from changes outside strategy parameters
+            (saving more, delaying retirement, increasing guaranteed income).
             <button
               onClick={() => setAnalyzerEnabled(false)}
               className="text-caption text-faint hover:text-secondary ml-2"

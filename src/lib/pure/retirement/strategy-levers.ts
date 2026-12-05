@@ -1,7 +1,7 @@
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
 
 /** A lever is recommended only when it moves a rate by more than 2 points. */
-const MEANINGFUL_CHANGE = 0.02;
+export const MEANINGFUL_CHANGE = 0.02;
 
 /** A lever's run: its Portfolio Survival, that rate's change, and the "vs budget" change. */
 type LeverResult = {

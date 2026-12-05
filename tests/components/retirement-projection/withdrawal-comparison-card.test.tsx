@@ -234,4 +234,24 @@ describe("WithdrawalComparisonCard", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/Withdrawal Rate: 4% → 3.5%/)).toBeInTheDocument();
   });
+
+  it("names the meaningful change when no lever clears it", () => {
+    setQuery(ANALYZE, {
+      strategyLabel: "Fixed Withdrawal",
+      diagnosis: "healthy",
+      baseline: { successRate: 0.95, stabilityRate: 0.9 },
+      recommendations: [],
+    });
+    render(
+      <WithdrawalComparisonCard
+        {...baseProps({ analyzerInput: { snapshotId: 1 } })}
+      />,
+    );
+    fireEvent.click(screen.getByText("Analyze My Strategy →"));
+    expect(
+      screen.getByText(
+        /no single parameter change produces a meaningful improvement \(>2pp\)/,
+      ),
+    ).toBeInTheDocument();
+  });
 });
