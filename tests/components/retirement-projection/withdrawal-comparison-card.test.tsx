@@ -269,6 +269,27 @@ describe("WithdrawalComparisonCard", () => {
     expect(screen.getByText(/Success: 89%/)).toBeInTheDocument();
   });
 
+  it("with no person or retirement settings, says what is missing, not that no change helps", () => {
+    setQuery(ANALYZE, {
+      strategyLabel: "",
+      diagnosis: null,
+      baseline: null,
+      recommendations: [],
+    });
+    render(
+      <WithdrawalComparisonCard
+        {...baseProps({ analyzerInput: { snapshotId: 1 } })}
+      />,
+    );
+    fireEvent.click(screen.getByText("Analyze My Strategy →"));
+    expect(
+      screen.getByText(
+        "Add a person and configure retirement settings to analyze your strategy.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/meaningful improvement/)).toBeNull();
+  });
+
   it("names the meaningful change when no lever clears it", () => {
     setQuery(ANALYZE, {
       strategyLabel: "Fixed Withdrawal",

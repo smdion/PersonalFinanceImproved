@@ -18,6 +18,7 @@ export function StrategyAnalyzer({
   setAnalyzerEnabled,
   analyzerQuery,
 }: StrategyAnalyzerProps) {
+  const { data } = analyzerQuery;
   return (
     <div className="mt-4 border-t pt-3">
       {!analyzerEnabled ? (
@@ -33,9 +34,11 @@ export function StrategyAnalyzer({
         <div className="text-faint animate-pulse py-3 text-center text-xs">
           Running scenario analysis...
         </div>
-      ) : analyzerQuery.data && "notConfigured" in analyzerQuery.data ? (
+      ) : data && !data.baseline ? (
         <div className="text-faint rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-xs">
-          {SIMULATION_NOT_CONFIGURED_MESSAGE[analyzerQuery.data.notConfigured]}
+          {"notConfigured" in data
+            ? SIMULATION_NOT_CONFIGURED_MESSAGE[data.notConfigured]
+            : "Add a person and configure retirement settings to analyze your strategy."}
         </div>
       ) : analyzerQuery.data?.baseline &&
         analyzerQuery.data.recommendations.length > 0 ? (
