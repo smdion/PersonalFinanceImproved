@@ -23,6 +23,15 @@ export const TAX_TABLE_ROWS = ["MFJ", "Single", "HOH"] as const;
 /** A per-status tax table's row: tables are keyed by it. */
 export type FilingStatusKey = (typeof TAX_TABLE_ROWS)[number];
 
+/** Form W-4 Step 2 worksheet line 1g, as Pub 15-T Worksheet 1A prints it (unchanged since
+ *  2020; the 2027 draft too): the part of the standard deduction a STANDARD withholding
+ *  table leaves out, for the employee to claim. */
+export const W4_LINE_1G: Readonly<Record<FilingStatusKey, number>> = {
+  MFJ: 12_900,
+  Single: 8_600,
+  HOH: 8_600,
+};
+
 export const W4_FILING_STATUS_VALUES = ["MFJ", "Single", "HOH"] as const;
 export type W4FilingStatus = (typeof W4_FILING_STATUS_VALUES)[number] & {
   readonly __filing?: "w4";
