@@ -802,12 +802,15 @@ describe("projection.relocation — move-year handoff", () => {
             },
           },
         });
-      const result = await caller.projection.computeRelocationFiProjection({
+      const scenarios = {
         ...baseInput,
         currentProfileId,
         currentContributionProfileId: savingYearly("6000"),
         relocationProfileId: relocProfileId,
         relocationContributionProfileId: savingYearly("12000"),
+      };
+      const result = await caller.projection.computeRelocationFiProjection({
+        ...scenarios,
         moveYear: null,
       });
       assert(result && !("notConfigured" in result));
@@ -815,6 +818,22 @@ describe("projection.relocation — move-year handoff", () => {
       const row = result.projectionRows[1]!;
       expect(row.currentContribution).toBeCloseTo(6000 * 1.02, 0);
       expect(row.relocationContribution).toBeCloseTo(12000 * 1.02, 0);
+
+      // Moving in year 2: the blended run saves the current profile's amount
+      // before the move and the relocation profile's from it.
+      const moveYear = result.projectionRows[2]!.year;
+      const blended = await caller.projection.computeRelocationFiProjection({
+        ...scenarios,
+        moveYear,
+      });
+      assert(blended && !("notConfigured" in blended));
+      const savedIn = (year: number) =>
+        blended.blendedRows!.find((r) => r.year === year)!.contribution;
+      expect(savedIn(row.year)).toBeCloseTo(row.currentContribution, 0);
+      expect(savedIn(moveYear)).toBeCloseTo(
+        result.projectionRows[2]!.relocationContribution,
+        0,
+      );
     } finally {
       cleanup();
     }
