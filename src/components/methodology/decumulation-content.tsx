@@ -213,6 +213,7 @@ export function DecumulationMethodologyContent() {
             or cut is 10% of that amount. When Social Security starts (or
             changes), the starting rate moves by the same step: it&apos;s not
             market news, so it neither raises nor cuts spending by itself.
+            Morningstar&apos;s 5.2% tests it with no withdrawal rule.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want explicit rules for when to increase or
