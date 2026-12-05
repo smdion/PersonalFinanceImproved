@@ -66,6 +66,8 @@ const text = (v: string | null) => (v == null ? null : String(Number(v)));
 
 describe.skipIf(skipWithoutPostgres)(
   "the money tag through the real migrator (PostgreSQL)",
+  // Each test spawns the real migrator, which can take as long as its spawn allows.
+  { timeout: 180_000 },
   () => {
     let testDb: ReturnType<typeof pointAtTestDatabase>;
     let client: pg.Client;
