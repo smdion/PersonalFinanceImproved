@@ -4,6 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import {
+  centsOf,
   roundToCents,
   safeDivide,
   sumBy,
@@ -45,6 +46,22 @@ describe("parsePositiveInt", () => {
 
   it("trims surrounding whitespace before validating", () => {
     expect(parsePositiveInt("  3  ")).toBe(3);
+  });
+});
+
+describe("centsOf", () => {
+  it("rounds a number or a decimal string to the cent, in the type sent", () => {
+    expect(centsOf(100.006)).toBe(100.01);
+    expect(centsOf("45.678")).toBe("45.68");
+    expect(centsOf(-12.345)).toBe(-12.35);
+  });
+
+  it("keeps an amount already to the cent, or not a number, as sent", () => {
+    expect(centsOf("100.00")).toBe("100.00");
+    expect(centsOf(12.5)).toBe(12.5);
+    expect(centsOf("abc")).toBe("abc");
+    expect(centsOf("Infinity")).toBe("Infinity");
+    expect(centsOf(Number.NaN)).toBeNaN();
   });
 });
 

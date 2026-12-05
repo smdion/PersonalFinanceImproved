@@ -1615,6 +1615,54 @@ describe("contributionProfiles coverage", () => {
       }
     });
 
+    // A dollar contribution saves to the cent; a percent keeps its digits.
+    it("saves a dollar contribution to the cent, and a percent as sent", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const personId = await seedPerson(db, "Alex");
+        const dollarId = seedContribAccount(db, { personId });
+        const percentId = seedContribAccount(db, {
+          personId,
+          accountType: "403b",
+        });
+        const profileId = seedContribProfile(db, {
+          contributionActiveFields: { contributionAccounts: {} },
+        });
+        await caller.contributionProfile.setAccountActiveFields({
+          profileId,
+          accountId: dollarId,
+          fields: {
+            contributionValue: "100.006",
+            contributionMethod: "fixed_per_period",
+            employerMatchType: "dollar_match",
+            employerMatchValue: "1200.004",
+          },
+        });
+        const updated = await caller.contributionProfile.setAccountActiveFields(
+          {
+            profileId,
+            accountId: percentId,
+            fields: {
+              contributionValue: 0.06125,
+              contributionMethod: "percent_of_salary",
+            },
+          },
+        );
+        const saved = updated.contributionActiveFields as {
+          contributionAccounts: Record<string, Record<string, unknown>>;
+        };
+        const valueOf = (id: number) =>
+          saved.contributionAccounts[String(id)]?.["contributionValue"];
+        expect(valueOf(dollarId)).toBe("100.01");
+        expect(
+          saved.contributionAccounts[String(dollarId)]?.["employerMatchValue"],
+        ).toBe("1200");
+        expect(valueOf(percentId)).toBe(0.06125);
+      } finally {
+        cleanup();
+      }
+    });
+
     it("rejects a merged result that pairs contributionValue without contributionMethod", async () => {
       const { caller, db, cleanup } = await createTestCaller(adminSession);
       try {
@@ -1684,6 +1732,27 @@ describe("contributionProfiles coverage", () => {
           deductions?: Record<string, unknown>;
         };
         expect(afterUnset.deductions?.["1"]).toBeUndefined();
+      } finally {
+        cleanup();
+      }
+    });
+
+    it("saves an amount to the cent", async () => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const profileId = seedContribProfile(db, {
+          contributionActiveFields: { contributionAccounts: {} },
+        });
+        const updated =
+          await caller.contributionProfile.setDeductionActiveFields({
+            profileId,
+            deductionId: 1,
+            fields: { amountPerPeriod: "45.678" },
+          });
+        const saved = updated.contributionActiveFields as {
+          deductions?: Record<string, { amountPerPeriod?: string }>;
+        };
+        expect(saved.deductions?.["1"]?.amountPerPeriod).toBe("45.68");
       } finally {
         cleanup();
       }

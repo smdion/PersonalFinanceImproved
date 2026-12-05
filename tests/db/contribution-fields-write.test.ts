@@ -57,6 +57,25 @@ describe("contribution fields as a write sends them", () => {
     ).toBe(false);
   });
 
+  it("a create or update saves a dollar contribution and a deduction to the cent, and a percent as sent", () => {
+    const parsed = contributionActiveFieldsWriteSchema.parse({
+      contributionAccounts: {
+        "1": {
+          contributionValue: 100.006,
+          contributionMethod: "fixed_per_period",
+        },
+        "2": {
+          contributionValue: 0.06125,
+          contributionMethod: "percent_of_salary",
+        },
+      },
+      deductions: { "4": { amountPerPeriod: "45.678" } },
+    });
+    expect(parsed.contributionAccounts["1"]?.contributionValue).toBe(100.01);
+    expect(parsed.contributionAccounts["2"]?.contributionValue).toBe(0.06125);
+    expect(parsed.deductions["4"]?.amountPerPeriod).toBe("45.68");
+  });
+
   it("a stored entry past these ranges still reads", () => {
     expect(
       contribAccountActiveFieldsSchema.safeParse({ employerMatchRate: 500 })

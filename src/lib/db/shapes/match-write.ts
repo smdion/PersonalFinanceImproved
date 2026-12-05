@@ -1,8 +1,9 @@
-/** A Contribution Profile's fields as a write sends them: no match below 0,
- *  since no employer pays a negative match, and each number in range. The
- *  stored-JSON schemas still read either, so these are write-only. */
+/** A Contribution Profile's fields as a write sends them: no match below 0, since no employer
+ *  pays a negative match, each number in range and each dollar amount in whole cents. The
+ *  stored-JSON schemas still read any of them, so these are write-only. */
 import { z } from "zod/v4";
 import { zDecimal, zMoneyNumber } from "@/lib/utils/zod-fields";
+import { centsOf } from "@/lib/utils/math";
 import {
   contribAccountActiveFieldsPatchSchema,
   contribAccountActiveFieldsSchema,
@@ -73,13 +74,33 @@ function refuseAccountEntry(
   refuseOutOfRange(entry, ctx);
 }
 
+type AccountFields = z.output<typeof contribAccountActiveFieldsSchema>;
+
+/** A dollar contribution (any method but a percent of salary) to whole cents (RULES § Pure
+ *  Business Logic Boundary, rule 6); a percent keeps its digits. */
+function dollarValueToCents(fields: AccountFields): AccountFields {
+  const value = fields.contributionValue;
+  if (value === undefined || fields.contributionMethod === "percent_of_salary")
+    return fields;
+  return { ...fields, contributionValue: centsOf(value) };
+}
+
 /** One account's active fields as a patch sends them. */
 export const contributionAccountFieldsPatchWriteSchema =
   contribAccountActiveFieldsPatchSchema.superRefine(refuseAccountEntry);
 
-/** One deduction's active fields as a write sends them. */
-export const deductionActiveFieldsWriteSchema =
-  deductionActiveFieldsSchema.superRefine(refuseOutOfRange);
+/** One deduction's active fields as a write sends them, its amount to the cent. */
+export const deductionActiveFieldsWriteSchema = deductionActiveFieldsSchema
+  .superRefine(refuseOutOfRange)
+  .transform((f) =>
+    f.amountPerPeriod === undefined
+      ? f
+      : { ...f, amountPerPeriod: String(centsOf(f.amountPerPeriod)) },
+  );
+
+/** One account's active fields as a write stores them, its dollar value to the cent. */
+export const contributionAccountFieldsWriteSchema =
+  contribAccountActiveFieldsSchema.transform(dollarValueToCents);
 
 /** A profile's active fields as a create or an update sends them. */
 export const contributionActiveFieldsWriteSchema =
@@ -89,7 +110,9 @@ export const contributionActiveFieldsWriteSchema =
       contributionAccounts: z
         .record(
           z.string(),
-          contribAccountActiveFieldsSchema.superRefine(refuseAccountEntry),
+          contribAccountActiveFieldsSchema
+            .superRefine(refuseAccountEntry)
+            .transform(dollarValueToCents),
         )
         .default({}),
       deductions: z

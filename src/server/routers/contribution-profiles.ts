@@ -27,13 +27,11 @@ import { resolveProfile } from "@/server/services/contributions/profile";
 import { getIncompleteContribAccountIds } from "@/lib/pure/contributions/profile-fields";
 import { aggregateContributionsByCategory } from "@/lib/pure/contributions/category-totals";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
-import {
-  contribAccountActiveFieldsSchema,
-  deductionActiveFieldsSchema,
-} from "@/lib/db/shapes/json-schemas";
+import { deductionActiveFieldsSchema } from "@/lib/db/shapes/json-schemas";
 import {
   contributionActiveFieldsWriteSchema,
   contributionAccountFieldsPatchWriteSchema,
+  contributionAccountFieldsWriteSchema,
   deductionActiveFieldsWriteSchema,
 } from "@/lib/db/shapes/match-write";
 import {
@@ -321,7 +319,7 @@ export const contributionProfileRouter = createTRPCRouter({
           fields: input.fields,
           unset: match.unset,
           keepOut: match.keepOut,
-          entrySchema: contribAccountActiveFieldsSchema,
+          entrySchema: contributionAccountFieldsWriteSchema,
           errorLabel: "contribution account fields",
         },
         // Over the IRS limit: refused on the active profile, else warned.
