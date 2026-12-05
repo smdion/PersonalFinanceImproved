@@ -108,6 +108,14 @@ export const BRIDGE_SOURCE_LABELS: Record<
   other: "Other",
 };
 
+/** What the hero's baseline is: the main projection at the stored return rates,
+ *  or, in the Coast FIRE and Rate-Seeded views, the Simulation's own line at the
+ *  mix's median rate. */
+export const BASELINE_RATE_NOTE = {
+  storedRates: "fixed returns",
+  simulationLine: "median rate",
+} as const;
+
 /** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
  *  contributions falling short. One caption for the card, tile and note. */
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";

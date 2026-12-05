@@ -22,6 +22,7 @@ import {
   type WithdrawalRoutingMode,
 } from "@/lib/config/withdrawal-routing";
 import type { AccumOverride, DecumOverride } from "./types";
+import type { ProjectionView } from "./simulation-line-view";
 import { usePersistedToggle } from "@/lib/hooks/use-persisted-setting";
 import { SIMULATION_DEFAULT_TRIALS } from "@/lib/constants";
 import { SK_DIAG_MODE } from "@/lib/constants/settings-keys";
@@ -147,13 +148,8 @@ export function useProjectionFormState() {
   const [chartView, setChartView] = useState<"balance" | "strategy" | "budget">(
     "balance",
   );
-  const [projectionView, setProjectionView] = useState<
-    | "baseline"
-    | "coastFire"
-    | "coastFireToday"
-    | "coastFireCustom"
-    | "rateSeeded"
-  >("baseline");
+  const [projectionView, setProjectionView] =
+    useState<ProjectionView>("baseline");
   // Coast FIRE "Custom Age" picker; `null` until the user sets a value. The
   // derived layer displays currentAge while null (unknown here at init; it
   // arrives from engineQuery).

@@ -19,6 +19,7 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import { simulationRateTone } from "@/lib/config/simulation-tones";
+import { baselineRateNote } from "./simulation-line-view";
 
 // ---------------------------------------------------------------------------
 // Compact ring — no colored background, just the ring + inline label
@@ -170,6 +171,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
       ? ` · ${simInputs.presetLabel} preset`
       : "";
+  const rateNote = baselineRateNote(projectionView, activeAltMcResult);
   const lastYear = result.projectionByYear.at(-1);
   const lastPt = lastYear ? getPersonYearTotals(lastYear) : null;
   const endDisplay = simulatedOrBaseline({
@@ -317,13 +319,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {presetNote}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(nestEggDisplay.baseline)} (fixed
-                returns)
+                Baseline: {formatCurrency(nestEggDisplay.baseline)} ({rateNote})
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline (fixed returns)
+              Baseline ({rateNote})
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}
@@ -345,12 +346,12 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
                 {formatCurrency(endDisplay.high)} in {lastYear?.year ?? "?"}
               </div>
               <div className="text-caption text-faint leading-tight">
-                Baseline: {formatCurrency(endDisplay.baseline)} (fixed returns)
+                Baseline: {formatCurrency(endDisplay.baseline)} ({rateNote})
               </div>
             </>
           ) : (
             <div className="text-caption text-faint mt-1 leading-tight">
-              Baseline (fixed returns) in {lastYear?.year ?? "?"}
+              Baseline ({rateNote}) in {lastYear?.year ?? "?"}
               {isPersonFiltered ? " — the simulation is household-wide" : ""}
             </div>
           )}

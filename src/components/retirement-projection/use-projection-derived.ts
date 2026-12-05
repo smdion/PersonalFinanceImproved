@@ -39,6 +39,7 @@ import {
   ROTH_CONVERSION_BRACKET_PRESETS,
 } from "./projection-display";
 import { filterYearByParentCategory } from "./parent-category-filter";
+import { showsSimulationLine } from "./simulation-line-view";
 import { ownSaving } from "./own-saving";
 import { accountOption } from "./lump-sum-target";
 import { _singleBucketCategories } from "./table/bucket-slots";
@@ -78,21 +79,11 @@ export function useProjectionDerived(
     if (!engineData?.result) return null;
     // Coast FIRE (all variants) and Rate-Seeded source their deterministic line
     // from their own MonteCarloResult via the shared activeAltMcResult selector.
-    if (
-      (projectionView === "coastFire" ||
-        projectionView === "coastFireToday" ||
-        projectionView === "coastFireCustom" ||
-        projectionView === "rateSeeded") &&
-      activeAltMcResult?.deterministicProjection
-    ) {
+    if (showsSimulationLine(projectionView, activeAltMcResult)) {
       return activeAltMcResult.deterministicProjection;
     }
     return engineData.result;
-  }, [
-    projectionView,
-    activeAltMcResult?.deterministicProjection,
-    engineData?.result,
-  ]);
+  }, [projectionView, activeAltMcResult, engineData?.result]);
   const result = useMemo(() => {
     if (!rawResult || !parentCategoryFilter) return rawResult;
     return {

@@ -344,6 +344,50 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.getByText("80%")).toHaveClass("text-yellow-500");
     expect(screen.getByText("95%")).toHaveClass("text-green-500");
   });
+
+  // The default view's baseline is the main projection at the stored rates; the
+  // Coast FIRE and Rate-Seeded views show their own Simulation's line.
+  const band = { age: 65, year: 2055, p5: 1, p10: 2, p25: 3, p50: 4 };
+  const altRun = {
+    successRate: 0.9,
+    percentileBands: [{ ...band, p75: 5, p90: 6, p95: 7 }],
+    distributions: { failureAge: null, terminalBalance: { median: 0 } },
+    medianEndBalance: 0,
+    numTrials: 1000,
+    today: {
+      percentileBands: [{ ...band, p75: 5, p90: 6, p95: 7 }],
+      terminalBalance: { median: 0 },
+    },
+    deterministicProjection: minResult,
+  };
+  it.each([
+    ["baseline", "no run", null, "fixed returns"],
+    ["coastFireCustom", "its run not here yet", undefined, "fixed returns"],
+    ["coastFireCustom", "its run", altRun, "median rate"],
+    ["coastFire", "its run", altRun, "median rate"],
+    ["coastFireToday", "its run", altRun, "median rate"],
+    ["rateSeeded", "its run", altRun, "median rate"],
+  ])(
+    "the %s view with %s names its baseline's rate",
+    async (view, _run, alt, note) => {
+      const { ProjectionHeroKpis } =
+        await import("@/components/retirement-projection/projection-hero-kpis");
+      const s = baseMockState({
+        result: minResult,
+        mcQuery: { data: { result: altRun }, error: null },
+        projectionView: view,
+        activeAltMcResult: alt,
+      });
+      render(<ProjectionHeroKpis state={s} />);
+      // Both cards, Nest Egg and End Balance, name the same rate.
+      expect(
+        screen.getAllByText(new RegExp(`^Baseline.*\\(${note}\\)`)),
+      ).toHaveLength(2);
+      expect(
+        screen.queryAllByText(/\((fixed returns|median rate)\)/),
+      ).toHaveLength(2);
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------

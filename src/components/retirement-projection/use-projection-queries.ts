@@ -23,6 +23,7 @@ import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionFormState } from "./use-projection-form-state";
 import type { UseProjectionStateProps } from "./use-projection-state.types";
 import { filterYearByParentCategory } from "./parent-category-filter";
+import { showsSimulationLine } from "./simulation-line-view";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 
 type CoastFireProbeResult = NonNullable<
@@ -617,13 +618,9 @@ export function useProjectionQueries(
     projectionView === "coastFireToday"
       ? coastFireTodaySimulationResult
       : coastFireSimulationResult;
-  // Which non-baseline scenario, if any, is active: Coast FIRE (all variants)
-  // and Rate-Seeded source their deterministic line + MC bands from their own
-  // MonteCarloResult (Custom's is plain state; see checkCoastFireCustomAge).
-  const inAltScenario =
-    inCoastFireScenario ||
-    projectionView === "rateSeeded" ||
-    projectionView === "coastFireCustom";
+  // Coast FIRE (all variants) and Rate-Seeded source their deterministic line
+  // + MC bands from their own MonteCarloResult (Custom's is plain state; see
+  // checkCoastFireCustomAge).
   const activeAltMcResult =
     projectionView === "rateSeeded"
       ? rateSeededSimulationResult
@@ -635,7 +632,10 @@ export function useProjectionQueries(
           ? coastFireProbeResult.mcResult
           : undefined
         : activeCoastFireSimulationResult;
-  const useCoastFireSimulation = inAltScenario && !!activeAltMcResult;
+  const useCoastFireSimulation = showsSimulationLine(
+    projectionView,
+    activeAltMcResult,
+  );
 
   const simulationLoading =
     projectionMode === "monteCarlo" &&
