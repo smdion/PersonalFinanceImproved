@@ -123,7 +123,7 @@ export const overrideProcedures = {
 
   retirementBudgetOverrides: createTRPCRouter({
     /**
-     * Every retirement budget change by year (a monthly amount for a projection year), by year.
+     * Every Retirement budget change (a monthly amount for a projection year), by year.
      */
     list: protectedProcedure.query(({ ctx }) =>
       ctx.db
