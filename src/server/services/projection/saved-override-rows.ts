@@ -102,7 +102,7 @@ export type EditableSavedSet = {
 type SavedSetKind = "accumulation" | "decumulation" | "brokerage";
 
 /** A stored set's rows: its records (another stored value has none). */
-const storedRows = (stored: unknown) =>
+export const storedRows = (stored: unknown) =>
   Array.isArray(stored) ? stored.filter(isRecord) : [];
 
 /** A stored event amount ("5000") as a number for its note, when it is one. */

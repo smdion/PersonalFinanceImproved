@@ -307,4 +307,84 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
         }),
       ).resolves.toMatchObject({ personId, retirementAge: 66 });
     }));
+
+  it("a Brokerage saved set refuses an event's owner not among the people, and keeps a stored one", () =>
+    withoutForeignKeys(async (caller, db) => {
+      const event = (id: string, targetOwnerPersonId: number) => ({
+        id,
+        year: "2030",
+        amount: "-1000",
+        targetAccount: "brokerage",
+        targetAccountName: "",
+        targetOwnerName: "",
+        targetOwnerPersonId,
+        taxType: "",
+        label: "Planned",
+      });
+      const save = (overrides: Record<string, unknown>[]) =>
+        caller.retirement.projectionOverrides.save({
+          overrideType: "brokerage",
+          overrides,
+        });
+      await expect(save([event("a", 99)])).rejects.toThrow(
+        `${refusal(99)}, so this Brokerage change isn't saved`,
+      );
+      expect(
+        await caller.retirement.projectionOverrides.get({
+          overrideType: "brokerage",
+        }),
+      ).toEqual([]);
+      const personId = await seedPerson(db);
+      await save([event("a", personId)]);
+      await db
+        .insert(sqliteSchema.projectionOverrides)
+        .values({
+          overrideType: "brokerage",
+          overrides: [event("a", 98)],
+          createdBy: "test",
+        })
+        .onConflictDoUpdate({
+          target: sqliteSchema.projectionOverrides.overrideType,
+          set: { overrides: [event("a", 98)] },
+        });
+      await expect(
+        save([event("a", 98), event("b", personId)]),
+      ).resolves.toBeDefined();
+      await expect(save([event("a", 98), event("c", 99)])).rejects.toThrow(
+        refusal(99),
+      );
+    }));
+
+  it("a Changes by year save refuses a lump sum's owner not among the people", () =>
+    withoutForeignKeys(async (caller) => {
+      const lumpSum = (targetOwnerPersonId: number) => ({
+        amount: 1000,
+        targetAccount: "brokerage",
+        targetOwnerPersonId,
+      });
+      const save = (overrideType: "accumulation" | "decumulation") =>
+        caller.retirement.projectionOverrides.save({
+          overrideType,
+          overrides: [{ year: 2030, lumpSums: [lumpSum(99)] }],
+        });
+      await expect(save("accumulation")).rejects.toThrow(
+        `${refusal(99)}, so this lump sum isn't saved`,
+      );
+      await expect(save("decumulation")).rejects.toThrow(refusal(99));
+    }));
+
+  it("a Brokerage save over a stored value that is not a list still saves", () =>
+    withoutForeignKeys(async (caller, db) => {
+      await db.insert(sqliteSchema.projectionOverrides).values({
+        overrideType: "brokerage",
+        overrides: { broken: true } as never,
+        createdBy: "test",
+      });
+      await expect(
+        caller.retirement.projectionOverrides.save({
+          overrideType: "brokerage",
+          overrides: [],
+        }),
+      ).resolves.toBeDefined();
+    }));
 });
