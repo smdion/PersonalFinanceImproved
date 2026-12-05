@@ -39,7 +39,7 @@ export function buildRiskNarrative(mcResult: MonteCarloResult): RiskNarrative {
 
   const gap = strategyStabilityGap(mcResult);
   const spendingStabilityNarrative = gap.alert
-    ? `In about ${formatPercent(gap.share, 0)} of trials your money lasts, yet at least one year's withdrawal falls more than 25% below your strategy's own target for that year. Those trials count as successes, so this is worth knowing on its own.`
+    ? `In ${formatPercent(gap.sharePoints / 100)} of trials your money lasts, yet at least one year's withdrawal falls more than 25% below your strategy's own target for that year. Those trials count as successes, so this is worth knowing on its own.`
     : undefined;
 
   return {

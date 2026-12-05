@@ -7,8 +7,17 @@ describe("strategyStabilityGap", () => {
       successRate: 0.97,
       spendingStabilityRate: 0.8,
     });
-    expect(gap.share).toBeCloseTo(0.17, 12);
+    expect(gap.sharePoints).toBe(17);
     expect(gap.alert).toBe(true);
+  });
+
+  it("shows the gap as the difference of the two rates' shown whole points", () => {
+    // 85.7% and 70.0% show as 85 and 70 (rounded down), so the gap shows 15, not 16.
+    const gap = strategyStabilityGap({
+      successRate: 0.857,
+      spendingStabilityRate: 0.7,
+    });
+    expect(gap.sharePoints).toBe(15);
   });
 
   it("raises no alert at or under the 10-point gap", () => {

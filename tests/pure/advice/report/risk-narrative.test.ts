@@ -130,8 +130,14 @@ describe("buildRiskNarrative", () => {
       mcResult({ successRate: 0.97, spendingStabilityRate: 0.8 }),
     );
     expect(lastButCut.spendingStabilityNarrative).toMatch(
-      /about 17% of trials your money lasts/,
+      /In 17% of trials your money lasts/,
     );
+
+    // The gap is the difference of the whole points the report shows (85% - 70%).
+    const shown = buildRiskNarrative(
+      mcResult({ successRate: 0.857, spendingStabilityRate: 0.7 }),
+    );
+    expect(shown.spendingStabilityNarrative).toMatch(/In 15% of trials/);
   });
 
   it("never prints a rate below the bar as the bar", () => {
