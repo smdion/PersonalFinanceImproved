@@ -9,7 +9,7 @@ import {
   getLatestSnapshotId,
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
-import { ownerForSave } from "@/server/services/household/owner-for-save";
+import { personForSave } from "@/server/services/household/owner-for-save";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
@@ -69,7 +69,7 @@ export const snapshotAccountProcedures = {
           sent: input.ownerPersonId,
           stored: stored?.ownerPersonId,
         };
-        await ownerForSave(ctx.db, owner, "this account row");
+        await personForSave(ctx.db, owner, "this account row");
       }
       const metaUpdates: Record<string, unknown> = {};
       if (input.ownerPersonId !== undefined)
@@ -163,7 +163,7 @@ export const snapshotAccountProcedures = {
           code: "PRECONDITION_FAILED",
           message: "Accounts can only be added to the most recent snapshot.",
         });
-      await ownerForSave(
+      await personForSave(
         ctx.db,
         { sent: input.ownerPersonId },
         "this account row",

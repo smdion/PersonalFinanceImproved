@@ -30,7 +30,7 @@ import { zDecimal } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
-import { ownerForSave } from "@/server/services/household/owner-for-save";
+import { personForSave } from "@/server/services/household/owner-for-save";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 const performanceAccountInput = z.object({
@@ -94,7 +94,7 @@ export const accountProcedures = {
     create: performanceProcedure
       .input(performanceAccountInput.superRefine(accountBounds))
       .mutation(async ({ ctx, input }) => {
-        const owner = await ownerForSave(
+        const owner = await personForSave(
           ctx.db,
           { sent: input.ownerPersonId },
           "this account",
@@ -141,7 +141,7 @@ export const accountProcedures = {
           .select({ ownerPersonId: schema.performanceAccounts.ownerPersonId })
           .from(schema.performanceAccounts)
           .where(eq(schema.performanceAccounts.id, id));
-        const owner = await ownerForSave(
+        const owner = await personForSave(
           ctx.db,
           { sent: data.ownerPersonId, stored: stored?.ownerPersonId },
           "this account",

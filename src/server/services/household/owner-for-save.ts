@@ -8,7 +8,7 @@ import type { DbOrTx } from "@/lib/db";
 /** The name of the owner a save sends, or null for none. Refused when that
  *  owner isn't among the people, unless it is the owner the row already
  *  stores, sent back unchanged (no new data). `saved` names what isn't saved. */
-export async function ownerForSave(
+export async function personForSave(
   db: DbOrTx,
   owner: { sent: number | null | undefined; stored?: number | null },
   saved: string,

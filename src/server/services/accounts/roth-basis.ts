@@ -9,7 +9,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRothBasisRollover } from "@/lib/pure/accounts/roth-basis-rollover";
 import type { Db, DbOrTx } from "@/lib/db";
-import { ownerForSave } from "@/server/services/household/owner-for-save";
+import { personForSave } from "@/server/services/household/owner-for-save";
 
 /** One (account, owner, year) Roth basis save: the fields the user entered. */
 export type RothBasisEntry = {
@@ -33,7 +33,7 @@ export async function saveRothBasisEntry(
 ): Promise<void> {
   const { performanceAccountId, ownerPersonId, year, ...entered } = entry;
   if (Object.keys(entered).length === 0) return;
-  await ownerForSave(db, { sent: ownerPersonId }, "this account's Roth basis");
+  await personForSave(db, { sent: ownerPersonId }, "this account's Roth basis");
   const set = { ...entered, isSeeded: false, updatedAt: writeStamp() };
   const { contributionBasis, conversionBasis } = entered;
   if (contributionBasis !== undefined && conversionBasis !== undefined) {
