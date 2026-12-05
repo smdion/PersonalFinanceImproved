@@ -115,6 +115,17 @@ describe("the warning for days SimpleFIN can't send", () => {
     expect(r.providerErrors).toContain(warning("Example IRA"));
   });
 
+  it("with no feed out, says the days no sync stored in time", async () => {
+    mockGetAccounts.mockResolvedValueOnce(answer([], ALL));
+    const r = await runSimplefinSync(
+      ctx.rawDb,
+      new Date("2026-04-21T12:00:00Z"),
+    );
+    expect(r.providerErrors).toContain(
+      "SimpleFIN can't send transactions from Jan 5, 2026 through Jan 22, 2026: no sync stored them before they left its window. Check the next Performance and Roth basis fills: their suggestions leave out those days' money.",
+    );
+  });
+
   it("says nothing while the window still reaches the last complete sync", async () => {
     mockGetAccounts.mockResolvedValueOnce(answer(["acct-2"], ALL));
     const r = await runSimplefinSync(

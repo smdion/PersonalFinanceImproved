@@ -43,3 +43,9 @@ export function windowGapWarning(
 ): string {
   return `${account}: SimpleFIN can't send its transactions from ${from} through ${through}. Check this account's next Performance and Roth basis fills: their suggestions leave out those days' money.`;
 }
+
+/** The same warning when no feed is out: no sync stored those days in time
+ *  (the app didn't sync, or the ingest kept failing). */
+export function unsyncedWindowWarning(from: string, through: string): string {
+  return `SimpleFIN can't send transactions from ${from} through ${through}: no sync stored them before they left its window. Check the next Performance and Roth basis fills: their suggestions leave out those days' money.`;
+}

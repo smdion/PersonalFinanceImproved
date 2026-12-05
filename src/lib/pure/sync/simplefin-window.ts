@@ -5,7 +5,10 @@
 import { utcDayOf } from "@/lib/utils/date";
 import { formatDate } from "@/lib/utils/format";
 import { MS_PER_DAY } from "@/lib/constants";
-import { windowGapWarning } from "@/lib/config/display-labels";
+import {
+  unsyncedWindowWarning,
+  windowGapWarning,
+} from "@/lib/config/display-labels";
 import { countsAsFeed } from "./simplefin-feeds";
 
 /** Re-request this many days before the last complete sync, so late-posting rows are caught. */
@@ -56,9 +59,9 @@ export function outFeeds(
 }
 
 /**
- * One warning per feed out this sync when the window starts after the days
- * the last complete sync left to fetch: those days, a partly fetched first
- * one included, can't be sent.
+ * When the window starts after the days the last complete sync left to fetch
+ * (a partly fetched first one included): one warning per feed out this sync,
+ * or one naming only the days when none is out.
  */
 export function windowGapWarnings(
   lastSyncedAt: Date | null,
@@ -73,6 +76,7 @@ export function windowGapWarnings(
     utcDayOf(new Date(windowStart.getTime() - 1)),
     "medium",
   );
+  if (out.length === 0) return [unsyncedWindowWarning(from, through)];
   return out.map((a) =>
     windowGapWarning(`${a.orgName} ${a.accountName}`.trim(), from, through),
   );

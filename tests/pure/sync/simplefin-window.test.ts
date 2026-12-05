@@ -41,6 +41,13 @@ describe("windowGapWarnings", () => {
     ]);
   });
 
+  it("with no feed out, names the days alone (the app didn't sync, or ingest kept failing)", () => {
+    const start = transactionWindowStart(LAST, NOW, 89);
+    expect(windowGapWarnings(LAST, start, [])).toEqual([
+      "SimpleFIN can't send transactions from Jan 5, 2026 through Jan 22, 2026: no sync stored them before they left its window. Check the next Performance and Roth basis fills: their suggestions leave out those days' money.",
+    ]);
+  });
+
   it("counts a first day fetched from midnight as sent", () => {
     const start = new Date("2026-01-22T00:00:00Z");
     expect(windowGapWarnings(LAST, start, [ira])[0]).toContain(
