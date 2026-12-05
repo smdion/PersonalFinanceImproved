@@ -2,7 +2,11 @@
  * Pub 15-T's annual percentage-method withholding tables, derived from the year's
  * Rev. Proc. § 1(j) rate table and the standard deduction the tables are built on.
  */
-import { W4_LINE_1G, type FilingStatusKey } from "../../config/filing-status";
+import {
+  TAX_TABLE_ROWS,
+  W4_LINE_1G,
+  type FilingStatusKey,
+} from "../../config/filing-status";
 import { roundToCents } from "../../utils/math";
 
 /** One Rev. Proc. rate-table row: `baseTax` plus `rate` of taxable income over `threshold`. */
@@ -43,4 +47,67 @@ export function withholdingTablesFrom(
     standard: table(deduction - W4_LINE_1G[status], 1),
     checkbox: table(deduction / 2, 1 / 2),
   };
+}
+
+/** The keys a tax-data year derives its withholding tables from (`TaxDataYear` has them). */
+export type IncomeTaxKeys = {
+  /** The Rev. Proc. § 1(j) rate tables, by status. */
+  incomeTax?: {
+    source: string;
+    notes?: string;
+    brackets: Partial<Record<FilingStatusKey, RateTableRow[]>>;
+  };
+};
+export type WithholdingKeys = {
+  /** The deduction the year's Pub 15-T was built on, where it isn't the return's. */
+  standardDeduction?: Partial<Record<FilingStatusKey, number>>;
+  /** The cited 15-T prints half-dollars unrounded (an early-release draft). */
+  unrounded?: boolean;
+};
+
+/** A year file as read, before it is checked. */
+type YearSource = IncomeTaxKeys & {
+  limits?: Record<string, { value: number } | undefined>;
+  withholding?: WithholdingKeys & { tables?: unknown };
+};
+
+/** The withholding tables a year's `incomeTax` and standard deduction give, by status;
+ *  undefined when it keys no `incomeTax`. */
+export function derivedWithholdingTables(
+  year: YearSource,
+):
+  | Partial<Record<FilingStatusKey, ReturnType<typeof withholdingTablesFrom>>>
+  | undefined {
+  const { incomeTax, withholding } = year;
+  if (!incomeTax) return undefined;
+  return Object.fromEntries(
+    TAX_TABLE_ROWS.flatMap((status) => {
+      const rates = incomeTax.brackets[status];
+      const deduction =
+        withholding?.standardDeduction?.[status] ??
+        year.limits?.[`standard_deduction_${status.toLowerCase()}`]?.value;
+      return rates
+        ? [
+            [
+              status,
+              withholdingTablesFrom(rates, deduction ?? NaN, status, {
+                unrounded: withholding?.unrounded,
+              }),
+            ],
+          ]
+        : [];
+    }),
+  );
+}
+
+/** The year with `withholding.tables` derived when it keys none. A year that keys its own
+ *  (an older tree of the folder) keeps them; the checks refuse ones that aren't derived. */
+export function withDerivedWithholdingTables<Y extends YearSource>(year: Y): Y {
+  const { withholding } = year;
+  const tables = withholding?.tables
+    ? undefined
+    : derivedWithholdingTables(year);
+  return tables && withholding
+    ? { ...year, withholding: { ...withholding, tables } }
+    : year;
 }

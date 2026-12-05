@@ -14,6 +14,7 @@ import {
   ltcgBracketsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { irmaaFileBracketsSchema } from "./irmaa-brackets";
+import { incomeTaxProblems } from "./income-tax-checks";
 import { withholdingContinuityBreaks } from "@/lib/pure/tax/withholding-continuity";
 import { fitsNumericColumn } from "@/lib/db/pg-decimal";
 import { contributionLimits } from "@/lib/db/pg/contributions";
@@ -207,6 +208,7 @@ export function citationsOf(source: string | undefined): string[] {
  *  and each exception's — with where it is, for messages. */
 function yearSources(d: TaxDataYear): { at: string; source: string }[] {
   const out = [{ at: "", source: d.source }];
+  if (d.incomeTax) out.push({ at: " incomeTax", source: d.incomeTax.source });
   for (const [k, l] of Object.entries(d.limits)) {
     out.push({ at: ` ${k}`, source: l.source });
     if (l.exception)
@@ -319,6 +321,7 @@ export function validateTaxDataFile(
       add(`${y} fpl: needs sizes 1–8`);
     if (!Number.isInteger(d.revision) || d.revision < 1)
       add(`${y}: revision must be a whole number from 1`);
+    incomeTaxProblems(y, d).forEach(add);
     for (const [st, t] of Object.entries(d.withholding?.tables ?? {}))
       for (const kind of ["standard", "checkbox"] as const) {
         const rows = (t[kind] ?? []) as {

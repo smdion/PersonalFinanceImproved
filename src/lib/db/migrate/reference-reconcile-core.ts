@@ -3,7 +3,7 @@
  * the household changed, and seeds the Simulation presets into empty preset tables. One code
  * path for both dialects (a tiny SQL adapter); values are compared parsed, not as stored text.
  */
-
+import * as withholdingTables from "../../pure/tax/withholding-tables";
 export type RefDialect = "pg" | "sqlite";
 type Rows = Record<string, unknown>[];
 /** One statement with `?` placeholders; the driver sends back its rows. */
@@ -38,7 +38,7 @@ export type TaxDataLimit = {
   supersedes?: number[];
   exception?: { reason: string; source: string };
 };
-export type TaxDataYear = {
+export type TaxDataYear = withholdingTables.IncomeTaxKeys & {
   revision: number;
   source: string;
   notes?: string;
@@ -47,7 +47,7 @@ export type TaxDataYear = {
    *  validator; optional here so older files still parse. */
   sources?: Record<string, string>;
   limits: Record<string, TaxDataLimit>;
-  withholding: {
+  withholding: withholdingTables.WithholdingKeys & {
     source: string;
     notes?: string;
     tables: Record<string, { standard: Brackets; checkbox: Brackets }>;
@@ -111,7 +111,9 @@ export function assembleTaxData(
       throw new Error(
         `${TAX_DATA_DIR}/${f.name}: only index.json and YYYY.json belong here`,
       );
-    years[m[1]!] = drop(JSON.parse(f.text)) as TaxDataYear;
+    years[m[1]!] = withholdingTables.withDerivedWithholdingTables(
+      drop(JSON.parse(f.text)) as TaxDataYear,
+    );
   }
   return {
     formatVersion: head.formatVersion,

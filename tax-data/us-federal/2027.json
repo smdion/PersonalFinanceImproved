@@ -206,269 +206,43 @@
       "notes": "Qualified charitable distributions from IRAs, per person (IRC 408(d)(8))"
     }
   },
+  "incomeTax": {
+    "source": "IRS Rev. Proc. 2026-35",
+    "brackets": {
+      "MFJ": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 25600, "baseTax": 2560, "rate": 0.12 },
+        { "threshold": 104050, "baseTax": 11974, "rate": 0.22 },
+        { "threshold": 218250, "baseTax": 37098, "rate": 0.24 },
+        { "threshold": 416650, "baseTax": 84714, "rate": 0.32 },
+        { "threshold": 529100, "baseTax": 120698, "rate": 0.35 },
+        { "threshold": 793650, "baseTax": 213290.5, "rate": 0.37 }
+      ],
+      "Single": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 12800, "baseTax": 1280, "rate": 0.12 },
+        { "threshold": 52025, "baseTax": 5987, "rate": 0.22 },
+        { "threshold": 109125, "baseTax": 18549, "rate": 0.24 },
+        { "threshold": 208325, "baseTax": 42357, "rate": 0.32 },
+        { "threshold": 264550, "baseTax": 60349, "rate": 0.35 },
+        { "threshold": 661375, "baseTax": 199237.75, "rate": 0.37 }
+      ],
+      "HOH": [
+        { "threshold": 0, "baseTax": 0, "rate": 0.1 },
+        { "threshold": 18250, "baseTax": 1825, "rate": 0.12 },
+        { "threshold": 69650, "baseTax": 7993, "rate": 0.22 },
+        { "threshold": 109100, "baseTax": 16672, "rate": 0.24 },
+        { "threshold": 208300, "baseTax": 40480, "rate": 0.32 },
+        { "threshold": 264550, "baseTax": 58480, "rate": 0.35 },
+        { "threshold": 661350, "baseTax": 197360, "rate": 0.37 }
+      ]
+    },
+    "notes": "IRC 1(j) rate tables, taxable income. The withholding tables are derived from them."
+  },
   "withholding": {
     "source": "IRS Publication 15-T (2027) early-release draft",
-    "notes": "Percentage Method Tables for Automated Payroll Systems (annual), from the draft's attached \"2027 Pub 15-T numbers only.xlsx\" (Nov 12, 2026). The draft keeps half-dollar thresholds unrounded; re-check every row against the final Pub 15-T (2027).",
-    "tables": {
-      "MFJ": {
-        "standard": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 20300,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 45900,
-            "baseWithholding": 2560
-          },
-          {
-            "rate": 0.22,
-            "threshold": 124350,
-            "baseWithholding": 11974
-          },
-          {
-            "rate": 0.24,
-            "threshold": 238550,
-            "baseWithholding": 37098
-          },
-          {
-            "rate": 0.32,
-            "threshold": 436950,
-            "baseWithholding": 84714
-          },
-          {
-            "rate": 0.35,
-            "threshold": 549400,
-            "baseWithholding": 120698
-          },
-          {
-            "rate": 0.37,
-            "threshold": 813950,
-            "baseWithholding": 213290.5
-          }
-        ],
-        "checkbox": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 16600,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 29400,
-            "baseWithholding": 1280
-          },
-          {
-            "rate": 0.22,
-            "threshold": 68625,
-            "baseWithholding": 5987
-          },
-          {
-            "rate": 0.24,
-            "threshold": 125725,
-            "baseWithholding": 18549
-          },
-          {
-            "rate": 0.32,
-            "threshold": 224925,
-            "baseWithholding": 42357
-          },
-          {
-            "rate": 0.35,
-            "threshold": 281150,
-            "baseWithholding": 60349
-          },
-          {
-            "rate": 0.37,
-            "threshold": 413425,
-            "baseWithholding": 106645.25
-          }
-        ]
-      },
-      "Single": {
-        "standard": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 8000,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 20800,
-            "baseWithholding": 1280
-          },
-          {
-            "rate": 0.22,
-            "threshold": 60025,
-            "baseWithholding": 5987
-          },
-          {
-            "rate": 0.24,
-            "threshold": 117125,
-            "baseWithholding": 18549
-          },
-          {
-            "rate": 0.32,
-            "threshold": 216325,
-            "baseWithholding": 42357
-          },
-          {
-            "rate": 0.35,
-            "threshold": 272550,
-            "baseWithholding": 60349
-          },
-          {
-            "rate": 0.37,
-            "threshold": 669375,
-            "baseWithholding": 199237.75
-          }
-        ],
-        "checkbox": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 8300,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 14700,
-            "baseWithholding": 640
-          },
-          {
-            "rate": 0.22,
-            "threshold": 34312.5,
-            "baseWithholding": 2993.5
-          },
-          {
-            "rate": 0.24,
-            "threshold": 62862.5,
-            "baseWithholding": 9274.5
-          },
-          {
-            "rate": 0.32,
-            "threshold": 112462.5,
-            "baseWithholding": 21178.5
-          },
-          {
-            "rate": 0.35,
-            "threshold": 140575,
-            "baseWithholding": 30174.5
-          },
-          {
-            "rate": 0.37,
-            "threshold": 338987.5,
-            "baseWithholding": 99618.875
-          }
-        ]
-      },
-      "HOH": {
-        "standard": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 16325,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 34575,
-            "baseWithholding": 1825
-          },
-          {
-            "rate": 0.22,
-            "threshold": 85975,
-            "baseWithholding": 7993
-          },
-          {
-            "rate": 0.24,
-            "threshold": 125425,
-            "baseWithholding": 16672
-          },
-          {
-            "rate": 0.32,
-            "threshold": 224625,
-            "baseWithholding": 40480
-          },
-          {
-            "rate": 0.35,
-            "threshold": 280875,
-            "baseWithholding": 58480
-          },
-          {
-            "rate": 0.37,
-            "threshold": 677675,
-            "baseWithholding": 197360
-          }
-        ],
-        "checkbox": [
-          {
-            "rate": 0,
-            "threshold": 0,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.1,
-            "threshold": 12462.5,
-            "baseWithholding": 0
-          },
-          {
-            "rate": 0.12,
-            "threshold": 21587.5,
-            "baseWithholding": 912.5
-          },
-          {
-            "rate": 0.22,
-            "threshold": 47287.5,
-            "baseWithholding": 3996.5
-          },
-          {
-            "rate": 0.24,
-            "threshold": 67012.5,
-            "baseWithholding": 8336
-          },
-          {
-            "rate": 0.32,
-            "threshold": 116612.5,
-            "baseWithholding": 20240
-          },
-          {
-            "rate": 0.35,
-            "threshold": 144737.5,
-            "baseWithholding": 29240
-          },
-          {
-            "rate": 0.37,
-            "threshold": 343137.5,
-            "baseWithholding": 98680
-          }
-        ]
-      }
-    }
+    "notes": "Percentage Method Tables for Automated Payroll Systems (annual), derived from incomeTax and the standard deduction; they equal the draft's attached \"2027 Pub 15-T numbers only.xlsx\" (Nov 12, 2026). The draft keeps half-dollar thresholds and a 3-decimal base unrounded (unrounded); re-check against the final Pub 15-T (2027), which is expected to round them.",
+    "unrounded": true
   },
   "ltcg": {
     "source": "IRS Rev. Proc. 2026-35",

@@ -1,6 +1,6 @@
 # Tax data
 
-Every yearly figure Ledgr's tax math uses: IRS contribution limits and other yearly amounts, withholding tables (Publication 15-T), long-term capital gains brackets, Medicare IRMAA brackets, and federal poverty levels for ACA. It is the only source — each install's reference tables are reconciled from it on every start.
+Every yearly figure Ledgr's tax math uses: IRS contribution limits and other yearly amounts, the income tax rate tables (the withholding tables of Publication 15-T are derived from them), long-term capital gains brackets, Medicare IRMAA brackets, and federal poverty levels for ACA. It is the only source — each install's reference tables are reconciled from it on every start.
 
 ```
 tax-data/
@@ -59,9 +59,14 @@ The check refuses a blank, so no figure or citation can carry over from last yea
       "exception": { "reason": "…", "source": "…" }, // outside the bounds, on purpose
     },
   },
-  "withholding": {
+  "incomeTax": {
     "source": "…",
-    "tables": { "MFJ": { "standard": [], "checkbox": [] } },
+    "brackets": { "MFJ": [{ "threshold": 0, "baseTax": 0, "rate": 0.1 }] },
+  },
+  "withholding": {
+    "source": "…", // the Pub 15-T the derived tables follow
+    "standardDeduction": { "MFJ": 30000 }, // optional: see Conventions
+    "unrounded": true, // optional: see Conventions
   },
   "ltcg": { "source": "…", "brackets": { "MFJ": [] } },
   "irmaa": { "source": "…", "brackets": { "MFJ": [] } },
@@ -74,7 +79,11 @@ The check refuses a blank, so no figure or citation can carry over from last yea
 - **Citations, not descriptions.** A `source` names documents only ("IRS Notice 2025-67", "IRC 3101(b)(2)"), several joined by `"; "`. Each one must be a key in the year's `sources` with an `https://` link to that document — prefer permanent links (`irs.gov/pub/irs-drop/…`, `irs.gov/pub/irs-prior/…`) over pages that change every year. What a figure is goes in `notes`.
 - **Rates are fractions**: 6.2% is `0.062`.
 - **`threshold: null` is the top bracket** (no upper end) in the capital-gains brackets.
-- **Withholding tables** are Publication 15-T's _Percentage Method Tables for Automated Payroll Systems_ (annual): `standard` is the STANDARD schedule (a 2020-or-later Form W-4 with Step 2 not checked, or a 2019-or-earlier one), `checkbox` the Step 2 Checkbox schedule. Each row's `baseWithholding` must equal the previous row's plus its rate × the gap (within $1).
+- **`incomeTax`** holds the Rev. Proc. rate tables (IRC 1(j)), on taxable income: each row is `baseTax` plus `rate` of the income over `threshold`, the first row from 0.
+- **Withholding tables are derived, never keyed.** Ledgr builds Publication 15-T's _Percentage Method Tables for Automated Payroll Systems_ (annual) from `incomeTax` and the standard deduction when it reads the folder (`withholdingTablesFrom`). `standard` is the STANDARD schedule (a 2020-or-later Form W-4 with Step 2 not checked, or a 2019-or-earlier one): the rate table moved up by the deduction less the W-4 line 1g amount ($12,900 MFJ, $8,600 others). `checkbox` is the Step 2 Checkbox schedule: every figure halved, moved up by half the deduction. The published file carries the derived tables, so older Ledgr versions read them.
+- **`withholding.standardDeduction`** is the deduction the year's 15-T was built on. Set it only where that isn't the return's: 2025's 15-T predates OBBBA's higher deduction.
+- **`withholding.unrounded`** says the cited 15-T prints half-dollar thresholds and sub-cent bases unrounded (the 2027 early-release draft). Without it, thresholds round to whole dollars (half up) and bases to cents, as every final 15-T prints them.
+- `tests/fixtures/irs-published/<year>.ts` keys the 15-T tables as printed, and CI compares the derived tables to them: a changed IRS method fails there.
 - **IRMAA** `annualSurcharge` is per person, a year: the Part B and Part D income-related adjustments, monthly × 12, above `magiThreshold`. `partB` and `partD` give each part the same way (from CMS's Part B and Part D tables); they sum to `annualSurcharge` to the cent. Older Ledgr versions ignore them.
 - **Poverty lines run a year behind**: a coverage year uses the previous year's HHS guidelines (2026 holds HHS 2025), the 48 contiguous states and DC.
 - **`revision` vs `dataVersion`.** Raise a year's `revision` when that year's figures change (a correction). Raise `dataVersion` in `index.json` by one on _every_ change to any file — installs take the higher `dataVersion` as newer, so two different versions must never share one.

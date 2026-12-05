@@ -78,7 +78,9 @@ const next = {
       { value: null, source: "", ...(l.notes ? { notes: l.notes } : {}) },
     ]),
   ),
-  withholding: section(from.withholding, "tables"),
+  // The withholding tables are derived from incomeTax (and the standard deduction).
+  ...(from.incomeTax ? { incomeTax: section(from.incomeTax, "brackets") } : {}),
+  withholding: { source: "" },
   ...(from.ltcg ? { ltcg: section(from.ltcg, "brackets") } : {}),
   ...(from.irmaa ? { irmaa: section(from.irmaa, "brackets") } : {}),
   ...(from.fpl ? { fpl: section(from.fpl, "amounts") } : {}),

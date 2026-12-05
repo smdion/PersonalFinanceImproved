@@ -144,7 +144,7 @@ function shippedYears(): Record<number, string[]> {
     const m = f.match(/^(\d{4})\.json$/);
     if (!m) continue;
     const year = JSON.parse(fs.readFileSync(path.join(TAX_DATA, f), "utf8"));
-    out[Number(m[1])] = Object.keys(year.withholding?.tables ?? {});
+    out[Number(m[1])] = Object.keys(year.incomeTax?.brackets ?? {});
   }
   return out;
 }

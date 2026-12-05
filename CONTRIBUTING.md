@@ -155,7 +155,7 @@ One behavior per commit, and the message says why. `.husky/commit-msg` and a CI 
 
 ## Sending tax figures
 
-The yearly tax figures (IRS limits, withholding tables, capital-gains and IRMAA brackets, poverty lines) live in `tax-data/us-federal/`, one file a year, and every install picks them up. You don't need the app running to change them:
+The yearly tax figures (IRS limits, income tax rate tables (the withholding tables are derived from them), capital-gains and IRMAA brackets, poverty lines) live in `tax-data/us-federal/`, one file a year, and every install picks them up. You don't need the app running to change them:
 
 ```sh
 pnpm install
