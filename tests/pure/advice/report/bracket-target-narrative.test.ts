@@ -74,6 +74,16 @@ describe("describeBracketTargetChoice", () => {
     expect(text).toMatch(/22% is the lowest lifetime-cost choice/);
   });
 
+  it("an exact cost tie keeps the current target as the lowest-cost choice, not a $0 move", () => {
+    const opt = optimizer([
+      { target: 0.22, netCost: 4000, shortfallScore: 0, depleted: false },
+      { target: 0.24, netCost: 4000, shortfallScore: 0, depleted: false },
+    ]);
+    const text = describeBracketTargetChoice(opt, 0.24);
+    expect(text).toMatch(/24% is the lowest lifetime-cost choice/);
+    expect(text).not.toMatch(/scores as the lower-cost choice/);
+  });
+
   it("flags when a DIFFERENT candidate is cheaper than the household's current target, with the real dollar gap", () => {
     const opt = optimizer(
       [

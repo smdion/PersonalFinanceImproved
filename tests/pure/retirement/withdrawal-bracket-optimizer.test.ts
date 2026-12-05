@@ -540,7 +540,8 @@ describe("optimizeRothBracketTarget", () => {
     // brokerage shrinks the conversion to what it can pay: with none, to
     // the room that costs no tax. The earlier depletion shape (empty
     // brokerage, 1,500,000 Traditional, 60,000 of spending) skipped every
-    // conversion; now each candidate survives and 0.12 is the cheapest.
+    // conversion; now each candidate survives. 0.12 costs exactly what
+    // the current 0.22 does, so the current target stays.
     const shape = { preTax: 1_500_000, brokerage: 0, expenses: 60_000 };
     const years = calculateProjection(
       makeDepletionHousehold(0.1, shape),
@@ -557,7 +558,10 @@ describe("optimizeRothBracketTarget", () => {
       makeDepletionHousehold(0.22, shape),
     );
     expect(result.candidates.every((c) => !c.depleted)).toBe(true);
-    expect(result.recommendedTarget).toBe(0.12);
+    const cost = (target: number) =>
+      result.candidates.find((c) => c.target === target)!.netCost;
+    expect(cost(0.12)).toBe(cost(0.22));
+    expect(result.recommendedTarget).toBeNull();
   });
 
   it("with enableRothConversions off, searches rothBracketTarget alone (no joint conversion-target movement)", () => {
@@ -570,6 +574,16 @@ describe("optimizeRothBracketTarget", () => {
     // Includes its IRMAA ($4,593.60 over the plan), counted with awareness off.
     expect(at22.netCost).toBeCloseTo(935336.3482, -1);
     expect(result.recommendedTarget).toBe(0.22);
+  });
+
+  it("an exact cost tie keeps the current target: conversions off, 22% and 24% tie, 24% current", () => {
+    const result = optimizeRothBracketTarget(makeMainHousehold(0.24, false));
+    const cost = (target: number) =>
+      result.candidates.find((c) => c.target === target)!.netCost;
+    // No year draws past the 22% bracket's top, so the two runs match.
+    expect(cost(0.24)).toBe(cost(0.22));
+    expect(result.candidates[0]!.target).toBe(0.24);
+    expect(result.recommendedTarget).toBeNull();
   });
 
   it("a Changes by year row with a conversion rate of 0 stays in force from its year in every candidate (Q-conversion-zero-2)", () => {
