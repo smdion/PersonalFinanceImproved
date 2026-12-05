@@ -181,6 +181,7 @@
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 133,
     "src/components/retirement-projection/spending-stability-chart.tsx": 523,
+    "src/components/retirement-projection/strategy-analyzer.tsx": 158,
     "src/components/retirement-projection/table/account-notes.ts": 200,
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
@@ -196,7 +197,7 @@
     "src/components/retirement-projection/use-projection-derived.ts": 560,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
-    "src/components/retirement-projection/withdrawal-comparison.tsx": 458,
+    "src/components/retirement-projection/withdrawal-comparison.tsx": 320,
     "src/components/retirement/assumptions-band.tsx": 403,
     "src/components/retirement/sections/taxes.tsx": 530,
     "src/components/savings/api-sync-section.tsx": 588,
@@ -772,7 +773,7 @@
       "useProjectionQueries": 776
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 406
+      "WithdrawalComparisonCard": 268
     },
     "src/components/retirement/assumptions-band.tsx": {
       "AssumptionsBand": 323

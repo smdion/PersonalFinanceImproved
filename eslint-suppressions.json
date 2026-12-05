@@ -2288,6 +2288,11 @@
       "count": 1
     }
   },
+  "src/components/retirement-projection/strategy-analyzer.tsx": {
+    "ratchet/no-raw-button": {
+      "count": 5
+    }
+  },
   "src/components/retirement-projection/table/tax-summary-card.tsx": {
     "ratchet/no-abbreviation": {
       "count": 1
@@ -2371,7 +2376,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 7
+      "count": 2
     }
   },
   "src/components/retirement/assumptions-band.tsx": {
