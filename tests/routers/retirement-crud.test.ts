@@ -1060,6 +1060,23 @@ describe("retirement.retirementProfiles", () => {
     expect(cleared!.taxParamsYear).toBeNull();
   });
 
+  it("a copy keeps the profile's tax-law year", async () => {
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      taxParamsYear: 2025,
+    });
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Tax-law year copy",
+    });
+    expect(copy!.taxParamsYear).toBe(2025);
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      taxParamsYear: null,
+    });
+  });
+
   it("update sets and clears the Retirement budget, and a copy keeps it", async () => {
     const budget = await caller.budget.createProfile({ name: "Retire on" });
     const set = await caller.retirement.retirementProfiles.update({

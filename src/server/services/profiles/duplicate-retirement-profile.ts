@@ -66,6 +66,13 @@ export async function addPersonToRetirementProfile(
   }
 }
 
+export function sourceNotFound(): TRPCError {
+  return new TRPCError({
+    code: "NOT_FOUND",
+    message: "Source profile not found",
+  });
+}
+
 /** Each person's rows into the new profile through addPersonToRetirementProfile. */
 export function duplicateRetirementProfile(
   db: Db,
@@ -98,14 +105,21 @@ export function duplicateRetirementProfile(
       .select()
       .from(schema.retirementProfiles)
       .where(eq(schema.retirementProfiles.id, input.sourceProfileId));
+    if (!source) throw sourceNotFound();
+    // Every column of the source but its identity, name and description.
+    const {
+      id: _id,
+      name: _name,
+      description: _description,
+      createdAt: _createdAt,
+      ...copied
+    } = source;
     const [newProfile] = await tx
       .insert(schema.retirementProfiles)
       .values({
+        ...copied,
         name: input.name,
         description: input.description ?? null,
-        retirementBudgetProfileId: source?.retirementBudgetProfileId ?? null,
-        retirementBudgetColumn: source?.retirementBudgetColumn ?? null,
-        retirementBudgetAmount: source?.retirementBudgetAmount ?? null,
       })
       .returning();
     if (!newProfile) throw new Error("Failed to create profile.");
