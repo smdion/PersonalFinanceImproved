@@ -1,7 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { makePersonSettings } from "./fixtures/retirement-settings";
 import {
   holdMutation,
+  mutationCalls,
   resetTrpcMock,
   setQuery,
   type MockOutput,
@@ -161,5 +163,46 @@ describe("RetirementProfileTab smoke", () => {
     }
     // Values remain visible — read-only, not hidden.
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
+  });
+});
+
+// A cleared percent field is no edit: it never saves 0%.
+describe("RetirementProfileTab: clearing a percent field", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    currentRole = "admin";
+  });
+
+  async function clearRaise(label: string) {
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    render(<RetirementProfileTab />);
+    const field = within(screen.getByText(label).parentElement!);
+    fireEvent.click(field.getByRole("button"));
+    const input = field.getByRole("spinbutton");
+    fireEvent.change(input, { target: { value: "" } });
+    fireEvent.blur(input);
+  }
+
+  it.each(["Pre-Retirement Raise", "Inflation"])(
+    "one person: a cleared %s writes nothing",
+    async (label) => {
+      await clearRaise(label);
+      expect(mutationCalls("retirement.retirementSettings.upsert")).toEqual([]);
+    },
+  );
+
+  it("two people: a cleared person's raise writes nothing", async () => {
+    const people = [1, 2].map((personId) =>
+      makePersonSettings({ personId, name: `P${personId}` }),
+    );
+    setQuery("projection.getProjectionMetadata", {
+      ...mockProjectionData,
+      perPersonSettings: people,
+    } as MockOutput<"projection.getProjectionMetadata">);
+    await clearRaise("P2's Pre-Retirement Raise");
+    expect(
+      mutationCalls("retirement.retirementSettings.upsertPersonRaiseRate"),
+    ).toEqual([]);
   });
 });

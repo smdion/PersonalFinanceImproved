@@ -56,7 +56,10 @@ function PercentChip({
       <span className={labelCls}>{label}</span>
       <InlineEdit
         value={decimalToWhole(value)}
-        onSave={(v) => onChange(wholeToDecimal(v))}
+        onSave={(v) => {
+          const decimal = wholeToDecimal(v);
+          if (decimal != null) onChange(decimal);
+        }}
         formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
         parseInput={(v) => v.replace(/[^0-9.]/g, "")}
         type="number"

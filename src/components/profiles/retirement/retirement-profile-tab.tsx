@@ -250,8 +250,8 @@ export function RetirementProfileTab({
   const handleSettingPercentUpdate = useCallback(
     (field: string, wholePercent: string) => {
       const settings = data && "settings" in data ? data.settings : null;
-      if (!settings) return;
       const decimal = wholeToDecimal(wholePercent);
+      if (!settings || decimal == null) return;
       upsertSettingsMutation.mutate(
         buildSettingsPatch(settings, { [field]: decimal }),
       );
@@ -288,11 +288,12 @@ export function RetirementProfileTab({
   const handlePerPersonRaiseRate = useCallback(
     (personId: number, wholePercent: string) => {
       const settings = data && "settings" in data ? data.settings : null;
-      if (!settings || settings.profileId == null) return;
+      const rate = wholeToDecimal(wholePercent);
+      if (!settings || settings.profileId == null || rate == null) return;
       upsertPersonRaiseRate.mutate({
         profileId: settings.profileId,
         personId,
-        salaryAnnualIncrease: wholeToDecimal(wholePercent),
+        salaryAnnualIncrease: rate,
       });
     },
     [data, upsertPersonRaiseRate],
