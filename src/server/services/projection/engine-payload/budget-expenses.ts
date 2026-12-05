@@ -63,18 +63,21 @@ export async function resolvePhaseExpenses(
     ? allBudgetItems.filter((i) => i.profileId === decProfile.id)
     : [];
 
+  // A typed amount, $0 included, sets the phase's spending: its lines don't count.
+  const accumulationTyped = opts.accumulationExpenseOverride != null;
+  const decumulationTyped = retirementBudget.annualExpenses != null;
   // Resolved through the contribution-account chain computeActiveSummary uses:
   // raw `amounts` is stale for contribution-linked items.
   const accNumColumns = accProfile?.columnLabels.length ?? 1;
   const decumulationNumColumns = decProfile?.columnLabels.length ?? 1;
   const dated = { db, scope: { asOf: opts.asOf } };
-  const resolvedAccItems = opts.accumulationExpenseOverride
+  const resolvedAccItems = accumulationTyped
     ? accItems
     : await resolveLinkedBudgetItemAmounts(dated, accItems, accNumColumns, {
         contribProfileId: opts.contributionProfileId ?? null,
         salaryProfileId: opts.salaryProfileId ?? null,
       });
-  const resolvedDecumulationItems = retirementBudget.annualExpenses
+  const resolvedDecumulationItems = decumulationTyped
     ? decumulationItems
     : await resolveLinkedBudgetItemAmounts(
         dated,
@@ -97,8 +100,9 @@ export async function resolvePhaseExpenses(
     decProfile,
     decCol,
     accumulationExpenses,
+    accumulationTyped,
     /** The part of that budget that is contribution lines. */
-    accumulationContributionLines: opts.accumulationExpenseOverride
+    accumulationContributionLines: accumulationTyped
       ? 0
       : computeBudgetAnnualTotal(
           resolvedAccItems.filter((i) => i.contributionAccountId != null),
@@ -106,6 +110,7 @@ export async function resolvePhaseExpenses(
           accProfile,
         ),
     decumulationExpenses,
+    decumulationTyped,
     /** The Retirement budget's source, as resolveRetirementBudget picked it. */
     retirementBudget,
   };

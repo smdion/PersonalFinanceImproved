@@ -381,8 +381,10 @@ export async function buildEnginePayload(
     decProfile,
     decCol,
     accumulationExpenses,
+    accumulationTyped,
     accumulationContributionLines,
     decumulationExpenses,
+    decumulationTyped,
     retirementBudget,
   } = await resolvePhaseExpenses(db, {
     allBudgetProfiles,
@@ -397,13 +399,13 @@ export async function buildEnginePayload(
       profile: accProfile,
       column: accCol,
       annual: accumulationExpenses,
-      typed: !!opts.accumulationExpenseOverride,
+      typed: accumulationTyped,
     },
     decumulation: {
       profile: decProfile,
       column: decCol,
       annual: decumulationExpenses,
-      typed: !!retirementBudget.annualExpenses,
+      typed: decumulationTyped,
     },
     asOfDate,
   });
