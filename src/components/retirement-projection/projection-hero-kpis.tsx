@@ -18,29 +18,22 @@ import { CoastFireCard } from "@/components/retirement-projection/coast-fire-car
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
+import { simulationRateTone } from "@/lib/config/simulation-tones";
 
 // ---------------------------------------------------------------------------
 // Compact ring — no colored background, just the ring + inline label
 // ---------------------------------------------------------------------------
 
+/** Ring and label colours per Simulation rate tone (`simulationRateTone`). */
+const RING_TONE_CLASS = {
+  green: { ring: "stroke-green-500", text: "text-green-500" },
+  amber: { ring: "stroke-yellow-500", text: "text-yellow-500" },
+  red: { ring: "stroke-red-500", text: "text-red-500" },
+} as const;
+
 function CompactRing({ rate, size = 48 }: { rate: number; size?: number }) {
   const pct = successPercentPoints(rate);
-  const ring =
-    pct >= 90
-      ? "stroke-green-500"
-      : pct >= 75
-        ? "stroke-yellow-500"
-        : pct >= 50
-          ? "stroke-orange-500"
-          : "stroke-red-500";
-  const textColor =
-    pct >= 90
-      ? "text-green-500"
-      : pct >= 75
-        ? "text-yellow-500"
-        : pct >= 50
-          ? "text-orange-500"
-          : "text-red-500";
+  const { ring, text: textColor } = RING_TONE_CLASS[simulationRateTone(rate)];
   const r = (size - 8) / 2;
   const circumference = 2 * Math.PI * r;
   const dashOffset = circumference * (1 - rate);

@@ -317,6 +317,33 @@ describe("ProjectionHeroKpis", () => {
     expect(screen.getByText("Portfolio Survival")).toBeInTheDocument();
     expect(screen.getByText("End Balance")).toBeInTheDocument();
   });
+
+  it("colours each ring by the Simulation rate tones", async () => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    const mcData = {
+      result: {
+        successRate: 0.6,
+        spendingStabilityRate: 0.8,
+        budgetStabilityRate: 0.95,
+        percentileBands: [],
+        distributions: { failureAge: null, terminalBalance: { median: 0 } },
+        medianEndBalance: 0,
+        numTrials: 1000,
+        today: { percentileBands: [], terminalBalance: { median: 0 } },
+      },
+    };
+    const s = baseMockState({
+      result: minResult,
+      mcQuery: { data: mcData, error: null },
+      simulationLoading: false,
+    });
+    render(<ProjectionHeroKpis state={s} />);
+    // Below 0.75 is red, from 0.75 amber, from 0.90 green (simulationRateTone).
+    expect(screen.getByText("60%")).toHaveClass("text-red-500");
+    expect(screen.getByText("80%")).toHaveClass("text-yellow-500");
+    expect(screen.getByText("95%")).toHaveClass("text-green-500");
+  });
 });
 
 // ---------------------------------------------------------------------------
