@@ -60,12 +60,7 @@ export function checkSalaryEntries<R extends SalaryProfileRow>(
     if (read.fits) salaries[job] = read.value;
     else entries[job] = entry;
   }
-  const allRead = Object.keys(entries).length === 0;
-  return {
-    ...row,
-    salaries: allRead ? row.salaries : salaries,
-    unreadable: { entries, root: false },
-  };
+  return { ...row, salaries, unreadable: { entries, root: false } };
 }
 
 /** `next` with each stored entry this version can't read put back as

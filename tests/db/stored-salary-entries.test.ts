@@ -31,16 +31,34 @@ describe("checkSalaryEntries", () => {
     const salaries = { "3": salaryEntry({ salary: 82000 }) };
     const events = eventsDuring(() => {
       const row = checkSalaryEntries({ id: 4, name: "Plan B", salaries });
-      expect(row.salaries).toBe(salaries);
+      expect(row.salaries).toEqual(salaries);
+      expect(row.salaries["3"]).toBe(salaries["3"]);
       expect(row.name).toBe("Plan B");
     });
     expect(events).toEqual([]);
   });
 
+  it("reads an entry the same whether or not another job's entry can be read", () => {
+    const subCent = salaryEntry({ salary: 82000.004 });
+    const unreadable = Object.assign(salaryEntry(), { payPeriod: "x" });
+    eventsDuring(() => {
+      const alone = checkSalaryEntries({ id: 6, salaries: { "3": subCent } });
+      const beside = checkSalaryEntries({
+        id: 6,
+        salaries: { "3": subCent, "4": unreadable },
+      });
+      expect(beside.salaries).toEqual(alone.salaries);
+      expect(alone.salaries["3"]).toBe(subCent);
+      expect(beside.salaries["3"]).toBe(subCent);
+    });
+  });
+
   it("reads past a key the entry's shape doesn't know (a newer Ledgr's), returning the entries as stored", () => {
     const salaries = withRetiredField();
     const events = eventsDuring(() => {
-      expect(checkSalaryEntries({ id: 4, salaries }).salaries).toBe(salaries);
+      expect(checkSalaryEntries({ id: 4, salaries }).salaries).toEqual(
+        salaries,
+      );
     });
     expect(events).toEqual([]);
   });
