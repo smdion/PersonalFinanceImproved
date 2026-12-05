@@ -63,6 +63,8 @@ describe("the migrator bundle", () => {
         "src/lib/db/backup/version-tables.ts",
         "src/lib/utils/match-rate.ts",
         "src/lib/utils/date.ts",
+        "src/lib/utils/math.ts",
+        "src/lib/pure/tax/withholding-tables.ts",
         "src/lib/crypto-envelope.ts",
         "src/lib/config/budget-apps.ts",
         "src/lib/config/enum-values.ts",
