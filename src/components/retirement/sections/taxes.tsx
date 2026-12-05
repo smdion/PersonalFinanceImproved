@@ -34,11 +34,8 @@ import { rothTargetOf } from "./helpers";
 import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
 import { RoutingModeOptions } from "./routing-mode-options";
 import { WithdrawalSplitsEditor } from "./withdrawal-splits";
-import {
-  CeilingOptions,
-  ConversionRateOptions,
-  conversionRateValue,
-} from "./rate-options";
+import { CeilingOptions } from "./rate-options";
+import { RothConversionsControl } from "./roth-conversions-control";
 
 type Props = {
   settings: Settings;
@@ -281,51 +278,11 @@ export function TaxesSection({
             )}
           </div>
         </div>
-        <div>
-          <span className="text-muted">
-            Roth Conversions
-            <HelpTip text="Automatically convert Traditional balances to Roth each year to fill the target bracket. Most valuable during the 'golden window' between retirement and RMD age. Tax on conversions is paid from brokerage." />
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                upsertSettings.mutate(
-                  buildSettingsPatch(settings, {
-                    enableRothConversions: !settings.enableRothConversions,
-                  }),
-                );
-              }}
-              disabled={!isEditable}
-              className={`rounded px-2 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50 ${
-                settings.enableRothConversions
-                  ? "bg-green-100 text-green-700"
-                  : "bg-surface-elevated text-muted"
-              }`}
-            >
-              {settings.enableRothConversions ? "On" : "Off"}
-            </button>
-            {settings.enableRothConversions && (
-              <select
-                aria-label="Roth conversion target bracket"
-                value={conversionRateValue(settings.rothConversionTarget)}
-                onChange={(e) => {
-                  upsertSettings.mutate(
-                    buildSettingsPatch(settings, {
-                      rothConversionTarget: e.target.value,
-                    }),
-                  );
-                }}
-                disabled={!isEditable}
-                className="rounded border px-1.5 py-0.5 text-sm disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <ConversionRateOptions
-                  saved={settings.rothConversionTarget}
-                  ceiling={rothTargetOf(settings.rothBracketTarget)}
-                />
-              </select>
-            )}
-          </div>
-        </div>
+        <RothConversionsControl
+          settings={settings}
+          upsertSettings={upsertSettings}
+          isEditable={isEditable}
+        />
         <div>
           <label htmlFor={`${id}-order`} className="text-muted">
             Discretionary Withdrawal Order
