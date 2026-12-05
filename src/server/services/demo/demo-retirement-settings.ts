@@ -1,5 +1,6 @@
 // The demo seed's retirement settings rows: the profile's household row and
 // each other person's own, then the first Retirement profile.
+import { eq } from "drizzle-orm";
 import type { DemoProfile } from "@/lib/demo";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
@@ -62,8 +63,10 @@ export async function seedRetirementSettings(
   }
   // The first Retirement profile, as a real install gets it; every person's
   // raise rate is the demo's one rate, on their per-person row.
-  await adoptFirstRetirementProfile(db);
-  await db.update(schema.retirementProfilePeople).set({
-    salaryAnnualIncrease: rs.salaryAnnualIncrease,
-  });
+  const profileId = await adoptFirstRetirementProfile(db);
+  if (profileId == null) return;
+  await db
+    .update(schema.retirementProfilePeople)
+    .set({ salaryAnnualIncrease: rs.salaryAnnualIncrease })
+    .where(eq(schema.retirementProfilePeople.profileId, profileId));
 }
