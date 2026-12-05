@@ -3,6 +3,7 @@
 import { calendarYear } from "@/lib/utils/date";
 import { jobYearsNote } from "@/lib/pure/household/profiles";
 import { DEFAULT_RETURN_RATE } from "@/lib/constants";
+import { storedRothOverlay } from "@/lib/config/roth-bracket-overlay";
 import { buildAccumulationOrder } from "@/lib/pure/contributions/accumulation-order";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
 import { toNumber } from "@/lib/utils/numbers";
@@ -162,6 +163,7 @@ export function projectionSettings(payload: Payload) {
     taxMultiplier: settings.taxMultiplier,
     grossUpForTaxes: settings.grossUpForTaxes,
     rothBracketTarget: settings.rothBracketTarget,
+    rothBracketOverlay: storedRothOverlay(settings.rothBracketOverlay),
     enableRothConversions: settings.enableRothConversions,
     rothConversionTarget: settings.rothConversionTarget,
     withdrawalStrategy: settings.withdrawalStrategy,

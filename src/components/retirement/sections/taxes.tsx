@@ -35,7 +35,7 @@ import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-ro
 import { RoutingModeOptions } from "./routing-mode-options";
 import { WithdrawalSplitsEditor } from "./withdrawal-splits";
 import { CeilingOptions } from "./rate-options";
-import { RothConversionsControl } from "./roth-conversions-control";
+import { RothControls } from "./roth-controls";
 
 type Props = {
   settings: Settings;
@@ -278,7 +278,7 @@ export function TaxesSection({
             )}
           </div>
         </div>
-        <RothConversionsControl
+        <RothControls
           settings={settings}
           upsertSettings={upsertSettings}
           isEditable={isEditable}

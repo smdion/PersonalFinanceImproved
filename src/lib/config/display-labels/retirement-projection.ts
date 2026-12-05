@@ -116,6 +116,11 @@ export const BASELINE_RATE_NOTE = {
   simulationLine: "median rate",
 } as const;
 
+/** The Taxes in Retirement switch for Waterfall's Traditional cap at the Bracket Ceiling. */
+export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";
+export const ROTH_BRACKET_OVERLAY_HELP =
+  "ON: Waterfall stops drawing Traditional money at the Bracket Ceiling's bracket, then draws the rest in your Withdrawal Order. OFF: Waterfall draws in your Withdrawal Order alone. It has no effect in Bracket Filling or Percentage routing.";
+
 /** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
  *  contributions falling short. One caption for the card, tile and note. */
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
