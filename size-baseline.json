@@ -11,7 +11,7 @@
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
     "src/app/(dashboard)/budget/budget-content.tsx": 631,
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": 294,
-    "src/app/(dashboard)/contributions/contributions-content.tsx": 924,
+    "src/app/(dashboard)/contributions/contributions-content.tsx": 927,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
     "src/app/(dashboard)/house/house-content.tsx": 739,
@@ -33,7 +33,7 @@
     "src/app/(dashboard)/savings/savings-content.tsx": 865,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
-    "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 107,
+    "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 108,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-groups.tsx": 97,
     "src/app/(dashboard)/tax-buckets/tax-buckets-content.tsx": 137,
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 101,
@@ -43,14 +43,14 @@
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 517,
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
-    "src/components/contributions/contrib-account-form.tsx": 596,
-    "src/components/contributions/contrib-card.tsx": 357,
-    "src/components/contributions/contribution-accounts-card.tsx": 665,
-    "src/components/contributions/contribution-accounts-contrib-row.tsx": 655,
-    "src/components/contributions/contribution-accounts.tsx": 414,
-    "src/components/contributions/contribution-snapshot.tsx": 590,
-    "src/components/contributions/contributions-section.tsx": 413,
-    "src/components/dashboard/contributions-card.tsx": 573,
+    "src/components/contributions/contrib-account-form.tsx": 597,
+    "src/components/contributions/contrib-card.tsx": 360,
+    "src/components/contributions/contribution-accounts-card.tsx": 666,
+    "src/components/contributions/contribution-accounts-contrib-row.tsx": 656,
+    "src/components/contributions/contribution-accounts.tsx": 415,
+    "src/components/contributions/contribution-snapshot.tsx": 591,
+    "src/components/contributions/contributions-section.tsx": 414,
+    "src/components/dashboard/contributions-card.tsx": 574,
     "src/components/dashboard/linked-balance-card.tsx": 428,
     "src/components/dashboard/living-costs-card.tsx": 604,
     "src/components/dashboard/retirement-card-figures.ts": 131,
@@ -59,7 +59,7 @@
     "src/components/dashboard/retirement-card-stats.tsx": 200,
     "src/components/dashboard/retirement-card.tsx": 174,
     "src/components/dashboard/savings-goals-card.tsx": 406,
-    "src/components/debts/debts-card.tsx": 527,
+    "src/components/debts/debts-card.tsx": 530,
     "src/components/debts/mortgage-settings.tsx": 800,
     "src/components/help/help-content.tsx": 1030,
     "src/components/historical/cells.tsx": 668,
@@ -464,7 +464,7 @@
       "useBudgetPageState": 200
     },
     "src/app/(dashboard)/contributions/contributions-content.tsx": {
-      "ContributionsContent": 827,
+      "ContributionsContent": 829,
       "ContributionsContent.map()": 225,
       "ContributionsContent.map().map()": 160
     },
@@ -583,7 +583,7 @@
       "SavingsGoalsCardImpl": 384
     },
     "src/components/debts/debts-card.tsx": {
-      "DebtsCard": 475
+      "DebtsCard": 477
     },
     "src/components/debts/mortgage-settings.tsx": {
       "LoanFormFields": 222,

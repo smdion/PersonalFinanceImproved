@@ -34,6 +34,7 @@ import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
 import type { RothIraRoute } from "@/lib/config/enum-values";
 import { LabelOptions } from "@/components/ui/label-options";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionRow({
   contrib: c,
@@ -130,7 +131,7 @@ export function ContributionRow({
         <>
           <div className="flex items-center gap-2 px-3 py-2 text-xs">
             <span className="text-secondary shrink-0 font-medium">
-              {c.ownership === "joint" ? "Joint" : personLabel}
+              {c.ownership === "joint" ? JOINT_OWNER_LABEL : personLabel}
             </span>
             <span className="text-faint">·</span>
             <span className="text-muted">{jLabel}</span>
@@ -235,7 +236,7 @@ export function ContributionRow({
               label="Owner"
               value={c.ownership === "joint" ? "joint" : String(c.personId)}
               options={[
-                { value: "joint", label: "Joint" },
+                { value: "joint", label: JOINT_OWNER_LABEL },
                 ...people.map((p) => ({ value: String(p.id), label: p.name })),
               ]}
               onChange={(val) => {

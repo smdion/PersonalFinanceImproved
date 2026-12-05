@@ -25,6 +25,7 @@ import { roundToCents, sumBy, safeDivide } from "@/lib/utils/math";
 import { rowBasisOf } from "@/lib/pure/accounts/tax-buckets/row-basis";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
 import { withRowCategories } from "@/lib/pure/accounts/tax-buckets/snapshot-row-category";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 /** parentCategory values the projection engine includes in starting balances. */
 const ENGINE_CATEGORIES = new Set<string>(PARENT_CATEGORY_VALUES);
@@ -174,13 +175,13 @@ export function computeTaxBucketBreakdown(
       } else {
         // Joint account — attribute to all people equally for ownership fractions
         if (!accountOwnerSets[cat]) accountOwnerSets[cat] = new Set();
-        accountOwnerSets[cat].add("Joint");
+        accountOwnerSets[cat].add(JOINT_OWNER_LABEL);
         // No people yet: it's still the household's money, held under
         // "Joint" so it stays in the totals.
         const sharers =
           personNameById.size > 0
             ? Array.from(personNameById.values())
-            : ["Joint"];
+            : [JOINT_OWNER_LABEL];
         for (const pName of sharers) {
           if (!balanceByPersonByCategory[pName])
             balanceByPersonByCategory[pName] = {};

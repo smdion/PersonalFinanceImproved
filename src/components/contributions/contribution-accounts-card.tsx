@@ -44,6 +44,7 @@ import {
   type AccountInsight,
 } from "../portfolio/account-live-data";
 import type { Holding } from "@/components/investments/fund-holding-row";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function AccountCard({
   account: pa,
@@ -212,7 +213,7 @@ export function AccountCard({
         <div className="text-muted w-20 text-center text-xs">
           {pa.ownerPersonId
             ? (people.find((p) => p.id === pa.ownerPersonId)?.name ?? "?")
-            : "Joint"}
+            : JOINT_OWNER_LABEL}
         </div>
         {/* Category */}
         <div className="text-muted w-20 text-center text-xs">

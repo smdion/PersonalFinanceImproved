@@ -32,6 +32,7 @@ import {
   noEmployerMatchLabel,
 } from "@/lib/config/display-labels";
 import { AutoMax } from "./contrib-card-auto-max";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionCard({
   contrib: c,
@@ -101,7 +102,9 @@ export function ContributionCard({
                 onSave={(v) => onUpdateContribution(c.id, "accountType", v)}
               />
               {c.ownership === "joint" && (
-                <span className="text-faint text-xs font-medium">(Joint)</span>
+                <span className="text-faint text-xs font-medium">
+                  ({JOINT_OWNER_LABEL})
+                </span>
               )}
               {c.hsaCoverageType === "family" && (
                 <span className="text-xs font-medium text-blue-600">

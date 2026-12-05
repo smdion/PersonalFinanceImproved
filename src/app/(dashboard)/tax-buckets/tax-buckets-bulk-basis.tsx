@@ -2,6 +2,7 @@ import { useState } from "react";
 import { hasEditableRothBasis } from "./roth-basis-editable";
 import { AccountEntry, bucketTaxTypeLabel } from "./tax-buckets-account-row";
 import { BulkBasisGroups, type BulkRow } from "./tax-buckets-bulk-groups";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 import {
   basisEntryOf,
   enteredBasis,
@@ -61,7 +62,7 @@ export function BulkRothBasisForm({
 
   const groups = new Map<string, BulkRow[]>();
   for (const row of rows) {
-    const key = row.ownerName ?? "Joint";
+    const key = row.ownerName ?? JOINT_OWNER_LABEL;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key)!.push(row);
   }

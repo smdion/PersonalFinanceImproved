@@ -41,6 +41,7 @@ import {
   type SavingsGroup,
 } from "@/lib/pure/contributions/savings-rate";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 export function ContributionsContent() {
   const { viewMode } = useScenario();
@@ -456,7 +457,9 @@ export function ContributionsContent() {
                           }}
                         />
                         {a.accountType}
-                        <span className="text-muted text-xs">(Joint)</span>
+                        <span className="text-muted text-xs">
+                          ({JOINT_OWNER_LABEL})
+                        </span>
                       </span>
                     </td>
                     <td className="py-1.5 text-right">
@@ -723,7 +726,7 @@ export function ContributionsContent() {
       {/* Joint accounts */}
       {jointAccountTypes.length > 0 && (
         <Card
-          title={`Joint — ${formatCurrency(toContributionPeriod(jointTotals.totalWithMatch, avgPeriodsPerYear, period))}${pl}`}
+          title={`${JOINT_OWNER_LABEL} — ${formatCurrency(toContributionPeriod(jointTotals.totalWithMatch, avgPeriodsPerYear, period))}${pl}`}
           className="mb-6"
         >
           <table className="w-full text-sm">

@@ -43,6 +43,7 @@ import { FundingBar } from "@/components/paycheck/funding-bar";
 import { PaceStatusText } from "./pace-status";
 import { CardQueryBoundary, queryPending } from "./utils";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
+import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 function ContributionsCardImpl() {
   const { viewMode } = useScenario();
@@ -176,7 +177,7 @@ function ContributionsCardImpl() {
                           {at.accountType}
                           {at.isJoint && (
                             <span className="text-faint text-caption ml-1 font-normal">
-                              (Joint)
+                              ({JOINT_OWNER_LABEL})
                             </span>
                           )}
                           {paceOf(at.performanceAccountIds)}
@@ -413,7 +414,7 @@ function ContributionsCardImpl() {
         {jointAts.length > 0 && (
           <div className="border-subtle border-t pt-3">
             <p className="text-muted mb-1 text-xs font-medium uppercase">
-              Joint
+              {JOINT_OWNER_LABEL}
             </p>
             <div className="space-y-2.5">
               {jointAts.map((at) => (
