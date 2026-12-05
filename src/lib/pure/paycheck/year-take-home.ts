@@ -29,9 +29,9 @@ function savingLine(
   };
 }
 
-/** The paycheck at `scale` times its pay for a whole year (formula bonus), saving the year's own
- *  `saving` from regular checks in place of its rows; the withholding table's dollar amounts ×
- *  `growth.table`, the limits' × `growth.limits`. Its rates, other pay and deductions stay. */
+/** The paycheck at `scale` times its pay and other pay for a whole year (formula bonus), saving
+ *  the year's own `saving` from regular checks in place of its rows; the withholding table's
+ *  dollar amounts × `growth.table`, the limits' × `growth.limits`. Its rates and deductions stay. */
 export function paycheckAtPay(
   input: PaycheckInput,
   scale: number,
@@ -55,6 +55,8 @@ export function paycheckAtPay(
       socialSecurityWageBase: table.socialSecurityWageBase * growth.limits,
     },
     annualSalary: input.annualSalary * scale,
+    // Other pay is held as a share of salary, as the year's wages hold it.
+    earnings: input.earnings.map((e) => ({ ...e, amount: e.amount * scale })),
     bonusOverride: null,
     startDate: null,
     endDate: null,

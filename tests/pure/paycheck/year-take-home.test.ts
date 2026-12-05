@@ -97,6 +97,27 @@ describe("a year of a paycheck's take-home", () => {
     expect(grown.medicareAdditionalThreshold).toBe(200_000);
   });
 
+  it("grows its other pay with its pay: 100 a check at 1.5 × pay is 150", () => {
+    // A taxable cash stipend of 100 a check on 60,000 a year, at 1.5 × pay:
+    // the year of 90,000 with 150 a check. Withheld (7,650 × 12 − 10,000) ×
+    // 10% / 12 = 681.666…; net 7,650 − 681.67 = 6,968.33; 12 × = 83,619.96.
+    const stipend = {
+      name: "Stipend",
+      amount: 100,
+      isCash: true,
+      federalTaxable: true,
+      ficaTaxable: true,
+    };
+    const atPay = paycheckAtPay(
+      { ...paycheck([]), earnings: [stipend] },
+      1.5,
+      { preTax: 0, hsa: 0 },
+      SAME_TABLE,
+    );
+    expect(atPay.earnings).toEqual([{ ...stipend, amount: 150 }]);
+    expect(yearTakeHome(atPay).takeHome).toBeCloseTo(83_619.96, 2);
+  });
+
   it("adds its contributions back, check by check to the cent", () => {
     // No rows: withheld 416.666… a check, net 4,583.33, the year 54,999.96.
     // 500 pre-tax and 100 Roth a check: withheld (4,500 × 12 − 10,000) ×
