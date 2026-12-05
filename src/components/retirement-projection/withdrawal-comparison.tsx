@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
-import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
 import { simulationRateTone } from "@/lib/config/simulation-tones";
 import {
@@ -222,7 +222,7 @@ export function WithdrawalComparisonCard({
                             RATE_TONE_CLASS[simulationRateTone(s.successRate)]
                           }
                         >
-                          {formatPercent(s.successRate)}
+                          {formatSuccessPercent(s.successRate)}
                         </span>
                       ) : (
                         <span className="text-faint">—</span>
@@ -237,7 +237,7 @@ export function WithdrawalComparisonCard({
                             ]
                           }
                         >
-                          {formatPercent(s.spendingStabilityRate)}
+                          {formatSuccessPercent(s.spendingStabilityRate)}
                         </span>
                       ) : (
                         <span className="text-faint">—</span>
@@ -252,7 +252,7 @@ export function WithdrawalComparisonCard({
                             ]
                           }
                         >
-                          {formatPercent(s.budgetStabilityRate)}
+                          {formatSuccessPercent(s.budgetStabilityRate)}
                         </span>
                       ) : (
                         <span className="text-faint">—</span>

@@ -1,7 +1,7 @@
 import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/monte-carlo";
 import { MEANINGFUL_CHANGE } from "@/lib/pure/retirement/strategy-levers";
 import type { RouterOutputs } from "@/lib/trpc";
-import { formatPercent } from "@/lib/utils/format";
+import { formatSuccessPercent } from "@/lib/utils/format";
 
 type StrategyAnalyzerProps = {
   analyzerEnabled: boolean;
@@ -12,7 +12,6 @@ type StrategyAnalyzerProps = {
     isError: boolean;
   };
 };
-
 /** The opt-in strategy analyzer: its button, its states and the levers it ranks. */
 export function StrategyAnalyzer({
   analyzerEnabled,
@@ -38,7 +37,7 @@ export function StrategyAnalyzer({
         <div className="text-faint rounded-lg border border-amber-500/20 bg-amber-950/20 p-3 text-xs">
           {SIMULATION_NOT_CONFIGURED_MESSAGE[analyzerQuery.data.notConfigured]}
         </div>
-      ) : analyzerQuery.data?.recommendations &&
+      ) : analyzerQuery.data?.baseline &&
         analyzerQuery.data.recommendations.length > 0 ? (
         <div className="rounded-lg border border-sky-500/20 bg-sky-950/20 p-4">
           <div className="mb-3 flex items-center justify-between">
@@ -48,9 +47,11 @@ export function StrategyAnalyzer({
               </h4>
               <p className="text-label text-faint">
                 Current settings:{" "}
-                {formatPercent(analyzerQuery.data.baseline?.successRate ?? 0)}{" "}
+                {formatSuccessPercent(analyzerQuery.data.baseline.successRate)}{" "}
                 success ·{" "}
-                {formatPercent(analyzerQuery.data.baseline?.stabilityRate ?? 0)}{" "}
+                {formatSuccessPercent(
+                  analyzerQuery.data.baseline.stabilityRate,
+                )}{" "}
                 stability
               </p>
             </div>
@@ -61,7 +62,6 @@ export function StrategyAnalyzer({
               Dismiss
             </button>
           </div>
-
           <div className="space-y-2">
             {analyzerQuery.data.recommendations.map((rec, i) => {
               const successDeltaPp = Math.round(rec.successDelta * 100);
@@ -76,7 +76,7 @@ export function StrategyAnalyzer({
                       {rec.label}: {rec.currentValue} → {rec.adjustedValue}
                     </span>
                     <div className="text-faint mt-0.5">
-                      Success: {formatPercent(rec.successRate)}
+                      Success: {formatSuccessPercent(rec.successRate)}
                       {successDeltaPp !== 0 && (
                         <span
                           className={
@@ -90,7 +90,8 @@ export function StrategyAnalyzer({
                           {successDeltaPp}pp)
                         </span>
                       )}
-                      {" · "}Stability: {formatPercent(rec.stabilityRate)}
+                      {" · "}Stability:{" "}
+                      {formatSuccessPercent(rec.stabilityRate)}
                       {stabilityDeltaPp !== 0 && (
                         <span
                           className={
@@ -110,7 +111,6 @@ export function StrategyAnalyzer({
               );
             })}
           </div>
-
           <p className="text-caption text-faint mt-3">
             Full engine assumptions used with only the stated change. 200
             simulations each.
