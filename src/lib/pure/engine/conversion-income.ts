@@ -12,6 +12,9 @@ export interface ConversionIncome {
   taxableSS: (beside: number) => number;
   /** `beside` plus the benefits it makes taxable. */
   added: (beside: number) => number;
+  /** The ordinary income a conversion adds with its tax sale's `gains` beside it: itself and the
+   *  benefits both make taxable (the gains are taxed as gains, above the bands). */
+  ordinary: (conversion: number, gains: number) => number;
   /** The largest whole-cent conversion whose added income is at most `income`. */
   within: (income: number) => number;
 }
@@ -36,6 +39,7 @@ export function conversionIncome(year: ConversionYear): ConversionIncome {
     return {
       taxableSS: () => taxable,
       added: (beside) => beside,
+      ordinary: (conversion) => conversion,
       within: (income) => income,
     };
   }
@@ -48,6 +52,8 @@ export function conversionIncome(year: ConversionYear): ConversionIncome {
   return {
     taxableSS: shareAt,
     added,
+    ordinary: (conversion, gains) =>
+      roundToCents(added(conversion + gains) - gains),
     within: (income) => {
       if (!Number.isFinite(income)) return income;
       // Added income rises 1, 1.5 or 1.85 a dollar and is at least the

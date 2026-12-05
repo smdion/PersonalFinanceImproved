@@ -860,55 +860,76 @@ describe("answer key through the engine: the IRMAA cap and Medicare two years on
 
 // ── The conversion's tax sale and the benefits it makes taxable ─────────
 // Single 2026, born 1963, 20,000 of Social Security, no spending (nothing
-// is drawn), a 1,000,000 Traditional IRA and a 500,000 brokerage holding
-// 50,000 of basis, conversions on at 10%.
+// is drawn), a Traditional IRA and a 500,000 brokerage holding 50,000 of
+// basis, conversions on at 10%. The 10% band's gross top is 12,400 +
+// 16,100 = 28,500. A sale of X realizes G = 0.9X (IRC 1012), and the gains
+// stack under 49,450, at 0%; MAGI is under 200,000: no NIIT.
 
-describe("answer key through the engine: the tax sale's gains and taxable benefits", () => {
-  it("ret/RET11-8 [RET-11] the sale's gains raise provisional income, and the benefits they make taxable are the conversion's tax", () => {
-    // The 10% band's gross top is 12,400 + 16,100 = 28,500. Pub 915:
-    // provisional income C + 10,000; between 25,000 and 34,000 half the
-    // excess is taxable, so C + 0.5(C − 15,000) = 28,500 gives C = 24,000,
-    // provisional 34,000, taxable 4,500, TI 12,400, tax 1,240.
-    // A sale of X realizes G = 0.9X, raising provisional income by G
-    // above 34,000: 0.85G more is taxable (line 18), at 12%. The gains
-    // stack under 49,450, at 0%, and MAGI is under 200,000: no NIIT. So
-    // X = 1,240 + 0.12 × 0.85 × 0.9X = 1,240 + 0.0918X, X = 1,240 / 0.9082
-    // = 1,365.338…: the least sale in cents that pays its own tax is
-    // 1,365.34 (gain 1,228.81, taxable 4,500 + 1,044.49 = 5,544.49).
-    const base = engineHousehold({
-      status: "Single",
-      people: [{ birthYear: 1963, socialSecurity: 20_000 }],
-      traditionalIra: 1_000_000,
-      brokerage: { balance: 500_000, basis: 50_000 },
-      spending: 0,
-      endYear: 2026,
-    });
-    const d = base.decumulationDefaults;
-    const r = runOneYear(
-      {
-        ...base,
-        // Claimed at 63, so 2026 has the benefit (the fixture claims at 67).
-        ssStartAge: 63,
-        decumulationDefaults: {
-          ...d,
-          distributionTaxRates: {
-            ...d.distributionTaxRates,
-            enableRothConversions: true,
-            rothConversionTarget: 0.1,
-          },
+function saleYear(traditionalIra: number) {
+  const base = engineHousehold({
+    status: "Single",
+    people: [{ birthYear: 1963, socialSecurity: 20_000 }],
+    traditionalIra,
+    brokerage: { balance: 500_000, basis: 50_000 },
+    spending: 0,
+    endYear: 2026,
+  });
+  const d = base.decumulationDefaults;
+  const r = runOneYear(
+    {
+      ...base,
+      // Claimed at 63, so 2026 has the benefit (the fixture claims at 67).
+      ssStartAge: 63,
+      decumulationDefaults: {
+        ...d,
+        distributionTaxRates: {
+          ...d.distributionTaxRates,
+          enableRothConversions: true,
+          rothConversionTarget: 0.1,
         },
       },
-      2026,
-    );
-    if (r.phase !== "decumulation") throw new Error("2026 isn't retired");
-    cents(
-      {
-        w: r.totalWithdrawal,
-        converted: r.rothConversionAmount,
-        tax: r.rothConversionTaxCost,
-        taxableSS: r.taxableSS,
-      },
-      { w: 0, converted: 24_000, tax: 1_365.34, taxableSS: 5_544.49 },
-    );
+    },
+    2026,
+  );
+  if (r.phase !== "decumulation") throw new Error("2026 isn't retired");
+  return {
+    w: r.totalWithdrawal,
+    converted: r.rothConversionAmount,
+    tax: r.rothConversionTaxCost,
+    taxableSS: r.taxableSS,
+  };
+}
+
+describe("answer key through the engine: the tax sale's gains and taxable benefits", () => {
+  it("ret/RET11-8 [RET-10] the band holds the conversion and the benefits it and its tax sale's gains make taxable: 23,487.24", () => {
+    // A 1,000,000 IRA. Pub 915: provisional income P = 10,000 + C + G;
+    // above 34,000, taxable is 4,500 + 0.85(P − 34,000). The ordinary
+    // income added, C + taxable, fills the band: C + 0.85(C + G) − 15,900
+    // = 28,500. At the band's top TI is 12,400, tax 1,240, all the
+    // conversion's, and the gains cost 0: X = 1,240, G = 1,116. So 1.85C
+    // = 44,400 − 948.60, C = 23,487.24 (23,487.25 is a cent over), taxable
+    // 4,500 + 0.85 × 603.24 = 5,012.75. Sized on the conversion's own
+    // benefits, C = 24,000 left 1,044.49 of benefits taxed at 12%.
+    cents(saleYear(1_000_000), {
+      w: 0,
+      converted: 23_487.24,
+      tax: 1_240,
+      taxableSS: 5_012.75,
+    });
+  });
+
+  it("ret/RET11-10 [RET-11] the sale's gains raise provisional income, and the benefits they make taxable are the conversion's tax", () => {
+    // A 20,000 IRA: it all converts, under the band. P = 30,000 + G, in
+    // the 50% tier: taxable 2,500 + 0.5G; TI 22,500 + 0.5G − 16,100, at
+    // 10%: X = 640 + 0.1 × 0.5 × 0.9X = 640 + 0.045X, X = 640 / 0.955 =
+    // 670.157…: the least sale in cents that pays its own tax is 670.16
+    // (gain 603.14, taxable 2,500 + 301.57 = 2,801.57). The conversion's
+    // own benefits alone would price 640.
+    cents(saleYear(20_000), {
+      w: 0,
+      converted: 20_000,
+      tax: 670.16,
+      taxableSS: 2_801.57,
+    });
   });
 });

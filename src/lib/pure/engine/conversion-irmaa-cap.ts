@@ -6,17 +6,8 @@ import {
 } from "../../config/irmaa-tables";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
 import { yearMagi } from "@/lib/pure/tax/year-income";
-import {
-  conversionIncome,
-  type ConversionIncome,
-  type ConversionYear,
-} from "./conversion-income";
-import {
-  conversionTaxOf,
-  largestFitting,
-  type ConversionTaxTables,
-  type ConversionTaxTerms,
-} from "./conversion-tax";
+import { conversionIncome, type ConversionYear } from "./conversion-income";
+import { largestFitting } from "./conversion-tax";
 import { countReachingAgeRule } from "@/lib/pure/household/age";
 
 /** Whether anyone is on Medicare in the premium year that reads `year`'s
@@ -32,43 +23,27 @@ export function premiumYearHasEnrollee(
   );
 }
 
-/** What the cap reads: its terms when on (`irmaaCapTerms`), the return's status, and the
- *  conversion's tax terms, whose sale's gains count in MAGI. */
+/** What the cap reads: its terms when on (`irmaaCapTerms`) and the return's status. */
 type CapInput = {
   irmaa?: { brackets: Record<string, IrmaaBracket[]>; year: ConversionYear };
   filingStatus?: ReturnFilingStatus | null;
-  taxTerms?: ConversionTaxTerms;
-};
-
-/** How the year prices the conversion's tax (`conversionTaxOf`'s terms). */
-type ConversionPricing = {
-  yearTaxableIncome: number;
-  tables: ConversionTaxTables;
-  income: Pick<ConversionIncome, "added" | "taxableSS">;
 };
 
 /** `conversion` under the IRMAA cap, when on: cut to the largest conversion whose MAGI (itself, the
- *  gains its tax sale realizes and the benefits both make taxable) stays at or under the next
- *  cliff above the year's; `capped` when the cap cut it. */
+ *  gains its tax sale realizes, `saleGainsAt`, and the benefits both make taxable) stays at or
+ *  under the next cliff above the year's; `capped` when the cap cut it. */
 export function irmaaConversionCap(
-  { irmaa, filingStatus, taxTerms }: CapInput,
+  { irmaa, filingStatus }: CapInput,
   conversion: number,
-  pricing: ConversionPricing,
+  saleGainsAt: ((conversion: number) => number) | undefined,
 ): { conversion: number; capped: boolean } {
   const uncut = { conversion, capped: false };
   if (!irmaa || !filingStatus || conversion <= 0) return uncut;
-  const { yearTaxableIncome, tables, income } = pricing;
-  const taxOf = conversionTaxOf(
-    yearTaxableIncome,
-    tables,
-    income,
-    taxTerms?.tax,
-  );
   const cap = capUnderCliff(
     irmaa.year,
     filingStatus,
     irmaa.brackets,
-    taxTerms && ((c) => taxTerms.saleGainsOf(taxOf(c))),
+    saleGainsAt,
   );
   return cap != null && cap < conversion
     ? { conversion: cap, capped: true }

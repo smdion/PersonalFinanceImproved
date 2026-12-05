@@ -54,6 +54,7 @@ describe("conversionTaxPaid (CV1)", () => {
     expect(paidFor(50_000, 10_000, tax)).toEqual({
       conversion: 10_000,
       tax,
+      saleGains: 0,
     });
   });
 
@@ -61,12 +62,20 @@ describe("conversionTaxPaid (CV1)", () => {
     // Income 50,000 sits in the 12% band (tax without 3,670.50): $1 pays
     // 0.12 × c rounded to ≤ 1.00, so c < 1.005 ÷ 0.12 = 8.375: 8.37
     // (1.0044 → 1.00); 8.38 costs 1.0056 → 1.01.
-    expect(paidFor(50_000, 46_175, 1)).toEqual({ conversion: 8.37, tax: 1 });
+    expect(paidFor(50_000, 46_175, 1)).toEqual({
+      conversion: 8.37,
+      tax: 1,
+      saleGains: 0,
+    });
   });
 
   it("with no cash, converts only what its rounded tax leaves at 0", () => {
     // 12%: 0.04 costs 0.0048 → 0.00; 0.05 costs 0.006 → 0.01.
-    expect(paidFor(50_000, 46_175, 0)).toEqual({ conversion: 0.04, tax: 0 });
+    expect(paidFor(50_000, 46_175, 0)).toEqual({
+      conversion: 0.04,
+      tax: 0,
+      saleGains: 0,
+    });
     // Income 10,000: the 6,550 up to 16,550 is untaxed, then 10%.
     const r = expectLargest(10_000, 100_000, 0);
     expect(r.conversion).toBeGreaterThanOrEqual(6_550);
@@ -90,6 +99,7 @@ describe("conversionTaxPaid (CV1)", () => {
     expect(paidFor(50_000, 46_175, 9, t)).toEqual({
       conversion: 50.02,
       tax: 9,
+      saleGains: 0,
     });
   });
 

@@ -22,7 +22,11 @@ import {
   conversionRoomFor,
   convertiblePreTax,
 } from "./conversion-room";
-import { conversionTaxPaid, type ConversionTaxTerms } from "./conversion-tax";
+import {
+  conversionSaleGains,
+  conversionTaxPaid,
+  type ConversionTaxTerms,
+} from "./conversion-tax";
 import { conversionIncome, type ConversionYear } from "./conversion-income";
 import type { NonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import type { ReturnFilingStatus } from "@/lib/config/filing-status";
@@ -92,7 +96,6 @@ export function performRothConversion(
   const {
     enableRothConversions,
     taxBrackets,
-    taxMultiplier,
     standardDeduction,
     totalTraditionalWithdrawal,
     socialSecurity: { taxable: taxableSS },
@@ -139,13 +142,16 @@ export function performRothConversion(
   // non-qualified Roth growth): the room and any smoothing target size from it.
   const yearTaxableIncome =
     input.wages + totalTraditionalWithdrawal + taxableSS + rothTaxableGrowth;
-
+  // The year's tables and tax terms; the brackets as checked above.
+  const pricing = { ...input, taxBrackets };
+  const saleGainsAt = conversionSaleGains(yearTaxableIncome, pricing, income);
   const conversionRoom = conversionRoomFor({
     enableRothConversions,
     configTarget,
     rothBracketTarget: input.rothBracketTarget,
     yearTaxableIncome,
     income,
+    saleGainsAt,
     taxBrackets,
     standardDeduction,
     rmdSmoothingTarget,
@@ -163,12 +169,8 @@ export function performRothConversion(
     Math.min(conversionRoom, Math.max(0, retirementOnlyPreTax)),
   );
 
-  // IRMAA-aware cap: the conversion's MAGI, with its benefits and its tax sale's gains, stays below
-  // the next cliff.
-  const { taxTerms } = input;
-  const tables = { taxBrackets, taxMultiplier, standardDeduction };
-  const pricing = { yearTaxableIncome, tables, income };
-  const cap = irmaaConversionCap(input, conversion, pricing);
+  // IRMAA-aware cap: the conversion's MAGI stays below the next cliff.
+  const cap = irmaaConversionCap(input, conversion, saleGainsAt);
   conversion = cap.conversion;
   irmaaCapped = cap.capped;
   if (conversion <= 0) return zero();
@@ -182,14 +184,12 @@ export function performRothConversion(
     yearTaxableIncome,
     conversion,
     retirementOnlyAfterTax,
-    tables,
+    pricing,
     income,
-    taxTerms?.tax,
   );
   if (paid.conversion <= 0) return zero();
   conversion = paid.conversion;
   const taxCostOfConversion = paid.tax;
-  const saleGains = taxTerms ? taxTerms.saleGainsOf(taxCostOfConversion) : 0;
 
   // Traditional → Roth on each category's parts, by Retirement-only balance;
   // the tax from the overflow category's parts, each at its own basis.
@@ -203,7 +203,7 @@ export function performRothConversion(
   return {
     rothConversionAmount: conversion,
     rothConversionTaxCost: taxCostOfConversion,
-    taxableSSWithConversion: income.taxableSS(conversion + saleGains),
+    taxableSSWithConversion: income.taxableSS(conversion + paid.saleGains),
     ...(smoothingActive
       ? {
           rmdSmoothingShortfall: roundToCents(
