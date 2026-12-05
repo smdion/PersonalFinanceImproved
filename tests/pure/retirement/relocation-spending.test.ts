@@ -31,7 +31,7 @@ describe("relocationExpenseSchedule", () => {
     expect(from(2029).map((y) => y.year)).toEqual([2029]);
   });
 
-  it("spends a year's adjustment as given, and adds its large purchases", () => {
+  it("spends a year's adjustment in today's dollars, inflated, and adds its large purchases", () => {
     const purchases = precomputePurchases([
       {
         name: "Furniture",
@@ -47,18 +47,18 @@ describe("relocationExpenseSchedule", () => {
       purchases,
     );
     const [, y2027, y2028] = from(2026);
-    expect(y2027).toEqual({ year: 2027, value: 3000 + 100 });
+    expect(y2027).toEqual({ year: 2027, value: 3000 * 1.03 + 100 });
     expect(y2028).toEqual({
       year: 2028,
       value: 4000 * 1.03 ** 2 * 0.75 + 100,
     });
   });
 
-  it("inflates an adjustment in today's dollars as it inflates the budget, with no loan ending", () => {
+  it("inflates an adjustment as it inflates the budget, with no loan ending", () => {
     const from = relocationExpenseSchedule(
       base,
       spending,
-      [{ year: 2029, monthlyExpenses: 3000, inTodaysDollars: true }],
+      [{ year: 2029, monthlyExpenses: 3000 }],
       [],
     );
     expect(from(2029)).toEqual([{ year: 2029, value: 3000 * 1.03 ** 3 }]);
@@ -113,7 +113,7 @@ describe("scenarioMonthlySpending", () => {
 });
 
 describe("resolveYearAdjustments", () => {
-  it("reads a profile's column in today's dollars and keeps a typed amount", () => {
+  it("reads a profile's column and keeps a typed amount", () => {
     expect(
       resolveYearAdjustments(
         [
@@ -128,7 +128,6 @@ describe("resolveYearAdjustments", () => {
         monthlyExpenses: 3000,
         profileId: 1,
         budgetColumn: 1,
-        inTodaysDollars: true,
       },
       { year: 2028, monthlyExpenses: 2500 },
     ]);

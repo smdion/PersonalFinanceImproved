@@ -47,17 +47,13 @@ export function scenarioMonthlySpending(
   );
 }
 
-/** A year adjustment as spent: a profile's column is today's dollars (`inTodaysDollars`). */
-export type ResolvedYearAdjustment = {
-  year: number;
-  monthlyExpenses: number;
-  inTodaysDollars?: true;
-};
+/** A year adjustment's monthly spending, in today's dollars. */
+export type ResolvedYearAdjustment = { year: number; monthlyExpenses: number };
 
 /**
  * Each year adjustment's monthly spending. One naming a Budget Profile and column spends that
- * column from `totals` (the relocation scenario's), in today's dollars; one typed in, or naming no
- * profile that exists, keeps its typed amount.
+ * column from `totals` (the relocation scenario's); one typed in, or naming no profile that
+ * exists, keeps its typed amount.
  */
 export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   adjustments: readonly A[],
@@ -73,7 +69,7 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
     });
     return monthly === null
       ? adjustment
-      : { ...adjustment, monthlyExpenses: monthly, inTodaysDollars: true };
+      : { ...adjustment, monthlyExpenses: monthly };
   });
 }
 
@@ -92,14 +88,12 @@ export function relocationExpenseSchedule(
   const adjustmentByYear = new Map(adjustments.map((a) => [a.year, a]));
   const inflation = (y: number) =>
     Math.pow(1 + spending.inflationRate, y - engineBaseYear);
-  // A year's spending, monthly: its adjustment (a profile's column inflated as the budget is,
-  // a typed amount as typed), else the budget inflated less the lines ended by then (the
-  // engine's own trimming); plus its large purchases.
+  // A year's spending, monthly, inflated from today: its adjustment, else the budget less the
+  // lines ended by then (the engine's own trimming); plus its large purchases.
   const monthlyFor = (y: number) => {
     const adjustment = adjustmentByYear.get(y);
     const spent = adjustment
-      ? adjustment.monthlyExpenses *
-        (adjustment.inTodaysDollars ? inflation(y) : 1)
+      ? adjustment.monthlyExpenses * inflation(y)
       : (spending.annual / 12) *
         inflation(y) *
         budgetShareLeft(base.expenseEndings, "accumulation", y);

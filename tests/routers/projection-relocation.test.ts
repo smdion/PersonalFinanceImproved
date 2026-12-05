@@ -267,9 +267,13 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     it("with a year adjustment after the payoff: the line doesn't come back", async () => {
       const result = await runWithLoan([{ year: 2031, monthlyExpenses: 4000 }]);
       expect(shareOf2028(result, 2030)).toBeCloseTo(1500 / 2500, 6);
-      expect(
-        result.projectionRows.find((r) => r.year === 2031)!.relocationExpenses,
-      ).toBeCloseTo(4000 * 12, 0);
+      const spent = (y: number) =>
+        result.projectionRows.find((r) => r.year === y)!.relocationExpenses;
+      // Today's dollars, inflated (3%) as the $1,500 budget the year before is.
+      expect(spent(2031)).toBeCloseTo(
+        ((4000 * 12 * spent(2030)) / (1500 * 12)) * 1.03,
+        0,
+      );
       expect(shareOf2028(result, 2032)).toBeCloseTo(1500 / 2500, 6);
     });
   });
@@ -405,7 +409,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
-  it("applies year adjustments to relocation expenses", async () => {
+  it("applies a typed year adjustment in today's dollars, inflated to its year as the budget is", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const { currentProfileId, relocProfileId } =
@@ -429,7 +433,15 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
 
       const adjusted = result!.projectionRows.filter((r) => r.hasAdjustment);
       expect(adjusted.map((r) => r.year)).toEqual([nextYear]);
-      expect(adjusted[0]!.relocationExpenses).toBe(1800 * 12);
+      // Inflated (3%) as the $1,500 budget the year after is, not spent as typed.
+      const spent = (year: number) =>
+        result.projectionRows.find((r) => r.year === year)!.relocationExpenses;
+      const inflationAtNextYear = spent(nextYear + 1) / (1500 * 12) / 1.03;
+      expect(inflationAtNextYear).toBeGreaterThan(1);
+      expect(adjusted[0]!.relocationExpenses).toBeCloseTo(
+        1800 * 12 * inflationAtNextYear,
+        1, // the engine's rows are whole cents
+      );
     } finally {
       cleanup();
     }
