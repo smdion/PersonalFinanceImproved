@@ -8,8 +8,6 @@ import {
   isWorkingYear,
 } from "@/lib/pure/engine";
 import { toNumber } from "@/lib/utils/numbers";
-import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
-import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import {
@@ -71,59 +69,16 @@ export async function computeRelocationFiProjection(
   );
   if (!currentProfile || !relocProfile) return null;
 
-  const currentItems = currentData.allBudgetItems.filter(
-    (i) => i.profileId === currentProfile.id,
-  );
-  const relocItems = relocData.allBudgetItems.filter(
-    (i) => i.profileId === relocProfile.id,
-  );
-
-  // Resolved through the contribution-account chain (resolveLinkedBudgetItemAmounts),
-  // as the Retirement page does: raw `amounts` is stale for contribution-linked items.
-  const currentNumColumns = currentProfile.columnLabels.length;
-  const relocNumColumns = relocProfile.columnLabels.length;
-  const resolvedCurrentItems =
-    input.currentExpenseOverride !== null
-      ? currentItems
-      : await resolveLinkedBudgetItemAmounts(
-          ctx,
-          currentItems,
-          currentNumColumns,
-          {
-            contribProfileId: input.currentContributionProfileId ?? null,
-            salaryProfileId: input.salaryProfileId ?? null,
-          },
-        );
-  const resolvedRelocItems =
-    input.relocationExpenseOverride !== null
-      ? relocItems
-      : await resolveLinkedBudgetItemAmounts(ctx, relocItems, relocNumColumns, {
-          contribProfileId: input.relocationContributionProfileId ?? null,
-          salaryProfileId: input.salaryProfileId ?? null,
-        });
-
-  const currentAnnualExpenses =
-    input.currentExpenseOverride !== null
-      ? input.currentExpenseOverride * 12
-      : computeBudgetAnnualTotal(
-          resolvedCurrentItems,
-          input.currentBudgetColumn,
-          currentProfile,
-        );
-  const relocationAnnualExpenses =
-    input.relocationExpenseOverride !== null
-      ? input.relocationExpenseOverride * 12
-      : computeBudgetAnnualTotal(
-          resolvedRelocItems,
-          input.relocationBudgetColumn,
-          relocProfile,
-        );
-
-  // Build engine payloads: each applies the Contribution Profile its own read
-  // resolved, and both share the Salary Profile, as every engine-backed endpoint.
+  // Each payload spends its Budget Profile and column (lines resolved, loan lines ending,
+  // column clamped) or its typed monthly amount, with the Contribution Profile its read
+  // resolved; both share the Salary Profile, as every engine-backed endpoint.
+  const typedAnnual = (monthly: number | null) =>
+    monthly === null ? undefined : monthly * 12;
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,
-    accumulationExpenseOverride: currentAnnualExpenses,
+    accumulationBudgetProfileId: currentProfile.id,
+    accumulationBudgetColumn: input.currentBudgetColumn,
+    accumulationExpenseOverride: typedAnnual(input.currentExpenseOverride),
     salaryProfileId: input.salaryProfileId ?? undefined,
   });
   if (!currentPayload) return null;
@@ -133,10 +88,14 @@ export async function computeRelocationFiProjection(
 
   const relocPayload = await buildEnginePayload(ctx.db, relocData, {
     asOf: ctx.scope.asOf,
-    accumulationExpenseOverride: relocationAnnualExpenses,
+    accumulationBudgetProfileId: relocProfile.id,
+    accumulationBudgetColumn: input.relocationBudgetColumn,
+    accumulationExpenseOverride: typedAnnual(input.relocationExpenseOverride),
     salaryProfileId: input.salaryProfileId ?? undefined,
   });
   if (!relocPayload) return null;
+  const currentAnnualExpenses = currentPayload.accumulationExpenses;
+  const relocationAnnualExpenses = relocPayload.accumulationExpenses;
 
   // No withdrawal routing/order/splits keys: this object is the CLIENT-override slot
   // of `buildDecumulationDefaults`, so omitting them lets each scenario use the

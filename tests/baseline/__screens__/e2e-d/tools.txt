@@ -23,8 +23,8 @@ Monthly Delta?
 -$7,500.00
 -100.0% decrease
 Additional Nest Egg Needed?
--$2,250,000.00
-Target: $2,250,000.00 → $0.00
+$0.00
+Target: $2,250,000.00 → $2,250,000.00
 Left Over After Spending?
 +0%
 0% → 0%

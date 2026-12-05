@@ -197,6 +197,107 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  describe("a relocation budget's loan line ends the year after its loan is paid off", () => {
+    // $1,500 rent and a $1,000 loan line; the loan is paid off in 2028, so the line ends in 2029.
+    const runWithLoan = async (
+      yearAdjustments: { year: number; monthlyExpenses: number }[],
+    ) => {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const { currentProfileId, relocProfileId } =
+          await seedRelocationDataset(db);
+        const loan = await caller.mortgage.mortgageLoans.create({
+          name: "New City home",
+          principalAndInterest: "1000",
+          interestRate: "0.05",
+          termYears: 30,
+          originalLoanAmount: "150000",
+          firstPaymentDate: "2020-01-01",
+          propertyValuePurchase: "200000",
+          paidOffDate: "2028-06-30",
+        });
+        seedBudgetItem(db, relocProfileId, {
+          category: "Housing",
+          subcategory: "Mortgage",
+          amounts: [1000],
+          mortgageLoanId: loan!.id,
+        });
+        const result = await caller.projection.computeRelocationFiProjection({
+          currentProfileId,
+          currentBudgetColumn: 0,
+          currentExpenseOverride: null,
+          currentContributionProfileId: null,
+          relocationProfileId: relocProfileId,
+          relocationBudgetColumn: 0,
+          relocationExpenseOverride: null,
+          relocationContributionProfileId: null,
+          yearAdjustments,
+          largePurchases: [],
+          moveYear: null,
+        });
+        assert(result && !("notConfigured" in result));
+        return result;
+      } finally {
+        cleanup();
+      }
+    };
+    // A year's spending as a share of 2028's (the loan's last year), inflation (3%) taken out.
+    const shareOf2028 = (
+      result: Awaited<ReturnType<typeof runWithLoan>>,
+      year: number,
+    ) => {
+      const spent = (y: number) =>
+        result.projectionRows.find((r) => r.year === y)!.relocationExpenses;
+      return spent(year) / spent(2028) / Math.pow(1.03, year - 2028);
+    };
+
+    it("with no adjustment", async () => {
+      const result = await runWithLoan([]);
+      expect(shareOf2028(result, 2030)).toBeCloseTo(1500 / 2500, 6);
+      // The FI target still counts the loan line (CALCULATIONS HH-47 Gaps).
+      expect(result.relocationFiTarget).toBeCloseTo((2500 * 12) / 0.04);
+    });
+
+    it("with a year adjustment before the payoff: the years after it stay ended", async () => {
+      const result = await runWithLoan([{ year: 2027, monthlyExpenses: 4000 }]);
+      expect(shareOf2028(result, 2030)).toBeCloseTo(1500 / 2500, 6);
+    });
+
+    it("with a year adjustment after the payoff: the line doesn't come back", async () => {
+      const result = await runWithLoan([{ year: 2031, monthlyExpenses: 4000 }]);
+      expect(shareOf2028(result, 2030)).toBeCloseTo(1500 / 2500, 6);
+      expect(
+        result.projectionRows.find((r) => r.year === 2031)!.relocationExpenses,
+      ).toBeCloseTo(4000 * 12, 0);
+      expect(shareOf2028(result, 2032)).toBeCloseTo(1500 / 2500, 6);
+    });
+  });
+
+  it("a stored column past the relocation profile's columns reads its last column", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const result = await caller.projection.computeRelocationFiProjection({
+        currentProfileId,
+        currentBudgetColumn: 0,
+        currentExpenseOverride: null,
+        currentContributionProfileId: null,
+        relocationProfileId: relocProfileId,
+        relocationBudgetColumn: 1,
+        relocationExpenseOverride: null,
+        relocationContributionProfileId: null,
+        yearAdjustments: [],
+        largePurchases: [],
+        moveYear: null,
+      });
+      assert(result && !("notConfigured" in result));
+      expect(result.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("accepts an expense override instead of computing from budget", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
