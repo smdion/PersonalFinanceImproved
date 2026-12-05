@@ -30,7 +30,7 @@ import { zDecimal } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
-import { personForSave } from "@/server/services/household/owner-for-save";
+import { personForSave } from "@/server/services/household/person-for-save";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
 
 const performanceAccountInput = z.object({

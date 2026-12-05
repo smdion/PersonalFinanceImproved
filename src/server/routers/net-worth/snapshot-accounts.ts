@@ -9,7 +9,7 @@ import {
   getLatestSnapshotId,
 } from "@/server/data/snapshots";
 import { refuseTaxTypeEdit, refuseUnheldTaxType } from "./snapshot-tax-types";
-import { personForSave } from "@/server/services/household/owner-for-save";
+import { personForSave } from "@/server/services/household/person-for-save";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
