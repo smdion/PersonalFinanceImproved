@@ -47,8 +47,6 @@ export interface GuytonKlingerInput {
   effectiveInflation: number;
   /** Whether a budget override is active this year. */
   hasBudgetOverride: boolean;
-  /** Whether this is the first decumulation year (y > 0 from orchestrator). */
-  isFirstDecumulationYear: boolean;
   /** Year index > 0 (needed to check if inflation was applied). */
   yearIndex: number;
   /** Years from this year to the Projection's final year: capital preservation is off under 15. */
@@ -263,8 +261,6 @@ export function applyGuytonKlingerStrategy(
     ssGrowthFactor: input.ssGrowthFactor,
     effectiveInflation: input.effectiveInflation,
     hasBudgetOverride: input.hasBudgetOverride,
-    isFirstDecumulationYear:
-      input.crossYearState.initialWithdrawalRate === null,
     yearIndex: input.yearIndex,
     yearsToProjectionEnd: input.yearsToProjectionEnd,
     initialWithdrawalRate: input.crossYearState.initialWithdrawalRate,

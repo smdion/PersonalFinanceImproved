@@ -27,7 +27,6 @@ function makeGKInput(
     ssIncome: 0,
     effectiveInflation: 0.03,
     hasBudgetOverride: false,
-    isFirstDecumulationYear: false,
     yearIndex: 1,
     yearsToProjectionEnd: 30,
     initialWithdrawalRate: 0.05,
