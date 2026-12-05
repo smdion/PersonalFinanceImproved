@@ -101,7 +101,12 @@
   },
   "src/components/retirement/sections/taxes.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 1
+    }
+  },
+  "src/components/retirement/sections/withdrawal-splits.tsx": {
+    "@typescript-eslint/no-unnecessary-condition": {
+      "count": 2
     }
   },
   "src/components/savings/fund-mini-chart.tsx": {

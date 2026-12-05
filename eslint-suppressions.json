@@ -2458,9 +2458,17 @@
   },
   "src/components/retirement/sections/taxes.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 3
+      "count": 2
     },
     "max-lines-per-function": {
+      "count": 1
+    },
+    "ratchet/no-raw-button": {
+      "count": 4
+    }
+  },
+  "src/components/retirement/sections/withdrawal-splits.tsx": {
+    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     },
     "ratchet/no-abbreviation": {
@@ -2470,7 +2478,7 @@
       "count": 1
     },
     "ratchet/no-raw-button": {
-      "count": 7
+      "count": 3
     },
     "ratchet/no-raw-input": {
       "count": 1

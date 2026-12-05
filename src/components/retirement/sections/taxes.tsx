@@ -11,19 +11,14 @@ import {
 } from "@/lib/config/filing-status";
 import { filingStatusLabel } from "@/lib/config/display-labels";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
-import { useId, useState } from "react";
+import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
 import { Badge } from "@/components/ui/badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
-import { accountTextColor, taxTypeTextColor } from "@/lib/utils/colors";
-import {
-  getAllCategories,
-  getAccountTypeConfig,
-  getDefaultDecumulationOrder,
-  DEFAULT_WITHDRAWAL_SPLITS,
-} from "@/lib/config/account-types";
+import { taxTypeTextColor } from "@/lib/utils/colors";
+import { getDefaultDecumulationOrder } from "@/lib/config/account-types";
 import type { AccountCategory } from "@/lib/config/account-types";
 import { WithdrawalOrderEditor } from "@/components/retirement/withdrawal-order-editor";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -38,6 +33,7 @@ import { buildSettingsPatch } from "./settings-patch";
 import { rothTargetOf } from "./helpers";
 import { WITHDRAWAL_ROUTING_MODE_DESCRIPTIONS } from "@/lib/config/withdrawal-routing";
 import { RoutingModeOptions } from "./routing-mode-options";
+import { WithdrawalSplitsEditor } from "./withdrawal-splits";
 import {
   CeilingOptions,
   ConversionRateOptions,
@@ -70,19 +66,7 @@ export function TaxesSection({
   const persistedOrder =
     (settings.withdrawalOrder as AccountCategory[] | null) ??
     getDefaultDecumulationOrder();
-  const persistedSplits =
-    (settings.withdrawalSplits as Record<string, number> | null) ??
-    DEFAULT_WITHDRAWAL_SPLITS;
   const routingMode = settings.withdrawalRoutingMode;
-  const [splitsDraft, setSplitsDraft] = useState<Record<string, number> | null>(
-    null,
-  );
-  const effectiveSplits = splitsDraft ?? persistedSplits;
-  const splitsTotal = getAllCategories().reduce(
-    // A stored splits record can be partial (older versions saved one).
-    (sum, c) => sum + (effectiveSplits[c] ?? 0),
-    0,
-  );
 
   // The withdrawal-policy optimizer's recommendation beside the Bracket
   // Ceiling, whatever the toggles: rothBracketTarget also sets RMD
@@ -431,86 +415,11 @@ export function TaxesSection({
         )}
 
         {routingMode === "percentage" && (
-          <div className="mt-3">
-            <div className="mb-2 flex items-center gap-2">
-              <span className="text-muted text-xs font-medium tracking-wide uppercase">
-                Withdrawal Splits
-              </span>
-              <HelpTip text="How a year's total withdrawal divides across accounts in Percentage mode. Values should sum to 100%. Only applies while Withdrawal Routing is set to Percentage." />
-            </div>
-            <div className="grid grid-cols-3 gap-3 md:grid-cols-5">
-              {getAllCategories().map((cat) => (
-                <label key={cat} className="block">
-                  <span
-                    className={`text-xs font-medium ${accountTextColor(cat)}`}
-                  >
-                    {getAccountTypeConfig(cat).displayLabel} %
-                  </span>
-                  <input
-                    type="number"
-                    min={0}
-                    max={100}
-                    disabled={!isEditable}
-                    // A stored splits record can be partial (older versions saved one).
-                    value={Math.round((effectiveSplits[cat] ?? 0) * 100)}
-                    onChange={(e) => {
-                      const v = parseFloat(e.target.value) / 100;
-                      setSplitsDraft((prev) => ({
-                        ...(prev ?? persistedSplits),
-                        [cat]: isNaN(v) ? 0 : v,
-                      }));
-                    }}
-                    className="border-strong mt-1 block w-full rounded border px-2 py-1 text-right text-sm disabled:cursor-not-allowed disabled:opacity-50"
-                  />
-                </label>
-              ))}
-            </div>
-            <div className="mt-1.5 flex items-center gap-2">
-              {Math.abs(splitsTotal - 1) > 0.001 && (
-                <span className="text-caption text-amber-600">
-                  Splits total {formatPercent(splitsTotal)} — should be 100%.
-                </span>
-              )}
-              {splitsDraft != null && isEditable && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      upsertSettings.mutate(
-                        buildSettingsPatch(settings, {
-                          withdrawalSplits: splitsDraft,
-                        }),
-                      );
-                      setSplitsDraft(null);
-                    }}
-                    className="text-caption bg-accent/10 text-accent hover:bg-accent/20 rounded px-1.5 py-0.5"
-                  >
-                    Save splits
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setSplitsDraft(null)}
-                    className="text-caption text-faint hover:text-secondary underline"
-                  >
-                    Cancel
-                  </button>
-                </>
-              )}
-              {splitsDraft == null && settings.withdrawalSplits != null && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    upsertSettings.mutate(
-                      buildSettingsPatch(settings, { withdrawalSplits: null }),
-                    )
-                  }
-                  className="text-caption text-faint hover:text-secondary underline"
-                >
-                  Reset to default splits
-                </button>
-              )}
-            </div>
-          </div>
+          <WithdrawalSplitsEditor
+            settings={settings}
+            upsertSettings={upsertSettings}
+            isEditable={isEditable}
+          />
         )}
       </div>
     </div>
