@@ -265,14 +265,14 @@ export function DecumulationMethodologyContent() {
           </li>
           <li>
             <strong>Vanguard Dynamic Floor &amp; Ceiling (SWR ~4.7%)</strong> —
-            withdraw a base percentage of the current portfolio, but cap
-            year-over-year spending changes: maximum 5% increase (ceiling) and
-            maximum 2.5% decrease (floor), both in nominal dollars. Your
-            spending adjusts with the market but can never swing wildly in
-            either direction. The published method applies these limits to
-            inflation-adjusted spending; Ledgr keeps them nominal, as with every
-            percentage-based strategy, so a floor never pushes withdrawals up in
-            a bad year.
+            withdraw a base percentage of last year-end&apos;s portfolio, but
+            cap year-over-year changes in inflation-adjusted spending: maximum
+            5% increase (ceiling) and maximum 2.5% decrease (floor), with the
+            year&apos;s inflation added on top, as the published method does.
+            Your spending adjusts with the market but can never swing wildly in
+            either direction. In a long bad stretch the floor holds withdrawals
+            up, so the portfolio can run out before the Projection ends: the
+            price of its smooth income.
             <br />
             <span className="text-faint text-label">
               Best for: retirees who want market-responsive spending with
@@ -589,13 +589,13 @@ export function DecumulationMethodologyContent() {
                 <td className="py-1 pr-3"></td>
                 <td className="text-label pr-3 font-mono">ceilingPercent</td>
                 <td className="pr-3">0.05</td>
-                <td>Max year-over-year spending increase (5%)</td>
+                <td>Max year-over-year real spending increase (5%)</td>
               </tr>
               <tr>
                 <td className="py-1 pr-3"></td>
                 <td className="text-label pr-3 font-mono">floorPercent</td>
                 <td className="pr-3">0.025</td>
-                <td>Max year-over-year spending decrease (2.5%)</td>
+                <td>Max year-over-year real spending decrease (2.5%)</td>
               </tr>
               <tr>
                 <td className="py-1 pr-3 font-medium" colSpan={4}>

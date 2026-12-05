@@ -279,7 +279,8 @@ describe("vanguard_dynamic", () => {
       { basePercent: 0.05, ceilingPercent: 0.05, floorPercent: 0.025 },
       input,
     );
-    expect(result.projectedExpenses).toBeCloseTo(52500, 0);
+    // The ceiling holds real spending; CPI 2.5% is added on top.
+    expect(result.projectedExpenses).toBeCloseTo(52500 * 1.025, 2);
     expect(result.action).toBe("ceiling_applied");
   });
 
@@ -292,7 +293,7 @@ describe("vanguard_dynamic", () => {
       { basePercent: 0.05, ceilingPercent: 0.05, floorPercent: 0.025 },
       input,
     );
-    expect(result.projectedExpenses).toBeCloseTo(48750, 0);
+    expect(result.projectedExpenses).toBeCloseTo(48750 * 1.025, 2);
     expect(result.action).toBe("floor_applied");
   });
 
@@ -305,7 +306,7 @@ describe("vanguard_dynamic", () => {
       { basePercent: 0.05, ceilingPercent: 0.05, floorPercent: 0.025 },
       input,
     );
-    expect(result.projectedExpenses).toBeCloseTo(51000, 0);
+    expect(result.projectedExpenses).toBeCloseTo(51000 * 1.025, 2);
     expect(result.action).toBeNull();
   });
 });

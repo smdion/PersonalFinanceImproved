@@ -296,7 +296,6 @@ function withdrawn(y: EngineYearProjection): number {
 // § Strategies, § Engine).
 const RMD_AGE = `v0.11 Strategies "RMD Spending starts at a hard-coded 72"`;
 const DECLINE_CARRY = `v0.11 Strategies "RMD Spending starts at a hard-coded 72" (Spending Decline: carry last year's amount)`;
-const REAL_BOUNDS = `v0.11 Strategies "Vanguard Dynamic: switch the ceiling and floor to real" (decision G4)`;
 
 // ---------------------------------------------------------------------------
 // Fixed real (spec § 3; B94)
@@ -1096,7 +1095,7 @@ describe("answer key: Endowment", () => {
 // real domain s_t = clamp(p × E_(t−1) ÷ C_(t−1), s_(t−1)(1 − f),
 // s_(t−1)(1 + c)) and w_t = s_t × C_t; in nominal dollars that is
 // w_t = (1 + π_t) × clamp(p × B_t, w_(t−1)(1 − f), w_(t−1)(1 + c)), with
-// B_t the prior year-end balance. Today's rule is the bracket alone.
+// B_t the prior year-end balance.
 // ---------------------------------------------------------------------------
 
 const vd = (
@@ -1143,9 +1142,7 @@ describe("answer key: Vanguard Dynamic", () => {
     );
   });
 
-  xfail({
-    id: "strategies/C42 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C42 [WDR-15] VG20's year-end rule: 40,000; 43,260; 44,073.29", () => {
     // VG20 Figure A-1: 1,000,000, 4%, +5%/−2.5%, π 3%, year-end flow
     // (E_t = E_(t−1)(1 + R_t) − w_t). The figure's balances give R = 10%,
     // 5%, 5% (1,060,000 = 1,000,000 × 1.10 − 40,000; 1,069,740 + 43,260 =
@@ -1156,57 +1153,37 @@ describe("answer key: Vanguard Dynamic", () => {
     //   3: real 4% × 1,069,740 ÷ 1.03 = 41,543.30, between 40,950 and
     //      44,100 → s 41,543.30; nominal × 1.0609 = 44,073.29 →
     //      1,079,153.71.
-    // Today (nominal bounds, spec C43's table): 40,000; 42,000; 42,840;
-    // ends 1,060,000; 1,071,000; 1,081,710.
-    run: () => {
-      const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
-        balance: 1_000_000,
-        returns: [0.1, 0.05, 0.05],
-        inflation: 0.03,
-        flow: "end",
-      });
-      return { ...named("w", w), ...named("end", end) };
-    },
-    expected: {
-      w1: 40_000,
-      w2: 43_260,
-      w3: 44_073.29,
-      end1: 1_060_000,
-      end2: 1_069_740,
-      end3: 1_079_153.71,
-    },
-    today: {
-      w1: 40_000,
-      w2: 42_000,
-      w3: 42_840,
-      end1: 1_060_000,
-      end2: 1_071_000,
-      end3: 1_081_710,
-    },
-    tolerance: 0.01,
+    const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
+      balance: 1_000_000,
+      returns: [0.1, 0.05, 0.05],
+      inflation: 0.03,
+      flow: "end",
+    });
+    cents(
+      { ...named("w", w), ...named("end", end) },
+      {
+        w1: 40_000,
+        w2: 43_260,
+        w3: 44_073.29,
+        end1: 1_060_000,
+        end2: 1_069_740,
+        end3: 1_079_153.71,
+      },
+      0.01,
+    );
   });
 
-  xfail({
-    id: "strategies/C43 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C43 [WDR-15] the ceiling is on real spending: 43,260", () => {
     // C42's year 2 alone: B 1,060,000, last year 40,000, π 3%. The
-    // paper's rule: 1.03 × min(42,400, 42,000) = 43,260. Today's nominal
-    // ceiling: 40,000 × 1.05 = 42,000.
-    run: () => vanguard({ B: 1_060_000, prior: 40_000, pi: 0.03 }),
-    expected: 43_260,
-    today: 42_000,
+    // paper's rule: 1.03 × min(42,400, 42,000) = 43,260.
+    cents(vanguard({ B: 1_060_000, prior: 40_000, pi: 0.03 }), 43_260);
   });
 
-  xfail({
-    id: "strategies/C44 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C44 [WDR-15] VGUK, inflation added after the ceiling: 53,550", () => {
     // VGUK: 1,000,000 grows to 1,122,000 nominal with 2% inflation
     // (1,100,000 real); 5% → 55,000 real; ceiling on 50,000: 52,500 real
     // "before adding in inflation" → 52,500 × 1.02 = 53,550 nominal.
-    // Today: 5% × 1,122,000 = 56,100, ceiling 50,000 × 1.05 = 52,500.
-    run: () => vanguard({ B: 1_122_000, prior: 50_000, pi: 0.02, p: 0.05 }),
-    expected: 53_550,
-    today: 52_500,
+    cents(vanguard({ B: 1_122_000, prior: 50_000, pi: 0.02, p: 0.05 }), 53_550);
   });
 
   // C47: the key has no paper-rule figure (only the owner-nominal table);
@@ -1223,46 +1200,32 @@ describe("answer key: Vanguard Dynamic", () => {
   //      38,025 → s 38,025; nominal × 1.0609 = 40,340.72;
   //      (467,064 − 40,340.72) × 1.05 = 448,059.44.
   // The floor falls 2.5% a year in real terms (40,000 × 1.00425²), not
-  // 5.3% (spec VAN-10). Today (nominal floor, spec C47's table): 40,000;
-  // 39,000; 38,025; ends 624,000; 468,000; 451,473.75.
-  xfail({
-    id: "strategies/C47 [WDR-15]",
-    todo: REAL_BOUNDS,
-    run: () => {
-      const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
-        balance: 1_000_000,
-        returns: [-0.35, -0.2, 0.05],
-        inflation: 0.03,
-      });
-      return { ...named("w", w), ...named("end", end) };
-    },
-    expected: {
-      w1: 40_000,
-      w2: 40_170,
-      w3: 40_340.72,
-      end1: 624_000,
-      end2: 467_064,
-      end3: 448_059.44,
-    },
-    today: {
-      w1: 40_000,
-      w2: 39_000,
-      w3: 38_025,
-      end1: 624_000,
-      end2: 468_000,
-      end3: 451_473.75,
-    },
-    tolerance: 0.01,
+  // 5.3% (spec VAN-10).
+  it("strategies/C47 [WDR-15] the floor is on real spending: 40,000; 40,170; 40,340.72", () => {
+    const { w, end } = ledger("vanguard_dynamic", vd(0.05, 0.025), {
+      balance: 1_000_000,
+      returns: [-0.35, -0.2, 0.05],
+      inflation: 0.03,
+    });
+    cents(
+      { ...named("w", w), ...named("end", end) },
+      {
+        w1: 40_000,
+        w2: 40_170,
+        w3: 40_340.72,
+        end1: 624_000,
+        end2: 467_064,
+        end3: 448_059.44,
+      },
+      0.01,
+    );
   });
 
-  xfail({
-    id: "strategies/C48 [WDR-15]",
-    todo: REAL_BOUNDS,
+  it("strategies/C48 [WDR-15] a 0% ceiling and floor hold real spending: 40,000; 41,200; 42,436", () => {
     // c = f = 0: the paper rule holds real spending at s1, so w_t = w1 ×
-    // C_t: 40,000; 41,200; 42,436 (Fixed; spec PROP-4). Today's nominal
-    // rule freezes the dollars: 40,000 for ever. B 1,000,000 growing 10%
-    // a year, so 4% of it is always above the bracket.
-    run: () =>
+    // C_t: 40,000; 41,200; 42,436 (Fixed; spec PROP-4). B 1,000,000
+    // growing 10% a year, so 4% of it is always above the bracket.
+    cents(
       named(
         "w",
         ledger("vanguard_dynamic", vd(0, 0), {
@@ -1271,8 +1234,8 @@ describe("answer key: Vanguard Dynamic", () => {
           inflation: 0.03,
         }).w,
       ),
-    expected: { w1: 40_000, w2: 41_200, w3: 42_436 },
-    today: { w1: 40_000, w2: 40_000, w3: 40_000 },
+      { w1: 40_000, w2: 41_200, w3: 42_436 },
+    );
   });
 });
 

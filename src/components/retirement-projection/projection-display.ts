@@ -113,7 +113,7 @@ export function buildStrategyEventStyle(
     ceiling_applied: {
       color: CHART_COLORS.guardrailIncreaseMarker,
       label: vdCeilingPercent ? `▲ capped @${vdCeilingPercent}` : "▲ capped",
-      tooltipText: `Year-over-year ceiling reached${vdCeilingPercent ? ` (max +${vdCeilingPercent}/yr)` : ""} — raise capped, spending still rose just not as much as your balance alone would set`,
+      tooltipText: `Year-over-year ceiling reached${vdCeilingPercent ? ` (max +${vdCeilingPercent}/yr)` : ""} — raise capped, real spending still rose just not as much as your balance alone would set`,
     },
     vpw_cap: {
       color: CHART_COLORS.guardrailIncreaseMarker,
@@ -129,7 +129,7 @@ export function buildStrategyEventStyle(
           : "▼ floor",
       tooltipText:
         activeStrategy === "vanguard_dynamic"
-          ? `Year-over-year floor reached${vdFloorPercent ? ` (max -${vdFloorPercent}/yr)` : ""} — cut limited, spending still fell just not as much as your balance alone would set`
+          ? `Year-over-year floor reached${vdFloorPercent ? ` (max -${vdFloorPercent}/yr)` : ""} — cut limited, real spending still fell just not as much as your balance alone would set`
           : `Nominal floor reached${
               activeStrategy === "endowment"
                 ? enFloorPercent
