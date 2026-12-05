@@ -15,6 +15,7 @@ import * as schema from "@/lib/db/schema";
 import {
   largePurchaseSchema,
   relocationScenarioParamsSchema,
+  yearAdjustmentSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
 import { writeStamp } from "@/lib/utils/clock";
@@ -45,14 +46,7 @@ export const relocationProjectionRouter = createTRPCRouter({
           .default(null),
         // One Salary Profile for both scenarios; null: the active one.
         salaryProfileId: z.number().int().nullable().default(null),
-        yearAdjustments: z
-          .array(
-            z.object({
-              year: zYear,
-              monthlyExpenses: zMoneyNumber.min(0),
-            }),
-          )
-          .default([]),
+        yearAdjustments: z.array(yearAdjustmentSchema).default([]),
         largePurchases: z.array(largePurchaseSchema).default([]),
         moveYear: zYear.nullable().default(null),
       }),

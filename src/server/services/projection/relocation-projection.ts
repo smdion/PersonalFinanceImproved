@@ -16,9 +16,10 @@ import {
   precomputePurchases,
   steadyStateMonthly,
 } from "@/lib/pure/retirement/relocation";
-import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
+import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "./relocation-earliest-move";
 import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
+import { scenarioYearAdjustments } from "./relocation-adjustments";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -32,8 +33,8 @@ export async function computeRelocationFiProjection(
     relocationExpenseOverride: number | null;
     relocationContributionProfileId: number | null;
     salaryProfileId: number | null;
-    yearAdjustments: { year: number; monthlyExpenses: number }[];
-    largePurchases: RelocationLargePurchase[];
+    yearAdjustments: RelocationInput["yearAdjustments"];
+    largePurchases: RelocationInput["largePurchases"];
     moveYear: number | null;
   },
 ) {
@@ -127,7 +128,7 @@ export async function computeRelocationFiProjection(
       annual: relocationAnnualExpenses,
       inflationRate: toNumber(relocPayload.settings.annualInflation),
     },
-    input.yearAdjustments,
+    await scenarioYearAdjustments(ctx, relocData, input),
     purchasePrecomp,
   );
 

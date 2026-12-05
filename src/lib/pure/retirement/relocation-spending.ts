@@ -1,10 +1,81 @@
-/** A relocation scenario's spending, a year at a time, as the FI projection's engine reads it. */
+/** A relocation scenario's spending: today's, for the analysis card, and a year at a time, for the FI projection. */
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { budgetShareLeft, isWorkingYear } from "@/lib/pure/engine";
+import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import {
   purchaseMonthlyForYear,
   type precomputePurchases,
 } from "@/lib/pure/retirement/relocation";
+import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
+
+/** A Budget Profile's monthly total per column, its linked lines resolved under one scenario's profiles. */
+export type ProfileColumnTotals = {
+  id: number;
+  columnLabels: readonly string[];
+  columnMonths: number[] | null;
+  columnTotals: number[];
+};
+
+/**
+ * A profile's monthly spending in a column: a weighted profile weighs every column by its months,
+ * else the column clamped to the profile's. With one total per column label, the totals sum as one
+ * line holding them, so this is the projection's own budget total (`computeBudgetAnnualTotal`).
+ */
+function profileColumnMonthly(
+  profile: ProfileColumnTotals,
+  column: number,
+): number {
+  return (
+    computeBudgetAnnualTotal(
+      [{ amounts: profile.columnTotals }],
+      clampBudgetColumn(profile, column),
+      profile,
+    ) / 12
+  );
+}
+
+/** A scenario's monthly spending today: its typed amount, else its profile's column; null when no profile has its id. */
+export function scenarioMonthlySpending(
+  totals: readonly ProfileColumnTotals[],
+  scenario: { profileId: number; column: number; typedMonthly: number | null },
+): number | null {
+  const profile = totals.find((p) => p.id === scenario.profileId);
+  if (!profile) return null;
+  return (
+    scenario.typedMonthly ?? profileColumnMonthly(profile, scenario.column)
+  );
+}
+
+/** A year adjustment as spent: a profile's column is today's dollars (`inTodaysDollars`). */
+export type ResolvedYearAdjustment = {
+  year: number;
+  monthlyExpenses: number;
+  inTodaysDollars?: true;
+};
+
+/**
+ * Each year adjustment's monthly spending. One naming a Budget Profile and column spends that
+ * column from `totals` (the relocation scenario's), in today's dollars; one typed in, or naming no
+ * profile that exists, keeps its typed amount.
+ */
+export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
+  adjustments: readonly A[],
+  totals: readonly ProfileColumnTotals[],
+): (A & ResolvedYearAdjustment)[] {
+  return adjustments.map((adjustment) => {
+    if (adjustment.profileId == null || adjustment.budgetColumn == null)
+      return adjustment;
+    const monthly = scenarioMonthlySpending(totals, {
+      profileId: adjustment.profileId,
+      column: adjustment.budgetColumn,
+      typedMonthly: null,
+    });
+    return monthly === null
+      ? adjustment
+      : { ...adjustment, monthlyExpenses: monthly, inTodaysDollars: true };
+  });
+}
 
 /**
  * The relocation's monthly spending as budget overrides for every working year from a year on.
@@ -14,21 +85,26 @@ import {
 export function relocationExpenseSchedule(
   base: Pick<ProjectionInput, "asOfDate" | "expenseEndings" | "retirementYear">,
   spending: { annual: number; inflationRate: number },
-  adjustments: readonly { year: number; monthlyExpenses: number }[],
+  adjustments: readonly ResolvedYearAdjustment[],
   purchases: ReturnType<typeof precomputePurchases>,
 ) {
   const engineBaseYear = base.asOfDate.getFullYear();
-  const adjustmentByYear = new Map(
-    adjustments.map((a) => [a.year, a.monthlyExpenses]),
-  );
-  // A year's spending, monthly: its typed adjustment as typed, else the budget inflated
-  // less the lines ended by then (the engine's own trimming); plus its large purchases.
-  const monthlyFor = (y: number) =>
-    (adjustmentByYear.get(y) ??
-      (spending.annual / 12) *
-        Math.pow(1 + spending.inflationRate, y - engineBaseYear) *
-        budgetShareLeft(base.expenseEndings, "accumulation", y)) +
-    purchaseMonthlyForYear(y, purchases);
+  const adjustmentByYear = new Map(adjustments.map((a) => [a.year, a]));
+  const inflation = (y: number) =>
+    Math.pow(1 + spending.inflationRate, y - engineBaseYear);
+  // A year's spending, monthly: its adjustment (a profile's column inflated as the budget is,
+  // a typed amount as typed), else the budget inflated less the lines ended by then (the
+  // engine's own trimming); plus its large purchases.
+  const monthlyFor = (y: number) => {
+    const adjustment = adjustmentByYear.get(y);
+    const spent = adjustment
+      ? adjustment.monthlyExpenses *
+        (adjustment.inTodaysDollars ? inflation(y) : 1)
+      : (spending.annual / 12) *
+        inflation(y) *
+        budgetShareLeft(base.expenseEndings, "accumulation", y);
+    return spent + purchaseMonthlyForYear(y, purchases);
+  };
   // Stops at the first retirement year: a budget override there replaces the seeded
   // retirement budget (and later years inflate from it).
   return (from: number) => {

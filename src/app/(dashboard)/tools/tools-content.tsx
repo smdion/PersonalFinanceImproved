@@ -305,14 +305,16 @@ export function ToolsContent() {
   }, [saveScenarioName, saveMutation, relocInput]);
 
   const debouncedRelocInput = useDebouncedValue(relocInput, 600);
+  // Both read a budget's linked lines under the same Salary Profile.
+  const relocQueryInput = debouncedRelocInput
+    ? { ...debouncedRelocInput, salaryProfileId: effectiveSalaryProfileId }
+    : skipToken;
   const relocQuery = trpc.projection.computeRelocationAnalysis.useQuery(
-    debouncedRelocInput ?? skipToken,
+    relocQueryInput,
     { placeholderData: (prev) => prev },
   );
   const relocFiQuery = trpc.projection.computeRelocationFiProjection.useQuery(
-    debouncedRelocInput
-      ? { ...debouncedRelocInput, salaryProfileId: effectiveSalaryProfileId }
-      : skipToken,
+    relocQueryInput,
     { placeholderData: (prev) => prev },
   );
   // No return rate: the engine figures wait for one (the notice says so).

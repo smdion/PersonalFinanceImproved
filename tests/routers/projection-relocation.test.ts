@@ -435,6 +435,73 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  it("a year adjustment naming a Budget Profile and column spends that column, as the analysis card does", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const leanId = db
+        .insert(schema.budgetProfiles)
+        .values({
+          name: "Lean",
+          isActive: false,
+          columnLabels: ["Standard", "Lean"],
+        })
+        .returning({ id: schema.budgetProfiles.id })
+        .get().id;
+      seedBudgetItem(db, leanId, {
+        category: "Housing",
+        subcategory: "Rent",
+        amounts: [1800, 1200],
+      });
+      const nextYear = new Date().getFullYear() + 1;
+      const input = {
+        currentProfileId,
+        currentBudgetColumn: 0,
+        currentExpenseOverride: null,
+        currentContributionProfileId: null,
+        relocationProfileId: relocProfileId,
+        relocationBudgetColumn: 0,
+        relocationExpenseOverride: null,
+        relocationContributionProfileId: null,
+        // The page stores a profile-mode adjustment's typed amount as 0.
+        yearAdjustments: [
+          {
+            year: nextYear,
+            monthlyExpenses: 0,
+            profileId: leanId,
+            budgetColumn: 1,
+          },
+        ],
+        largePurchases: [],
+        moveYear: null,
+      };
+      const result =
+        await caller.projection.computeRelocationFiProjection(input);
+      assert(result && !("notConfigured" in result));
+      const spent = (year: number) =>
+        result.projectionRows.find((r) => r.year === year)!;
+      expect(spent(nextYear).hasAdjustment).toBe(true);
+      // The column is today's dollars, inflated (3%) as the $1,500 budget the year after is.
+      const inflationAtNextYear =
+        spent(nextYear + 1).relocationExpenses / (1500 * 12) / 1.03;
+      expect(spent(nextYear).relocationExpenses).toBeCloseTo(
+        1200 * 12 * inflationAtNextYear,
+        1, // the engine's rows are whole cents
+      );
+
+      const card = await caller.projection.computeRelocationAnalysis(input);
+      const cardRow = card.result!.projectionByYear.find(
+        (r) => r.year === nextYear,
+      )!;
+      // The card spends the same column for that year on its relocation path.
+      expect(cardRow.hasAdjustment).toBe(true);
+      expect(cardRow.relocationExpenses).toBe(1200 * 12);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("handles large purchases with loan parameters", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

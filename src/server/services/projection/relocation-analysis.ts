@@ -1,7 +1,10 @@
 /** computeRelocationAnalysis's input: the two budget/contribution scenarios. */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
-import { largePurchaseSchema } from "@/lib/db/shapes/json-schemas";
+import {
+  largePurchaseSchema,
+  yearAdjustmentSchema,
+} from "@/lib/db/shapes/json-schemas";
 import type { RequestScope } from "@/server/data/request-scope";
 import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
 import {
@@ -38,7 +41,10 @@ import {
 import { ageOnDate } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
-import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import {
+  resolveYearAdjustments,
+  scenarioMonthlySpending,
+} from "@/lib/pure/retirement/relocation-spending";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
@@ -58,17 +64,7 @@ export const zRelocationAnalysisInput = z.object({
   /** Manual monthly expense override for relocation budget (overrides profile). */
   relocationExpenseOverride: z.number().min(0).nullable().default(null),
   /** Year-specific monthly expense overrides for the relocation scenario. */
-  yearAdjustments: z
-    .array(
-      z.object({
-        year: zYear,
-        monthlyExpenses: z.number(),
-        profileId: z.number().int().optional(),
-        budgetColumn: z.number().int().min(0).optional(),
-        notes: z.string().optional(),
-      }),
-    )
-    .default([]),
+  yearAdjustments: z.array(yearAdjustmentSchema).default([]),
   /** Year-specific contribution rate overrides (% of salary, sticky forward). */
   contributionOverrides: z
     .array(
@@ -85,6 +81,8 @@ export const zRelocationAnalysisInput = z.object({
   currentContributionProfileId: z.number().int().nullable().default(null),
   /** Contribution profile for relocation scenario (null = live DB). */
   relocationContributionProfileId: z.number().int().nullable().default(null),
+  /** The Salary Profile a budget's linked lines resolve under, as in the FI projection (null: the active one). */
+  salaryProfileId: z.number().int().nullable().default(null),
 });
 
 export async function computeRelocationAnalysis(
@@ -144,13 +142,14 @@ export async function computeRelocationAnalysis(
   if (allBudgetProfiles.length === 0) return { result: null, budgetInfo: null };
 
   // Each profile's column totals, its contribution-linked lines resolved under a
-  // Contribution Profile (none named: the active one) and the active Salary Profile.
+  // Contribution Profile (none named: the active one) and the request's Salary Profile.
   // The pickers list the active one's; each scenario spends under its own.
   const summariesUnder = async (contributionProfileId: number | null) =>
     (
       await budgetSummaries(allBudgetProfiles, allBudgetItems, ctx.db, {
         asOf: ctx.scope.asOf,
         contributionProfileId: contributionProfileId ?? undefined,
+        salaryProfileId: input.salaryProfileId ?? undefined,
       })
     ).budgetProfileSummaries;
   const [profileSummaries, currentSummaries, relocSummaries] =
@@ -160,59 +159,23 @@ export async function computeRelocationAnalysis(
       summariesUnder(input.relocationContributionProfileId),
     ]);
 
-  // Look up current and relocation monthly expenses
-  const currentProfile = currentSummaries.find(
-    (p) => p.id === input.currentProfileId,
-  );
-  const relocProfile = relocSummaries.find(
-    (p) => p.id === input.relocationProfileId,
-  );
-  if (!currentProfile || !relocProfile)
-    return { result: null, budgetInfo: null };
-
-  // Resolve monthly expenses: override > weighted (if columnMonths) > column total
-  const resolveMonthly = (
-    profile: typeof currentProfile,
-    col: number,
-    override: number | null,
-  ): number => {
-    if (override !== null) return override;
-    if (profile.columnMonths) {
-      // Weighted: sum(columnTotal[i] * months[i]) / 12
-      const months = profile.columnMonths as number[];
-      return (
-        profile.columnTotals.reduce(
-          (sum: number, t: number, i: number) => sum + t * (months[i] ?? 0),
-          0,
-        ) / 12
-      );
-    }
-    return profile.columnTotals[clampBudgetColumn(profile, col)] ?? 0;
-  };
-  const currentMonthly = resolveMonthly(
-    currentProfile,
-    input.currentBudgetColumn,
-    input.currentExpenseOverride,
-  );
-  const relocationMonthly = resolveMonthly(
-    relocProfile,
-    input.relocationBudgetColumn,
-    input.relocationExpenseOverride,
-  );
-
-  // Resolve year adjustments: when a profileId is set, look up the monthly amount from that profile+column
-  const resolvedYearAdjustments = input.yearAdjustments.map((adj) => {
-    if (adj.profileId != null && adj.budgetColumn != null) {
-      const adjProfile = relocSummaries.find((p) => p.id === adj.profileId);
-      if (adjProfile) {
-        return {
-          ...adj,
-          monthlyExpenses: resolveMonthly(adjProfile, adj.budgetColumn, null),
-        };
-      }
-    }
-    return adj;
+  // Each scenario's spending today, by the FI projection's budget total (relocation-spending.ts).
+  const currentMonthly = scenarioMonthlySpending(currentSummaries, {
+    profileId: input.currentProfileId,
+    column: input.currentBudgetColumn,
+    typedMonthly: input.currentExpenseOverride,
   });
+  const relocationMonthly = scenarioMonthlySpending(relocSummaries, {
+    profileId: input.relocationProfileId,
+    column: input.relocationBudgetColumn,
+    typedMonthly: input.relocationExpenseOverride,
+  });
+  if (currentMonthly === null || relocationMonthly === null)
+    return { result: null, budgetInfo: null };
+  const resolvedYearAdjustments = resolveYearAdjustments(
+    input.yearAdjustments,
+    relocSummaries,
+  );
 
   // Age on a selected historical snapshot's calendar day, else today
   const referenceDate = snapshotData?.snapshot.snapshotDate

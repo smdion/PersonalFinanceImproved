@@ -39,7 +39,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 101,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 333,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
-    "src/app/(dashboard)/tools/tools-content.tsx": 512,
+    "src/app/(dashboard)/tools/tools-content.tsx": 514,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 517,
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
@@ -239,7 +239,7 @@
     "src/lib/db/migrate/reference-reconcile-core.ts": 754,
     "src/lib/db/pg/api-sync.ts": 550,
     "src/lib/db/pg/retirement.ts": 489,
-    "src/lib/db/shapes/json-schemas.ts": 373,
+    "src/lib/db/shapes/json-schemas.ts": 374,
     "src/lib/demo/profiles/debt-payoff.ts": 446,
     "src/lib/demo/profiles/dual-income-family.ts": 839,
     "src/lib/demo/profiles/early-retirement.ts": 666,
@@ -378,7 +378,7 @@
     "src/server/routers/projection/_shared.ts": 17,
     "src/server/routers/projection/coast-fire.ts": 83,
     "src/server/routers/projection/monte-carlo.ts": 167,
-    "src/server/routers/projection/relocation.ts": 106,
+    "src/server/routers/projection/relocation.ts": 100,
     "src/server/routers/projection/scenarios.ts": 130,
     "src/server/routers/projection/strategy.ts": 78,
     "src/server/routers/projection/tax-optimization.ts": 432,
@@ -425,9 +425,9 @@
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 447,
     "src/server/services/projection/projection-cache.ts": 183,
-    "src/server/services/projection/relocation-analysis.ts": 427,
+    "src/server/services/projection/relocation-analysis.ts": 390,
     "src/server/services/projection/relocation-earliest-move.ts": 66,
-    "src/server/services/projection/relocation-projection.ts": 369,
+    "src/server/services/projection/relocation-projection.ts": 370,
     "src/server/services/projection/strategy-analysis.ts": 628,
     "src/server/services/savings/summary.ts": 329,
     "src/server/services/simulation/mc-inputs.ts": 113,
@@ -508,7 +508,7 @@
       "SavingsContent": 780
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
-      "ToolsContent": 471
+      "ToolsContent": 473
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
       "UtilityCard": 344,
@@ -1034,7 +1034,7 @@
       "buildProfileSwitches": 276
     },
     "src/server/services/projection/relocation-analysis.ts": {
-      "computeRelocationAnalysis": 338
+      "computeRelocationAnalysis": 303
     },
     "src/server/services/projection/relocation-projection.ts": {
       "computeRelocationFiProjection": 347

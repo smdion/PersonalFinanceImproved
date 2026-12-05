@@ -154,7 +154,8 @@ export const skippedCategoryIdsSchema = z.array(z.string()).nullable();
 
 // ── relocation_scenarios ────────────────────────────────────────
 
-const yearAdjustmentSchema = z.object({
+/** A Relocation year adjustment: the save, the analysis and the projection all take this shape. */
+export const yearAdjustmentSchema = z.object({
   year: zYear,
   monthlyExpenses: zCentsNumber,
   profileId: zId.optional(),

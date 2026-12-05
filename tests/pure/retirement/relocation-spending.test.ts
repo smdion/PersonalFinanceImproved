@@ -1,5 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
+import {
+  relocationExpenseSchedule,
+  resolveYearAdjustments,
+  scenarioMonthlySpending,
+} from "@/lib/pure/retirement/relocation-spending";
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
 
 // The engine's year 0 is 2026; retirement starts in 2030.
@@ -48,5 +52,95 @@ describe("relocationExpenseSchedule", () => {
       year: 2028,
       value: 4000 * 1.03 ** 2 * 0.75 + 100,
     });
+  });
+
+  it("inflates an adjustment in today's dollars as it inflates the budget, with no loan ending", () => {
+    const from = relocationExpenseSchedule(
+      base,
+      spending,
+      [{ year: 2029, monthlyExpenses: 3000, inTodaysDollars: true }],
+      [],
+    );
+    expect(from(2029)).toEqual([{ year: 2029, value: 3000 * 1.03 ** 3 }]);
+  });
+});
+
+const profiles = [
+  {
+    id: 1,
+    columnLabels: ["Standard", "Lean"],
+    columnMonths: null,
+    columnTotals: [4000.004, 3000],
+  },
+  {
+    id: 2,
+    columnLabels: ["Winter", "Summer"],
+    columnMonths: [4, 8],
+    columnTotals: [3000, 1500],
+  },
+];
+
+describe("scenarioMonthlySpending", () => {
+  const spend = (profileId: number, column: number, typed: number | null) =>
+    scenarioMonthlySpending(profiles, {
+      profileId,
+      column,
+      typedMonthly: typed,
+    });
+
+  it("reads the column, rounded a year to the cent as the projection's budget is", () => {
+    expect(spend(1, 1, null)).toBe(3000);
+    expect(spend(1, 0, null)).toBe(48_000.05 / 12);
+  });
+
+  it("reads a column past the profile's as its last", () => {
+    expect(spend(1, 5, null)).toBe(3000);
+  });
+
+  it("weighs every column of a weighted profile by its months", () => {
+    expect(spend(2, 1, null)).toBe((3000 * 4 + 1500 * 8) / 12);
+  });
+
+  it("spends a typed amount, $0 included, over the profile", () => {
+    expect(spend(1, 1, 0)).toBe(0);
+    expect(spend(1, 1, 2500)).toBe(2500);
+  });
+
+  it("is null when no profile has its id, typed or not", () => {
+    expect(spend(9, 0, null)).toBeNull();
+    expect(spend(9, 0, 2500)).toBeNull();
+  });
+});
+
+describe("resolveYearAdjustments", () => {
+  it("reads a profile's column in today's dollars and keeps a typed amount", () => {
+    expect(
+      resolveYearAdjustments(
+        [
+          { year: 2027, monthlyExpenses: 0, profileId: 1, budgetColumn: 1 },
+          { year: 2028, monthlyExpenses: 2500 },
+        ],
+        profiles,
+      ),
+    ).toEqual([
+      {
+        year: 2027,
+        monthlyExpenses: 3000,
+        profileId: 1,
+        budgetColumn: 1,
+        inTodaysDollars: true,
+      },
+      { year: 2028, monthlyExpenses: 2500 },
+    ]);
+  });
+
+  it("keeps the typed amount of one naming a profile that no longer exists", () => {
+    const gone = {
+      year: 2027,
+      monthlyExpenses: 0,
+      profileId: 9,
+      budgetColumn: 0,
+    };
+    expect(resolveYearAdjustments([gone], profiles)).toEqual([gone]);
   });
 });
