@@ -196,7 +196,7 @@
     "src/components/retirement-projection/table/projection-table.tsx": 423,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
     "src/components/retirement-projection/use-projection-derived.ts": 551,
-    "src/components/retirement-projection/use-projection-queries.ts": 770,
+    "src/components/retirement-projection/use-projection-queries.ts": 767,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 308,
     "src/components/retirement/assumptions-band.tsx": 406,
@@ -770,7 +770,7 @@
       "useProjectionFormState": 270
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 731
+      "useProjectionQueries": 728
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 265

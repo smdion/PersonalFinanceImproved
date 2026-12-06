@@ -609,20 +609,30 @@ export function useProjectionQueries(
     projectionView === "coastFireToday"
       ? coastFireTodaySimulationResult
       : coastFireSimulationResult;
-  // Coast FIRE (all variants) and Rate-Seeded source their deterministic line
-  // + MC bands from their own MonteCarloResult (Custom's is plain state; see
-  // checkCoastFireCustomAge).
-  const activeAltMcResult =
+  const simulationInputsOf = (data: typeof mcQuery.data) =>
+    data && "simulationInputs" in data ? data.simulationInputs : undefined;
+  // Coast FIRE (all variants) and Rate-Seeded source their deterministic line + MC bands from
+  // their own MonteCarloResult (Custom's is plain state; see checkCoastFireCustomAge), and
+  // their inputs from its response; Coast FIRE's carry none.
+  const ownSimulation =
     projectionView === "rateSeeded"
-      ? rateSeededSimulationResult
-      : projectionView === "coastFireCustom"
-        ? // Only the probe for the committed age: an older probe's bands would
-          // show the wrong scenario with no loading indicator (same
-          // probeAge === committedAge check as the pass/fail label in index.tsx).
-          coastFireProbeResult?.probeAge === coastFireCustomAge
-          ? coastFireProbeResult.mcResult
-          : undefined
-        : activeCoastFireSimulationResult;
+      ? {
+          run: rateSeededSimulationResult,
+          inputs: simulationInputsOf(rateSeededMcQuery.data),
+        }
+      : {
+          run:
+            projectionView === "coastFireCustom"
+              ? // Only the probe for the committed age: an older probe's bands would
+                // show the wrong scenario with no loading indicator (same
+                // probeAge === committedAge check as the pass/fail label in index.tsx).
+                coastFireProbeResult?.probeAge === coastFireCustomAge
+                ? coastFireProbeResult.mcResult
+                : undefined
+              : activeCoastFireSimulationResult,
+          inputs: undefined,
+        };
+  const activeAltMcResult = ownSimulation.run;
   const simulationLoading =
     projectionMode === "monteCarlo" &&
     (isRerunning ||
@@ -636,33 +646,20 @@ export function useProjectionQueries(
             : mcQuery.isLoading || mcQuery.isFetching));
 
   // The main run as the hero reads it (the foreground run once done) and as the chart does
-  // (none while it runs, else it or the prefetch, the preview).
-  const simulationInputsOf = (data: typeof mcQuery.data) =>
-    data && "simulationInputs" in data ? data.simulationInputs : undefined;
+  // (none while it runs, else it, or the prefetch: the preview).
   const foregroundRun =
     projectionMode === "monteCarlo" ? (mcQuery.data?.result ?? null) : null;
   const mainChartRun =
     projectionMode === "monteCarlo" && mcQuery.isFetching
       ? null
       : (foregroundRun ?? mcPrefetchQuery.data?.result ?? null);
-  const shownSimulation = viewSimulation(
-    projectionView,
-    {
-      run: activeAltMcResult,
-      // The run's own inputs, from its response; Coast FIRE's carry none.
-      inputs:
-        projectionView === "rateSeeded"
-          ? simulationInputsOf(rateSeededMcQuery.data)
-          : undefined,
-    },
-    {
-      run:
-        mcQuery.data?.result && !simulationLoading ? mcQuery.data.result : null,
-      chartRun: mainChartRun,
-      chartRunIsPreview: !foregroundRun,
-      inputs: simulationInputsOf(mcQuery.data),
-    },
-  );
+  const shownSimulation = viewSimulation(projectionView, ownSimulation, {
+    run:
+      mcQuery.data?.result && !simulationLoading ? mcQuery.data.result : null,
+    chartRun: mainChartRun,
+    chartRunIsPreview: !foregroundRun,
+    inputs: simulationInputsOf(mcQuery.data),
+  });
   const chartRun = shownSimulation.chartRun;
 
   const simulationBandsByYear = useMemo(() => {
