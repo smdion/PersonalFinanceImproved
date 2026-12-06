@@ -469,6 +469,7 @@ describe("limits: total additions and mega backdoor room", () => {
     pay: number,
     pct: number,
     emp: number,
+    contributionMethod: "fixed_annual" | "percent_of_salary" = "fixed_annual",
   ) => {
     const match = computeGroupedEmployerMatch(
       [
@@ -480,7 +481,7 @@ describe("limits: total additions and mega backdoor room", () => {
           accountType: "401k",
           parentCategory: "Retirement",
           annual: emp,
-          contributionMethod: "fixed_annual",
+          contributionMethod,
           salary: pay,
           employerMatchType: "percent_of_contribution",
           employerMatchValue: 100,
@@ -507,6 +508,14 @@ describe("limits: total additions and mega backdoor room", () => {
     const r = matchAndRoom(2025, 400_000, 4, 23_500);
     cents(r.match, 14_000);
     cents(r.room, 32_500);
+  });
+
+  // LM6-PERCENT: 2026, pay 400,000, a 5% election, 100% match up to 6%.
+  // Counted pay is min(400,000, 360,000) (IRS Notice 2025-67): match
+  // 5% × 360,000 = 18,000, not 5% × 400,000 = 20,000.
+  it("limits/LM6-PERCENT [LIM-18] a 5% election matches on min(pay, 401(a)(17)) (2026, pay 400,000, 100% up to 6%): match 18,000", () => {
+    const r = matchAndRoom(2026, 400_000, 6, 20_000, "percent_of_salary");
+    cents(r.match, 18_000);
   });
 
   it("limits/C47 [LIM-17] room floors at 0 (2026, employer 50,000, deferrals 24,500): 0", () => {
