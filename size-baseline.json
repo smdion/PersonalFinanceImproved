@@ -361,7 +361,7 @@
     "src/server/data/retirement-profiles.ts": 19,
     "src/server/data/salaries.ts": 22,
     "src/server/data/snapshots.ts": 103,
-    "src/server/routers/assets.ts": 263,
+    "src/server/routers/assets.ts": 254,
     "src/server/routers/budget/index.ts": 21,
     "src/server/routers/contribution-profiles.ts": 384,
     "src/server/routers/demo.ts": 65,

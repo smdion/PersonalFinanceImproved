@@ -160,47 +160,38 @@ export const assetsRouter = createTRPCRouter({
 
   // --- Property Taxes ---
 
-  /** Property taxes by year, newest first: one loan's stored rows, or all, where a year with no stored row shows year-end history's figure (no id or loan). */
-  listPropertyTaxes: protectedProcedure
-    .input(z.object({ loanId: zId }).optional())
-    .query(async ({ ctx, input }) => {
-      const rows = input?.loanId
-        ? await ctx.db
-            .select()
-            .from(schema.propertyTaxes)
-            .where(eq(schema.propertyTaxes.loanId, input.loanId))
-            .orderBy(desc(schema.propertyTaxes.year))
-        : await ctx.db
-            .select()
-            .from(schema.propertyTaxes)
-            .orderBy(desc(schema.propertyTaxes.year));
+  /** Property taxes by year, newest first: every loan's stored rows, where a year with no stored row shows year-end history's figure (no id or loan). */
+  listPropertyTaxes: protectedProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.db
+      .select()
+      .from(schema.propertyTaxes)
+      .orderBy(desc(schema.propertyTaxes.year));
 
-      const stored = rows.map((r) => ({
-        ...r,
-        assessedValue: r.assessedValue ? toNumber(r.assessedValue) : null,
-        taxAmount: toNumber(r.taxAmount),
+    const stored = rows.map((r) => ({
+      ...r,
+      assessedValue: r.assessedValue ? toNumber(r.assessedValue) : null,
+      taxAmount: toNumber(r.taxAmount),
+    }));
+    const annualRows = await ctx.db
+      .select({
+        yearEndDate: schema.netWorthAnnual.yearEndDate,
+        propertyTaxes: schema.netWorthAnnual.propertyTaxes,
+      })
+      .from(schema.netWorthAnnual)
+      .orderBy(desc(schema.netWorthAnnual.yearEndDate));
+
+    const history = annualRows
+      .filter((r) => r.propertyTaxes != null)
+      .map((r) => ({
+        id: null,
+        loanId: null,
+        year: calendarYear(r.yearEndDate),
+        assessedValue: null,
+        taxAmount: toNumber(r.propertyTaxes!),
+        note: "From historical records",
       }));
-      if (input?.loanId) return stored;
-      const annualRows = await ctx.db
-        .select({
-          yearEndDate: schema.netWorthAnnual.yearEndDate,
-          propertyTaxes: schema.netWorthAnnual.propertyTaxes,
-        })
-        .from(schema.netWorthAnnual)
-        .orderBy(desc(schema.netWorthAnnual.yearEndDate));
-
-      const history = annualRows
-        .filter((r) => r.propertyTaxes != null)
-        .map((r) => ({
-          id: null,
-          loanId: null,
-          year: calendarYear(r.yearEndDate),
-          assessedValue: null,
-          taxAmount: toNumber(r.propertyTaxes!),
-          note: "From historical records",
-        }));
-      return withHistoryYears(stored, history);
-    }),
+    return withHistoryYears(stored, history);
+  }),
 
   /** Set a loan's property tax for a year, keyed by loan and year. */
   upsertPropertyTax: adminProcedure

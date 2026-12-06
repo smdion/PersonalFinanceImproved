@@ -273,12 +273,6 @@ describe("assets router", () => {
       expect(Array.isArray(taxes)).toBe(true);
     });
 
-    it("returns an array when filtered by a non-existent loanId", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId: 999 });
-      expect(Array.isArray(taxes)).toBe(true);
-      expect(taxes).toHaveLength(0);
-    });
-
     it("a year-end history row carries no id, so it can't be deleted", async () => {
       const ctx = await createTestCaller();
       try {
@@ -364,7 +358,7 @@ describe("assets router", () => {
     });
 
     it("listPropertyTaxes returns the new record", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId });
+      const taxes = await caller.assets.listPropertyTaxes();
       expect(taxes.length).toBeGreaterThanOrEqual(1);
       const found = taxes.find((t: { year: number }) => t.year === 2023);
       expect(found).toBeDefined();
@@ -385,7 +379,7 @@ describe("assets router", () => {
     });
 
     it("listPropertyTaxes reflects the updated values", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId });
+      const taxes = await caller.assets.listPropertyTaxes();
       const found = taxes.find((t: { year: number }) => t.year === 2023);
       expect(found).toBeDefined();
       expect(found!.taxAmount).toBe(4350);
@@ -398,7 +392,7 @@ describe("assets router", () => {
     });
 
     it("listPropertyTaxes no longer contains the deleted record", async () => {
-      const taxes = await caller.assets.listPropertyTaxes({ loanId });
+      const taxes = await caller.assets.listPropertyTaxes();
       const found = taxes.find((t: { id: number | null }) => t.id === taxId);
       expect(found).toBeUndefined();
     });
@@ -440,9 +434,6 @@ describe("assets router", () => {
         [2024, 4500, "stored"],
         [2022, 3900, "history"],
       ]);
-      // History is the household's total, so one loan's list is its own rows.
-      const loanTaxes = await caller.assets.listPropertyTaxes({ loanId });
-      expect(loanTaxes.map((t) => t.year)).toEqual([2024]);
     });
   });
 });

@@ -239,10 +239,7 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "performance.performanceAccounts.list" },
   { path: "historical.computeSummary", input: none },
   { path: "assets.computeSummary", input: none },
-  {
-    path: "assets.listPropertyTaxes",
-    input: loan((loanId) => ({ loanId })),
-  },
+  { path: "assets.listPropertyTaxes" },
   { path: "utilities.listServices" },
   { path: "utilities.computeSummary" },
   { path: "utilities.listBudgetApiCategories" },
