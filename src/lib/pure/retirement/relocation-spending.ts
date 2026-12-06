@@ -52,8 +52,8 @@ export type ResolvedYearAdjustment = { year: number; monthlyExpenses: number };
 
 /**
  * Each year adjustment's monthly spending. One typed in keeps its amount; one naming a Budget
- * Profile and column spends that column from `totals` (the relocation scenario's). One naming a
- * profile absent from `totals` is left out, so its year spends the budget, and a note names it.
+ * Profile and column spends that column from `totals`. One naming a profile absent from `totals`,
+ * or no column, is left out: its year spends the budget, and a note names it.
  */
 export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   adjustments: readonly A[],
@@ -62,15 +62,18 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   const resolved: (A & ResolvedYearAdjustment)[] = [];
   const notes: string[] = [];
   for (const adjustment of adjustments) {
-    if (adjustment.profileId == null || adjustment.budgetColumn == null) {
+    if (adjustment.profileId == null) {
       resolved.push(adjustment);
       continue;
     }
-    const monthly = scenarioMonthlySpending(totals, {
-      profileId: adjustment.profileId,
-      column: adjustment.budgetColumn,
-      typedMonthly: null,
-    });
+    const monthly =
+      adjustment.budgetColumn == null
+        ? null
+        : scenarioMonthlySpending(totals, {
+            profileId: adjustment.profileId,
+            column: adjustment.budgetColumn,
+            typedMonthly: null,
+          });
     if (monthly === null) notes.push(goneProfileNote(adjustment.year));
     else resolved.push({ ...adjustment, monthlyExpenses: monthly });
   }
