@@ -45,7 +45,7 @@
     "src/components/budget/budget-summary-table.tsx": 570,
     "src/components/contributions/contrib-account-form.tsx": 597,
     "src/components/contributions/contrib-card.tsx": 360,
-    "src/components/contributions/contribution-accounts-card.tsx": 664,
+    "src/components/contributions/contribution-accounts-card.tsx": 652,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 656,
     "src/components/contributions/contribution-accounts.tsx": 415,
     "src/components/contributions/contribution-snapshot.tsx": 591,
@@ -542,7 +542,7 @@
       "useBudgetItemMutations": 177
     },
     "src/components/contributions/contribution-accounts-card.tsx": {
-      "AccountCard": 612
+      "AccountCard": 602
     },
     "src/components/contributions/contribution-accounts-contrib-row.tsx": {
       "ContributionRow": 429
