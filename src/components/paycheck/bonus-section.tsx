@@ -301,7 +301,7 @@ export function BonusSection({
               label={
                 <>
                   Federal (supplemental)
-                  <HelpTip text="Bonuses use the flat supplemental withholding rate instead of your regular bracket" />
+                  <HelpTip text="Bonuses use the flat supplemental withholding rate instead of your regular bracket. Bonus pay over $1,000,000 is withheld at the mandatory top rate." />
                 </>
               }
               hint={`at ${formatPercent(fedRate, 0)}`}
