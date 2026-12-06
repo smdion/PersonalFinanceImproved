@@ -10,6 +10,7 @@ import { getTableColumns } from "drizzle-orm";
 import * as pg from "@/lib/db/schema-pg";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import { retirementSettingsInput } from "@/server/services/profiles/retirement-settings";
+import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 
 /** Columns the upsert doesn't take: the row id, and the distribution tax
  *  rates, which only a copied or restored row carries. */
@@ -45,6 +46,16 @@ describe("retirementSettingsInput against the retirement_settings table", () => 
   it("names only per-person columns as written to the per-person row", () => {
     const columns = Object.keys(getTableColumns(pg.retirementProfilePeople));
     expect(TO_PERSON_ROW.filter((c) => !columns.includes(c))).toEqual([]);
+  });
+
+  it("takes a tax multiplier from 0 through MAX_TAX_MULTIPLIER, and refuses one outside", () => {
+    const fits = (taxMultiplier: string) =>
+      retirementSettingsInput.shape.taxMultiplier.safeParse(taxMultiplier)
+        .success;
+    expect(fits("0")).toBe(true);
+    expect(fits(String(MAX_TAX_MULTIPLIER))).toBe(true);
+    expect(fits(String(MAX_TAX_MULTIPLIER + 0.01))).toBe(false);
+    expect(fits("-0.5")).toBe(false);
   });
 
   it("names only real columns as not upserted", () => {

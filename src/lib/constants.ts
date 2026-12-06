@@ -250,6 +250,9 @@ export const OVERFLOW_TOLERANCE = 1;
 /** Maximum sane effective tax rate (50%). */
 export const MAX_EFFECTIVE_TAX_RATE = 0.5;
 
+/** The largest tax multiplier a save takes and a read counts: three times today's tax. */
+export const MAX_TAX_MULTIPLIER = 3;
+
 /** Funding ratio above which an account is considered over the IRS limit (filters rounding noise). */
 export const OVER_LIMIT_THRESHOLD = 1.005;
 

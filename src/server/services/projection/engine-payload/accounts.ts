@@ -2,6 +2,7 @@
 import type * as schema from "@/lib/db/schema";
 import { retirementProfileIsFallback } from "@/lib/pure/household/retirement-profile";
 import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
+import { readTaxMultiplier } from "@/lib/pure/tax/distribution-tax-rates";
 import { resolveRmdExcessTarget } from "@/lib/pure/retirement/rmd-excess-target";
 import {
   findMissingCostBasis,
@@ -120,6 +121,7 @@ export function startingAccounts(
     retirementProfileIsFallback(allAppSettings, retProfiles);
   const inputWarnings = [
     ...readProfileFilingStatus(settings.filingStatus).notes,
+    ...readTaxMultiplier(settings.taxMultiplier).notes,
     ...(viewingFallbackProfile
       ? [
           `No active retirement profile is set, so this uses ${retProfiles.find((p) => p.id === activeProfileId)?.name}. Choose one in the Retirement profiles.`,

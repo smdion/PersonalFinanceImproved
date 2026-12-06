@@ -5,7 +5,11 @@
  * fails (survivors m32, m36, m45 in the November tax verdicts).
  */
 import { describe, it, expect } from "vitest";
-import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
+import {
+  buildDistributionTaxRates,
+  readTaxMultiplier,
+} from "@/lib/pure/tax/distribution-tax-rates";
+import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import {
   shippedTaxTables,
   taxDataLimitMap,
@@ -100,12 +104,54 @@ describe("buildDistributionTaxRates", () => {
       expect(rates("1.5").brokerage).toBeCloseTo(0.225, 12);
     });
 
-    it("caps it as the ordinary estimate is capped: 15% × 4 is 50%", () => {
-      expect(rates("4").brokerage).toBe(0.5);
+    it("reads a stored multiplier past the bound at the bound: 15% × 3 = 45%, not × 4", () => {
+      expect(rates("4").brokerage).toBeCloseTo(0.45, 12);
+    });
+
+    it("caps it as the ordinary estimate is capped: 20% × 3 is 50%", () => {
+      // 700,000 of spending is past the 600,000 15% top: 20%.
+      const r = buildDistributionTaxRates({
+        ...base,
+        settings: { ...settings, taxMultiplier: "3" },
+        bracketData: brackets,
+        decumulationExpenses: 700000,
+      });
+      expect(r.brokerage).toBe(0.5);
     });
 
     it("leaves the household's typed rate as typed when no brackets are seeded", () => {
       expect(rates("1.5", []).brokerage).toBe(0.15);
+    });
+  });
+
+  describe("the stored tax multiplier, held to 0 through MAX_TAX_MULTIPLIER", () => {
+    it("reads one inside the bound as stored, with no note", () => {
+      expect(readTaxMultiplier("1.5")).toEqual({ multiplier: 1.5, notes: [] });
+      expect(readTaxMultiplier(String(MAX_TAX_MULTIPLIER))).toEqual({
+        multiplier: MAX_TAX_MULTIPLIER,
+        notes: [],
+      });
+    });
+
+    it.each([
+      ["99.999999", MAX_TAX_MULTIPLIER],
+      ["-1", 0],
+    ])(
+      "reads %s as %s, with a note naming the stored value",
+      (stored, read) => {
+        const { multiplier, notes } = readTaxMultiplier(stored);
+        expect(multiplier).toBe(read);
+        expect(notes).toHaveLength(1);
+        expect(notes[0]).toContain(`${Number(stored)}×`);
+      },
+    );
+
+    it("prices the engine's taxes at the bound, not the stored value", () => {
+      const r = buildDistributionTaxRates({
+        ...base,
+        settings: { ...settings, taxMultiplier: "99.999999" },
+      });
+      expect(r.taxMultiplier).toBe(MAX_TAX_MULTIPLIER);
     });
   });
 

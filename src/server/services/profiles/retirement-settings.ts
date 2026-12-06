@@ -18,6 +18,7 @@ import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
 import { zDecimal } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
+import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
 import {
   adoptFirstRetirementProfile,
@@ -59,7 +60,11 @@ export const retirementSettingsInput = z.object({
     .optional(),
   salaryCap: zDecimal.nullable().optional(),
   withdrawalRate: zDecimal.optional(),
-  taxMultiplier: zDecimal.optional(),
+  taxMultiplier: zDecimal
+    .refine((v) => Number(v) >= 0 && Number(v) <= MAX_TAX_MULTIPLIER, {
+      message: `Must be from 0 to ${MAX_TAX_MULTIPLIER}`,
+    })
+    .optional(),
   grossUpForTaxes: z.boolean().optional(),
   /** `null` turns the Roth bracket overlay off and keeps the stored target
    *  (the column's old "Null = disabled"); omit the key to leave it. */

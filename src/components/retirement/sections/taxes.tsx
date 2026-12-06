@@ -13,6 +13,7 @@ import { filingStatusLabel } from "@/lib/config/display-labels";
 import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels";
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
+import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
 import { Badge } from "@/components/ui/badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -163,14 +164,16 @@ export function TaxesSection({
         <div>
           <span className="text-muted">
             Tax Multiplier
-            <HelpTip text="Scales the estimated tax bill. <1 = expect lower rates, >1 = expect higher. 1.0 uses today's brackets as-is." />
+            <HelpTip
+              text={`Scales the estimated tax bill, from 0 to ${MAX_TAX_MULTIPLIER}×. <1 = expect lower rates, >1 = expect higher. 1.0 uses today's brackets as-is.`}
+            />
           </span>
           <div className="flex items-baseline gap-1.5 font-medium">
             <InlineEdit
               value={settings.taxMultiplier}
               onSave={(v) => {
                 const parsed = parseFloat(v);
-                if (isNaN(parsed) || parsed < 0) return;
+                if (!(parsed >= 0 && parsed <= MAX_TAX_MULTIPLIER)) return;
                 upsertSettings.mutate(
                   buildSettingsPatch(settings, {
                     taxMultiplier: String(parsed),

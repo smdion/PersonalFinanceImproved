@@ -199,7 +199,7 @@
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 311,
     "src/components/retirement/assumptions-band.tsx": 406,
-    "src/components/retirement/sections/taxes.tsx": 396,
+    "src/components/retirement/sections/taxes.tsx": 399,
     "src/components/savings/api-sync-section.tsx": 588,
     "src/components/savings/contribution-grid.tsx": 473,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
@@ -233,7 +233,7 @@
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 664,
     "src/lib/config/withdrawal-strategies.ts": 754,
-    "src/lib/constants.ts": 344,
+    "src/lib/constants.ts": 347,
     "src/lib/db/backup/backup-transforms.ts": 981,
     "src/lib/db/backup/version-logic.ts": 523,
     "src/lib/db/migrate/reference-reconcile-core.ts": 754,
@@ -792,7 +792,7 @@
       "StrategyParamsSection.renderField": 173
     },
     "src/components/retirement/sections/taxes.tsx": {
-      "TaxesSection": 334
+      "TaxesSection": 336
     },
     "src/components/savings/api-sync-section.tsx": {
       "ApiSyncSection": 166,
