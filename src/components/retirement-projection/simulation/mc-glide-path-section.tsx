@@ -1,9 +1,14 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import type { Dispatch, SetStateAction } from "react";
 import { GlidePathTable } from "./mc-glide-path";
+import {
+  appliedGlidePath,
+  glidePathDraft,
+  type GlidePathDraft,
+} from "./glide-path-draft";
 
 export type GlidePathSectionProps = {
-  draftGlidePath: { age: number; allocations: Record<number, string> }[];
+  draftGlidePath: GlidePathDraft;
   editingGlidePath: boolean;
   inputs: SimulationInputs;
   onGlidePathChange:
@@ -11,9 +16,7 @@ export type GlidePathSectionProps = {
         entries: { age: number; allocations: Record<number, number> }[],
       ) => void)
     | undefined;
-  setDraftGlidePath: Dispatch<
-    SetStateAction<{ age: number; allocations: Record<number, string> }[]>
-  >;
+  setDraftGlidePath: Dispatch<SetStateAction<GlidePathDraft>>;
   setEditingGlidePath: Dispatch<SetStateAction<boolean>>;
 };
 
@@ -37,17 +40,7 @@ export function GlidePathSection({
               <button
                 type="button"
                 onClick={() => {
-                  setDraftGlidePath(
-                    inputs.glidePath.map((gp) => ({
-                      age: gp.age,
-                      allocations: Object.fromEntries(
-                        inputs.assetClasses.map((ac) => [
-                          ac.id,
-                          ((gp.allocations[ac.id] ?? 0) * 100).toFixed(0),
-                        ]),
-                      ),
-                    })),
-                  );
+                  setDraftGlidePath(glidePathDraft(inputs));
                   setEditingGlidePath(true);
                 }}
                 className="text-caption text-blue-600 underline hover:text-blue-800"
@@ -67,19 +60,9 @@ export function GlidePathSection({
                 <button
                   type="button"
                   onClick={() => {
-                    if (onGlidePathChange) {
-                      onGlidePathChange(
-                        draftGlidePath.map((gp) => ({
-                          age: gp.age,
-                          allocations: Object.fromEntries(
-                            Object.entries(gp.allocations).map(([k, v]) => [
-                              k,
-                              (parseFloat(v) || 0) / 100,
-                            ]),
-                          ),
-                        })),
-                      );
-                    }
+                    onGlidePathChange?.(
+                      appliedGlidePath(draftGlidePath, inputs.glidePath),
+                    );
                     setEditingGlidePath(false);
                   }}
                   className="text-caption font-medium text-blue-600 underline hover:text-blue-800"

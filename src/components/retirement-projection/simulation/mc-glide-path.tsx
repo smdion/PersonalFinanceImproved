@@ -1,14 +1,13 @@
 import type { SimulationInputs } from "./mc-simulation-types";
+import type { GlidePathDraft } from "./glide-path-draft";
 import { formatPercent } from "@/lib/utils/format";
 import type { Dispatch, SetStateAction } from "react";
 
 export type GlidePathTableProps = {
-  draftGlidePath: { age: number; allocations: Record<number, string> }[];
+  draftGlidePath: GlidePathDraft;
   editingGlidePath: boolean;
   inputs: SimulationInputs;
-  setDraftGlidePath: Dispatch<
-    SetStateAction<{ age: number; allocations: Record<number, string> }[]>
-  >;
+  setDraftGlidePath: Dispatch<SetStateAction<GlidePathDraft>>;
 };
 
 export function GlidePathTable({
