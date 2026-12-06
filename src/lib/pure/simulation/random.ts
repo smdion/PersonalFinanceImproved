@@ -5,6 +5,10 @@
  * Uses a simple but effective mulberry32 PRNG seeded for reproducibility.
  */
 import { safeDivide } from "../../utils/math";
+import {
+  resolveCorrelationPairs,
+  type CorrelationRow,
+} from "./correlation-pairs";
 
 // ---------------------------------------------------------------------------
 // Seeded PRNG (mulberry32) — fast, deterministic, 32-bit state
@@ -350,11 +354,7 @@ export function interpolateAllocations(
  */
 export function buildCorrelationMatrix(
   assetClasses: readonly { id: number }[],
-  correlations: readonly {
-    classAId: number;
-    classBId: number;
-    correlation: number;
-  }[],
+  correlations: readonly CorrelationRow[],
 ): number[][] {
   const n = assetClasses.length;
   const matrix: number[][] = Array.from({ length: n }, (_, i) =>
@@ -363,30 +363,12 @@ export function buildCorrelationMatrix(
 
   const idToIndex = new Map(assetClasses.map((ac, i) => [ac.id, i]));
 
-  for (const c of correlations) {
-    const i = idToIndex.get(c.classAId);
-    const j = idToIndex.get(c.classBId);
-    if (i !== undefined && j !== undefined) {
-      matrix[i]![j] = c.correlation;
-      matrix[j]![i] = c.correlation; // symmetric
-    }
+  for (const c of resolveCorrelationPairs(assetClasses, correlations).pairs) {
+    const i = idToIndex.get(c.classAId)!;
+    const j = idToIndex.get(c.classBId)!;
+    matrix[i]![j] = c.correlation;
+    matrix[j]![i] = c.correlation; // symmetric
   }
 
   return matrix;
-}
-
-/** How many distinct pairs of two different `assetClasses` the correlations give: the
- *  off-diagonal cells of buildCorrelationMatrix they fill. A pair naming another class fills none. */
-export function correlationPairsProvided(
-  assetClasses: readonly { id: number }[],
-  correlations: Parameters<typeof buildCorrelationMatrix>[1],
-): number {
-  const ids = new Set(assetClasses.map((ac) => ac.id));
-  const pairs = correlations
-    .filter(
-      (c) =>
-        c.classAId !== c.classBId && ids.has(c.classAId) && ids.has(c.classBId),
-    )
-    .map((c) => [c.classAId, c.classBId].sort((a, b) => a - b).join("-"));
-  return new Set(pairs).size;
 }

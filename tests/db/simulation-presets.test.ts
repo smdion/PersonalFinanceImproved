@@ -187,6 +187,17 @@ describe("seeding the shipped presets", () => {
       ),
     ).toThrow(/sums to/);
   });
+
+  it("ships each pair of classes once: no class paired with itself, no pair in both orders", () => {
+    const rows = readSimulationPresetsFile().asset_class_correlations;
+    const classes = readSimulationPresetsFile().asset_class_params.map(
+      (c) => c.name,
+    );
+    const pairs = rows.map((r) => [r.class_a, r.class_b].sort().join("/"));
+    expect(rows.every((r) => r.class_a !== r.class_b)).toBe(true);
+    expect(new Set(pairs).size).toBe(pairs.length);
+    expect(pairs).toHaveLength((classes.length * (classes.length - 1)) / 2);
+  });
 });
 
 describe("the shipped bucket links", () => {

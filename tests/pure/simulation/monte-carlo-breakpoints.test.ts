@@ -158,6 +158,24 @@ describe("the engine with nothing to draw returns from", () => {
     );
   });
 
+  it("names a self-pair and a pair stored twice with different values", () => {
+    const { warnings } = calculateMonteCarlo(
+      input({
+        numTrials: 2,
+        assetClasses: [ASSET_CLASSES[0]!, ASSET_CLASSES[2]!],
+        correlations: [
+          { classAId: 1, classBId: 1, correlation: 0.5 },
+          { classAId: 1, classBId: 3, correlation: 0.2 },
+          { classAId: 3, classBId: 1, correlation: 0.4 },
+        ],
+        glidePath: [{ age: 30, allocations: { 1: 0.6, 3: 0.4 } }],
+      }),
+    );
+    expect(warnings).toHaveLength(2);
+    expect(warnings[0]).toContain("with itself");
+    expect(warnings[1]).toContain("two different correlations");
+  });
+
   it("refuses to run on contradictory correlations", () => {
     expect(() =>
       calculateMonteCarlo(input({ correlations: CONTRADICTORY })),
