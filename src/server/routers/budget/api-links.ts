@@ -10,6 +10,7 @@ import {
   deleteBudgetItemLink,
 } from "@/server/data/category-links";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
+import { getSyncBudgetTarget } from "@/server/data/sync-target";
 import { budgetApiServiceSchema } from "@/lib/config/enum-values.schema";
 import {
   getActiveBudgetApi,
@@ -136,6 +137,7 @@ export const apiLinkProcedures = {
           month: null as string | null,
           linkedProfileId: null as number | null,
           linkedColumnIndex: 0,
+          staleLink: false,
         };
 
       const now = ctx.scope.asOf;
@@ -152,6 +154,7 @@ export const apiLinkProcedures = {
           month: null as string | null,
           linkedProfileId: null as number | null,
           linkedColumnIndex: 0,
+          staleLink: false,
         };
 
       const apiCategories = new Map(
@@ -169,6 +172,7 @@ export const apiLinkProcedures = {
           month: null as string | null,
           linkedProfileId: null as number | null,
           linkedColumnIndex: 0,
+          staleLink: false,
         };
 
       const actualsItemRows = await ctx.db
@@ -203,22 +207,16 @@ export const apiLinkProcedures = {
           };
         });
 
-      // Include linked profile/column info so UI can highlight which profile + mode syncs
-      const conn = await ctx.db
-        .select({
-          linkedProfileId: schema.apiConnections.linkedProfileId,
-          linkedColumnIndex: schema.apiConnections.linkedColumnIndex,
-        })
-        .from(schema.apiConnections)
-        .where(eq(schema.apiConnections.service, active))
-        .limit(1);
+      // The profile and column a sync reads, so the page highlights them.
+      const target = await getSyncBudgetTarget(ctx.db, active);
 
       return {
         actuals,
         month: currentMonth,
         service: active,
-        linkedProfileId: conn[0]?.linkedProfileId ?? null,
-        linkedColumnIndex: conn[0]?.linkedColumnIndex ?? 0,
+        linkedProfileId: target.linkedProfileId,
+        linkedColumnIndex: target.column,
+        staleLink: target.staleLink,
       };
     }),
 };

@@ -87,6 +87,7 @@
  ],
  "profile": {
   "linkedProfileId": null,
+  "staleLink": false,
   "linkedProfileName": "Household budget",
   "linkedColumnIndex": 0,
   "columnLabels": [

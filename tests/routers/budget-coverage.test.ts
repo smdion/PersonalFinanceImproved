@@ -1706,7 +1706,8 @@ describe("budget router — listApiActuals", () => {
     try {
       const seed = seedStandardDataset(db);
       sqlite.exec(
-        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 2)`,
+        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('ynab', '{}', ${seed.profileId}, 2);
+         UPDATE budget_profiles SET column_labels = '["Lean","Standard","Full"]' WHERE id = ${seed.profileId}`,
       );
 
       const result = await caller.budget.listApiActuals();

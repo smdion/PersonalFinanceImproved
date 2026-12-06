@@ -4752,7 +4752,7 @@
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 5
+      "count": 4
     }
   },
   "src/server/routers/budget/columns.ts": {
@@ -5486,9 +5486,6 @@
   "src/server/services/sync/budget-amounts-sync.ts": {
     "ratchet/no-abbreviation": {
       "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 2
     }
   },
   "src/server/services/sync/budget-api-push.ts": {
@@ -5507,9 +5504,6 @@
     },
     "ratchet/no-abbreviation": {
       "count": 8
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/server/services/sync/savings-goal-push.ts": {

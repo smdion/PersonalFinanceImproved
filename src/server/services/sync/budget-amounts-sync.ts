@@ -28,9 +28,9 @@ import { resolveProfileSelection } from "@/server/services/profile-selection";
 import {
   amountListWithColumn,
   budgetPushAmount,
-  clampBudgetColumn,
   type PushAmountSource,
 } from "@/lib/pure/budget/item-amount";
+import { getSyncBudgetTarget } from "@/server/data/sync-target";
 import type { PushSkipReason } from "@/lib/config/push-skip-labels";
 
 export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
@@ -51,28 +51,17 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
     monthCache.data.categories.map((c) => [c.id, c]),
   );
 
-  // Use linked profile from apiConnections (consistent with sync.ts orchestrator),
-  // falling back to active profile if no linked profile is configured.
-  const [conn] = await ctx.db
-    .select({
-      linkedProfileId: schema.apiConnections.linkedProfileId,
-      linkedColumnIndex: schema.apiConnections.linkedColumnIndex,
-    })
-    .from(schema.apiConnections)
-    .where(eq(schema.apiConnections.service, active));
-  const allProfiles = await ctx.db.select().from(schema.budgetProfiles);
-  const profile = conn?.linkedProfileId
-    ? allProfiles.find((p) => p.id === conn.linkedProfileId)
-    : allProfiles.find((p) => p.isActive);
+  // The profile and column the preview and the push read, never a client's.
+  const {
+    profile,
+    column: colIndex,
+    staleLink,
+  } = await getSyncBudgetTarget(ctx.db, active);
   if (!profile)
     throw new TRPCError({
       code: "NOT_FOUND",
       message: "No linked or active budget profile",
     });
-  // Same connection-configured column the preview (sync/preview.ts) and
-  // syncBudgetToApi use — a client-sent column would write a number into
-  // a column the user never saw in the preview.
-  const colIndex = clampBudgetColumn(profile, conn?.linkedColumnIndex ?? 0);
 
   const itemRows = await ctx.db
     .select()
@@ -132,7 +121,7 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
     updated++;
   }
 
-  return { updated, skippedUnwritable };
+  return { updated, skippedUnwritable, staleLink };
 }
 
 /** The push's reads, every one before the first write (a read that fails
@@ -199,18 +188,10 @@ async function prepareGoalWrites<
 export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
   const { service: active, client } = await requireBudgetClient(ctx.db);
 
-  // Use linked profile from apiConnections (consistent with sync.ts orchestrator)
-  const [conn] = await ctx.db
-    .select({
-      linkedProfileId: schema.apiConnections.linkedProfileId,
-      linkedColumnIndex: schema.apiConnections.linkedColumnIndex,
-    })
-    .from(schema.apiConnections)
-    .where(eq(schema.apiConnections.service, active));
-  const allProfiles = await ctx.db.select().from(schema.budgetProfiles);
-  const profile = conn?.linkedProfileId
-    ? allProfiles.find((p) => p.id === conn.linkedProfileId)
-    : allProfiles.find((p) => p.isActive);
+  const { profile, column, staleLink } = await getSyncBudgetTarget(
+    ctx.db,
+    active,
+  );
   if (!profile)
     throw new TRPCError({
       code: "NOT_FOUND",
@@ -237,9 +218,6 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
   });
 
   const numColumns = profile.columnLabels.length;
-  // The connection's column, the same one getPreview's `ledgrAmount` uses
-  // (sync/preview.ts), so the push matches what the preview showed.
-  const column = clampBudgetColumn(profile, conn?.linkedColumnIndex ?? 0);
   const activeProfiles = await resolveProfileSelection(ctx.scope);
   // Contribution-linked items freeze `amounts` on edit (see
   // resolveLinkedBudgetItemAmounts docblock) — pushing raw `amounts`
@@ -304,5 +282,11 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
     });
 
   // `skipped`: the items with no amount to push, named per PushSkipReason.
-  return { pushed, skippedUnsupported, skipped: skippedAs, service: active };
+  return {
+    pushed,
+    skippedUnsupported,
+    skipped: skippedAs,
+    service: active,
+    staleLink,
+  };
 }

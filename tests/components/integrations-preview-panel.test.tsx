@@ -58,6 +58,7 @@ function makePreview(): PreviewData {
     ],
     profile: {
       linkedProfileId: 1,
+      staleLink: false,
       linkedProfileName: "Main",
       linkedColumnIndex: 0,
       columnLabels: ["Standard", "Lean"],
