@@ -89,7 +89,7 @@ export type ResolvedYearAdjustment = { year: number; monthlyExpenses: number };
 /**
  * Each year adjustment's monthly spending. One typed in keeps its amount; one naming a Budget
  * Profile and column spends that column from `totals`. One naming a profile absent from `totals`,
- * or no column, is left out: its year spends the budget, and a note names it.
+ * or no column, or typed below $0, is left out: its year spends the budget, and a note names it.
  */
 export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   adjustments: readonly A[],
@@ -119,6 +119,8 @@ function gapNote(year: number, gap: YearAdjustmentGap): string {
       return `The ${year} year adjustment names a Budget Profile that no longer exists, so ${year} spends the relocation budget. Pick a Budget Profile or type an amount for ${year}.`;
     case "no-column":
       return `The ${year} year adjustment names a Budget Profile but no column, so ${year} spends the relocation budget. Pick a column or type an amount for ${year}.`;
+    case "negative-amount":
+      return `The ${year} year adjustment's typed amount is below $0, so ${year} spends the relocation budget. Type $0 or more, or pick a Budget Profile for ${year}.`;
   }
 }
 

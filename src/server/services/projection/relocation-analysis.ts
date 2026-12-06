@@ -1,10 +1,7 @@
 /** computeRelocationAnalysis's input: the two budget/contribution scenarios. */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
-import {
-  largePurchaseSchema,
-  yearAdjustmentSchema,
-} from "@/lib/db/shapes/json-schemas";
+import { relocationQuerySchema } from "@/lib/db/shapes/relocation-scenario";
 import type { RequestScope } from "@/server/data/request-scope";
 import { householdRetirementYear } from "@/server/services/profiles/retirement-year";
 import {
@@ -53,20 +50,8 @@ import { raiseRateFor } from "@/server/services/projection/engine-payload/settin
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
-export const zRelocationAnalysisInput = z.object({
-  /** Profile ID + column index for current budget scenario. */
-  currentProfileId: z.number().int(),
-  currentBudgetColumn: z.number().int().min(0),
-  /** Typed monthly amount for the current budget (overrides profile); a stored negative one reads as none (readTypedAmounts). */
-  currentExpenseOverride: z.number().nullable().default(null),
-  /** Profile ID + column index for relocation budget scenario. */
-  relocationProfileId: z.number().int(),
-  relocationBudgetColumn: z.number().int().min(0),
-  /** Typed monthly amount for the relocation budget, read as the current one's. */
-  relocationExpenseOverride: z.number().nullable().default(null),
-  /** Year-specific monthly expense overrides for the relocation scenario. */
-  yearAdjustments: z.array(yearAdjustmentSchema).default([]),
-  /** Year-specific contribution rate overrides (% of salary, sticky forward). */
+/** The Relocation queries' input, plus year-specific contribution rate overrides (% of salary, sticky forward). */
+export const zRelocationAnalysisInput = relocationQuerySchema.extend({
   contributionOverrides: z
     .array(
       z.object({
@@ -76,14 +61,6 @@ export const zRelocationAnalysisInput = z.object({
       }),
     )
     .default([]),
-  /** Large purchases tied to the relocation (home, car, furniture, etc.). */
-  largePurchases: z.array(largePurchaseSchema).default([]),
-  /** Contribution profile for current scenario (null = live DB). */
-  currentContributionProfileId: z.number().int().nullable().default(null),
-  /** Contribution profile for relocation scenario (null = live DB). */
-  relocationContributionProfileId: z.number().int().nullable().default(null),
-  /** The request's Salary Profile, as in the FI projection (null: the active one): salaries, linked budget lines and the W-4 filing status. */
-  salaryProfileId: z.number().int().nullable().default(null),
 });
 
 export async function computeRelocationAnalysis(

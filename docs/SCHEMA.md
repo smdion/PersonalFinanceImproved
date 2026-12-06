@@ -1834,7 +1834,7 @@ erDiagram
 | created_at | timestamp with time zone | yes      | `now()` |             |
 | updated_at | timestamp with time zone | yes      | `now()` |             |
 
-- `params`: type `RelocationScenarioParams`; shape `relocationScenarioParamsSchema` (lib/db/shapes/json-schemas.ts), parsed on write
+- `params`: type `RelocationScenarioParams`; shape `relocationScenarioParamsSchema` (lib/db/shapes/relocation-scenario.ts), parsed on write
 
 ### retirement_budget_overrides
 

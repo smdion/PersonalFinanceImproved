@@ -13,8 +13,7 @@ import {
   employerMatchTypeSchema,
 } from "@/lib/config/enum-values.schema";
 import { ROTH_IRA_ROUTE_VALUES } from "@/lib/config/enum-values";
-import { zCentsNumber, zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
-import { zInt4 } from "@/lib/utils/zod-fields";
+import { zDecimal } from "@/lib/utils/zod-fields";
 import { w4FilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { isCalendarDate } from "@/lib/utils/date";
 import { roundToCents } from "@/lib/utils/math";
@@ -153,46 +152,7 @@ export const accountMappingsSchema = z.array(accountMappingSchema).nullable();
 /** api_connections.skipped_category_ids (nullable) */
 export const skippedCategoryIdsSchema = z.array(z.string()).nullable();
 
-// ── relocation_scenarios ────────────────────────────────────────
-
-/** A Relocation year adjustment: the save, the analysis and the projection all take this shape. */
-export const yearAdjustmentSchema = z.object({
-  year: zYear,
-  monthlyExpenses: zCentsNumber.min(0),
-  profileId: zId.optional(),
-  budgetColumn: zInt4.min(0).optional(),
-  notes: z.string().optional(),
-});
-
-/** A Relocation large purchase: the save, the analysis and the projection all take this shape. */
-export const largePurchaseSchema = z.object({
-  name: z.string(),
-  purchasePrice: zCentsNumber.min(0),
-  downPaymentPercent: z.number().min(0).max(1).optional(),
-  loanRate: z.number().min(0).max(1).optional(),
-  loanTermYears: z.number().int().min(0).max(50).optional(),
-  ongoingMonthlyCost: zCentsNumber.min(0).optional(),
-  saleProceeds: zCentsNumber.min(0).optional(),
-  purchaseYear: zYear,
-});
-
-/** relocation_scenarios.params as the save request sends it (no stored reads). */
-export const relocationScenarioParamsSchema = z.object({
-  currentProfileId: zId,
-  currentBudgetColumn: zInt4.min(0),
-  currentExpenseOverride: zCentsNumber.min(0).nullable(),
-  relocationProfileId: zId,
-  relocationBudgetColumn: zInt4.min(0),
-  relocationExpenseOverride: zCentsNumber.min(0).nullable(),
-  // A save refuses a Budget Profile without its column; a query notes one (resolveYearAdjustments).
-  yearAdjustments: z.array(
-    yearAdjustmentSchema.refine((a) => !a.profileId || a.budgetColumn != null),
-  ),
-  largePurchases: z.array(largePurchaseSchema),
-  currentContributionProfileId: zId.nullable(),
-  relocationContributionProfileId: zId.nullable(),
-  moveYear: zYear.nullable().optional().default(null),
-});
+// relocation_scenarios.params: lib/db/shapes/relocation-scenario.ts.
 
 // ── extra-paycheck routing (nested inside a salary entry) ───────
 

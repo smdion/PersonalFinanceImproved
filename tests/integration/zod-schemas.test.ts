@@ -19,8 +19,8 @@ import {
   taxBracketEntrySchema,
   taxBracketsSchema,
   accountMappingSchema,
-  relocationScenarioParamsSchema,
 } from "@/lib/db/shapes/json-schemas";
+import { relocationScenarioParamsSchema } from "@/lib/db/shapes/relocation-scenario";
 
 // ── Column Labels Schema ──────────────────────────────────────────
 

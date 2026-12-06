@@ -650,6 +650,41 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
     ]);
   });
+
+  it("runs a stored year adjustment with a negative typed amount, leaves it out, and names it", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      yearAdjustments: [{ year: 2030, monthlyExpenses: -200 }],
+    });
+    expect(result.result!.warnings).toContain(
+      "The 2030 year adjustment's typed amount is below $0, so 2030 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2030.",
+    );
+  });
+
+  it("refuses a typed amount past the money limit, as the FI query and the save do", async () => {
+    await expect(
+      caller.projection.computeRelocationAnalysis({
+        currentProfileId: profileId,
+        currentBudgetColumn: 0,
+        relocationProfileId: profileId,
+        relocationBudgetColumn: 0,
+        currentExpenseOverride: 1e13,
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("runs a stored scenario whose profile id is 0, as a gone profile", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: 0,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+    });
+    expect(result).toEqual({ result: null, budgetInfo: null });
+  });
 });
 
 // ---------------------------------------------------------------------------

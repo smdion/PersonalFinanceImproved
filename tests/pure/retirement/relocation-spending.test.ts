@@ -161,6 +161,17 @@ describe("resolveYearAdjustments", () => {
     });
   });
 
+  it("reads a negative typed amount as no adjustment, and names its year", () => {
+    expect(
+      resolveYearAdjustments([{ year: 2029, monthlyExpenses: -200 }], []),
+    ).toEqual({
+      adjustments: [],
+      notes: [
+        "The 2029 year adjustment's typed amount is below $0, so 2029 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2029.",
+      ],
+    });
+  });
+
   it("reads one naming a profile that no longer exists as no adjustment, and names its year", () => {
     const gone = {
       year: 2027,

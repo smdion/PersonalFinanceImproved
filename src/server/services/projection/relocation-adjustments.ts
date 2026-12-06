@@ -21,8 +21,9 @@ export async function scenarioYearAdjustments(
     yearAdjustments: readonly RelocationYearAdjustment[];
   },
 ) {
+  // With no Budget Profile named, no totals are read; typed amounts still pass the resolver.
   if (!yearAdjustments.some((a) => a.profileId != null))
-    return { adjustments: yearAdjustments, notes: [] };
+    return resolveYearAdjustments(yearAdjustments, []);
   const { budgetProfileSummaries } = await budgetSummaries(
     data.allBudgetProfiles,
     data.allBudgetItems,

@@ -5,7 +5,7 @@
  * within the range the Simulation takes.
  */
 import { describe, it, expect } from "vitest";
-import { relocationScenarioParamsSchema } from "@/lib/db/shapes/json-schemas";
+import { relocationScenarioParamsSchema } from "@/lib/db/shapes/relocation-scenario";
 import { assetClassOverrideSchema } from "@/lib/db/shapes/asset-class-override";
 
 const params = (overrides: Record<string, unknown> = {}) => ({

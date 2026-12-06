@@ -365,6 +365,36 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  it("runs a stored year adjustment with a negative typed amount, leaves it out, and names it", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+
+      const result = await caller.projection.computeRelocationFiProjection({
+        currentProfileId,
+        currentBudgetColumn: 0,
+        currentExpenseOverride: null,
+        currentContributionProfileId: null,
+        relocationProfileId: relocProfileId,
+        relocationBudgetColumn: 0,
+        relocationExpenseOverride: null,
+        relocationContributionProfileId: null,
+        yearAdjustments: [{ year: 2030, monthlyExpenses: -200 }],
+        largePurchases: [],
+        moveYear: null,
+      });
+      assert(result && !("notConfigured" in result));
+
+      expect(result.notes).toContain(
+        "The 2030 year adjustment's typed amount is below $0, so 2030 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2030.",
+      );
+      expect(result.projectionRows.some((r) => r.hasAdjustment)).toBe(false);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("viable now: the earliest move year is the projection's first year (the snapshot's), not the calendar's", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

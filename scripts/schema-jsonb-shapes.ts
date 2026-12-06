@@ -111,7 +111,8 @@ export const JSONB_SHAPES: Record<string, JsonbShape> = {
     note: "parsed by override_type; a set that fails is dropped, logged once",
   },
   "relocation_scenarios.params": {
-    shape: `${SCHEMAS}#relocationScenarioParamsSchema`,
+    shape:
+      "lib/db/shapes/relocation-scenario.ts#relocationScenarioParamsSchema",
     parsed: "write",
   },
   "retirement_settings.withdrawal_order": {
