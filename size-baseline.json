@@ -395,7 +395,7 @@
     "src/server/routers/sync/preview.ts": 14,
     "src/server/routers/utility-bills.ts": 563,
     "src/server/services/budget/account-balances.ts": 148,
-    "src/server/services/budget/active-summary.ts": 293,
+    "src/server/services/budget/active-summary.ts": 295,
     "src/server/services/budget/annual-expenses.ts": 54,
     "src/server/services/budget/linked-items.ts": 169,
     "src/server/services/contributions/account-edits.ts": 191,
@@ -992,7 +992,7 @@
       "summaryProcedures.computeSummary.query()": 230
     },
     "src/server/services/budget/active-summary.ts": {
-      "computeBudgetActiveSummary": 213
+      "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
       "computeContributionSummary": 585,

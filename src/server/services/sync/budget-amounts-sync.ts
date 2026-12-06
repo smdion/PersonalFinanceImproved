@@ -28,6 +28,7 @@ import { resolveProfileSelection } from "@/server/services/profile-selection";
 import {
   amountListWithColumn,
   budgetPushAmount,
+  clampBudgetColumn,
   type PushAmountSource,
 } from "@/lib/pure/budget/item-amount";
 import type { PushSkipReason } from "@/lib/config/push-skip-labels";
@@ -238,7 +239,7 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
   const numColumns = profile.columnLabels.length;
   // The connection's column, the same one getPreview's `ledgrAmount` uses
   // (sync/preview.ts), so the push matches what the preview showed.
-  const column = Math.min(conn?.linkedColumnIndex ?? 0, numColumns - 1);
+  const column = clampBudgetColumn(profile, conn?.linkedColumnIndex ?? 0);
   const activeProfiles = await resolveProfileSelection(ctx.scope);
   // Contribution-linked items freeze `amounts` on edit (see
   // resolveLinkedBudgetItemAmounts docblock) — pushing raw `amounts`

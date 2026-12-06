@@ -3,6 +3,7 @@
 import {
   amountListWithColumn,
   budgetPushAmount,
+  clampBudgetColumn,
   readableBudgetItemAmount,
   storedColumnAmount,
 } from "@/lib/pure/budget/item-amount";
@@ -17,10 +18,11 @@ type GoalTargets = ReadonlyMap<number, { goalTarget: number }>;
 export function pushPreviewItems(
   rawItems: readonly RawItem[],
   apiActualsMap: GoalTargets,
-  numCols: number,
+  columnLabels: readonly string[],
   activeColumn: number,
 ): PushPreviewItem[] {
   const items: PushPreviewItem[] = [];
+  const colIndex = clampBudgetColumn({ columnLabels }, activeColumn);
   for (const item of rawItems) {
     if (!item.apiCategoryId) continue;
     if (item.apiSyncDirection !== "push" && item.apiSyncDirection !== "both")
@@ -28,11 +30,10 @@ export function pushPreviewItems(
     // Contribution-linked items keep `amounts` stale (see
     // resolveLinkedBudgetItemAmounts); the pushed figure is `contribAmounts`.
     const amounts = item.contribAmounts ?? item.amounts;
-    const colIndex = Math.min(activeColumn, numCols - 1);
     const read = budgetPushAmount(
       { amounts, contribStatus: item.contribStatus },
       colIndex,
-      numCols,
+      columnLabels.length,
     );
     const actual = apiActualsMap.get(item.id);
     items.push({

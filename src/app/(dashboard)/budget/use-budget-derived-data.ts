@@ -265,7 +265,7 @@ export function useBudgetDerivedData({
 
   // ---- Push/pull preview builders (sync-preview-items.ts) ----
   const buildPushPreviewItems = (activeColumn: number) =>
-    pushPreviewItems(rawItems, apiActualsMap, numCols, activeColumn);
+    pushPreviewItems(rawItems, apiActualsMap, cols, activeColumn);
   const buildPullPreviewItems = (activeColumn: number) =>
     pullPreviewItems(rawItems, apiActualsMap, numCols, activeColumn);
 

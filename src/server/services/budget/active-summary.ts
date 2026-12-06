@@ -22,6 +22,7 @@ import { loadBudgetItemLinks } from "@/server/data/category-links";
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { getActiveBudgetApi } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import {
@@ -149,7 +150,8 @@ export async function computeBudgetActiveSummary(
 
   const columnLabels = activeProfile.columnLabels;
   const numColumns = columnLabels.length;
-  const selectedColumn = Math.min(input?.selectedColumn ?? 0, numColumns - 1);
+  const pickedColumn = input?.selectedColumn ?? 0;
+  const selectedColumn = clampBudgetColumn(activeProfile, pickedColumn);
 
   // ── Contribution-linked budget amounts ──
   // Linked items use the contribution's monthly amount under the page's (Contribution,

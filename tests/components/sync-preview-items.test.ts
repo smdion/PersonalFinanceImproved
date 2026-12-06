@@ -36,7 +36,7 @@ describe("pushPreviewItems", () => {
         [2, { goalTarget: 80 }],
         [3, { goalTarget: 40 }],
       ]),
-      1,
+      ["Standard"],
       0,
     );
     expect(items[0]).toMatchObject({
