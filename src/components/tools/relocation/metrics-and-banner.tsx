@@ -34,7 +34,7 @@ export function RelocationMetricsAndBanner({
   const additionalNestEggNeeded = relocFiTarget - currentFiTargetForDelta;
 
   const hasBlended = moveYear !== null && engineResult?.blendedRows != null;
-  const warnings = [...r.warnings, ...(engineResult?.notes ?? [])];
+  const warnings = [...new Set(r.warnings.concat(engineResult?.notes ?? []))];
 
   return (
     <>

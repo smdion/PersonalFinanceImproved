@@ -122,24 +122,35 @@ describe("resolveYearAdjustments", () => {
         ],
         profiles,
       ),
-    ).toEqual([
-      {
-        year: 2027,
-        monthlyExpenses: 3000,
-        profileId: 1,
-        budgetColumn: 1,
-      },
-      { year: 2028, monthlyExpenses: 2500 },
-    ]);
+    ).toEqual({
+      adjustments: [
+        {
+          year: 2027,
+          monthlyExpenses: 3000,
+          profileId: 1,
+          budgetColumn: 1,
+        },
+        { year: 2028, monthlyExpenses: 2500 },
+      ],
+      notes: [],
+    });
   });
 
-  it("keeps the typed amount of one naming a profile that no longer exists", () => {
+  it("reads one naming a profile that no longer exists as no adjustment, and names its year", () => {
     const gone = {
       year: 2027,
       monthlyExpenses: 0,
       profileId: 9,
       budgetColumn: 0,
     };
-    expect(resolveYearAdjustments([gone], profiles)).toEqual([gone]);
+    const typed = { year: 2028, monthlyExpenses: 2500 };
+    const { adjustments, notes } = resolveYearAdjustments(
+      [gone, typed],
+      profiles,
+    );
+    expect(adjustments).toEqual([typed]);
+    expect(notes).toEqual([
+      "The 2027 year adjustment names a Budget Profile that no longer exists, so 2027 spends the relocation budget. Pick a Budget Profile or type an amount for 2027.",
+    ]);
   });
 });

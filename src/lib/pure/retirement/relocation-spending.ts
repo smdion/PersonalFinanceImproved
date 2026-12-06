@@ -51,26 +51,34 @@ export function scenarioMonthlySpending(
 export type ResolvedYearAdjustment = { year: number; monthlyExpenses: number };
 
 /**
- * Each year adjustment's monthly spending. One naming a Budget Profile and column spends that
- * column from `totals` (the relocation scenario's); one typed in, or naming no profile that
- * exists, keeps its typed amount.
+ * Each year adjustment's monthly spending. One typed in keeps its amount; one naming a Budget
+ * Profile and column spends that column from `totals` (the relocation scenario's). One naming a
+ * profile absent from `totals` is left out, so its year spends the budget, and a note names it.
  */
 export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   adjustments: readonly A[],
   totals: readonly ProfileColumnTotals[],
-): (A & ResolvedYearAdjustment)[] {
-  return adjustments.map((adjustment) => {
-    if (adjustment.profileId == null || adjustment.budgetColumn == null)
-      return adjustment;
+): { adjustments: (A & ResolvedYearAdjustment)[]; notes: string[] } {
+  const resolved: (A & ResolvedYearAdjustment)[] = [];
+  const notes: string[] = [];
+  for (const adjustment of adjustments) {
+    if (adjustment.profileId == null || adjustment.budgetColumn == null) {
+      resolved.push(adjustment);
+      continue;
+    }
     const monthly = scenarioMonthlySpending(totals, {
       profileId: adjustment.profileId,
       column: adjustment.budgetColumn,
       typedMonthly: null,
     });
-    return monthly === null
-      ? adjustment
-      : { ...adjustment, monthlyExpenses: monthly };
-  });
+    if (monthly === null) notes.push(goneProfileNote(adjustment.year));
+    else resolved.push({ ...adjustment, monthlyExpenses: monthly });
+  }
+  return { adjustments: resolved, notes };
+}
+
+function goneProfileNote(year: number): string {
+  return `The ${year} year adjustment names a Budget Profile that no longer exists, so ${year} spends the relocation budget. Pick a Budget Profile or type an amount for ${year}.`;
 }
 
 /**

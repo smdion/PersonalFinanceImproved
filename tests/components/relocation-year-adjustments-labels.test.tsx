@@ -1,7 +1,7 @@
 /**
- * The relocation year-adjustment form's labels reach their fields.
+ * The relocation year-adjustment form's labels reach their fields, and its chips name their source.
  */
-import { describe, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { RelocationYearAdjustments } from "@/components/tools/relocation/year-adjustments";
 import { expectLabelReachesControl } from "./label-click";
@@ -28,5 +28,29 @@ describe("RelocationYearAdjustments labels", () => {
     fireEvent.click(screen.getByText("+ Add Adjustment"));
     for (const name of ["Year", "Source", "Monthly Expenses", "Notes"])
       expectLabelReachesControl(name);
+  });
+
+  it("shows an adjustment naming a deleted Budget Profile as missing, not $0", () => {
+    render(
+      <RelocationYearAdjustments
+        budgetInfo={{ relocationProfiles: [] } as never}
+        relocYearAdjustments={[
+          { id: "a", year: 2030, monthlyExpenses: 0, profileId: 99 },
+        ]}
+        setRelocYearAdjustments={vi.fn()}
+        relocAdjMode="manual"
+        setRelocAdjMode={vi.fn()}
+        relocAdjForm={{
+          year: "2031",
+          monthlyExpenses: "",
+          profileId: "",
+          budgetColumn: "",
+          notes: "",
+        }}
+        setRelocAdjForm={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/Budget Profile not found/)).toBeTruthy();
+    expect(screen.queryByText(/\$0\.00\/mo/)).toBeNull();
   });
 });

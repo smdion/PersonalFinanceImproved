@@ -6,7 +6,7 @@ import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.
 import { budgetSummaries } from "./engine-payload/display";
 import type { RetirementData } from "./engine-payload/load";
 
-/** Each adjustment's monthly spending; one naming a Budget Profile reads it under the scenario's own profiles (`data`'s). */
+/** Each adjustment's monthly spending and its notes; one naming a Budget Profile reads it under the scenario's own profiles (`data`'s). */
 export async function scenarioYearAdjustments(
   ctx: { db: Db; scope: RequestScope },
   data: RetirementData,
@@ -18,7 +18,8 @@ export async function scenarioYearAdjustments(
     yearAdjustments: readonly RelocationYearAdjustment[];
   },
 ) {
-  if (!yearAdjustments.some((a) => a.profileId != null)) return yearAdjustments;
+  if (!yearAdjustments.some((a) => a.profileId != null))
+    return { adjustments: yearAdjustments, notes: [] };
   const { budgetProfileSummaries } = await budgetSummaries(
     data.allBudgetProfiles,
     data.allBudgetItems,

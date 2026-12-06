@@ -514,6 +514,60 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  it("a year adjustment naming a deleted Budget Profile reads as no adjustment, with a note on both", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const nextYear = new Date().getFullYear() + 1;
+      const input = {
+        currentProfileId,
+        currentBudgetColumn: 0,
+        currentExpenseOverride: null,
+        currentContributionProfileId: null,
+        relocationProfileId: relocProfileId,
+        relocationBudgetColumn: 0,
+        relocationExpenseOverride: null,
+        relocationContributionProfileId: null,
+        yearAdjustments: [
+          {
+            year: nextYear,
+            monthlyExpenses: 0,
+            profileId: 99_999,
+            budgetColumn: 0,
+          },
+        ],
+        largePurchases: [],
+        moveYear: null,
+      };
+      const named = (notes: readonly string[]) =>
+        notes.filter((n) => n.includes(`The ${nextYear} year adjustment`));
+
+      const result =
+        await caller.projection.computeRelocationFiProjection(input);
+      assert(result && !("notConfigured" in result));
+      const spent = (year: number) =>
+        result.projectionRows.find((r) => r.year === year)!;
+      // That year spends the $1,500 budget, inflated as the year after is, not $0.
+      expect(spent(nextYear).hasAdjustment).toBe(false);
+      expect(spent(nextYear).relocationExpenses).toBeCloseTo(
+        spent(nextYear + 1).relocationExpenses / 1.03,
+        0,
+      );
+      expect(named(result.notes)).toHaveLength(1);
+
+      const card = await caller.projection.computeRelocationAnalysis(input);
+      const cardRow = card.result!.projectionByYear.find(
+        (r) => r.year === nextYear,
+      )!;
+      expect(cardRow.hasAdjustment).toBe(false);
+      expect(cardRow.relocationExpenses).toBe(1500 * 12);
+      expect(named(card.result!.warnings)).toEqual(named(result.notes));
+    } finally {
+      cleanup();
+    }
+  });
+
   it("handles large purchases with loan parameters", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

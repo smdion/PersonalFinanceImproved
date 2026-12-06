@@ -59,12 +59,7 @@ export function RelocationYearAdjustments({
       {relocYearAdjustments.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-2">
           {relocYearAdjustments.map((adj) => {
-            const adjProf = adj.profileId
-              ? profiles.find((p) => p.id === adj.profileId)
-              : null;
-            const adjLabel = adjProf
-              ? `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, adj.budgetColumn ?? 0)] ?? ""}` : ""}`
-              : `${formatCurrency(adj.monthlyExpenses)}/mo`;
+            const adjLabel = adjustmentChipLabel(adj, profiles);
             return (
               <div
                 key={adj.id}
@@ -264,6 +259,17 @@ export function RelocationYearAdjustments({
       )}
     </div>
   );
+}
+
+/** A saved adjustment's chip: its profile and column, a deleted profile as missing, else its typed amount. */
+function adjustmentChipLabel(
+  adj: YearAdjustmentRow,
+  profiles: Props["budgetInfo"]["relocationProfiles"],
+): string {
+  if (adj.profileId == null) return `${formatCurrency(adj.monthlyExpenses)}/mo`;
+  const adjProf = profiles.find((p) => p.id === adj.profileId);
+  if (!adjProf) return "Budget Profile not found";
+  return `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, adj.budgetColumn ?? 0)] ?? ""}` : ""}`;
 }
 
 /** The add form's selected budget profile and column, previewed from the relocation scenario's totals. */

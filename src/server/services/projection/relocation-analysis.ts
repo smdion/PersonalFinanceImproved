@@ -170,7 +170,7 @@ export async function computeRelocationAnalysis(
   });
   if (currentMonthly === null || relocationMonthly === null)
     return { result: null, budgetInfo: null };
-  const resolvedYearAdjustments = resolveYearAdjustments(
+  const adjusted = resolveYearAdjustments(
     input.yearAdjustments,
     relocSummaries,
   );
@@ -330,7 +330,7 @@ export async function computeRelocationAnalysis(
   const result = calculateRelocation({
     currentMonthlyExpenses: currentMonthly,
     relocationMonthlyExpenses: relocationMonthly,
-    yearAdjustments: resolvedYearAdjustments,
+    yearAdjustments: adjusted.adjustments,
     contributionOverrides: input.contributionOverrides,
     largePurchases: input.largePurchases,
     currentAge: age,
@@ -358,7 +358,7 @@ export async function computeRelocationAnalysis(
   if (raise.note) result.warnings.push(raise.note);
 
   return {
-    result,
+    result: { ...result, warnings: [...result.warnings, ...adjusted.notes] },
     budgetInfo: {
       currentProfiles: currentSummaries,
       relocationProfiles: relocSummaries,

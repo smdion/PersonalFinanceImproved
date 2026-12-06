@@ -122,18 +122,20 @@ export async function computeRelocationFiProjection(
   // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
   const relocBase = relocPayload.baseEngineInput;
+  const resolved = await scenarioYearAdjustments(ctx, relocData, input);
+  settingNotes.push(...resolved.notes);
   const relocExpensesFrom = relocationExpenseSchedule(
     relocBase,
     {
       annual: relocationAnnualExpenses,
       inflationRate: toNumber(relocPayload.settings.annualInflation),
     },
-    await scenarioYearAdjustments(ctx, relocData, input),
+    resolved.adjustments,
     purchasePrecomp,
   );
 
   const affectedYears = [
-    ...input.yearAdjustments.map((a) => a.year),
+    ...resolved.adjustments.map((a) => a.year),
     ...input.largePurchases.map((p) => p.purchaseYear),
   ];
   const relocBudgetOverrides =
@@ -243,7 +245,7 @@ export async function computeRelocationFiProjection(
 
   // --- Build year-by-year comparison rows for the two-column table ---
   const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
-  const adjustmentYears = new Set(input.yearAdjustments.map((a) => a.year));
+  const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
   const largePurchaseImpactByYear = new Map<number, number>();
   for (const pc of purchasePrecomp) {
     const prev = largePurchaseImpactByYear.get(pc.purchaseYear) ?? 0;
