@@ -68,6 +68,7 @@ export function buildPaycheckInputForJob(
       resolved.limitsMap,
       "supplemental_tax_rate",
     ),
+    supplementalMandatory: supplementalMandatoryOf(resolved.limitsMap),
     additionalFedWithholding: toNumber(
       job.additionalFedWithholding == null
         ? null
@@ -89,6 +90,17 @@ export function buildPaycheckInputForJob(
     bonusDayOfMonth: job.bonusDayOfMonth ?? null,
     asOfDate: resolved.asOfDate,
   };
+}
+
+/** The year's mandatory supplemental rate and its threshold; null unless both are keyed. */
+function supplementalMandatoryOf(
+  limits: Map<string, number>,
+): PaycheckInput["supplementalMandatory"] {
+  const rate = limits.get("supplemental_mandatory_rate");
+  const threshold = limits.get("supplemental_mandatory_threshold");
+  return rate === undefined || threshold === undefined
+    ? null
+    : { rate, threshold };
 }
 
 /** A job's dates as the paycheck reads them: a known payday (its start when none is set), its
