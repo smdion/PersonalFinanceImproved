@@ -3,6 +3,7 @@
 /** Displays home value, improvement history, and equity estimates with links to the liabilities page for mortgage context. */
 
 import { loanFeedIsStale } from "@/lib/pure/sync/simplefin-feeds";
+import { propertyTaxRowKey } from "@/lib/pure/net-worth/property-tax-list";
 import { useState } from "react";
 import { HouseQueryBoundary } from "./house-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
@@ -45,7 +46,7 @@ export function HouseContent() {
   const [taxAssessed, setTaxAssessed] = useState("");
   const [taxAmount, setTaxAmount] = useState("");
   const [taxNote, setTaxNote] = useState("");
-  const [editingTax, setEditingTax] = useState<number | null>(null); // id, or a history row's year
+  const [editingTax, setEditingTax] = useState<string | null>(null); // propertyTaxRowKey
   const [taxLocked, setTaxLocked] = useState(true);
   const { drafts: taxDraft, setDraft: setTaxDraft } = useDraftCommit();
 
@@ -406,9 +407,9 @@ export function HouseContent() {
             </thead>
             <tbody>
               {taxes.data.map((pt) =>
-                editingTax === (pt.id ?? pt.year) ? (
+                editingTax === propertyTaxRowKey(pt) ? (
                   <tr
-                    key={pt.id ?? pt.year}
+                    key={propertyTaxRowKey(pt)}
                     className="border-subtle border-b bg-blue-50/30"
                   >
                     <td className="py-1.5 font-medium">{pt.year}</td>
@@ -476,11 +477,11 @@ export function HouseContent() {
                   </tr>
                 ) : (
                   <tr
-                    key={pt.id ?? pt.year}
+                    key={propertyTaxRowKey(pt)}
                     className={`group border-subtle hover:bg-surface-sunken border-b ${taxLocked ? "" : "cursor-pointer"}`}
                     onClick={() => {
                       if (taxLocked) return;
-                      setEditingTax(pt.id ?? pt.year);
+                      setEditingTax(propertyTaxRowKey(pt));
                       setTaxDraft(
                         "assessed",
                         pt.assessedValue != null

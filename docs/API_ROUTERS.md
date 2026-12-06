@@ -10,19 +10,19 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 
 ## `assets`
 
-| Procedure                      | Kind     | Auth                 | Source      | Description                                                                                                                |
-| ------------------------------ | -------- | -------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `assets.addHomeImprovement`    | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                            |
-| `assets.computeSummary`        | query    | `protectedProcedure` | `assets.ts` | Current assets and year-over-year history, with each item's API sync status (the sync badges).                             |
-| `assets.deleteHomeImprovement` | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                            |
-| `assets.deleteOtherAsset`      | mutation | `adminProcedure`     | `assets.ts` | Delete an other asset and the budget-API mappings that point at it.                                                        |
-| `assets.deletePropertyTax`     | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                            |
-| `assets.listPropertyTaxes`     | query    | `protectedProcedure` | `assets.ts` | Property taxes by year, newest first, for one loan or all; with none, year-end history's figures stand in (no id or loan). |
-| `assets.updateAsset`           | mutation | `adminProcedure`     | `assets.ts` | Update simple asset fields (cash, houseValue) on a net_worth_annual row.                                                   |
-| `assets.updateHomeImprovement` | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                            |
-| `assets.upsertNote`            | mutation | `adminProcedure`     | `assets.ts` | Save the note on one year's field; a blank note deletes it.                                                                |
-| `assets.upsertOtherAsset`      | mutation | `adminProcedure`     | `assets.ts` | Set an other asset's value for a year, keyed by name and year.                                                             |
-| `assets.upsertPropertyTax`     | mutation | `adminProcedure`     | `assets.ts` | Set a loan's property tax for a year, keyed by loan and year.                                                              |
+| Procedure                      | Kind     | Auth                 | Source      | Description                                                                                                                                            |
+| ------------------------------ | -------- | -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `assets.addHomeImprovement`    | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                                                        |
+| `assets.computeSummary`        | query    | `protectedProcedure` | `assets.ts` | Current assets and year-over-year history, with each item's API sync status (the sync badges).                                                         |
+| `assets.deleteHomeImprovement` | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                                                        |
+| `assets.deleteOtherAsset`      | mutation | `adminProcedure`     | `assets.ts` | Delete an other asset and the budget-API mappings that point at it.                                                                                    |
+| `assets.deletePropertyTax`     | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                                                        |
+| `assets.listPropertyTaxes`     | query    | `protectedProcedure` | `assets.ts` | Property taxes by year, newest first: one loan's stored rows, or all, where a year with no stored row shows year-end history's figure (no id or loan). |
+| `assets.updateAsset`           | mutation | `adminProcedure`     | `assets.ts` | Update simple asset fields (cash, houseValue) on a net_worth_annual row.                                                                               |
+| `assets.updateHomeImprovement` | mutation | `adminProcedure`     | `assets.ts` |                                                                                                                                                        |
+| `assets.upsertNote`            | mutation | `adminProcedure`     | `assets.ts` | Save the note on one year's field; a blank note deletes it.                                                                                            |
+| `assets.upsertOtherAsset`      | mutation | `adminProcedure`     | `assets.ts` | Set an other asset's value for a year, keyed by name and year.                                                                                         |
+| `assets.upsertPropertyTax`     | mutation | `adminProcedure`     | `assets.ts` | Set a loan's property tax for a year, keyed by loan and year.                                                                                          |
 
 ## `brokerage`
 

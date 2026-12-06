@@ -9,6 +9,7 @@ import * as schema from "@/lib/db/schema";
 import { upsertHistoricalNote } from "@/server/data/historical-notes";
 import { toNumber } from "@/lib/utils/numbers";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
+import { withHistoryYears } from "@/lib/pure/net-worth/property-tax-list";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { computeAssetSummary } from "@/server/services/net-worth/year-assets";
 
@@ -159,7 +160,7 @@ export const assetsRouter = createTRPCRouter({
 
   // --- Property Taxes ---
 
-  /** Property taxes by year, newest first, for one loan or all; with none, year-end history's figures stand in (no id or loan). */
+  /** Property taxes by year, newest first: one loan's stored rows, or all, where a year with no stored row shows year-end history's figure (no id or loan). */
   listPropertyTaxes: protectedProcedure
     .input(z.object({ loanId: zId }).optional())
     .query(async ({ ctx, input }) => {
@@ -174,15 +175,12 @@ export const assetsRouter = createTRPCRouter({
             .from(schema.propertyTaxes)
             .orderBy(desc(schema.propertyTaxes.year));
 
-      if (rows.length > 0) {
-        return rows.map((r) => ({
-          ...r,
-          assessedValue: r.assessedValue ? toNumber(r.assessedValue) : null,
-          taxAmount: toNumber(r.taxAmount),
-        }));
-      }
-
-      // Fallback: net_worth_annual when property_taxes is empty (no row: no id or loan).
+      const stored = rows.map((r) => ({
+        ...r,
+        assessedValue: r.assessedValue ? toNumber(r.assessedValue) : null,
+        taxAmount: toNumber(r.taxAmount),
+      }));
+      if (input?.loanId) return stored;
       const annualRows = await ctx.db
         .select({
           yearEndDate: schema.netWorthAnnual.yearEndDate,
@@ -191,7 +189,7 @@ export const assetsRouter = createTRPCRouter({
         .from(schema.netWorthAnnual)
         .orderBy(desc(schema.netWorthAnnual.yearEndDate));
 
-      return annualRows
+      const history = annualRows
         .filter((r) => r.propertyTaxes != null)
         .map((r) => ({
           id: null,
@@ -201,6 +199,7 @@ export const assetsRouter = createTRPCRouter({
           taxAmount: toNumber(r.propertyTaxes!),
           note: "From historical records",
         }));
+      return withHistoryYears(stored, history);
     }),
 
   /** Set a loan's property tax for a year, keyed by loan and year. */

@@ -402,5 +402,47 @@ describe("assets router", () => {
       const found = taxes.find((t: { id: number | null }) => t.id === taxId);
       expect(found).toBeUndefined();
     });
+
+    it("a stored year hides only its own year-end history year", async () => {
+      const { netWorthAnnual } = await import("@/lib/db/schema-sqlite");
+      for (const [yearEndDate, propertyTaxes] of [
+        ["2022-12-31", "3900"],
+        ["2024-12-31", "4400"],
+      ] as const)
+        db.insert(netWorthAnnual)
+          .values({
+            yearEndDate,
+            portfolioTotal: "1000",
+            cash: "0",
+            houseValue: "0",
+            otherAssets: "0",
+            mortgageBalance: "0",
+            otherLiabilities: "0",
+            propertyTaxes,
+            portfolioByTaxLocation: { retirement: {}, portfolio: {} },
+          })
+          .run();
+      await caller.assets.upsertPropertyTax({
+        loanId,
+        year: 2024,
+        assessedValue: null,
+        taxAmount: 4500,
+        note: null,
+      });
+      const taxes = await caller.assets.listPropertyTaxes();
+      expect(
+        taxes.map((t) => [
+          t.year,
+          t.taxAmount,
+          t.id === null ? "history" : "stored",
+        ]),
+      ).toEqual([
+        [2024, 4500, "stored"],
+        [2022, 3900, "history"],
+      ]);
+      // History is the household's total, so one loan's list is its own rows.
+      const loanTaxes = await caller.assets.listPropertyTaxes({ loanId });
+      expect(loanTaxes.map((t) => t.year)).toEqual([2024]);
+    });
   });
 });
