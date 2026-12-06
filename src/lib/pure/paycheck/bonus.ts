@@ -1,5 +1,5 @@
-/** The bonus check: federal withheld at the IRS supplemental flat rate (from
- *  input), less what each account takes from bonus checks (`fromBonus`). */
+/** The bonus check: federal withheld at the supplemental rates (supplementalWithholding),
+ *  less what each account takes from bonus checks (`fromBonus`). */
 import type {
   PaycheckInput,
   BonusEstimate,
@@ -10,6 +10,7 @@ import { yearPaydays } from "./year-paydays";
 import { isPreTax, regularFicaExemptPerPeriod } from "./taxable-wages";
 import { bonusCheckNet } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
+import { supplementalWithholding } from "./supplemental-withholding";
 import { thisYearBonusGross } from "../household/compensation";
 
 /**
@@ -70,8 +71,8 @@ export function bonusCheckContribution(
     : account.perPeriodContribution;
 }
 
-/** The bonus estimate, as if paid after the regular checks: federal at the supplemental flat
- *  rate, contributions per bonusCheckContribution, take-home per bonusCheckNet. */
+/** The bonus estimate, as if paid after the regular checks: federal per supplementalWithholding,
+ *  contributions per bonusCheckContribution, take-home per bonusCheckNet. */
 export function calculateBonus(
   input: PaycheckInput,
   _marginalRate: number,
@@ -100,7 +101,7 @@ export function calculateBonus(
         : [];
     },
   );
-  // The supplemental flat rate (tax data — typically 22%) applies to the
+  // The supplemental rates (tax data: 22%, 37% over $1,000,000) apply to the
   // bonus's federal taxable wages: gross less the pre-tax money it takes.
   const bonusFederalTaxable = roundToCents(
     Math.max(
@@ -113,7 +114,7 @@ export function calculateBonus(
     ),
   );
   const bonusFederalWithholding = roundToCents(
-    bonusFederalTaxable * input.supplementalTaxRate,
+    supplementalWithholding(bonusFederalTaxable, input),
   );
 
   // FICA wages: the bonus less FICA-exempt contributions it takes (HSA, within the
