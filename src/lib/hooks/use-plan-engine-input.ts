@@ -91,9 +91,8 @@ export function usePlanEngineInput(): {
       SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
       null,
     );
-  const [snapshotId, , snapshotLoaded] = useIntegerSetting(
+  const [snapshotId, , snapshotLoaded] = useProfileIdSetting(
     "retirement_snapshot_id",
-    null,
   );
 
   const ready =

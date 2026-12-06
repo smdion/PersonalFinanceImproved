@@ -8,7 +8,7 @@ import { zId } from "@/lib/utils/zod-fields";
  *  still date expense endings. */
 const budgetSourceSchema = z
   .object({
-    profileId: z.number().int().optional(),
+    profileId: zId.optional(),
     column: z.number().int().min(0).optional(),
     annualExpenses: z.number().min(0).optional(),
   })
@@ -16,9 +16,9 @@ const budgetSourceSchema = z
 
 export const profileSelectionSchema = z
   .object({
-    salary: z.number().int().optional(),
-    contribution: z.number().int().optional(),
-    retirement: z.number().int().optional(),
+    salary: zId.optional(),
+    contribution: zId.optional(),
+    retirement: zId.optional(),
     accumulationBudget: budgetSourceSchema.optional(),
     decumulationBudget: budgetSourceSchema.optional(),
   })
@@ -30,16 +30,9 @@ export type ProfileSelection = z.infer<typeof profileSelectionSchema>;
  *  absent is the active one (an id still loading, or a Plan missing that kind). */
 export const payProfileSelectionSchema = z
   .object({
-    contribution: z.number().int().nullable().optional(),
-    salary: z.number().int().nullable().optional(),
+    contribution: zId.nullable().optional(),
+    salary: zId.nullable().optional(),
   })
   .strict();
-
-/** The same picks as a save sends them: a saved setting may name an id a
- *  query still reads, so only a mutation bounds them to an integer column. */
-export const payProfileSelectionWriteSchema = payProfileSelectionSchema.extend({
-  contribution: zId.nullable().optional(),
-  salary: zId.nullable().optional(),
-});
 
 export type PayProfileSelection = z.infer<typeof payProfileSelectionSchema>;

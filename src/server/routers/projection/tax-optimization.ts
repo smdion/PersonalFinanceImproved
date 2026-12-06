@@ -5,6 +5,7 @@
 import { withControlledOverrides } from "@/lib/pure/contributions/controlled-overrides";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { calculateProjection } from "@/lib/pure/engine";
 import { optimizeRothBracketTarget } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
@@ -37,7 +38,7 @@ const taxOptimizationBaseInput = z.strictObject({
   accumulationOverrides: accumulationOverrideSchema,
   decumulationOverrides: decumulationOverrideSchema,
   selection: profileSelectionSchema.optional(),
-  snapshotId: z.number().int().optional(),
+  snapshotId: zId.optional(),
 });
 
 /**

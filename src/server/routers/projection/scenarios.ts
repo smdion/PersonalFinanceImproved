@@ -3,6 +3,7 @@
  * (Coast FIRE lives in `coast-fire.ts`).
  */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { calculateProjection } from "@/lib/pure/engine";
 import {
@@ -47,7 +48,7 @@ export const scenariosRouter = createTRPCRouter({
 
         selection: profileSelectionSchema.optional(),
         /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
         /** Coast FIRE override: zero all contributions from this age, replacing user
          *  accumulation overrides for this query (decumulation overrides are kept). */
         coastFireOverrideAge: z.number().int().min(18).max(120).optional(),

@@ -25,7 +25,7 @@ import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import {
-  payProfileSelectionWriteSchema,
+  payProfileSelectionSchema,
   type PayProfileSelection,
 } from "@/lib/pure/household/profile-selection.schema";
 
@@ -189,7 +189,7 @@ export const profileAllocationProcedures = {
           // The caller's resolved pay-profile selection, so the pool matches its preview.
           contributionProfileId: zId.optional(),
           salaryProfileId: zId.optional(),
-          selection: payProfileSelectionWriteSchema.optional(),
+          selection: payProfileSelectionSchema.optional(),
         })
         .optional(),
     )
@@ -269,7 +269,7 @@ export const profileAllocationProcedures = {
           // See computeLiveMaxMonthlyFunding's `income` param docblock.
           contributionProfileId: zId.optional(),
           salaryProfileId: zId.optional(),
-          selection: payProfileSelectionWriteSchema.optional(),
+          selection: payProfileSelectionSchema.optional(),
         })
         .optional(),
     )

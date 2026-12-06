@@ -6,6 +6,7 @@
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -36,7 +37,7 @@ export const strategyRouter = createTRPCRouter({
            *  when absent. */
           preset: z.enum(SIMULATION_PRESET_KEYS).optional(),
           selection: profileSelectionSchema.optional(),
-          snapshotId: z.number().int().optional(),
+          snapshotId: zId.optional(),
           /** Bypass the projection cache and force a fresh comparison — the explicit "Refresh" action, not the default query path. */
           forceRefresh: z.boolean().optional(),
         })
@@ -54,7 +55,7 @@ export const strategyRouter = createTRPCRouter({
            *  when absent. */
           preset: z.enum(SIMULATION_PRESET_KEYS).optional(),
           selection: profileSelectionSchema.optional(),
-          snapshotId: z.number().int().optional(),
+          snapshotId: zId.optional(),
         })
         .optional(),
     )

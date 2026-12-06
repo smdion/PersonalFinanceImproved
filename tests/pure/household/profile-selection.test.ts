@@ -8,7 +8,10 @@ import {
   engineProfileOptions,
   profileSelectionFrom,
 } from "@/lib/pure/household/profile-selection";
-import { profileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
+import {
+  payProfileSelectionSchema,
+  profileSelectionSchema,
+} from "@/lib/pure/household/profile-selection.schema";
 
 describe("profileSelectionFrom", () => {
   it("leaves out every key the page didn't pick", () => {
@@ -71,5 +74,31 @@ describe("profileSelectionSchema", () => {
         accumulationBudget: { profileId: 3, extra: 1 },
       }).success,
     ).toBe(false);
+  });
+
+  it.each([0, -1, 2147483648])(
+    "refuses a profile id of %j, which no integer column holds",
+    (id) => {
+      expect(profileSelectionSchema.safeParse({ salary: id }).success).toBe(
+        false,
+      );
+      expect(
+        profileSelectionSchema.safeParse({
+          decumulationBudget: { profileId: id },
+        }).success,
+      ).toBe(false);
+      expect(
+        payProfileSelectionSchema.safeParse({ contribution: id }).success,
+      ).toBe(false);
+    },
+  );
+
+  it("takes the largest integer-column id, and a null pay pick", () => {
+    expect(
+      profileSelectionSchema.safeParse({ retirement: 2147483647 }).success,
+    ).toBe(true);
+    expect(payProfileSelectionSchema.safeParse({ salary: null }).success).toBe(
+      true,
+    );
   });
 });

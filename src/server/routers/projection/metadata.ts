@@ -1,5 +1,6 @@
 /** The projection response without the engine run (projection.getProjectionMetadata). */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { prepareProjectionRun } from "@/server/services/projection/projection-run";
 import { projectionMetadata } from "@/server/services/projection/projection-metadata";
@@ -12,7 +13,7 @@ export const projectionMetadataRouter = createTRPCRouter({
     .input(
       z.strictObject({
         selection: profileSelectionSchema.optional(),
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
       }),
     )
     .query(async ({ ctx, input }) => {

@@ -9,7 +9,7 @@ import { applyContributionAccountEdit } from "@/server/services/contributions/ac
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import type { DbOrTx } from "@/lib/db";
 import {
-  payProfileSelectionWriteSchema,
+  payProfileSelectionSchema,
   type PayProfileSelection,
 } from "@/lib/pure/household/profile-selection.schema";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
@@ -74,7 +74,7 @@ export const itemAmountProcedures = {
         id: zId,
         colIndex: zInt4,
         amount: zMoneyNumber,
-        selection: payProfileSelectionWriteSchema.optional(),
+        selection: payProfileSelectionSchema.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -154,7 +154,7 @@ export const itemAmountProcedures = {
             amount: zMoneyNumber,
           }),
         ),
-        selection: payProfileSelectionWriteSchema.optional(),
+        selection: payProfileSelectionSchema.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {

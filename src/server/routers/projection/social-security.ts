@@ -4,7 +4,7 @@
  * `perPersonSettings` (an unknown id is a BAD_REQUEST).
  */
 import { z } from "zod/v4";
-import { zMoneyNumber } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, protectedProcedure } from "../../trpc";
 import { sweepClaimingAges } from "@/lib/pure/retirement/social-security";
@@ -41,7 +41,7 @@ export const socialSecurityRouter = createTRPCRouter({
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
       }),
     )
     .query(async ({ ctx, input }) => {

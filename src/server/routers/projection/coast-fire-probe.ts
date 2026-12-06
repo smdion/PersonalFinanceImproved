@@ -4,6 +4,7 @@
  * the result shape differs (see `CoastFireProbeResult`).
  */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -31,7 +32,7 @@ export const coastFireProbeRouter = createTRPCRouter({
         accumulationOverrides: accumulationOverrideSchema,
         decumulationOverrides: decumulationOverrideSchema,
         selection: profileSelectionSchema.optional(),
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
         /** The age to probe; validated below against the resolved engine input's
          *  currentAge/retirementAge (buildCoastFireProfileSwitches has no guard). */
         probeAge: z.number().int(),

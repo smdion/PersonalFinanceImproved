@@ -6,7 +6,7 @@ import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { z } from "zod/v4";
-import { zInt4 } from "@/lib/utils/zod-fields";
+import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -74,7 +74,7 @@ export const monteCarloRouter = createTRPCRouter({
           .object({ stdDev: z.number().min(0).max(0.1) })
           .optional(),
         /** Optional snapshot ID — use a historical portfolio snapshot instead of the latest. */
-        snapshotId: z.number().int().optional(),
+        snapshotId: zId.optional(),
         /** Rate-Seeded scenario: seed decumulation year 1 from Initial Withdrawal Rate ×
          *  starting balance instead of the stated budget/override. Default off; see
          *  ProjectionInput.rateSeededDecumulationYear1. */
