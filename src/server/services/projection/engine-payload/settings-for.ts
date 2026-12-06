@@ -3,6 +3,7 @@
  * per-person row, the profile's household values where a field is empty.
  */
 import { finiteNumberOrNull } from "@/lib/utils/numbers";
+import { missingRaiseRateNote } from "@/lib/config/display-labels";
 import type * as schema from "@/lib/db/schema";
 import { calendarMonth, calendarYear } from "@/lib/utils/date";
 import type { RetirementData } from "./load";
@@ -40,6 +41,18 @@ export function settingsFor(personId: number, profile: ActiveProfileRows) {
     // Only the per-person row holds it; null there is "not overridden".
     ruleOf55Override: pp?.ruleOf55Override ?? true,
   };
+}
+
+/** A person's raise rate as a growth rate (settingsFor's): none stored grows by
+ *  none, with the projection's note naming them. */
+export function raiseRateFor(
+  { id, name }: { id: number; name: string },
+  profile: ActiveProfileRows,
+): { rate: number; note?: string } {
+  const rate = settingsFor(id, profile).salaryAnnualIncrease;
+  return rate == null
+    ? { rate: 0, note: missingRaiseRateNote(name) }
+    : { rate };
 }
 
 /**

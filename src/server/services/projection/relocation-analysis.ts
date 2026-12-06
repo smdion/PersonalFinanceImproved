@@ -41,7 +41,8 @@ import { roundToCents, sumBy } from "@/lib/utils/math";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
-import { loadRaiseRate } from "@/server/data/retirement-settings";
+import { loadProfilePeople } from "@/server/data/retirement-settings";
+import { raiseRateFor } from "@/server/services/projection/engine-payload/settings-for";
 import type { Db } from "@/lib/db";
 import { loadProfileNotes as readNotes } from "@/server/services/contributions/active-field-notes";
 
@@ -362,7 +363,8 @@ export async function computeRelocationAnalysis(
       : DEFAULT_RETURN_RATE;
 
   const selectedScenario = retScenarios.find((s) => s.isSelected);
-  const raise = await loadRaiseRate(ctx.db, settings, primaryPerson);
+  const profilePeople = await loadProfilePeople(ctx.db, settings);
+  const raise = raiseRateFor(primaryPerson, { profilePeople, settings });
 
   const result = calculateRelocation({
     currentMonthlyExpenses: currentMonthly,

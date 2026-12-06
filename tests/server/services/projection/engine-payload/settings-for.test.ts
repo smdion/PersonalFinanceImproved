@@ -3,8 +3,10 @@ import { describe, it, expect } from "vitest";
 import {
   settingsFor,
   perPersonSettingsFor,
+  raiseRateFor,
   type ActiveProfileRows,
 } from "@/server/services/projection/engine-payload/settings-for";
+import { missingRaiseRateNote } from "@/lib/config/display-labels";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 
 // An invented household: profile 1 is active, profile 2 is another one.
@@ -182,5 +184,29 @@ describe("perPersonSettingsFor", () => {
       },
     ]);
     expect(missingRaiseRate).toEqual(["Avery"]);
+  });
+});
+
+describe("raiseRateFor", () => {
+  const avery = { id: 2, name: "Avery" };
+
+  it("reads the person's own row, an explicit 0 included", () => {
+    const own = profilePerson({});
+    expect(raiseRateFor(avery, rows({ profilePeople: [own] }))).toEqual({
+      rate: 0.09,
+    });
+    const frozen = profilePerson({ salaryAnnualIncrease: "0" });
+    expect(raiseRateFor(avery, rows({ profilePeople: [frozen] }))).toEqual({
+      rate: 0,
+    });
+  });
+
+  it("grows by none with a note naming them when none is stored", () => {
+    const unset = profilePerson({ salaryAnnualIncrease: null });
+    for (const profilePeople of [[unset], []])
+      expect(raiseRateFor(avery, rows({ profilePeople }))).toEqual({
+        rate: 0,
+        note: missingRaiseRateNote("Avery"),
+      });
   });
 });
