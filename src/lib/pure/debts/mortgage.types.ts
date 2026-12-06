@@ -72,6 +72,9 @@ export type MortgageLoanResult = {
   /** For historical loans: months remaining on the original full-term standard schedule as of
    *  asOfDate (same counting method as remainingMonths). Used for totalMonthsSaved computation. */
   fullTermStandardRemainingMonths?: number;
+  /** When the loan is first owed: a month before its first payment, the month a loan it
+   *  refinances ends. It is owed from then until `paidOffDate`. */
+  owedFrom: Date;
   /** Date the loan was paid off or refinanced. Only set for historical loans. */
   paidOffDate?: Date;
   /** Balance at the time the loan was paid off / refinanced. */

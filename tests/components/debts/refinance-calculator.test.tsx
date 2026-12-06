@@ -32,6 +32,7 @@ const baseLoan: LoanSummary = {
   totalInterestSaved: 0,
   monthsAheadOfSchedule: 0,
   payoffDate: "2050-01-01",
+  owedFrom: "2025-03-01",
   payoffPercent: 25,
   amortizationSchedule: [
     {

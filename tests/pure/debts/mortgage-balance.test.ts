@@ -260,3 +260,65 @@ describe("computeMortgageBalance", () => {
     expect(balanceWithExtras).toBeLessThan(balanceNoExtras);
   });
 });
+
+describe("computeMortgageBalance at a past date: every loan owed then", () => {
+  const original = makeLoanRow({
+    id: 1,
+    name: "Original",
+    firstPaymentDate: "2018-01-01",
+    isActive: false,
+  });
+  const refinance = makeLoanRow({
+    id: 2,
+    name: "Refinance",
+    originalLoanAmount: "250000",
+    interestRate: "0.03",
+    principalAndInterest: "1054.01",
+    firstPaymentDate: "2021-06-01",
+    refinancedFromId: 1,
+  });
+  /** One loan's balance at `date`, read as the household's only active loan. */
+  const alone = (loan: Record<string, unknown>, date: string) =>
+    computeMortgageBalance(
+      [{ ...loan, isActive: true, refinancedFromId: null }] as never,
+      [],
+      new Date(date),
+    );
+  const chainAt = (date: string) =>
+    computeMortgageBalance([original, refinance] as never, [], new Date(date));
+
+  it("a year end before the refinance owes the original loan, not the refinance", () => {
+    expect(chainAt("2019-12-31")).toBe(alone(original, "2019-12-31"));
+    expect(chainAt("2019-12-31")).toBeLessThan(280_000);
+  });
+
+  it("a year end after the refinance owes only the refinance", () => {
+    expect(chainAt("2021-12-31")).toBe(alone(refinance, "2021-12-31"));
+  });
+
+  it("a later loan is owed from a month before its first payment", () => {
+    const second = makeLoanRow({ id: 3, firstPaymentDate: "2024-01-01" });
+    const both = (date: string) =>
+      computeMortgageBalance(
+        [makeLoanRow(), second] as never,
+        [],
+        new Date(date),
+      );
+    // First payment Jan 1: owed from Dec 1, so the Dec 31 before holds it whole.
+    expect(both("2023-11-30")).toBe(alone(makeLoanRow(), "2023-11-30"));
+    expect(both("2023-12-31")).toBe(
+      alone(makeLoanRow(), "2023-12-31") + 280_000,
+    );
+  });
+
+  it("an inactive loan with no end date and no successor stays out", () => {
+    const switchedOff = makeLoanRow({ isActive: false });
+    expect(
+      computeMortgageBalance(
+        [switchedOff] as never,
+        [],
+        new Date("2025-03-07"),
+      ),
+    ).toBe(0);
+  });
+});

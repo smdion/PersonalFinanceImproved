@@ -58,7 +58,6 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
   // (interest is paid in arrears: the payoff covers that month's payment).
   const historicalResults: MortgageLoanResult[] = [];
   for (const loan of loans.filter((l) => !l.isActive)) {
-    // Find the loan that refinanced from this one
     const successor = loans.find((l) => l.refinancedFromId === loan.id);
     const endDate =
       loan.paidOffDate ??
@@ -262,6 +261,7 @@ function amortizeLoan(
     loanId: loan.id,
     name: loan.name,
     currentBalance: roundToCents(currentBalance),
+    owedFrom: addMonths(loan.startDate, -1),
     payoffPercent,
     totalInterestPaid: roundToCents(totalInterestPaid),
     totalInterestLife: roundToCents(totalInterestLife),

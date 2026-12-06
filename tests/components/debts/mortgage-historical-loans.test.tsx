@@ -30,6 +30,7 @@ const mkLoan = (overrides: Partial<LoanSummary>): LoanSummary => ({
     },
   ],
   payoffDate: "2050-01-01",
+  owedFrom: "2019-12-01",
   payoffPercent: 1,
   totalInterestPaid: 45000,
   totalInterestSaved: 0,
