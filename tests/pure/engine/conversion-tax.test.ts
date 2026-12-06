@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
+import fc from "fast-check";
 import {
+  conversionSaleGains,
   conversionTaxPaid,
   largestUnder,
   unroundedConversionTax,
+  type ConversionTaxTerms,
 } from "@/lib/pure/engine/conversion-tax";
+import { settledSaleTax } from "@/lib/pure/engine/projection-year-handlers/conversion-year-reprice";
 import { roundToCents } from "@/lib/utils/math";
 import {
   conversionIncome,
@@ -190,5 +194,45 @@ describe("largestUnder", () => {
   it("keeps the top when it fits, and gives 0 when nothing does", () => {
     expect(largestUnder(1_000, kinked, 5_000)).toBe(1_000);
     expect(largestUnder(1_000, (a) => a + 10, 5)).toBe(0);
+  });
+});
+
+/** Tax terms as the engine builds them (`conversionTaxOnTop`): the sale settles
+ *  (`settledSaleTax`) on its ordinary tax plus a flat 15% on its gains. */
+function termsAt(gainShare: number): ConversionTaxTerms {
+  const saleGainsOf = (sold: number) => roundToCents(sold * gainShare);
+  return {
+    saleGainsOf,
+    tax: (_conversion, withSale) =>
+      settledSaleTax(withSale(0).exactOrdinaryTax, (sold) => {
+        const gains = saleGainsOf(sold);
+        return withSale(gains).exactOrdinaryTax + 0.15 * gains;
+      }),
+  };
+}
+
+describe("conversionSaleGains", () => {
+  it("never falls as the conversion rises, as largestUnder's searches read it", () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 0, max: 120_000 }),
+        fc.integer({ min: 0, max: 60_000 }),
+        fc.double({ min: 0, max: 3, noNaN: true }),
+        fc.double({ min: 0, max: 1, noNaN: true }),
+        fc.integer({ min: 0, max: 20_000_000 }),
+        fc.integer({ min: 1, max: 2_000_000 }),
+        (traditional, benefits, taxMultiplier, gainShare, cents, more) => {
+          const income = incomeWith(benefits, traditional);
+          const gainsAt = conversionSaleGains(
+            traditional + income.taxableSS(0),
+            { ...tables, taxMultiplier, taxTerms: termsAt(gainShare) },
+            income,
+          );
+          if (!gainsAt) throw new Error("tax terms name a sale");
+          const lower = gainsAt(cents / 100);
+          expect(gainsAt((cents + more) / 100)).toBeGreaterThanOrEqual(lower);
+        },
+      ),
+    );
   });
 });
