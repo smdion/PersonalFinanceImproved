@@ -16,10 +16,10 @@ import {
   formatPercent,
 } from "@/lib/utils/format";
 import {
-  buildStrategyEventStyle,
   tipColorClass,
   formatDiscretionaryTierBreakdown,
 } from "./projection-display";
+import { buildStrategyEventStyle } from "./strategy-event-style";
 import type { EngineYearProjection } from "@/lib/pure/engine/types";
 import {
   ComposedChart,
