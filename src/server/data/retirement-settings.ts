@@ -2,7 +2,7 @@
 
 import { asc, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import {
   pickProfileSettingsRow,
   resolveRetirementProfileIdFrom,
@@ -31,9 +31,10 @@ export async function loadActiveRetirementSettings(
   );
 }
 
-/** The per-person rows of a settings row's profile; a row with no profile has none. */
+/** The per-person rows of a settings row's profile, by person id; a row with
+ *  no profile has none. */
 export async function loadProfilePeople(
-  db: Db,
+  db: DbOrTx,
   { profileId }: { profileId: number | null },
 ) {
   return profileId == null
@@ -41,5 +42,6 @@ export async function loadProfilePeople(
     : db
         .select()
         .from(schema.retirementProfilePeople)
-        .where(eq(schema.retirementProfilePeople.profileId, profileId));
+        .where(eq(schema.retirementProfilePeople.profileId, profileId))
+        .orderBy(asc(schema.retirementProfilePeople.personId));
 }

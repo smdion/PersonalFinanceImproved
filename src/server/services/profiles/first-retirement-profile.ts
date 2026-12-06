@@ -6,6 +6,7 @@ import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import type { DbOrTx, Db } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
+import { loadProfilePeople } from "@/server/data/retirement-settings";
 import { profilePersonValues } from "@/server/services/profiles/retirement-profile-people";
 
 /** The name of an install's first Retirement profile. */
@@ -100,11 +101,7 @@ export async function addPersonToRetirementProfile(
       .values(copiedSettingsRow({ ...householdFields, personId, profileId }));
   }
 
-  const peopleRows = await tx
-    .select()
-    .from(schema.retirementProfilePeople)
-    .where(eq(schema.retirementProfilePeople.profileId, profileId))
-    .orderBy(asc(schema.retirementProfilePeople.personId));
+  const peopleRows = await loadProfilePeople(tx, { profileId });
   const sourcePersonRow =
     peopleRows.find((r) => r.personId === primaryPersonId) ?? peopleRows[0];
   if (sourcePersonRow) {

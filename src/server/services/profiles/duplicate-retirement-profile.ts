@@ -6,6 +6,7 @@ import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { copiedSettingsRow } from "@/server/services/profiles/retirement-settings-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { loadProfilePeople } from "@/server/data/retirement-settings";
 
 export type RetirementProfile = typeof schema.retirementProfiles.$inferSelect;
 export type DuplicateInput = { sourceProfileId: number; name: string };
@@ -44,12 +45,9 @@ export function duplicateRetirementProfile(
       });
     }
 
-    const sourcePeopleRows = await tx
-      .select()
-      .from(schema.retirementProfilePeople)
-      .where(
-        eq(schema.retirementProfilePeople.profileId, input.sourceProfileId),
-      );
+    const sourcePeopleRows = await loadProfilePeople(tx, {
+      profileId: input.sourceProfileId,
+    });
     const sourcePrimaryPeopleRow =
       (primaryPerson
         ? sourcePeopleRows.find((r) => r.personId === primaryPerson.id)
