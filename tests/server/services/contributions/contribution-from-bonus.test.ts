@@ -58,7 +58,7 @@ const pay = [
 ];
 
 const summary = (row: ReturnType<typeof k401>) =>
-  aggregateContributionsByCategory([row], jobs, pay);
+  aggregateContributionsByCategory([row], jobs, pay, {});
 
 describe("contribution summary (aggregateContributionsByCategory)", () => {
   it("taken from bonus checks: 6% of the bonus too, matched on salary + bonus", () => {
@@ -98,12 +98,14 @@ describe("contribution lines (buildContributionDisplaySpecs)", () => {
       people,
       jobs,
       pay,
+      {},
     )[0]!;
     const off = buildContributionDisplaySpecs(
       [k401({ fromBonus: false })],
       people,
       jobs,
       pay,
+      {},
     )[0]!;
     expect(on.baseAnnual).toBeCloseTo(7_200, 2);
     expect(on.matchAnnual).toBeCloseTo(4_800, 2);
@@ -119,6 +121,7 @@ describe("projection specs (buildProfileContribData — profile switches use it 
     perfContributionScalingMap: new Map<number, string>(),
     personNameById: new Map([[1, "Alex"]]),
     accountBreakdownByCategory: {},
+    limits: {},
   };
   const build = (fromBonus: boolean) =>
     buildProfileContribData(
@@ -247,8 +250,8 @@ describe("employer match — each account's own election", () => {
   };
 
   it("summary: the 401(k) match stays on salary alone", () => {
-    const alone = aggregateContributionsByCategory([k], jobs, pay);
-    const both = aggregateContributionsByCategory([k, hsa], jobs, pay);
+    const alone = aggregateContributionsByCategory([k], jobs, pay, {});
+    const both = aggregateContributionsByCategory([k, hsa], jobs, pay, {});
     expect(alone.employerMatchByCategory["401k"]).toBeCloseTo(6_000, 2);
     expect(both.employerMatchByCategory["401k"]).toBeCloseTo(6_000, 2);
   });

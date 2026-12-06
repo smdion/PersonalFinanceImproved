@@ -32,11 +32,42 @@ import {
   matchPayGroupsWithBonus,
   storedMatchRate,
 } from "@/lib/pure/contributions/employer-match";
-import { loadAndApplyContribProfile } from "@/server/services/contributions/profile";
+import {
+  loadAndApplyContribProfile,
+  type applyContribProfileRow,
+} from "@/server/services/contributions/profile";
 import { annualContributionWithBonus } from "@/lib/pure/contributions/contribution-rows";
 import { rowPaySchedule } from "@/lib/pure/contributions/row-pay";
 import { jobBonusPayday } from "@/lib/pure/paycheck/bonus-check";
 import type { Db } from "@/lib/db";
+
+type MixRow = ReturnType<typeof applyContribProfileRow>["contribs"][number];
+
+/** Each tracked row's employer match on its match pay, grouped as the plan matches. */
+function mixMatch(
+  resolved: readonly { c: MixRow; matchPay: number; annual: number }[],
+  limits: Readonly<Record<string, number>>,
+) {
+  return computeGroupedEmployerMatch(
+    resolved.map(({ c, matchPay, annual }) => ({
+      id: c.id,
+      jobId: c.jobId,
+      personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
+      accountType: c.accountType,
+      parentCategory: c.parentCategory,
+      annual,
+      contributionMethod: c.contributionMethod,
+      salary: matchPay,
+      employerMatchType: c.employerMatchType,
+      employerMatchValue: toNumber(c.employerMatchValue),
+      employerMatchRate: storedMatchRate(c.employerMatchRate),
+      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
+      employerMatchTaxTreatment: c.employerMatchTaxTreatment,
+    })),
+    limits,
+  );
+}
 
 export async function loadContributionMix(
   db: Db,
@@ -62,9 +93,11 @@ export async function loadContributionMix(
     active,
   );
   // Capped over a person's rows (a limit spans accounts), then the tracked.
+  const people = await getAllPeople(db);
+  const capHousehold = await loadCapHousehold(db, people, null, asOf);
   const rows = capForRequest(
     effective,
-    await loadCapHousehold(db, await getAllPeople(db), null, asOf),
+    capHousehold,
     jobs,
     active,
     new Map(),
@@ -114,23 +147,7 @@ export async function loadContributionMix(
     };
   });
 
-  const match = computeGroupedEmployerMatch(
-    resolved.map(({ c, matchPay, annual }) => ({
-      id: c.id,
-      jobId: c.jobId,
-      personId: c.personId,
-      performanceAccountId: c.performanceAccountId,
-      accountType: c.accountType,
-      parentCategory: c.parentCategory,
-      annual,
-      salary: matchPay,
-      employerMatchType: c.employerMatchType,
-      employerMatchValue: toNumber(c.employerMatchValue),
-      employerMatchRate: storedMatchRate(c.employerMatchRate),
-      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-      employerMatchTaxTreatment: c.employerMatchTaxTreatment,
-    })),
-  );
+  const match = mixMatch(resolved, capHousehold.limits);
 
   const empty = (): ContributionMix => ({
     employeePreTax: 0,
