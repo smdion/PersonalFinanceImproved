@@ -636,15 +636,15 @@ export function useProjectionQueries(
             : mcQuery.isLoading || mcQuery.isFetching));
 
   // The main run as the hero reads it (the foreground run once done) and as the chart does
-  // (none while it runs, else it or the prefetch).
+  // (none while it runs, else it or the prefetch, the preview).
   const simulationInputsOf = (data: typeof mcQuery.data) =>
     data && "simulationInputs" in data ? data.simulationInputs : undefined;
+  const foregroundRun =
+    projectionMode === "monteCarlo" ? (mcQuery.data?.result ?? null) : null;
   const mainChartRun =
     projectionMode === "monteCarlo" && mcQuery.isFetching
       ? null
-      : ((projectionMode === "monteCarlo" ? mcQuery.data?.result : null) ??
-        mcPrefetchQuery.data?.result ??
-        null);
+      : (foregroundRun ?? mcPrefetchQuery.data?.result ?? null);
   const shownSimulation = viewSimulation(
     projectionView,
     {
@@ -659,6 +659,7 @@ export function useProjectionQueries(
       run:
         mcQuery.data?.result && !simulationLoading ? mcQuery.data.result : null,
       chartRun: mainChartRun,
+      chartRunIsPreview: !foregroundRun,
       inputs: simulationInputsOf(mcQuery.data),
     },
   );
@@ -686,9 +687,6 @@ export function useProjectionQueries(
         : null,
     };
   }, [chartRun]);
-
-  const simulationIsPrefetch =
-    projectionMode !== "monteCarlo" || !mcQuery.data?.result?.percentileBands;
 
   const mcChartPending =
     simulationLoading || (!simulationBandsByYear && mcPrefetchQuery.isFetching);
@@ -752,7 +750,6 @@ export function useProjectionQueries(
     simulationLoading,
     simulationBandsByYear,
     simulationStabilityBands,
-    simulationIsPrefetch,
     mcChartPending,
     simulationDetByYear,
     createSalaryOverride,

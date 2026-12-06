@@ -35,17 +35,26 @@ export function showsSimulationLine<Run extends object>(
   return readsOwnSimulation(projectionView) && !!altResult;
 }
 
-/** The Simulation run a view shows, picked once for the hero (`run`, with its `inputs`) and the
- *  chart (`chartRun`). A view that reads its own run shows only that run: none until it is here,
- *  never the main run. The baseline view shows the main run, the chart's with the prefetch. */
+/** A view's Simulation run for the hero (`run`, with its `inputs`) and the chart (`chartRun`,
+ *  and whether it is the prefetch preview). */
+type ViewSimulation<Run, Inputs> = {
+  run: Run | null;
+  chartRun: Run | null;
+  chartRunIsPreview: boolean;
+  inputs: Inputs | undefined;
+};
+
+/** The Simulation run a view shows, picked once for the hero and the chart. A view that reads
+ *  its own run shows only that run, never a preview: none until it is here, never the main run.
+ *  The baseline view shows the main run, the chart's with the prefetch. */
 export function viewSimulation<Run, Inputs>(
   projectionView: ProjectionView,
   own: { run: Run | null | undefined; inputs: Inputs | undefined },
-  main: { run: Run | null; chartRun: Run | null; inputs: Inputs | undefined },
-): { run: Run | null; chartRun: Run | null; inputs: Inputs | undefined } {
+  main: ViewSimulation<Run, Inputs>,
+): ViewSimulation<Run, Inputs> {
   if (!readsOwnSimulation(projectionView)) return main;
   const run = own.run ?? null;
-  return { run, chartRun: run, inputs: own.inputs };
+  return { run, chartRun: run, chartRunIsPreview: false, inputs: own.inputs };
 }
 
 /** The hero's note on what rate its baseline compounds at. */

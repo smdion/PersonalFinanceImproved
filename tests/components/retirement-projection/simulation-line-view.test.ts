@@ -37,9 +37,14 @@ describe("showsSimulationLine", () => {
 });
 
 describe("viewSimulation", () => {
-  const main = { run: "main", chartRun: "prefetch", inputs: "main preset" };
+  const main = {
+    run: "main",
+    chartRun: "prefetch",
+    chartRunIsPreview: true,
+    inputs: "main preset",
+  };
 
-  it("the baseline view shows the main run, the chart's with the prefetch", () => {
+  it("the baseline view shows the main run, the chart's with the prefetch, labelled a preview", () => {
     expect(
       viewSimulation("baseline", { run: "own", inputs: "own preset" }, main),
     ).toEqual(main);
@@ -51,15 +56,25 @@ describe("viewSimulation", () => {
     "coastFireCustom",
     "rateSeeded",
   ])(
-    "the %s view shows only its own run, and none until it is here",
+    "the %s view shows only its own run, never a preview, and none until it is here",
     (view) => {
       expect(
         viewSimulation(view, { run: "own", inputs: "own preset" }, main),
-      ).toEqual({ run: "own", chartRun: "own", inputs: "own preset" });
+      ).toEqual({
+        run: "own",
+        chartRun: "own",
+        chartRunIsPreview: false,
+        inputs: "own preset",
+      });
       for (const absent of [null, undefined])
         expect(
           viewSimulation(view, { run: absent, inputs: undefined }, main),
-        ).toEqual({ run: null, chartRun: null, inputs: undefined });
+        ).toEqual({
+          run: null,
+          chartRun: null,
+          chartRunIsPreview: false,
+          inputs: undefined,
+        });
     },
   );
 });

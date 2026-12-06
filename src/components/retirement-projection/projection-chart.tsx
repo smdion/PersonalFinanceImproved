@@ -74,7 +74,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     deflate,
     simulationBandsByYear,
     mcPrefetchQuery,
-    simulationIsPrefetch,
+    viewSimulation: { chartRunIsPreview },
     visibleColumns,
     columnLabel,
     balanceView,
@@ -362,7 +362,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
               Simulating...
             </span>
           )}
-          {hasSimulationData && simulationIsPrefetch && (
+          {hasSimulationData && chartRunIsPreview && (
             <span className="text-micro ml-2 font-normal text-purple-600 normal-case">
               Sim. preview
             </span>
@@ -991,7 +991,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                 style={{ backgroundColor: c.simulationMedian }}
               />{" "}
               Sim. median
-              {simulationIsPrefetch && (
+              {chartRunIsPreview && (
                 <span className="text-faint ml-0.5">(preview)</span>
               )}
             </span>

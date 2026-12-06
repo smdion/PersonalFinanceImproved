@@ -121,10 +121,14 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     engineQuery: { isLoading: false, error: null },
     mcPrefetchQuery: { data: null, isFetching: false },
     mcQuery: { data: null, error: null },
-    viewSimulation: { run: null, chartRun: null, inputs: undefined },
+    viewSimulation: {
+      run: null,
+      chartRun: null,
+      chartRunIsPreview: false,
+      inputs: undefined,
+    },
     simulationLoading: false,
     simulationBandsByYear: null,
-    simulationIsPrefetch: false,
     mcChartPending: false,
     coastFireSimulationQuery: {
       data: null,
@@ -414,7 +418,12 @@ describe("ProjectionHeroKpis", () => {
       viewSimulation(
         view,
         { run: own, inputs: undefined },
-        { run: mainRun, chartRun: mainRun, inputs: undefined },
+        {
+          run: mainRun,
+          chartRun: mainRun,
+          chartRunIsPreview: false,
+          inputs: undefined,
+        },
       );
     const { unmount } = render(
       <ProjectionHeroKpis
