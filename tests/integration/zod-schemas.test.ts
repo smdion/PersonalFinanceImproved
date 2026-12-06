@@ -547,6 +547,22 @@ describe("relocationScenarioParamsSchema", () => {
     expect(result.success).toBe(true);
   });
 
+  it("rejects a negative typed year adjustment amount", () => {
+    const result = relocationScenarioParamsSchema.safeParse({
+      ...validParams,
+      yearAdjustments: [{ year: 2027, monthlyExpenses: -1 }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts a zero typed year adjustment amount", () => {
+    const result = relocationScenarioParamsSchema.safeParse({
+      ...validParams,
+      yearAdjustments: [{ year: 2027, monthlyExpenses: 0 }],
+    });
+    expect(result.success).toBe(true);
+  });
+
   it("accepts params with large purchases", () => {
     const result = relocationScenarioParamsSchema.safeParse({
       ...validParams,
