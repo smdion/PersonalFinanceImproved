@@ -6,6 +6,7 @@ import { yearTaxRates } from "./bracket-growth";
 import { computeTaxableSS } from "./tax-estimation";
 import { taxAloneOn } from "./projection-year-handlers/work-pay";
 import type {
+  PreYearSetup,
   ProjectionContext,
   ProjectionLoopState,
 } from "./projection-year-handlers/types";
@@ -25,6 +26,8 @@ export function gapYearNeed(
     payByPerson: ReadonlyMap<number | undefined, number>;
     /** The year's budget, scaled to `fraction`. */
     budget: number;
+    /** Where the year's spending comes from (`spendingSourceOf`). */
+    spendingSource: PreYearSetup["spendingSource"];
     /** The employee's contributions. */
     employeeContributions: number;
     /** The year's W-2 wages as its whole tax year, as its record reads them (`workingYearWages`). */
@@ -71,13 +74,13 @@ export function gapYearNeed(
     ? paycheckTakeHome(ctx, year, payByPerson, args.saving)
     : { takeHome: 0, withheld: 0, deductions: 0, warnings: [] };
   const brought = takeHome * fraction;
-  // Contribution lines inflate with the budget and aren't in a typed figure.
-  const typedFigure = [...ctx.budgetOverrideMap.keys()].some((y) => y <= year);
-  const contributionLines = typedFigure
-    ? 0
-    : input.budgetContributionLines *
-      ctx.inflation.growth(year - input.asOfDate.getFullYear()) *
-      fraction;
+  // Contribution lines inflate with the budget; a typed or carried figure has none.
+  const contributionLines =
+    args.spendingSource === "budget"
+      ? input.budgetContributionLines *
+        ctx.inflation.growth(year - input.asOfDate.getFullYear()) *
+        fraction
+      : 0;
   const spending = Math.max(0, budget - contributionLines);
   const shortfall =
     spending - (brought + ssIncome - employeeContributions - ssTax);
