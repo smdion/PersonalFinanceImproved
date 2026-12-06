@@ -180,8 +180,6 @@ export function WhatIfTab({
     matchContribution,
     allColumnResults,
     apiActualsMap,
-    // buildPushPreviewItems / buildPullPreviewItems are deliberately NOT
-    // destructured — nothing in this sandbox may reach a real external sync.
   } = useBudgetDerivedData({
     data: budgetData,
     savingsGoals,

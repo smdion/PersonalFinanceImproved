@@ -48,6 +48,27 @@ describe("PushPreviewModal — destination wording", () => {
   });
 });
 
+describe("PushPreviewModal — items still loading", () => {
+  it.each(["push", "pull"] as const)(
+    "a %s shows that it is reading, never 'No changes', and has nothing to confirm",
+    (direction) => {
+      render(
+        <PushPreviewModal
+          title="Sync"
+          items={null}
+          onConfirm={vi.fn()}
+          onCancel={vi.fn()}
+          direction={direction}
+        />,
+      );
+      expect(screen.getByText("Reading what this changes…")).toBeTruthy();
+      expect(screen.queryByText(/No changes/)).toBeNull();
+      const confirm = screen.getByRole("button", { name: /0 Changes/ });
+      expect(confirm).toHaveProperty("disabled", true);
+    },
+  );
+});
+
 describe("PushPreviewModal — unreadable amounts", () => {
   it("names an item the push skips for a saved amount that isn't a number, never showing it as $0", () => {
     render(

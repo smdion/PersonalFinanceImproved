@@ -22,7 +22,8 @@ export type PushPreviewItem = {
   /** Why it's skipped, so named, never shown as $0: a push's (PushSkipReason, from
    *  budgetPushAmount); a pull's saved amounts have no column to write into ("missing"). */
   skipReason?: PushSkipReason;
-  /** Pull only: why its saved amount can't be read, shown as such; the pull fills it in. */
+  /** Why its current value can't be shown, shown as such: a pull's saved amount (the pull
+   *  fills it in), or a push's budget app goal ("missing": none this month). */
   currentReason?: "unreadable" | "missing";
 };
 
@@ -98,6 +99,23 @@ function PreviewRow({
   );
 }
 
+/** The line saying how many items change, or that none do. */
+function summary(
+  changed: number,
+  isRecalculate: boolean,
+  actionVerb: string,
+  applyTarget: string,
+) {
+  const plural = changed !== 1 ? "s" : "";
+  if (changed === 0)
+    return isRecalculate
+      ? "No changes — all goals already match the live calculation."
+      : `No changes to ${actionVerb.toLowerCase()} — all values match ${applyTarget}.`;
+  return isRecalculate
+    ? `${changed} goal${plural} will be recalculated from ${applyTarget}.`
+    : `${changed} item${plural} will be updated in ${applyTarget}.`;
+}
+
 export function PushPreviewModal({
   title,
   items,
@@ -109,7 +127,7 @@ export function PushPreviewModal({
   valueFormat = "currency",
 }: {
   title: string;
-  items: PushPreviewItem[];
+  items: PushPreviewItem[] | null; // null: still loading, nothing to confirm
   onConfirm: () => void;
   onCancel: () => void;
   isPending?: boolean;
@@ -121,14 +139,15 @@ export function PushPreviewModal({
 }) {
   const formatValue = (n: number) =>
     valueFormat === "percent" ? formatPercent(n / 100, 3) : formatCurrency(n);
-  const readable = items.filter((i) => !i.skipReason);
+  const listed = items ?? [];
+  const readable = listed.filter((i) => !i.skipReason);
   // A pull always fills in an amount it can't read.
   const isChange = (i: PushPreviewItem) =>
     i.currentReason !== undefined ||
     Math.abs(i.newValue - i.currentYnab) >= CHANGE_DETECTION_THRESHOLD;
   const changed = readable.filter(isChange);
   const unchanged = readable.filter((i) => !isChange(i));
-  const staleItems = items.filter((i) => i.stale);
+  const staleItems = listed.filter((i) => i.stale);
   const isPull = direction === "pull";
   const isRecalculate = direction === "recalculate";
   const beforeColumnLabel = isRecalculate
@@ -173,13 +192,9 @@ export function PushPreviewModal({
         {title}
       </h3>
       <p className="text-muted mb-3 text-xs">
-        {changed.length === 0
-          ? isRecalculate
-            ? "No changes — all goals already match the live calculation."
-            : `No changes to ${actionVerb.toLowerCase()} — all values match ${applyTarget}.`
-          : isRecalculate
-            ? `${changed.length} goal${changed.length !== 1 ? "s" : ""} will be recalculated from ${applyTarget}.`
-            : `${changed.length} item${changed.length !== 1 ? "s" : ""} will be updated in ${applyTarget}.`}
+        {items === null
+          ? "Reading what this changes…"
+          : summary(changed.length, isRecalculate, actionVerb, applyTarget)}
         {direction === "push" && changed.length > 0 && (
           <>
             {" "}
@@ -235,7 +250,7 @@ export function PushPreviewModal({
             (already match {applyTarget}).
           </p>
         )}
-        <UnreadableItemsNote items={items} isPull={isPull} />
+        <UnreadableItemsNote items={listed} isPull={isPull} />
       </div>
 
       <div className="flex items-center justify-end gap-2">

@@ -9,8 +9,8 @@
     "src/app/(dashboard)/brokerage/brokerage-year-table-head.tsx": 36,
     "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
-    "src/app/(dashboard)/budget/budget-content.tsx": 631,
-    "src/app/(dashboard)/budget/use-budget-derived-data.ts": 294,
+    "src/app/(dashboard)/budget/budget-content.tsx": 619,
+    "src/app/(dashboard)/budget/use-budget-derived-data.ts": 282,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 927,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
@@ -129,7 +129,7 @@
     "src/components/profiles/what-if/what-if-save-actions.tsx": 140,
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
-    "src/components/profiles/what-if/what-if-tab.tsx": 552,
+    "src/components/profiles/what-if/what-if-tab.tsx": 550,
     "src/components/retirement-projection/coast-fire-card.tsx": 400,
     "src/components/retirement-projection/decumulation-config.tsx": 426,
     "src/components/retirement-projection/index.tsx": 147,
@@ -456,10 +456,10 @@
       "BrokerageGoalsSection": 293
     },
     "src/app/(dashboard)/budget/budget-content.tsx": {
-      "BudgetContent": 559
+      "BudgetContent": 543
     },
     "src/app/(dashboard)/budget/use-budget-derived-data.ts": {
-      "useBudgetDerivedData": 229
+      "useBudgetDerivedData": 221
     },
     "src/app/(dashboard)/budget/use-budget-page-state.ts": {
       "useBudgetPageState": 200
@@ -726,7 +726,7 @@
       "WhatIfDeductionsEditor": 156
     },
     "src/components/profiles/what-if/what-if-tab.tsx": {
-      "WhatIfTab": 513
+      "WhatIfTab": 511
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
       "DecumulationConfig": 324
@@ -917,7 +917,7 @@
       "RelocationYearAdjustments": 229
     },
     "src/components/ui/push-preview-modal.tsx": {
-      "PushPreviewModal": 166
+      "PushPreviewModal": 163
     },
     "src/components/upkeep/utility-feed-card.tsx": {
       "UtilityFeedCard": 196

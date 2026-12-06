@@ -7,10 +7,6 @@
  */
 
 import { budgetItemAmount } from "@/lib/pure/budget/item-amount";
-import {
-  pullPreviewItems,
-  pushPreviewItems,
-} from "@/app/(dashboard)/budget/sync-preview-items";
 import { trpc } from "@/lib/trpc";
 import { useMemo, useCallback } from "react";
 import {
@@ -263,12 +259,6 @@ export function useBudgetDerivedData({
     return map;
   }, [apiActualsData]);
 
-  // ---- Push/pull preview builders (sync-preview-items.ts) ----
-  const buildPushPreviewItems = (activeColumn: number) =>
-    pushPreviewItems(rawItems, apiActualsMap, cols, activeColumn);
-  const buildPullPreviewItems = (activeColumn: number) =>
-    pullPreviewItems(rawItems, apiActualsMap, numCols, activeColumn);
-
   return {
     profile,
     cols,
@@ -288,7 +278,5 @@ export function useBudgetDerivedData({
     getCatTotals,
     sinkingFunds,
     apiActualsMap,
-    buildPushPreviewItems,
-    buildPullPreviewItems,
   };
 }
