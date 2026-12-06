@@ -380,3 +380,18 @@ describe("TaxesSection — brokerage-first note", () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe("TaxesSection — tax multiplier", () => {
+  it("says how the projection reads a stored multiplier outside 0–3×", () => {
+    renderTaxesSection({ taxMultiplier: "5" });
+    expect(
+      screen.getByText("higher rates expected, read as 3×"),
+    ).toBeInTheDocument();
+  });
+
+  it("adds nothing to a multiplier inside the range", () => {
+    renderTaxesSection({ taxMultiplier: "1.5" });
+    expect(screen.getByText("higher rates expected")).toBeInTheDocument();
+    expect(screen.queryByText(/read as/)).not.toBeInTheDocument();
+  });
+});

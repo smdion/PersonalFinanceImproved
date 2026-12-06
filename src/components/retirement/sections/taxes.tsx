@@ -14,6 +14,7 @@ import { BROKERAGE_FIRST_MAGI_NOTE } from "@/lib/config/withdrawal-order-labels"
 import { useId } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
+import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { HSA_DRAW_TREATMENT } from "@/lib/pure/accounts/early-access";
 import { Badge } from "@/components/ui/badge";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -58,6 +59,7 @@ export function TaxesSection({
 }: Props) {
   const id = useId();
   const filingStatus = settings.filingStatus;
+  const asRead = readTaxMultiplier(settings.taxMultiplier);
 
   // Saved withdrawal order/splits; NULL falls back to config defaults (as
   // `buildDecumulationDefaults` does). Order swaps save at once; splits on Save.
@@ -192,6 +194,7 @@ export function TaxesSection({
                 : Number(settings.taxMultiplier) > 1
                   ? "higher rates expected"
                   : "current rates"}
+              {asRead.notes.length > 0 && `, read as ${asRead.multiplier}×`}
             </span>
           </div>
         </div>
