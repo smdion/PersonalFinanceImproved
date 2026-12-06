@@ -40,10 +40,55 @@ type PaidConversion = Omit<Converted, "saleGains"> & {
   saleGainsOf: (sold: number) => number;
 };
 
-/** Passes at most. Each rises to the least sale that pays its own tax; a sold dollar adds at most its
- *  gain share × (20% + 3.8%, + 85% × the ordinary rate while benefits phase in) of tax. At 41% a
- *  pass, 30 close a $1B gap to a cent; at 55%, a $500,000 one. */
+/** Passes before the search. A sold dollar adds its gain share × (gains tax and NIIT, + 85% × the
+ *  ordinary rate while benefits phase in, scaled by the tax multiplier) of tax: passes settle fast
+ *  at a low rate, and a rate near 100% (a large multiplier) is left to the search. */
 const SALE_PASSES = 30;
+/** Doublings of the search's upper bound: past them, the tax rises faster than the sale for good. */
+const SALE_BOUND_DOUBLINGS = 60;
+
+/** The settled sale's exact tax: from `start` (the ordinary tax), each pass sells the whole cents
+ *  of the tax the last sale left, rising to the least sale that pays its own tax. Passes that don't
+ *  settle hand over to a search between the last sale and a doubled bound that pays its tax. */
+export function settledSaleTax(
+  start: number,
+  exactAt: (sold: number) => number,
+) {
+  const taxAt = (sold: number) => {
+    const exact = exactAt(sold);
+    if (!Number.isFinite(exact))
+      throw new Error("A Roth conversion's tax sale priced to no number");
+    return exact;
+  };
+  let sold = roundToCents(start);
+  let exact = taxAt(sold);
+  for (let pass = 1; pass < SALE_PASSES; pass++) {
+    const next = roundToCents(exact);
+    if (next === sold) return exact;
+    sold = next;
+    exact = taxAt(sold);
+  }
+  // Short sales hold `short` (cents); a sale that pays its tax holds `pays`.
+  let short = Math.round(sold * 100);
+  const paysItself = (cents: number) =>
+    Math.round(roundToCents(taxAt(cents / 100)) * 100) <= cents;
+  if (paysItself(short)) return exact;
+  let step = Math.max(1, Math.round(exact * 100) - short);
+  let pays = short + step;
+  for (let doubling = 0; !paysItself(pays); doubling++) {
+    if (doubling === SALE_BOUND_DOUBLINGS)
+      throw new Error("A Roth conversion's tax sale never pays its own tax");
+    short = pays;
+    step *= 2;
+    pays = short + step;
+  }
+  while (pays - short > 1) {
+    const mid = Math.floor((short + pays) / 2);
+    if (paysItself(mid)) pays = mid;
+    else short = mid;
+  }
+  return taxAt(pays / 100);
+}
 
 /** The conversion year re-priced: the row keeps the tax its draw was sized for, and the
  *  conversion's tax (`conversionTaxOnTop`) carries all it adds, gains tax and NIIT included. */
@@ -107,15 +152,7 @@ export function conversionTaxOnTop(
       );
     };
     // The sale is whole cents, so passes compare cents; the tax is the settled sale's.
-    let sold = roundToCents(withSale(0).exactOrdinaryTax);
-    let exact = exactAt(sold);
-    for (let pass = 1; pass < SALE_PASSES; pass++) {
-      const next = roundToCents(exact);
-      if (next === sold) break;
-      sold = next;
-      exact = exactAt(sold);
-    }
-    return exact;
+    return settledSaleTax(withSale(0).exactOrdinaryTax, exactAt);
   };
   return { tax, saleGainsOf };
 }
