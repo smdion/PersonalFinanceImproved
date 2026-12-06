@@ -9,6 +9,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { installSqliteBefore } from "./install-before";
 import { JOB_IDS, PROFILES, TAG, ZONE_SETTING } from "./bonus-year-cases";
 
 const REPO = process.cwd();
@@ -19,7 +20,6 @@ const AFTER = PROFILES.map((p) => p.after(2027));
 describe("the bonus-year tag through the real migrator (SQLite)", () => {
   let dir: string;
   const env = { ...process.env };
-  const journalPath = () => path.join(dir, FOLDER, "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
@@ -45,13 +45,7 @@ describe("the bonus-year tag through the real migrator (SQLite)", () => {
   /** An install migrated to just before the tag, holding the invented
    *  rows; the journal is then the shipped one, so the tag is pending. */
   function installBefore() {
-    const shipped = fs.readFileSync(journalPath(), "utf8");
-    const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-    const at = journal.entries.findIndex((e) => e.tag === TAG);
-    expect(at).toBeGreaterThan(0);
-    journal.entries.splice(at);
-    fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-    runSQLite();
+    installSqliteBefore(dir, TAG);
     const db = open();
     db.prepare(
       "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES (1, 'Invented', '1980-01-01', 1)",
@@ -69,7 +63,6 @@ describe("the bonus-year tag through the real migrator (SQLite)", () => {
       JSON.stringify(ZONE_SETTING.value),
     );
     db.close();
-    fs.writeFileSync(journalPath(), shipped);
   }
 
   /** Each profile's entries, as stored. */

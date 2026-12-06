@@ -10,7 +10,8 @@ import Database from "better-sqlite3";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
-import { runSQLite } from "../../db-migrate";
+import { reconcileSqliteReferenceData, runSQLite } from "../../db-migrate";
+import { installSqliteBefore } from "./install-before";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { STORED_JSON_TAG } from "@/lib/db/migrate/v0106-stored-json";
 import { MigrationRefusal } from "@/lib/db/migrate/converter-refusal";
@@ -71,13 +72,8 @@ describe("the stored-JSON tag through the real migrator (SQLite)", () => {
     cases: readonly SalaryCase[] = PROFILES,
     contributions: readonly ActiveFieldsCase[] = CONTRIBUTION_PROFILES,
   ) {
-    const shipped = fs.readFileSync(journalPath(), "utf8");
-    const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-    const at = journal.entries.findIndex((e) => e.tag === STORED_JSON_TAG);
-    expect(at).toBeGreaterThan(0);
-    journal.entries.splice(at);
-    fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-    runSQLite();
+    installSqliteBefore(dir, STORED_JSON_TAG);
+    reconcileSqliteReferenceData(); // an install then held its reference rows
     const db = open();
     db.prepare(
       "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES (?, ?, '1980-01-01', 1)",
@@ -118,7 +114,6 @@ describe("the stored-JSON tag through the real migrator (SQLite)", () => {
       );
     }
     db.close();
-    fs.writeFileSync(journalPath(), shipped);
   }
 
   /** Each invented profile's root as stored. */

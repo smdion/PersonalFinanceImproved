@@ -1874,13 +1874,16 @@ function handleSQLiteSquashUpgrade(
   return backupPath;
 }
 
+/** The migrator's run: the schema to the journal's newest tag, then the
+ *  reference data, which is written for that tag's schema. */
 export function runSQLite() {
-  /* eslint-disable @typescript-eslint/no-require-imports -- dynamic require for SQLite dialect */
-  const Database = require("better-sqlite3");
-  const { drizzle } = require("drizzle-orm/better-sqlite3");
-  const { migrate } = require("drizzle-orm/better-sqlite3/migrator");
-  /* eslint-enable @typescript-eslint/no-require-imports */
+  migrateSqliteSchema();
+  reconcileSqliteReferenceData();
+}
 
+function openSqlite(): SqliteDb {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- dynamic require for SQLite dialect
+  const Database = require("better-sqlite3");
   const dbPath = process.env.SQLITE_PATH ?? "data/ledgr.db";
   const dir = path.dirname(dbPath);
   if (!fs.existsSync(dir)) {
@@ -1892,6 +1895,24 @@ export function runSQLite() {
   sqlite.pragma("busy_timeout = 5000");
   sqlite.pragma("foreign_keys = ON");
   sqlite.pragma("synchronous = NORMAL");
+  return sqlite;
+}
+
+/** The schema step alone, as an install at an older tag holds it. */
+export function migrateSqliteSchema() {
+  const sqlite = openSqlite();
+  try {
+    applySqliteSchema(sqlite);
+  } finally {
+    sqlite.close();
+  }
+}
+
+function applySqliteSchema(sqlite: SqliteDb) {
+  /* eslint-disable @typescript-eslint/no-require-imports -- dynamic require for SQLite dialect */
+  const { drizzle } = require("drizzle-orm/better-sqlite3");
+  const { migrate } = require("drizzle-orm/better-sqlite3/migrator");
+  /* eslint-enable @typescript-eslint/no-require-imports */
 
   // Refuse a database older than the baseline before anything else.
   {
@@ -2005,7 +2026,7 @@ export function runSQLite() {
   // above, but retained as a safety net.
   const db = drizzle(sqlite);
   migrate(db, { migrationsFolder: "./drizzle-sqlite" });
-  log("info", "migrations_applied", { dialect: "sqlite", path: dbPath });
+  log("info", "migrations_applied", { dialect: "sqlite", path: sqlite.name });
 
   // Write upgrade banner flag if a backup was created
   if (backupPath) {
@@ -2029,9 +2050,12 @@ export function runSQLite() {
       });
     }
   }
+}
 
-  // Reference-data reconcile: the tax-data file. Mirrors the Postgres path
-  // above — fails loudly rather than warn-and-continue.
+/** The tax-data file. Mirrors the Postgres path: fails loudly rather than
+ *  warn-and-continue. */
+export function reconcileSqliteReferenceData() {
+  const sqlite = openSqlite();
   try {
     const file = readTaxDataFile();
     const presets = readSimulationPresetsFile();

@@ -11,6 +11,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { installSqliteBefore } from "./install-before";
 import { ROTH_OVERLAY_TAG } from "@/lib/db/migrate/v0111-roth-overlay";
 import { PERSON, ROWS } from "./roth-overlay-cases";
 
@@ -22,7 +23,6 @@ const SINCE = ROWS.filter((c) => c.overlay !== undefined);
 describe("the Roth-overlay tag through the real migrator (SQLite)", () => {
   let dir: string;
   const env = { ...process.env };
-  const journalPath = () => path.join(dir, FOLDER, "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
@@ -61,20 +61,13 @@ describe("the Roth-overlay tag through the real migrator (SQLite)", () => {
   /** An install migrated to just before the tag, holding the rows saved
    *  then; the journal is then the shipped one, so the tag is pending. */
   function installBefore() {
-    const shipped = fs.readFileSync(journalPath(), "utf8");
-    const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-    const at = journal.entries.findIndex((e) => e.tag === ROTH_OVERLAY_TAG);
-    expect(at).toBeGreaterThan(0);
-    journal.entries.splice(at);
-    fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-    runSQLite();
+    installSqliteBefore(dir, ROTH_OVERLAY_TAG);
     const db = open();
     db.prepare(
       "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES (?, ?, '1980-01-01', 1)",
     ).run(PERSON.id, PERSON.name);
     for (const c of BEFORE) insertRow(db, c.id, c.target);
     db.close();
-    fs.writeFileSync(journalPath(), shipped);
   }
 
   /** Rows saved after the tag, each with its switch, as writers save them. */

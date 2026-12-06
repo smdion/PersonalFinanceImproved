@@ -14,6 +14,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { installSqliteBefore } from "./install-before";
 import {
   CREDENTIALS_CONVERTER,
   CREDENTIALS_TAG,
@@ -47,7 +48,6 @@ const FOLDER = "drizzle-sqlite";
 describe("the credentials tag through the real migrator (SQLite)", () => {
   let dir: string;
   const env = { ...process.env };
-  const journalPath = () => path.join(dir, FOLDER, "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
@@ -72,13 +72,7 @@ describe("the credentials tag through the real migrator (SQLite)", () => {
   /** An install migrated to just before the tag, holding the cases' rows
    *  (SQLite keeps JSON as text); the journal is then the shipped one. */
   function installBefore() {
-    const shipped = fs.readFileSync(journalPath(), "utf8");
-    const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-    const at = journal.entries.findIndex((e) => e.tag === CREDENTIALS_TAG);
-    expect(at).toBeGreaterThan(0);
-    journal.entries.splice(at);
-    fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-    runSQLite();
+    installSqliteBefore(dir, CREDENTIALS_TAG);
     const db = open();
     const connection = db.prepare(
       "INSERT INTO api_connections (id, service, config) VALUES (?, ?, ?)",
@@ -107,7 +101,6 @@ describe("the credentials tag through the real migrator (SQLite)", () => {
     copy.run(2, 1, "people", 1, JSON.stringify(OTHER_TABLE_ROWS));
     copy.run(3, 2, "api_connections", 4, JSON.stringify(copies));
     db.close();
-    fs.writeFileSync(journalPath(), shipped);
   }
 
   /** Each config and version copy as the app reads it (JSON text parsed). */

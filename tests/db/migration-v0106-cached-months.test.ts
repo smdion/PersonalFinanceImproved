@@ -13,6 +13,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { runSQLite } from "../../db-migrate";
+import { installSqliteBefore } from "./install-before";
 import { CREDENTIALS_TAG } from "@/lib/db/migrate/v0106-credentials";
 import { CACHED_MONTHS_CONVERTER } from "@/lib/db/migrate/v0106-cached-months";
 import {
@@ -45,7 +46,6 @@ const fixture = () => ({
 describe("the cached-months step through the real migrator (SQLite)", () => {
   let dir: string;
   const env = { ...process.env };
-  const journalPath = () => path.join(dir, FOLDER, "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
@@ -69,13 +69,7 @@ describe("the cached-months step through the real migrator (SQLite)", () => {
   /** An install migrated to just before the tag, holding the cases' rows;
    *  the journal is then the shipped one. */
   function installBefore() {
-    const shipped = fs.readFileSync(journalPath(), "utf8");
-    const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-    const at = journal.entries.findIndex((e) => e.tag === CREDENTIALS_TAG);
-    expect(at).toBeGreaterThan(0);
-    journal.entries.splice(at);
-    fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-    runSQLite();
+    installSqliteBefore(dir, CREDENTIALS_TAG);
     const db = open();
     for (const [table, rows] of Object.entries(fixture()))
       for (const row of rows) {
@@ -85,7 +79,6 @@ describe("the cached-months step through the real migrator (SQLite)", () => {
         ).run(...Object.values(row));
       }
     db.close();
-    fs.writeFileSync(journalPath(), shipped);
   }
 
   const state = () => {

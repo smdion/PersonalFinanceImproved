@@ -15,7 +15,8 @@ import { randomBytes } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
-import { runSQLite } from "../../db-migrate";
+import { reconcileSqliteReferenceData, runSQLite } from "../../db-migrate";
+import { installSqliteBefore } from "./install-before";
 import { childFailure } from "../helpers/child-failure";
 import {
   ADOPTION,
@@ -33,7 +34,6 @@ const FOLDER = "drizzle-sqlite";
 describe("the first-retirement-profile tag through the real migrator (SQLite)", () => {
   let dir: string;
   const env = { ...process.env };
-  const journalPath = () => path.join(dir, FOLDER, "meta", "_journal.json");
   const open = () => new Database(process.env.SQLITE_PATH!);
 
   beforeEach(() => {
@@ -58,13 +58,8 @@ describe("the first-retirement-profile tag through the real migrator (SQLite)", 
    *  (and `profile`, when given); the journal is then the shipped one, so
    *  the tag is pending. */
   function installBefore(profile?: { id: number; name: string }, tag = TAG) {
-    const shipped = fs.readFileSync(journalPath(), "utf8");
-    const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-    const at = journal.entries.findIndex((e) => e.tag === tag);
-    expect(at).toBeGreaterThan(0);
-    journal.entries.splice(at);
-    fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-    runSQLite();
+    installSqliteBefore(dir, tag);
+    reconcileSqliteReferenceData(); // an install then held its reference rows
     const db = open();
     for (const p of PEOPLE)
       db.prepare(
@@ -88,7 +83,6 @@ describe("the first-retirement-profile tag through the real migrator (SQLite)", 
         s.ruleOf55 ? 1 : 0,
       );
     db.close();
-    fs.writeFileSync(journalPath(), shipped);
   }
 
   /** The profiles, the active setting, the settings rows' profile and the
