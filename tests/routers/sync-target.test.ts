@@ -20,9 +20,31 @@ vi.mock("@/lib/budget-api", async (importOriginal) => {
   };
 });
 
+// Runs once when a budget profile's row lock is taken: a write that commits
+// while the caller waits for the lock.
+const onProfileLock = vi.hoisted(() => ({
+  run: null as null | (() => void),
+}));
+vi.mock("@/server/data/lock-row", async (orig) => {
+  const real = await orig<typeof import("@/server/data/lock-row")>();
+  const schema = await import("@/lib/db/schema");
+  return {
+    ...real,
+    lockedRow: (...args: Parameters<typeof real.lockedRow>) => {
+      if (args[1] === schema.budgetProfiles && onProfileLock.run) {
+        const run = onProfileLock.run;
+        onProfileLock.run = null;
+        run();
+      }
+      return real.lockedRow(...args);
+    },
+  };
+});
+
 const STALE_PROFILE_ID = 9999;
 
 beforeEach(async () => {
+  onProfileLock.run = null;
   const mod = await import("@/lib/budget-api");
   for (const fn of [
     mod.getActiveBudgetApi,
@@ -78,6 +100,48 @@ describe.each(["ynab", "actual"] as const)("sync target (%s)", (service) => {
       expect(result.updated).toBe(1);
       expect(result.staleLink).toBe(true);
     });
+  });
+
+  it("the pull reads its target under the profile's row lock, so a column removed meanwhile is not written back", async () => {
+    const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValue(service);
+    (cacheGet as ReturnType<typeof vi.fn>).mockResolvedValue({
+      data: { categories: [{ id: "c1", goalTarget: 1500 }] },
+    });
+    const { caller, db, sqlite, cleanup } =
+      await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      const itemId = seed.itemIds[0]!;
+      sqlite.exec(
+        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, 1);
+         UPDATE budget_profiles SET column_labels = '["Lean","Full"]' WHERE id = ${seed.profileId};
+         UPDATE budget_items SET amounts = '[100,200]' WHERE id = ${itemId}`,
+      );
+      await caller.budget.linkToApi({
+        budgetItemId: itemId,
+        service,
+        apiCategoryId: "c1",
+        apiCategoryName: "Linked",
+        syncDirection: "pull",
+      });
+      // Column "Lean" is removed while the pull waits for the lock.
+      onProfileLock.run = () =>
+        sqlite.exec(
+          `UPDATE budget_profiles SET column_labels = '["Full"]' WHERE id = ${seed.profileId};
+           UPDATE budget_items SET amounts = '[200]' WHERE id = ${itemId};
+           UPDATE api_connections SET linked_column_index = 0 WHERE service = '${service}'`,
+        );
+      const result = await caller.budget.syncBudgetFromApi();
+      expect(onProfileLock.run).toBeNull();
+      expect(result.updated).toBe(1);
+      const row = sqlite
+        .prepare("SELECT amounts FROM budget_items WHERE id = ?")
+        .get(itemId) as { amounts: string };
+      expect(JSON.parse(row.amounts)).toEqual([1500]);
+    } finally {
+      cleanup();
+    }
   });
 
   it("the push sends the active profile when the link names a deleted one", async () => {

@@ -1,5 +1,6 @@
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
+import { lockedRow } from "@/server/data/lock-row";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
@@ -16,7 +17,12 @@ import {
   requireActiveBudgetApi,
   requireBudgetClient,
 } from "@/server/services/budget/budget-client";
-import type { BudgetAPIClient, PreparedGoalWrite } from "@/lib/budget-api";
+import type {
+  BudgetAPIClient,
+  BudgetApiService,
+  PreparedGoalWrite,
+} from "@/lib/budget-api";
+import type { BudgetCategory } from "@/lib/budget-api/types";
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { writeStamp } from "@/lib/utils/clock";
@@ -51,24 +57,55 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
     monthCache.data.categories.map((c) => [c.id, c]),
   );
 
-  // The profile and column the preview and the push read, never a client's.
-  const {
-    profile,
-    column: colIndex,
-    staleLink,
-  } = await getSyncBudgetTarget(ctx.db, active);
-  if (!profile)
+  return ctx.db.transaction(async (tx) => {
+    const { profile, column, staleLink } = await lockedPullTarget(tx, active);
+    const pulled = await pullIntoProfile(
+      tx,
+      active,
+      profile.id,
+      column,
+      apiCategories,
+    );
+    return { ...pulled, staleLink };
+  });
+}
+
+/** The profile and column the preview and the push read, never a client's,
+ *  read again under the profile's row lock (the one column edits take), so a
+ *  column removed while the pull waits is never written back. */
+async function lockedPullTarget(tx: DbOrTx, service: BudgetApiService) {
+  const target = await getSyncBudgetTarget(tx, service);
+  if (!target.profile)
     throw new TRPCError({
       code: "NOT_FOUND",
       message: "No linked or active budget profile",
     });
+  await lockedRow(tx, schema.budgetProfiles, target.profile.id);
+  const underLock = await getSyncBudgetTarget(tx, service);
+  const { profile } = underLock;
+  if (profile?.id !== target.profile.id)
+    throw new TRPCError({
+      code: "CONFLICT",
+      message: "The budget profile this sync writes changed. Try again.",
+    });
+  return { ...underLock, profile };
+}
 
-  const itemRows = await ctx.db
+/** Writes each pulled goal target into column `colIndex` of the profile's
+ *  items linked for pull, inside the caller's transaction. */
+async function pullIntoProfile(
+  tx: DbOrTx,
+  active: BudgetApiService,
+  profileId: number,
+  colIndex: number,
+  apiCategories: ReadonlyMap<string, Pick<BudgetCategory, "goalTarget">>,
+) {
+  const itemRows = await tx
     .select()
     .from(schema.budgetItems)
-    .where(eq(schema.budgetItems.profileId, profile.id));
+    .where(eq(schema.budgetItems.profileId, profileId));
   const itemLinks = await loadBudgetItemLinks(
-    ctx.db,
+    tx,
     itemRows.map((i) => i.id),
     active,
   );
@@ -106,11 +143,11 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
     }
     amounts[colIndex] = roundToCents(apiCat.goalTarget);
 
-    await ctx.db
+    await tx
       .update(schema.budgetItems)
       .set({ amounts })
       .where(eq(schema.budgetItems.id, item.id));
-    await setBudgetItemLink(ctx.db, {
+    await setBudgetItemLink(tx, {
       budgetItemId: item.id,
       service: active,
       categoryId: item.apiCategoryId,
@@ -121,7 +158,7 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
     updated++;
   }
 
-  return { updated, skippedUnwritable, staleLink };
+  return { updated, skippedUnwritable };
 }
 
 /** The push's reads, every one before the first write (a read that fails
