@@ -74,7 +74,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -237,6 +236,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -289,7 +289,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -452,6 +451,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -504,7 +504,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -667,6 +666,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -719,7 +719,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -882,6 +881,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -934,7 +934,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1097,6 +1096,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -1149,7 +1149,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1312,6 +1311,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -1365,7 +1365,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1528,6 +1527,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -1581,7 +1581,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1744,6 +1743,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -1797,7 +1797,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1960,6 +1959,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -2008,7 +2008,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2170,6 +2169,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -2218,7 +2218,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2382,6 +2381,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -2430,7 +2430,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2594,6 +2593,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -2642,7 +2642,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2807,6 +2806,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -2855,7 +2855,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -3020,6 +3019,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -3068,7 +3068,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -3233,6 +3232,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -3286,7 +3286,6 @@
      "source": "roth"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -3451,6 +3450,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -3507,7 +3507,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -3672,6 +3671,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -3725,7 +3725,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -3890,6 +3889,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -3943,7 +3943,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -4108,6 +4107,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -4161,7 +4161,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -4326,6 +4325,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -4379,7 +4379,6 @@
      "source": "brokerage"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -4544,6 +4543,7 @@
      "category": "hsa"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -4606,7 +4606,6 @@
      "source": "hsa"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -4771,6 +4770,7 @@
      "category": "ira"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -4824,7 +4824,6 @@
      "source": "hsa"
     }
    ],
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -4989,6 +4988,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -5037,7 +5037,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -5202,6 +5201,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -5250,7 +5250,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -5415,6 +5414,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -5463,7 +5463,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -5628,6 +5627,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -5676,7 +5676,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -5841,6 +5840,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -5889,7 +5889,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -6054,6 +6053,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -6102,7 +6102,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -6267,6 +6266,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -6315,7 +6315,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -6480,6 +6479,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -6528,7 +6528,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -6693,6 +6692,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -6741,7 +6741,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -6906,6 +6905,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -6954,7 +6954,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -7119,6 +7118,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -7167,7 +7167,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -7332,6 +7331,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -7380,7 +7380,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -7545,6 +7544,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -7593,7 +7593,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -7758,6 +7757,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -7806,7 +7806,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -7971,6 +7970,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -8019,7 +8019,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -8184,6 +8183,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -8232,7 +8232,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -8397,6 +8396,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -8445,7 +8445,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -8610,6 +8609,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -8658,7 +8658,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -8823,6 +8822,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -8871,7 +8871,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -9036,6 +9035,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -9084,7 +9084,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -9249,6 +9248,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -9297,7 +9297,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -9462,6 +9461,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -9510,7 +9510,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -9675,6 +9674,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -9723,7 +9723,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -9888,6 +9887,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -9936,7 +9936,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -10101,6 +10100,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"
@@ -10149,7 +10149,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -10314,6 +10313,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Sam"

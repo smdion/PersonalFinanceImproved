@@ -79,7 +79,7 @@ export function decumulationYearRow(
     spending: roundToCents(leftAfterRmd - reinvested.socialSecurity + ssIncome),
     withdrawalSized: state.portfolioWithdrawal !== null,
     budgetOnlyExpenses: roundToCents(state.budgetOnlyExpenses * spendingShare),
-    hasBudgetOverride: thisYear.setup.typedThisYear,
+    spendingSource: thisYear.setup.spendingSource,
     brokerageContribution: flow.contributions.decumBrokerageContribution,
     brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,

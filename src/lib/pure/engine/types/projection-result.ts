@@ -285,7 +285,6 @@ export type EngineAccumulationYear = YearRowBase & {
   /** Projected annual expenses (inflated or budget-overridden). */
   projectedExpenses: number;
   hasSalaryOverride: boolean;
-  hasBudgetOverride: boolean;
   /** Pro-rate fraction for year 0 (e.g. 0.833 = 10 of 12 months remaining). null for full years. */
   proRateFraction: number | null;
   /** Total target contribution (salary × effective contribution rate). */
@@ -362,7 +361,6 @@ export type EngineDecumulationYear = YearRowBase & {
   /** The budget trajectory (growth + per-year overrides, never a strategy's adjustment); "vs
    *  Budget" comparisons read this. Equals `projectedExpenses` for Fixed. */
   budgetOnlyExpenses: number;
-  hasBudgetOverride: boolean;
   /** Brokerage (Portfolio-category) contributions that continue post-retirement. */
   brokerageContribution: number;
   /** Brokerage ramp amount continuing post-retirement. */

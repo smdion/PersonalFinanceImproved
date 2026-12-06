@@ -68,7 +68,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -112,7 +111,8 @@
          "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -142,7 +142,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -213,7 +212,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -243,7 +243,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -314,7 +313,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -344,7 +344,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -415,7 +414,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -445,7 +445,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -516,7 +515,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -546,7 +546,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -617,7 +616,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -647,7 +647,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -718,7 +717,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -748,7 +748,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -819,7 +818,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -849,7 +849,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -920,7 +919,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -950,7 +950,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1021,7 +1020,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1051,7 +1051,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1122,7 +1121,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1152,7 +1152,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1223,7 +1222,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1253,7 +1253,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1324,7 +1323,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1354,7 +1354,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1425,7 +1424,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1455,7 +1455,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1526,7 +1525,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1556,7 +1556,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1627,7 +1626,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1657,7 +1657,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1728,7 +1727,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -1758,7 +1758,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -1829,7 +1828,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -1872,7 +1872,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -1961,6 +1960,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -2013,7 +2013,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2102,6 +2101,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -2154,7 +2154,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2243,6 +2242,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -2295,7 +2295,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2384,6 +2383,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -2436,7 +2436,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2525,150 +2524,7 @@
          "category": "hsa"
         }
        ],
-       "ssIncomeByPerson": [
-        {
-         "personName": "Jamie"
-        },
-        {
-         "personName": "Pat"
-        }
-       ],
-       "unmetNeedMaterial": false,
-       "withdrawalSized": true
-      },
-      {
-       "acaStatus": "not_checked",
-       "acaSubsidyPreserved": false,
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "avoidPenalizedWithdrawals": true,
-        "discretionaryWithdrawalOrder": "roth_first",
-        "qcdMaximize": false,
-        "rmdExcessHandling": "reinvest",
-        "rmdSmoothingEnabled": false,
-        "rothBracketOverlay": true,
-        "withdrawalOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "brokerage",
-         "hsa"
-        ],
-        "withdrawalRoutingMode": "bracket_filling"
-       },
-       "discretionaryTierBreakdown": [
-        {
-         "source": "brokerage"
-        },
-        {
-         "source": "brokerage"
-        }
-       ],
-       "hasBudgetOverride": false,
-       "phase": "decumulation",
-       "preWithdrawalAcctBal": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "rmdOverrodeRouting": false,
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "403b",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Retirement",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        }
-       ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -2724,7 +2580,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2813,6 +2668,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -2868,7 +2724,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -2957,6 +2812,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -3012,7 +2868,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3101,6 +2956,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -3156,7 +3012,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3245,6 +3100,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -3300,7 +3156,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3389,6 +3244,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -3444,7 +3300,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3533,6 +3388,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -3588,7 +3444,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3677,6 +3532,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -3732,7 +3588,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3821,6 +3676,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -3876,7 +3732,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -3965,6 +3820,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -4020,7 +3876,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4109,6 +3964,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -4164,7 +4020,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4253,6 +4108,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -4308,7 +4164,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4397,6 +4252,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -4452,7 +4308,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4541,6 +4396,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -4596,7 +4452,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4685,6 +4540,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -4740,7 +4596,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4829,6 +4684,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -4884,7 +4740,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -4973,6 +4828,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -5028,7 +4884,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5117,6 +4972,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -5172,7 +5028,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5261,6 +5116,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -5316,7 +5172,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5405,6 +5260,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -5460,7 +5316,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5549,6 +5404,151 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
+       "ssIncomeByPerson": [
+        {
+         "personName": "Jamie"
+        },
+        {
+         "personName": "Pat"
+        }
+       ],
+       "unmetNeedMaterial": false,
+       "withdrawalSized": true
+      },
+      {
+       "acaStatus": "not_checked",
+       "acaSubsidyPreserved": false,
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "avoidPenalizedWithdrawals": true,
+        "discretionaryWithdrawalOrder": "roth_first",
+        "qcdMaximize": false,
+        "rmdExcessHandling": "reinvest",
+        "rmdSmoothingEnabled": false,
+        "rothBracketOverlay": true,
+        "withdrawalOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "brokerage",
+         "hsa"
+        ],
+        "withdrawalRoutingMode": "bracket_filling"
+       },
+       "discretionaryTierBreakdown": [
+        {
+         "source": "brokerage"
+        },
+        {
+         "source": "brokerage"
+        }
+       ],
+       "phase": "decumulation",
+       "preWithdrawalAcctBal": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "rmdOverrodeRouting": false,
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "403b",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "403b",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "hsa",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Retirement",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        }
+       ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -5608,7 +5608,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -5697,6 +5696,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -5776,7 +5776,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -5820,7 +5819,8 @@
          "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -5850,7 +5850,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -5921,7 +5920,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -5951,7 +5951,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6022,7 +6021,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6052,7 +6052,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6123,7 +6122,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6153,7 +6153,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6224,7 +6223,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6254,7 +6254,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6325,7 +6324,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6355,7 +6355,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6426,7 +6425,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6456,7 +6456,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6527,7 +6526,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6557,7 +6557,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6628,7 +6627,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6658,7 +6658,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6729,7 +6728,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6759,7 +6759,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6830,7 +6829,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6860,7 +6860,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -6931,7 +6930,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -6961,7 +6961,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -7032,7 +7031,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7062,7 +7062,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -7133,7 +7132,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7163,7 +7163,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -7234,7 +7233,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7264,7 +7264,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -7335,7 +7334,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7365,7 +7365,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -7436,7 +7435,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -7466,7 +7466,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -7537,7 +7536,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -7575,7 +7575,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -7664,6 +7663,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -7711,7 +7711,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -7800,6 +7799,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -7847,7 +7847,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -7936,6 +7935,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -7983,7 +7983,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -8072,6 +8071,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -8119,7 +8119,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -8208,6 +8207,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -8255,7 +8255,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -8344,6 +8343,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -8391,7 +8391,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -8480,6 +8479,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -8527,7 +8527,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -8616,6 +8615,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -8663,7 +8663,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -8752,6 +8751,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -8799,7 +8799,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -8888,6 +8887,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -8935,7 +8935,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9024,6 +9023,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -9071,7 +9071,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9160,6 +9159,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -9207,7 +9207,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9296,6 +9295,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -9343,7 +9343,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9432,6 +9431,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -9479,7 +9479,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9568,6 +9567,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -9615,7 +9615,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9704,6 +9703,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -9751,7 +9751,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9840,6 +9839,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -9887,7 +9887,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -9976,6 +9975,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10023,7 +10023,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -10112,6 +10111,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10159,7 +10159,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -10248,6 +10247,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10295,7 +10295,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -10384,6 +10383,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10431,7 +10431,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -10520,6 +10519,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10567,7 +10567,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -10656,6 +10655,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10703,7 +10703,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -10792,6 +10791,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10839,7 +10839,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -10928,6 +10927,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -10975,7 +10975,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -11064,6 +11063,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -11111,7 +11111,6 @@
         ],
         "withdrawalRoutingMode": "bracket_filling"
        },
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -11200,6 +11199,7 @@
          "category": "brokerage"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -11279,7 +11279,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -11323,7 +11322,8 @@
          "parentCategory": "Retirement",
          "taxType": "afterTax"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -11353,7 +11353,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -11424,7 +11423,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -11454,7 +11454,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -11525,7 +11524,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -11555,7 +11555,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -11626,7 +11625,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -11656,7 +11656,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -11727,7 +11726,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -11757,7 +11757,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -11828,7 +11827,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -11858,7 +11858,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -11929,7 +11928,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -11959,7 +11959,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12030,7 +12029,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12060,7 +12060,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12131,7 +12130,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12161,7 +12161,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12232,7 +12231,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12262,7 +12262,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12333,7 +12332,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12363,7 +12363,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12434,7 +12433,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12464,7 +12464,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12535,7 +12534,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12565,7 +12565,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12636,7 +12635,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12666,7 +12666,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12737,7 +12736,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12767,7 +12767,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12838,7 +12837,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12868,7 +12868,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -12939,7 +12938,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "balanceByAccount": {
@@ -12969,7 +12969,6 @@
         ],
         "routingMode": "waterfall"
        },
-       "hasBudgetOverride": false,
        "hasSalaryOverride": false,
        "phase": "accumulation",
        "sliceTotals": [
@@ -13040,7 +13039,8 @@
          "cappedByTaxType": false,
          "category": "brokerage"
         }
-       ]
+       ],
+       "spendingSource": "budget"
       },
       {
        "acaStatus": "not_checked",
@@ -13083,7 +13083,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13172,6 +13171,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -13224,7 +13224,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13313,6 +13312,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -13365,7 +13365,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13454,6 +13453,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -13506,7 +13506,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13595,6 +13594,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -13647,7 +13647,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13736,6 +13735,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -13788,7 +13788,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -13877,6 +13876,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -13929,7 +13929,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14018,6 +14017,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -14070,7 +14070,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14159,6 +14158,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -14211,7 +14211,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14300,6 +14299,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -14352,7 +14352,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14441,6 +14440,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -14493,7 +14493,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14582,6 +14581,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -14634,7 +14634,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14723,6 +14722,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -14775,7 +14775,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -14864,6 +14863,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -14916,7 +14916,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15005,6 +15004,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -15057,7 +15057,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15146,6 +15145,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -15198,7 +15198,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15287,6 +15286,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -15339,7 +15339,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15428,6 +15427,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -15480,7 +15480,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15569,6 +15568,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -15621,7 +15621,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15710,6 +15709,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -15762,7 +15762,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15851,6 +15850,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -15903,7 +15903,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -15992,6 +15991,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -16044,7 +16044,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16133,6 +16132,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -16185,7 +16185,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16274,6 +16273,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -16326,7 +16326,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16415,6 +16414,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -16467,7 +16467,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16556,6 +16555,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -16608,7 +16608,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16697,6 +16696,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -16749,7 +16749,6 @@
          "source": "brokerage"
         }
        ],
-       "hasBudgetOverride": false,
        "phase": "decumulation",
        "preWithdrawalAcctBal": {
         "401k": {
@@ -16838,6 +16837,7 @@
          "category": "hsa"
         }
        ],
+       "spendingSource": "budget",
        "ssIncomeByPerson": [
         {
          "personName": "Jamie"
@@ -16917,7 +16917,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -16961,7 +16960,8 @@
         "parentCategory": "Retirement",
         "taxType": "afterTax"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -16991,7 +16991,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17062,7 +17061,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17092,7 +17092,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17163,7 +17162,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17193,7 +17193,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17264,7 +17263,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17294,7 +17294,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17365,7 +17364,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17395,7 +17395,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17466,7 +17465,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17496,7 +17496,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17567,7 +17566,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17597,7 +17597,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17668,7 +17667,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17698,7 +17698,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17769,7 +17768,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17799,7 +17799,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17870,7 +17869,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -17900,7 +17900,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -17971,7 +17970,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -18001,7 +18001,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -18072,7 +18071,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -18102,7 +18102,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -18173,7 +18172,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -18203,7 +18203,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -18274,7 +18273,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -18304,7 +18304,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -18375,7 +18374,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -18405,7 +18405,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -18476,7 +18475,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -18506,7 +18506,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -18577,7 +18576,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "balanceByAccount": {
@@ -18607,7 +18607,6 @@
        ],
        "routingMode": "waterfall"
       },
-      "hasBudgetOverride": false,
       "hasSalaryOverride": false,
       "phase": "accumulation",
       "sliceTotals": [
@@ -18678,7 +18677,8 @@
         "cappedByTaxType": false,
         "category": "brokerage"
        }
-      ]
+      ],
+      "spendingSource": "budget"
      },
      {
       "acaStatus": "not_checked",
@@ -18721,7 +18721,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -18810,6 +18809,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -18862,7 +18862,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -18951,6 +18950,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -19003,7 +19003,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19092,150 +19091,7 @@
         "category": "hsa"
        }
       ],
-      "ssIncomeByPerson": [
-       {
-        "personName": "Jamie"
-       },
-       {
-        "personName": "Pat"
-       }
-      ],
-      "unmetNeedMaterial": false,
-      "withdrawalSized": true
-     },
-     {
-      "acaStatus": "not_checked",
-      "acaSubsidyPreserved": false,
-      "balanceByAccount": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "config": {
-       "avoidPenalizedWithdrawals": true,
-       "discretionaryWithdrawalOrder": "roth_first",
-       "qcdMaximize": false,
-       "rmdExcessHandling": "reinvest",
-       "rmdSmoothingEnabled": false,
-       "rothBracketOverlay": true,
-       "withdrawalOrder": [
-        "401k",
-        "403b",
-        "ira",
-        "brokerage",
-        "hsa"
-       ],
-       "withdrawalRoutingMode": "bracket_filling"
-      },
-      "discretionaryTierBreakdown": [
-       {
-        "source": "brokerage"
-       },
-       {
-        "source": "brokerage"
-       }
-      ],
-      "hasBudgetOverride": false,
-      "phase": "decumulation",
-      "preWithdrawalAcctBal": {
-       "401k": {
-        "structure": "roth_traditional"
-       },
-       "403b": {
-        "structure": "roth_traditional"
-       },
-       "brokerage": {
-        "structure": "basis_tracking"
-       },
-       "hsa": {
-        "structure": "single_bucket"
-       },
-       "ira": {
-        "structure": "roth_traditional"
-       }
-      },
-      "rmdOverrodeRouting": false,
-      "sliceTotals": [
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "401k",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "403b",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "403b",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "preTax"
-       },
-       {
-        "category": "ira",
-        "parentCategory": "Retirement",
-        "taxType": "taxFree"
-       },
-       {
-        "category": "hsa",
-        "parentCategory": "Retirement",
-        "taxType": "hsa"
-       },
-       {
-        "category": "brokerage",
-        "parentCategory": "Retirement",
-        "taxType": "afterTax"
-       }
-      ],
-      "slots": [
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "brokerage"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "401k"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "403b"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "ira"
-       },
-       {
-        "cappedByAccount": false,
-        "cappedByTaxType": false,
-        "category": "hsa"
-       }
-      ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -19291,7 +19147,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19380,6 +19235,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -19435,7 +19291,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19524,6 +19379,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -19579,7 +19435,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19668,6 +19523,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -19723,7 +19579,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19812,6 +19667,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -19867,7 +19723,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -19956,6 +19811,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -20011,7 +19867,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20100,6 +19955,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -20155,7 +20011,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20244,6 +20099,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -20299,7 +20155,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20388,6 +20243,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -20443,7 +20299,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20532,6 +20387,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -20587,7 +20443,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20676,6 +20531,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -20731,7 +20587,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20820,6 +20675,151 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
+      "ssIncomeByPerson": [
+       {
+        "personName": "Jamie"
+       },
+       {
+        "personName": "Pat"
+       }
+      ],
+      "unmetNeedMaterial": false,
+      "withdrawalSized": true
+     },
+     {
+      "acaStatus": "not_checked",
+      "acaSubsidyPreserved": false,
+      "balanceByAccount": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "config": {
+       "avoidPenalizedWithdrawals": true,
+       "discretionaryWithdrawalOrder": "roth_first",
+       "qcdMaximize": false,
+       "rmdExcessHandling": "reinvest",
+       "rmdSmoothingEnabled": false,
+       "rothBracketOverlay": true,
+       "withdrawalOrder": [
+        "401k",
+        "403b",
+        "ira",
+        "brokerage",
+        "hsa"
+       ],
+       "withdrawalRoutingMode": "bracket_filling"
+      },
+      "discretionaryTierBreakdown": [
+       {
+        "source": "brokerage"
+       },
+       {
+        "source": "brokerage"
+       }
+      ],
+      "phase": "decumulation",
+      "preWithdrawalAcctBal": {
+       "401k": {
+        "structure": "roth_traditional"
+       },
+       "403b": {
+        "structure": "roth_traditional"
+       },
+       "brokerage": {
+        "structure": "basis_tracking"
+       },
+       "hsa": {
+        "structure": "single_bucket"
+       },
+       "ira": {
+        "structure": "roth_traditional"
+       }
+      },
+      "rmdOverrodeRouting": false,
+      "sliceTotals": [
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "401k",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "403b",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "403b",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "preTax"
+       },
+       {
+        "category": "ira",
+        "parentCategory": "Retirement",
+        "taxType": "taxFree"
+       },
+       {
+        "category": "hsa",
+        "parentCategory": "Retirement",
+        "taxType": "hsa"
+       },
+       {
+        "category": "brokerage",
+        "parentCategory": "Retirement",
+        "taxType": "afterTax"
+       }
+      ],
+      "slots": [
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "brokerage"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "401k"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "403b"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "ira"
+       },
+       {
+        "cappedByAccount": false,
+        "cappedByTaxType": false,
+        "category": "hsa"
+       }
+      ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -20879,7 +20879,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -20968,6 +20967,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -21027,7 +21027,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21116,6 +21115,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -21175,7 +21175,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21264,6 +21263,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -21323,7 +21323,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21412,6 +21411,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -21471,7 +21471,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21560,6 +21559,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -21619,7 +21619,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21708,6 +21707,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -21767,7 +21767,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -21856,6 +21855,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -21915,7 +21915,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22004,6 +22003,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -22063,7 +22063,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22152,6 +22151,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -22211,7 +22211,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22300,6 +22299,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -22359,7 +22359,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22448,6 +22447,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"
@@ -22507,7 +22507,6 @@
         "source": "brokerage"
        }
       ],
-      "hasBudgetOverride": false,
       "phase": "decumulation",
       "preWithdrawalAcctBal": {
        "401k": {
@@ -22596,6 +22595,7 @@
         "category": "hsa"
        }
       ],
+      "spendingSource": "budget",
       "ssIncomeByPerson": [
        {
         "personName": "Jamie"

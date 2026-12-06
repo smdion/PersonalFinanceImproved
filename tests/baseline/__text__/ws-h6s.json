@@ -62,7 +62,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -157,6 +156,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -197,7 +197,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -292,6 +291,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -332,7 +332,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -427,6 +426,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -467,7 +467,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -562,6 +561,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -602,7 +602,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -697,6 +696,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -737,7 +737,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -832,6 +831,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -872,7 +872,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -967,6 +966,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1007,7 +1007,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1102,6 +1101,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1142,7 +1142,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1237,6 +1236,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1277,7 +1277,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1372,6 +1371,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1412,7 +1412,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1507,6 +1506,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1547,7 +1547,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1642,6 +1641,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1682,7 +1682,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1777,6 +1776,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1817,7 +1817,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -1912,6 +1911,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -1952,7 +1952,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2047,6 +2046,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -2087,7 +2087,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2182,6 +2181,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -2222,7 +2222,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2317,6 +2316,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -2357,7 +2357,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2452,6 +2451,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -2492,7 +2492,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2587,6 +2586,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -2627,7 +2627,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2722,6 +2721,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true
@@ -2762,7 +2762,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "ira",
@@ -2857,6 +2856,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "strategyAction": "rmd_based",
    "unmetNeedMaterial": false,
    "withdrawalSized": true

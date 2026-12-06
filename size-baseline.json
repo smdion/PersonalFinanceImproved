@@ -186,10 +186,10 @@
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
     "src/components/retirement-projection/table/lump-sums.ts": 32,
     "src/components/retirement-projection/table/projection-columns.ts": 112,
-    "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 184,
+    "src/components/retirement-projection/table/projection-table-accum-balances.model.ts": 181,
     "src/components/retirement-projection/table/projection-table-accum-contributions.model.ts": 206,
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": 690,
-    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 227,
+    "src/components/retirement-projection/table/projection-table-decum-balances.model.ts": 224,
     "src/components/retirement-projection/table/projection-table-decum-row.tsx": 729,
     "src/components/retirement-projection/table/projection-table-decum-withdrawals.model.ts": 212,
     "src/components/retirement-projection/table/projection-table.tsx": 429,
@@ -314,7 +314,7 @@
     "src/lib/pure/engine/types/accumulation.ts": 119,
     "src/lib/pure/engine/types/contribution-spec.ts": 93,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 568,
+    "src/lib/pure/engine/types/projection-result.ts": 566,
     "src/lib/pure/engine/types/routing.ts": 83,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 327,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
@@ -953,7 +953,7 @@
       "distributeContributions": 206
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-      "runPreYearSetup": 270
+      "runPreYearSetup": 262
     },
     "src/lib/pure/engine/rmd-enforcement.ts": {
       "enforceOwnerRmds": 152

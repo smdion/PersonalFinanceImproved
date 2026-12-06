@@ -32,9 +32,17 @@ export type YearAccountView = {
   sliceTotals: SliceTotal[];
 };
 
-/** What every year row carries: its account parts, and the run's price level
- *  in its year (1 in the as-of year) for today's dollars. */
-export type YearRowBase = YearAccountView & { priceLevel: number };
+/** Where a year's spending comes from: a figure typed for it, one typed for an
+ *  earlier year of its phase, the Initial Withdrawal Rate of a Rate-Seeded
+ *  retirement (never a working year), or the budget. */
+export type SpendingSource = "typed" | "carried" | "rate" | "budget";
+
+/** What every year row carries: its account parts, the run's price level in
+ *  its year (1 in the as-of year) for today's dollars, and its spending's source. */
+export type YearRowBase = YearAccountView & {
+  priceLevel: number;
+  spendingSource: SpendingSource;
+};
 
 /** What a run states about its account parts. */
 export type RunAccountFacts = {

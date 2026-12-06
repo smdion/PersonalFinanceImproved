@@ -213,8 +213,8 @@ export type PreYearSetup = YearPhase & {
   year: number;
   returnRate: number;
   strategyAction: string | null;
-  /** The year spends a budget figure typed for it (a rate-seeded year 1 skips one). */
-  typedThisYear: boolean;
+  /** Where the year's spending comes from (`spendingSourceOf`). */
+  spendingSource: EngineYearProjection["spendingSource"];
   /** The year's share the plan spends, its retired months in the plan (`yearSpendingShare`). */
   spendingShare: number;
   /** The year's share in the plan, what it grows for (`yearPlanShare`): a retired year 0 its

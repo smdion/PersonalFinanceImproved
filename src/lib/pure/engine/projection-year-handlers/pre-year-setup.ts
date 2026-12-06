@@ -16,6 +16,7 @@ import { scopedBalances } from "../balance-utils";
 import { yearPhase } from "./year-phase";
 import { payAtWork, type YearPay } from "./at-work";
 import { projectSalary } from "./year-salary";
+import { spendingSourceOf } from "./spending-source";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -202,11 +203,8 @@ export function runPreYearSetup(
     : inflation.postRate(yearIndex);
   const expenseInflation =
     !isAccumulation && !strategyUsesRaise ? 0 : effectiveInflation;
-  // A rate-seeded year 1 skips a budget typed for it; later typed years apply.
-  const skipOverrideThisYear =
-    decumulationExpensesJustSet && input.rateSeededDecumulationYear1 === true;
-  const typedThisYear = budgetOverrideMap.has(year) && !skipOverrideThisYear;
-  if (typedThisYear) {
+  const spendingSource = spendingSourceOf(ctx, state, year, isAccumulation);
+  if (spendingSource === "typed") {
     state.projectedExpenses = budgetOverrideMap.get(year)!;
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
   } else if (yearIndex > 0 && !decumulationExpensesJustSet) {
@@ -217,14 +215,9 @@ export function runPreYearSetup(
       state.budgetOnlyExpenses * (1 + expenseInflation);
   }
 
-  // A loan paid off: its line leaves the budget. Not over a figure typed in
-  // for this phase, and a rate-seeded retirement has no budget to take it from.
-  const typedFigure = [...budgetOverrideMap.keys()].some(
-    (y) => y <= year && (isAccumulation || y >= input.retirementYear),
-  );
-  const rateSeeded =
-    !isAccumulation && input.rateSeededDecumulationYear1 === true;
-  if (!typedFigure && !rateSeeded) {
+  // A loan paid off: its line leaves the budget. Only a year spending the
+  // budget has it: not a typed or carried figure, nor the rate.
+  if (spendingSource === "budget") {
     const factor = expenseEndingFactor({
       endings: input.expenseEndings,
       phase: isAccumulation ? "accumulation" : "decumulation",
@@ -262,7 +255,7 @@ export function runPreYearSetup(
         yearIndex - state.spendingState.decumulationYearCount,
         yearIndex,
       ),
-      hasBudgetOverride: typedThisYear,
+      hasBudgetOverride: spendingSource === "typed",
       yearIndex,
       yearsToProjectionEnd: input.projectionEndYear - year,
       age,
@@ -299,7 +292,7 @@ export function runPreYearSetup(
     ...phase,
     returnRate,
     strategyAction,
-    typedThisYear,
+    spendingSource,
     ...shares,
     retirementBalance,
     totalBalance,

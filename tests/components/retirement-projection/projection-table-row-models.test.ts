@@ -61,6 +61,7 @@ import {
 } from "@/components/retirement-projection/table/withdrawal-total.model";
 import { HOUSEHOLD_DRAW_NOTE } from "@/lib/config/display-labels";
 import { totalWithdrawalTooltip } from "@/components/retirement-projection/table/projection-table-decum-balances.model";
+import { spendingSourceLabel } from "@/components/retirement-projection/table/spending-source-label";
 import { annAndBo, people } from "../projection-household";
 
 const deflate: ProjectionState["deflate"] = (v) => v / 2;
@@ -517,6 +518,36 @@ describe("the withdrawal total a retirement year shows", () => {
       taxCost: 400,
     });
     expect(household.meta2).toBeUndefined();
+  });
+
+  it("notes the budget line only in a year with a figure typed for it", () => {
+    const profiles = [
+      {
+        id: 7,
+        name: "Lean",
+        isActive: true,
+        columnLabels: ["Low", "High"],
+        columnMonths: null,
+        columnTotals: [1000, 2000],
+        weightedAnnualTotal: null,
+      },
+    ];
+    const label = (source: EngineDecumulationYear["spendingSource"]) => ({
+      typed: spendingSourceLabel(source, 90000, 7, profiles, 1, "Bought a car"),
+      profile: spendingSourceLabel(source, undefined, 7, profiles, 1, "A note"),
+    });
+    expect(label("carried")).toEqual(label("budget"));
+    expect(label("typed")).toEqual({
+      typed: "Set for this year (Bought a car)",
+      profile: "Lean (High) (A note)",
+    });
+    expect(label("budget")).toEqual({
+      typed: "Set for this year",
+      profile: "Lean (High)",
+    });
+    expect(
+      spendingSourceLabel("budget", undefined, 8, profiles, 1, null),
+    ).toBeUndefined();
   });
 
   it("names the tooltip's other household lines as the household's, under a filter only", () => {

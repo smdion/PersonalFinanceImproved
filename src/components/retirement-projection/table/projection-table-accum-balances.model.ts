@@ -15,6 +15,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { itemTaxType, percentOf } from "./projection-columns";
 import { gapUnmetNeedMaterial } from "@/lib/pure/engine";
 import { rowsShown, shownTotal } from "./parts-shown.model";
+import { spendingSourceLabel } from "./spending-source-label";
 
 /** The contribution total's tooltip: what went in, what came out, growth and budget. */
 export function totalContributionTooltip(
@@ -34,22 +35,18 @@ export function totalContributionTooltip(
   contributionSpecs: ProjectionState["contribSpecs"],
 ) {
   const totalGrowth = shownTotal(yearRow, personFilter, "growth");
-  const accBudgetProfile =
-    accumulationBudgetProfileId != null
-      ? budgetProfileSummaries?.find(
-          (p) => p.id === accumulationBudgetProfileId,
-        )
-      : undefined;
   const mine = rowsShown(yearRow, personFilter);
   const shown = contributionShown(yearRow, personFilter);
   const empAmount = deflate(shown.ownSaving, yearRow.year);
   const matchAmount = deflate(shown.match, yearRow.year);
-  const budgetProfileName =
-    accumulationExpenseOverride != null
-      ? `Set for this year${yearRow.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
-      : accBudgetProfile
-        ? `${accBudgetProfile.name}${accumulationBudgetColumn != null && accBudgetProfile.columnLabels[accumulationBudgetColumn] ? ` (${accBudgetProfile.columnLabels[accumulationBudgetColumn]})` : ""}${yearRow.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
-        : undefined;
+  const budgetProfileName = spendingSourceLabel(
+    yearRow.spendingSource,
+    accumulationExpenseOverride,
+    accumulationBudgetProfileId,
+    budgetProfileSummaries,
+    accumulationBudgetColumn,
+    budgetOverrideNotes,
+  );
   // Build per-bucket items from slots (shows all tax types that have contributions)
   const inOutItems: TooltipLineItem[] = [];
   if (matchAmount > 0)

@@ -51,7 +51,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -104,7 +103,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -134,7 +134,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -187,7 +186,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -217,7 +217,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -270,7 +269,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -300,7 +300,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -353,7 +352,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -383,7 +383,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -436,7 +435,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -466,7 +466,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -519,7 +518,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -549,7 +549,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -602,7 +601,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -632,7 +632,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -685,7 +684,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -715,7 +715,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -786,6 +785,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "warnings": [
     "HSA contributions over the IRS limit (Cameron) — $4.2 overflow → brokerage"
    ]
@@ -818,7 +818,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -889,6 +888,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "warnings": [
     "HSA contributions over the IRS limit (Cameron) — $16.32 overflow → brokerage"
    ]
@@ -921,7 +921,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -986,7 +985,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -1016,7 +1016,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -1081,7 +1080,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -1111,7 +1111,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -1176,7 +1175,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -1206,7 +1206,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -1271,7 +1270,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -1301,7 +1301,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -1366,7 +1365,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -1396,7 +1396,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -1461,7 +1460,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "balanceByAccount": {
@@ -1491,7 +1491,6 @@
     ],
     "routingMode": "waterfall"
    },
-   "hasBudgetOverride": false,
    "hasSalaryOverride": false,
    "individualAccountBalances": [
     {
@@ -1556,7 +1555,8 @@
      "cappedByTaxType": false,
      "category": "hsa"
     }
-   ]
+   ],
+   "spendingSource": "budget"
   },
   {
    "acaStatus": "not_checked",
@@ -1594,7 +1594,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -1721,6 +1720,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -1768,7 +1768,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -1895,6 +1894,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -1942,7 +1942,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -2069,6 +2068,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -2116,7 +2116,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -2243,6 +2242,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -2290,7 +2290,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -2417,6 +2416,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -2464,7 +2464,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -2591,6 +2590,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -2639,7 +2639,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -2766,6 +2765,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -2813,7 +2813,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -2940,6 +2939,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -2987,7 +2987,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -3114,6 +3113,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -3161,7 +3161,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -3288,6 +3287,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -3335,7 +3335,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -3462,6 +3461,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -3509,7 +3509,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -3636,6 +3635,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -3683,7 +3683,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -3810,6 +3809,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -3857,7 +3857,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -3989,6 +3988,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -4036,7 +4036,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -4168,6 +4167,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -4215,7 +4215,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -4347,6 +4346,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -4394,7 +4394,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -4526,6 +4525,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -4573,7 +4573,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -4705,6 +4704,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -4752,7 +4752,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -4884,6 +4883,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -4931,7 +4931,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -5063,6 +5062,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -5110,7 +5110,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -5242,6 +5241,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -5289,7 +5289,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -5421,6 +5420,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -5468,7 +5468,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -5600,6 +5599,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -5647,7 +5647,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -5779,6 +5778,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -5826,7 +5826,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -5958,6 +5957,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -6005,7 +6005,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -6137,6 +6136,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -6184,7 +6184,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -6316,6 +6315,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -6363,7 +6363,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -6495,6 +6494,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -6542,7 +6542,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -6674,6 +6673,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -6721,7 +6721,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -6853,6 +6852,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -6900,7 +6900,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -7032,6 +7031,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -7079,7 +7079,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -7211,6 +7210,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -7258,7 +7258,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -7390,6 +7389,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -7437,7 +7437,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -7569,6 +7568,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"
@@ -7616,7 +7616,6 @@
     ],
     "withdrawalRoutingMode": "bracket_filling"
    },
-   "hasBudgetOverride": false,
    "individualAccountBalances": [
     {
      "category": "401k",
@@ -7748,6 +7747,7 @@
      "category": "brokerage"
     }
    ],
+   "spendingSource": "budget",
    "ssIncomeByPerson": [
     {
      "personName": "Cameron"

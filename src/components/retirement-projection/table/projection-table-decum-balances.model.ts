@@ -19,6 +19,7 @@ import {
 } from "./projection-table-decum-row.model";
 import { withdrawnShown } from "./withdrawal-total.model";
 import { shownTotal } from "./parts-shown.model";
+import { spendingSourceLabel } from "./spending-source-label";
 
 /** The withdrawal total's tooltip: draws, Social Security, RMD, budget. */
 export function totalWithdrawalTooltip(
@@ -50,18 +51,14 @@ export function totalWithdrawalTooltip(
     noteFor,
   );
   const totalGrowth = shownTotal(yearRow, personFilter, "growth");
-  const decumulationBudgetProfile =
-    decumulationBudgetProfileId != null
-      ? budgetProfileSummaries?.find(
-          (p) => p.id === decumulationBudgetProfileId,
-        )
-      : undefined;
-  const budgetProfileName =
-    decumulationExpenseOverride != null
-      ? `Set for this year${dyr.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
-      : decumulationBudgetProfile
-        ? `${decumulationBudgetProfile.name}${decumulationBudgetColumn != null && decumulationBudgetProfile.columnLabels[decumulationBudgetColumn] ? ` (${decumulationBudgetProfile.columnLabels[decumulationBudgetColumn]})` : ""}${dyr.hasBudgetOverride && budgetOverrideNotes ? ` (${budgetOverrideNotes})` : ""}`
-        : undefined;
+  const budgetProfileName = spendingSourceLabel(
+    dyr.spendingSource,
+    decumulationExpenseOverride,
+    decumulationBudgetProfileId,
+    budgetProfileSummaries,
+    decumulationBudgetColumn,
+    budgetOverrideNotes,
+  );
   // SS/RMD context for withdrawal tooltip
   const hasSs = dyr.ssIncome > 0;
   const hasRmd = dyr.rmdAmount > 0;
