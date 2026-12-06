@@ -362,7 +362,6 @@ describe("ProjectionHeroKpis", () => {
   };
   it.each([
     ["baseline", "no run", null, "fixed returns"],
-    ["coastFireCustom", "its run not here yet", undefined, "fixed returns"],
     ["coastFireCustom", "its run", altRun, "median rate"],
     ["coastFire", "its run", altRun, "median rate"],
     ["coastFireToday", "its run", altRun, "median rate"],
@@ -386,6 +385,43 @@ describe("ProjectionHeroKpis", () => {
       expect(
         screen.queryAllByText(/\((fixed returns|median rate)\)/),
       ).toHaveLength(2);
+    },
+  );
+
+  // Every view with its own Simulation run reads only that run: until it is
+  // here, the hero never shows the main run's rate, median or range.
+  const mainRun = { ...altRun, successRate: 0.42 };
+  it.each(["coastFire", "coastFireToday", "coastFireCustom", "rateSeeded"])(
+    "the %s view reads its own run, never the main run",
+    async (view) => {
+      const { ProjectionHeroKpis } =
+        await import("@/components/retirement-projection/projection-hero-kpis");
+      const main = { result: mainRun };
+      const { unmount } = render(
+        <ProjectionHeroKpis
+          state={baseMockState({
+            result: minResult,
+            mcQuery: { data: main, error: null },
+            projectionView: view,
+            activeAltMcResult: undefined,
+          })}
+        />,
+      );
+      expect(screen.queryByText("42%")).not.toBeInTheDocument();
+      expect(screen.queryByText("Portfolio Survival")).not.toBeInTheDocument();
+      unmount();
+      render(
+        <ProjectionHeroKpis
+          state={baseMockState({
+            result: minResult,
+            mcQuery: { data: main, error: null },
+            projectionView: view,
+            activeAltMcResult: altRun,
+          })}
+        />,
+      );
+      expect(screen.getByText("90%")).toBeInTheDocument();
+      expect(screen.queryByText("42%")).not.toBeInTheDocument();
     },
   );
 });

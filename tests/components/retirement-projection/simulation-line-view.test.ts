@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   baselineRateNote,
+  readsOwnSimulation,
   showsSimulationLine,
   type ProjectionView,
 } from "@/components/retirement-projection/simulation-line-view";
@@ -15,6 +16,7 @@ describe("showsSimulationLine", () => {
     ["coastFireCustom", true],
     ["rateSeeded", true],
   ])("the %s view with its run: %s", (view, expected) => {
+    expect(readsOwnSimulation(view)).toBe(expected);
     expect(showsSimulationLine(view, run)).toBe(expected);
     expect(baselineRateNote(view, run)).toBe(
       expected ? "median rate" : "fixed returns",

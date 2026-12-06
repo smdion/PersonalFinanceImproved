@@ -161,7 +161,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 1056,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 439,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 436,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -740,7 +740,7 @@
       "ProjectionChart.content": 317
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 362
+      "ProjectionHeroKpis": 359
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 258

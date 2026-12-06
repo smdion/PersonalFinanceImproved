@@ -19,6 +19,12 @@ const SIMULATION_LINE_VIEWS: ReadonlySet<ProjectionView> = new Set([
   "rateSeeded",
 ]);
 
+/** True when the view reads its own Simulation run, never the main run: the
+ *  hero's figures stay empty until that run is here. */
+export function readsOwnSimulation(projectionView: ProjectionView): boolean {
+  return SIMULATION_LINE_VIEWS.has(projectionView);
+}
+
 /** True (and the run is there) when the shown line is the view's own Simulation
  *  line, at the mix's median rate; otherwise it is the main projection at the
  *  stored return rates. The page's line, its chart and the hero read this. */
@@ -26,7 +32,7 @@ export function showsSimulationLine<Run extends object>(
   projectionView: ProjectionView,
   altResult: Run | null | undefined,
 ): altResult is Run {
-  return SIMULATION_LINE_VIEWS.has(projectionView) && !!altResult;
+  return readsOwnSimulation(projectionView) && !!altResult;
 }
 
 /** The hero's note on what rate its baseline compounds at. */

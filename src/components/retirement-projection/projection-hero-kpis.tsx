@@ -19,7 +19,7 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import { simulationToneClass } from "@/lib/config/simulation-tones";
-import { baselineRateNote } from "./simulation-line-view";
+import { baselineRateNote, readsOwnSimulation } from "./simulation-line-view";
 
 // ---------------------------------------------------------------------------
 // Compact ring — no colored background, just the ring + inline label
@@ -131,17 +131,14 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     peakPt ? peakPt.balance : rowTotal(peakYear),
     peakYear.year,
   );
-  // Coast FIRE / Rate-Seeded views swap all hero KPIs to that scenario's MC,
-  // the same `activeAltMcResult` the query/derived hooks use. Null while it
-  // loads; the `!simulation && simulationLoading` skeleton covers that.
-  const simulation =
-    projectionView === "coastFire" ||
-    projectionView === "coastFireToday" ||
-    projectionView === "rateSeeded"
-      ? (activeAltMcResult ?? null)
-      : mcQuery.data?.result && !simulationLoading
-        ? mcQuery.data.result
-        : null;
+  // Coast FIRE (each variant) and Rate-Seeded views swap all hero KPIs to that
+  // view's own run, `activeAltMcResult`. Null while it loads; the
+  // `!simulation && simulationLoading` skeleton covers that.
+  const simulation = readsOwnSimulation(projectionView)
+    ? (activeAltMcResult ?? null)
+    : mcQuery.data?.result && !simulationLoading
+      ? mcQuery.data.result
+      : null;
   // In the shown dollars — today's from the Simulation's per-trial deflation.
   const simulationBands = simulation
     ? simulationDollars(simulation, dollarMode).percentileBands
