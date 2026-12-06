@@ -90,14 +90,20 @@ export function duplicateRetirementProfile(
       );
       await tx.insert(schema.retirementProfilePeople).values(
         people.map((p) => {
-          const src = sourcePeopleByPerson.get(p.id) ?? sourcePrimaryPeopleRow;
+          const own = sourcePeopleByPerson.get(p.id);
           const {
             id: _ppId,
             personId: _ppPersonId,
             profileId: _ppProfileId,
             ...fields
-          } = src;
-          return { ...fields, personId: p.id, profileId: newProfile.id };
+          } = own ?? sourcePrimaryPeopleRow;
+          // A person with no row of their own takes no one's raise rate (unset, warned).
+          return {
+            ...fields,
+            salaryAnnualIncrease: own?.salaryAnnualIncrease ?? null,
+            personId: p.id,
+            profileId: newProfile.id,
+          };
         }),
       );
     }

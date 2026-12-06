@@ -73,8 +73,8 @@ export async function adoptFirstRetirementProfile(
 }
 
 /** Completeness invariant: give a person with no rows in a profile its `retirement_settings` and
- *  `retirement_profile_people` rows, cloned from the primary person's (else the lowest id's) with
- *  person and profile swapped. Skips a table the profile has no row in. */
+ *  `retirement_profile_people` rows, cloned from the primary person's (else the lowest id's), the
+ *  raise rate left unset (each person's own). Skips a table the profile has no row in. */
 export async function addPersonToRetirementProfile(
   tx: DbOrTx,
   profileId: number,
@@ -112,6 +112,7 @@ export async function addPersonToRetirementProfile(
       id: _ppId,
       personId: _ppPersonId,
       profileId: _ppProfileId,
+      salaryAnnualIncrease: _primaryRate,
       ...perPersonFields
     } = sourcePersonRow;
     await tx

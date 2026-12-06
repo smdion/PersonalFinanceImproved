@@ -409,6 +409,37 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(bRow!.retirementAge).toBe(63);
     expect(bRow!.ssStartAge).toBe(68);
   });
+
+  it("starts the new person's raise rate unset, never the primary person's", async () => {
+    db.update(schema.retirementProfilePeople)
+      .set({ salaryAnnualIncrease: "0.04" })
+      .where(eq(schema.retirementProfilePeople.personId, personA))
+      .run();
+    const d = await caller.people.create({
+      name: "Person D",
+      dateOfBirth: "1991-01-01",
+    });
+    const dRow = (await caller.retirement.retirementProfilePeople.list()).find(
+      (p) => p.profileId === profileId && p.personId === d!.id,
+    );
+    expect(dRow).toBeDefined();
+    expect(dRow!.salaryAnnualIncrease).toBeNull();
+  });
+
+  it("a duplicate gives a person with no row in its source no raise rate either", async () => {
+    // seedPerson's raw insert skips the fan-out: E has no row in the source.
+    const e = await seedPerson(db, "Person E", "1993-01-01");
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: profileId,
+      name: "Copy",
+    });
+    const rows = await caller.retirement.retirementProfilePeople.list();
+    const rateIn = (personId: number) =>
+      rows.find((p) => p.profileId === copy.id && p.personId === personId)
+        ?.salaryAnnualIncrease;
+    expect(rateIn(personA)).toBe("0.04");
+    expect(rateIn(e)).toBeNull();
+  });
 });
 
 describe("people.create with zero existing retirement profiles does nothing extra", () => {

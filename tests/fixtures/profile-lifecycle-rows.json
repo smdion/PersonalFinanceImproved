@@ -2067,7 +2067,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": "0.03"
+            "salaryAnnualIncrease": null
           }
         ],
         "plans": "unchanged",
@@ -2344,7 +2344,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": "0.03"
+            "salaryAnnualIncrease": null
           }
         ],
         "plans": "unchanged",
@@ -2738,7 +2738,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": "0.03"
+            "salaryAnnualIncrease": null
           },
           {
             "id": 5,
@@ -2762,7 +2762,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": "0.03"
+            "salaryAnnualIncrease": null
           }
         ],
         "plans": "unchanged",
@@ -3111,7 +3111,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": "0.03"
+            "salaryAnnualIncrease": null
           }
         ],
         "plans": "unchanged",
@@ -3394,7 +3394,7 @@
             "socialSecurityPia": null,
             "ssStartAge": 67,
             "ruleOf55Override": null,
-            "salaryAnnualIncrease": "0.03"
+            "salaryAnnualIncrease": null
           }
         ],
         "plans": "unchanged",
