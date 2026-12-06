@@ -13,6 +13,7 @@ import type {
   AmortizationEntry,
   MortgageExtraPayment,
 } from "./mortgage.types";
+import { droppedExtrasWarnings, isSameMonth } from "./mortgage-extras";
 import { formatPercent } from "../../utils/percent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
@@ -59,7 +60,6 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
   for (const loan of loans.filter((l) => !l.isActive)) {
     // Find the loan that refinanced from this one
     const successor = loans.find((l) => l.refinancedFromId === loan.id);
-    const wasRefinanced = !!successor;
     const endDate =
       loan.paidOffDate ??
       (successor ? addMonths(successor.startDate, -1) : undefined);
@@ -71,7 +71,7 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       endDate,
     );
     // Attach historical metadata
-    result.wasRefinanced = wasRefinanced;
+    result.wasRefinanced = !!successor;
     result.paidOffDate = endDate;
     result.endedBalance = endDate
       ? (result.amortizationSchedule[result.amortizationSchedule.length - 1]
@@ -79,6 +79,13 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       : undefined;
     historicalResults.push(result);
   }
+
+  warnings.push(
+    ...droppedExtrasWarnings(extraPayments, [
+      ...loanResults,
+      ...historicalResults,
+    ]),
+  );
 
   // Build loanHistory after amortization so we can include endedBalance
   const loanHistory = loans.map((loan) => {
@@ -375,11 +382,4 @@ function addMonths(date: Date, months: number): Date {
     result.setUTCDate(0); // moves to the last day of the previous month
   }
   return result;
-}
-
-function isSameMonth(a: Date, b: Date): boolean {
-  return (
-    a.getUTCFullYear() === b.getUTCFullYear() &&
-    a.getUTCMonth() === b.getUTCMonth()
-  );
 }

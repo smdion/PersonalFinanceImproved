@@ -194,6 +194,42 @@ describe("calculateMortgage", () => {
     });
   });
 
+  describe("extra payments that land on no payment", () => {
+    const run = (loans: MortgageInput["loans"], dates: string[]): string[] =>
+      calculateMortgage({
+        loans,
+        extraPayments: dates.map((d) => ({
+          loanId: 1,
+          date: new Date(d),
+          amount: 500,
+        })),
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).warnings;
+
+    it("names extras dated before the loan's first payment month", () => {
+      const warnings = run([baseLoan], ["2022-05-10", "2022-09-10"]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain("Primary Mortgage");
+      expect(warnings[0]).toContain("1 extra payment");
+    });
+
+    it("names extras dated after a historical loan's end", () => {
+      const ended = {
+        ...baseLoan,
+        isActive: false,
+        paidOffDate: new Date("2024-01-01"),
+      };
+      const warnings = run([ended], ["2023-06-10", "2024-03-10", "2024-04-10"]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain("2 extra payments");
+    });
+
+    it("is quiet when every extra lands on a payment", () => {
+      expect(run([baseLoan], ["2022-09-10", "2023-02-20"])).toEqual([]);
+    });
+  });
+
   describe("monthly rate warning", () => {
     const lowRateLoan = {
       ...baseLoan,
