@@ -140,7 +140,6 @@ describe("engine input snapshot guard", () => {
     });
     const result = await buildEnginePayload(testCaller.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: contribProfileId,
     });
     if (!result) {
       throw new Error(

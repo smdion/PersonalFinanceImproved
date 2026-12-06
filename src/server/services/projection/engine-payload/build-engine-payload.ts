@@ -83,8 +83,6 @@ export async function buildEnginePayload(
   data: RetirementData,
   opts: {
     asOf: Date;
-    contributionProfileId?: number;
-    salaryProfileId?: number;
     accumulationBudgetProfileId?: number;
     accumulationBudgetColumn?: number;
     accumulationExpenseOverride?: number;
@@ -92,7 +90,7 @@ export async function buildEnginePayload(
     decumulationBudgetColumn?: number;
     decumulationExpenseOverride?: number;
     /** View a non-active retirement profile without making it active, like
-     *  contributionProfileId/salaryProfileId. An id that names no profile is
+     *  the profile ids `data` was read under. An id that names no profile is
      *  ignored (the active-profile resolution applies). */
     retirementProfileId?: number;
     /** What-if: everyone retires this many years later (negative: sooner).
@@ -603,7 +601,7 @@ export async function buildEnginePayload(
       ? timeline.retirementYearByPerson
       : undefined,
     projectionEndYear: timeline.projectionEndYear,
-    paychecks: await earnerPaychecks(db, asOfDate, opts, activeJobs),
+    paychecks: await earnerPaychecks(db, asOfDate, data.readUnder, activeJobs),
     budgetContributionLines: accumulationContributionLines,
     currentSalary: totalCompensation,
     // The sole earner's own rate, else the primary person's.

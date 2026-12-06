@@ -4,16 +4,14 @@ import type { RetirementData } from "@/server/services/projection/engine-payload
 
 /** A note per kind the run reads from the active setting (no id of its own)
  *  whose saved id names no profile, or isn't an id. */
-export function activeProfileRunNotes(
-  data: RetirementData,
-  opts: { contributionProfileId?: number; salaryProfileId?: number },
-): string[] {
+export function activeProfileRunNotes(data: RetirementData): string[] {
   const rows = data.allAppSettings;
+  const { contributionProfileId, salaryProfileId } = data.readUnder;
   return [
-    ...(opts.contributionProfileId === undefined
+    ...(contributionProfileId === undefined
       ? activeProfileNotes(rows, "contribution", !!data.contributionProfileRow)
       : []),
-    ...(opts.salaryProfileId === undefined
+    ...(salaryProfileId === undefined
       ? activeProfileNotes(rows, "salary", !!data.salaryProfileRow)
       : []),
   ];

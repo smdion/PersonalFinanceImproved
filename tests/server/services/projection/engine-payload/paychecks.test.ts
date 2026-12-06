@@ -95,9 +95,9 @@ describe("payload/D7: each earner's paycheck is the Paycheck page's", () => {
     const data = await fetchRetirementData(testCaller.rawDb, {
       contributionProfileId: profileId,
     });
+    // The payload's paychecks read the profile ids its data was read under.
     const payload = await buildEnginePayload(testCaller.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     });
     const paychecks = payload!.baseEngineInput.paychecks;
     const paycheck = paychecks?.byPerson[personId];

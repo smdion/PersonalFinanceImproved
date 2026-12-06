@@ -68,7 +68,6 @@ async function projectFromPayload(appDb: Db, contributionProfileId: number) {
   const data = await fetchRetirementData(appDb, { contributionProfileId });
   const payload = (await buildEnginePayload(appDb, data, {
     asOf: new Date(),
-    contributionProfileId,
   }))!;
   return calculateProjection({
     ...payload.baseEngineInput,
@@ -595,7 +594,6 @@ async function midYearRetirementPay(
   const data = await fetchRetirementData(appDb, { contributionProfileId });
   const payload = (await buildEnginePayload(appDb, data, {
     asOf: new Date(),
-    contributionProfileId,
   }))!;
   const input = payload.baseEngineInput;
   const y = calculateProjection({
@@ -930,7 +928,6 @@ describe("answer key: the plan's as-of date is the snapshot's calendar day", () 
         });
         const payload = (await buildEnginePayload(appDb, data, {
           asOf: new Date(),
-          contributionProfileId,
         }))!;
         const input = payload.baseEngineInput;
         cents(
@@ -990,7 +987,6 @@ describe("answer key: LM3Y, year 0 by the job's checks, through the payload", ()
       const data = await fetchRetirementData(appDb, { contributionProfileId });
       const payload = (await buildEnginePayload(appDb, data, {
         asOf: MAR_7,
-        contributionProfileId,
       }))!;
       const spec = payload.baseEngineInput.contributionSpecs?.[0];
       const y = calculateProjection({
@@ -1087,7 +1083,6 @@ describe("answer key: LM3Y, a job ending in year 0 puts in its checks left", () 
       const data = await fetchRetirementData(appDb, { contributionProfileId });
       const payload = (await buildEnginePayload(appDb, data, {
         asOf: new Date(),
-        contributionProfileId,
       }))!;
       const y = calculateProjection({
         ...payload.baseEngineInput,

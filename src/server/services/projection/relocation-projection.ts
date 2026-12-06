@@ -39,7 +39,7 @@ export async function computeRelocationFiProjection(
   },
 ) {
   // Each scenario runs on its own Contribution Profile (null: the active one) and
-  // the shared Salary Profile: its data read and its payload get the same ids.
+  // the shared Salary Profile; its payload reads the ids its data was read under.
   const profilesFor = (contributionProfileId: number | null) => ({
     salaryProfileId: input.salaryProfileId ?? undefined,
     contributionProfileId: contributionProfileId ?? undefined,
@@ -72,7 +72,6 @@ export async function computeRelocationFiProjection(
   const typedAnnual = (monthly: number | null) =>
     monthly === null ? undefined : monthly * 12;
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
-    ...currentProfiles,
     asOf: ctx.scope.asOf,
     accumulationBudgetProfileId: currentProfile.id,
     accumulationBudgetColumn: input.currentBudgetColumn,
@@ -84,7 +83,6 @@ export async function computeRelocationFiProjection(
     return { notConfigured: currentPayload.notConfigured };
 
   const relocPayload = await buildEnginePayload(ctx.db, relocData, {
-    ...relocProfiles,
     asOf: ctx.scope.asOf,
     accumulationBudgetProfileId: relocProfile.id,
     accumulationBudgetColumn: input.relocationBudgetColumn,

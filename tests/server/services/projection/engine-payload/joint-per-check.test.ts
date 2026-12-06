@@ -69,7 +69,6 @@ describe("Projection: a joint $100 per check in a one-schedule household", () =>
     });
     const result = await buildEnginePayload(testCaller.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     });
     specs = result!.baseEngineInput.contributionSpecs ?? [];
   });

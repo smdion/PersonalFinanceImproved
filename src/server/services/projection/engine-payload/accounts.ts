@@ -51,12 +51,8 @@ function missingBasisWarnings(
   ];
 }
 
-/** The profiles a run names; one it omits is the active one. */
-type RunProfileIds = {
-  retirementProfileId?: number;
-  contributionProfileId?: number;
-  salaryProfileId?: number;
-};
+/** The retirement profile a run names; omitted, the active one. */
+type RunProfileIds = { retirementProfileId?: number };
 
 /**
  * The starting portfolio: balances by tax bucket and by account, where
@@ -160,7 +156,7 @@ export function startingAccounts(
         account.accountType,
       ),
     );
-  inputWarnings.push(...activeProfileRunNotes(data, opts));
+  inputWarnings.push(...activeProfileRunNotes(data));
 
   const birthYearByPersonId = new Map(
     perPersonSettings.map((p) => [p.personId, p.birthYear]),

@@ -52,7 +52,6 @@ describe("the opening parts' totals are the payload's tax buckets and per-catego
         });
         const payload = await buildEnginePayload(rawDb, data, {
           asOf: new Date(),
-          contributionProfileId: ids.contributionProfile,
         });
         expect(payload, `${household.key}: no payload`).not.toBeNull();
         const { balances, accountBalance } = openingTotals(

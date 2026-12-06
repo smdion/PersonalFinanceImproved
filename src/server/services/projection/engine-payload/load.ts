@@ -17,14 +17,14 @@ import {
   fetchContributionProfile,
 } from "@/server/services/contributions/profile";
 
-/** Every DB table the projection and the Simulation read, by name. */
+/** Every DB table the projection and the Simulation read, by name, and the ids read under. */
 export async function fetchRetirementData(
   db: Db,
-  opts?: {
+  opts: {
     snapshotId?: number;
     contributionProfileId?: number;
     salaryProfileId?: number;
-  },
+  } = {},
 ) {
   const reads = {
     people: getAllPeople(db),
@@ -44,7 +44,7 @@ export async function fetchRetirementData(
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
     allLimits: db.select().from(schema.contributionLimits),
-    snapshotData: getLatestSnapshot(db, opts?.snapshotId),
+    snapshotData: getLatestSnapshot(db, opts.snapshotId),
     salaryOverrideRows: db
       .select()
       .from(schema.retirementSalaryOverrides)
@@ -73,10 +73,10 @@ export async function fetchRetirementData(
     // The Contribution Profile the projection runs on (fetchContributionProfile).
     contributionProfileRow: fetchContributionProfile(
       db,
-      opts?.contributionProfileId,
+      opts.contributionProfileId,
     ),
     // Same batching for the independent Salary Profile axis.
-    salaryProfileRow: fetchEffectiveSalaryProfile(db, opts?.salaryProfileId),
+    salaryProfileRow: fetchEffectiveSalaryProfile(db, opts.salaryProfileId),
     // Which job funds which performance account, unfiltered: Rule of 55 needs a
     // separated employer's inactive link (the same query as tax-buckets.ts's).
     jobLinkRows: db
@@ -100,8 +100,9 @@ export async function fetchRetirementData(
     [K in keyof typeof reads]: Awaited<(typeof reads)[K]>;
   };
   // An account of an unknown type stays out (startingAccounts notes each).
-  const { known, unknown } = read.contributionAccounts;
-  return { ...read, allContribsRaw: known, unknownTypeContributions: unknown };
+  const { known: allContribsRaw, unknown: unknownTypeContributions } =
+    read.contributionAccounts;
+  return { ...read, allContribsRaw, unknownTypeContributions, readUnder: opts };
 }
 
 /** What fetchRetirementData returns: each read's result, by name. */
@@ -112,9 +113,7 @@ export type RetirementData = Awaited<ReturnType<typeof fetchRetirementData>>;
  * their pay-schedule/W-4 fields from the Salary Profile), to every active
  * contribution account; the Contribution Profile is the row `data` resolved.
  */
-export async function applyProfiles<
-  O extends { contributionProfileId?: number; salaryProfileId?: number },
->(db: Db, data: RetirementData, opts: O) {
+export async function applyProfiles<O>(db: Db, data: RetirementData, opts: O) {
   const { allContribsRaw: allContributionsRaw, allJobs } = data;
   const salaryProfileActiveMap = applySalaryProfileRow(data.salaryProfileRow);
 
@@ -130,6 +129,7 @@ export async function applyProfiles<
   const profileOpts = {
     ...opts,
     contributionProfileId: data.contributionProfileRow?.id,
+    salaryProfileId: data.readUnder.salaryProfileId,
   };
 
   return { salaryProfileActiveMap, allContribs, patchedJobs, profileOpts };

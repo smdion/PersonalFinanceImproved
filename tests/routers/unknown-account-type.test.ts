@@ -298,7 +298,6 @@ describe("a contribution account of an account type this version doesn't know", 
     });
     const payload = await buildEnginePayload(ctx.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     expect(payload!.contributionSpecs.map((s) => s.category)).toEqual(["401k"]);
     const response = await ctx.caller.projection.computeProjection({

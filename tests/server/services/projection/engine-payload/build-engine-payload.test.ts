@@ -211,7 +211,6 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     // Age is derived from dateOfBirth at fetch time — assert it's in the
@@ -228,11 +227,9 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const base = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     const later = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
       retirementAgeDelta: 2,
     });
     expect(later!.baseEngineInput.retirementYear).toBe(
@@ -247,7 +244,6 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.portfolioTotal).toBe(250000);
@@ -261,7 +257,6 @@ describe("buildEnginePayload — single-person household", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.contributionSpecs.length).toBeGreaterThan(0);
@@ -337,7 +332,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.hasMultiplePeople).toBe(true);
@@ -362,7 +356,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     const people = payload!.baseEngineInput.irsLimitCaps.people;
@@ -377,7 +370,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     const specPersonIds = payload!.contributionSpecs
@@ -390,7 +382,6 @@ describe("buildEnginePayload — two-person household (H10/T24 wiring)", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
 
     expect(payload!.portfolioTotal).toBe(650000);
@@ -1092,7 +1083,6 @@ describe("buildEnginePayload — an employer match saved below 0", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     expect(payload!.employerMatchByCategory["401k"]).toBe(0);
     const notes = (payload!.baseEngineInput.inputWarnings ?? []).filter((w) =>
@@ -1165,7 +1155,6 @@ describe("buildEnginePayload — job dates bound the years worked", () => {
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = (await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     }))!;
     const bei = payload.baseEngineInput;
     expect(bei.workingYearsByPerson).toEqual({
@@ -1245,7 +1234,6 @@ describe("buildEnginePayload — the one earner isn't the primary person", () =>
     const data = await fetchRetirementData(appDb, { contributionProfileId });
     const payload = await buildEnginePayload(appDb, data, {
       asOf: new Date(),
-      contributionProfileId,
     });
     expect(payload!.hasMultiplePeople).toBe(false);
     expect(payload!.baseEngineInput.salaryGrowthRate).toBe(0.05);

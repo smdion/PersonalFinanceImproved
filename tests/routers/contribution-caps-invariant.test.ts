@@ -142,7 +142,6 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     });
     const payload = (await buildEnginePayload(t.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     }))!;
     expect(payload.baseEngineInput.baseYearContributions!["401k"]).toBeCloseTo(
       LIMIT_2025,
@@ -179,7 +178,6 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
     });
     const payload = (await buildEnginePayload(t.rawDb, data, {
       asOf: new Date(),
-      contributionProfileId: profileId,
     }))!;
     // 36,000 configured, capped at year 0's (2025) limits: 23,500 now;
     // catch-up from 50 (2040), the larger one at 60–63 (2050), the smaller
@@ -441,7 +439,6 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       });
       const payload = (await buildEnginePayload(t.rawDb, data, {
         asOf: new Date(),
-        contributionProfileId: profileId,
       }))!;
       expect(
         payload.baseEngineInput.profileSwitches!.map((s) => [
@@ -475,7 +472,6 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       });
       const payload = (await buildEnginePayload(t.rawDb, data, {
         asOf: new Date(),
-        contributionProfileId: profileId,
       }))!;
       const switches = payload.baseEngineInput.profileSwitches!.map((s) => [
         s.year,
