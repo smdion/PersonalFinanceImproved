@@ -72,7 +72,7 @@ export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
   // Same connection-configured column the preview (sync/preview.ts) and
   // syncBudgetToApi use — a client-sent column would write a number into
   // a column the user never saw in the preview.
-  const colIndex = conn?.linkedColumnIndex ?? 0;
+  const colIndex = clampBudgetColumn(profile, conn?.linkedColumnIndex ?? 0);
 
   const itemRows = await ctx.db
     .select()

@@ -869,7 +869,8 @@ describe("budget router — syncBudgetFromApi", () => {
       try {
         const seed = seedStandardDataset(db);
         sqlite.exec(
-          `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, ${linkedColumnIndex})`,
+          `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, ${linkedColumnIndex});
+           UPDATE budget_profiles SET column_labels = '["Lean","Standard","Full"]' WHERE id = ${seed.profileId}`,
         );
         setup(sqlite, seed.itemIds);
         for (const [i, c] of categories.entries()) {
@@ -902,6 +903,20 @@ describe("budget router — syncBudgetFromApi", () => {
       );
       expect(result.updated).toBe(1);
       expect(amountsOf(itemIds[0]!)).toEqual([100, 1500, 300]);
+    });
+
+    it("writes the last column for a linked column past the profile's last, as the push reads", async () => {
+      const { result, amountsOf, itemIds } = await pullWith(
+        [{ id: "c1", goalTarget: 1500 }],
+        3,
+        (sqlite, ids) =>
+          sqlite.exec(
+            `UPDATE budget_items SET amounts = '[100,200]' WHERE id = ${ids[0]};
+             UPDATE budget_profiles SET column_labels = '["Lean","Full"]' WHERE id = (SELECT profile_id FROM budget_items WHERE id = ${ids[0]})`,
+          ),
+      );
+      expect(result.updated).toBe(1);
+      expect(amountsOf(itemIds[0]!)).toEqual([100, 1500]);
     });
 
     it.each(["ynab", "actual"] as const)(

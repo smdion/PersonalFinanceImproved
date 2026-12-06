@@ -774,6 +774,63 @@ describe("sync core — getPreview", () => {
     expect(insuranceMatch!.syncDirection).toBe("pull");
   });
 
+  it("shows the last column's amount for a linked column past the profile's last, as the push sends", async () => {
+    const { id: profileId } = db
+      .insert(schema.budgetProfiles)
+      .values({
+        name: "Two Columns",
+        isActive: false,
+        columnLabels: ["A", "B"],
+      })
+      .returning({ id: schema.budgetProfiles.id })
+      .get();
+    const itemId = seedBudgetItem(db, profileId, {
+      category: "Essentials",
+      subcategory: "Utilities",
+      amounts: [100, 250],
+    });
+    db.insert(schema.budgetItemCategoryLinks)
+      .values({
+        budgetItemId: itemId,
+        service: "ynab",
+        categoryId: "c-utilities",
+        categoryName: "Utilities",
+        syncDirection: "push",
+      })
+      .run();
+    const categories = [
+      {
+        id: "g1",
+        name: "Essentials",
+        hidden: false,
+        categories: [{ id: "c-utilities", name: "Utilities", hidden: false }],
+      },
+    ];
+    mockCacheGet.mockImplementation(
+      async (_db: unknown, _service: unknown, key: string) => {
+        if (key === "accounts") return { data: [], fetchedAt: new Date() };
+        if (key === "categories")
+          return { data: categories, fetchedAt: new Date() };
+        return null;
+      },
+    );
+    mockGetApiConnection.mockResolvedValue({
+      accountMappings: [],
+      skippedCategoryIds: [],
+      linkedProfileId: profileId,
+      linkedColumnIndex: 5,
+      lastSyncedAt: null,
+    });
+
+    const result = await caller.sync.getPreview({ service: "ynab" });
+    if (!result.synced) throw new Error("Expected synced:true");
+    const match = result.budget.matches.find(
+      (m) => m.ledgrName === "Utilities",
+    );
+    expect(match!.ledgrAmount).toBe(250);
+    expect(result.profile.linkedColumnIndex).toBe(1);
+  });
+
   // Found live, 2026-08-31: a household's Actual budget was rebuilt/
   // re-imported upstream, which regenerates every category's internal id
   // while keeping its name and balance — every stored apiCategoryId in

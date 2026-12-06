@@ -16,6 +16,7 @@ import {
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import {
@@ -173,14 +174,13 @@ export async function computeSyncPreview(
     );
   }
 
-  // Determine which budget column to use (linked or active)
-  const colIndex = conn.linkedColumnIndex ?? 0;
+  const column = clampBudgetColumn(activeProfile, conn.linkedColumnIndex ?? 0);
 
   // Match each budget item to API categories
   const { usedApiIds, budgetMatches } = matchBudgetItems(
     budgetItemRows,
     apiCats,
-    { index: colIndex, of: columns },
+    { index: column, of: columns },
     normalize,
   );
 
@@ -371,7 +371,7 @@ export async function computeSyncPreview(
     profile: {
       linkedProfileId: conn.linkedProfileId,
       linkedProfileName: activeProfile?.name ?? null,
-      linkedColumnIndex: conn.linkedColumnIndex ?? 0,
+      linkedColumnIndex: column,
       columnLabels: activeProfile?.columnLabels ?? [],
       availableProfiles: allProfiles.map((p) => ({
         id: p.id,

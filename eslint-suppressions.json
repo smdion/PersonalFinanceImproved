@@ -5512,7 +5512,7 @@
       "count": 8
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 2
+      "count": 1
     }
   },
   "src/server/services/sync/savings-goal-push.ts": {
