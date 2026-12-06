@@ -438,7 +438,7 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     );
   });
 
-  it("budgetInfo contains profile summaries and indices", async () => {
+  it("budgetInfo holds each scenario's profile summaries and nothing else", async () => {
     const result = await caller.projection.computeRelocationAnalysis({
       currentProfileId: profileId,
       currentBudgetColumn: 0,
@@ -446,10 +446,10 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
       relocationBudgetColumn: 0,
     });
     const bi = result.budgetInfo!;
-    expect(bi.currentProfileId).toBe(profileId);
-    expect(bi.currentColumnIndex).toBe(0);
-    expect(bi.relocationProfileId).toBe(profileId);
-    expect(bi.relocationColumnIndex).toBe(0);
+    expect(Object.keys(bi).sort()).toEqual([
+      "currentProfiles",
+      "relocationProfiles",
+    ]);
     expect(bi.relocationProfiles).toEqual(bi.currentProfiles);
     expect(bi.currentProfiles.length).toBeGreaterThan(0);
     const p = bi.currentProfiles.find(

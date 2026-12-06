@@ -362,10 +362,6 @@ export async function computeRelocationAnalysis(
     budgetInfo: {
       currentProfiles: currentSummaries,
       relocationProfiles: relocSummaries,
-      currentProfileId: input.currentProfileId,
-      currentColumnIndex: input.currentBudgetColumn,
-      relocationProfileId: input.relocationProfileId,
-      relocationColumnIndex: input.relocationBudgetColumn,
     },
     currentContribProfile: {
       annualContributions: roundToCents(
