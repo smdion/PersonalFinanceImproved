@@ -1,6 +1,6 @@
 "use client";
 
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import {
   stabilityReading,
   strategyBaselines,
@@ -16,7 +16,6 @@ import {
   formatPercent,
   compactCurrency,
 } from "@/lib/utils/format";
-import { type WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
 import {
   ComposedChart,
   Bar,
@@ -60,9 +59,9 @@ export function SpendingStabilityChart({
   // Smart default: bars hidden for strategies that don't react to volatility,
   // applied ONCE via the shared showStabilityBars toggle (the BASELINE pill)
   // and never after the user's first interaction, so it can't fight them.
-  const reactsToVolatility =
-    storedStrategyConfig(engineSettings?.withdrawalStrategy ?? "fixed")
-      ?.reactsToVolatility ?? false;
+  const reactsToVolatility = runningStrategyConfig(
+    engineSettings?.withdrawalStrategy ?? "",
+  ).reactsToVolatility;
   const appliedSmartDefault = useRef(false);
   useEffect(() => {
     if (appliedSmartDefault.current) return;
@@ -98,10 +97,8 @@ export function SpendingStabilityChart({
 
   // The Simulation's strategy baselines (strategyBaselines): a raise strategy's raise-adjusted
   // target, else the first drawing year's draw grown by the plan's inflation.
-  const activeStrategy =
-    engineSettings.withdrawalStrategy as WithdrawalStrategyType;
-  const usesPostRetirementRaise =
-    storedStrategyConfig(activeStrategy)?.usesPostRetirementRaise ?? true;
+  const strategyCfg = runningStrategyConfig(engineSettings.withdrawalStrategy);
+  const usesPostRetirementRaise = strategyCfg.usesPostRetirementRaise;
   const strategyBaseline = strategyBaselines(
     readings,
     usesPostRetirementRaise,
@@ -227,13 +224,11 @@ export function SpendingStabilityChart({
         {reactsToVolatility && !showBars && (
           <>
             {" "}
-            {(storedStrategyConfig(activeStrategy)?.label ?? activeStrategy) +
-              "’s"}{" "}
-            own guardrail mechanism needs real return volatility to trigger, so
-            the deterministic bars are hidden here by default (they&apos;d just
-            be a flat, uneventful line) — look at the Confidence Band below for
-            where the real variation actually shows up, or switch BASELINE to On
-            above to see them anyway.
+            {strategyCfg.label + "’s"} own guardrail mechanism needs real return
+            volatility to trigger, so the deterministic bars are hidden here by
+            default (they&apos;d just be a flat, uneventful line) — look at the
+            Confidence Band below for where the real variation actually shows
+            up, or switch BASELINE to On above to see them anyway.
           </>
         )}
         {showSimulation && (

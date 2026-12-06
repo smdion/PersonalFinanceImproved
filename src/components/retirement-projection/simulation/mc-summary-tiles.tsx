@@ -1,6 +1,6 @@
 /** The Simulation bar's stat tiles and run controls. */
 import { HelpTip } from "@/components/ui/help-tip";
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategySpending } from "@/lib/pure/retirement/strategy-spending";
 import type { EngineDecumulationYear } from "@/lib/pure/engine/types";
 import { yearlyRate } from "@/lib/pure/engine";
@@ -76,7 +76,7 @@ export function SimulationRateTiles({
           ) : (
             <HelpTip
               maxWidth={260}
-              text={`Your household's "Initial Withdrawal Rate" setting (${formatPercent(si.withdrawalRate, 2)}), shown here only as a reference figure — your active strategy (${si.withdrawalStrategy.replace(/_/g, " ")}) computes spending its own way and does NOT read this number.`}
+              text={`Your household's "Initial Withdrawal Rate" setting (${formatPercent(si.withdrawalRate, 2)}), shown here only as a reference figure — your active strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) computes spending its own way and does NOT read this number.`}
             />
           )}
         </div>
@@ -130,7 +130,7 @@ export function SimulationRunTiles({
             )}
             <HelpTip
               maxWidth={260}
-              text={`Your ${firstDecumYear.year} retirement year's actual spending, as computed by your ACTIVE withdrawal strategy (${storedStrategyConfig(si.withdrawalStrategy)?.label ?? si.withdrawalStrategy}) and any changes you set for that year -- not a flat rate applied to today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
+              text={`Your ${firstDecumYear.year} retirement year's actual spending, as computed by your ACTIVE withdrawal strategy (${runningStrategyConfig(si.withdrawalStrategy).label}) and any changes you set for that year -- not a flat rate applied to today's balance. Shown in ${dollarMode === "nominal" ? "future" : "today's"} dollars, matching the Dollars toggle above the chart.`}
             />
           </div>
           <div className="text-micro text-faint">starting income</div>

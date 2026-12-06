@@ -21,9 +21,14 @@ export function storedStrategyConfig(
  *  (docs/FALLBACKS.md, "Stored strategy key"). */
 export const STRATEGY_IF_UNKNOWN = "fixed" satisfies WithdrawalStrategyType;
 
+/** The strategy a stored key runs as: its own, or Fixed. */
+export function runningStrategyKey(key: string): WithdrawalStrategyType {
+  return isStrategyKey(key) ? key : STRATEGY_IF_UNKNOWN;
+}
+
 /** The config of the strategy a stored key runs as: its own, or Fixed's. */
 export function runningStrategyConfig(
   key: string,
 ): ReturnType<typeof getStrategyMeta> {
-  return storedStrategyConfig(key) ?? getStrategyMeta(STRATEGY_IF_UNKNOWN);
+  return getStrategyMeta(runningStrategyKey(key));
 }

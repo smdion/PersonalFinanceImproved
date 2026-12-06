@@ -1,4 +1,4 @@
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import type {
   EngineAccumulationYear,
   EngineDecumulationYear,
@@ -27,12 +27,11 @@ export function gkAnchorRate(
 }
 
 /** gkAnchorRate for a strategy whose config tracks an anchor rate (`tracksAnchorRate`), else
- *  null; `strategy` is the stored key, so an unknown or missing one finds no config. */
+ *  null; `strategy` is the stored key, read as the strategy it runs as. */
 export function strategyAnchorRate(
   strategy: string | undefined,
   years: Parameters<typeof gkAnchorRate>[0],
 ): number | null {
-  const tracks =
-    strategy !== undefined && storedStrategyConfig(strategy)?.tracksAnchorRate;
+  const tracks = runningStrategyConfig(strategy ?? "").tracksAnchorRate;
   return tracks ? gkAnchorRate(years) : null;
 }

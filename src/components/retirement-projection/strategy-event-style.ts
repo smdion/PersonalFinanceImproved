@@ -1,5 +1,5 @@
 /** Guardrail/strategy event marker styles, shared by the chart markers and the table tooltip. Kept apart from projection-display.ts: it reads the strategy config (withdrawal-strategies.ts, large), and pages that only need tooltip colors (brokerage) must not bundle it. */
-import { storedStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatPercent } from "@/lib/utils/format";
 import { CHART_COLORS } from "@/lib/utils/colors";
 
@@ -28,9 +28,9 @@ export function buildStrategyEventStyle(
   const gkDecreasePct = pct(engineSettings?.gkDecreasePct);
   const vdCeilingPercent = pct(engineSettings?.vdCeilingPercent);
   // The active strategy's floor field: its stored column, and what it bounds.
-  const floorField = storedStrategyConfig(
+  const floorField = runningStrategyConfig(
     engineSettings?.withdrawalStrategy ?? "",
-  )?.paramFields.find((f) => f.key === "floorPercent");
+  ).paramFields.find((f) => f.key === "floorPercent");
   const floorPercent = floorField && pct(engineSettings?.[floorField.column]);
   const yearOverYear = floorField?.yearOverYear === true;
 

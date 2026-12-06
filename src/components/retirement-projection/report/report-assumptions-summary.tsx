@@ -6,7 +6,7 @@ import { filingStatusLabel } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { MAX_BROKERAGE_RAMP_YEARS } from "@/lib/constants";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
-import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
+import { runningStrategyKey } from "@/lib/config/stored-withdrawal-strategy";
 import type {
   PerPersonSettings,
   Settings,
@@ -78,13 +78,12 @@ export function ReportAssumptionsSummary({
   irmaaCappedRothYears?: number;
 }) {
   if (!settings) return null;
-  const strategyKey = settings.withdrawalStrategy as
-    WithdrawalStrategyType | undefined;
-  const strategyCfg = strategyKey
-    ? WITHDRAWAL_STRATEGY_CONFIG[strategyKey]
-    : undefined;
-  const strategyLabel =
-    strategyCfg?.label ?? settings.withdrawalStrategy ?? "—";
+  const stored = settings.withdrawalStrategy;
+  const strategyCfg =
+    stored === undefined
+      ? undefined
+      : WITHDRAWAL_STRATEGY_CONFIG[runningStrategyKey(stored)];
+  const strategyLabel = strategyCfg?.label ?? "—";
   // The strategy's own params, read-only: the paramFields
   // strategy-params.tsx renders for editing, each from its own column.
   const strategyParamRows = (strategyCfg?.paramFields ?? [])

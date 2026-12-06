@@ -130,7 +130,7 @@
     "src/components/profiles/what-if/what-if-step.tsx": 59,
     "src/components/profiles/what-if/what-if-tab.tsx": 552,
     "src/components/retirement-projection/coast-fire-card.tsx": 398,
-    "src/components/retirement-projection/decumulation-config.tsx": 429,
+    "src/components/retirement-projection/decumulation-config.tsx": 426,
     "src/components/retirement-projection/index.tsx": 159,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
     "src/components/retirement-projection/overrides/override-forms.tsx": 375,
@@ -162,7 +162,7 @@
     "src/components/retirement-projection/projection-chart.tsx": 1056,
     "src/components/retirement-projection/projection-display.ts": 56,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 439,
-    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 315,
+    "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
     "src/components/retirement-projection/simulation/mc-asset-classes.tsx": 139,
@@ -174,13 +174,13 @@
     "src/components/retirement-projection/simulation/mc-glide-path.tsx": 106,
     "src/components/retirement-projection/simulation/mc-outcome-distribution.tsx": 92,
     "src/components/retirement-projection/simulation/mc-preset-multipliers.tsx": 32,
-    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 137,
+    "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 135,
     "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 94,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 157,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 30,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
     "src/components/retirement-projection/simulation/use-simulation-assumption-drafts.ts": 132,
-    "src/components/retirement-projection/spending-stability-chart.tsx": 518,
+    "src/components/retirement-projection/spending-stability-chart.tsx": 513,
     "src/components/retirement-projection/strategy-analyzer.tsx": 161,
     "src/components/retirement-projection/table/account-notes.ts": 200,
     "src/components/retirement-projection/table/bucket-slots.ts": 79,
@@ -726,7 +726,7 @@
       "WhatIfTab": 513
     },
     "src/components/retirement-projection/decumulation-config.tsx": {
-      "DecumulationConfig": 326
+      "DecumulationConfig": 324
     },
     "src/components/retirement-projection/lump-sum-form.tsx": {
       "LumpSumForm": 155
@@ -743,10 +743,10 @@
       "ProjectionHeroKpis": 362
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
-      "ReportAssumptionsSummary": 259
+      "ReportAssumptionsSummary": 258
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
-      "SpendingStabilityChart": 480
+      "SpendingStabilityChart": 476
     },
     "src/components/retirement-projection/table/projection-table-accum-row.tsx": {
       "AccumulationRow": 558

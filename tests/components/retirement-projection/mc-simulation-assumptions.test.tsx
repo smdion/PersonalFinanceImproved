@@ -116,4 +116,15 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("a stored key no strategy has reads as Fixed, the strategy it runs as", () => {
+    render(
+      <SimulationAssumptions
+        inputs={baseInputs({ withdrawalStrategy: "retired_strategy" })}
+        numTrials={200}
+      />,
+    );
+    expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
+    expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
+  });
 });
