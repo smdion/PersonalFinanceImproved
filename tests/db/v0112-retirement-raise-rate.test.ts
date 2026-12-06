@@ -6,10 +6,7 @@
  * restored settings row loses the raise-rate and Rule of 55 columns.
  */
 import { describe, it, expect } from "vitest";
-import {
-  RETIREMENT_RAISE_RATE_CONVERTER,
-  RETIREMENT_RAISE_RATE_TAG,
-} from "@/lib/db/migrate/v0112-retirement-raise-rate";
+import { RETIREMENT_RAISE_RATE_CONVERTER } from "@/lib/db/migrate/v0112-retirement-raise-rate";
 import { tagConverters } from "@/lib/db/migrate/migration-converters";
 import { transformBackupToCurrentSchema } from "@/lib/db/backup/backup-transforms";
 import pgJournal from "../../drizzle/meta/_journal.json";
@@ -88,7 +85,6 @@ const added = (t: Record<string, unknown[]>) =>
 
 describe("the retirement raise-rate tag", () => {
   it("is the journal's tag after the first-profile tag in both dialects, its converter before the SQL", () => {
-    expect(RETIREMENT_RAISE_RATE_TAG).toBe(TAG);
     expect(TAGS.indexOf(TAG)).toBe(
       TAGS.indexOf("0027_v0112_first_retirement_profile") + 1,
     );

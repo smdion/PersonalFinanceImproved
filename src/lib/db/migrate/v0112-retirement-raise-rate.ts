@@ -11,7 +11,7 @@ import {
 } from "./v0112-retirement-one-source";
 
 /** The retirement raise-rate tag. */
-export const RETIREMENT_RAISE_RATE_TAG = "0028_v0112_retirement_raise_rate";
+const RETIREMENT_RAISE_RATE_TAG = "0028_v0112_retirement_raise_rate";
 
 const SETTINGS = "retirement_settings";
 const PERSON_ROWS = "retirement_profile_people";
