@@ -440,6 +440,33 @@ describe("people.create fans out to every existing retirement profile", () => {
     expect(rateIn(personA)).toBe("0.04");
     expect(rateIn(e)).toBeNull();
   });
+
+  it("a duplicate takes a person's own row in each table, the primary's in a table they have none in", async () => {
+    // F has a settings row of their own in the source, but no per-person row.
+    const f = await seedPerson(db, "Person F", "1994-01-01");
+    const { id: _id, ...aSettings } = db
+      .select()
+      .from(schema.retirementSettings)
+      .where(eq(schema.retirementSettings.profileId, profileId))
+      .all()
+      .find((r) => r.personId === personA)!;
+    db.insert(schema.retirementSettings)
+      .values({ ...aSettings, personId: f, retirementAge: 58 })
+      .run();
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: profileId,
+      name: "Copy F",
+    });
+    const settings = (await caller.retirement.retirementSettings.list()).find(
+      (s) => s.profileId === copy.id && s.personId === f,
+    );
+    expect(settings!.retirementAge).toBe(58);
+    const row = (await caller.retirement.retirementProfilePeople.list()).find(
+      (p) => p.profileId === copy.id && p.personId === f,
+    );
+    expect(row!.ssStartAge).toBe(68);
+    expect(row!.salaryAnnualIncrease).toBeNull();
+  });
 });
 
 describe("people.create with zero existing retirement profiles does nothing extra", () => {

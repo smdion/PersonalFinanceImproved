@@ -7,10 +7,8 @@ import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople } from "@/server/data/people";
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
-import {
-  addPersonToRetirementProfile,
-  lockFirstRetirementProfile,
-} from "@/server/services/profiles/first-retirement-profile";
+import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
+import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { firstRow } from "@/lib/utils/first-row";
@@ -63,7 +61,7 @@ export const peopleProcedures = {
           for (const profile of existingProfiles)
             await addPersonToRetirementProfile(
               tx,
-              profile.id,
+              { profileId: profile.id, sourceProfileId: profile.id },
               person.id,
               primaryPerson?.id,
             );

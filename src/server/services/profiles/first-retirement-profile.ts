@@ -1,12 +1,11 @@
-import { isNull, asc, eq } from "drizzle-orm";
-import { copiedSettingsRow } from "@/server/services/profiles/retirement-settings-row";
+import { isNull, asc } from "drizzle-orm";
+import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import * as schema from "@/lib/db/schema";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { lockForTransaction } from "@/server/data/lock-row";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import type { DbOrTx, Db } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
-import { loadProfilePeople } from "@/server/data/retirement-settings";
 import { profilePersonValues } from "@/server/services/profiles/retirement-profile-people";
 
 /** The name of an install's first Retirement profile. */
@@ -67,53 +66,13 @@ export async function adoptFirstRetirementProfile(
     );
     for (const p of people)
       if (!byPerson.has(p.id))
-        await addPersonToRetirementProfile(tx, profileId, p.id, primary?.id);
+        await addPersonToRetirementProfile(
+          tx,
+          { profileId, sourceProfileId: profileId },
+          p.id,
+          primary?.id,
+        );
     await upsertSetting(tx, SK_ACTIVE_RETIREMENT_PROFILE_ID, profileId);
     return profileId;
   });
-}
-
-/** Completeness invariant: give a person with no rows in a profile its `retirement_settings` and
- *  `retirement_profile_people` rows, cloned from the primary person's (else the lowest id's), the
- *  raise rate left unset (each person's own). Skips a table the profile has no row in. */
-export async function addPersonToRetirementProfile(
-  tx: DbOrTx,
-  profileId: number,
-  personId: number,
-  primaryPersonId: number | undefined,
-): Promise<void> {
-  const settingsRows = await tx
-    .select()
-    .from(schema.retirementSettings)
-    .where(eq(schema.retirementSettings.profileId, profileId))
-    .orderBy(asc(schema.retirementSettings.personId));
-  const sourceHousehold =
-    settingsRows.find((s) => s.personId === primaryPersonId) ?? settingsRows[0];
-  if (sourceHousehold) {
-    const {
-      id: _hhId,
-      personId: _hhPersonId,
-      profileId: _hhProfileId,
-      ...householdFields
-    } = sourceHousehold;
-    await tx
-      .insert(schema.retirementSettings)
-      .values(copiedSettingsRow({ ...householdFields, personId, profileId }));
-  }
-
-  const peopleRows = await loadProfilePeople(tx, { profileId });
-  const sourcePersonRow =
-    peopleRows.find((r) => r.personId === primaryPersonId) ?? peopleRows[0];
-  if (sourcePersonRow) {
-    const {
-      id: _ppId,
-      personId: _ppPersonId,
-      profileId: _ppProfileId,
-      salaryAnnualIncrease: _primaryRate,
-      ...perPersonFields
-    } = sourcePersonRow;
-    await tx
-      .insert(schema.retirementProfilePeople)
-      .values({ ...perPersonFields, personId, profileId });
-  }
 }
