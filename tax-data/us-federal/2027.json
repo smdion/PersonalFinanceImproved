@@ -1,6 +1,6 @@
 {
   "$schema": "../schema/year.schema.json",
-  "revision": 2,
+  "revision": 1,
   "source": "IRS Notice 2026-66; IRS Rev. Proc. 2026-24; IRC 223(b)(3); IRC 3101(a); IRC 3101(b)(1); IRC 3101(b)(2); IRC 3102(f)(1); Treas. Reg. 31.3402(g)-1; IRC 1(j); IRS Rev. Proc. 2026-35; IRS Publication 15-T (2027) early-release draft; OBBBA §70103; CMS 2027 Medicare Parts A & B Premiums and Deductibles; HHS 2026 Poverty Guidelines; SSA 2027 COLA Fact Sheet",
   "sources": {
     "IRS Notice 2026-66": "https://www.irs.gov/pub/irs-drop/n-26-66.pdf",
@@ -10,7 +10,7 @@
     "IRC 3101(b)(1)": "https://www.law.cornell.edu/uscode/text/26/3101",
     "IRC 3101(b)(2)": "https://www.law.cornell.edu/uscode/text/26/3101",
     "IRC 3102(f)(1)": "https://www.law.cornell.edu/uscode/text/26/3102",
-    "IRS Rev. Proc. 2026-35": "https://www.irs.gov/irb/2026-48_IRB#REV-PROC-2026-35",
+    "IRS Rev. Proc. 2026-35": "https://www.irs.gov/pub/irs-drop/rp-26-35.pdf",
     "IRS Publication 15-T (2027) early-release draft": "https://www.irs.gov/pub/irs-dft/p15t--dft.pdf",
     "OBBBA §70103": "https://www.govinfo.gov/app/details/PLAW-119publ21",
     "CMS 2027 Medicare Parts A & B Premiums and Deductibles": "https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles",
@@ -39,11 +39,6 @@
       "value": 75000,
       "source": "IRS Notice 2026-66",
       "notes": "IRC 415(c): employee + employer + after-tax, catch-up excluded"
-    },
-    "401k_compensation_limit": {
-      "value": 375000,
-      "source": "IRS Notice 2026-66",
-      "notes": "Annual compensation limit (IRC 401(a)(17)): the most of a year's pay a plan counts for contributions and the employer match"
     },
     "ira_limit": {
       "value": 7500,
@@ -99,16 +94,6 @@
       "value": 0.22,
       "source": "Treas. Reg. 31.3402(g)-1; IRC 1(j)",
       "notes": "Optional flat withholding rate on supplemental wages (bonuses): Treas. Reg. 31.3402(g)-1(a)(7)(iii)(F) sets 28% or the corresponding rate in effect; under the IRC 1(j)(2) rate tables (no end date since OBBBA) that rate is 22%, as IRS Publication 15 (2026) § 7 applies it. Not yet checked against IRS Publication 15 (2027), whose final edition isn't out."
-    },
-    "supplemental_mandatory_rate": {
-      "value": 0.37,
-      "source": "Treas. Reg. 31.3402(g)-1; IRC 1(j)",
-      "notes": "Mandatory withholding rate on supplemental wages above the threshold: the highest rate under section 1 (Treas. Reg. 31.3402(g)-1(a)(2)), 37% under IRC 1(j)(2)"
-    },
-    "supplemental_mandatory_threshold": {
-      "value": 1000000,
-      "source": "Treas. Reg. 31.3402(g)-1",
-      "notes": "Supplemental wages from one employer in a calendar year above which the mandatory rate applies (Treas. Reg. 31.3402(g)-1(a)(2)); fixed, not indexed"
     },
     "standard_deduction_mfj": {
       "value": 33200,

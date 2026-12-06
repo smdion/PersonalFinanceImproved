@@ -64,10 +64,6 @@
           "$ref": "#/$defs/limit",
           "description": "Catch-up (55+) (HSA; fixed by law, currency)"
         },
-        "401k_compensation_limit": {
-          "$ref": "#/$defs/limit",
-          "description": "Most pay a plan counts (401(a)(17)) (401k; inflation-indexed, currency)"
-        },
         "standard_deduction_mfj": {
           "$ref": "#/$defs/limit",
           "description": "Married filing jointly (Standard deduction; inflation-indexed, currency)"
@@ -179,14 +175,6 @@
         "supplemental_tax_rate": {
           "$ref": "#/$defs/limit",
           "description": "Bonus (supplemental) withholding rate (Withholding; rate set by law, percent)"
-        },
-        "supplemental_mandatory_rate": {
-          "$ref": "#/$defs/limit",
-          "description": "Bonus withholding rate above the threshold (mandatory) (Withholding; rate set by law, percent)"
-        },
-        "supplemental_mandatory_threshold": {
-          "$ref": "#/$defs/limit",
-          "description": "Bonus pay in a year above which the mandatory rate applies (Withholding; fixed by law, currency)"
         }
       },
       "additionalProperties": false
