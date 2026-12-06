@@ -19,7 +19,7 @@ import {
 import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "./relocation-earliest-move";
 import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
-import { scenarioYearAdjustments } from "./relocation-adjustments";
+import { scenarioYearAdjustments, typedAnnual } from "./relocation-adjustments";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -69,13 +69,12 @@ export async function computeRelocationFiProjection(
 
   // Each payload spends its Budget Profile and column (lines resolved, loan lines ending,
   // column clamped) or its typed monthly amount; its paychecks and notes read its profiles.
-  const typedAnnual = (monthly: number | null) =>
-    monthly === null ? undefined : monthly * 12;
+  const typed = typedAnnual(input);
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,
     accumulationBudgetProfileId: currentProfile.id,
     accumulationBudgetColumn: input.currentBudgetColumn,
-    accumulationExpenseOverride: typedAnnual(input.currentExpenseOverride),
+    accumulationExpenseOverride: typed.current,
   });
   if (!currentPayload) return null;
   // No return rate: a state the card words, not an engine throw.
@@ -86,7 +85,7 @@ export async function computeRelocationFiProjection(
     asOf: ctx.scope.asOf,
     accumulationBudgetProfileId: relocProfile.id,
     accumulationBudgetColumn: input.relocationBudgetColumn,
-    accumulationExpenseOverride: typedAnnual(input.relocationExpenseOverride),
+    accumulationExpenseOverride: typed.relocation,
   });
   if (!relocPayload) return null;
   const currentAnnualExpenses = currentPayload.accumulationExpenses;
@@ -121,7 +120,7 @@ export async function computeRelocationFiProjection(
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
   const relocBase = relocPayload.baseEngineInput;
   const resolved = await scenarioYearAdjustments(ctx, relocData, input);
-  settingNotes.push(...resolved.notes);
+  settingNotes.push(...typed.notes, ...resolved.notes);
   const relocExpensesFrom = relocationExpenseSchedule(
     relocBase,
     {

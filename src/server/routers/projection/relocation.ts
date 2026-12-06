@@ -34,11 +34,11 @@ export const relocationProjectionRouter = createTRPCRouter({
       z.object({
         currentProfileId: z.number().int(),
         currentBudgetColumn: z.number().int().min(0),
-        currentExpenseOverride: zMoneyNumber.min(0).nullable().default(null),
+        currentExpenseOverride: zMoneyNumber.nullable().default(null),
         currentContributionProfileId: z.number().int().nullable().default(null),
         relocationProfileId: z.number().int(),
         relocationBudgetColumn: z.number().int().min(0),
-        relocationExpenseOverride: zMoneyNumber.min(0).nullable().default(null),
+        relocationExpenseOverride: zMoneyNumber.nullable().default(null),
         relocationContributionProfileId: z
           .number()
           .int()

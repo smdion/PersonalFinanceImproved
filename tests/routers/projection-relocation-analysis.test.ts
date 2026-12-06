@@ -633,6 +633,23 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
     expect(r.relocationAnnualExpenses).toBe(72000);
     expect(r.annualExpenseDelta).toBe(24000);
   });
+
+  it("reads a stored negative typed amount as none, spends the Budget Profile, and names it", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      currentExpenseOverride: -500,
+      relocationExpenseOverride: 3000,
+    });
+    const r = result.result!;
+    expect(r.currentAnnualExpenses).toBe(18000);
+    expect(r.relocationAnnualExpenses).toBe(36000);
+    expect(r.warnings.filter((w) => w.includes("custom amount"))).toEqual([
+      "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+    ]);
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  readTypedAmounts,
   relocationExpenseSchedule,
   resolveYearAdjustments,
   scenarioMonthlySpending,
@@ -79,6 +80,30 @@ const profiles = [
     columnTotals: [3000, 1500],
   },
 ];
+
+describe("readTypedAmounts", () => {
+  it("keeps $0 and more, and none, with no note", () => {
+    expect(
+      readTypedAmounts({
+        currentExpenseOverride: 0,
+        relocationExpenseOverride: null,
+      }),
+    ).toEqual({ current: 0, relocation: null, notes: [] });
+  });
+
+  it("reads a negative amount as none and names each one", () => {
+    const read = readTypedAmounts({
+      currentExpenseOverride: -500,
+      relocationExpenseOverride: -0.5,
+    });
+    expect(read.current).toBeNull();
+    expect(read.relocation).toBeNull();
+    expect(read.notes).toEqual([
+      "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+      "The Relocation Budget's custom amount, -$0.50 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+    ]);
+  });
+});
 
 describe("scenarioMonthlySpending", () => {
   const spend = (profileId: number, column: number, typed: number | null) =>

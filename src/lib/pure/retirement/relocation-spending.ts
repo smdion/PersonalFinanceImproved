@@ -3,6 +3,7 @@ import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { budgetShareLeft, isWorkingYear } from "@/lib/pure/engine";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
+import { formatCurrency } from "@/lib/utils/format";
 import {
   purchaseMonthlyForYear,
   type precomputePurchases,
@@ -37,6 +38,37 @@ function profileColumnMonthly(
       profile,
     ) / 12
   );
+}
+
+/** A comparison's two typed monthly amounts as stored, null where a scenario has none. */
+type TypedAmounts = {
+  currentExpenseOverride: number | null;
+  relocationExpenseOverride: number | null;
+};
+
+/**
+ * Each scenario's typed monthly amount as read, and a note per one read as none. A negative
+ * amount (the save refuses one; a stored scenario can hold one) reads as none, so that scenario
+ * spends its Budget Profile.
+ */
+export function readTypedAmounts(typed: TypedAmounts): {
+  current: number | null;
+  relocation: number | null;
+  notes: string[];
+} {
+  const notes: string[] = [];
+  const read = (amount: number | null, label: string) => {
+    if (amount === null || amount >= 0) return amount;
+    notes.push(
+      `The ${label}'s custom amount, ${formatCurrency(amount)} a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.`,
+    );
+    return null;
+  };
+  return {
+    current: read(typed.currentExpenseOverride, "Current Budget"),
+    relocation: read(typed.relocationExpenseOverride, "Relocation Budget"),
+    notes,
+  };
 }
 
 /** A scenario's monthly spending today: its typed amount, else its profile's column; null when no profile has its id. */

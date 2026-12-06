@@ -42,6 +42,7 @@ import { ageOnDate } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import {
+  readTypedAmounts,
   resolveYearAdjustments,
   scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
@@ -56,13 +57,13 @@ export const zRelocationAnalysisInput = z.object({
   /** Profile ID + column index for current budget scenario. */
   currentProfileId: z.number().int(),
   currentBudgetColumn: z.number().int().min(0),
-  /** Manual monthly expense override for current budget (overrides profile). */
-  currentExpenseOverride: z.number().min(0).nullable().default(null),
+  /** Typed monthly amount for the current budget (overrides profile); a stored negative one reads as none (readTypedAmounts). */
+  currentExpenseOverride: z.number().nullable().default(null),
   /** Profile ID + column index for relocation budget scenario. */
   relocationProfileId: z.number().int(),
   relocationBudgetColumn: z.number().int().min(0),
-  /** Manual monthly expense override for relocation budget (overrides profile). */
-  relocationExpenseOverride: z.number().min(0).nullable().default(null),
+  /** Typed monthly amount for the relocation budget, read as the current one's. */
+  relocationExpenseOverride: z.number().nullable().default(null),
   /** Year-specific monthly expense overrides for the relocation scenario. */
   yearAdjustments: z.array(yearAdjustmentSchema).default([]),
   /** Year-specific contribution rate overrides (% of salary, sticky forward). */
@@ -158,15 +159,16 @@ export async function computeRelocationAnalysis(
   ]);
 
   // Each scenario's spending today, by the FI projection's budget total (relocation-spending.ts).
+  const typed = readTypedAmounts(input);
   const currentMonthly = scenarioMonthlySpending(currentSummaries, {
     profileId: input.currentProfileId,
     column: input.currentBudgetColumn,
-    typedMonthly: input.currentExpenseOverride,
+    typedMonthly: typed.current,
   });
   const relocationMonthly = scenarioMonthlySpending(relocSummaries, {
     profileId: input.relocationProfileId,
     column: input.relocationBudgetColumn,
-    typedMonthly: input.relocationExpenseOverride,
+    typedMonthly: typed.relocation,
   });
   if (currentMonthly === null || relocationMonthly === null)
     return { result: null, budgetInfo: null };
@@ -278,10 +280,6 @@ export async function computeRelocationAnalysis(
       jobSalaries,
       salaryProfileActiveMap,
     );
-    const resolvedCombinedSalary = resolved.jobSalaries.reduce(
-      (s, js) => s + js.salary,
-      0,
-    );
 
     const totals = computeContributionTotals(
       capResolvedProfile(resolved, capHousehold),
@@ -290,7 +288,7 @@ export async function computeRelocationAnalysis(
       capHousehold.limits,
     );
     return {
-      combinedSalary: resolvedCombinedSalary,
+      combinedSalary: sumBy(resolved.jobSalaries, (js) => js.salary),
       annualContributions: totals.totalContributions,
       employerMatch: totals.totalEmployerMatch,
       incompleteAccountIds: totals.incompleteIds,
@@ -360,6 +358,7 @@ export async function computeRelocationAnalysis(
     asOfDate: referenceDate,
   });
   if (raise.note) result.warnings.push(raise.note);
+  result.warnings.push(...typed.notes);
 
   return {
     result: { ...result, warnings: [...result.warnings, ...adjusted.notes] },

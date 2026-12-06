@@ -556,7 +556,7 @@ describe("relocationScenarioParamsSchema", () => {
   });
 
   it.each(["currentExpenseOverride", "relocationExpenseOverride"])(
-    "rejects a negative %s, as both queries do",
+    "rejects a negative %s (a query reads a stored one as none)",
     (field) => {
       expect(
         relocationScenarioParamsSchema.safeParse({

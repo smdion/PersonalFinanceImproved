@@ -333,6 +333,38 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  it("reads a stored negative typed amount as none, spends the Budget Profile, and names it", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+
+      const result = await caller.projection.computeRelocationFiProjection({
+        currentProfileId,
+        currentBudgetColumn: 0,
+        currentExpenseOverride: 3000,
+        currentContributionProfileId: null,
+        relocationProfileId: relocProfileId,
+        relocationBudgetColumn: 0,
+        relocationExpenseOverride: -1,
+        relocationContributionProfileId: null,
+        yearAdjustments: [],
+        largePurchases: [],
+        moveYear: null,
+      });
+      assert(result && !("notConfigured" in result));
+
+      // The relocation spends its budget's $1,500, not -$1.
+      expect(result.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
+      expect(result.currentFiTarget).toBeCloseTo((3000 * 12) / 0.04);
+      expect(result.notes).toContain(
+        "The Relocation Budget's custom amount, -$1.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+      );
+    } finally {
+      cleanup();
+    }
+  });
+
   it("viable now: the earliest move year is the projection's first year (the snapshot's), not the calendar's", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

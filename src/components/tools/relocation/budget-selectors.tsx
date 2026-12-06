@@ -4,7 +4,7 @@
  *  contribution profile selectors. Stateless — all state flows via props.
  */
 
-import { useId } from "react";
+import { useId, type ChangeEvent } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
@@ -45,6 +45,13 @@ type Props = {
   currentContribProfile: RelocationContributionProfile | null | undefined;
   relocationContribProfile: RelocationContributionProfile | null | undefined;
 };
+
+/** A Custom monthly amount's change handler: it refuses a negative amount, as the save does. */
+function customAmountChange(setValue: (value: string) => void) {
+  return (e: ChangeEvent<HTMLInputElement>) => {
+    if (Number(e.target.value) >= 0) setValue(e.target.value);
+  };
+}
 
 export function RelocationBudgetSelectors({
   budgetInfo,
@@ -145,7 +152,7 @@ export function RelocationBudgetSelectors({
                 className="w-24 rounded border px-2 py-0.5 text-xs"
                 placeholder="$/mo"
                 value={relocCurrentOverride}
-                onChange={(e) => setRelocCurrentOverride(e.target.value)}
+                onChange={customAmountChange(setRelocCurrentOverride)}
               />
               {relocCurrentOverride && (
                 <button
@@ -222,7 +229,7 @@ export function RelocationBudgetSelectors({
                 className="w-24 rounded border px-2 py-0.5 text-xs"
                 placeholder="$/mo"
                 value={relocTargetOverride}
-                onChange={(e) => setRelocTargetOverride(e.target.value)}
+                onChange={customAmountChange(setRelocTargetOverride)}
               />
               {relocTargetOverride && (
                 <button
