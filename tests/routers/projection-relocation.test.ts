@@ -972,4 +972,48 @@ describe("projection.relocation — move-year handoff", () => {
       cleanup();
     }
   });
+
+  it("each scenario's gap-year paychecks take what its own Contribution Profile sets, not the active one's", async () => {
+    const spy = vi.spyOn(engine, "calculateProjection");
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const [account] = db.select().from(schema.contributionAccounts).all();
+      db.update(schema.contributionAccounts)
+        .set({ jobId: db.select().from(schema.jobs).get()!.id })
+        .run();
+      const savingYearly = (value: string) =>
+        seedContributionProfile(db, {
+          name: `Saves ${value}`,
+          contributionActiveFields: {
+            contributionAccounts: {
+              [String(account!.id)]: {
+                contributionMethod: "fixed_annual",
+                contributionValue: value,
+              },
+            },
+          },
+        });
+      spy.mockClear();
+      await caller.projection.computeRelocationFiProjection({
+        ...baseInput,
+        currentProfileId,
+        currentContributionProfileId: savingYearly("6000"),
+        relocationProfileId: relocProfileId,
+        relocationContributionProfileId: savingYearly("12000"),
+        moveYear: null,
+      });
+      // The first two runs: the current scenario's, then the relocation's.
+      const paycheckSaving = (call: number) =>
+        Object.values(spy.mock.calls[call]![0].paychecks!.byPerson)
+          .flatMap((p) => p.contributionAccounts)
+          .reduce((sum, a) => sum + a.annualContribution, 0);
+      expect(paycheckSaving(0)).toBeCloseTo(6000, 0);
+      expect(paycheckSaving(1)).toBeCloseTo(12000, 0);
+    } finally {
+      spy.mockRestore();
+      cleanup();
+    }
+  });
 });

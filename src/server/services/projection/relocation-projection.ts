@@ -38,16 +38,17 @@ export async function computeRelocationFiProjection(
     moveYear: number | null;
   },
 ) {
-  // Each scenario reads its own Contribution Profile (null: the active one);
-  // both read the same Salary Profile row.
-  const scenarioData = (contributionProfileId: number | null) =>
-    fetchRetirementData(ctx.db, {
-      salaryProfileId: input.salaryProfileId ?? undefined,
-      contributionProfileId: contributionProfileId ?? undefined,
-    });
+  // Each scenario runs on its own Contribution Profile (null: the active one) and
+  // the shared Salary Profile: its data read and its payload get the same ids.
+  const profilesFor = (contributionProfileId: number | null) => ({
+    salaryProfileId: input.salaryProfileId ?? undefined,
+    contributionProfileId: contributionProfileId ?? undefined,
+  });
+  const currentProfiles = profilesFor(input.currentContributionProfileId);
+  const relocProfiles = profilesFor(input.relocationContributionProfileId);
   const [currentData, relocData] = await Promise.all([
-    scenarioData(input.currentContributionProfileId),
-    scenarioData(input.relocationContributionProfileId),
+    fetchRetirementData(ctx.db, currentProfiles),
+    fetchRetirementData(ctx.db, relocProfiles),
   ]);
 
   // The Retirement page's saved accumulation overrides, so the current scenario's
@@ -67,16 +68,15 @@ export async function computeRelocationFiProjection(
   if (!currentProfile || !relocProfile) return null;
 
   // Each payload spends its Budget Profile and column (lines resolved, loan lines ending,
-  // column clamped) or its typed monthly amount, with the Contribution Profile its read
-  // resolved; both share the Salary Profile, as every engine-backed endpoint.
+  // column clamped) or its typed monthly amount; its paychecks and notes read its profiles.
   const typedAnnual = (monthly: number | null) =>
     monthly === null ? undefined : monthly * 12;
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
+    ...currentProfiles,
     asOf: ctx.scope.asOf,
     accumulationBudgetProfileId: currentProfile.id,
     accumulationBudgetColumn: input.currentBudgetColumn,
     accumulationExpenseOverride: typedAnnual(input.currentExpenseOverride),
-    salaryProfileId: input.salaryProfileId ?? undefined,
   });
   if (!currentPayload) return null;
   // No return rate: a state the card words, not an engine throw.
@@ -84,11 +84,11 @@ export async function computeRelocationFiProjection(
     return { notConfigured: currentPayload.notConfigured };
 
   const relocPayload = await buildEnginePayload(ctx.db, relocData, {
+    ...relocProfiles,
     asOf: ctx.scope.asOf,
     accumulationBudgetProfileId: relocProfile.id,
     accumulationBudgetColumn: input.relocationBudgetColumn,
     accumulationExpenseOverride: typedAnnual(input.relocationExpenseOverride),
-    salaryProfileId: input.salaryProfileId ?? undefined,
   });
   if (!relocPayload) return null;
   const currentAnnualExpenses = currentPayload.accumulationExpenses;
