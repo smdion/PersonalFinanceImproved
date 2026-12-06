@@ -18,6 +18,7 @@ import {
   adminSession,
 } from "./setup";
 import * as engine from "@/lib/pure/engine";
+import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -912,6 +913,46 @@ describe("projection.relocation — move-year handoff", () => {
       expect(
         blended!.accumulationOverrides.find((o) => o.year === moveYear),
       ).toMatchObject({ routingMode: expect.any(String) });
+    } finally {
+      spy.mockRestore();
+      cleanup();
+    }
+  });
+
+  it("naming the active Contribution Profile is the same profile as naming none: no routing at the move year", async () => {
+    const spy = vi.spyOn(engine, "calculateProjection");
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const activeProfile = seedContributionProfile(db, { name: "Active" });
+      db.insert(schema.appSettings)
+        .values({
+          key: SK_ACTIVE_CONTRIB_PROFILE_ID,
+          value: String(activeProfile),
+        })
+        .onConflictDoUpdate({
+          target: schema.appSettings.key,
+          set: { value: String(activeProfile) },
+        })
+        .run();
+      const moveYear = new Date().getFullYear() + 2;
+      spy.mockClear();
+      await caller.projection.computeRelocationFiProjection({
+        ...baseInput,
+        currentProfileId,
+        currentContributionProfileId: null,
+        relocationProfileId: relocProfileId,
+        relocationContributionProfileId: activeProfile,
+        moveYear,
+      });
+      const blended = spy.mock.calls
+        .map(([input]) => input)
+        .find((input) =>
+          (input.profileSwitches ?? []).some((ps) => ps.year === moveYear),
+        );
+      expect(blended).toBeDefined();
+      expect(blended!.accumulationOverrides).toEqual([]);
     } finally {
       spy.mockRestore();
       cleanup();

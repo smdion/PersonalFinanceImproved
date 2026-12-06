@@ -147,12 +147,12 @@ export async function computeRelocationFiProjection(
   // the relocation's expenses and contribution profile at moveYear (relocExpensesFrom),
   // so salary growth, inflation and year-0 contributions keep counting from today.
   const currentBase = currentPayload.baseEngineInput;
-  // A ProfileSwitch doesn't carry routing/splits, so a different relocation
-  // Contribution Profile also gets a sticky-forward accumulation override at the
-  // move year (the household's own overrides for that year still win).
+  // A ProfileSwitch doesn't carry routing/splits, so when the resolved relocation
+  // Contribution Profile differs, it also gets a sticky-forward accumulation override
+  // at the move year (the household's own overrides for that year still win).
   const relocProfileDiffers =
-    (input.relocationContributionProfileId ?? null) !==
-    (input.currentContributionProfileId ?? null);
+    relocData.contributionProfileRow?.id !==
+    currentData.contributionProfileRow?.id;
   const withRelocationRouting = (moveYear: number) => {
     if (!relocProfileDiffers) return dbAccumulationOverrides;
     const d = relocBase.accumulationDefaults;
