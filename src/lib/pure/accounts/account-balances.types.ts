@@ -7,6 +7,7 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import type { EligibilityReason } from "@/lib/config/eligibility-reason";
 import type { SeparationSource } from "@/lib/pure/accounts/separation-year";
 import type { BasisBelowZero } from "@/lib/pure/accounts/stored-roth-basis";
+import type { ConversionLayer } from "@/lib/pure/accounts/early-access";
 import type { Birth } from "@/lib/pure/household/age";
 
 /** One account part's identity in the engine's ledger and on its per-account
@@ -18,6 +19,8 @@ export type RothBasisMeta = {
   contributionBasis: number;
   conversionBasis: number;
   latestConversionYear: number | null;
+  /** `conversionBasis` by conversion, oldest first, as read from the stored rows. */
+  conversionLayers: readonly ConversionLayer[];
   isSeeded: boolean;
   /** The stored figures below zero that read as 0 (`readStoredRothBasis`). */
   belowZero?: BasisBelowZero;

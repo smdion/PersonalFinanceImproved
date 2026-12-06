@@ -63,6 +63,7 @@ export function coverNegativeParts(parts: readonly IndividualAccountInput[]): {
                   ...ia.rothBasisMeta,
                   contributionBasis: 0,
                   conversionBasis: 0,
+                  conversionLayers: [],
                 },
               }
             : {}),

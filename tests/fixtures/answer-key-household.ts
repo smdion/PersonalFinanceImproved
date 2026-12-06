@@ -25,6 +25,7 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
+import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
 import { readTaxData, shippedTaxTables } from "../helpers/tax-data";
 import { runOneYear } from "./answer-key";
 import { makeAccumulationDefaults } from "../pure/fixtures/engine-fixtures";
@@ -242,6 +243,11 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
         contributionBasis: h.rothIra.regular,
         conversionBasis: h.rothIra.conversions,
         latestConversionYear: h.rothIra.latestConversionYear,
+        conversionLayers: conversionLayersOf({
+          year: YEAR,
+          conversionBasis: h.rothIra.conversions,
+          latestConversionYear: h.rothIra.latestConversionYear,
+        }),
         isSeeded: false,
         updatedAt: new Date(Date.UTC(YEAR, 0, 1)),
       },

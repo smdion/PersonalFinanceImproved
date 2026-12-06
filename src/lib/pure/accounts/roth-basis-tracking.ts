@@ -10,7 +10,6 @@ import type {
 } from "@/lib/pure/accounts/account-balances.types";
 import {
   conversionBasisOf,
-  conversionLayersOf,
   type BasisByClock,
   type ConversionLayer,
 } from "@/lib/pure/accounts/early-access";
@@ -93,7 +92,7 @@ export function initRothBasisState(
   }
   return {
     contributionBasis: meta.contributionBasis,
-    conversionLayers: conversionLayersOf(meta),
+    conversionLayers: meta.conversionLayers,
     sourceYear: meta.year,
     isSeeded: meta.isSeeded,
     stale: meta.year < projectionStartYear,

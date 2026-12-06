@@ -61,6 +61,7 @@ const roth401k: IndividualAccountInput = {
     contributionBasis: 20000,
     conversionBasis: 0,
     latestConversionYear: null,
+    conversionLayers: [],
     isSeeded: false,
     updatedAt: "2026-01-01",
   },

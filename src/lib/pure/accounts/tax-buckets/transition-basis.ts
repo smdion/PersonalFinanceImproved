@@ -3,6 +3,7 @@ import type {
   AccountYearRothBasis,
   RothBasisMeta,
 } from "@/lib/pure/accounts/account-balances.types";
+import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
 
 /** contributionBasis + every taxFree-bucket `contribution` from the basis row's year
  *  (which may lag the current year) through the transition year, inclusive. Employer
@@ -23,6 +24,18 @@ function projectContributionBasis(
   return sum;
 }
 
+type TransitionRothBasis = Pick<
+  RothBasisMeta,
+  "contributionBasis" | "conversionBasis" | "conversionLayers"
+>;
+
+/** A part with no Roth basis at the transition (not a Roth part, or no stored row). */
+export const NO_ROTH_BASIS: TransitionRothBasis = {
+  contributionBasis: 0,
+  conversionBasis: 0,
+  conversionLayers: [],
+};
+
 /** Roth basis at the transition: the engine's per-account figures, so the page and the
  *  projection read one number; without them, `projectContributionBasis`. */
 export function transitionRothBasis(
@@ -30,7 +43,11 @@ export function transitionRothBasis(
   projectedRoth: AccountYearRothBasis = {},
   contributionByYear: Map<number, number> | undefined,
   transitionYear: number,
-): { contributionBasis: number; conversionBasis: number } {
+): TransitionRothBasis {
+  const conversionBasis =
+    projectedRoth.conversionBasisRemaining ??
+    rothBasisMeta?.conversionBasis ??
+    0;
   return {
     contributionBasis:
       projectedRoth.contributionBasisRemaining ??
@@ -39,10 +56,10 @@ export function transitionRothBasis(
         contributionByYear,
         transitionYear,
       ),
-    conversionBasis:
-      projectedRoth.conversionBasisRemaining ??
-      rothBasisMeta?.conversionBasis ??
-      0,
+    conversionBasis,
+    conversionLayers: rothBasisMeta
+      ? conversionLayersOf({ ...rothBasisMeta, conversionBasis })
+      : [],
   };
 }
 

@@ -1,6 +1,7 @@
 /** Roth and brokerage basis at the Tax Buckets retirement transition. */
 import { describe, expect, it } from "vitest";
 import {
+  NO_ROTH_BASIS,
   transitionCostBasis,
   transitionRothBasis,
 } from "@/lib/pure/accounts/tax-buckets/transition-basis";
@@ -10,6 +11,7 @@ const meta = {
   contributionBasis: 20_000,
   conversionBasis: 10_000,
   latestConversionYear: 2025,
+  conversionLayers: [{ year: 2025, amount: 10_000 }],
   isSeeded: false,
   updatedAt: new Date("2026-03-01T12:00:00Z"),
 };
@@ -23,7 +25,11 @@ describe("transitionRothBasis", () => {
         new Map([[2027, 5_000]]),
         2030,
       ),
-    ).toEqual({ contributionBasis: 25_000, conversionBasis: 8_000 });
+    ).toEqual({
+      contributionBasis: 25_000,
+      conversionBasis: 8_000,
+      conversionLayers: [{ year: 2025, amount: 8_000 }],
+    });
   });
 
   it("without it, adds each Roth contribution from the row's year through the transition", () => {
@@ -36,14 +42,14 @@ describe("transitionRothBasis", () => {
     expect(transitionRothBasis(meta, {}, contributions, 2030)).toEqual({
       contributionBasis: 25_000,
       conversionBasis: 10_000,
+      conversionLayers: [{ year: 2025, amount: 10_000 }],
     });
   });
 
   it("with no stored row, has no basis", () => {
-    expect(transitionRothBasis(null, {}, undefined, 2030)).toEqual({
-      contributionBasis: 0,
-      conversionBasis: 0,
-    });
+    expect(transitionRothBasis(null, {}, undefined, 2030)).toEqual(
+      NO_ROTH_BASIS,
+    );
   });
 });
 

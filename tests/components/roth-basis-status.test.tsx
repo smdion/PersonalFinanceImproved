@@ -11,6 +11,7 @@ const meta = {
   contributionBasis: 0,
   conversionBasis: 3000,
   latestConversionYear: 2024,
+  conversionLayers: [{ year: 2024, amount: 3000 }],
   isSeeded: false,
   updatedAt: "2026-03-01T12:00:00.000Z",
 };

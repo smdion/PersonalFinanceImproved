@@ -19,7 +19,6 @@ import {
   computeBrokerageAccess,
   accountAccessSlices,
   ageThresholdStatusOf,
-  conversionLayersOf,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
 import type {
@@ -34,6 +33,7 @@ import type {
 import { ageInYear } from "@/lib/utils/date";
 import { entryKeyOf } from "@/lib/pure/accounts/account-part";
 import {
+  NO_ROTH_BASIS,
   transitionCostBasis,
   transitionRothBasis,
 } from "@/lib/pure/accounts/tax-buckets/transition-basis";
@@ -198,7 +198,7 @@ export function computeTaxBucketProjection(input: {
     const ageAtTransition = ageInYear(person.birthYear, transitionYear);
     const rule = earlyAccessRuleOf(now.category);
     const isRoth = isTaxFreeBucket(now.taxType);
-    let basis = { contributionBasis: 0, conversionBasis: 0 };
+    let basis = NO_ROTH_BASIS;
     if (isRoth && (rule === "ira_59_half" || rule === "employer_plan")) {
       basis = transitionRothBasis(
         now.rothBasisMeta,
@@ -242,9 +242,7 @@ export function computeTaxBucketProjection(input: {
         isRoth,
         ruleOf55Met: ruleOf55?.eligible ?? false,
         contributionBasis: basis.contributionBasis,
-        conversionLayers: now.rothBasisMeta
-          ? conversionLayersOf({ ...now.rothBasisMeta, ...basis })
-          : [],
+        conversionLayers: basis.conversionLayers,
       },
       costBasis,
     );

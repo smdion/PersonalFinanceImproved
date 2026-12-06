@@ -16,8 +16,8 @@ import {
   computeBrokerageAccess,
   accountAccessSlices,
   ageThresholdStatusOf,
-  conversionLayersOf,
   type AgeThresholdStatus,
+  type ConversionLayer,
   type EarlyAccessSlice,
 } from "@/lib/pure/accounts/early-access";
 import type {
@@ -55,6 +55,7 @@ type RothBasisRow = {
   contributionBasis: number;
   conversionBasis: number;
   latestConversionYear: number | null;
+  conversionLayers: readonly ConversionLayer[];
   /** True if this row was auto-seeded at year-end rollover and never
    *  reviewed/confirmed by the user for its own year. */
   isSeeded: boolean;
@@ -69,6 +70,7 @@ function rothBasisMetaOf(row: RothBasisRow): RothBasisMeta {
     contributionBasis: row.contributionBasis,
     conversionBasis: row.conversionBasis,
     latestConversionYear: row.latestConversionYear,
+    conversionLayers: row.conversionLayers,
     isSeeded: row.isSeeded,
     updatedAt: row.updatedAt,
     ...(row.belowZero ? { belowZero: row.belowZero } : {}),
@@ -265,7 +267,7 @@ export function computeTaxBucketAnalysis(input: {
           isRoth: isTaxFreeBucket(entry.taxType),
           ruleOf55Met: ruleOf55?.eligible ?? false,
           contributionBasis: rothBasis?.contributionBasis ?? 0,
-          conversionLayers: rothBasis ? conversionLayersOf(rothBasis) : [],
+          conversionLayers: rothBasis?.conversionLayers ?? [],
         },
         costBasis,
       );

@@ -2053,6 +2053,7 @@ describe("a Roth 401(k) under 59½, reached through Rule of 55", () => {
         contributionBasis: 120_000,
         conversionBasis: 0,
         latestConversionYear: null,
+        conversionLayers: [],
         isSeeded: true,
         updatedAt: new Date(2026, 0, 1),
       },
