@@ -5,6 +5,7 @@ import { socialSecurityForYear } from "./social-security-income";
 import { yearTaxRates } from "./bracket-growth";
 import { computeTaxableSS } from "./tax-estimation";
 import { taxAloneOn } from "./projection-year-handlers/work-pay";
+import { startingSalaryOf } from "./projection-year-handlers/other-wages";
 import type {
   PreYearSetup,
   ProjectionContext,
@@ -138,9 +139,7 @@ function paycheckTakeHome(
       personId === undefined ? undefined : input.paychecks?.byPerson[personId];
     // Today's pay: the paycheck's year is scaled by the year's pay over it.
     const today =
-      ctx.hasPerPersonSalary && personId !== undefined
-        ? input.salaryByPerson?.[personId]
-        : input.currentSalary;
+      personId === undefined ? undefined : startingSalaryOf(input, personId);
     if (paycheck && today !== undefined && today > 0)
       return [{ paycheck, pay, scale: pay / today }];
     // One salary for the household names no one.

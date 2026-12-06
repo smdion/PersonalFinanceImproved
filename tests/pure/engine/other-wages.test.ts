@@ -3,7 +3,10 @@
  * amount as a share of the earner's year-0 salary. Self-derived.
  */
 import { describe, expect, it } from "vitest";
-import { otherWagesOn } from "@/lib/pure/engine/projection-year-handlers/other-wages";
+import {
+  otherWagesOn,
+  startingSalaryOf,
+} from "@/lib/pure/engine/projection-year-handlers/other-wages";
 import { calculateProjection } from "@/lib/pure/engine";
 import { acct, household } from "../fixtures/two-person-household";
 
@@ -33,6 +36,17 @@ describe("otherWagesOn", () => {
       salaryPersonId: 1,
       otherWagesByPerson: { 1: 5_200 },
     };
+    expect(otherWagesOn(input, { 1: 50_000 }).total).toBe(2_600);
+  });
+
+  it("an empty per-person salary map is the household's salary, as the engine reads it", () => {
+    const input = {
+      currentSalary: 100_000,
+      salaryByPerson: {},
+      salaryPersonId: 1,
+      otherWagesByPerson: { 1: 5_200 },
+    };
+    expect(startingSalaryOf(input, 1)).toBe(100_000);
     expect(otherWagesOn(input, { 1: 50_000 }).total).toBe(2_600);
   });
 

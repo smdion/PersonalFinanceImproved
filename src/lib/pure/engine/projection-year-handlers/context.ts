@@ -18,6 +18,7 @@ import { declareOpeningParts } from "../opening-state";
 import { getRmdStartAge } from "../../../config/rmd-tables";
 import { planMonthsLeft } from "@/lib/pure/household/household-timeline";
 import type { BrokerageGoal, ProjectionContext } from "./types";
+import { hasPerPersonSalary } from "./other-wages";
 import type { EnginePart } from "../../accounts/account-balances.types";
 
 // ---------------------------------------------------------------------------
@@ -66,8 +67,7 @@ export function buildProjectionContext(
       perPersonSalaryOverrides.get(o.year)!.set(o.personId, o.value);
     }
   }
-  const hasPerPersonSalary =
-    input.salaryByPerson && Object.keys(input.salaryByPerson).length > 0;
+  const perPersonSalary = hasPerPersonSalary(input);
 
   // Each person's working years: their job's, ending the year before their
   // own retirement when that precedes the plan's. Outside them they have no
@@ -76,7 +76,7 @@ export function buildProjectionContext(
     number,
     { start: number | null; end: number | null }
   > = { ...input.workingYearsByPerson };
-  if (input.retirementYearByPerson && hasPerPersonSalary) {
+  if (input.retirementYearByPerson && perPersonSalary) {
     for (const [pidStr, retirementYear] of Object.entries(
       input.retirementYearByPerson,
     )) {
@@ -163,7 +163,7 @@ export function buildProjectionContext(
     indKey,
     indParentCat,
     personNameOf: personNameLookup(input, indAccounts),
-    hasPerPersonSalary: !!hasPerPersonSalary,
+    hasPerPersonSalary: perPersonSalary,
     workingYearsByPerson,
     activeStrategy,
     activeStrategyParams,

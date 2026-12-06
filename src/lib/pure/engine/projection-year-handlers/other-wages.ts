@@ -7,13 +7,21 @@ type OtherWagesInput = Pick<
   "otherWagesByPerson" | "salaryByPerson" | "salaryPersonId" | "currentSalary"
 >;
 
+/** Whether the household tracks each earner's own pay: a `salaryByPerson` naming someone. An empty
+ *  map is one salary for the household. */
+export function hasPerPersonSalary(
+  input: Pick<ProjectionInput, "salaryByPerson">,
+): boolean {
+  return Object.keys(input.salaryByPerson ?? {}).length > 0;
+}
+
 /** An earner's year-0 salary: their own (`salaryByPerson`), else the household's for
  *  `salaryPersonId`; undefined for anyone else. */
 export function startingSalaryOf(
   input: Omit<OtherWagesInput, "otherWagesByPerson">,
   personId: number,
 ): number | undefined {
-  if (input.salaryByPerson) return input.salaryByPerson[personId];
+  if (hasPerPersonSalary(input)) return input.salaryByPerson?.[personId];
   return personId === input.salaryPersonId ? input.currentSalary : undefined;
 }
 
