@@ -102,7 +102,7 @@ export const itemProcedures = {
 
   /** Delete a budget item. */
   deleteItem: budgetProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.budgetItems)
@@ -114,7 +114,7 @@ export const itemProcedures = {
   moveItem: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         newCategory: z.string().trim().min(1),
       }),
     )
@@ -163,7 +163,7 @@ export const itemProcedures = {
   reorderItem: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         direction: z.enum(["up", "down"]),
       }),
     )
@@ -203,7 +203,7 @@ export const itemProcedures = {
   updateItemEssential: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         isEssential: z.boolean(),
       }),
     )

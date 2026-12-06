@@ -26,7 +26,7 @@ import {
   captureYearRollups,
   syncYearRollups,
 } from "@/server/services/performance/performance-rollups";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { stampPerformanceUpdated } from "@/server/services/performance/last-updated";
 import { refuseNewMatchedSiblings } from "@/server/services/contributions/profile-entry-checks";
@@ -40,7 +40,7 @@ const performanceAccountInput = z.object({
   subType: z.string().nullable().optional(),
   label: z.string().trim().nullable().optional(),
   displayName: z.string().trim().nullable().optional(),
-  ownerPersonId: z.number().int().nullable().optional(),
+  ownerPersonId: zId.nullable().optional(),
   ownershipType: z.enum(ACCOUNT_OWNERSHIP_VALUES),
   retirementBehavior: z
     .enum(RETIREMENT_BEHAVIOR_VALUES)
@@ -52,7 +52,7 @@ const performanceAccountInput = z.object({
   costBasis: zDecimal.default("0"),
   parentCategory: z.enum(parentCategoryEnum()),
   isActive: z.boolean().default(true),
-  displayOrder: z.number().int().default(0),
+  displayOrder: zInt4.default(0),
 });
 const accountBounds = fitsColumnsOf(schema.performanceAccounts);
 
@@ -61,7 +61,7 @@ export const accountProcedures = {
     .input(
       z
         .object({
-          performanceAccountId: z.number().int(),
+          performanceAccountId: zId,
           costBasis: zDecimal,
         })
         .superRefine(accountBounds),
@@ -129,7 +129,7 @@ export const accountProcedures = {
     update: performanceProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(performanceAccountInput.shape)
           // Not sent = keep it. Cost basis has its own editor
           // (updateCostBasis); a card save that leaves it out used to
@@ -249,7 +249,7 @@ export const accountProcedures = {
      * are unlinked, and its budget-API mappings dropped.
      */
     delete: performanceProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         // Pre-check: accountPerformance FK is RESTRICT — validate before hitting DB error
         const perfCountRows = await ctx.db

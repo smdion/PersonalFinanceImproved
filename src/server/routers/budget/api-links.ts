@@ -56,7 +56,7 @@ export const apiLinkProcedures = {
   linkToApi: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number().int(),
+        budgetItemId: zId,
         service: budgetApiServiceSchema,
         apiCategoryId: z.string().min(1),
         apiCategoryName: z.string().min(1),
@@ -79,7 +79,7 @@ export const apiLinkProcedures = {
   unlinkFromApi: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number().int(),
+        budgetItemId: zId,
         service: budgetApiServiceSchema,
       }),
     )

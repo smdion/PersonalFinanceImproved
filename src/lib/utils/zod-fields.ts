@@ -43,6 +43,10 @@ export const zNonNegativeDecimal = zDecimal
  *  integer column holds (PostgreSQL int4). */
 export const zId = z.number().int().positive().max(2_147_483_647);
 
+/** A whole number a request names that is not a row id (an order, an index,
+ *  a count): within what an integer column holds (PostgreSQL int4). */
+export const zInt4 = z.number().int().min(-2_147_483_648).max(2_147_483_647);
+
 /** A calendar year a request may name, 1900–2100: one range for every
  *  year field. For router inputs, never for stored JSON. */
 export const zYear = z.number().int().min(1900).max(2100);

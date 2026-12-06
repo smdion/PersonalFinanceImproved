@@ -233,7 +233,7 @@ export const contributionProfileRouter = createTRPCRouter({
   duplicate: contributionProfileProcedure
     .input(
       z.object({
-        sourceProfileId: z.number().int(),
+        sourceProfileId: zId,
         name: z.string().min(1).max(100),
       }),
     )

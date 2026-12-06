@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { log } from "@/lib/logger";
 import { z } from "zod/v4";
-import { zId } from "@/lib/utils/zod-fields";
+import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -89,7 +89,7 @@ export const columnProcedures = {
   removeColumn: budgetProcedure
     .input(
       z.object({
-        colIndex: z.number().int().min(0),
+        colIndex: zInt4.min(0),
         profileId: zId.optional(),
       }),
     )
@@ -138,7 +138,7 @@ export const columnProcedures = {
   renameColumn: budgetProcedure
     .input(
       z.object({
-        colIndex: z.number().int().min(0),
+        colIndex: zInt4.min(0),
         label: z.string().trim().min(1),
         profileId: zId.optional(),
       }),

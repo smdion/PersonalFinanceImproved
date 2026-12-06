@@ -2,6 +2,7 @@ import { assertNoPlanUses } from "@/server/services/profiles/plans";
 import { SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import { zItemAmountWriteFields } from "@/lib/db/shapes/item-amount-write";
@@ -82,7 +83,7 @@ export const profileProcedures = {
   duplicateProfile: budgetProcedure
     .input(
       z.object({
-        sourceProfileId: z.number().int(),
+        sourceProfileId: zId,
         name: z.string().trim().min(1),
         /** The What-If tab's edited item amounts, keyed by SOURCE item id; applied in
          *  the clone's transaction so a failure can't leave a half-edited copy. */
@@ -167,7 +168,7 @@ export const profileProcedures = {
 
   /** Rename a budget profile. */
   renameProfile: budgetProcedure
-    .input(z.object({ id: z.number().int(), name: z.string().trim().min(1) }))
+    .input(z.object({ id: zId, name: z.string().trim().min(1) }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(schema.budgetProfiles)
@@ -178,7 +179,7 @@ export const profileProcedures = {
 
   /** Delete a budget profile (cannot delete the active one). */
   deleteProfile: budgetProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       const profiles = await ctx.db
         .select()
@@ -242,7 +243,7 @@ export const profileProcedures = {
   /** Make a profile the only active one, in one transaction: zero active profiles
    *  would read as "no profile" to every getActiveBudgetProfile caller. */
   setActiveProfile: budgetProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
         await tx.update(schema.budgetProfiles).set({ isActive: false });

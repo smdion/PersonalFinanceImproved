@@ -1,6 +1,7 @@
 // The Zod schemas for a projection request's profile selection, apart
 // from profile-selection.ts so the client pages that build one skip Zod.
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 
 /** One phase's spending: a Budget Profile and column, or a typed annual
  *  amount. A typed amount sets the total while the profile and column
@@ -33,5 +34,12 @@ export const payProfileSelectionSchema = z
     salary: z.number().int().nullable().optional(),
   })
   .strict();
+
+/** The same picks as a save sends them: a saved setting may name an id a
+ *  query still reads, so only a mutation bounds them to an integer column. */
+export const payProfileSelectionWriteSchema = payProfileSelectionSchema.extend({
+  contribution: zId.nullable().optional(),
+  salary: zId.nullable().optional(),
+});
 
 export type PayProfileSelection = z.infer<typeof payProfileSelectionSchema>;

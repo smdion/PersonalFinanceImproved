@@ -26,7 +26,7 @@ import {
   perfFieldSchema,
   PERF_NOTE_MAX,
 } from "@/lib/pure/investments/performance-annotations";
-import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
 import { isRollupCategory } from "@/lib/config/display-labels";
 import { ROLLUP_SENT } from "@/lib/db/shapes/finalize-year-input";
 import { recordFill, zFillRecord } from "@/server/services/sync/fill-ledger";
@@ -42,7 +42,8 @@ const zDecimalOpt = zDecimal.optional();
 const accountRowBounds = fitsColumnsOf(schema.accountPerformance);
 
 const annualUpdateInput = z.object({
-  id: z.number().int(),
+  // A row built on read has id -1; the mutation answers it NOT_FOUND.
+  id: zInt4,
   beginningBalance: zDecimalOpt,
   totalContributions: zDecimalOpt,
   yearlyGainLoss: zDecimalOpt,
@@ -55,7 +56,7 @@ const annualUpdateInput = z.object({
 });
 
 const accountUpdateInput = z.object({
-  id: z.number().int(),
+  id: zId,
   beginningBalance: zDecimalOpt,
   totalContributions: zDecimalOpt,
   yearlyGainLoss: zDecimalOpt,
@@ -69,7 +70,7 @@ const accountUpdateInput = z.object({
 
 const accountCreateInput = z.object({
   year: zYear,
-  performanceAccountId: z.number().int(),
+  performanceAccountId: zId,
   beginningBalance: zDecimal,
   totalContributions: zDecimal,
   yearlyGainLoss: zDecimal,
@@ -189,7 +190,7 @@ export const yearRecordProcedures = {
   annotateAccount: performanceProcedure
     .input(
       z.object({
-        id: z.number().int(),
+        id: zId,
         note: z.string().trim().max(PERF_NOTE_MAX).nullable().optional(),
         estimatedFields: z.array(perfFieldSchema).optional(),
         accept: z
@@ -297,7 +298,7 @@ export const yearRecordProcedures = {
         accounts: z.array(
           z
             .object({
-              id: z.number().int(),
+              id: zId,
               /** Omitted: the stored beginning stays. */
               beginningBalance: zDecimal.optional(),
               /** Figures still estimated; omitted: the stored marks stay. */

@@ -5,6 +5,7 @@ import {
 } from "@/lib/constants/settings-keys";
 import { eq, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
@@ -17,7 +18,7 @@ export const itemLinkProcedures = {
   /** The budget lines that could be a loan's payment, on the active budget
    *  profile, and which one is. */
   listMortgageItemChoices: protectedProcedure
-    .input(z.object({ loanId: z.number().int() }))
+    .input(z.object({ loanId: zId }))
     .query(async ({ ctx, input }) => {
       const [active, settings, loans, profiles, items] = await Promise.all([
         getActiveBudgetProfile(ctx.db),
@@ -65,9 +66,9 @@ export const itemLinkProcedures = {
   setMortgageItem: budgetProcedure
     .input(
       z.object({
-        budgetProfileId: z.number().int(),
-        loanId: z.number().int(),
-        itemId: z.number().int().nullable(),
+        budgetProfileId: zId,
+        loanId: zId,
+        itemId: zId.nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -104,8 +105,8 @@ export const itemLinkProcedures = {
   linkContributionAccount: budgetProcedure
     .input(
       z.object({
-        budgetItemId: z.number().int(),
-        contributionAccountId: z.number().int(),
+        budgetItemId: zId,
+        contributionAccountId: zId,
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -118,7 +119,7 @@ export const itemLinkProcedures = {
 
   /** Remove contribution account link from a budget item. */
   unlinkContributionAccount: budgetProcedure
-    .input(z.object({ budgetItemId: z.number().int() }))
+    .input(z.object({ budgetItemId: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(schema.budgetItems)

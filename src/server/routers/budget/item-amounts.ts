@@ -1,7 +1,7 @@
 import { assertContributionSave } from "@/server/services/contributions/profile-entry-checks";
 import { eq, inArray } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zMoneyNumber } from "@/lib/utils/zod-fields";
+import { zId, zInt4, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { budgetProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -9,7 +9,7 @@ import { applyContributionAccountEdit } from "@/server/services/contributions/ac
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import type { DbOrTx } from "@/lib/db";
 import {
-  payProfileSelectionSchema,
+  payProfileSelectionWriteSchema,
   type PayProfileSelection,
 } from "@/lib/pure/household/profile-selection.schema";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
@@ -71,10 +71,10 @@ export const itemAmountProcedures = {
   updateItemAmount: budgetProcedure
     .input(
       z.object({
-        id: z.number().int(),
-        colIndex: z.number().int(),
+        id: zId,
+        colIndex: zInt4,
         amount: zMoneyNumber,
-        selection: payProfileSelectionSchema.optional(),
+        selection: payProfileSelectionWriteSchema.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -149,12 +149,12 @@ export const itemAmountProcedures = {
       z.object({
         updates: z.array(
           z.object({
-            id: z.number().int(),
-            colIndex: z.number().int(),
+            id: zId,
+            colIndex: zInt4,
             amount: zMoneyNumber,
           }),
         ),
-        selection: payProfileSelectionSchema.optional(),
+        selection: payProfileSelectionWriteSchema.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
