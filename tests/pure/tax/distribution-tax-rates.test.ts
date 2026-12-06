@@ -5,10 +5,8 @@
  * fails (survivors m32, m36, m45 in the November tax verdicts).
  */
 import { describe, it, expect } from "vitest";
-import {
-  buildDistributionTaxRates,
-  readTaxMultiplier,
-} from "@/lib/pure/tax/distribution-tax-rates";
+import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
+import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import {
   shippedTaxTables,

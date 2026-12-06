@@ -2,7 +2,7 @@
 import type * as schema from "@/lib/db/schema";
 import { retirementProfileIsFallback } from "@/lib/pure/household/retirement-profile";
 import { readProfileFilingStatus } from "@/lib/pure/tax/filing-status";
-import { readTaxMultiplier } from "@/lib/pure/tax/distribution-tax-rates";
+import { readTaxMultiplier } from "@/lib/pure/tax/tax-multiplier";
 import { resolveRmdExcessTarget } from "@/lib/pure/retirement/rmd-excess-target";
 import {
   findMissingCostBasis,

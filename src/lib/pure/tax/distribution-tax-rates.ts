@@ -13,14 +13,13 @@ import { toNumber } from "@/lib/utils/numbers";
 import {
   DEFAULT_ROTH_BRACKET_TARGET,
   MAX_EFFECTIVE_TAX_RATE,
-  MAX_TAX_MULTIPLIER,
 } from "@/lib/constants";
 import type {
   resolveTaxParams,
   TaxSection,
 } from "@/lib/pure/tax/resolve-tax-params";
+import { readTaxMultiplier, type Decimal } from "@/lib/pure/tax/tax-multiplier";
 
-type Decimal = string | null | undefined;
 type ResolvedTax = ReturnType<typeof resolveTaxParams>;
 
 /** One stored tax year, resolved: its limits and each table. */
@@ -110,23 +109,6 @@ function yearTables(
     // The year `bracketData` and the deductions were seeded for, not necessarily the row's year,
     // so the engine grows indexed values from the right base (`taxDataYear`'s doc comment).
     taxDataYear: latestTaxYear,
-  };
-}
-
-/** The stored tax multiplier as the projection reads it: held to 0 through MAX_TAX_MULTIPLIER, with a
- *  note naming a stored value outside. A save refuses one; an older or restored row can hold it. */
-export function readTaxMultiplier(stored: Decimal): {
-  multiplier: number;
-  notes: string[];
-} {
-  const value = toNumber(stored);
-  const multiplier = Math.min(Math.max(value, 0), MAX_TAX_MULTIPLIER);
-  if (multiplier === value) return { multiplier, notes: [] };
-  return {
-    multiplier,
-    notes: [
-      `The saved tax multiplier (${value}×) is outside 0–${MAX_TAX_MULTIPLIER}×, read as ${multiplier}×. Set it again in the retirement profile's Taxes section.`,
-    ],
   };
 }
 
