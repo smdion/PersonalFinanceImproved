@@ -28,10 +28,33 @@ describe("settledSaleTax", () => {
   });
 
   it("settles when a large tax multiplier makes a sold dollar add 96 cents of tax", () => {
-    // A $9,600 gap at 96% a pass is far more than the passes close: the search settles it, on
-    // 9,999.88 (the least cent whose tax, 9,999.8848, rounds to no more than itself).
+    // A $9,600 gap at 96% a pass takes 274 passes, on 9,999.88 (the least cent whose tax,
+    // 9,999.8848, rounds to no more than itself).
     expect(expectSettled(400, (sold) => 400 + 0.96 * sold)).toBeCloseTo(
       9999.8848,
+      4,
+    );
+  });
+
+  it("settles on the least paying sale when a larger sale pays its tax too", () => {
+    // 95 cents a sold dollar up to $2,000, where the sale first pays its tax. Benefits phasing in
+    // at a large multiplier add $1.50 a dollar up to $3,000, and 10 cents past it: a sale from
+    // $3,555.56 pays its tax again. The passes from $100 stay below $2,000; the least cent is
+    // 1,999.91, whose tax, 1,999.9145, rounds to itself.
+    const exactAt = (sold: number) =>
+      sold <= 2000
+        ? 100 + 0.95 * sold
+        : sold <= 3000
+          ? 2000 + 1.5 * (sold - 2000)
+          : 3500 + 0.1 * (sold - 3000);
+    expect(expectSettled(100, exactAt)).toBeCloseTo(1999.9145, 4);
+  });
+
+  it("past the passes, the search settles between the last pass's sale and a paying bound", () => {
+    // At 99.9% a sold dollar, 2,000 passes from $10 reach only $8,647.99. The search settles on
+    // 9,995.00, whose tax, 9,995.005, rounds to itself.
+    expect(expectSettled(10, (sold) => 10 + 0.999 * sold)).toBeCloseTo(
+      9995.005,
       4,
     );
   });

@@ -40,10 +40,10 @@ type PaidConversion = Omit<Converted, "saleGains"> & {
   saleGainsOf: (sold: number) => number;
 };
 
-/** Passes before the search. A sold dollar adds its gain share × (gains tax and NIIT, + 85% × the
- *  ordinary rate while benefits phase in, scaled by the tax multiplier) of tax: passes settle fast
- *  at a low rate, and a rate near 100% (a large multiplier) is left to the search. */
-const SALE_PASSES = 30;
+/** Passes before the search. Passes from below settle on the least paying sale; they slow as a
+ *  sold dollar's added tax nears a dollar, so only a rate above about 99% reaches the search,
+ *  whose paying sale is not proven least where paying isn't monotone in the sale. */
+const SALE_PASSES = 2000;
 /** Doublings of the search's upper bound: past them, the tax rises faster than the sale for good. */
 const SALE_BOUND_DOUBLINGS = 60;
 
@@ -68,7 +68,7 @@ export function settledSaleTax(
     sold = next;
     exact = taxAt(sold);
   }
-  // Short sales hold `short` (cents); a sale that pays its tax holds `pays`.
+  // `short` (cents) is the last pass's sale, the only proven short one; `pays` pays its own tax.
   let short = Math.round(sold * 100);
   const paysItself = (cents: number) =>
     Math.round(roundToCents(taxAt(cents / 100)) * 100) <= cents;
@@ -78,7 +78,6 @@ export function settledSaleTax(
   for (let doubling = 0; !paysItself(pays); doubling++) {
     if (doubling === SALE_BOUND_DOUBLINGS)
       throw new Error("A Roth conversion's tax sale never pays its own tax");
-    short = pays;
     step *= 2;
     pays = short + step;
   }
