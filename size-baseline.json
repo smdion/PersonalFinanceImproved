@@ -743,7 +743,7 @@
       "ProjectionHeroKpis": 359
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
-      "ReportAssumptionsSummary": 258
+      "ReportAssumptionsSummary": 257
     },
     "src/components/retirement-projection/spending-stability-chart.tsx": {
       "SpendingStabilityChart": 476

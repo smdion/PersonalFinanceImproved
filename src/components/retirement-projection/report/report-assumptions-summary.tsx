@@ -7,6 +7,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { MAX_BROKERAGE_RAMP_YEARS } from "@/lib/constants";
 import { WITHDRAWAL_STRATEGY_CONFIG } from "@/lib/config/withdrawal-strategies";
 import { runningStrategyKey } from "@/lib/config/stored-withdrawal-strategy";
+import { formatParamValue } from "@/lib/config/param-value-format";
 import type {
   PerPersonSettings,
   Settings,
@@ -108,8 +109,7 @@ export function ReportAssumptionsSummary({
       }
       const v = num(stored as NumLike | null | undefined);
       if (v == null) return null;
-      const formatted = f.type === "percent" ? formatPercent(v, 1) : String(v);
-      return <Row key={f.key} label={f.label} value={formatted} />;
+      return <Row key={f.key} label={f.label} value={formatParamValue(f, v)} />;
     })
     .filter((row): row is React.ReactElement => row != null);
 

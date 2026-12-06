@@ -31,7 +31,7 @@ describe("ReportAssumptionsSummary — strategy parameters", () => {
       />,
     );
     expect(screen.getByText("on top of the withdrawal")).toBeInTheDocument();
-    expect(screen.getByText("10.0%")).toBeInTheDocument();
+    expect(screen.getByText("10%")).toBeInTheDocument();
   });
 
   it("a stored key no strategy has reads as Fixed Real, the strategy it runs as", () => {

@@ -309,7 +309,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "priorYearSsIncome",
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. The Upper Guardrail is 80% of the initial rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % (10% by default). The Lower Guardrail is 120% of the initial rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % (10% by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the initial rate. This is Skip Inflation After Loss, on by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. The Upper Guardrail is {upperGuardrail} of the initial rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % ({increasePercent} by default). The Lower Guardrail is {lowerGuardrail} of the initial rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % ({decreasePercent} by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the initial rate. This is Skip Inflation After Loss, {skipInflationAfterLoss} by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
       strengths: [
         "Strong portfolio protection — the cuts slow withdrawals while the portfolio struggles",
         "Responds to both good and bad markets with clear, rule-based adjustments",
@@ -356,7 +356,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["initialWithdrawalAmount", "decumulationYearCount"],
     guide: {
-      how: "Based on Morningstar's 2% a year, its steady-rate reading of EBRI spending data. Spending grows with CPI (maintaining nominal value) but the 2% real decline means purchasing power intentionally reduces each year.",
+      how: "Based on Morningstar's 2% a year, its steady-rate reading of EBRI spending data. Spending grows with CPI (maintaining nominal value) but the {annualDeclineRate} real decline means purchasing power intentionally reduces each year.",
       strengths: [
         "Matches actual retiree behavior — most people spend less as they age",
         "Higher initial withdrawal rate than Fixed Real (~5.0% vs ~3.9%)",
@@ -370,7 +370,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees who want higher early spending and expect to naturally slow down.",
       stabilityNote:
-        "Always 0% stability — by design. The 2% annual real decline means spending crosses below 75% of the inflation-adjusted baseline around year 14. This is the strategy working as intended, not a failure.",
+        "Always 0% stability — by design. The {annualDeclineRate} annual real decline means spending crosses below 75% of the inflation-adjusted baseline around year 14. This is the strategy working as intended, not a failure.",
     },
   },
 
@@ -427,7 +427,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["initialWithdrawalAmount"],
     guide: {
-      how: "Each year, withdraw 5% of whatever your portfolio is worth. A nominal floor at 90% of your initial withdrawal prevents the most severe cuts. Taking a percentage of what's left keeps the portfolio from running out, unless the floor holds withdrawals up after deep losses.",
+      how: "Each year, withdraw {withdrawalPercent} of whatever your portfolio is worth. A nominal floor at {floorPercent} of your initial withdrawal prevents the most severe cuts. Taking a percentage of what's left keeps the portfolio from running out, unless the floor holds withdrawals up after deep losses.",
       strengths: [
         "Self-correcting — spending automatically adjusts to portfolio performance",
         "Rarely runs out: only the floor can draw the portfolio down to zero",
@@ -512,7 +512,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["initialWithdrawalAmount", "balanceHistory"],
     guide: {
-      how: "Withdraw 5% of the 10-year rolling average portfolio balance. This smooths out year-to-year market swings. A nominal floor at 90% of initial withdrawal prevents severe cuts.",
+      how: "Withdraw {withdrawalPercent} of the {rollingYears}-year rolling average portfolio balance. This smooths out year-to-year market swings. A nominal floor at {floorPercent} of initial withdrawal prevents severe cuts.",
       strengths: [
         "Smoother income than Constant Percentage — volatility is dampened by the rolling average",
         "Averages the balance over time, as university endowments often do (Morningstar's Method 6)",
@@ -596,16 +596,16 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["priorYearSpending"],
     guide: {
-      how: "Take the Base Withdrawal % of your portfolio's balance at the end of last year (5% by default). The withdrawal can rise at most the Ceiling over last year's spending (5% by default), and fall at most the Floor (2.5% by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them. At 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
+      how: "Take the Base Withdrawal % of your portfolio's balance at the end of last year ({basePercent} by default). The withdrawal can rise at most the Ceiling over last year's spending ({ceilingPercent} by default), and fall at most the Floor ({floorPercent} by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them. At 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
       strengths: [
-        "Excellent downside protection — real spending can fall each year only by the Floor (2.5% by default), not 30%+",
+        "Excellent downside protection — real spending can fall each year only by the Floor ({floorPercent} by default), not 30%+",
         "With the defaults, a tighter floor than ceiling favors stability",
         "Based on Vanguard research (2012), well-tested methodology",
         "Spending moves with the balance within the ceiling and floor, so withdrawals shrink as the portfolio falls",
       ],
       weaknesses: [
-        "Compounding floor cuts (2.5% a year by default) during prolonged bear markets can still erode spending significantly",
-        "Slow to recover spending after downturns (the Ceiling, 5% by default, limits the bounce-back)",
+        "Compounding floor cuts ({floorPercent} a year by default) during prolonged bear markets can still erode spending significantly",
+        "Slow to recover spending after downturns (the Ceiling, {ceilingPercent} by default, limits the bounce-back)",
         "No absolute floor — spending can drift down indefinitely through compounding small cuts",
       ],
       bestFor:
@@ -675,7 +675,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: [],
     guide: {
-      how: "Each year, withdraw a percentage of the portfolio that depends on your age and how much is in stocks. For a couple, the age is the younger spouse's. The percentage is the payment that spends the balance by the end age (100 by default), at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks and the defaults, it's 5.0%. It rises every year and stops growing at the cap you set (10% by default). Social Security comes on top.",
+      how: "Each year, withdraw a percentage of the portfolio that depends on your age and how much is in stocks. For a couple, the age is the younger spouse's. The percentage is the payment that spends the balance by the end age ({endAge} by default), at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks and the defaults, it's 5.0%. It rises every year and stops growing at the cap you set ({cap} by default). Social Security comes on top.",
       strengths: [
         "Spends the portfolio down on purpose; with the cap on, some balance remains at the end",
         "Self-correcting: the withdrawal follows the balance, so it can't run out before the end age",
