@@ -436,7 +436,6 @@ export async function buildEnginePayload(
     perfContributionScalingMap,
     personNameById,
     splitYear: years.splitYear,
-    limits: capHousehold.limits,
   };
 
   // The row as the profile's contribution data reads it: its type narrowed, no label as null.
@@ -716,7 +715,6 @@ export async function buildEnginePayload(
     activeJobs,
     activeContribs,
     jobSalaries,
-    limits: capHousehold.limits,
     allContribs,
     age,
     // The plan's ages (the primary person's): rows carry these, so a page

@@ -136,12 +136,7 @@ describe("capEffectiveContribs", () => {
       employerMatchValue: "100",
     });
     const [out] = capEffectiveContribs([hsa], ctx);
-    const agg = aggregateContributionsByCategory(
-      [out!],
-      jobs,
-      jobSalaries,
-      ctx.limits,
-    );
+    const agg = aggregateContributionsByCategory([out!], jobs, jobSalaries);
     expect(agg.contribByCategory.hsa.annual).toBeCloseTo(2000, 2);
     expect(
       agg.contribByCategory.hsa.annual + agg.employerMatchByCategory.hsa,

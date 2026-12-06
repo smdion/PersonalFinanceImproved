@@ -31,8 +31,6 @@ type ProfileContributionContext = {
   perfContributionScalingMap: Map<number, string>;
   personNameById: Map<number, string>;
   splitYear?: Parameters<typeof partYearFields>[1];
-  /** This year's IRS limits (the employer match's 401(a)(17)). */
-  limits: Readonly<Record<string, number>>;
 };
 
 /** Result of building engine contribution data from a resolved profile. */
@@ -147,7 +145,6 @@ export function buildProfileContribData(
       salary: js.salary,
       bonusGross: js.bonusGross,
     })),
-    ctx.limits,
   );
 
   // Employer match rates (fraction of total compensation)

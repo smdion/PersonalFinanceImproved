@@ -18,7 +18,7 @@ describe("aggregateContributionsByCategory", () => {
     const salaries = [makeJobSalary()];
 
     const { contribByCategory, employerMatchByCategory } =
-      aggregateContributionsByCategory(contribs, jobs, salaries, {});
+      aggregateContributionsByCategory(contribs, jobs, salaries);
 
     // 10% of 120000 = 12000
     expect(contribByCategory["401k"].annual).toBe(12000);
@@ -48,7 +48,6 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
     );
 
     // Pre-tax: 8% of 120k = 9600, Roth: 4% of 120k = 4800
@@ -72,7 +71,6 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
     );
 
     // Match: 120000 × min(0.10, 0.06) × 1.0 = 7200
@@ -106,7 +104,6 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
     );
 
     expect(contribByCategory["401k"].annual).toBe(12000);
@@ -123,7 +120,6 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
     );
 
     expect(contribByCategory["401k"].annual).toBe(0);
@@ -144,7 +140,6 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
     );
 
     const catMap = employerMatchByParentCat.get("401k" as AccountCategory);
@@ -161,7 +156,6 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
     );
 
     // 10% of 100000 = 10000
@@ -181,7 +175,7 @@ describe("aggregateContributionsByCategory", () => {
     const salaries = [makeJobSalary(1, 1, 120000)];
 
     const { contribByCategory, incompleteAccountIds } =
-      aggregateContributionsByCategory(contribs, jobs, salaries, {});
+      aggregateContributionsByCategory(contribs, jobs, salaries);
 
     expect(incompleteAccountIds).toEqual([1]);
     // Excluded from the total (0), not defaulted to a guessed pay period.
@@ -210,7 +204,6 @@ describe("aggregateContributionsByCategory", () => {
       contribs,
       jobs,
       salaries,
-      {},
     );
 
     expect(incompleteAccountIds).toEqual([]);

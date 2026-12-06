@@ -105,12 +105,7 @@ export function capContributions<
     contribByCategory,
     employerMatchByCategory,
     retirementOnly: retirementContrib,
-  } = aggregateContributionsByCategory(
-    activeContribs,
-    activeJobs,
-    jobSalaries,
-    limitsMap,
-  );
+  } = aggregateContributionsByCategory(activeContribs, activeJobs, jobSalaries);
 
   return {
     limitsMap,

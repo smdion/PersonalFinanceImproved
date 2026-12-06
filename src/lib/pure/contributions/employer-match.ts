@@ -8,10 +8,6 @@ import type {
   EmployerMatchType,
   MatchTaxTreatment,
 } from "@/lib/config/enum-values";
-import {
-  categoriesWithIrsLimit,
-  getAccountTypeConfig,
-} from "@/lib/config/account-types";
 import { rowTakesFromBonusCheck } from "@/lib/pure/paycheck/bonus";
 import { applyCeiling, storedCeiling } from "@/lib/utils/ceiling";
 import { percentFromRate } from "@/lib/utils/match-rate";
@@ -51,34 +47,6 @@ export function computeEmployerMatch(
       ? fractionFromPercent(empContributionValue)
       : empContributionAnnual / salary;
   return salary * applyCeiling(employeePercent, match.capOfPay) * match.rate;
-}
-
-/** The pay a plan counts for its match: min(pay, the year's IRC 401(a)(17) limit) where the
- *  account type has one; all of pay where it has none or the year's limits don't key it. */
-export function planCompensation(
-  accountType: string,
-  pay: number,
-  limits: Readonly<Record<string, number>>,
-): number {
-  const category = categoriesWithIrsLimit().find((c) => c === accountType);
-  const key =
-    category && getAccountTypeConfig(category).irsLimitKeys?.compensationLimit;
-  const limit = key ? limits[key] : undefined;
-  return limit === undefined ? pay : Math.min(pay, limit);
-}
-
-const isPercentOfPay = (row: Pick<GroupableMatchRow, "contributionMethod">) =>
-  row.contributionMethod === "percent_of_salary";
-
-/** The deferral the plan counts for its match: a percent elector's rate × the pay the plan
- *  counts (`annual` scaled to it); a dollar amount as it is. */
-function countedDeferral(
-  row: Pick<GroupableMatchRow, "contributionMethod" | "annual" | "salary">,
-  pay: number,
-): number {
-  return isPercentOfPay(row) && pay !== row.salary
-    ? (row.annual * pay) / row.salary
-    : row.annual;
 }
 
 /** A stored rate as a Fraction; null where none is stored. Read as its
@@ -131,8 +99,6 @@ export type GroupableMatchRow = {
   /** This row's own annual contribution, already computed by the caller
    *  (via computeAnnualContribution) against `salary` below. */
   annual: number;
-  /** How `annual` is set: a percent of pay counts on the pay the plan counts (401(a)(17)). */
-  contributionMethod: ContributionMethod;
   /** The salary this row's contribution is measured against; every row in a group
    *  must resolve the same one (a mismatch is an error, never averaged). */
   salary: number;
@@ -246,13 +212,12 @@ export function newMatchedSiblings(
 }
 
 /**
- * Employer match per row, capped once per match group (Roth/Traditional splits combined) on the
- * pay the plan counts (planCompensation), then shared back by contribution. A group with more
- * than one configured row matches on its lowest id's terms (matchedSiblings names the rest).
+ * Employer match per row, capped once per match group (Roth/Traditional splits combined),
+ * then shared back by contribution. A group with more than one configured row matches on
+ * its lowest id's terms (matchedSiblings names the rest; the saves refuse a second one).
  */
 export function computeGroupedEmployerMatch(
   rows: GroupableMatchRow[],
-  limits: Readonly<Record<string, number>>,
 ): Map<number, GroupedMatchResult> {
   const result = new Map<number, GroupedMatchResult>();
   matchGroups(rows).forEach(({ members, configRows }) => {
@@ -282,22 +247,17 @@ export function computeGroupedEmployerMatch(
       }
     }
 
-    // Once per group on the combined deferral the plan counts, with a non-"percent_of_salary"
-    // method so the rate comes from counted/pay; flat match types
+    // Once per group on the combined contribution, with a non-"percent_of_salary"
+    // method so the rate comes from combinedAnnual/salary; flat match types
     // are counted once, not per sibling row.
-    const pay = planCompensation(winner.accountType, winner.salary, limits);
-    const counted = members.reduce(
-      (sum, m) => sum + countedDeferral(m, pay),
-      0,
-    );
     const totalMatch = computeEmployerMatch(
       winner.employerMatchType,
       winner.employerMatchValue,
       winner.employerMaxMatchPct,
-      counted,
+      combinedAnnual,
       "combined", // not "percent_of_salary" — see comment above
       0,
-      pay,
+      winner.salary,
       winner.employerMatchRate,
     );
 
@@ -305,25 +265,18 @@ export function computeGroupedEmployerMatch(
     // least the capped percent of pay. Uncapped or flat matches can't go
     // higher than what's already captured.
     const cap = storedCeiling(winner.employerMaxMatchPct);
-    const capAnnual = cap.kind === "at" ? cap.amount * pay : counted;
+    const capAnnual =
+      cap.kind === "at" ? cap.amount * winner.salary : combinedAnnual;
     const availableMatch = computeEmployerMatch(
       winner.employerMatchType,
       winner.employerMatchValue,
       winner.employerMaxMatchPct,
-      Math.max(counted, capAnnual),
+      Math.max(combinedAnnual, capAnnual),
       "combined",
       0,
-      pay,
+      winner.salary,
       winner.employerMatchRate,
     );
-    // The full match's share of salary: a percent elector's is the cap; dollars
-    // reach it at the cap's share of the pay the plan counts.
-    const fullMatchShare =
-      cap.kind !== "at"
-        ? null
-        : isPercentOfPay(winner) || pay === winner.salary
-          ? cap.amount
-          : (cap.amount * pay) / winner.salary;
 
     for (const m of members) {
       const share =
@@ -332,8 +285,9 @@ export function computeGroupedEmployerMatch(
         matchAnnual: totalMatch * share,
         matchAvailableAnnual: availableMatch * share,
         fullMatchShareOfPay:
-          winner.employerMatchType === "percent_of_contribution"
-            ? fullMatchShare
+          winner.employerMatchType === "percent_of_contribution" &&
+          cap.kind === "at"
+            ? cap.amount
             : null,
         // Match tax character is a plan property, not a per-split-row one
         // — every row in the group gets the winning row's value, never its

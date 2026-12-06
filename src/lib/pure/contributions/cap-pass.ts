@@ -98,27 +98,23 @@ export function capEffectiveContribs<R extends CapPassRow>(
     ctx.activeJobs,
     ctx.jobSalaries,
   );
-  const matchAt = (scaled: ReadonlySet<number>, factor: number) =>
-    computeGroupedEmployerMatch(
-      configured.map((c) => ({
-        id: c.id,
-        jobId: c.jobId,
-        personId: c.personId,
-        performanceAccountId: c.performanceAccountId,
-        accountType: c.accountType,
-        parentCategory: c.parentCategory ?? "",
-        annual: annualById.get(c.id)! * (scaled.has(c.id) ? factor : 1),
-        contributionMethod: c.contributionMethod ?? "percent_of_salary",
-        salary: salaryById.get(c.id)!,
-        employerMatchType: c.employerMatchType,
-        employerMatchValue: toNumber(c.employerMatchValue),
-        employerMatchRate: storedMatchRate(c.employerMatchRate),
-        employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
-        employerMatchTaxTreatment: "pre_tax" as const,
-      })),
-      ctx.limits,
-    );
-  const matchAt1 = matchAt(new Set(), 1);
+  const matchRows = (scaled: ReadonlySet<number>, factor: number) =>
+    configured.map((c) => ({
+      id: c.id,
+      jobId: c.jobId,
+      personId: c.personId,
+      performanceAccountId: c.performanceAccountId,
+      accountType: c.accountType,
+      parentCategory: c.parentCategory ?? "",
+      annual: annualById.get(c.id)! * (scaled.has(c.id) ? factor : 1),
+      salary: salaryById.get(c.id)!,
+      employerMatchType: c.employerMatchType,
+      employerMatchValue: toNumber(c.employerMatchValue),
+      employerMatchRate: storedMatchRate(c.employerMatchRate),
+      employerMaxMatchPct: toNumber(c.employerMaxMatchPct),
+      employerMatchTaxTreatment: "pre_tax" as const,
+    }));
+  const matchAt1 = computeGroupedEmployerMatch(matchRows(new Set(), 1));
 
   const { byRow } = capContributionsByLimitGroup(
     configured.map((c) => ({
@@ -149,7 +145,8 @@ export function capEffectiveContribs<R extends CapPassRow>(
       })),
       // A match figured on the contribution moves with the cut.
       employerAt: (rowIds, factor) => {
-        const m = matchAt(new Set(rowIds), factor);
+        const ids = new Set(rowIds);
+        const m = computeGroupedEmployerMatch(matchRows(ids, factor));
         return sumBy(rowIds, (id) => m.get(id)!.matchAnnual);
       },
     },

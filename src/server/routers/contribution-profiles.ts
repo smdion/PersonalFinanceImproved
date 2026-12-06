@@ -93,7 +93,6 @@ export const contributionProfileRouter = createTRPCRouter({
         capResolvedProfile(r, capHousehold),
         r.activeJobs,
         r.jobSalaries,
-        capHousehold.limits,
       );
 
       const totalContributions = Object.values(agg.contribByCategory).reduce(
