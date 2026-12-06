@@ -4219,6 +4219,101 @@ describe("engine snapshot parity", () => {
     expect(metrics).toMatchSnapshot();
   });
 
+  // Fixture 34's 1% return never goes below zero, so its skipInflationAfterLoss
+  // never fires. This household loses 5% every year: after the first
+  // decumulation year the loss-year rule is live.
+  const lossYearInput = (skipInflationAfterLoss: boolean) =>
+    makeInput({
+      currentAge: 67,
+      retirementYear: AS_OF.getFullYear() - 2,
+      projectionEndYear: AS_OF.getFullYear() + 8,
+      currentSalary: 0,
+      annualExpenses: 55000,
+      decumulationAnnualExpenses: 55000,
+      inflationRate: 0.03,
+      returnRates: [{ label: "-5%", rate: -0.05 }],
+      startingBalances: {
+        preTax: 900000,
+        taxFree: 300000,
+        afterTax: 160000,
+        afterTaxBasis: 100000,
+        hsa: 40000,
+      },
+      startingAccountBalances: {
+        "401k": {
+          structure: "roth_traditional",
+          traditional: 800000,
+          roth: 200000,
+        },
+        "403b": { structure: "roth_traditional", traditional: 0, roth: 0 },
+        hsa: { structure: "single_bucket", balance: 40000 },
+        ira: {
+          structure: "roth_traditional",
+          traditional: 100000,
+          roth: 100000,
+        },
+        brokerage: {
+          structure: "basis_tracking",
+          balance: 160000,
+          basis: 100000,
+        },
+      },
+      decumulationDefaults: {
+        withdrawalRate: 0.04,
+        withdrawalRoutingMode: "waterfall",
+        withdrawalOrder: ["brokerage", "401k", "ira", "hsa"],
+        withdrawalSplits: {
+          "401k": 0.35,
+          "403b": 0,
+          ira: 0.25,
+          brokerage: 0.3,
+          hsa: 0.1,
+        },
+        withdrawalTaxPreference: { "401k": "traditional", ira: "traditional" },
+        withdrawalStrategy: "guyton_klinger",
+        strategyParams: {
+          guyton_klinger: {
+            // Guardrails wide enough that only the loss-year rule moves spending.
+            upperGuardrail: 0.01,
+            lowerGuardrail: 100,
+            increasePercent: 0.1,
+            decreasePercent: 0.1,
+            skipInflationAfterLoss,
+          },
+        },
+        distributionTaxRates: {
+          rothBracketOverlay: true,
+          ...shippedTaxTables(),
+          traditionalFallbackRate: 0.22,
+          roth: 0,
+          hsa: 0,
+          brokerage: 0.15,
+        },
+      },
+    });
+
+  it("fixture 72: Guyton-Klinger — a year after a loss spends last year's amount; with the rule off it grows with inflation", () => {
+    const spendingByYear = (skip: boolean) =>
+      calculateProjection(lossYearInput(skip))
+        .projectionByYear.filter(
+          (y): y is Extract<typeof y, { phase: "decumulation" }> =>
+            y.phase === "decumulation",
+        )
+        .map((y) => y.projectedExpenses);
+    const skipping = spendingByYear(true);
+    const growing = spendingByYear(false);
+    expect(skipping.length).toBeGreaterThan(3);
+    // The first decumulation year has no prior year to judge. Every year
+    // after it follows a loss, so spending stays at the stated $55,000.
+    for (const spending of skipping.slice(1)) {
+      expect(spending).toBe(55000);
+    }
+    // With the rule off, the same years grow 3% a year from the stated budget.
+    for (const [index, spending] of growing.slice(1).entries()) {
+      expect(spending).toBeCloseTo(55000 * 1.03 ** (index + 1), 0);
+    }
+  });
+
   it("fixture 71: rateSeededDecumulationYear1 omitted is byte-identical to today's budget-seeded behavior", () => {
     const withFlagOmitted = calculateProjection(
       rateSeededHouseholdInput(false),
