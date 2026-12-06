@@ -4,7 +4,7 @@ import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
 import { deductionResidual } from "./deduction-residual";
 import type { WithholdingBracket } from "./tax-estimation";
-import type { ConversionIncome } from "./conversion-income";
+import { largestFitting, type ConversionIncome } from "./conversion-income";
 
 /** The year's tables a conversion's tax is priced on. */
 export interface ConversionTaxTables {
@@ -147,20 +147,6 @@ export function conversionTaxPaid(
   // The whole tax is at least the ordinary tax: the conversion it pays is at most that one.
   const shrunk = onTop ? largestFitting(ordinaryOnly, covers) : ordinaryOnly;
   return paid(shrunk, shrunk > 0 ? taxOf(shrunk) : 0);
-}
-
-/** The largest whole-cent amount, at most `upTo`, that `fits` (0 when none); `fits` holds for every
- *  amount below one it holds for, as a tax that rises with the conversion does. */
-function largestFitting(upTo: number, fits: (amount: number) => boolean) {
-  let over = Math.round(upTo * 100) + 1;
-  let fitting = 0;
-  if (!fits(0)) return 0;
-  while (over - fitting > 1) {
-    const mid = Math.floor((fitting + over) / 2);
-    if (fits(mid / 100)) fitting = mid;
-    else over = mid;
-  }
-  return fitting / 100;
 }
 
 /** The largest whole-cent amount, at most `upTo`, whose `measure` is at most `limit` (0 when none).

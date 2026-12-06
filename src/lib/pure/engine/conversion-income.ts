@@ -54,18 +54,28 @@ export function conversionIncome(year: ConversionYear): ConversionIncome {
     added,
     ordinary: (conversion, gains) =>
       roundToCents(added(conversion + gains) - gains),
-    within: (income) => {
-      if (!Number.isFinite(income)) return income;
-      // Added income rises 1, 1.5 or 1.85 a dollar and is at least the
-      // conversion: search the whole cents up to `income`.
-      let fits = 0;
-      let over = Math.round(Math.max(0, income) * 100) + 1;
-      while (over - fits > 1) {
-        const mid = Math.floor((fits + over) / 2);
-        if (added(mid / 100) <= income) fits = mid;
-        else over = mid;
-      }
-      return fits / 100;
-    },
+    // Added income rises 1, 1.5 or 1.85 a dollar and is at least the
+    // conversion: search the whole cents up to `income`.
+    within: (income) =>
+      Number.isFinite(income)
+        ? largestFitting(Math.max(0, income), (c) => added(c) <= income)
+        : income,
   };
+}
+
+/** The largest whole-cent amount, at most `upTo`, that `fits` (0 when none); `fits` holds for every
+ *  amount below one it holds for, as a tax that rises with the conversion does. */
+export function largestFitting(
+  upTo: number,
+  fits: (amount: number) => boolean,
+) {
+  let over = Math.round(upTo * 100) + 1;
+  let fitting = 0;
+  if (!fits(0)) return 0;
+  while (over - fitting > 1) {
+    const mid = Math.floor((fitting + over) / 2);
+    if (fits(mid / 100)) fitting = mid;
+    else over = mid;
+  }
+  return fitting / 100;
 }

@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { conversionIncome } from "@/lib/pure/engine/conversion-income";
+import {
+  conversionIncome,
+  largestFitting,
+} from "@/lib/pure/engine/conversion-income";
 
 const traditional20k = {
   totalTraditionalWithdrawal: 20_000,
@@ -29,7 +32,15 @@ describe("conversionIncome", () => {
     expect(mfj.within(35_600)).toBe(20_000);
     expect(mfj.within(35_600.01)).toBe(20_000);
     expect(mfj.within(0)).toBe(0);
+    expect(mfj.within(-5)).toBe(0);
     expect(mfj.within(Infinity)).toBe(Infinity);
+  });
+
+  it("the whole-cent search: the largest cent up to the top that fits, 0 when none does", () => {
+    // 1.41² = 1.9881 fits under 2; 1.42² = 2.0164 doesn't.
+    expect(largestFitting(10, (a) => a * a <= 2)).toBe(1.41);
+    expect(largestFitting(1.2, (a) => a * a <= 2)).toBe(1.2);
+    expect(largestFitting(10, () => false)).toBe(0);
   });
 
   it("past the 85% cap a conversion adds only itself", () => {
