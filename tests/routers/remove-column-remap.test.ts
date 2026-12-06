@@ -193,6 +193,95 @@ describe("removeColumn moves the active profile's column settings", () => {
   });
 });
 
+describe("removeColumn moves a saved relocation scenario's columns", () => {
+  const save = (sqlite: Harness["sqlite"], params: unknown) =>
+    sqlite
+      .prepare(
+        "INSERT INTO relocation_scenarios (name, params) VALUES ('Invented move', ?)",
+      )
+      .run(JSON.stringify(params)).lastInsertRowid;
+  const params = (sqlite: Harness["sqlite"], id: number | bigint): unknown =>
+    JSON.parse(
+      (
+        sqlite
+          .prepare("SELECT params FROM relocation_scenarios WHERE id = ?")
+          .get(id) as { params: string }
+      ).params,
+    );
+
+  it("each column that names the edited profile, and only those", async () => {
+    await withProfile(async ({ caller, sqlite, profileId, otherId }) => {
+      const id = save(sqlite, {
+        currentProfileId: profileId,
+        currentBudgetColumn: 3,
+        currentExpenseOverride: null,
+        relocationProfileId: otherId,
+        relocationBudgetColumn: 3,
+        relocationExpenseOverride: null,
+        yearAdjustments: [
+          { year: 2030, monthlyExpenses: 0, profileId, budgetColumn: 2 },
+          { year: 2031, monthlyExpenses: 0, profileId, budgetColumn: 0 },
+          {
+            year: 2032,
+            monthlyExpenses: 0,
+            profileId: otherId,
+            budgetColumn: 2,
+          },
+          { year: 2033, monthlyExpenses: 1500 },
+        ],
+        largePurchases: [],
+        currentContributionProfileId: null,
+        relocationContributionProfileId: null,
+      });
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(params(sqlite, id)).toEqual({
+        currentProfileId: profileId,
+        currentBudgetColumn: 2,
+        currentExpenseOverride: null,
+        relocationProfileId: otherId,
+        relocationBudgetColumn: 3,
+        relocationExpenseOverride: null,
+        yearAdjustments: [
+          { year: 2030, monthlyExpenses: 0, profileId, budgetColumn: 1 },
+          { year: 2031, monthlyExpenses: 0, profileId, budgetColumn: 0 },
+          {
+            year: 2032,
+            monthlyExpenses: 0,
+            profileId: otherId,
+            budgetColumn: 2,
+          },
+          { year: 2033, monthlyExpenses: 1500 },
+        ],
+        largePurchases: [],
+        currentContributionProfileId: null,
+        relocationContributionProfileId: null,
+      });
+    });
+  });
+
+  it("an older or unreadable scenario stays as stored, and the removal still runs", async () => {
+    await withProfile(async ({ caller, sqlite, profileId, setting }) => {
+      const older = save(sqlite, {
+        relocationProfileId: profileId,
+        relocationBudgetColumn: "x",
+        yearAdjustments: "not a list",
+      });
+      const notAnObject = save(sqlite, [1, 2]);
+      sqlite.exec(
+        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_BUDGET_ACTIVE_COLUMN}', '3')`,
+      );
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(params(sqlite, older)).toEqual({
+        relocationProfileId: profileId,
+        relocationBudgetColumn: "x",
+        yearAdjustments: "not a list",
+      });
+      expect(params(sqlite, notAnObject)).toEqual([1, 2]);
+      expect(setting(SK_BUDGET_ACTIVE_COLUMN)).toBe(2);
+    });
+  });
+});
+
 describe("removeColumn moves the retirement budget's column", () => {
   const put = (sqlite: Harness["sqlite"], key: string, value: string) =>
     sqlite.exec(

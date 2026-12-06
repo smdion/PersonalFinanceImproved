@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { shiftColumnAfterRemoval } from "@/lib/pure/budget/column-removal";
+import {
+  relocationParamsAfterColumnRemoval,
+  shiftColumnAfterRemoval,
+} from "@/lib/pure/budget/column-removal";
 import { pickBudgetProfileOrActive } from "@/lib/pure/budget/picked-profile";
 
 describe("shiftColumnAfterRemoval", () => {
@@ -20,6 +23,52 @@ describe("shiftColumnAfterRemoval", () => {
   it("gives the last column's setting to the new last column", () => {
     expect(shiftColumnAfterRemoval(3, 3, 3)).toBe(2);
     expect(shiftColumnAfterRemoval(9, 1, 3)).toBe(2);
+  });
+});
+
+describe("relocationParamsAfterColumnRemoval", () => {
+  const shift = (params: unknown) =>
+    relocationParamsAfterColumnRemoval(params, 7, 1, 3);
+
+  it("moves each column beside a profile id naming the profile", () => {
+    expect(
+      shift({
+        currentProfileId: 7,
+        currentBudgetColumn: 3,
+        relocationProfileId: 8,
+        relocationBudgetColumn: 3,
+        yearAdjustments: [
+          { year: 2030, profileId: 7, budgetColumn: 2, notes: "kept" },
+          { year: 2031, monthlyExpenses: 900 },
+        ],
+        largePurchases: [{ name: "kept" }],
+      }),
+    ).toEqual({
+      currentProfileId: 7,
+      currentBudgetColumn: 2,
+      relocationProfileId: 8,
+      relocationBudgetColumn: 3,
+      yearAdjustments: [
+        { year: 2030, profileId: 7, budgetColumn: 1, notes: "kept" },
+        { year: 2031, monthlyExpenses: 900 },
+      ],
+      largePurchases: [{ name: "kept" }],
+    });
+  });
+
+  it("reads a stored digit string and writes a number", () => {
+    expect(
+      shift({ relocationProfileId: "7", relocationBudgetColumn: "2" }),
+    ).toEqual({ relocationProfileId: "7", relocationBudgetColumn: 1 });
+  });
+
+  it("is null when nothing moves or the params can't be read", () => {
+    expect(shift({ currentProfileId: 7, currentBudgetColumn: 0 })).toBeNull();
+    expect(shift({ currentProfileId: 7, currentBudgetColumn: "x" })).toBeNull();
+    expect(shift({ yearAdjustments: "not a list" })).toBeNull();
+    expect(shift({ yearAdjustments: [null, 5] })).toBeNull();
+    expect(shift([1, 2])).toBeNull();
+    expect(shift(null)).toBeNull();
   });
 });
 

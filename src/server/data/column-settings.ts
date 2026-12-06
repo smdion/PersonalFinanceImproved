@@ -9,9 +9,13 @@ import {
 } from "@/lib/constants/settings-keys";
 import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
 import { pickBudgetProfileOrActive } from "@/lib/pure/budget/picked-profile";
-import { shiftColumnAfterRemoval } from "@/lib/pure/budget/column-removal";
+import {
+  relocationParamsAfterColumnRemoval,
+  shiftColumnAfterRemoval,
+} from "@/lib/pure/budget/column-removal";
 import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
 import { storedInteger } from "@/lib/utils/stored-integer";
+import { lockedRow } from "./lock-row";
 import { mergeSettingAtomically } from "./settings";
 
 /** After column `removed` leaves a profile, moves each stored column setting
@@ -71,4 +75,37 @@ export async function shiftStoredColumnSettings(
   );
   if (retirementProfile?.id === profileId)
     await shiftSetting(SK_RETIREMENT_DECUMULATION_BUDGET_COL);
+
+  await shiftRelocationScenarioColumns(tx, profileId, removed, remaining);
+}
+
+/** Each saved relocation scenario's budget columns that name the profile: the
+ *  row read under its lock, by ascending id, and written back with only those
+ *  columns moved. */
+async function shiftRelocationScenarioColumns(
+  tx: DbOrTx,
+  profileId: number,
+  removed: number,
+  remaining: number,
+): Promise<void> {
+  const scenarios = await tx
+    .select({ id: schema.relocationScenarios.id })
+    .from(schema.relocationScenarios)
+    .orderBy(schema.relocationScenarios.id);
+  for (const { id } of scenarios) {
+    const row = await lockedRow(tx, schema.relocationScenarios, id);
+    if (!row) continue;
+    const params = relocationParamsAfterColumnRemoval(
+      row.params,
+      profileId,
+      removed,
+      remaining,
+    );
+    if (params === null) continue;
+    await tx
+      .update(schema.relocationScenarios)
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the stored params with only their budget columns moved; every other field as stored
+      .set({ params: params as typeof row.params })
+      .where(eq(schema.relocationScenarios.id, id));
+  }
 }
