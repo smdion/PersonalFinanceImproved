@@ -184,7 +184,10 @@ export const relocationScenarioParamsSchema = z.object({
   relocationProfileId: zId,
   relocationBudgetColumn: zInt4.min(0),
   relocationExpenseOverride: zCentsNumber.min(0).nullable(),
-  yearAdjustments: z.array(yearAdjustmentSchema),
+  // A save refuses a Budget Profile without its column; a query notes one (resolveYearAdjustments).
+  yearAdjustments: z.array(
+    yearAdjustmentSchema.refine((a) => !a.profileId || a.budgetColumn != null),
+  ),
   largePurchases: z.array(largePurchaseSchema),
   currentContributionProfileId: zId.nullable(),
   relocationContributionProfileId: zId.nullable(),

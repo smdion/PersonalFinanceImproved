@@ -569,6 +569,36 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  it("a query still runs a stored year adjustment naming a Budget Profile without its column, with a note", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const nextYear = new Date().getFullYear() + 1;
+      const result = await caller.projection.computeRelocationFiProjection({
+        currentProfileId,
+        currentBudgetColumn: 0,
+        relocationProfileId: relocProfileId,
+        relocationBudgetColumn: 0,
+        yearAdjustments: [
+          { year: nextYear, monthlyExpenses: 0, profileId: relocProfileId },
+        ],
+        moveYear: null,
+      });
+      assert(result && !("notConfigured" in result));
+      expect(
+        result.projectionRows.find((r) => r.year === nextYear)!.hasAdjustment,
+      ).toBe(false);
+      expect(
+        result.notes.filter((n) =>
+          n.includes(`The ${nextYear} year adjustment`),
+        ),
+      ).toHaveLength(1);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("handles large purchases with loan parameters", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
@@ -840,6 +870,31 @@ describe("projection.relocationScenarios additional", () => {
       });
       expect(result).toBeDefined();
       expect(result!.name).toBe("Rich Relocation");
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it.each([
+    ["a Budget Profile without its column", { profileId: 4 }, false],
+    [
+      "a Budget Profile with its column",
+      { profileId: 4, budgetColumn: 0 },
+      true,
+    ],
+    ["a typed amount", {}, true],
+  ])("a saved year adjustment naming %s", async (_, source, accepted) => {
+    const ctx = await createTestCaller(adminSession);
+    try {
+      const saved = ctx.caller.projection.relocationScenarios.save({
+        name: "Adjusted",
+        params: {
+          ...minimalParams,
+          yearAdjustments: [{ year: 2027, monthlyExpenses: 0, ...source }],
+        },
+      });
+      if (accepted) await expect(saved).resolves.toBeDefined();
+      else await expect(saved).rejects.toThrow(/yearAdjustments/);
     } finally {
       ctx.cleanup();
     }
