@@ -34,6 +34,10 @@ export const COMPOSITION_BUCKET_LABELS: Record<CompositionBucket, string> = {
   other: "Other",
 };
 
+/** Why the comparison shows no Plan's range for a household with no primary person. */
+export const NO_PRIMARY_PERSON_RANGE_MESSAGE =
+  "No primary person: the glide path needs an age, so there is no range.";
+
 /** The sync warning for a feed out longer than SimpleFIN keeps its
  *  transactions; the dates come formatted. */
 export function windowGapWarning(

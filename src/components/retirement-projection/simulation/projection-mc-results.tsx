@@ -4,7 +4,7 @@
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
 import { EngineWarnings } from "../engine-warnings";
-import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/monte-carlo";
+import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import type { ProjectionState } from "../projection-table-types";
 import { SimulationBar } from "./mc-simulation-bar";
 

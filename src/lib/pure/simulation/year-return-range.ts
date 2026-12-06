@@ -9,6 +9,7 @@ import {
   sampleBlendedReturn,
   type GlidePathEntry,
 } from "./random";
+import type { SimulationNotConfigured } from "./not-configured";
 import { COMPARISON_SEED } from "../../constants";
 
 /** Enough that the range's edges settle to a tenth of a point. */
@@ -17,6 +18,10 @@ const LOW_SHARE = 0.05;
 const HIGH_SHARE = 0.95;
 
 export type YearReturnRange = { age: number; low: number; high: number };
+
+/** Why no range is given: the Simulation can't run, or no primary person sets the age. */
+export type YearReturnRangesMissing =
+  SimulationNotConfigured | "no_primary_person";
 
 export function yearReturnRanges(args: {
   ages: readonly number[];

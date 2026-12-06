@@ -5,10 +5,8 @@ import {
 } from "./simulation-preset";
 import type { SimulationPresetKey } from "@/lib/constants";
 import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
-import {
-  type SimulationNotConfigured,
-  simulationNotConfigured,
-} from "@/lib/pure/simulation/monte-carlo";
+import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
+import { simulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
 import { eq, asc } from "drizzle-orm";
 import { toNumber } from "@/lib/utils/numbers";
 import * as schema from "@/lib/db/schema";

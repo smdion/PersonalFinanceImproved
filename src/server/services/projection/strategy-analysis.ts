@@ -18,7 +18,7 @@ import { readStoredStrategy } from "@/lib/db/stored-strategy-key";
 import { calculateProjection, spendingYears } from "@/lib/pure/engine";
 import { yearlyDraw, yearlyRate } from "@/lib/pure/engine";
 import { runMonteCarloOffThread } from "@/server/services/simulation/monte-carlo-worker-client";
-import type { SimulationNotConfigured } from "@/lib/pure/simulation/monte-carlo";
+import type { SimulationNotConfigured } from "@/lib/pure/simulation/not-configured";
 import { simulationEngineInput } from "@/server/services/simulation/simulation-engine-input";
 import { roundToCents, safeDivide } from "@/lib/utils/math";
 import {

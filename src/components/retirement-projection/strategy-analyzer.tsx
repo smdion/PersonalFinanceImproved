@@ -1,4 +1,4 @@
-import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/monte-carlo";
+import { SIMULATION_NOT_CONFIGURED_MESSAGE } from "@/lib/pure/simulation/not-configured";
 import { MEANINGFUL_CHANGE } from "@/lib/pure/retirement/strategy-levers";
 import type { RouterOutputs } from "@/lib/trpc";
 import { formatSuccessPercent } from "@/lib/utils/format";

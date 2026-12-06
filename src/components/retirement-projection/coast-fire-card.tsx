@@ -18,7 +18,7 @@ import { KpiCard } from "./kpi-card";
 import {
   SIMULATION_NOT_CONFIGURED_MESSAGE,
   type SimulationNotConfigured,
-} from "@/lib/pure/simulation/monte-carlo";
+} from "@/lib/pure/simulation/not-configured";
 
 type CoastFireInput = Parameters<
   typeof trpc.projection.computeCoastFire.useQuery
