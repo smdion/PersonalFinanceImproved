@@ -27,6 +27,7 @@ import {
   CREDENTIALS_TAG,
 } from "@/lib/db/migrate/v0106-credentials";
 import { expectPgReplaySafe } from "./converter-replay";
+import { installSchemaBefore } from "./install-before";
 import {
   CONNECTIONS,
   KEY_TEXT,
@@ -69,9 +70,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real,
      *  with `key` as ENCRYPTION_KEY (none when null: an undefined argument
      *  would take the default). */
@@ -98,16 +96,7 @@ describe.skipIf(skipWithoutPostgres)(
      *  cases' rows; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag === CREDENTIALS_TAG),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrated();
+      installSchemaBefore(dir, CREDENTIALS_TAG);
       for (const c of CONNECTIONS)
         await client.query(
           "INSERT INTO api_connections (id, service, config) VALUES ($1, $2, $3::jsonb)",
@@ -137,7 +126,6 @@ describe.skipIf(skipWithoutPostgres)(
       await copy(1, 1, "api_connections", copies);
       await copy(2, 1, "people", JSON.stringify(OTHER_TABLE_ROWS));
       await copy(3, 2, "api_connections", copies);
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     /** Each config and version copy as the app reads it (node-pg's value). */

@@ -23,6 +23,7 @@ import { tmpdir } from "node:os";
 import { CREDENTIALS_TAG } from "@/lib/db/migrate/v0106-credentials";
 import { CACHED_MONTHS_CONVERTER } from "@/lib/db/migrate/v0106-cached-months";
 import { expectPgReplaySafe } from "./converter-replay";
+import { installSchemaBefore } from "./install-before";
 import {
   CACHE,
   GOALS,
@@ -61,9 +62,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate() {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -97,16 +95,7 @@ describe.skipIf(skipWithoutPostgres)(
      *  cases' rows; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag === CREDENTIALS_TAG),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrated();
+      installSchemaBefore(dir, CREDENTIALS_TAG);
       await insert(
         "app_settings",
         SETTINGS.map((s) => ({ ...s, value: JSON.stringify(s.value) })),
@@ -120,7 +109,6 @@ describe.skipIf(skipWithoutPostgres)(
         "SELECT setval(pg_get_serial_sequence('savings_monthly', 'id'), (SELECT max(id) FROM savings_monthly))",
       );
       await insert("budget_api_cache", CACHE);
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     const state = async () => ({

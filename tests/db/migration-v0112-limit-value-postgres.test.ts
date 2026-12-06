@@ -14,6 +14,7 @@ import {
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
 import { childFailure } from "../helpers/child-failure";
+import { installSchemaBefore } from "./install-before";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
 import { spawnSync } from "node:child_process";
@@ -69,9 +70,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -96,18 +94,8 @@ describe.skipIf(skipWithoutPostgres)(
      *  saved limits; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      const at = journal.entries.findIndex((e) => e.tag === TAG);
-      expect(at).toBeGreaterThan(0);
-      journal.entries.splice(at);
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, TAG);
       for (const [limitType, value] of SAVED) await insert(limitType, value);
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     const saved = async () =>
@@ -140,6 +128,31 @@ describe.skipIf(skipWithoutPostgres)(
       migrate();
       expect(await columnType()).toEqual([{ p: 14, s: 6 }]);
       expect(await saved()).toEqual(WITH_MILLION);
+    });
+
+    it("an install before the tag holds no reference data, so a shipped $1,000,000 limit stores once the tag runs", async () => {
+      const link = path.join(dir, "tax-data");
+      const million = path.join(dir, "tax-data-million");
+      fs.cpSync(path.join(REPO, "tax-data"), million, { recursive: true });
+      const year = path.join(million, "us-federal", "2026.json");
+      const file = JSON.parse(fs.readFileSync(year, "utf8")) as {
+        limits: Record<string, { value: number }>;
+      };
+      file.limits["ss_wage_base"]!.value = 1_000_000;
+      fs.writeFileSync(year, JSON.stringify(file, null, 2));
+      fs.rmSync(link);
+      fs.symlinkSync(million, link);
+      try {
+        await installBefore();
+        migrate();
+        const { rows } = await client.query<{ v: string }>(
+          "SELECT value::text AS v FROM contribution_limits WHERE tax_year = 2026 AND limit_type = 'ss_wage_base'",
+        );
+        expect(rows).toEqual([{ v: MILLION }]);
+      } finally {
+        fs.rmSync(link);
+        fs.symlinkSync(path.join(REPO, "tax-data"), link);
+      }
     });
 
     it("a squash replay (a cleared journal) twice over keeps $1,000,000 and every saved value", async () => {

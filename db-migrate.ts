@@ -1083,18 +1083,30 @@ export function requireBackupOrAbort(backupPath: string | null): void {
   );
 }
 
+/** The migrator's run: the schema to the journal's newest tag, then the
+ *  reference data, which is written for that tag's schema. */
 export async function runPostgres() {
-  const { drizzle } = await import("drizzle-orm/node-postgres");
-  const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-  const { Pool } = await import("pg");
+  await migratePostgresSchema();
+  await reconcilePostgresReferenceData();
+}
 
-  const pool = new Pool({
+async function openPostgresPool() {
+  const { Pool } = await import("pg");
+  return new Pool({
     connectionString: process.env.DATABASE_URL,
     ssl:
       process.env.DATABASE_SSL === "true"
         ? { rejectUnauthorized: false }
         : false,
   });
+}
+
+/** The schema step alone, as an install at an older tag holds it. */
+export async function migratePostgresSchema() {
+  const { drizzle } = await import("drizzle-orm/node-postgres");
+  const { migrate } = await import("drizzle-orm/node-postgres/migrator");
+
+  const pool = await openPostgresPool();
   // The run's one clock read: the day every converter sees.
   const upgradeDay = writeStamp();
 
@@ -1292,7 +1304,14 @@ export async function runPostgres() {
         flagClient.release();
       }
     }
+  } finally {
+    await pool.end();
+  }
+}
 
+async function reconcilePostgresReferenceData() {
+  const pool = await openPostgresPool();
+  try {
     // Reference-data reconcile: the tax-data file, in public and in each
     // live demo schema (demo reference data comes from the file, never from
     // the household's own rows). Fails the migrate loudly — a silently

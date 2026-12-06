@@ -26,6 +26,7 @@ import {
   ROTH_OVERLAY_TAG,
 } from "@/lib/db/migrate/v0111-roth-overlay";
 import { expectPgReplaySafe } from "./converter-replay";
+import { installSchemaBefore } from "./install-before";
 import { PERSON, ROWS } from "./roth-overlay-cases";
 
 const REPO = process.cwd();
@@ -62,9 +63,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -96,22 +94,12 @@ describe.skipIf(skipWithoutPostgres)(
      *  saved then; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag === ROTH_OVERLAY_TAG),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, ROTH_OVERLAY_TAG);
       await client.query(
         "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES ($1, $2, '1980-01-01', true)",
         [PERSON.id, PERSON.name],
       );
       for (const c of BEFORE) await insertRow(c.id, c.target);
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     /** Rows saved after the tag, each with its switch, as writers save them. */

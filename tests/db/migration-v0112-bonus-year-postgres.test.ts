@@ -19,6 +19,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { tmpdir } from "node:os";
 import { JOB_IDS, PROFILES, TAG, ZONE_SETTING } from "./bonus-year-cases";
+import { installSchemaBefore } from "./install-before";
 
 const REPO = process.cwd();
 const TSX = path.join(REPO, "node_modules", ".bin", "tsx");
@@ -52,9 +53,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -73,16 +71,7 @@ describe.skipIf(skipWithoutPostgres)(
      *  invented rows; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      const at = journal.entries.findIndex((e) => e.tag === TAG);
-      expect(at).toBeGreaterThan(0);
-      journal.entries.splice(at);
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, TAG);
       await client.query(
         "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES (1, 'Invented', '1980-01-01', true)",
       );
@@ -100,7 +89,6 @@ describe.skipIf(skipWithoutPostgres)(
         "INSERT INTO app_settings (key, value) VALUES ($1, $2::jsonb)",
         [ZONE_SETTING.key, JSON.stringify(ZONE_SETTING.value)],
       );
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     /** Each profile's entries, as stored. */

@@ -15,6 +15,7 @@ import {
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
 import { childFailure } from "../helpers/child-failure";
+import { installSchemaBefore } from "./install-before";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
 import { spawnSync } from "node:child_process";
@@ -66,9 +67,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -87,16 +85,7 @@ describe.skipIf(skipWithoutPostgres)(
      *  invented rows; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      const at = journal.entries.findIndex((e) => e.tag === TAG);
-      expect(at).toBeGreaterThan(0);
-      journal.entries.splice(at);
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, TAG);
       for (const p of PEOPLE)
         await client.query(
           "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES ($1, $2, '1980-01-01', $3)",
@@ -117,7 +106,6 @@ describe.skipIf(skipWithoutPostgres)(
           "INSERT INTO retirement_profile_people (id, profile_id, person_id, retirement_age, end_age, rule_of_55_override) VALUES ($1, $2, $3, 60, 95, $4)",
           [r.id, r.profileId, r.personId, r.before],
         );
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     /** Each case's per-person Rule of 55 setting, as stored. */

@@ -26,6 +26,7 @@ import {
   LUMP_SUM_TARGETS_TAG,
 } from "@/lib/db/migrate/v0111-lump-sum-targets";
 import { expectPgReplaySafe } from "./converter-replay";
+import { installSchemaBefore } from "./install-before";
 import { SETS, seedStatements } from "./lump-sum-targets-cases";
 
 const REPO = process.cwd();
@@ -60,9 +61,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -81,16 +79,7 @@ describe.skipIf(skipWithoutPostgres)(
      *  cases' rows; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag === LUMP_SUM_TARGETS_TAG),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, LUMP_SUM_TARGETS_TAG);
       for (const [sql, params] of seedStatements()) {
         let n = 0;
         await client.query(
@@ -98,7 +87,6 @@ describe.skipIf(skipWithoutPostgres)(
           params,
         );
       }
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     const roots = async () =>

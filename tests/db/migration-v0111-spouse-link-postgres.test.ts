@@ -13,6 +13,7 @@ import {
   skipWithoutPostgres,
 } from "../routers/setup-postgres";
 import { childFailure } from "../helpers/child-failure";
+import { installSchemaBefore } from "./install-before";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import pg from "pg";
 import { spawnSync } from "node:child_process";
@@ -53,9 +54,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -74,20 +72,12 @@ describe.skipIf(skipWithoutPostgres)(
      *  people; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(journal.entries.findIndex((e) => e.tag === TAG));
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, TAG);
       for (const id of IDS)
         await client.query(
           "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES ($1, $2, '1970-01-01', $3)",
           [id, `Invented ${id}`, id === IDS[0]],
         );
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     /** The first two people linked, as the people writer saves a pair. */

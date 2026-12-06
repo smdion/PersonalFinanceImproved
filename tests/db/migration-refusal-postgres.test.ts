@@ -33,7 +33,7 @@ vi.mock("@/lib/db/migrate/migration-converters", async (importOriginal) => ({
   MIGRATION_CONVERTERS: hook.converters,
 }));
 
-import { runPostgres } from "../../db-migrate";
+import { migratePostgresSchema, runPostgres } from "../../db-migrate";
 
 const REPO = process.cwd();
 const TAG = "0015_v0102_dead_data";
@@ -87,16 +87,17 @@ describe.skipIf(skipWithoutPostgres)(
       ).rows.map((r) => r.name),
     });
 
-    /** An empty database migrated to just before 0015, holding invented
-     *  settings; the journal is then the shipped one. Returns the number
-     *  of tags it recorded. */
+    /** An empty database migrated to just before 0015 (the schema step
+     *  alone, as install-before.ts says why), holding invented settings;
+     *  the journal is then the shipped one. Returns the number of tags it
+     *  recorded. */
     async function installBehind(): Promise<number> {
       await dropAllSchemas(client);
       const shipped = fs.readFileSync(journalPath(), "utf8");
       const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
       journal.entries.splice(journal.entries.findIndex((e) => e.tag === TAG));
       fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      await runPostgres();
+      await migratePostgresSchema();
       await client.query(
         "INSERT INTO app_settings (key, value) VALUES ('invented_a', $1::jsonb), ('retired_b', $1::jsonb)",
         [JSON.stringify(SECRET)],
@@ -113,7 +114,7 @@ describe.skipIf(skipWithoutPostgres)(
         journal.entries.findIndex((e) => e.tag.startsWith("0005")),
       );
       fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      await runPostgres();
+      await migratePostgresSchema();
       fs.writeFileSync(journalPath(), shipped);
       await client.query(
         "ALTER TABLE retirement_settings ADD COLUMN hand_col text",

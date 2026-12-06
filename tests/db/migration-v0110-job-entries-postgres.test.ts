@@ -25,6 +25,7 @@ import {
   JOB_ENTRIES_TAG,
 } from "@/lib/db/migrate/v0110-job-entries";
 import { expectPgReplaySafe } from "./converter-replay";
+import { installSchemaBefore } from "./install-before";
 import { JOBS, PERSON, PROFILES } from "./job-entries-cases";
 
 const REPO = process.cwd();
@@ -57,9 +58,6 @@ describe.skipIf(skipWithoutPostgres)(
       if (dir) fs.rmSync(dir, { recursive: true, force: true });
     });
 
-    const journalPath = () =>
-      path.join(dir, "drizzle", "meta", "_journal.json");
-
     /** `tsx db-migrate.ts` in the scratch folder: runPostgres for real. */
     function migrate(): void {
       const env: NodeJS.ProcessEnv = { ...process.env };
@@ -78,16 +76,7 @@ describe.skipIf(skipWithoutPostgres)(
      *  cases' rows; the journal is then the shipped one. */
     async function installBefore() {
       await dropAllSchemas(client);
-      const shipped = fs.readFileSync(
-        path.join(REPO, "drizzle", "meta", "_journal.json"),
-        "utf8",
-      );
-      const journal = JSON.parse(shipped) as { entries: { tag: string }[] };
-      journal.entries.splice(
-        journal.entries.findIndex((e) => e.tag === JOB_ENTRIES_TAG),
-      );
-      fs.writeFileSync(journalPath(), JSON.stringify(journal, null, 2));
-      migrate();
+      installSchemaBefore(dir, JOB_ENTRIES_TAG);
       await client.query(
         "INSERT INTO people (id, name, date_of_birth, is_primary_user) VALUES ($1, $2, '1980-01-01', true)",
         [PERSON.id, PERSON.name],
@@ -102,7 +91,6 @@ describe.skipIf(skipWithoutPostgres)(
           "INSERT INTO salary_profiles (id, name, salaries) VALUES ($1, $2, $3::jsonb)",
           [c.id, `Invented ${c.id}`, JSON.stringify(c.before)],
         );
-      fs.writeFileSync(journalPath(), shipped);
     }
 
     const roots = async () =>
