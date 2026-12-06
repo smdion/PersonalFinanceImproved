@@ -170,9 +170,12 @@ describe.each(["ynab", "actual"] as const)("sync plan (%s)", (service) => {
           },
         },
       });
+      // One statement per exec: the PostgreSQL bridge rewrites an upsert.
       sqlite.exec(
-        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}');
-         INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, 0)`,
+        `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${SK_ACTIVE_CONTRIB_PROFILE_ID}', '${profileId}')`,
+      );
+      sqlite.exec(
+        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${seed.profileId}, 0)`,
       );
 
       const plan = await caller.budget.computeSyncPlan({ direction: "push" });
