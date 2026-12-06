@@ -10,7 +10,7 @@ describe("RelocationYearAdjustments labels", () => {
   it("clicking Year, Source, Monthly Expenses and Notes reaches each field", () => {
     render(
       <RelocationYearAdjustments
-        budgetInfo={{ profiles: [] } as never}
+        budgetInfo={{ relocationProfiles: [] } as never}
         relocYearAdjustments={[]}
         setRelocYearAdjustments={vi.fn()}
         relocAdjMode="manual"

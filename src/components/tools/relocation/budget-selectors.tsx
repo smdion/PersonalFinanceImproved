@@ -68,10 +68,10 @@ export function RelocationBudgetSelectors({
   currentContribProfile,
   relocationContribProfile,
 }: Props) {
-  const currentProf = budgetInfo.profiles.find(
+  const currentProf = budgetInfo.currentProfiles.find(
     (p) => p.id === effectiveCurrentProfileId,
   );
-  const targetProf = budgetInfo.profiles.find(
+  const targetProf = budgetInfo.relocationProfiles.find(
     (p) => p.id === effectiveTargetProfileId,
   );
   const currentMonths = currentProf?.columnMonths ?? null;
@@ -100,7 +100,7 @@ export function RelocationBudgetSelectors({
                 setRelocCurrentCol(0);
               }}
             >
-              {budgetInfo.profiles.map((p) => (
+              {budgetInfo.currentProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>
@@ -177,7 +177,7 @@ export function RelocationBudgetSelectors({
                 setRelocTargetCol(0);
               }}
             >
-              {budgetInfo.profiles.map((p) => (
+              {budgetInfo.relocationProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}
                 </option>

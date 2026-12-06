@@ -32,7 +32,7 @@ type Props = {
 };
 
 export function RelocationYearAdjustments({
-  budgetInfo,
+  budgetInfo: { relocationProfiles: profiles },
   relocYearAdjustments,
   setRelocYearAdjustments,
   relocAdjMode,
@@ -60,7 +60,7 @@ export function RelocationYearAdjustments({
         <div className="mb-2 flex flex-wrap gap-2">
           {relocYearAdjustments.map((adj) => {
             const adjProf = adj.profileId
-              ? budgetInfo.profiles.find((p) => p.id === adj.profileId)
+              ? profiles.find((p) => p.id === adj.profileId)
               : null;
             const adjLabel = adjProf
               ? `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, adj.budgetColumn ?? 0)] ?? ""}` : ""}`
@@ -175,7 +175,7 @@ export function RelocationYearAdjustments({
                     }}
                   >
                     <option value="">Select…</option>
-                    {budgetInfo.profiles.map((p) => (
+                    {profiles.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name}
                       </option>
@@ -183,7 +183,7 @@ export function RelocationYearAdjustments({
                   </select>
                 </div>
                 {renderAdjustmentPreview(
-                  budgetInfo,
+                  profiles,
                   id,
                   relocAdjForm,
                   setRelocAdjForm,
@@ -266,14 +266,14 @@ export function RelocationYearAdjustments({
   );
 }
 
-/** The add form's selected budget profile and column, previewed. */
+/** The add form's selected budget profile and column, previewed from the relocation scenario's totals. */
 function renderAdjustmentPreview(
-  budgetInfo: Props["budgetInfo"],
+  profiles: Props["budgetInfo"]["relocationProfiles"],
   id: string,
   relocAdjForm: Props["relocAdjForm"],
   setRelocAdjForm: Props["setRelocAdjForm"],
 ) {
-  const selectedProf = budgetInfo.profiles.find(
+  const selectedProf = profiles.find(
     (p) => p.id === Number(relocAdjForm.profileId),
   );
   const labels = selectedProf?.columnLabels ?? [];

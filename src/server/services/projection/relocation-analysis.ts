@@ -141,9 +141,9 @@ export async function computeRelocationAnalysis(
 
   if (allBudgetProfiles.length === 0) return { result: null, budgetInfo: null };
 
-  // Each profile's column totals, its contribution-linked lines resolved under a
+  // Each profile's column totals, its contribution-linked lines resolved under a scenario's
   // Contribution Profile (none named: the active one) and the request's Salary Profile.
-  // The pickers list the active one's; each scenario spends under its own.
+  // Each scenario spends, and its picker lists, its own.
   const summariesUnder = async (contributionProfileId: number | null) =>
     (
       await budgetSummaries(allBudgetProfiles, allBudgetItems, ctx.db, {
@@ -152,12 +152,10 @@ export async function computeRelocationAnalysis(
         salaryProfileId: input.salaryProfileId ?? undefined,
       })
     ).budgetProfileSummaries;
-  const [profileSummaries, currentSummaries, relocSummaries] =
-    await Promise.all([
-      summariesUnder(null),
-      summariesUnder(input.currentContributionProfileId),
-      summariesUnder(input.relocationContributionProfileId),
-    ]);
+  const [currentSummaries, relocSummaries] = await Promise.all([
+    summariesUnder(input.currentContributionProfileId),
+    summariesUnder(input.relocationContributionProfileId),
+  ]);
 
   // Each scenario's spending today, by the FI projection's budget total (relocation-spending.ts).
   const currentMonthly = scenarioMonthlySpending(currentSummaries, {
@@ -362,7 +360,8 @@ export async function computeRelocationAnalysis(
   return {
     result,
     budgetInfo: {
-      profiles: profileSummaries,
+      currentProfiles: currentSummaries,
+      relocationProfiles: relocSummaries,
       currentProfileId: input.currentProfileId,
       currentColumnIndex: input.currentBudgetColumn,
       relocationProfileId: input.relocationProfileId,

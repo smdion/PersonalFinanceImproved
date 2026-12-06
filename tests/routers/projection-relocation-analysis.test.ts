@@ -450,9 +450,11 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(bi.currentColumnIndex).toBe(0);
     expect(bi.relocationProfileId).toBe(profileId);
     expect(bi.relocationColumnIndex).toBe(0);
-    expect(bi.profiles).toBeInstanceOf(Array);
-    expect(bi.profiles.length).toBeGreaterThan(0);
-    const p = bi.profiles.find((x: { id: number }) => x.id === profileId)!;
+    expect(bi.relocationProfiles).toEqual(bi.currentProfiles);
+    expect(bi.currentProfiles.length).toBeGreaterThan(0);
+    const p = bi.currentProfiles.find(
+      (x: { id: number }) => x.id === profileId,
+    )!;
     expect(p).toBeDefined();
     expect(p.name).toBe("Main Budget");
     expect(p.columnLabels).toEqual(["Standard"]);
@@ -1122,7 +1124,7 @@ describe("projection.computeRelocationAnalysis -- multi-column budget profiles",
       relocationBudgetColumn: 0,
     });
     const bi = result.budgetInfo!;
-    const p = bi.profiles.find(
+    const p = bi.currentProfiles.find(
       (x: { id: number }) => x.id === multiColProfileId,
     )!;
     expect(p).toBeDefined();
@@ -1271,6 +1273,26 @@ describe("projection.computeRelocationAnalysis -- contribution profiles", () => 
     expect(r.relocationAnnualExpenses).toBe(2000 * 12);
     expect(r.currentAnnualExpenses - r.relocationAnnualExpenses).toBeCloseTo(
       result.currentContribProfile!.annualContributions,
+      0,
+    );
+  });
+
+  it("each scenario's picker lists the totals its own Contribution Profile spends", async () => {
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      currentContributionProfileId: contribProfileId,
+      relocationContributionProfileId: null,
+    });
+    const bi = result.budgetInfo!;
+    const total = (profiles: typeof bi.currentProfiles) =>
+      profiles.find((p) => p.id === profileId)!.columnTotals[0]!;
+    assert("currentContribProfile" in result);
+    expect(total(bi.relocationProfiles)).toBe(2000);
+    expect(total(bi.currentProfiles) * 12).toBeCloseTo(
+      2000 * 12 + result.currentContribProfile!.annualContributions,
       0,
     );
   });

@@ -75,19 +75,22 @@ const budgetProfiles = [
   },
 ];
 
+const pickerProfiles = [
+  {
+    id: 1,
+    name: "Default",
+    isActive: true,
+    columnLabels: ["Base"],
+    columnTotals: [4000],
+    columnMonths: null,
+    weightedAnnualTotal: null,
+  },
+];
+
 const mockRelocData = {
   budgetInfo: {
-    profiles: [
-      {
-        id: 1,
-        name: "Default",
-        isActive: true,
-        columnLabels: ["Base"],
-        columnTotals: [4000],
-        columnMonths: null,
-        weightedAnnualTotal: null,
-      },
-    ],
+    currentProfiles: pickerProfiles,
+    relocationProfiles: pickerProfiles,
   },
   result: {
     monthlyExpenseDelta: 500,
