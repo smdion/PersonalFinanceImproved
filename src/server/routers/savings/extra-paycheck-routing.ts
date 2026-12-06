@@ -1,6 +1,6 @@
 import { eq, asc, isNull, and } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zMonthKey } from "@/lib/utils/zod-fields";
+import { zId, zMonthKey } from "@/lib/utils/zod-fields";
 import { yearlyGrowthWriteSchema } from "@/lib/db/shapes/salary-entry-write";
 import { TRPCError } from "@trpc/server";
 import {
@@ -111,14 +111,14 @@ export const extraPaycheckRoutingProcedures = {
     save: savingsProcedure
       .input(
         z.object({
-          jobId: z.number().int(),
+          jobId: zId,
           rules: z.array(
             z.object({
               from: zMonthKey,
               to: zMonthKey.nullable(),
               splits: z.array(
                 z.object({
-                  goalId: z.number().int(),
+                  goalId: zId,
                   pct: z.number().min(0).max(100),
                 }),
               ),
@@ -211,7 +211,7 @@ export const extraPaycheckRoutingProcedures = {
     saveGrowth: savingsProcedure
       .input(
         z.object({
-          jobId: z.number().int(),
+          jobId: zId,
           yearlyGrowth: z.record(z.string(), yearlyGrowthWriteSchema),
         }),
       )
@@ -252,7 +252,7 @@ export const extraPaycheckRoutingProcedures = {
      * without touching its rules. A no-op if the job has no routing configured.
      */
     setEnabled: savingsProcedure
-      .input(z.object({ jobId: z.number().int(), enabled: z.boolean() }))
+      .input(z.object({ jobId: zId, enabled: z.boolean() }))
       .mutation(async ({ ctx, input }) => {
         const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
           ctx.db,
@@ -277,12 +277,12 @@ export const extraPaycheckRoutingProcedures = {
     saveOverride: savingsProcedure
       .input(
         z.object({
-          jobId: z.number().int(),
+          jobId: zId,
           month: zMonthKey,
           splits: z
             .array(
               z.object({
-                goalId: z.number().int(),
+                goalId: zId,
                 pct: z.number().min(0).max(100),
               }),
             )

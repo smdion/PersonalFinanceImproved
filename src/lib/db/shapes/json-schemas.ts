@@ -14,6 +14,7 @@ import {
 } from "@/lib/config/enum-values.schema";
 import { ROTH_IRA_ROUTE_VALUES } from "@/lib/config/enum-values";
 import { zCentsNumber, zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
+import { zInt4 } from "@/lib/utils/zod-fields";
 import { w4FilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { isCalendarDate } from "@/lib/utils/date";
 import { roundToCents } from "@/lib/utils/math";
@@ -159,7 +160,7 @@ export const yearAdjustmentSchema = z.object({
   year: zYear,
   monthlyExpenses: zCentsNumber.min(0),
   profileId: zId.optional(),
-  budgetColumn: z.number().int().min(0).optional(),
+  budgetColumn: zInt4.min(0).optional(),
   notes: z.string().optional(),
 });
 
@@ -178,10 +179,10 @@ export const largePurchaseSchema = z.object({
 /** relocation_scenarios.params as the save request sends it (no stored reads). */
 export const relocationScenarioParamsSchema = z.object({
   currentProfileId: zId,
-  currentBudgetColumn: z.number().int().min(0),
+  currentBudgetColumn: zInt4.min(0),
   currentExpenseOverride: zCentsNumber.nullable(),
   relocationProfileId: zId,
-  relocationBudgetColumn: z.number().int().min(0),
+  relocationBudgetColumn: zInt4.min(0),
   relocationExpenseOverride: zCentsNumber.nullable(),
   yearAdjustments: z.array(yearAdjustmentSchema),
   largePurchases: z.array(largePurchaseSchema),

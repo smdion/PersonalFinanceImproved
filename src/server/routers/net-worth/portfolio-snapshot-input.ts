@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 import * as schema from "@/lib/db/schema";
 import { zDecimalFor } from "@/lib/db/column-bounds";
-import { zCalendarDate } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
   parentCategoryEnum,
@@ -20,8 +20,8 @@ export const portfolioSnapshotInput = z.object({
       label: z.string().trim().nullable().optional(),
       parentCategory: z.enum(parentCategoryEnum()).optional(),
       amount: zDecimalFor(schema.portfolioAccounts.amount),
-      ownerPersonId: z.number().int().nullable(),
-      performanceAccountId: z.number().int().nullable().optional(),
+      ownerPersonId: zId.nullable(),
+      performanceAccountId: zId.nullable().optional(),
     }),
   ),
 });

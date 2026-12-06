@@ -4,7 +4,7 @@ import { asc, eq } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
-import { zCalendarDate, zDecimal } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { firstRow } from "@/lib/utils/first-row";
 import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-active-summary";
@@ -14,14 +14,14 @@ import { computeMortgageActiveSummary } from "@/server/services/debts/mortgage-a
 const mortgageLoanInput = z.object({
   name: z.string().min(1),
   isActive: z.boolean().default(false),
-  refinancedFromId: z.number().int().nullable().optional(),
+  refinancedFromId: zId.nullable().optional(),
   paidOffDate: zCalendarDate.nullable().optional(),
   principalAndInterest: zDecimal,
   pmi: zDecimal.default("0"),
   insuranceAndTaxes: zDecimal.default("0"),
   totalEscrow: zDecimal.default("0"),
   interestRate: zDecimal,
-  termYears: z.number().int().min(1).max(50),
+  termYears: zInt4.min(1).max(50),
   originalLoanAmount: zDecimal,
   firstPaymentDate: zCalendarDate,
   propertyValuePurchase: zDecimal,
@@ -30,17 +30,17 @@ const mortgageLoanInput = z.object({
 });
 
 const mortgageWhatIfInput = z.object({
-  loanId: z.number().int().nullable().optional(),
+  loanId: zId.nullable().optional(),
   label: z.string().min(1),
   extraMonthlyPrincipal: zDecimal,
   extraOneTimePayment: zDecimal.default("0"),
   refinanceRate: zDecimal.nullable().optional(),
-  refinanceTerm: z.number().int().nullable().optional(),
-  sortOrder: z.number().int().default(0),
+  refinanceTerm: zInt4.nullable().optional(),
+  sortOrder: zInt4.default(0),
 });
 
 const mortgageExtraPaymentInput = z.object({
-  loanId: z.number().int(),
+  loanId: zId,
   paymentDate: z.string().nullable().optional(),
   startDate: z.string().nullable().optional(),
   endDate: z.string().nullable().optional(),
@@ -82,7 +82,7 @@ export const mortgageRouter = createTRPCRouter({
     update: adminProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(mortgageLoanInput.shape)
           .superRefine(loanBounds),
       )
@@ -96,7 +96,7 @@ export const mortgageRouter = createTRPCRouter({
       ),
     /** Delete a loan and the budget-API mappings that point at it. */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
           await dropMappingsTo(tx, { loanId: input.id });
@@ -129,7 +129,7 @@ export const mortgageRouter = createTRPCRouter({
     update: adminProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(mortgageWhatIfInput.shape)
           .superRefine(whatIfBounds),
       )
@@ -142,7 +142,7 @@ export const mortgageRouter = createTRPCRouter({
           .then(firstRow),
       ),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.mortgageWhatIfScenarios)
@@ -170,7 +170,7 @@ export const mortgageRouter = createTRPCRouter({
     update: adminProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(mortgageExtraPaymentInput.shape)
           .superRefine(extraPaymentBounds),
       )
@@ -183,7 +183,7 @@ export const mortgageRouter = createTRPCRouter({
           .then(firstRow),
       ),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.mortgageExtraPayments)

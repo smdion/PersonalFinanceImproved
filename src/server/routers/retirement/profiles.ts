@@ -4,6 +4,7 @@ import {
 } from "@/server/services/profiles/profile-lifecycle";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -35,7 +36,7 @@ export const profileProcedures = {
     duplicate: adminProcedure
       .input(
         z.object({
-          sourceProfileId: z.number().int(),
+          sourceProfileId: zId,
           name: z.string().min(1).max(100),
           description: z.string().max(500).optional(),
         }),
@@ -50,7 +51,7 @@ export const profileProcedures = {
     update: adminProcedure
       .input(
         z.object({
-          id: z.number().int(),
+          id: zId,
           name: z.string().min(1).max(100).optional(),
           description: z.string().max(500).nullish(),
           taxParamsYear: z.number().int().min(2000).max(2100).nullish(),
@@ -67,7 +68,7 @@ export const profileProcedures = {
 
     /** Refused for the last profile, the active one, or one a Plan holds. */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         deleteProfile(ctx.db, "retirement", input.id),
       ),

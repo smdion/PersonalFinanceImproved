@@ -5,7 +5,7 @@ import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { zYear } from "@/lib/utils/zod-fields";
+import { zId, zInt4, zYear } from "@/lib/utils/zod-fields";
 import {
   utilityKindSchema,
   utilityUnitSchema,
@@ -52,7 +52,7 @@ function typedCostSource(
 const serviceEditableFields = {
   providerName: z.string().min(1),
   usageUnit: utilityUnitSchema.nullable().optional(),
-  sortOrder: z.number().int().optional(),
+  sortOrder: zInt4.optional(),
   active: z.boolean().optional(),
 };
 
@@ -237,7 +237,7 @@ export const utilitiesRouter = createTRPCRouter({
   upsertReading: adminProcedure
     .input(
       z.object({
-        serviceId: z.number().int().positive(),
+        serviceId: zId,
         year: zYear,
         month: monthSchema,
         ...readingValueFields,
@@ -288,7 +288,7 @@ export const utilitiesRouter = createTRPCRouter({
   updateReading: adminProcedure
     .input(
       z.object({
-        id: z.number().int().positive(),
+        id: zId,
         cost: readingValueFields.cost.optional(),
         usage: readingValueFields.usage,
         note: readingValueFields.note,
@@ -316,7 +316,7 @@ export const utilitiesRouter = createTRPCRouter({
     }),
 
   deleteReading: adminProcedure
-    .input(z.object({ id: z.number().int().positive() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .delete(schema.utilityReading)
@@ -360,7 +360,7 @@ export const utilitiesRouter = createTRPCRouter({
   updateService: adminProcedure
     .input(
       z.object({
-        id: z.number().int().positive(),
+        id: zId,
         providerName: serviceEditableFields.providerName.optional(),
         usageUnit: serviceEditableFields.usageUnit,
         sortOrder: serviceEditableFields.sortOrder,

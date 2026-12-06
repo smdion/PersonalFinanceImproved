@@ -39,7 +39,7 @@ import {
   parseDismissals,
 } from "@/lib/pure/advice/recommendation-dismissals";
 import { isCalendarDate } from "@/lib/utils/date";
-import { zMoneyNumber } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import {
   checkpointSourceSchema,
   customGoalsSchema,
@@ -85,10 +85,10 @@ const planName = z.string().trim().min(1).max(100);
 
 /** A Plan holds one profile of every kind. */
 const planProfileIdsInput = z.object({
-  salaryProfileId: z.number().int(),
-  contributionProfileId: z.number().int(),
-  budgetProfileId: z.number().int(),
-  retirementProfileId: z.number().int(),
+  salaryProfileId: zId,
+  contributionProfileId: zId,
+  budgetProfileId: zId,
+  retirementProfileId: zId,
 });
 
 export const adminProcedures = {
@@ -325,7 +325,7 @@ export const adminProcedures = {
     update: scenarioProcedure
       .input(
         z.object({
-          id: z.number().int(),
+          id: zId,
           name: planName.optional(),
           description: z.string().nullable().optional(),
           ...planProfileIdsInput.partial().shape,
@@ -342,7 +342,7 @@ export const adminProcedures = {
       }),
     /** Make this Plan's profiles the active ones, household-wide (applyPlan). */
     activate: protectedProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const changedBy = getSessionUserLabel(ctx.session);
         await applyPlan(ctx.db, ctx.session.user, input.id, changedBy);
@@ -350,7 +350,7 @@ export const adminProcedures = {
         return { ok: true };
       }),
     delete: scenarioProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.scenarios)

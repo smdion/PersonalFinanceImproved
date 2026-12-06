@@ -3,7 +3,7 @@ import { calendarYear } from "@/lib/utils/date";
 import { and, asc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
-import { zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
@@ -178,7 +178,7 @@ export const historicalRouter = createTRPCRouter({
   upsertSalary: adminProcedure
     .input(
       z.object({
-        personId: z.number().int(),
+        personId: zId,
         year: zYear,
         salary: zMoneyNumber.optional(),
         bonus: zMoneyNumber.optional(),

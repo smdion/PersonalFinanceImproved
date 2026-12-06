@@ -6,6 +6,7 @@ import { SK_SIMULATION_CUSTOM_CLAMP_BOUNDS } from "@/lib/constants/settings-keys
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { z } from "zod/v4";
+import { zInt4 } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -107,7 +108,7 @@ export const monteCarloRouter = createTRPCRouter({
       z.object({
         entries: z.array(
           z.object({
-            age: z.number().int(),
+            age: zInt4,
             allocations: z.record(z.string(), z.number().refine(...share)),
           }),
         ),

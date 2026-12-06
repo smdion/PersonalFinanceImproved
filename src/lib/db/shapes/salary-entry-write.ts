@@ -2,7 +2,7 @@
  *  dollar amount in whole cents. Stored entries keep `salaryEntrySchema`,
  *  so one an older version wrote still reads. */
 import { z } from "zod/v4";
-import { zCentsNumber, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zCentsNumber, zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { extraPaycheckRoutingSchema, salaryEntrySchema } from "./json-schemas";
 
 /** Ceilings that refuse nonsense, not a plan: a bonus of 1000% of salary,
@@ -24,6 +24,7 @@ export const yearlyGrowthWriteSchema = z.discriminatedUnion("type", [
 const { rules, overrides } = extraPaycheckRoutingSchema.shape;
 const splitsWrite = z.array(
   rules.element.shape.splits.element.extend({
+    goalId: zId,
     pct: z.number().min(0).max(100),
   }),
 );

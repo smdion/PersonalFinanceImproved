@@ -14,7 +14,7 @@ import { personForUpdate } from "@/server/services/household/person-for-update";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import {
   accountCategoryEnum,
   getParentCategory,
@@ -23,7 +23,7 @@ import {
 import { PORTFOLIO_TAX_TYPE_VALUES } from "@/lib/config/enum-values";
 
 const snapshotAccountInput = z.object({
-  snapshotId: z.number().int(),
+  snapshotId: zId,
   institution: z.string().trim().min(1),
   taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES),
   amount: zDecimal,
@@ -32,8 +32,8 @@ const snapshotAccountInput = z.object({
   label: z.string().trim().nullable().optional(),
   /** Omitted: the account type's parent category. */
   parentCategory: z.enum(parentCategoryEnum()).optional(),
-  ownerPersonId: z.number().int().nullable().optional(),
-  performanceAccountId: z.number().int().nullable().optional(),
+  ownerPersonId: zId.nullable().optional(),
+  performanceAccountId: zId.nullable().optional(),
 });
 const accountBounds = fitsColumnsOf(schema.portfolioAccounts);
 
@@ -47,8 +47,8 @@ export const snapshotAccountProcedures = {
     .input(
       z
         .object({
-          id: z.number().int(),
-          ownerPersonId: z.number().int().nullable().optional(),
+          id: zId,
+          ownerPersonId: zId.nullable().optional(),
           isActive: z.boolean().optional(),
           label: z.string().trim().nullable().optional(),
           taxType: z.enum(PORTFOLIO_TAX_TYPE_VALUES).optional(),

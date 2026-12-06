@@ -8,13 +8,13 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import type { Db } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 
 const returnRateInput = z
   .object({
-    age: z.number().int(),
+    age: zInt4,
     rateOfReturn: zDecimal,
   })
   .superRefine(fitsColumnsOf(schema.returnRateTable));
@@ -71,7 +71,7 @@ export const returnRateProcedures = {
      * Delete one breakpoint, then drop any that now repeats the rate before it.
      */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db.transaction(async (tx) => {
           await tx

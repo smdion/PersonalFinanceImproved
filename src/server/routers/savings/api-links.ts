@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { protectedProcedure, savingsProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
@@ -17,7 +18,7 @@ export const apiLinkProcedures = {
   linkGoalToApi: savingsProcedure
     .input(
       z.object({
-        goalId: z.number().int(),
+        goalId: zId,
         service: budgetApiServiceSchema,
         apiCategoryId: z.string().min(1),
         apiCategoryName: z.string().min(1),
@@ -59,7 +60,7 @@ export const apiLinkProcedures = {
   unlinkGoalFromApi: savingsProcedure
     .input(
       z.object({
-        goalId: z.number().int(),
+        goalId: zId,
         service: budgetApiServiceSchema,
       }),
     )

@@ -5,13 +5,13 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { personForSave } from "@/server/services/household/person-for-save";
 
 export const retirementProfilePersonInput = z.object({
-  profileId: z.number().int(),
-  personId: z.number().int(),
+  profileId: zId,
+  personId: zId,
   retirementAge: z.number().int().min(18).max(100).optional(),
   endAge: z.number().int().min(30).max(120).optional(),
   socialSecurityMonthly: zDecimal.nullable().optional(),
@@ -178,7 +178,7 @@ async function upsertRetirementProfilePerson({
 }
 
 export const retirementProfileHouseholdInput = z.object({
-  profileId: z.number().int(),
+  profileId: zId,
   endAge: z.number().int().min(30).max(120).optional(),
   ssStartAge: z.number().int().min(62).max(70).nullable().optional(),
 });

@@ -1,6 +1,7 @@
 /** Sync config router for managing the active budget API selection, linked profile/column settings, and category skip/unskip rules. */
 
 import { z } from "zod/v4";
+import { zId, zInt4 } from "@/lib/utils/zod-fields";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
@@ -60,7 +61,7 @@ export const syncConfigRouter = createTRPCRouter({
     .input(
       z.object({
         service: serviceEnum,
-        profileId: z.number().int().nullable(),
+        profileId: zId.nullable(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -73,9 +74,7 @@ export const syncConfigRouter = createTRPCRouter({
 
   /** Set which budget column (mode) syncs with the budget API. */
   setLinkedColumn: adminProcedure
-    .input(
-      z.object({ service: serviceEnum, columnIndex: z.number().int().min(0) }),
-    )
+    .input(z.object({ service: serviceEnum, columnIndex: zInt4.min(0) }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(schema.apiConnections)

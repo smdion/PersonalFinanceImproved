@@ -1,6 +1,6 @@
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
-import { zMoneyNumber } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import {
   createTRPCRouter,
@@ -25,7 +25,7 @@ import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import {
-  payProfileSelectionSchema,
+  payProfileSelectionWriteSchema,
   type PayProfileSelection,
 } from "@/lib/pure/household/profile-selection.schema";
 
@@ -137,8 +137,8 @@ export const profileAllocationProcedures = {
     upsert: savingsProcedure
       .input(
         z.object({
-          goalId: z.number().int(),
-          profileId: z.number().int(),
+          goalId: zId,
+          profileId: zId,
           allocationPercent: z.number().min(0).max(100).nullable(),
           monthlyContribution: zMoneyNumber.min(0),
         }),
@@ -157,7 +157,7 @@ export const profileAllocationProcedures = {
       }),
     /** Set every active goal's funding to $0/no-percent for one profile. */
     resetAllToZero: savingsProcedure
-      .input(z.object({ profileId: z.number().int() }))
+      .input(z.object({ profileId: zId }))
       .mutation(async ({ ctx, input }) => {
         const goals = await ctx.db
           .select({ id: schema.savingsGoals.id })
@@ -184,12 +184,12 @@ export const profileAllocationProcedures = {
     .input(
       z
         .object({
-          goalId: z.number().int().optional(),
-          profileId: z.number().int().optional(),
+          goalId: zId.optional(),
+          profileId: zId.optional(),
           // The caller's resolved pay-profile selection, so the pool matches its preview.
-          contributionProfileId: z.number().int().optional(),
-          salaryProfileId: z.number().int().optional(),
-          selection: payProfileSelectionSchema.optional(),
+          contributionProfileId: zId.optional(),
+          salaryProfileId: zId.optional(),
+          selection: payProfileSelectionWriteSchema.optional(),
         })
         .optional(),
     )
@@ -264,12 +264,12 @@ export const profileAllocationProcedures = {
     .input(
       z
         .object({
-          goalId: z.number().int().optional(),
-          profileId: z.number().int().optional(),
+          goalId: zId.optional(),
+          profileId: zId.optional(),
           // See computeLiveMaxMonthlyFunding's `income` param docblock.
-          contributionProfileId: z.number().int().optional(),
-          salaryProfileId: z.number().int().optional(),
-          selection: payProfileSelectionSchema.optional(),
+          contributionProfileId: zId.optional(),
+          salaryProfileId: zId.optional(),
+          selection: payProfileSelectionWriteSchema.optional(),
         })
         .optional(),
     )

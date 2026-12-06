@@ -16,7 +16,7 @@ import {
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
-import { zCalendarDate, zDecimal, zId } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
 import {
   targetModeSchema,
   budgetApiServiceSchema,
@@ -41,11 +41,11 @@ async function deleteSavingsGoal(db: Context["db"], id: number) {
 
 const savingsGoalInput = z.object({
   name: z.string().min(1),
-  parentGoalId: z.number().int().nullable().optional(),
+  parentGoalId: zId.nullable().optional(),
   targetAmount: zDecimal.nullable().optional(),
-  targetMonths: z.number().int().nullable().optional(),
+  targetMonths: zInt4.nullable().optional(),
   targetDate: zCalendarDate.nullable().optional(),
-  priority: z.number().int().default(0),
+  priority: zInt4.default(0),
   isActive: z.boolean().default(true),
   isEmergencyFund: z.boolean().default(false),
   targetMode: targetModeSchema.default("fixed"),
@@ -60,7 +60,7 @@ export const goalProcedures = {
     .input(
       z
         .object({
-          budgetItemId: z.number().int(),
+          budgetItemId: zId,
           goalName: z.string().min(1),
           monthlyContribution: zDecimal.default("0"),
           targetAmount: zDecimal.nullable().optional(),
@@ -141,7 +141,7 @@ export const goalProcedures = {
   convertGoalToBudgetItem: savingsProcedure
     .input(
       z.object({
-        goalId: z.number().int(),
+        goalId: zId,
         category: z.string().min(1),
         subcategory: z.string().min(1),
         isEssential: z.boolean().default(false),
@@ -307,7 +307,7 @@ export const goalProcedures = {
     update: savingsProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(savingsGoalInput.shape)
           .superRefine(goalBounds),
       )
@@ -321,7 +321,7 @@ export const goalProcedures = {
       ),
     /** Delete a fund; its sub-funds become top-level. */
     delete: savingsProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) => deleteSavingsGoal(ctx.db, input.id)),
   }),
 };

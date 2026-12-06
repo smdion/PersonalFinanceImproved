@@ -11,7 +11,7 @@ import {
   addPersonToRetirementProfile,
   lockFirstRetirementProfile,
 } from "@/server/services/profiles/first-retirement-profile";
-import { zCalendarDate } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
 import { speculativeJobValues } from "@/server/data/jobs";
 import { firstRow } from "@/lib/utils/first-row";
 
@@ -72,7 +72,7 @@ export const peopleProcedures = {
         });
       }),
     update: adminProcedure
-      .input(z.object({ id: z.number().int() }).extend(personInput.shape))
+      .input(z.object({ id: zId }).extend(personInput.shape))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.people)
@@ -88,8 +88,8 @@ export const peopleProcedures = {
     setSpouse: adminProcedure
       .input(
         z.object({
-          id: z.number().int(),
-          spousePersonId: z.number().int().nullable(),
+          id: zId,
+          spousePersonId: zId.nullable(),
         }),
       )
       .mutation(({ ctx, input: { id, spousePersonId } }) =>
@@ -100,7 +100,7 @@ export const peopleProcedures = {
      * their speculative job, retirement rows and changes by year go with them.
      */
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         // Debts they own block the delete (owner_person_id restrict) —
         // say so instead of surfacing the foreign-key error.

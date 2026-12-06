@@ -4,7 +4,12 @@ import { z } from "zod/v4";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { toNumber, toNumberOrNull } from "@/lib/utils/numbers";
-import { zDecimal, zNonNegativeDecimal } from "@/lib/utils/zod-fields";
+import {
+  zDecimal,
+  zId,
+  zInt4,
+  zNonNegativeDecimal,
+} from "@/lib/utils/zod-fields";
 import { debtKindSchema } from "@/lib/config/enum-values.schema";
 import { isCalendarDate } from "@/lib/utils/date";
 import { debtPayoffEstimate } from "@/lib/pure/debts/debts";
@@ -23,7 +28,7 @@ const zRate = zDecimal.refine((v) => Number(v) >= 0 && Number(v) < 1, {
 const debtFields = {
   name: z.string().trim().min(1),
   kind: debtKindSchema,
-  ownerPersonId: z.number().int().positive().nullable(),
+  ownerPersonId: zId.nullable(),
   balance: zNonNegativeDecimal,
   balanceAsOf: zDate,
   originalAmount: zNonNegativeDecimal.nullable().optional(),
@@ -32,7 +37,7 @@ const debtFields = {
   openedDate: zDate.nullable().optional(),
   paidOffDate: zDate.nullable().optional(),
   notes: z.string().nullable().optional(),
-  sortOrder: z.number().int().optional(),
+  sortOrder: zInt4.optional(),
   /** What the loan bought cost (a car's price) — 20/3/8's down payment. */
   purchasePrice: zNonNegativeDecimal.nullable().optional(),
   termMonths: z.number().int().positive().max(600).nullable().optional(),
@@ -100,12 +105,7 @@ export const debtsRouter = createTRPCRouter({
     }),
 
   update: adminProcedure
-    .input(
-      z
-        .object(debtFields)
-        .partial()
-        .extend({ id: z.number().int().positive() }),
-    )
+    .input(z.object(debtFields).partial().extend({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       const { id, ...fields } = input;
       await personForUpdate(
@@ -131,7 +131,7 @@ export const debtsRouter = createTRPCRouter({
   // takes it out of every open total.
   /** Paid off on `date`, keeping its last balance. */
   markPaidOff: adminProcedure
-    .input(z.object({ id: z.number().int().positive(), date: zDate }))
+    .input(z.object({ id: zId, date: zDate }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db
         .update(schema.debts)
@@ -142,7 +142,7 @@ export const debtsRouter = createTRPCRouter({
 
   /** Delete a debt and the budget-API mappings that point at it. */
   delete: adminProcedure
-    .input(z.object({ id: z.number().int().positive() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       await ctx.db.transaction(async (tx) => {
         await dropMappingsTo(tx, { debtId: input.id });

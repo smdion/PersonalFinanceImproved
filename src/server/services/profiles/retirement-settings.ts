@@ -16,7 +16,7 @@ import {
 import { WITHDRAWAL_STRATEGY_VALUES } from "@/lib/config/withdrawal-strategies";
 import { WITHDRAWAL_ROUTING_MODES } from "@/lib/config/withdrawal-routing";
 import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import { MAX_TAX_MULTIPLIER } from "@/lib/constants";
 import { resolveRetirementProfileId } from "@/server/data/retirement-profiles";
@@ -42,10 +42,10 @@ import {
 // --- CRUD Zod schemas ---
 
 export const retirementSettingsInput = z.object({
-  personId: z.number().int(),
+  personId: zId,
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
    *  Omitted only by API callers without profiles; UI call sites always send it. */
-  profileId: z.number().int().nullable().optional(),
+  profileId: zId.nullable().optional(),
   retirementAge: z.number().int().min(18).max(100),
   endAge: z.number().int().min(30).max(120),
   returnAfterRetirement: zDecimal,
@@ -89,12 +89,7 @@ export const retirementSettingsInput = z.object({
   rmdExcessHandling: z.enum(["reinvest", "spend"]).optional(),
   /** Where reinvested RMD money goes — a Retirement brokerage's performance
    *  account; null = spread across the Retirement brokerages. */
-  rmdExcessTargetPerformanceAccountId: z
-    .number()
-    .int()
-    .positive()
-    .nullable()
-    .optional(),
+  rmdExcessTargetPerformanceAccountId: zId.nullable().optional(),
   qcdMaximize: z.boolean().optional(),
   rmdSmoothingEnabled: z.boolean().optional(),
   rmdSmoothingMaxBracketTarget: zDecimal.nullable().optional(),

@@ -9,7 +9,13 @@ import {
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
 import { loadSavingsGoalLinks } from "@/server/data/category-links";
-import { zCalendarDate, zDecimal, zMonthKey } from "@/lib/utils/zod-fields";
+import {
+  zCalendarDate,
+  zDecimal,
+  zId,
+  zInt4,
+  zMonthKey,
+} from "@/lib/utils/zod-fields";
 import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
 import type { DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
@@ -70,12 +76,12 @@ async function settleOccurrence(
 }
 
 const plannedTransactionInput = z.object({
-  goalId: z.number().int(),
+  goalId: zId,
   transactionDate: zCalendarDate,
   amount: zDecimal, // positive = deposit, negative = withdrawal
   description: z.string().min(1),
   isRecurring: z.boolean().default(false),
-  recurrenceMonths: z.number().int().min(1).nullable().optional(),
+  recurrenceMonths: zInt4.min(1).nullable().optional(),
 });
 const plannedBounds = fitsColumnsOf(schema.savingsPlannedTransactions);
 
@@ -98,7 +104,7 @@ export const plannedTransactionProcedures = {
     update: savingsProcedure
       .input(
         z
-          .object({ id: z.number().int() })
+          .object({ id: zId })
           .extend(plannedTransactionInput.shape)
           .superRefine(plannedBounds),
       )
@@ -172,7 +178,7 @@ export const plannedTransactionProcedures = {
      * Refused for an extra-paycheck (rule) row; deleting either leg of a transfer deletes both.
      */
     delete: savingsProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(async ({ ctx, input }) => {
         const [row] = await ctx.db
           .select({
@@ -212,7 +218,7 @@ export const plannedTransactionProcedures = {
     settle: savingsProcedure
       .input(
         z.object({
-          plannedTxId: z.number().int(),
+          plannedTxId: zId,
           occurrenceMonth: zMonthKey,
         }),
       )
@@ -225,7 +231,7 @@ export const plannedTransactionProcedures = {
         z.object({
           occurrences: z.array(
             z.object({
-              plannedTxId: z.number().int(),
+              plannedTxId: zId,
               occurrenceMonth: zMonthKey,
             }),
           ),

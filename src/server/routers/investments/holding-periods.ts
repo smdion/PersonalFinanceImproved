@@ -4,6 +4,7 @@
  * Rules live in lib/pure/investments/holding-periods.ts.
  */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
@@ -41,8 +42,8 @@ const PROBLEM_TEXT: Record<string, string> = {
 };
 
 const periodInput = z.object({
-  id: z.number().int().nullable(),
-  performanceAccountId: z.number().int(),
+  id: zId.nullable(),
+  performanceAccountId: zId,
   /** The part, for an account kept per part; null = the whole account. */
   subKey: z.string().min(1).max(200).nullable().default(null),
   start: z.iso.date(),
@@ -51,7 +52,7 @@ const periodInput = z.object({
   weights: z
     .array(
       z.object({
-        securityId: z.number().int(),
+        securityId: zId,
         weight: z.number().gt(0).lte(1),
       }),
     )
@@ -254,7 +255,7 @@ export const investmentHoldingPeriodsRouter = createTRPCRouter({
 
   /** Delete a holding period the household entered; an inferred one stays. */
   deleteHoldingPeriod: portfolioProcedure
-    .input(z.object({ id: z.number().int() }))
+    .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
       // Only entered periods are the household's to delete.
       await ctx.db

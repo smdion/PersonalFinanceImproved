@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { createTRPCRouter, savingsProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { zCalendarDate, zMoneyNumber } from "@/lib/utils/zod-fields";
+import { zCalendarDate, zId, zMoneyNumber } from "@/lib/utils/zod-fields";
 import type { DbOrTx } from "@/lib/db";
 import { firstRow } from "@/lib/utils/first-row";
 
@@ -45,7 +45,7 @@ export const allocationOverrideProcedures = {
     upsert: savingsProcedure
       .input(
         z.object({
-          goalId: z.number().int(),
+          goalId: zId,
           monthDate: zCalendarDate,
           amount: zMoneyNumber,
         }),
@@ -80,7 +80,7 @@ export const allocationOverrideProcedures = {
      * Remove one fund's allocation override for one month (no-op when there is none).
      */
     delete: savingsProcedure
-      .input(z.object({ goalId: z.number().int(), monthDate: z.string() }))
+      .input(z.object({ goalId: zId, monthDate: z.string() }))
       .mutation(async ({ ctx, input }) => {
         const rows = await ctx.db
           .select()
@@ -121,7 +121,7 @@ export const allocationOverrideProcedures = {
           monthDate: zCalendarDate,
           allocations: z.array(
             z.object({
-              goalId: z.number().int(),
+              goalId: zId,
               amount: zMoneyNumber.min(0),
             }),
           ),
@@ -143,7 +143,7 @@ export const allocationOverrideProcedures = {
           monthDates: z.array(zCalendarDate),
           allocations: z.array(
             z.object({
-              goalId: z.number().int(),
+              goalId: zId,
               amount: zMoneyNumber.min(0),
             }),
           ),

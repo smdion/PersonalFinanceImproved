@@ -4,7 +4,7 @@
  * the Tools page's saved relocation scenarios, and the Relocation tool's analysis.
  */
 import { z } from "zod/v4";
-import { zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
+import { zId, zMoneyNumber, zYear } from "@/lib/utils/zod-fields";
 import { eq, desc } from "drizzle-orm";
 import {
   createTRPCRouter,
@@ -65,7 +65,7 @@ export const relocationProjectionRouter = createTRPCRouter({
     save: adminProcedure
       .input(
         z.object({
-          id: z.number().int().optional(),
+          id: zId.optional(),
           name: z.string().min(1),
           params: relocationScenarioParamsSchema,
         }),
@@ -90,7 +90,7 @@ export const relocationProjectionRouter = createTRPCRouter({
           .then(firstRow);
       }),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.relocationScenarios)

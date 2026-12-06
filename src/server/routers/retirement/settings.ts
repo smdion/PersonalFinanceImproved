@@ -1,6 +1,7 @@
 import { eq, asc, and } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -40,8 +41,8 @@ export const settingsProcedures = {
       .input(
         z
           .object({
-            profileId: z.number().int(),
-            personId: z.number().int(),
+            profileId: zId,
+            personId: zId,
             salaryAnnualIncrease: zDecimalFor(
               schema.retirementProfilePeople.salaryAnnualIncrease,
             ),

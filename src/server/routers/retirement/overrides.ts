@@ -9,7 +9,7 @@ import {
 } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { fitsColumnsOf } from "@/lib/db/column-bounds";
-import { zDecimal, zYear } from "@/lib/utils/zod-fields";
+import { zDecimal, zId, zYear } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
 import { accountCategoryEnum } from "@/lib/config/account-types";
 import { decumulationOverrideArraySchema } from "@/lib/pure/engine/types";
@@ -41,8 +41,8 @@ function savedSetShape(kind: "accumulation" | "decumulation" | "brokerage") {
       targetAccount: z.enum(accountCategoryEnum()),
       targetAccountName: z.string(),
       targetOwnerName: z.string(),
-      targetPerformanceAccountId: z.number().int().nullable().optional(),
-      targetOwnerPersonId: z.number().int().nullable().optional(),
+      targetPerformanceAccountId: zId.nullable().optional(),
+      targetOwnerPersonId: zId.nullable().optional(),
       taxType: z.enum(["traditional", "roth", ""]),
       label: z.string(),
     }),
@@ -68,11 +68,11 @@ export const overrideProcedures = {
       .input(
         z
           .object({
-            personId: z.number().int(),
+            personId: zId,
             projectionYear: zYear,
             overrideSalary: zDecimal,
-            contributionProfileId: z.number().int().nullable().optional(),
-            salaryProfileId: z.number().int().nullable().optional(),
+            contributionProfileId: zId.nullable().optional(),
+            salaryProfileId: zId.nullable().optional(),
             notes: z.string().nullable().optional(),
           })
           .superRefine(salaryBounds),
@@ -89,12 +89,12 @@ export const overrideProcedures = {
       .input(
         z
           .object({
-            id: z.number().int(),
-            personId: z.number().int(),
+            id: zId,
+            personId: zId,
             projectionYear: zYear,
             overrideSalary: zDecimal,
-            contributionProfileId: z.number().int().nullable().optional(),
-            salaryProfileId: z.number().int().nullable().optional(),
+            contributionProfileId: zId.nullable().optional(),
+            salaryProfileId: zId.nullable().optional(),
             notes: z.string().nullable().optional(),
           })
           .superRefine(salaryBounds),
@@ -115,7 +115,7 @@ export const overrideProcedures = {
           .then(firstRow);
       }),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.retirementSalaryOverrides)
@@ -137,7 +137,7 @@ export const overrideProcedures = {
       .input(
         z
           .object({
-            personId: z.number().int(),
+            personId: zId,
             projectionYear: zYear,
             overrideMonthlyBudget: zDecimal,
             notes: z.string().nullable().optional(),
@@ -156,8 +156,8 @@ export const overrideProcedures = {
       .input(
         z
           .object({
-            id: z.number().int(),
-            personId: z.number().int(),
+            id: zId,
+            personId: zId,
             projectionYear: zYear,
             overrideMonthlyBudget: zDecimal,
             notes: z.string().nullable().optional(),
@@ -180,7 +180,7 @@ export const overrideProcedures = {
           .then(firstRow);
       }),
     delete: adminProcedure
-      .input(z.object({ id: z.number().int() }))
+      .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
           .delete(schema.retirementBudgetOverrides)

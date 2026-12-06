@@ -1,5 +1,6 @@
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { protectedProcedure, savingsProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
@@ -17,7 +18,7 @@ export const reimbursementProcedures = {
   linkReimbursementCategory: savingsProcedure
     .input(
       z.object({
-        goalId: z.number().int(),
+        goalId: zId,
         service: budgetApiServiceSchema,
         apiCategoryId: z.string().min(1).nullable(),
       }),
