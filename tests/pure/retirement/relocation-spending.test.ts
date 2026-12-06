@@ -154,7 +154,17 @@ describe("resolveYearAdjustments", () => {
     ]);
   });
 
-  it("reads one naming a profile with no column as no adjustment, with the same note", () => {
+  it("names a gone profile, not the missing column, for one with neither", () => {
+    const { notes } = resolveYearAdjustments(
+      [{ year: 2027, monthlyExpenses: 0, profileId: 9 }],
+      profiles,
+    );
+    expect(notes).toEqual([
+      "The 2027 year adjustment names a Budget Profile that no longer exists, so 2027 spends the relocation budget. Pick a Budget Profile or type an amount for 2027.",
+    ]);
+  });
+
+  it("reads one naming a profile with no column as no adjustment, with a note that says so", () => {
     const noColumn = { year: 2027, monthlyExpenses: 0, profileId: 1 };
     const typed = { year: 2028, monthlyExpenses: 2500 };
     const { adjustments, notes } = resolveYearAdjustments(
@@ -163,7 +173,7 @@ describe("resolveYearAdjustments", () => {
     );
     expect(adjustments).toEqual([typed]);
     expect(notes).toEqual([
-      "The 2027 year adjustment names a Budget Profile that no longer exists, so 2027 spends the relocation budget. Pick a Budget Profile or type an amount for 2027.",
+      "The 2027 year adjustment names a Budget Profile but no column, so 2027 spends the relocation budget. Pick a column or type an amount for 2027.",
     ]);
   });
 });

@@ -8,6 +8,10 @@ import {
   type precomputePurchases,
 } from "@/lib/pure/retirement/relocation";
 import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
+import {
+  yearAdjustmentGap,
+  type YearAdjustmentGap,
+} from "@/lib/pure/retirement/year-adjustment-gap";
 
 /** A Budget Profile's monthly total per column, its linked lines resolved under one scenario's profiles. */
 export type ProfileColumnTotals = {
@@ -62,26 +66,28 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   const resolved: (A & ResolvedYearAdjustment)[] = [];
   const notes: string[] = [];
   for (const adjustment of adjustments) {
-    if (adjustment.profileId == null) {
-      resolved.push(adjustment);
-      continue;
-    }
-    const monthly =
-      adjustment.budgetColumn == null
-        ? null
-        : scenarioMonthlySpending(totals, {
-            profileId: adjustment.profileId,
-            column: adjustment.budgetColumn,
-            typedMonthly: null,
-          });
-    if (monthly === null) notes.push(goneProfileNote(adjustment.year));
-    else resolved.push({ ...adjustment, monthlyExpenses: monthly });
+    const gap = yearAdjustmentGap(adjustment, totals);
+    const profile = totals.find((p) => p.id === adjustment.profileId);
+    const column = adjustment.budgetColumn;
+    if (gap) notes.push(gapNote(adjustment.year, gap));
+    // With no gap, an adjustment with no profile is a typed amount.
+    else if (!profile || column == null) resolved.push(adjustment);
+    else
+      resolved.push({
+        ...adjustment,
+        monthlyExpenses: profileColumnMonthly(profile, column),
+      });
   }
   return { adjustments: resolved, notes };
 }
 
-function goneProfileNote(year: number): string {
-  return `The ${year} year adjustment names a Budget Profile that no longer exists, so ${year} spends the relocation budget. Pick a Budget Profile or type an amount for ${year}.`;
+function gapNote(year: number, gap: YearAdjustmentGap): string {
+  switch (gap) {
+    case "profile-gone":
+      return `The ${year} year adjustment names a Budget Profile that no longer exists, so ${year} spends the relocation budget. Pick a Budget Profile or type an amount for ${year}.`;
+    case "no-column":
+      return `The ${year} year adjustment names a Budget Profile but no column, so ${year} spends the relocation budget. Pick a column or type an amount for ${year}.`;
+  }
 }
 
 /**

@@ -53,4 +53,34 @@ describe("RelocationYearAdjustments labels", () => {
     expect(screen.getByText(/Budget Profile not found/)).toBeTruthy();
     expect(screen.queryByText(/\$0\.00\/mo/)).toBeNull();
   });
+
+  it("shows an adjustment naming a Budget Profile without its column as having no column, not the first one", () => {
+    render(
+      <RelocationYearAdjustments
+        budgetInfo={
+          {
+            relocationProfiles: [
+              { id: 7, name: "New City", columnLabels: ["Lean", "Full"] },
+            ],
+          } as never
+        }
+        relocYearAdjustments={[
+          { id: "a", year: 2030, monthlyExpenses: 0, profileId: 7 },
+        ]}
+        setRelocYearAdjustments={vi.fn()}
+        relocAdjMode="manual"
+        setRelocAdjMode={vi.fn()}
+        relocAdjForm={{
+          year: "2031",
+          monthlyExpenses: "",
+          profileId: "",
+          budgetColumn: "",
+          notes: "",
+        }}
+        setRelocAdjForm={vi.fn()}
+      />,
+    );
+    expect(screen.getByText(/New City, no column/)).toBeTruthy();
+    expect(screen.queryByText(/New City \/ Lean/)).toBeNull();
+  });
 });
