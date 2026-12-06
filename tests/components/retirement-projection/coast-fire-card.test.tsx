@@ -76,6 +76,37 @@ describe("CoastFireCard", () => {
     ).toBeInTheDocument();
   });
 
+  it("with only the simulated answer, a retiree's 'Not reachable' is the plan failing", () => {
+    setDeterministic(null);
+    const simulated = (retired: boolean) => (
+      <CoastFireCard
+        ageLabel={(age) => `Age ${age}`}
+        input={baseInput}
+        coastFireSimulationResult={{
+          coastFireAge: null,
+          status: "unreachable",
+          successRate: 0.6,
+          stopNowSuccessRate: 0.6,
+          spendingStabilityRate: 0.8,
+          confidenceThreshold: 0.9,
+          retired,
+          warning: null,
+          stopNowPenaltyAvoidedShortfallRate: 0,
+          stopNowMedianPenaltyAvoidedShortfallPV: 0,
+        }}
+      />
+    );
+    const { unmount } = render(simulated(true));
+    expect(screen.getByText("Not reachable")).toBeInTheDocument();
+    expect(
+      screen.getByText("Already retired: the plan doesn't pass."),
+    ).toBeInTheDocument();
+    unmount();
+    render(simulated(false));
+    expect(screen.getByText("Not reachable")).toBeInTheDocument();
+    expect(screen.queryByText(/Already retired/)).not.toBeInTheDocument();
+  });
+
   it("renders 'Already ✓' when deterministic status is already_coast", () => {
     setDeterministic({
       coastFireAge: null,
@@ -121,6 +152,7 @@ describe("CoastFireCard", () => {
           stopNowSuccessRate: 0.6,
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
+          retired: false,
           warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
@@ -151,6 +183,7 @@ describe("CoastFireCard", () => {
           stopNowSuccessRate: 0.896,
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
+          retired: false,
           warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,
@@ -179,6 +212,7 @@ describe("CoastFireCard", () => {
           stopNowSuccessRate: 0.6,
           spendingStabilityRate: 0.8,
           confidenceThreshold: 0.9,
+          retired: false,
           warning: null,
           stopNowPenaltyAvoidedShortfallRate: 0,
           stopNowMedianPenaltyAvoidedShortfallPV: 0,

@@ -37,12 +37,12 @@ type CoastFireSimulationResult = Pick<
   | "stopNowMedianPenaltyAvoidedShortfallPV"
   | "spendingStabilityRate"
   | "confidenceThreshold"
+  | "retired"
   | "warning"
 >;
 
-/** Below this share of stop-now trials hitting a penalty-avoided shortfall,
- *  "why stopping today fails" isn't surfaced. Used by both the tooltip line
- *  and the headline caption. */
+/** Below this share of stop-now trials hitting a penalty-avoided shortfall, neither the
+ *  tooltip line nor the headline caption says why stopping today fails. */
 const COAST_FIRE_GAP_MATERIALITY_THRESHOLD = 0.05;
 
 function hasCoastFireGapAmount(simulation: CoastFireSimulationResult): boolean {
@@ -172,18 +172,15 @@ function CombinedStatus({
   // Either side saying "unreachable" → plan is not Coast FIRE.
   if (det.status === "unreachable" || mc.status === "unreachable") {
     return (
-      <>
-        <div className="text-xl font-bold text-red-500 tabular-nums">
-          Not reachable
-        </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {det.retired && det.status === "unreachable"
+      <NotReachable
+        why={
+          det.retired && det.status === "unreachable"
             ? `${RETIRED_PLAN_FAILS}.`
             : mc.status === "unreachable" && det.status !== "unreachable"
               ? "Baseline says reachable but simulated outcomes fail."
-              : "Needs contributions through retirement."}
-        </div>
-      </>
+              : "Needs contributions through retirement."
+        }
+      />
     );
   }
 
@@ -204,9 +201,8 @@ function CombinedStatus({
     );
   }
 
-  // Baseline passes stopping today; simulated doesn't. Baseline is one expected-return path
-  // and can't see variance; the simulation answers "does this work in practice." One short
-  // line here keeps the hero row height; the full explanation is in the "?" tooltip.
+  // Baseline passes stopping today; simulated doesn't (it sees variance, the one-path baseline
+  // can't). One short line keeps the hero row's height; the "?" tooltip explains.
   if (det.status === "already_coast" && mc.status === "found") {
     const hasGapAmount = hasCoastFireGapAmount(mc);
     const shortLine = hasGapAmount
@@ -261,6 +257,20 @@ function CombinedStatus({
   );
 }
 
+/** "Not reachable", with why under it when there is a why. */
+function NotReachable({ why }: { why: string | null }) {
+  return (
+    <>
+      <div className="text-xl font-bold text-red-500 tabular-nums">
+        Not reachable
+      </div>
+      {why && (
+        <div className="text-caption text-faint mt-1 leading-tight">{why}</div>
+      )}
+    </>
+  );
+}
+
 function SimulatedOnlyStatus({
   mc,
   ageLabel,
@@ -268,13 +278,8 @@ function SimulatedOnlyStatus({
   mc: CoastFireSimulationResult;
   ageLabel: (age: number) => string;
 }) {
-  if (mc.status === "unreachable") {
-    return (
-      <div className="text-xl font-bold text-red-500 tabular-nums">
-        Not reachable
-      </div>
-    );
-  }
+  if (mc.status === "unreachable")
+    return <NotReachable why={mc.retired ? `${RETIRED_PLAN_FAILS}.` : null} />;
   const label =
     mc.status === "already_coast"
       ? "Already ✓"
@@ -299,16 +304,13 @@ function DeterministicStatus({
 
   if (result.status === "unreachable") {
     return (
-      <>
-        <div className="text-xl font-bold text-red-500 tabular-nums">
-          Not reachable
-        </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {result.retired
+      <NotReachable
+        why={
+          result.retired
             ? `${RETIRED_PLAN_FAILS}.`
-            : "Needs contributions through retirement."}
-        </div>
-      </>
+            : "Needs contributions through retirement."
+        }
+      />
     );
   }
 
