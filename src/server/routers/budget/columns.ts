@@ -12,6 +12,7 @@ import {
   columnMonthsSchema,
 } from "@/lib/db/shapes/json-schemas";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
+import { shiftStoredColumnSettings } from "@/server/data/column-settings";
 import type { Db, DbOrTx } from "@/lib/db";
 
 type BudgetProfileRow = typeof schema.budgetProfiles.$inferSelect;
@@ -94,8 +95,8 @@ export const columnProcedures = {
       }),
     )
     .mutation(({ ctx, input }) =>
-      // Atomic: drop the column from the profile AND from every item's
-      // amounts array together (see addColumn).
+      // Atomic: drop the column from the profile, from every item's amounts
+      // array and from the stored column settings that name it (see addColumn).
       editLockedProfile(ctx.db, input.profileId, async (tx, profile) => {
         const colCheck = canRemoveColumn(
           profile.columnLabels.length,
@@ -130,6 +131,12 @@ export const columnProcedures = {
         // that stops short of it stays as stored)
         await rewriteItemAmounts(tx, profile.id, (amounts) =>
           amounts.filter((_, i) => i !== input.colIndex),
+        );
+        await shiftStoredColumnSettings(
+          tx,
+          profile.id,
+          input.colIndex,
+          newLabels.length,
         );
       }),
     ),

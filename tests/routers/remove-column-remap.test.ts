@@ -1,0 +1,228 @@
+/**
+ * Removing a budget column moves every stored column setting that belongs to
+ * that profile, so each keeps pointing at the column it named: the budget app
+ * connections' linked column (YNAB and Actual alike), the budget page's
+ * column, the emergency fund's and the retirement budget's.
+ */
+import "./setup-mocks";
+import { describe, it, expect } from "vitest";
+import {
+  createTestCaller,
+  seedStandardDataset,
+  seedBudgetProfile,
+  adminSession,
+} from "./setup";
+import {
+  SK_BUDGET_ACTIVE_COLUMN,
+  SK_EFUND_BUDGET_COLUMN,
+  SK_RETIREMENT_DECUMULATION_BUDGET_COL,
+  SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID,
+} from "@/lib/constants/settings-keys";
+
+type Harness = Awaited<ReturnType<typeof createTestCaller>>;
+
+async function withProfile<T>(
+  run: (ctx: {
+    caller: Harness["caller"];
+    sqlite: Harness["sqlite"];
+    profileId: number;
+    otherId: number;
+    setting: (key: string) => unknown;
+    linkedColumn: (service: string) => number | null;
+  }) => Promise<T>,
+): Promise<T> {
+  const { caller, db, sqlite, cleanup } = await createTestCaller(adminSession);
+  try {
+    const seed = seedStandardDataset(db);
+    sqlite.exec(
+      `UPDATE budget_profiles SET column_labels = '["A","B","C","D"]' WHERE id = ${seed.profileId};
+       UPDATE budget_items SET amounts = '[1,2,3,4]' WHERE profile_id = ${seed.profileId}`,
+    );
+    const otherId = await seedBudgetProfile(db, "Other", false);
+    return await run({
+      caller,
+      sqlite,
+      profileId: seed.profileId,
+      otherId,
+      setting: (key) => {
+        const row = sqlite
+          .prepare("SELECT value FROM app_settings WHERE key = ?")
+          .get(key) as { value: string } | undefined;
+        return row === undefined ? undefined : JSON.parse(row.value);
+      },
+      linkedColumn: (service) =>
+        (
+          sqlite
+            .prepare(
+              "SELECT linked_column_index AS c FROM api_connections WHERE service = ?",
+            )
+            .get(service) as { c: number | null }
+        ).c,
+    });
+  } finally {
+    cleanup();
+  }
+}
+
+describe.each(["ynab", "actual"] as const)(
+  "removeColumn moves the %s connection's linked column",
+  (service) => {
+    const connect = (
+      sqlite: Harness["sqlite"],
+      linked: number | null,
+      column: number | null,
+    ) =>
+      sqlite.exec(
+        `INSERT INTO api_connections (service, config, linked_profile_id, linked_column_index) VALUES ('${service}', '{}', ${linked}, ${column})`,
+      );
+
+    it("one past the removed column moves back one", async () => {
+      await withProfile(async ({ caller, sqlite, profileId, linkedColumn }) => {
+        connect(sqlite, profileId, 3);
+        await caller.budget.removeColumn({ colIndex: 1 });
+        expect(linkedColumn(service)).toBe(2);
+      });
+    });
+
+    it("a column before the removed one, or the removed one itself, keeps its index", async () => {
+      await withProfile(async ({ caller, sqlite, profileId, linkedColumn }) => {
+        connect(sqlite, profileId, 0);
+        await caller.budget.removeColumn({ colIndex: 1 });
+        expect(linkedColumn(service)).toBe(0);
+      });
+      await withProfile(async ({ caller, sqlite, profileId, linkedColumn }) => {
+        connect(sqlite, profileId, 1);
+        await caller.budget.removeColumn({ colIndex: 1 });
+        expect(linkedColumn(service)).toBe(1);
+      });
+    });
+
+    it("removing the last column leaves the last remaining one", async () => {
+      await withProfile(async ({ caller, sqlite, profileId, linkedColumn }) => {
+        connect(sqlite, profileId, 3);
+        await caller.budget.removeColumn({ colIndex: 3 });
+        expect(linkedColumn(service)).toBe(2);
+      });
+    });
+
+    it("an unlinked connection moves with the active profile", async () => {
+      await withProfile(async ({ caller, sqlite, linkedColumn }) => {
+        connect(sqlite, null, 2);
+        await caller.budget.removeColumn({ colIndex: 0 });
+        expect(linkedColumn(service)).toBe(1);
+      });
+    });
+
+    it("a link naming a deleted profile moves with the active profile", async () => {
+      await withProfile(async ({ caller, sqlite, linkedColumn }) => {
+        connect(sqlite, 9999, 3);
+        await caller.budget.removeColumn({ colIndex: 0 });
+        expect(linkedColumn(service)).toBe(2);
+      });
+    });
+
+    it("a connection linked to another profile stays", async () => {
+      await withProfile(
+        async ({ caller, sqlite, otherId, profileId, linkedColumn }) => {
+          connect(sqlite, otherId, 3);
+          await caller.budget.removeColumn({
+            colIndex: 0,
+            profileId,
+          });
+          expect(linkedColumn(service)).toBe(3);
+        },
+      );
+    });
+
+    it("a connection with no column chosen stays unset", async () => {
+      await withProfile(async ({ caller, sqlite, profileId, linkedColumn }) => {
+        connect(sqlite, profileId, null);
+        await caller.budget.removeColumn({ colIndex: 0 });
+        expect(linkedColumn(service)).toBeNull();
+      });
+    });
+  },
+);
+
+describe("removeColumn moves the active profile's column settings", () => {
+  const put = (sqlite: Harness["sqlite"], key: string, value: string) =>
+    sqlite.exec(
+      `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${key}', '${value}')`,
+    );
+
+  it("the budget page's and the emergency fund's columns", async () => {
+    await withProfile(async ({ caller, sqlite, setting }) => {
+      put(sqlite, SK_BUDGET_ACTIVE_COLUMN, "3");
+      put(sqlite, SK_EFUND_BUDGET_COLUMN, "2");
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(setting(SK_BUDGET_ACTIVE_COLUMN)).toBe(2);
+      expect(setting(SK_EFUND_BUDGET_COLUMN)).toBe(1);
+    });
+  });
+
+  it("a stored digit string moves and is written back as a number", async () => {
+    await withProfile(async ({ caller, sqlite, setting }) => {
+      put(sqlite, SK_BUDGET_ACTIVE_COLUMN, '"3"');
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(setting(SK_BUDGET_ACTIVE_COLUMN)).toBe(2);
+    });
+  });
+
+  it("a column before the removed one, none chosen (-1) and an absent setting stay", async () => {
+    await withProfile(async ({ caller, sqlite, setting }) => {
+      put(sqlite, SK_BUDGET_ACTIVE_COLUMN, "0");
+      put(sqlite, SK_EFUND_BUDGET_COLUMN, "-1");
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(setting(SK_BUDGET_ACTIVE_COLUMN)).toBe(0);
+      expect(setting(SK_EFUND_BUDGET_COLUMN)).toBe(-1);
+      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBeUndefined();
+    });
+  });
+
+  it("a profile that is not active leaves them", async () => {
+    await withProfile(async ({ caller, sqlite, otherId, setting }) => {
+      put(sqlite, SK_BUDGET_ACTIVE_COLUMN, "3");
+      put(sqlite, SK_EFUND_BUDGET_COLUMN, "3");
+      sqlite.exec(
+        `UPDATE budget_profiles SET column_labels = '["A","B","C","D"]' WHERE id = ${otherId}`,
+      );
+      await caller.budget.removeColumn({ colIndex: 1, profileId: otherId });
+      expect(setting(SK_BUDGET_ACTIVE_COLUMN)).toBe(3);
+      expect(setting(SK_EFUND_BUDGET_COLUMN)).toBe(3);
+    });
+  });
+});
+
+describe("removeColumn moves the retirement budget's column", () => {
+  const put = (sqlite: Harness["sqlite"], key: string, value: string) =>
+    sqlite.exec(
+      `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${key}', '${value}')`,
+    );
+
+  it("when its profile is the one edited", async () => {
+    await withProfile(async ({ caller, sqlite, profileId, setting }) => {
+      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID, `${profileId}`);
+      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_COL, "3");
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBe(2);
+    });
+  });
+
+  it("not when it names another profile, though the edited one is active", async () => {
+    await withProfile(async ({ caller, sqlite, otherId, setting }) => {
+      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID, `${otherId}`);
+      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_COL, "3");
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBe(3);
+    });
+  });
+
+  it("when it names a deleted profile and the edited one is active", async () => {
+    await withProfile(async ({ caller, sqlite, setting }) => {
+      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID, "9999");
+      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_COL, "3");
+      await caller.budget.removeColumn({ colIndex: 1 });
+      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBe(2);
+    });
+  });
+});

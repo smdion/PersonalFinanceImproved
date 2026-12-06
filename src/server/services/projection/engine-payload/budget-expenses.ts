@@ -3,7 +3,7 @@
  * (active unless picked), contribution-linked items resolved to dollars, or a flat override.
  */
 import type * as schema from "@/lib/db/schema";
-import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
+import { pickBudgetProfileOrActive } from "@/lib/pure/budget/picked-profile";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
@@ -33,14 +33,13 @@ export async function resolvePhaseExpenses(
     };
   },
 ) {
-  const defaultProfile = pickActiveBudgetProfile(allBudgetProfiles);
   // Accumulation phase: profile + column
   // A picked profile that doesn't exist falls back to the active one
   // rather than making the phase's spending $0.
-  const accProfile =
-    (opts.accumulationBudgetProfileId
-      ? allBudgetProfiles.find((p) => p.id === opts.accumulationBudgetProfileId)
-      : undefined) ?? defaultProfile;
+  const accProfile = pickBudgetProfileOrActive(
+    allBudgetProfiles,
+    opts.accumulationBudgetProfileId,
+  );
   const accCol = clampBudgetColumn(
     accProfile,
     opts.accumulationBudgetColumn ?? globalActiveCol,
@@ -49,10 +48,10 @@ export async function resolvePhaseExpenses(
     ? allBudgetItems.filter((i) => i.profileId === accProfile.id)
     : [];
   // Decumulation phase: profile + column
-  const decProfile =
-    (opts.decumulationBudgetProfileId
-      ? allBudgetProfiles.find((p) => p.id === opts.decumulationBudgetProfileId)
-      : undefined) ?? defaultProfile;
+  const decProfile = pickBudgetProfileOrActive(
+    allBudgetProfiles,
+    opts.decumulationBudgetProfileId,
+  );
   const decCol = clampBudgetColumn(
     decProfile,
     opts.decumulationBudgetColumn ?? globalActiveCol,
