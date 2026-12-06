@@ -20,6 +20,7 @@ vi.mock("@/lib/config/tax-data-sync", async () => {
 import { TEST_TAX_DATA_KEY as keys } from "../helpers/tax-data-keys";
 import { createTestCaller, adminSession } from "../routers/setup";
 import { readTaxData } from "../helpers/tax-data";
+import { TAX_DATA_FORMAT_VERSION } from "@/lib/db/migrate/reference-reconcile-core";
 import { packSignedTaxData, signTaxData } from "@/lib/tax-data/signature";
 import {
   checkForTaxDataUpdate,
@@ -100,6 +101,26 @@ describe("checkForTaxDataUpdate", () => {
       await setTaxDataSyncEnabled(db, true);
       expect(await check(gh, true)).toBe("off");
       expect(updates()).toHaveLength(1);
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("an install that reads an older format refuses a newer file at the check, naming both formats", async () => {
+    const { db, updates, cleanup } = await setup();
+    try {
+      const newer = release((f) => {
+        f.formatVersion = TAX_DATA_FORMAT_VERSION + 1;
+      });
+      const last = await checkForTaxDataUpdate(db, {
+        source: { fetch: github(newer) },
+        force: true,
+      });
+      expect(last.result).toBe("needs-newer-ledgr");
+      expect(last.detail).toBe(
+        `tax-data format ${TAX_DATA_FORMAT_VERSION + 1} (this Ledgr reads ${TAX_DATA_FORMAT_VERSION})`,
+      );
+      expect(updates()).toEqual([]);
     } finally {
       cleanup();
     }

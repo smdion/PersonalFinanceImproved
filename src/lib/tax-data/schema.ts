@@ -4,7 +4,10 @@
  */
 import { TAX_LIMIT_KEYS } from "@/lib/config/tax-limit-keys";
 import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
-import type { TaxDataFile } from "@/lib/db/migrate/reference-reconcile-core";
+import {
+  TAX_DATA_FORMAT_VERSION,
+  type TaxDataFile,
+} from "@/lib/db/migrate/reference-reconcile-core";
 
 /** Where the generated schemas go (relative to the repo root). */
 export const TAX_DATA_SCHEMA_DIR = "tax-data/schema";
@@ -65,7 +68,7 @@ function buildIndexSchema(): object {
     required: ["formatVersion", "dataVersion"],
     properties: {
       $schema: { type: "string" },
-      formatVersion: { const: 1 },
+      formatVersion: { const: TAX_DATA_FORMAT_VERSION },
       dataVersion: {
         type: "integer",
         minimum: 1,

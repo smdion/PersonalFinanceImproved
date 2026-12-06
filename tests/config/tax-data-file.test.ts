@@ -10,6 +10,7 @@ import * as path from "path";
 import { describe, it, expect } from "vitest";
 import { readTaxData } from "../helpers/tax-data";
 import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
+import { TAX_DATA_FORMAT_VERSION } from "@/lib/db/migrate/reference-reconcile-core";
 import { validateTaxDataFile } from "@/lib/tax-data/validate";
 import { checkTaxDataFile } from "@/lib/tax-data/checked-file";
 import {
@@ -63,6 +64,11 @@ describe("tax-data file", () => {
 
   it("the generated schemas and README key table are current (pnpm tax-data:schema)", async () => {
     expect(await staleTaxDataFiles()).toEqual([]);
+  });
+
+  it("the shipped file's format is the one this Ledgr reads", () => {
+    expect(file.formatVersion).toBe(TAX_DATA_FORMAT_VERSION);
+    expect(TAX_DATA_FORMAT_VERSION).toBe(2);
   });
 
   it("the dataVersion is a positive integer", () => {
@@ -500,6 +506,29 @@ describe("validateTaxDataFile catches", () => {
     const f = clone();
     f.formatVersion = 99;
     expect(validateTaxDataFile(f).join()).toMatch(/format 99/);
+  });
+
+  it("a format that isn't a whole number from 1", () => {
+    for (const bad of [0, 1.5]) {
+      const f = clone();
+      f.formatVersion = bad;
+      expect(validateTaxDataFile(f).join()).toMatch(
+        new RegExp(`format ${bad}`),
+      );
+    }
+  });
+
+  it("a format-1 file holding a value of $1,000,000 or more (older installs can't store it)", () => {
+    const f = clone();
+    f.formatVersion = 1;
+    expect(validateTaxDataFile(f).join()).toMatch(/needs format 2/);
+    for (const y of Object.values(f.years))
+      y.limits = Object.fromEntries(
+        Object.entries(y.limits).filter(([, l]) => l.value < 1_000_000),
+      );
+    expect(
+      validateTaxDataFile(f, { unknownKeys: "ignore" }).join(),
+    ).not.toMatch(/needs format 2/);
   });
 });
 

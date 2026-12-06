@@ -2,11 +2,11 @@
  * The checks every tax-data file must pass (CI and community updates). Input is
  * parsed JSON cast to TaxDataFile, so `?.`/`??` turn malformed data into problems.
  */
-import {
-  TAX_DATA_FORMAT_VERSION,
-  type TaxDataFile,
-  type TaxDataYear,
+import type {
+  TaxDataFile,
+  TaxDataYear,
 } from "@/lib/db/migrate/reference-reconcile-core";
+import { formatProblems } from "./format";
 import { TAX_LIMIT_KEYS, taxLimitKey } from "@/lib/config/tax-limit-keys";
 import { TAX_TABLE_ROWS } from "@/lib/config/filing-status";
 import {
@@ -251,10 +251,6 @@ export function validateTaxDataFile(
   const problems: string[] = [];
   const add = (p: string) => problems.push(p);
 
-  if (file.formatVersion !== TAX_DATA_FORMAT_VERSION)
-    add(
-      `format ${file.formatVersion} (this Ledgr reads ${TAX_DATA_FORMAT_VERSION})`,
-    );
   if (!Number.isInteger(file.dataVersion) || file.dataVersion <= 0)
     add(`dataVersion ${file.dataVersion} is not a positive integer`);
   const years = Object.keys(file.years ?? {})
@@ -264,6 +260,7 @@ export function validateTaxDataFile(
     add("no years");
     return problems;
   }
+  formatProblems(file).forEach(add);
   const pairs = years.slice(1).map((y, i) => [years[i]!, y] as const);
 
   if (unknownKeys === "reject")

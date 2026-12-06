@@ -5,7 +5,7 @@ Every yearly figure Ledgr's tax math uses: IRS contribution limits and other yea
 ```
 tax-data/
   us-federal/
-    index.json      formatVersion + dataVersion
+    index.json      formatVersion + dataVersion (format 2: a value can be $1,000,000 or more)
     2025.json       one file a year
     2026.json
   schema/           generated — don't edit (pnpm tax-data:schema)

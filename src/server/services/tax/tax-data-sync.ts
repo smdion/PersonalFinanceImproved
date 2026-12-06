@@ -218,7 +218,7 @@ export async function checkForTaxDataUpdate(
     if (formatVersion !== undefined && formatVersion > TAX_DATA_FORMAT_VERSION)
       return await done({
         result: "needs-newer-ledgr",
-        detail: "a newer tax-data format",
+        detail: `tax-data format ${formatVersion} (this Ledgr reads ${TAX_DATA_FORMAT_VERSION})`,
       });
     // Not newer than what's shipped or already fetched (incl. a replay of
     // an older signed file): nothing to do.

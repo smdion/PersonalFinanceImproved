@@ -13,8 +13,8 @@ export type RefQuery = (sql: string, params: unknown[]) => Promise<Rows>;
 /** Run one statement (sync driver: better-sqlite3). */
 export type RefQuerySync = (sql: string, params: unknown[]) => Rows;
 
-/** Highest tax-data file format this code reads. */
-export const TAX_DATA_FORMAT_VERSION = 1;
+/** Highest tax-data file format this code reads (2: a value can reach $1,000,000). */
+export const TAX_DATA_FORMAT_VERSION = 2;
 
 /** Who a reference figure came from. */
 export const TAX_DATA_ORIGIN_VALUES = [

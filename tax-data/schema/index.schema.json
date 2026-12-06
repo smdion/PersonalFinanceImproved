@@ -6,7 +6,7 @@
   "required": ["formatVersion", "dataVersion"],
   "properties": {
     "$schema": { "type": "string" },
-    "formatVersion": { "const": 1 },
+    "formatVersion": { "const": 2 },
     "dataVersion": {
       "type": "integer",
       "minimum": 1,
