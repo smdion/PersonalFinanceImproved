@@ -39,7 +39,6 @@ const paycheck = (
   payWeek: "na",
   anchorPayDate: new Date("2026-01-30"),
   supplementalTaxRate: 0.22,
-  supplementalMandatory: null,
   additionalFedWithholding: 0,
   contributionAccounts: rows,
   deductions: [],

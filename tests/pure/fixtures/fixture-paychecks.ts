@@ -63,7 +63,6 @@ export function fixturePaychecks(
     payWeek: "na",
     anchorPayDate: input.asOfDate,
     supplementalTaxRate: 0.22,
-    supplementalMandatory: null,
     additionalFedWithholding: 0,
     contributionAccounts: (input.contributionSpecs ?? [])
       .filter(
