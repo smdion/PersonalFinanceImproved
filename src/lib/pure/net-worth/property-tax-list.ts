@@ -21,3 +21,15 @@ export function propertyTaxRowKey(row: {
 }): string {
   return row.id === null ? `year-${row.year}` : `row-${row.id}`;
 }
+
+/** A list row's year, with its loan's name once the household has more than one loan. */
+export function propertyTaxYearLabel(
+  row: { loanId: number | null; year: number },
+  loans: readonly { id: number; name: string }[] | undefined,
+): string {
+  const loan =
+    loans && loans.length > 1
+      ? loans.find((l) => l.id === row.loanId)
+      : undefined;
+  return loan ? `${row.year} · ${loan.name}` : String(row.year);
+}

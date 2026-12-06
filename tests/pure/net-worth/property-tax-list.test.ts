@@ -5,6 +5,7 @@
 import { describe, it, expect } from "vitest";
 import {
   propertyTaxRowKey,
+  propertyTaxYearLabel,
   withHistoryYears,
 } from "@/lib/pure/net-worth/property-tax-list";
 
@@ -46,6 +47,32 @@ describe("propertyTaxRowKey", () => {
   it("never gives a stored row and a history year one key", () => {
     expect(propertyTaxRowKey({ id: 2019, year: 2020 })).not.toBe(
       propertyTaxRowKey({ id: null, year: 2019 }),
+    );
+  });
+});
+
+describe("propertyTaxYearLabel", () => {
+  const loans = [
+    { id: 1, name: "First Loan" },
+    { id: 2, name: "Refinance" },
+  ];
+
+  it("names a stored row's loan once there are two loans", () => {
+    expect(propertyTaxYearLabel({ loanId: 2, year: 2020 }, loans)).toBe(
+      "2020 · Refinance",
+    );
+  });
+
+  it("shows the year alone for one loan, a history year, or loans not loaded", () => {
+    const oneLoan = [{ id: 1, name: "First Loan" }];
+    expect(propertyTaxYearLabel({ loanId: 1, year: 2020 }, oneLoan)).toBe(
+      "2020",
+    );
+    expect(propertyTaxYearLabel({ loanId: null, year: 2019 }, loans)).toBe(
+      "2019",
+    );
+    expect(propertyTaxYearLabel({ loanId: 1, year: 2020 }, undefined)).toBe(
+      "2020",
     );
   });
 });

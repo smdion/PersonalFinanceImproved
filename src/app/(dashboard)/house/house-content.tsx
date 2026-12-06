@@ -3,7 +3,7 @@
 /** Displays home value, improvement history, and equity estimates with links to the liabilities page for mortgage context. */
 
 import { loanFeedIsStale } from "@/lib/pure/sync/simplefin-feeds";
-import { propertyTaxRowKey } from "@/lib/pure/net-worth/property-tax-list";
+import * as taxList from "@/lib/pure/net-worth/property-tax-list";
 import { useState } from "react";
 import { HouseQueryBoundary } from "./house-query-boundary";
 import { queryPending } from "@/components/ui/query-boundary";
@@ -407,9 +407,9 @@ export function HouseContent() {
             </thead>
             <tbody>
               {taxes.data.map((pt) =>
-                editingTax === propertyTaxRowKey(pt) ? (
+                editingTax === taxList.propertyTaxRowKey(pt) ? (
                   <tr
-                    key={propertyTaxRowKey(pt)}
+                    key={taxList.propertyTaxRowKey(pt)}
                     className="border-subtle border-b bg-blue-50/30"
                   >
                     <td className="py-1.5 font-medium">{pt.year}</td>
@@ -451,9 +451,10 @@ export function HouseContent() {
                         size="xs"
                         onClick={() => {
                           const amount = taxDraft.amount ?? "";
-                          if (amount && loanId) {
+                          const rowLoanId = pt.loanId ?? loanId;
+                          if (amount && rowLoanId) {
                             upsertTaxMutation.mutate({
-                              loanId,
+                              loanId: rowLoanId,
                               year: pt.year,
                               assessedValue: taxDraft.assessed
                                 ? Number(taxDraft.assessed)
@@ -477,11 +478,11 @@ export function HouseContent() {
                   </tr>
                 ) : (
                   <tr
-                    key={propertyTaxRowKey(pt)}
+                    key={taxList.propertyTaxRowKey(pt)}
                     className={`group border-subtle hover:bg-surface-sunken border-b ${taxLocked ? "" : "cursor-pointer"}`}
                     onClick={() => {
                       if (taxLocked) return;
-                      setEditingTax(propertyTaxRowKey(pt));
+                      setEditingTax(taxList.propertyTaxRowKey(pt));
                       setTaxDraft(
                         "assessed",
                         pt.assessedValue != null
@@ -492,7 +493,9 @@ export function HouseContent() {
                       setTaxDraft("note", pt.note ?? "");
                     }}
                   >
-                    <td className="py-1.5 font-medium">{pt.year}</td>
+                    <td className="py-1.5 font-medium">
+                      {taxList.propertyTaxYearLabel(pt, mortgageData?.loans)}
+                    </td>
                     <td className="py-1.5 text-right tabular-nums">
                       {pt.assessedValue != null
                         ? formatCurrency(pt.assessedValue)
