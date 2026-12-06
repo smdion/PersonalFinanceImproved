@@ -116,6 +116,9 @@ export const BASELINE_RATE_NOTE = {
   simulationLine: "median rate",
 } as const;
 
+/** A Rate-Seeded retirement's budget line: its spending comes from the rate, not a budget. */
+export const RATE_SPENDING_SOURCE_LABEL = "Initial Withdrawal Rate";
+
 /** The Taxes in Retirement switch for Waterfall's Traditional cap at the Bracket Ceiling. */
 export const ROTH_BRACKET_OVERLAY_LABEL = "Roth Bracket Overlay";
 export const ROTH_BRACKET_OVERLAY_HELP =
