@@ -284,9 +284,7 @@ function amortizeWhatIf(
   const whatIfExtras: MortgageExtraPayment[] = [...loanExtras];
   // Inject hypothetical extra payments starting next month
   const startMonth = new Date(
-    asOfDate.getFullYear(),
-    asOfDate.getMonth() + 1,
-    1,
+    Date.UTC(asOfDate.getUTCFullYear(), asOfDate.getUTCMonth() + 1, 1),
   );
   for (let m = 0; m < loan.termMonths; m++) {
     const date = addMonths(startMonth, m);

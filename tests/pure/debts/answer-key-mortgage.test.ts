@@ -406,20 +406,16 @@ describe("household: what-ifs", () => {
         process.env.TZ = savedTz;
       }
     };
-    xfail({
-      id: "household/G7 [HH-03]",
-      todo: `${LOAN_MATH} (verdict G7: build the what-if month in UTC)`,
-      // C1, as of 2020-12-15 12:00 UTC, +200 a month from the next month,
-      // January 2021 (row 12): cent interest, iterated, total interest
-      // 157,282.42, in any zone. Today in Asia/Tokyo the first extra lands
-      // on December 2020 (row 11, already paid), which iterates to
-      // 156,800.17.
-      run: () => ({
-        utc: totalInterestIn("UTC"),
-        tokyo: totalInterestIn("Asia/Tokyo"),
-      }),
-      expected: { utc: 157_282.42, tokyo: 157_282.42 },
-      today: { utc: 157_282.42, tokyo: 156_800.17 },
+    it("household/G7 [HH-03] C1 +200 from the next month: total interest 157,282.42 in any zone", () => {
+      // As of 2020-12-15 12:00 UTC the first extra lands in January 2021
+      // (row 12): cent interest, iterated, total interest 157,282.42.
+      cents(
+        {
+          utc: totalInterestIn("UTC"),
+          tokyo: totalInterestIn("Asia/Tokyo"),
+        },
+        { utc: 157_282.42, tokyo: 157_282.42 },
+      );
     });
   });
 });
