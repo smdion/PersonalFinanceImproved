@@ -9,7 +9,7 @@ import {
   getStrategyDefaults,
   type WithdrawalStrategyType,
 } from "@/lib/config/withdrawal-strategies";
-import { strategyGuideText } from "@/lib/config/strategy-guide-text";
+import { paramText, strategyGuideText } from "@/lib/config/strategy-guide-text";
 import { formatParamValue } from "@/lib/config/param-value-format";
 import { guideStrings } from "./guide-strings";
 
@@ -85,4 +85,36 @@ describe("strategyGuideText", () => {
       stockShare: 0.6,
     });
   });
+});
+
+describe("paramText: a param tooltip reads its defaults from the fields", () => {
+  it.each([...getAllStrategyKeys()])(
+    "%s's tooltips read every field they name",
+    (key) => {
+      const config = WITHDRAWAL_STRATEGY_CONFIG[key];
+      const tips = config.paramFields.flatMap((f) =>
+        f.tooltip ? [paramText(f.tooltip, config)] : [],
+      );
+      expect(tips.filter((t) => /[{}]/.test(t))).toEqual([]);
+    },
+  );
+
+  it.each([
+    [
+      "ceilingPercent",
+      "5% by default: real spending can grow at most 5% a year",
+    ],
+    [
+      "floorPercent",
+      "2.5% by default: real spending can fall at most 2.5% a year",
+    ],
+  ])(
+    "Vanguard's %s tooltip states no number and reads its default",
+    (key, text) => {
+      const config = WITHDRAWAL_STRATEGY_CONFIG.vanguard_dynamic;
+      const tip = config.paramFields.find((f) => f.key === key)?.tooltip;
+      expect(tip).not.toMatch(/\d/);
+      expect(paramText(tip ?? "", config)).toContain(text);
+    },
+  );
 });

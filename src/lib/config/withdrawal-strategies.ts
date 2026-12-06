@@ -567,7 +567,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.005,
         default: 0.05,
         tooltip:
-          "Maximum year-over-year increase in inflation-adjusted spending (e.g. 5% = real spending can grow at most 5% per year; the year's inflation is added on top).",
+          "Maximum year-over-year increase in inflation-adjusted spending ({ceilingPercent} by default: real spending can grow at most {ceilingPercent} a year; the year's inflation is added on top).",
       },
       {
         key: "floorPercent",
@@ -580,7 +580,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
         step: 0.005,
         default: 0.025,
         tooltip:
-          "Maximum year-over-year decrease in inflation-adjusted spending (e.g. 2.5% = real spending can fall at most 2.5% per year; the year's inflation is added on top, so at 3% inflation the dollars still rise about 0.4%).",
+          "Maximum year-over-year decrease in inflation-adjusted spending ({floorPercent} by default: real spending can fall at most {floorPercent} a year; the year's inflation is added on top, so the dollars still rise once inflation is a little above the Floor).",
         lever: { delta: -0.4, unit: "relative", targets: ["smoothness"] },
       },
       {
