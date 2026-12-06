@@ -6,7 +6,8 @@
  * snapshot row's manual "Resync" button is the backstop.
  */
 import { useCallback, useEffect, useState } from "react";
-import { isRecord, readBrowserJson } from "@/lib/hooks/browser-storage";
+import { readBrowserJson } from "@/lib/hooks/browser-storage";
+import { isRecord } from "@/lib/utils/is-record";
 
 const KEY = "pf-snapshot-unsynced";
 

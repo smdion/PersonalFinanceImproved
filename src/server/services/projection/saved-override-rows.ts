@@ -14,9 +14,7 @@ import {
   unknownTargetEventNotes,
   type UnknownTargetLumpSum,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
-
-export const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+import { isRecord } from "@/lib/utils/is-record";
 
 /** Each kind's per-category fields: lists and records of account categories. */
 export const CATEGORY_FIELDS = {

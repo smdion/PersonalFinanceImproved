@@ -23,9 +23,9 @@ import {
   unknownCategoryNote,
   unknownLumpSumTargetNotes,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
+import { isRecord } from "@/lib/utils/is-record";
 import {
   CATEGORY_FIELDS,
-  isRecord,
   readableSavedRows,
   withKnownCategories,
   type CategoryDrops,

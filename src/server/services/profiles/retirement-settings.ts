@@ -28,10 +28,8 @@ import { syncProfilePerson } from "@/server/services/profiles/retirement-profile
 import { personForSave } from "@/server/services/household/person-for-save";
 import { firstRow } from "@/lib/utils/first-row";
 import { lockedRow } from "@/server/data/lock-row";
-import {
-  isRecord,
-  withStoredUnknownEntries,
-} from "@/server/services/projection/saved-override-rows";
+import { isRecord } from "@/lib/utils/is-record";
+import { withStoredUnknownEntries } from "@/server/services/projection/saved-override-rows";
 import {
   DEFAULT_IRMAA_ON_TOP_OF_BUDGET,
   DEFAULT_ROTH_BRACKET_OVERLAY,
