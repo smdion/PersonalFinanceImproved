@@ -207,9 +207,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: [],
     guide: {
-      how: "Each year from the RMD age (73, or 75 if born 1960 or later), withdraw your portfolio balance divided by the IRS life expectancy factor, times an optional multiplier. Before RMD age, spending tracks your Retirement budget with inflation.",
+      how: "From the RMD age (73, or 75 if born 1960 or later), withdraw your portfolio balance divided by the IRS life expectancy factor each year. An optional multiplier scales it. Before RMD age, spending tracks your Retirement budget with inflation.",
       strengths: [
-        "Self-correcting from RMD age: a multiplier of 1 or less takes only a share of what's left each year; above 1 it can run the portfolio out, and so can the budget-funded years before RMD age",
+        "Self-correcting from RMD age: a multiplier of 1 or less takes only a share of what's left each year. Above 1 it can run the portfolio out, and so can the budget-funded years before RMD age",
         "Spending naturally increases as time horizon shortens (higher % in later years)",
         "Backed by actuarial tables designed for lifetime distribution",
       ],
@@ -309,7 +309,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "priorYearSsIncome",
     ],
     guide: {
-      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. If your current withdrawal rate drops below the Upper Guardrail times the initial rate (80% by default; portfolio doing well), increase spending by the Increase % (10% by default). If it exceeds the Lower Guardrail times the initial rate (120% by default; portfolio struggling), cut spending by the Decrease % (10% by default). After a loss year it also skips the inflation raise, when the raised amount's rate would be above the initial rate (Skip Inflation After Loss, on by default). The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
+      how: "Start with your Retirement budget, raised by your Post-Retirement Raise each year. The Upper Guardrail is 80% of the initial rate by default. If your current withdrawal rate drops below it (the portfolio is doing well), raise spending by the Increase % (10% by default). The Lower Guardrail is 120% of the initial rate by default. If your rate rises above it (the portfolio is struggling), cut spending by the Decrease % (10% by default). After a loss year, it also skips the inflation raise if the raised amount's rate would be above the initial rate. This is Skip Inflation After Loss, on by default. The cut stops in the Projection's final 15 years; the raise doesn't. The withdrawal rate is spending less Social Security, with tax left out, over the portfolio's balance at the end of last year. Each raise or cut is that percentage of that amount. Social Security starting moves the starting rate with it, so it's never read as a market gain.",
       strengths: [
         "Strong portfolio protection — the cuts slow withdrawals while the portfolio struggles",
         "Responds to both good and bad markets with clear, rule-based adjustments",
@@ -441,7 +441,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       bestFor:
         "Retirees with guaranteed income (SS, pensions) covering essentials, using portfolio for variable discretionary spending.",
       stabilityNote:
-        "Low stability (3–5%) is expected — not a flaw. Spending tracks portfolio balance, so over a 40-year horizon, nearly every scenario has at least one year where spending dips below 75% of the inflation-adjusted baseline.",
+        "Low stability (3–5%) is expected — not a flaw. Spending tracks portfolio balance. So over a 40-year horizon, nearly every scenario has a year where spending dips below 75% of the inflation-adjusted baseline.",
     },
   },
 
@@ -596,7 +596,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: ["priorYearSpending"],
     guide: {
-      how: "Take the Base Withdrawal % of your portfolio's balance at the end of last year (5% by default), but limit the change from last year's spending: it can rise at most the Ceiling (5% by default) or fall at most the Floor (2.5% by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them: at 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
+      how: "Take the Base Withdrawal % of your portfolio's balance at the end of last year (5% by default). The withdrawal can rise at most the Ceiling over last year's spending (5% by default), and fall at most the Floor (2.5% by default). Then add this year's inflation. So the limits are on inflation-adjusted spending, as the published method has them. At 3% inflation, a year at a 2.5% floor still spends about 0.4% more dollars than last year. This creates a smoother income stream than pure Constant Percentage.",
       strengths: [
         "Excellent downside protection — real spending can fall each year only by the Floor (2.5% by default), not 30%+",
         "With the defaults, a tighter floor than ceiling favors stability",
@@ -675,7 +675,7 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     ],
     crossYearStateKeys: [],
     guide: {
-      how: "Each year, withdraw a percentage of the portfolio that depends on your age (the younger spouse's, for a couple) and how much is in stocks — the payment that would spend the balance by the end age (100 by default) at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks and the defaults it's 5.0%; it rises every year, and stops growing at the cap you set (10% by default). Social Security comes on top.",
+      how: "Each year, withdraw a percentage of the portfolio that depends on your age and how much is in stocks. For a couple, the age is the younger spouse's. The percentage is the payment that spends the balance by the end age (100 by default), at 5% real for stocks and 1.9% for bonds. At 65 with 60% stocks and the defaults, it's 5.0%. It rises every year and stops growing at the cap you set (10% by default). Social Security comes on top.",
       strengths: [
         "Spends the portfolio down on purpose; with the cap on, some balance remains at the end",
         "Self-correcting: the withdrawal follows the balance, so it can't run out before the end age",

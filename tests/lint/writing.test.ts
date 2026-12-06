@@ -7,9 +7,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { WRITING_FILE, type Writing } from "../../scripts/ratchets/counts";
+import {
+  SENTENCE_WORD_LIMIT,
+  splitSentences,
+  wordCount,
+} from "./writing-count";
 
 const ROOT = path.resolve(__dirname, "../..");
-const LIMIT = 25;
 /** "May 1" is a date, not a modal. */
 const MODAL = /\b(?:[Ss]hould|[Mm]ay)\b(?!\s+\d)/g;
 /** Changelogs record history; SCHEMA.md and API_ROUTERS.md are generated. */
@@ -32,8 +36,7 @@ function sentences(markdown: string): string[] {
       .replace(/<!--.*?-->/g, " ")
       .replace(/[*_]{1,2}/g, "");
     paragraph = [];
-    for (const s of text.split(/(?<=[.!?])\s+(?=[^a-z\s])/))
-      if (s.trim()) out.push(s.trim());
+    out.push(...splitSentences(text));
   };
   for (const line of markdown.split("\n")) {
     if (/^\s*(```|~~~)/.test(line)) {
@@ -50,13 +53,10 @@ function sentences(markdown: string): string[] {
   return out;
 }
 
-const words = (s: string) =>
-  s.split(/\s+/).filter((w) => /[\p{L}\p{N}$]/u.test(w)).length;
-
 function countWriting(markdown: string): Writing {
   const all = sentences(markdown);
   return {
-    longSentences: all.filter((s) => words(s) > LIMIT).length,
+    longSentences: all.filter((s) => wordCount(s) > SENTENCE_WORD_LIMIT).length,
     modals: all.reduce((n, s) => n + (s.match(MODAL)?.length ?? 0), 0),
   };
 }
