@@ -9,6 +9,10 @@
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import {
+  viewSimulation,
+  type ProjectionView,
+} from "@/components/retirement-projection/simulation-line-view";
 
 // ---------------------------------------------------------------------------
 // Shared mocks — heavy dependencies that all sub-components import transitively
@@ -117,6 +121,7 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     engineQuery: { isLoading: false, error: null },
     mcPrefetchQuery: { data: null, isFetching: false },
     mcQuery: { data: null, error: null },
+    viewSimulation: { run: null, chartRun: null, inputs: undefined },
     simulationLoading: false,
     simulationBandsByYear: null,
     simulationIsPrefetch: false,
@@ -203,6 +208,8 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
 // ---------------------------------------------------------------------------
 
 describe("ProjectionHeroKpis", () => {
+  /** The view's run as `viewSimulation` gives it, for the hero and the chart. */
+  const shown = (run: unknown) => ({ run, chartRun: run, inputs: undefined });
   const minResult = {
     projectionByYear: [
       {
@@ -307,6 +314,7 @@ describe("ProjectionHeroKpis", () => {
     const s = baseMockState({
       result: minResult,
       mcQuery: { data: mcData, error: null },
+      viewSimulation: shown(mcData.result),
       simulationLoading: false,
     });
     render(<ProjectionHeroKpis state={s} />);
@@ -336,6 +344,7 @@ describe("ProjectionHeroKpis", () => {
     const s = baseMockState({
       result: minResult,
       mcQuery: { data: mcData, error: null },
+      viewSimulation: shown(mcData.result),
       simulationLoading: false,
     });
     render(<ProjectionHeroKpis state={s} />);
@@ -374,6 +383,7 @@ describe("ProjectionHeroKpis", () => {
       const s = baseMockState({
         result: minResult,
         mcQuery: { data: { result: altRun }, error: null },
+        viewSimulation: shown(altRun),
         projectionView: view,
         activeAltMcResult: alt,
       });
@@ -391,37 +401,80 @@ describe("ProjectionHeroKpis", () => {
   // Every view with its own Simulation run reads only that run: until it is
   // here, the hero never shows the main run's rate, median or range.
   const mainRun = { ...altRun, successRate: 0.42 };
-  it.each(["coastFire", "coastFireToday", "coastFireCustom", "rateSeeded"])(
-    "the %s view reads its own run, never the main run",
-    async (view) => {
+  it.each<ProjectionView>([
+    "coastFire",
+    "coastFireToday",
+    "coastFireCustom",
+    "rateSeeded",
+  ])("the %s view reads its own run, never the main run", async (view) => {
+    const { ProjectionHeroKpis } =
+      await import("@/components/retirement-projection/projection-hero-kpis");
+    const main = { result: mainRun };
+    const picked = (own: typeof altRun | undefined) =>
+      viewSimulation(
+        view,
+        { run: own, inputs: undefined },
+        { run: mainRun, chartRun: mainRun, inputs: undefined },
+      );
+    const { unmount } = render(
+      <ProjectionHeroKpis
+        state={baseMockState({
+          result: minResult,
+          mcQuery: { data: main, error: null },
+          viewSimulation: picked(undefined),
+          projectionView: view,
+          activeAltMcResult: undefined,
+        })}
+      />,
+    );
+    expect(screen.queryByText("42%")).not.toBeInTheDocument();
+    expect(screen.queryByText("Portfolio Survival")).not.toBeInTheDocument();
+    unmount();
+    render(
+      <ProjectionHeroKpis
+        state={baseMockState({
+          result: minResult,
+          mcQuery: { data: main, error: null },
+          viewSimulation: picked(altRun),
+          projectionView: view,
+          activeAltMcResult: altRun,
+        })}
+      />,
+    );
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    expect(screen.queryByText("42%")).not.toBeInTheDocument();
+  });
+
+  // The range names the preset of the run it comes from, never the main run's:
+  // the own runs are on the default preset (Coast FIRE's carry no inputs).
+  const mainPreset = { preset: "aggressive", presetLabel: "Aggressive" };
+  const ownPreset = { preset: "default", presetLabel: "Default" };
+  it.each([
+    ["baseline", mainPreset, /Aggressive preset/],
+    ["rateSeeded", ownPreset, null],
+    ["coastFire", undefined, null],
+  ])(
+    "the %s view's range names only its own run's preset",
+    async (view, inputs, shown) => {
       const { ProjectionHeroKpis } =
         await import("@/components/retirement-projection/projection-hero-kpis");
-      const main = { result: mainRun };
-      const { unmount } = render(
-        <ProjectionHeroKpis
-          state={baseMockState({
-            result: minResult,
-            mcQuery: { data: main, error: null },
-            projectionView: view,
-            activeAltMcResult: undefined,
-          })}
-        />,
-      );
-      expect(screen.queryByText("42%")).not.toBeInTheDocument();
-      expect(screen.queryByText("Portfolio Survival")).not.toBeInTheDocument();
-      unmount();
       render(
         <ProjectionHeroKpis
           state={baseMockState({
             result: minResult,
-            mcQuery: { data: main, error: null },
+            mcQuery: {
+              data: { result: mainRun, simulationInputs: mainPreset },
+              error: null,
+            },
             projectionView: view,
             activeAltMcResult: altRun,
+            viewSimulation: { run: altRun, chartRun: altRun, inputs },
           })}
         />,
       );
       expect(screen.getByText("90%")).toBeInTheDocument();
-      expect(screen.queryByText("42%")).not.toBeInTheDocument();
+      if (shown) expect(screen.getByText(shown)).toBeInTheDocument();
+      else expect(screen.queryByText(/ preset$/)).not.toBeInTheDocument();
     },
   );
 });

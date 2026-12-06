@@ -23,7 +23,7 @@ import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionFormState } from "./use-projection-form-state";
 import type { UseProjectionStateProps } from "./use-projection-state.types";
 import { filterYearByParentCategory } from "./parent-category-filter";
-import { showsSimulationLine } from "./simulation-line-view";
+import { viewSimulation } from "./simulation-line-view";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 
 type CoastFireProbeResult = NonNullable<
@@ -610,8 +610,8 @@ export function useProjectionQueries(
   ]);
 
   // inCoastFireScenario: which MC source to LOAD (spinner shows before data);
-  // useCoastFireSimulation: which to READ once the active result exists. Both
-  // variants' results come from the same coastFireSimulationQuery response.
+  // viewSimulation below picks which to READ. Both variants' results come
+  // from the same coastFireSimulationQuery response.
   const inCoastFireScenario =
     projectionView === "coastFire" || projectionView === "coastFireToday";
   const activeCoastFireSimulationResult =
@@ -632,11 +632,6 @@ export function useProjectionQueries(
           ? coastFireProbeResult.mcResult
           : undefined
         : activeCoastFireSimulationResult;
-  const useCoastFireSimulation = showsSimulationLine(
-    projectionView,
-    activeAltMcResult,
-  );
-
   const simulationLoading =
     projectionMode === "monteCarlo" &&
     (isRerunning ||
@@ -649,50 +644,49 @@ export function useProjectionQueries(
               coastFireSimulationQuery.isFetching
             : mcQuery.isLoading || mcQuery.isFetching));
 
+  // The main run as the hero reads it (the foreground run once done) and as the chart does
+  // (none while it runs, else it or the prefetch).
+  const simulationInputsOf = (data: typeof mcQuery.data) =>
+    data && "simulationInputs" in data ? data.simulationInputs : undefined;
+  const mainChartRun =
+    projectionMode === "monteCarlo" && mcQuery.isFetching
+      ? null
+      : ((projectionMode === "monteCarlo" ? mcQuery.data?.result : null) ??
+        mcPrefetchQuery.data?.result ??
+        null);
+  const shownSimulation = viewSimulation(
+    projectionView,
+    {
+      run: activeAltMcResult,
+      // The run's own inputs, from its response; Coast FIRE's carry none.
+      inputs:
+        projectionView === "rateSeeded"
+          ? simulationInputsOf(rateSeededMcQuery.data)
+          : undefined,
+    },
+    {
+      run:
+        mcQuery.data?.result && !simulationLoading ? mcQuery.data.result : null,
+      chartRun: mainChartRun,
+      inputs: simulationInputsOf(mcQuery.data),
+    },
+  );
+  const chartRun = shownSimulation.chartRun;
+
   const simulationBandsByYear = useMemo(() => {
-    if (
-      projectionMode === "monteCarlo" &&
-      mcQuery.isFetching &&
-      !useCoastFireSimulation
-    )
-      return null;
     // In the dollars the chart shows — today's come from the Simulation,
     // each trial deflated by its own inflation (never re-deflated here).
-    const source = useCoastFireSimulation
-      ? activeAltMcResult
-      : ((projectionMode === "monteCarlo" ? mcQuery.data?.result : null) ??
-        mcPrefetchQuery.data?.result);
-    if (!source) return null;
+    if (!chartRun) return null;
     return new Map<number, MonteCarloPercentileBand>(
-      simulationDollars(source, dollarMode).percentileBands.map((b) => [
+      simulationDollars(chartRun, dollarMode).percentileBands.map((b) => [
         b.year,
         b,
       ]),
     );
-  }, [
-    projectionMode,
-    mcQuery.isFetching,
-    mcQuery.data?.result,
-    mcPrefetchQuery.data?.result,
-    useCoastFireSimulation,
-    activeAltMcResult,
-    dollarMode,
-  ]);
+  }, [chartRun, dollarMode]);
 
   const simulationStabilityBands = useMemo(() => {
-    if (
-      projectionMode === "monteCarlo" &&
-      mcQuery.isFetching &&
-      !useCoastFireSimulation
-    )
-      return null;
-    const bands = useCoastFireSimulation
-      ? activeAltMcResult.spendingStabilityBands
-      : ((projectionMode === "monteCarlo"
-          ? mcQuery.data?.result?.spendingStabilityBands
-          : null) ??
-        mcPrefetchQuery.data?.result?.spendingStabilityBands ??
-        null);
+    const bands = chartRun?.spendingStabilityBands;
     if (!bands) return null;
     return {
       stratRatio: new Map(bands.stratRatio.map((b) => [b.age, b])),
@@ -700,14 +694,7 @@ export function useProjectionQueries(
         ? new Map(bands.budgetRatio.map((b) => [b.age, b]))
         : null,
     };
-  }, [
-    projectionMode,
-    mcQuery.isFetching,
-    mcQuery.data?.result?.spendingStabilityBands,
-    mcPrefetchQuery.data?.result?.spendingStabilityBands,
-    useCoastFireSimulation,
-    activeAltMcResult,
-  ]);
+  }, [chartRun]);
 
   const simulationIsPrefetch =
     projectionMode !== "monteCarlo" || !mcQuery.data?.result?.percentileBands;
@@ -716,19 +703,7 @@ export function useProjectionQueries(
     simulationLoading || (!simulationBandsByYear && mcPrefetchQuery.isFetching);
 
   const simulationDetByYear = useMemo(() => {
-    if (
-      projectionMode === "monteCarlo" &&
-      mcQuery.isFetching &&
-      !useCoastFireSimulation
-    )
-      return null;
-    const det = useCoastFireSimulation
-      ? activeAltMcResult.deterministicProjection
-      : ((projectionMode === "monteCarlo"
-          ? mcQuery.data?.result?.deterministicProjection
-          : null) ??
-        mcPrefetchQuery.data?.result?.deterministicProjection ??
-        null);
+    const det = chartRun?.deterministicProjection;
     if (!det) return null;
     return new Map(
       det.projectionByYear.map((y) => {
@@ -738,15 +713,7 @@ export function useProjectionQueries(
         return [y.year, yearRow] as const;
       }),
     );
-  }, [
-    projectionMode,
-    mcQuery.isFetching,
-    mcQuery.data?.result?.deterministicProjection,
-    mcPrefetchQuery.data?.result?.deterministicProjection,
-    parentCategoryFilter,
-    useCoastFireSimulation,
-    activeAltMcResult,
-  ]);
+  }, [chartRun, parentCategoryFilter]);
 
   // Contribution profiles query
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
@@ -778,6 +745,7 @@ export function useProjectionQueries(
     coastFireProbeError,
     checkCoastFireCustomAge,
     activeAltMcResult,
+    viewSimulation: shownSimulation,
     autoloadEnabled,
     runSimulation,
     mcAutoloadEnabled,

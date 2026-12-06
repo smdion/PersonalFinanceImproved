@@ -21,7 +21,7 @@ const SIMULATION_LINE_VIEWS: ReadonlySet<ProjectionView> = new Set([
 
 /** True when the view reads its own Simulation run, never the main run: the
  *  hero's figures stay empty until that run is here. */
-export function readsOwnSimulation(projectionView: ProjectionView): boolean {
+function readsOwnSimulation(projectionView: ProjectionView): boolean {
   return SIMULATION_LINE_VIEWS.has(projectionView);
 }
 
@@ -33,6 +33,19 @@ export function showsSimulationLine<Run extends object>(
   altResult: Run | null | undefined,
 ): altResult is Run {
   return readsOwnSimulation(projectionView) && !!altResult;
+}
+
+/** The Simulation run a view shows, picked once for the hero (`run`, with its `inputs`) and the
+ *  chart (`chartRun`). A view that reads its own run shows only that run: none until it is here,
+ *  never the main run. The baseline view shows the main run, the chart's with the prefetch. */
+export function viewSimulation<Run, Inputs>(
+  projectionView: ProjectionView,
+  own: { run: Run | null | undefined; inputs: Inputs | undefined },
+  main: { run: Run | null; chartRun: Run | null; inputs: Inputs | undefined },
+): { run: Run | null; chartRun: Run | null; inputs: Inputs | undefined } {
+  if (!readsOwnSimulation(projectionView)) return main;
+  const run = own.run ?? null;
+  return { run, chartRun: run, inputs: own.inputs };
 }
 
 /** The hero's note on what rate its baseline compounds at. */

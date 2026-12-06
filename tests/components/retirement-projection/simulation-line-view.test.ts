@@ -1,8 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   baselineRateNote,
-  readsOwnSimulation,
   showsSimulationLine,
+  viewSimulation,
   type ProjectionView,
 } from "@/components/retirement-projection/simulation-line-view";
 
@@ -16,7 +16,6 @@ describe("showsSimulationLine", () => {
     ["coastFireCustom", true],
     ["rateSeeded", true],
   ])("the %s view with its run: %s", (view, expected) => {
-    expect(readsOwnSimulation(view)).toBe(expected);
     expect(showsSimulationLine(view, run)).toBe(expected);
     expect(baselineRateNote(view, run)).toBe(
       expected ? "median rate" : "fixed returns",
@@ -35,4 +34,32 @@ describe("showsSimulationLine", () => {
       expect(baselineRateNote(view, absent)).toBe("fixed returns");
     }
   });
+});
+
+describe("viewSimulation", () => {
+  const main = { run: "main", chartRun: "prefetch", inputs: "main preset" };
+
+  it("the baseline view shows the main run, the chart's with the prefetch", () => {
+    expect(
+      viewSimulation("baseline", { run: "own", inputs: "own preset" }, main),
+    ).toEqual(main);
+  });
+
+  it.each<ProjectionView>([
+    "coastFire",
+    "coastFireToday",
+    "coastFireCustom",
+    "rateSeeded",
+  ])(
+    "the %s view shows only its own run, and none until it is here",
+    (view) => {
+      expect(
+        viewSimulation(view, { run: "own", inputs: "own preset" }, main),
+      ).toEqual({ run: "own", chartRun: "own", inputs: "own preset" });
+      for (const absent of [null, undefined])
+        expect(
+          viewSimulation(view, { run: absent, inputs: undefined }, main),
+        ).toEqual({ run: null, chartRun: null, inputs: undefined });
+    },
+  );
 });

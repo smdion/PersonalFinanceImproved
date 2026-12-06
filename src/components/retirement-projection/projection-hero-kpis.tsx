@@ -19,7 +19,7 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { strategyStabilityGap } from "@/lib/pure/simulation/strategy-stability-gap";
 import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import { simulationToneClass } from "@/lib/config/simulation-tones";
-import { baselineRateNote, readsOwnSimulation } from "./simulation-line-view";
+import { baselineRateNote } from "./simulation-line-view";
 
 // ---------------------------------------------------------------------------
 // Compact ring — no colored background, just the ring + inline label
@@ -88,7 +88,7 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     personDepletionInfo,
     getPersonYearTotals,
     deflate,
-    mcQuery,
+    viewSimulation,
     simulationLoading,
     debouncedBaseInput,
     projectionView,
@@ -131,14 +131,9 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     peakPt ? peakPt.balance : rowTotal(peakYear),
     peakYear.year,
   );
-  // Coast FIRE (each variant) and Rate-Seeded views swap all hero KPIs to that
-  // view's own run, `activeAltMcResult`. Null while it loads; the
-  // `!simulation && simulationLoading` skeleton covers that.
-  const simulation = readsOwnSimulation(projectionView)
-    ? (activeAltMcResult ?? null)
-    : mcQuery.data?.result && !simulationLoading
-      ? mcQuery.data.result
-      : null;
+  // The view's run (`viewSimulation`): Coast FIRE and Rate-Seeded read only their own. Null while
+  // it loads; the `!simulation && simulationLoading` skeleton covers that.
+  const simulation = viewSimulation.run;
   // In the shown dollars — today's from the Simulation's per-trial deflation.
   const simulationBands = simulation
     ? simulationDollars(simulation, dollarMode).percentileBands
@@ -152,11 +147,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
     targetAge: alreadyRetired ? currentAge : engineSettings.retirementAge,
     personFiltered: isPersonFiltered,
   });
-  // A non-default simulation preset is named next to the range.
-  const simInputs =
-    mcQuery.data && "simulationInputs" in mcQuery.data
-      ? mcQuery.data.simulationInputs
-      : undefined;
+  // A non-default preset of the run shown is named next to its range.
+  const simInputs = viewSimulation.inputs;
   const presetNote =
     simInputs && simInputs.preset !== DEFAULT_SIMULATION.preset
       ? ` · ${simInputs.presetLabel} preset`

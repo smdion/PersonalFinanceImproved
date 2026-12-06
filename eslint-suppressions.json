@@ -2146,7 +2146,7 @@
       "count": 1
     },
     "ratchet/no-abbreviation": {
-      "count": 5
+      "count": 4
     }
   },
   "src/components/retirement-projection/projection-loader.tsx": {

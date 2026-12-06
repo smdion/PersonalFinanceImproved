@@ -161,7 +161,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 1056,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 436,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 428,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -195,7 +195,7 @@
     "src/components/retirement-projection/table/projection-table.tsx": 429,
     "src/components/retirement-projection/tooltip-renderer.tsx": 382,
     "src/components/retirement-projection/use-projection-derived.ts": 551,
-    "src/components/retirement-projection/use-projection-queries.ts": 814,
+    "src/components/retirement-projection/use-projection-queries.ts": 782,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 311,
     "src/components/retirement/assumptions-band.tsx": 406,
@@ -740,7 +740,7 @@
       "ProjectionChart.content": 317
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
-      "ProjectionHeroKpis": 359
+      "ProjectionHeroKpis": 351
     },
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": {
       "ReportAssumptionsSummary": 257
@@ -767,7 +767,7 @@
       "useProjectionFormState": 270
     },
     "src/components/retirement-projection/use-projection-queries.ts": {
-      "useProjectionQueries": 775
+      "useProjectionQueries": 743
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
       "WithdrawalComparisonCard": 265
