@@ -3,9 +3,11 @@
  * 2026-11-09), never from `tax-data/us-federal/2027.json`. Checked by
  * `tests/tax-data/irs-published.test.ts`.
  *
- * - RP26: Rev. Proc. 2026-35 § 3 (2027 items),
- *   https://www.irs.gov/pub/irs-drop/rp-26-35.pdf. Pages are the PDF's
- *   (no printed page numbers in the text layer).
+ * - RP26: Rev. Proc. 2026-35 § 3 (2027 items), final text in Internal
+ *   Revenue Bulletin 2026-48 (Nov 23, 2026), starting at p. 988,
+ *   https://www.irs.gov/irb/2026-48_IRB#REV-PROC-2026-35 (PDF:
+ *   https://www.irs.gov/pub/irs-irbs/irb26-48.pdf). Pages are the
+ *   bulletin's printed page numbers (988-994), checked against the PDF.
  * - CMS27: CMS fact sheet, 2027 Medicare Parts A & B Premiums and
  *   Deductibles (Nov 17, 2026; read 2026-11-17), https://www.cms.gov/newsroom/fact-sheets/2027-medicare-parts-b-premiums-deductibles
  * - HHS26: 2026 HHS Poverty Guidelines, 91 FR 1797 (Jan 15, 2026),
@@ -25,7 +27,7 @@ export const PUBLISHED_2027: PublishedYear = {
 
   rateSchedule: {
     Single: {
-      cite: "Rev. Proc. 2026-35 § 3.01 Table 3 (Unmarried Individuals), pp. 5-6",
+      cite: "Rev. Proc. 2026-35 § 3.01 Table 3 (Unmarried Individuals), p. 991",
       value: [
         { over: 0, baseTax: 0, rate: 0.1 },
         { over: 12_800, baseTax: 1_280, rate: 0.12 },
@@ -37,7 +39,7 @@ export const PUBLISHED_2027: PublishedYear = {
       ],
     },
     MFJ: {
-      cite: "Rev. Proc. 2026-35 § 3.01 Table 1 (Married Individuals Filing Joint Returns and Surviving Spouses), pp. 4-5",
+      cite: "Rev. Proc. 2026-35 § 3.01 Table 1 (Married Individuals Filing Joint Returns and Surviving Spouses), p. 990",
       value: [
         { over: 0, baseTax: 0, rate: 0.1 },
         { over: 25_600, baseTax: 2_560, rate: 0.12 },
@@ -49,7 +51,7 @@ export const PUBLISHED_2027: PublishedYear = {
       ],
     },
     HOH: {
-      cite: "Rev. Proc. 2026-35 § 3.01 Table 2 (Heads of Households), p. 5",
+      cite: "Rev. Proc. 2026-35 § 3.01 Table 2 (Heads of Households), p. 990",
       value: [
         { over: 0, baseTax: 0, rate: 0.1 },
         { over: 18_250, baseTax: 1_825, rate: 0.12 },
@@ -65,38 +67,38 @@ export const PUBLISHED_2027: PublishedYear = {
   standardDeduction: {
     Single: {
       value: 16_600,
-      cite: "Rev. Proc. 2026-35 § 3.15(1) (Unmarried Individuals), p. 13",
+      cite: "Rev. Proc. 2026-35 § 3.15(1) (Unmarried Individuals), p. 993",
     },
     MFJ: {
       value: 33_200,
-      cite: "Rev. Proc. 2026-35 § 3.15(1) (Married Individuals Filing Joint Returns and Surviving Spouses), p. 13",
+      cite: "Rev. Proc. 2026-35 § 3.15(1) (Married Individuals Filing Joint Returns and Surviving Spouses), p. 993",
     },
     HOH: {
       value: 24_925,
-      cite: "Rev. Proc. 2026-35 § 3.15(1) (Heads of Households), p. 13",
+      cite: "Rev. Proc. 2026-35 § 3.15(1) (Heads of Households), p. 993",
     },
   },
 
   agedOrBlind: {
-    married: { value: 1_700, cite: "Rev. Proc. 2026-35 § 3.15(3), p. 13" },
+    married: { value: 1_700, cite: "Rev. Proc. 2026-35 § 3.15(3), p. 994" },
     unmarried: {
       value: 2_100,
-      cite: "Rev. Proc. 2026-35 § 3.15(3) (unmarried and not a surviving spouse), p. 13",
+      cite: "Rev. Proc. 2026-35 § 3.15(3) (unmarried and not a surviving spouse), p. 994",
     },
   },
 
   ltcg: {
     Single: {
       value: { zeroRateTop: 51_050, fifteenRateTop: 563_200 },
-      cite: "Rev. Proc. 2026-35 § 3.03 (All Other Individuals), p. 7",
+      cite: "Rev. Proc. 2026-35 § 3.03 (All Other Individuals), p. 992",
     },
     MFJ: {
       value: { zeroRateTop: 102_100, fifteenRateTop: 633_600 },
-      cite: "Rev. Proc. 2026-35 § 3.03 (Married Individuals Filing Joint Returns and Surviving Spouse), p. 7",
+      cite: "Rev. Proc. 2026-35 § 3.03 (Married Individuals Filing Joint Returns and Surviving Spouse), p. 992",
     },
     HOH: {
       value: { zeroRateTop: 68_350, fifteenRateTop: 598_400 },
-      cite: "Rev. Proc. 2026-35 § 3.03 (Heads of Households), p. 7",
+      cite: "Rev. Proc. 2026-35 § 3.03 (Heads of Households), p. 992",
     },
   },
 
