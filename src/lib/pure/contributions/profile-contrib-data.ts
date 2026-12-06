@@ -278,12 +278,10 @@ export function buildProfileContribData(
     ) as Record<AccountCategory, number>;
   const baseYearContributions = annuals(contribByCategory);
 
-  // Per-person salary map (totalComp for display / rate consistency)
-  const salaryByPerson: Record<number, number> = {};
-  for (const js of jobSalaries) {
-    salaryByPerson[js.job.personId] =
-      (salaryByPerson[js.job.personId] ?? 0) + js.totalComp;
-  }
+  // Each person's one followed job's totalComp (`projectionJobs`), for display and rates.
+  const salaryByPerson: Record<number, number> = Object.fromEntries(
+    jobSalaries.map((js) => [js.job.personId, js.totalComp]),
+  );
 
   return {
     contributionSpecs,

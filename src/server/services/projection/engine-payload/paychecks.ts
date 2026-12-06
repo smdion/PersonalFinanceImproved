@@ -10,9 +10,9 @@ import {
   loadPaycheckData,
 } from "@/server/services/paycheck/paycheck-setup";
 
-/** Each projection job's paycheck input (one per person; same profiles, no What-If, the formula
- *  bonus), its limits' year and its withholding tables' year, which later years grow each from.
- *  A job matching no withholding table is left out: the engine names it. */
+/** Each projection job's paycheck input (a person's one followed job, `projectionJobs`; same
+ *  profiles, no What-If, the formula bonus), its limits' year and its withholding tables' year,
+ *  which later years grow each from. A job matching no withholding table is left out: the engine names it. */
 export async function earnerPaychecks(
   db: Db,
   asOf: Date,

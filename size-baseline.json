@@ -272,7 +272,7 @@
     "src/lib/pure/contributions/joint-accounts.ts": 141,
     "src/lib/pure/contributions/paycheck-accounts.ts": 157,
     "src/lib/pure/contributions/person-snapshot.ts": 207,
-    "src/lib/pure/contributions/profile-contrib-data.ts": 307,
+    "src/lib/pure/contributions/profile-contrib-data.ts": 305,
     "src/lib/pure/contributions/profile-fields.ts": 45,
     "src/lib/pure/contributions/roth-ira.ts": 177,
     "src/lib/pure/contributions/savings-rate.ts": 140,
@@ -421,7 +421,7 @@
     "src/server/services/profiles/retirement-year.ts": 48,
     "src/server/services/profiles/salary-profile.ts": 210,
     "src/server/services/projection/coast-fire.ts": 287,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 776,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 774,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 447,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -944,7 +944,7 @@
       "capContributionsByLimitGroup": 226
     },
     "src/lib/pure/contributions/profile-contrib-data.ts": {
-      "buildProfileContribData": 220
+      "buildProfileContribData": 218
     },
     "src/lib/pure/engine/contribution-routing.ts": {
       "routePercentage": 189
@@ -1028,7 +1028,7 @@
       "computeCoastFireSimulation": 229
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 696
+      "buildEnginePayload": 694
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 276

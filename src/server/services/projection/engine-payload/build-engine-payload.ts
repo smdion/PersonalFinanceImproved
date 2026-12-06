@@ -316,13 +316,11 @@ export async function buildEnginePayload(
     jobSalaries,
   );
 
-  // Build per-person salary map from job salaries — the engine's compounding
+  // Each person's one followed job's pay (`projectionJobs`): the engine's compounding
   // baseline, with the formula bonus (the pinned one is this year's lines only).
-  const salaryByPerson: Record<number, number> = {};
-  for (const js of jobSalaries) {
-    salaryByPerson[js.job.personId] =
-      (salaryByPerson[js.job.personId] ?? 0) + js.totalComp;
-  }
+  const salaryByPerson: Record<number, number> = Object.fromEntries(
+    jobSalaries.map((js) => [js.job.personId, js.totalComp]),
+  );
   const hasMultiplePeople = Object.keys(salaryByPerson).length > 1;
   // One earner: the household salary is theirs (maybe not the primary's).
   const earnerIds = Object.keys(salaryByPerson).map(Number);
