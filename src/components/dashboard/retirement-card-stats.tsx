@@ -6,8 +6,7 @@ import { HelpTip } from "@/components/ui/help-tip";
 import { FocusLink } from "@/components/ui/focus-link";
 import { focusHref } from "@/lib/config/focus-topics";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
-import { STATUS_COLORS } from "@/lib/utils/colors";
-import { simulationRateTone } from "@/lib/config/simulation-tones";
+import { simulationToneClass } from "@/lib/config/simulation-tones";
 
 export function NestEggFigure({
   nestEggDisplay,
@@ -159,9 +158,7 @@ export function SimulatedSuccessRow({
           <FocusLink
             focus={{ topic: "planHealth" }}
             className={`font-medium hover:underline ${
-              STATUS_COLORS[
-                simulationRateTone(simulationSummary.result.successRate)
-              ].text
+              simulationToneClass(simulationSummary.result.successRate).cardText
             }`}
           >
             {formatSuccessPercent(simulationSummary.result.successRate)}

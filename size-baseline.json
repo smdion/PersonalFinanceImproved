@@ -56,7 +56,7 @@
     "src/components/dashboard/retirement-card-figures.ts": 131,
     "src/components/dashboard/retirement-card-plan-rows.tsx": 52,
     "src/components/dashboard/retirement-card-rows.tsx": 111,
-    "src/components/dashboard/retirement-card-stats.tsx": 200,
+    "src/components/dashboard/retirement-card-stats.tsx": 197,
     "src/components/dashboard/retirement-card.tsx": 174,
     "src/components/dashboard/savings-goals-card.tsx": 406,
     "src/components/debts/debts-card.tsx": 533,
@@ -161,7 +161,7 @@
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
     "src/components/retirement-projection/projection-chart.tsx": 1056,
     "src/components/retirement-projection/projection-display.ts": 56,
-    "src/components/retirement-projection/projection-hero-kpis.tsx": 446,
+    "src/components/retirement-projection/projection-hero-kpis.tsx": 439,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 315,
     "src/components/retirement-projection/simulation/assumption-row.tsx": 27,
     "src/components/retirement-projection/simulation/mc-asset-class-section.tsx": 99,
@@ -197,7 +197,7 @@
     "src/components/retirement-projection/use-projection-derived.ts": 551,
     "src/components/retirement-projection/use-projection-queries.ts": 814,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
-    "src/components/retirement-projection/withdrawal-comparison.tsx": 320,
+    "src/components/retirement-projection/withdrawal-comparison.tsx": 311,
     "src/components/retirement/assumptions-band.tsx": 406,
     "src/components/retirement/sections/taxes.tsx": 396,
     "src/components/savings/api-sync-section.tsx": 588,
@@ -770,7 +770,7 @@
       "useProjectionQueries": 775
     },
     "src/components/retirement-projection/withdrawal-comparison.tsx": {
-      "WithdrawalComparisonCard": 268
+      "WithdrawalComparisonCard": 265
     },
     "src/components/retirement/assumptions-band.tsx": {
       "AssumptionsBand": 323

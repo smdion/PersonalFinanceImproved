@@ -10,7 +10,7 @@ import { StrategyGuideButton } from "@/components/retirement/strategy-guide-pane
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
 import { STRATEGY_COMPARISON_COLORS } from "@/lib/utils/colors";
-import { simulationRateTone } from "@/lib/config/simulation-tones";
+import { simulationToneClass } from "@/lib/config/simulation-tones";
 import {
   strategyChartRows,
   type ChartMetric,
@@ -18,12 +18,6 @@ import {
 import { StrategyComparisonChart } from "./withdrawal-comparison-chart";
 import { EngineWarnings } from "./engine-warnings";
 import { StrategyAnalyzer } from "./strategy-analyzer";
-
-const RATE_TONE_CLASS = {
-  green: "text-green-400",
-  amber: "text-yellow-400",
-  red: "text-red-400",
-} as const;
 
 /** A comparison that ran: its strategies, the preset and the setup notes. */
 type StrategyComparison = Extract<
@@ -219,7 +213,7 @@ export function WithdrawalComparisonCard({
                       {s.successRate !== null ? (
                         <span
                           className={
-                            RATE_TONE_CLASS[simulationRateTone(s.successRate)]
+                            simulationToneClass(s.successRate).tableText
                           }
                         >
                           {formatSuccessPercent(s.successRate)}
@@ -232,9 +226,8 @@ export function WithdrawalComparisonCard({
                       {s.spendingStabilityRate !== null ? (
                         <span
                           className={
-                            RATE_TONE_CLASS[
-                              simulationRateTone(s.spendingStabilityRate)
-                            ]
+                            simulationToneClass(s.spendingStabilityRate)
+                              .tableText
                           }
                         >
                           {formatSuccessPercent(s.spendingStabilityRate)}
@@ -247,9 +240,7 @@ export function WithdrawalComparisonCard({
                       {s.budgetStabilityRate !== null ? (
                         <span
                           className={
-                            RATE_TONE_CLASS[
-                              simulationRateTone(s.budgetStabilityRate)
-                            ]
+                            simulationToneClass(s.budgetStabilityRate).tableText
                           }
                         >
                           {formatSuccessPercent(s.budgetStabilityRate)}
