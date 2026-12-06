@@ -7,7 +7,7 @@
 import { describe, it, expect } from "vitest";
 import { computeTaxFromSlots } from "@/lib/pure/engine/tax-estimation";
 import { calculateProjection } from "@/lib/pure/engine";
-import { shareSale } from "@/lib/pure/engine/brokerage-basis";
+import { sellSlots } from "@/lib/pure/engine/brokerage-basis";
 import { shippedTaxTables } from "../../helpers/tax-data";
 import type { DecumulationSlot } from "@/lib/pure/engine/types";
 import {
@@ -33,10 +33,14 @@ function slot(category: string, withdrawal: number): DecumulationSlot {
 describe("a second overflow-target category", () => {
   it("both categories' draws have their gain priced at the shared basis ratio", () => {
     withSyntheticCategory(() => {
+      const slots = [
+        slot("brokerage", 10_000),
+        slot(SYNTHETIC_CATEGORY, 10_000),
+      ];
       const result = computeTaxFromSlots({
         rothTaxableGrowth: 0,
         penaltyCost: 0,
-        slots: [slot("brokerage", 10_000), slot(SYNTHETIC_CATEGORY, 10_000)],
+        slots,
         taxableSS: 0,
         // 40% of any after-tax sale is basis: $20,000 sold -> $8,000 basis, $12,000 gain.
         balances: { afterTax: 100_000, afterTaxBasis: 40_000 },
@@ -54,14 +58,52 @@ describe("a second overflow-target category", () => {
       expect(result.brokerageGainsPortion).toBe(12_000);
       expect(result.brokerageTaxCost).toBe(1_800);
       expect(result.taxCost).toBe(1_800);
+      // The sale comes back shared by slot; the slots themselves are left as routed.
+      expect(
+        result.sale.map(({ slot: s, ...share }) => [s.category, share]),
+      ).toEqual([
+        ["brokerage", { basisPortion: 4_000, gainsPortion: 6_000 }],
+        [SYNTHETIC_CATEGORY, { basisPortion: 4_000, gainsPortion: 6_000 }],
+      ]);
+      expect(result.sale.map((share) => share.slot)).toEqual(slots);
+      expect(slots.some((s) => s.basisPortion !== undefined)).toBe(false);
     });
   });
 
+  it("no after-tax money means no sale, and no slot shares one", () => {
+    const result = computeTaxFromSlots({
+      rothTaxableGrowth: 0,
+      penaltyCost: 0,
+      slots: [slot("brokerage", 10_000)],
+      taxableSS: 0,
+      balances: { afterTax: 0, afterTaxBasis: 0 },
+      taxRates: {
+        traditionalFallbackRate: 0.15,
+        roth: 0,
+        hsa: 0,
+        brokerage: 0.15,
+        ltcgBrackets: shippedTaxTables().ltcgBrackets,
+      },
+      filingStatus: null,
+    });
+    expect(result.brokerageWithdrawal).toBe(10_000);
+    expect(result.sale).toEqual([]);
+  });
+
   it("a sale's basis and gain are shared by withdrawal, and the parts sum to the sale", () => {
-    const slots = [slot("brokerage", 100), slot(SYNTHETIC_CATEGORY, 200)];
-    shareSale(slots, 100.01, 199.99);
-    const [first, second] = slots;
-    expect([first?.basisPortion, first?.gainsPortion]).toEqual([33.34, 66.66]);
+    const slots = [
+      slot("brokerage", 100),
+      slot("brokerage", 0),
+      slot(SYNTHETIC_CATEGORY, 200),
+    ];
+    // $300 sold at a third basis: $100 basis, $200 gain; the $0 slot takes no share.
+    const sale = sellSlots(slots, 1 / 3);
+    expect([sale.basisPortion, sale.gainsPortion]).toEqual([100, 200]);
+    const [first, second, more] = sale.shares;
+    expect(more).toBeUndefined();
+    expect(first?.slot).toBe(slots[0]);
+    expect([first?.basisPortion, first?.gainsPortion]).toEqual([33.33, 66.67]);
+    expect(second?.slot).toBe(slots[2]);
     expect(second?.basisPortion).toBeCloseTo(66.67, 9);
     expect(second?.gainsPortion).toBeCloseTo(133.33, 9);
   });

@@ -28,9 +28,9 @@ export function settleYearTax(
   thisYear: DecumulationYear,
   flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "drawn">,
 ) {
-  const { need, route, rmd } = flow;
+  const { need, rmd } = flow;
   const priced = priceYearTax(ctx, state, thisYear, flow);
-  const parts = pricedYearParts(state, { need, route, rmd, priced });
+  const parts = pricedYearParts(state, { need, rmd, priced });
 
   const settled = { ...flow, priced, parts };
   const settle = settleYearDraws(ctx, state, thisYear, settled);

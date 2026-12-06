@@ -10,7 +10,7 @@ import {
   isOverflowTarget,
 } from "../../config/account-types";
 import { scheduleDGainsTax } from "@/lib/pure/tax/ltcg";
-import { sellAtCost } from "./brokerage-basis";
+import { NO_SALE, sellSlots, type SaleShare } from "./brokerage-basis";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import {
   ssTaxThresholdsFor,
@@ -236,12 +236,12 @@ export interface ComputeTaxFromSlotsResult {
   /** `totalTraditionalWithdrawal + rothTaxableGrowth + taxableSS`: this year's ordinary income
    *  before LTCG stacking. Read this rather than re-deriving it. */
   actualTaxableIncome: number;
-  /** Return-of-basis portion of the brokerage withdrawal (tax-free). Caller
-   *  is responsible for annotating the brokerage slot with this if needed —
-   *  this function only reads slots, it doesn't mutate them. */
+  /** Return-of-basis portion of the after-tax sale (tax-free); 0 with no sale. */
   brokerageBasisPortion: number;
-  /** Taxable-gains portion of the brokerage withdrawal. */
+  /** Taxable-gains portion of the after-tax sale. */
   brokerageGainsPortion: number;
+  /** Each overflow-target slot's share of the sale, in slot order (none with no sale). */
+  sale: readonly SaleShare[];
   /** Tax on the brokerage withdrawal alone (subset of taxCost), in cents: its own line. */
   brokerageTaxCost: number;
   /** Tax on taxable Social Security (subset of taxCost) at the withdrawals' average ordinary rate.
@@ -250,6 +250,7 @@ export interface ComputeTaxFromSlotsResult {
   totalTraditionalWithdrawal: number;
   totalRothWithdrawal: number;
   hsaWithdrawal: number;
+  /** The overflow-target slots' draws: the after-tax sale, when after-tax money holds any. */
   brokerageWithdrawal: number;
   /** Echoes `input.rothTaxableGrowth` — the portion of
    *  `totalRothWithdrawal` taxed as ordinary income this year. */
@@ -306,18 +307,15 @@ export function computeTaxFromSlots(
 
   // Basis slots sell from one after-tax bucket at average cost; only the gain is taxable
   let brokerageTaxCost = 0;
-  let brokerageBasisPortion = 0;
-  let brokerageGainsPortion = 0;
   const sellsBrokerage = brokerageWithdrawal > 0 && balances.afterTax > 0;
-  if (sellsBrokerage) {
-    ({
-      basisPortion: brokerageBasisPortion,
-      gainsPortion: brokerageGainsPortion,
-    } = sellAtCost(
-      brokerageWithdrawal,
-      input.brokerageBasisRatio ?? balances.afterTaxBasis / balances.afterTax,
-    ));
-  }
+  const sold = sellsBrokerage
+    ? sellSlots(
+        basisSlots,
+        input.brokerageBasisRatio ?? balances.afterTaxBasis / balances.afterTax,
+      )
+    : NO_SALE;
+  const brokerageBasisPortion = sold.basisPortion;
+  const brokerageGainsPortion = sold.gainsPortion;
   if (input.brokerageTaxCostOverride !== undefined) {
     brokerageTaxCost = roundToCents(input.brokerageTaxCostOverride);
   } else if (sellsBrokerage) {
@@ -355,6 +353,7 @@ export function computeTaxFromSlots(
     actualTaxableIncome,
     brokerageBasisPortion,
     brokerageGainsPortion,
+    sale: sold.shares,
     brokerageTaxCost,
     ssTaxCost: roundToCents(ssTax),
     totalTraditionalWithdrawal,

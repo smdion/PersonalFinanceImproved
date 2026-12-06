@@ -1,9 +1,8 @@
 /** The decumulation year's tax, priced from its draws (`priceYearTax`), then settled. */
 import { roundToCents } from "../../../utils/math";
 import { ageInYear } from "../../../utils/date";
-import { isOverflowTarget } from "../../../config/account-types";
 import { soleBeneficiarySpouseAges } from "../../../config/rmd-tables";
-import { followInflows, shareSale } from "../brokerage-basis";
+import { followInflows } from "../brokerage-basis";
 import { reinvestRmdExcess, trackDepletions } from "../balance-deduction";
 import { floorParts } from "../category-slices";
 import { performRothConversion } from "../roth-conversion";
@@ -36,28 +35,20 @@ export type DecumulationFlow = ReturnType<typeof takeYearDraw> & {
   conversion: ReturnType<typeof yearRothConversion>;
 };
 
-/** The priced year's parts the settlement reads (the brokerage slot's basis
- *  and gains, penalty and SS tax, the surplus credit), and the post-RMD gross-up. */
+/** The priced year's parts the settlement reads (each drawn slot's share of the
+ *  sale, penalty and SS tax, the surplus credit), and the post-RMD gross-up. */
 export function pricedYearParts(
   state: ProjectionLoopState,
-  flow: Pick<DecumulationFlow, "need" | "route" | "rmd" | "priced">,
+  flow: Pick<DecumulationFlow, "need" | "rmd" | "priced">,
 ) {
-  const { balances } = state;
   const { taxFromSlots, cost } = flow.priced;
-  const { slots } = flow.route;
   const { ssSurplus, taxEstimate, afterTaxNeed } = flow.need;
   const { rmdOverrodeRouting } = flow.rmd;
   const brokerageGainsPortion = taxFromSlots.brokerageGainsPortion;
   // This year's ordinary income, wages and non-qualified Roth growth included: the gains stack on it.
   const actualTaxableIncome = taxFromSlots.actualTaxableIncome;
-  // The overflow-target slots drawn share the sale's basis and gains, under
-  // computeTaxFromSlots's own gate (left undefined otherwise, never 0/0).
-  if (taxFromSlots.brokerageWithdrawal > 0 && balances.afterTax > 0)
-    shareSale(
-      slots.filter((s) => isOverflowTarget(s.category) && s.withdrawal > 0),
-      taxFromSlots.brokerageBasisPortion,
-      brokerageGainsPortion,
-    );
+  // Each overflow-target slot that drew shows its share of the sale (none with no sale).
+  taxFromSlots.sale.forEach(({ slot, ...share }) => Object.assign(slot, share));
 
   const penaltyCost = taxFromSlots.penaltyCost;
   const { ssTaxCost } = cost;
