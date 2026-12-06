@@ -180,10 +180,10 @@ export const largePurchaseSchema = z.object({
 export const relocationScenarioParamsSchema = z.object({
   currentProfileId: zId,
   currentBudgetColumn: zInt4.min(0),
-  currentExpenseOverride: zCentsNumber.nullable(),
+  currentExpenseOverride: zCentsNumber.min(0).nullable(),
   relocationProfileId: zId,
   relocationBudgetColumn: zInt4.min(0),
-  relocationExpenseOverride: zCentsNumber.nullable(),
+  relocationExpenseOverride: zCentsNumber.min(0).nullable(),
   yearAdjustments: z.array(yearAdjustmentSchema),
   largePurchases: z.array(largePurchaseSchema),
   currentContributionProfileId: zId.nullable(),

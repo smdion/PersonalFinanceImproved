@@ -555,6 +555,24 @@ describe("relocationScenarioParamsSchema", () => {
     expect(result.success).toBe(false);
   });
 
+  it.each(["currentExpenseOverride", "relocationExpenseOverride"])(
+    "rejects a negative %s, as both queries do",
+    (field) => {
+      expect(
+        relocationScenarioParamsSchema.safeParse({
+          ...validParams,
+          [field]: -1,
+        }).success,
+      ).toBe(false);
+      expect(
+        relocationScenarioParamsSchema.safeParse({
+          ...validParams,
+          [field]: 0,
+        }).success,
+      ).toBe(true);
+    },
+  );
+
   it("accepts a zero typed year adjustment amount", () => {
     const result = relocationScenarioParamsSchema.safeParse({
       ...validParams,
