@@ -3505,9 +3505,6 @@
   "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
     }
   },
   "src/lib/pure/accounts/tax-buckets/tax-buckets.ts": {
@@ -3519,6 +3516,11 @@
     },
     "ratchet/no-unregistered-fallback": {
       "count": 2
+    }
+  },
+  "src/lib/pure/accounts/tax-buckets/transition-basis.ts": {
+    "ratchet/no-unregistered-fallback": {
+      "count": 1
     }
   },
   "src/lib/pure/advice/milestones/custom-goals.ts": {
