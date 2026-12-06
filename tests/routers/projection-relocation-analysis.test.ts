@@ -22,6 +22,7 @@ import {
   seedSnapshot,
   viewerSession,
 } from "./setup";
+import { salaryEntry } from "../helpers/salary-entry";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { missingRaiseRateNote } from "@/lib/config/display-labels";
@@ -436,6 +437,29 @@ describe("projection.computeRelocationAnalysis -- populated data", () => {
     expect(result.result!.warnings).toContain(
       missingRaiseRateNote("Primary Person"),
     );
+  });
+
+  it("reads salaries from the request's Salary Profile, not the active one", async () => {
+    const s = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const salaryProfileId = (db as any)
+      .insert(s.salaryProfiles)
+      .values({
+        name: "Raise Next Year",
+        salaries: { [String(jobId)]: salaryEntry({ salary: 210_000 }) },
+      })
+      .returning({ id: s.salaryProfiles.id })
+      .get().id;
+    const result = await caller.projection.computeRelocationAnalysis({
+      currentProfileId: profileId,
+      currentBudgetColumn: 0,
+      relocationProfileId: profileId,
+      relocationBudgetColumn: 0,
+      salaryProfileId,
+    });
+    assert("currentContribProfile" in result);
+    expect(result.currentContribProfile!.combinedSalary).toBe(210_000);
+    expect(result.relocationContribProfile!.combinedSalary).toBe(210_000);
   });
 
   it("budgetInfo holds each scenario's profile summaries and nothing else", async () => {

@@ -81,7 +81,7 @@ export const zRelocationAnalysisInput = z.object({
   currentContributionProfileId: z.number().int().nullable().default(null),
   /** Contribution profile for relocation scenario (null = live DB). */
   relocationContributionProfileId: z.number().int().nullable().default(null),
-  /** The Salary Profile a budget's linked lines resolve under, as in the FI projection (null: the active one). */
+  /** The request's Salary Profile, as in the FI projection (null: the active one): salaries, linked budget lines and the W-4 filing status. */
   salaryProfileId: z.number().int().nullable().default(null),
 });
 
@@ -190,10 +190,10 @@ export async function computeRelocationAnalysis(
     }
   }
 
-  // Salary — the control arm of the relocation comparison. A job has no
-  // salary/bonus of its own any more, so the ACTIVE Salary Profile is
-  // the only live source (see resolveCompensation's docblock).
-  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(ctx.db, null);
+  const salaryProfileActiveMap = await loadEffectiveSalaryProfile(
+    ctx.db,
+    input.salaryProfileId,
+  );
   const activeJobs = mergeSalaryProfileJobFields(
     filterActiveJobs(allJobs, referenceDate),
     salaryProfileActiveMap,
@@ -263,11 +263,12 @@ export async function computeRelocationAnalysis(
     null,
     ctx.scope.asOf,
     referenceDate.getFullYear(),
+    salaryProfileActiveMap,
   );
   const resolveContributionProfile = async (profileId: number | null) => {
     const profile = await fetchContributionProfile(ctx.db, profileId);
-    // jobSalaries already reflects the active Salary Profile: this is the
-    // relocation analysis's comparison arm, so no Plan-specific salary applies.
+    // jobSalaries already reflects the request's Salary Profile, shared by both
+    // scenarios: no Plan-specific salary applies.
     const resolved = resolveProfile(
       profile ?? { contributionActiveFields: {} },
       activeContributions,
