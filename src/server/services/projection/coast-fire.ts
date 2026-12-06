@@ -50,6 +50,7 @@ type CoastFireSimulationResult = {
   stopNowMcResult: ReturnType<typeof calculateMonteCarlo> | null;
   spendingStabilityRate: number;
   confidenceThreshold: number;
+  retired: boolean;
   probesRun: number;
   warning: string | null;
   mcResult: ReturnType<typeof calculateMonteCarlo>;
@@ -133,10 +134,12 @@ export async function computeCoastFireSimulation(
 
   const CONFIDENCE = SIMULATION_CONFIDENCE_THRESHOLD;
   const NUM_TRIALS = DEFAULT_SIMULATION.coastFireTrials;
+  // Past the plan's retirement age, as the baseline's findCoastFireAge reads it.
+  const retired = engineInput.currentAge >= planRetirementAgeOf(engineInput);
+  const verdict = { confidenceThreshold: CONFIDENCE, retired };
 
-  // Probe: zero contributions and employer match from `coastAge` on; earlier
-  // years use the configured plan. One shared seed across probes (common random
-  // numbers) keeps candidate ages comparable.
+  // Probe: no contributions or match from `coastAge` on, the plan before it. One
+  // seed for every probe (common random numbers) keeps the ages comparable.
   let probesRun = 0;
   const probeSimulation = (coastAge: number) => {
     probesRun += 1;
@@ -164,7 +167,7 @@ export async function computeCoastFireSimulation(
   const probeAt = async (coastAge: number): Promise<boolean> =>
     passes(await probeSimulation(coastAge));
 
-  if (engineInput.currentAge >= planRetirementAgeOf(engineInput)) {
+  if (retired) {
     const fullResult = await probeSimulation(engineInput.currentAge);
     const retiredPasses = passes(fullResult);
     const result: CoastFireSimulationResult = {
@@ -177,7 +180,7 @@ export async function computeCoastFireSimulation(
       stopNowMedianPenaltyAvoidedShortfallPV:
         fullResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: fullResult.spendingStabilityRate,
-      confidenceThreshold: CONFIDENCE,
+      ...verdict,
       probesRun,
       warning: null,
       mcResult: fullResult,
@@ -202,7 +205,7 @@ export async function computeCoastFireSimulation(
       stopNowMedianPenaltyAvoidedShortfallPV:
         stopNowResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: stopNowResult.spendingStabilityRate,
-      confidenceThreshold: CONFIDENCE,
+      ...verdict,
       probesRun,
       warning: null,
       mcResult: stopNowResult,
@@ -226,7 +229,7 @@ export async function computeCoastFireSimulation(
       stopNowMedianPenaltyAvoidedShortfallPV:
         stopNowResult.medianPenaltyAvoidedShortfallPV,
       spendingStabilityRate: stopLateResult.spendingStabilityRate,
-      confidenceThreshold: CONFIDENCE,
+      ...verdict,
       probesRun,
       warning: null,
       mcResult: stopLateResult,
@@ -273,7 +276,7 @@ export async function computeCoastFireSimulation(
     stopNowMedianPenaltyAvoidedShortfallPV:
       stopNowResult.medianPenaltyAvoidedShortfallPV,
     spendingStabilityRate: finalResult.spendingStabilityRate,
-    confidenceThreshold: CONFIDENCE,
+    ...verdict,
     probesRun,
     warning,
     mcResult: finalResult,

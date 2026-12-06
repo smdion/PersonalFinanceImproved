@@ -5058,6 +5058,7 @@
      ]
     }
    },
+   "retired": false,
    "status": "unreachable",
    "stopNowMcResult": {
     "deterministicProjection": {

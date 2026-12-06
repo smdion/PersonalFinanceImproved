@@ -2323,6 +2323,15 @@ describe("projection router — computeCoastFireSimulation", () => {
       const response = await caller.projection.computeCoastFireSimulation({});
       expect(response.result).not.toBeNull();
       expect(typeof response.result?.successRate).toBe("number");
+      expect(response.result?.retired).toBe(false);
+
+      // Past the plan's retirement age the result says the household is retired.
+      db.update(schema.retirementSettings).set({ retirementAge: 25 }).run();
+      const retired = await caller.projection.computeCoastFireSimulation({
+        forceRefresh: true,
+      });
+      expect(retired.result?.retired).toBe(true);
+      expect(retired.result?.probesRun).toBe(1);
     } finally {
       cleanup();
     }

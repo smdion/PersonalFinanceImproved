@@ -7997,6 +7997,7 @@
      ]
     }
    },
+   "retired": false,
    "status": "found",
    "stopNowMcResult": {
     "deterministicProjection": {
