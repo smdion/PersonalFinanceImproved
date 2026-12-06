@@ -104,7 +104,7 @@ export function BudgetDetailPanel({
     canEdit,
     editMode,
     apiService,
-    apiLinkedProfileId,
+    apiSyncedProfile,
     apiLinkedColumnIndex,
   } = useBudgetPageContext();
 
@@ -154,7 +154,7 @@ export function BudgetDetailPanel({
           payrollBreakdowns={payrollBreakdowns}
           columnMonths={columnMonths}
           apiLinkedColumnIndex={
-            apiLinkedProfileId === profile?.id
+            apiSyncedProfile && apiSyncedProfile.id === profile?.id
               ? (apiLinkedColumnIndex ?? null)
               : null
           }

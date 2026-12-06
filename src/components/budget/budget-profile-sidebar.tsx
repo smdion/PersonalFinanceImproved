@@ -6,7 +6,10 @@
  */
 
 import { formatCurrency } from "@/lib/utils/format";
-import { budgetApiServiceLabel } from "@/lib/config/display-labels";
+import {
+  budgetApiServiceLabel,
+  STALE_SYNC_LINK_NOTE,
+} from "@/lib/config/display-labels";
 import { confirm, promptText } from "@/components/ui/confirm-dialog";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { planInUseMessage } from "@/lib/pure/household/plans";
@@ -28,8 +31,13 @@ type Props = {
 
   // API link badge
   apiService: string | null | undefined;
-  apiLinkedProfileId: number | null;
-  apiLinkedColumnIndex: number;
+  /** budget.listApiActuals' link: the column and the profile marked as synced. */
+  apiLink:
+    | {
+        linkedColumnIndex: number;
+        syncedProfile: { id: number; stale: boolean } | null;
+      }
+    | undefined;
 
   // Callbacks
   onSelectProfile: (profileId: number) => void;
@@ -45,8 +53,7 @@ export function BudgetProfileSidebar({
   canEdit,
   onRename,
   apiService,
-  apiLinkedProfileId,
-  apiLinkedColumnIndex,
+  apiLink,
   onSelectProfile,
   onCreateProfile,
   onSetActiveProfile,
@@ -105,8 +112,8 @@ export function BudgetProfileSidebar({
                 : undefined
             }
             metaTag={
-              apiService && apiLinkedProfileId === p.id
-                ? renderApiLinkBadge(apiLinkedColumnIndex, apiService, p)
+              apiService && apiLink?.syncedProfile?.id === p.id
+                ? renderApiLinkBadge(apiLink, apiService, p)
                 : undefined
             }
             meta={
@@ -125,21 +132,27 @@ export function BudgetProfileSidebar({
   );
 }
 
-/** A profile row's badge naming the budget API mode it syncs with. */
+/** A profile row's badge naming the budget API mode it syncs with. With a
+ *  stale link it says the profile syncs only because the link's is deleted. */
 function renderApiLinkBadge(
-  apiLinkedColumnIndex: number,
+  link: NonNullable<Props["apiLink"]>,
   apiService: string,
   p: BudgetProfileListEntry,
 ) {
-  const mode =
-    p.columnLabels[apiLinkedColumnIndex] ?? `Mode ${apiLinkedColumnIndex}`;
+  const column = link.linkedColumnIndex;
+  const mode = p.columnLabels[column] ?? `Mode ${column}`;
+  const stale = link.syncedProfile?.stale === true;
   return (
     <Badge
-      color="blue"
+      color={stale ? "amber" : "blue"}
       case="normal"
       subtle
       className="shrink-0"
-      title={`This profile's "${mode}" mode two-way syncs with ${budgetApiServiceLabel(apiService)}`}
+      title={
+        stale
+          ? STALE_SYNC_LINK_NOTE
+          : `This profile's "${mode}" mode two-way syncs with ${budgetApiServiceLabel(apiService)}`
+      }
     >
       ⇄ {budgetApiServiceLabel(apiService)} → {mode}
     </Badge>

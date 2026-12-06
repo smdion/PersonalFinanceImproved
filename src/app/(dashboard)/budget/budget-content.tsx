@@ -256,7 +256,7 @@ export function BudgetContent({
   // ---- API actuals display values ----
   const showApiColumn = false;
   const apiService = apiActualsData?.service ?? null;
-  const apiLinkedProfileId = apiActualsData?.linkedProfileId ?? null;
+  const apiSyncedProfile = apiActualsData?.syncedProfile ?? null;
   const apiLinkedColumnIndex = apiActualsData?.linkedColumnIndex ?? null;
 
   // ---- Page context (before early returns per rules-of-hooks) ----
@@ -266,7 +266,7 @@ export function BudgetContent({
       cols,
       activeColumn,
       apiService,
-      apiLinkedProfileId,
+      apiSyncedProfile,
       apiLinkedColumnIndex,
       showApiColumn,
       canEdit,
@@ -278,7 +278,7 @@ export function BudgetContent({
       cols,
       activeColumn,
       apiService,
-      apiLinkedProfileId,
+      apiSyncedProfile,
       apiLinkedColumnIndex,
       showApiColumn,
       canEdit,
@@ -472,8 +472,7 @@ export function BudgetContent({
                 canEdit={canEdit}
                 onRename={(id, name) => renameProfile.mutate({ id, name })}
                 apiService={apiService}
-                apiLinkedProfileId={apiLinkedProfileId}
-                apiLinkedColumnIndex={apiLinkedColumnIndex ?? 0}
+                apiLink={apiActualsData}
                 onSelectProfile={setViewingProfileId}
                 onCreateProfile={(name) => createProfile.mutate({ name })}
                 onSetActiveProfile={handleActivateBudgetProfile}

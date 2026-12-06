@@ -19,9 +19,11 @@ import {
 } from "@/lib/utils/format";
 import {
   formatSyncResultToast,
+  withStaleLink,
   withUnreadableItems,
   withUnwritableItems,
 } from "@/components/ui/sync-result-toast";
+import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
 import { setPrivacyMode, isPrivacyMode } from "@/lib/utils/privacy-mode";
 
 /**
@@ -346,6 +348,17 @@ describe("accountDisplayName", () => {
     // but for types like "hsa" → "HSA" the lookup matters. Verify the
     // lookup path is taken for a type where casing differs.
     expect(accountDisplayName({ accountType: "hsa" })).toBe("HSA");
+  });
+});
+
+describe("withStaleLink", () => {
+  it("says a sync wrote the active profile when its link names a deleted one", () => {
+    expect(withStaleLink("Pulled 2 items from YNAB", true)).toBe(
+      `Pulled 2 items from YNAB — ${STALE_SYNC_LINK_NOTE}`,
+    );
+    expect(withStaleLink("Pulled 2 items from YNAB", false)).toBe(
+      "Pulled 2 items from YNAB",
+    );
   });
 });
 

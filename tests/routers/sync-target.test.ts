@@ -166,17 +166,38 @@ describe.each(["ynab", "actual"] as const)("sync target (%s)", (service) => {
     });
   });
 
-  it("the budget page's link reads no profile for a deleted one, and a column inside the active profile's", async () => {
+  it("the budget page's link reads no profile for a deleted one, a column inside the active profile's, and marks the active profile as synced, stale", async () => {
     const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
     (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValue(service);
     (cacheGet as ReturnType<typeof vi.fn>).mockResolvedValue({
       data: { categories: [] },
     });
-    await withStaleLink(5, async ({ caller }) => {
+    await withStaleLink(5, async ({ caller, seed }) => {
       const result = await caller.budget.listApiActuals();
       expect(result.linkedProfileId).toBeNull();
       expect(result.linkedColumnIndex).toBe(1);
       expect(result.staleLink).toBe(true);
+      expect(result.syncedProfile).toEqual({ id: seed.profileId, stale: true });
+    });
+  });
+
+  it("the integrations preview says a link names a deleted profile, and reads the active profile", async () => {
+    const { getActiveBudgetApi, cacheGet } = await import("@/lib/budget-api");
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValue(service);
+    (cacheGet as ReturnType<typeof vi.fn>).mockImplementation((async (
+      _db: unknown,
+      _service: unknown,
+      key: string,
+    ) =>
+      key === "accounts"
+        ? { data: [], fetchedAt: new Date() }
+        : null) as never);
+    await withStaleLink(0, async ({ caller }) => {
+      const preview = await caller.sync.getPreview({ service });
+      if (!preview.synced) throw new Error("expected synced:true");
+      expect(preview.profile.staleLink).toBe(true);
+      expect(preview.profile.linkedProfileId).toBeNull();
+      expect(preview.profile.linkedProfileName).toBe("Main Budget");
     });
   });
 });

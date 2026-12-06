@@ -18,6 +18,21 @@ import {
   YNAB_INTERNAL_GROUPS,
 } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
+import { syncedBudgetProfile } from "@/lib/pure/budget/sync-target";
+
+/** The budget app's sync target as the budget page reads it. */
+type SyncLink = {
+  linkedProfileId: number | null;
+  linkedColumnIndex: number;
+  staleLink: boolean;
+  syncedProfile: ReturnType<typeof syncedBudgetProfile>;
+};
+const NO_SYNC_LINK: SyncLink = {
+  linkedProfileId: null,
+  linkedColumnIndex: 0,
+  staleLink: false,
+  syncedProfile: null,
+};
 
 export const apiLinkProcedures = {
   // ── Budget API Integration ──
@@ -135,18 +150,17 @@ export const apiLinkProcedures = {
           actuals: [],
           service: null as string | null,
           month: null as string | null,
-          linkedProfileId: null as number | null,
-          linkedColumnIndex: 0,
-          staleLink: false,
+          ...NO_SYNC_LINK,
         };
 
       // The profile and column a sync reads, so the page highlights them
       // with or without a cached month.
       const target = await getSyncBudgetTarget(ctx.db, active);
-      const link = {
+      const link: SyncLink = {
         linkedProfileId: target.linkedProfileId,
         linkedColumnIndex: target.column,
         staleLink: target.staleLink,
+        syncedProfile: syncedBudgetProfile(target),
       };
 
       const now = ctx.scope.asOf;

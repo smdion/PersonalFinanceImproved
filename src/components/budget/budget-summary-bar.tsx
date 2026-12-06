@@ -11,6 +11,7 @@ import { useBudgetPageContext } from "./budget-page-context";
 import { computeTotalSinking, computeUnallocated } from "./helpers";
 import { ProfileViewingBadge } from "./profile-viewing-badge";
 import { Badge } from "@/components/ui/badge";
+import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
 import type { ColumnResult, PayrollBreakdown, SinkingFundLine } from "./types";
 
 type Props = {
@@ -47,6 +48,28 @@ type Props = {
   isSavingBatch: boolean;
 };
 
+/** The badge naming the budget app and column this profile syncs; amber,
+ *  with the note, while the link names a deleted profile. */
+function SyncBadge({
+  apiService,
+  column,
+  stale,
+}: {
+  apiService: string;
+  column: string | undefined;
+  stale: boolean;
+}) {
+  return (
+    <Badge
+      color={stale ? "amber" : "blue"}
+      case="normal"
+      title={stale ? STALE_SYNC_LINK_NOTE : undefined}
+    >
+      ⇄ {apiService.toUpperCase()} → {column ?? "Unknown"}
+    </Badge>
+  );
+}
+
 export function BudgetSummaryBar({
   profileDisplay,
   columnDisplay,
@@ -61,11 +84,12 @@ export function BudgetSummaryBar({
     cols,
     activeColumn,
     apiService,
-    apiLinkedProfileId,
+    apiSyncedProfile,
     apiLinkedColumnIndex,
     canEdit,
     editMode,
   } = useBudgetPageContext();
+  const synced = apiSyncedProfile?.id === profileId ? apiSyncedProfile : null;
   const { profileName, activeProfileName, isViewingNonActive, onActivate } =
     profileDisplay;
   const {
@@ -98,13 +122,12 @@ export function BudgetSummaryBar({
             isViewingNonActive={isViewingNonActive}
             onActivate={canEdit ? onActivate : undefined}
           />
-          {apiService && apiLinkedProfileId === profileId && (
-            <Badge color="blue" case="normal">
-              ⇄ {apiService.toUpperCase()} →{" "}
-              {apiLinkedColumnIndex != null
-                ? (cols[apiLinkedColumnIndex] ?? "Unknown")
-                : "Unknown"}
-            </Badge>
+          {apiService && synced && (
+            <SyncBadge
+              apiService={apiService}
+              column={cols[apiLinkedColumnIndex ?? -1]}
+              stale={synced.stale}
+            />
           )}
         </div>
         <div className="flex items-center gap-4 text-xs">
@@ -181,7 +204,7 @@ export function BudgetSummaryBar({
             Manage Modes
           </button>
         )}
-        {canEdit && apiService != null && apiLinkedProfileId === profileId && (
+        {canEdit && apiService != null && synced && (
           <>
             <button
               type="button"
@@ -205,8 +228,8 @@ export function BudgetSummaryBar({
         )}
         {canEdit &&
           apiService != null &&
-          apiLinkedProfileId !== profileId &&
-          apiLinkedProfileId != null && (
+          apiSyncedProfile !== null &&
+          !synced && (
             <span
               className="text-caption text-amber-600"
               title="Sync buttons are only available on the API-linked profile"

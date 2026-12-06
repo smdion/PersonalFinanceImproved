@@ -243,7 +243,7 @@ export function WhatIfTab({
       cols,
       activeColumn,
       apiService: null,
-      apiLinkedProfileId: null,
+      apiSyncedProfile: null,
       apiLinkedColumnIndex: null,
       showApiColumn: false,
       // Safe here specifically because amountsOnly (below) has already

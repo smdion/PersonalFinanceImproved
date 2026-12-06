@@ -41,3 +41,14 @@ export function resolveSyncTarget<P extends SyncProfile>(
     staleLink: link?.linkedProfileId != null && linked === undefined,
   };
 }
+
+/** The profile the budget page marks as synced, and where its sync buttons
+ *  show: the linked one, or the active one a stale link falls back to
+ *  (`stale`, said with a note). Null when no link is chosen. */
+export function syncedBudgetProfile<P extends SyncProfile>(
+  target: SyncBudgetTarget<P>,
+): { id: number; stale: boolean } | null {
+  if (!target.profile) return null;
+  if (target.linkedProfileId === null && !target.staleLink) return null;
+  return { id: target.profile.id, stale: target.staleLink };
+}

@@ -14,7 +14,8 @@ export type BudgetPageContextValue = {
   activeColumn: number;
   // API link state, stable per apiService change
   apiService: string | null;
-  apiLinkedProfileId: number | null;
+  /** The profile marked as synced (budget.listApiActuals' syncedProfile). */
+  apiSyncedProfile: { id: number; stale: boolean } | null;
   apiLinkedColumnIndex: number | null;
   showApiColumn: boolean;
   // Permission, stable per session

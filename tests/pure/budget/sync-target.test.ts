@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
+import {
+  resolveSyncTarget,
+  syncedBudgetProfile,
+} from "@/lib/pure/budget/sync-target";
 
 const profiles = [
   { id: 1, isActive: false, columnLabels: ["A", "B", "C"] },
@@ -55,6 +58,32 @@ describe("resolveSyncTarget", () => {
     expect(
       resolveSyncTarget(undefined, [{ ...profiles[0]!, isActive: false }])
         .profile,
+    ).toBeNull();
+  });
+});
+
+describe("syncedBudgetProfile", () => {
+  const synced = (linkedProfileId: number | null) =>
+    syncedBudgetProfile(
+      resolveSyncTarget({ linkedProfileId, linkedColumnIndex: 0 }, profiles),
+    );
+
+  it("marks the linked profile", () => {
+    expect(synced(1)).toEqual({ id: 1, stale: false });
+  });
+
+  it("marks the active profile, as stale, for a link naming a deleted one", () => {
+    expect(synced(99)).toEqual({ id: 2, stale: true });
+  });
+
+  it("marks none when no link is chosen, or no profile is active", () => {
+    expect(synced(null)).toBeNull();
+    expect(
+      syncedBudgetProfile(
+        resolveSyncTarget({ linkedProfileId: 99, linkedColumnIndex: 0 }, [
+          { ...profiles[0]!, isActive: false },
+        ]),
+      ),
     ).toBeNull();
   });
 });
