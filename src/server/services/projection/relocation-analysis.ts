@@ -265,7 +265,8 @@ export async function computeRelocationAnalysis(
       id: number;
       personId: number;
       payPeriod: string | undefined;
-    }[] = activeJobs,
+    }[],
+    limits: Readonly<Record<string, number>>,
   ) => {
     const r = aggregateContributionsByCategory(
       contribs.map((c) => ({
@@ -279,6 +280,7 @@ export async function computeRelocationAnalysis(
         salary: js.salary,
         bonusGross: js.bonusGross,
       })),
+      limits,
     );
     return {
       totalContributions: sumBy(
@@ -323,6 +325,7 @@ export async function computeRelocationAnalysis(
       capResolvedProfile(resolved, capHousehold),
       resolved.jobSalaries,
       resolved.activeJobs,
+      capHousehold.limits,
     );
     return {
       combinedSalary: resolvedCombinedSalary,

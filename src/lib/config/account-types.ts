@@ -47,6 +47,7 @@ const EMPLOYER_PLAN_FIELDS = {
     catchup: "401k_catchup_limit",
     superCatchup: "401k_super_catchup_limit",
     totalAdditions: "401k_total_additions_limit",
+    compensationLimit: "401k_compensation_limit",
   },
   matchCountsTowardLimit: false,
   limitBoundedByCompensation: false,

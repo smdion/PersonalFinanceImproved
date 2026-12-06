@@ -26,6 +26,9 @@ type IrsLimitKeys = {
   /** IRC 415(c) total-additions limit (employee + employer + after-tax) for
    *  employer plans — what's left is after-tax ("mega backdoor") room. */
   totalAdditions?: string;
+  /** IRC 401(a)(17): the most of a year's pay the plan counts, so the
+   *  employer match is figured on pay up to it. */
+  compensationLimit?: string;
 };
 
 // ---------------------------------------------------------------------------

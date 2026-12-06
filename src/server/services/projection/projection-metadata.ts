@@ -55,6 +55,7 @@ export function projectionContributionSpecs(
     perfAccountMap,
     accountBreakdownByCategory,
     baseEngineInput,
+    limits,
   } = payload;
   const owners = specOwners(
     baseEngineInput.individualAccounts,
@@ -65,6 +66,7 @@ export function projectionContributionSpecs(
     people,
     activeJobs,
     jobSalaries,
+    limits,
   ).map(({ id, personId, ...rest }) => {
     // parentCategory from the linked performance account, looked up by the row's
     // stable id (personId/ownerName are null for every joint row).
