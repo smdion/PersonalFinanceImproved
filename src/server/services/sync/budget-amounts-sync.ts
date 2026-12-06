@@ -1,18 +1,10 @@
 import type { Db, DbOrTx } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
-import { lockedRow } from "@/server/data/lock-row";
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
-import {
-  loadBudgetItemLinks,
-  setBudgetItemLink,
-} from "@/server/data/category-links";
-import {
-  cacheGet,
-  refreshCategoryCache,
-  BudgetApiError,
-} from "@/lib/budget-api";
+import { setBudgetItemLink } from "@/server/data/category-links";
+import { refreshCategoryCache, BudgetApiError } from "@/lib/budget-api";
 import {
   requireActiveBudgetApi,
   requireBudgetClient,
@@ -22,127 +14,50 @@ import type {
   BudgetApiService,
   PreparedGoalWrite,
 } from "@/lib/budget-api";
-import type { BudgetCategory } from "@/lib/budget-api/types";
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
-import { currentMonthKey } from "@/lib/utils/date-keys";
 import { writeStamp } from "@/lib/utils/clock";
-import { roundToCents } from "@/lib/utils/math";
 import { log } from "@/lib/logger";
-import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
-import { resolveProfileSelection } from "@/server/services/profile-selection";
+import type { PullPlanEntry, PushPlanEntry } from "@/lib/pure/budget/sync-plan";
 import {
-  amountListWithColumn,
-  budgetPushAmount,
-  type PushAmountSource,
-} from "@/lib/pure/budget/item-amount";
-import { getSyncBudgetTarget } from "@/server/data/sync-target";
+  budgetPullPlan,
+  budgetPushPlan,
+  readSyncMonth,
+} from "./budget-sync-plan";
 import type { PushSkipReason } from "@/lib/config/push-skip-labels";
+
+/** A linked item as a write records its sync. */
+type LinkedRow = {
+  id: number;
+  subcategory: string;
+  apiCategoryName: string | null;
+  apiSyncDirection: ApiSyncDirection;
+};
 
 export async function syncBudgetFromApi(ctx: { db: Db; scope: RequestScope }) {
   const active = await requireActiveBudgetApi(ctx.db);
-
-  // Get current month detail from cache
-  const now = ctx.scope.asOf;
-  const currentMonth = currentMonthKey(now);
-  const monthCache = await cacheGet(ctx.db, active, `months/${currentMonth}`);
-  if (!monthCache) {
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: "No cached month data. Run Sync first.",
-    });
-  }
-
-  const apiCategories = new Map(
-    monthCache.data.categories.map((c) => [c.id, c]),
-  );
+  const month = await readSyncMonth(ctx, active, "pull");
 
   return ctx.db.transaction(async (tx) => {
-    const { profile, column, staleLink } = await lockedPullTarget(tx, active);
-    const pulled = await pullIntoProfile(
-      tx,
-      active,
-      profile.id,
-      column,
-      apiCategories,
-    );
-    return { ...pulled, staleLink };
+    const plan = await budgetPullPlan(ctx, active, { tx, month });
+    const pulled = await writePull(tx, active, plan.entries);
+    return { ...pulled, staleLink: plan.staleLink };
   });
 }
 
-/** The profile and column the preview and the push read, never a client's,
- *  read again under the profile's row lock (the one column edits take), so a
- *  column removed while the pull waits is never written back. */
-async function lockedPullTarget(tx: DbOrTx, service: BudgetApiService) {
-  const target = await getSyncBudgetTarget(tx, service);
-  if (!target.profile)
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "No linked or active budget profile",
-    });
-  await lockedRow(tx, schema.budgetProfiles, target.profile.id);
-  const underLock = await getSyncBudgetTarget(tx, service);
-  const { profile } = underLock;
-  if (profile?.id !== target.profile.id)
-    throw new TRPCError({
-      code: "CONFLICT",
-      message: "The budget profile this sync writes changed. Try again.",
-    });
-  return { ...underLock, profile };
-}
-
-/** Writes each pulled goal target into column `colIndex` of the profile's
- *  items linked for pull, inside the caller's transaction. */
-async function pullIntoProfile(
+/** Writes each entry of the pull's plan, inside the caller's transaction. */
+async function writePull(
   tx: DbOrTx,
   active: BudgetApiService,
-  profileId: number,
-  colIndex: number,
-  apiCategories: ReadonlyMap<string, Pick<BudgetCategory, "goalTarget">>,
+  entries: readonly PullPlanEntry<LinkedRow>[],
 ) {
-  const itemRows = await tx
-    .select()
-    .from(schema.budgetItems)
-    .where(eq(schema.budgetItems.profileId, profileId));
-  const itemLinks = await loadBudgetItemLinks(
-    tx,
-    itemRows.map((i) => i.id),
-    active,
-  );
-  const items = itemRows.map((i) => {
-    const link = itemLinks.get(i.id);
-    return {
-      ...i,
-      apiCategoryId: link?.categoryId ?? null,
-      apiCategoryName: link?.categoryName ?? null,
-      apiSyncDirection: link?.syncDirection ?? "pull",
-    };
-  });
-
   let updated = 0;
   const skippedUnwritable: string[] = []; // no stored linked column: named
-  for (const item of items) {
-    if (!item.apiCategoryId) continue;
-    if (item.apiSyncDirection !== "pull" && item.apiSyncDirection !== "both")
-      continue;
-
-    const apiCat = apiCategories.get(item.apiCategoryId);
-    if (!apiCat) continue;
-
-    // A category with no goal has nothing to pull — writing 0 would
-    // wipe the item's amount.
-    if (apiCat.goalTarget == null) continue;
-
-    // As stored: a column this pull doesn't write keeps what it holds. Saved
-    // amounts that aren't a list, or stop short of the linked column, have
-    // nowhere to write: skipped and named, never written into another column.
-    const amounts = amountListWithColumn(item.amounts, colIndex);
+  for (const { item, categoryId, amounts } of entries) {
     if (amounts === null) {
       skippedUnwritable.push(item.subcategory);
       continue;
     }
-    amounts[colIndex] = roundToCents(apiCat.goalTarget);
-
     await tx
       .update(schema.budgetItems)
       .set({ amounts })
@@ -150,7 +65,7 @@ async function pullIntoProfile(
     await setBudgetItemLink(tx, {
       budgetItemId: item.id,
       service: active,
-      categoryId: item.apiCategoryId,
+      categoryId,
       categoryName: item.apiCategoryName,
       syncDirection: item.apiSyncDirection,
       lastSyncedAt: writeStamp(),
@@ -162,18 +77,10 @@ async function pullIntoProfile(
 }
 
 /** The push's reads, every one before the first write (a read that fails
- *  stops the push with nothing written), for each item it pushes. */
-async function prepareGoalWrites<
-  T extends PushAmountSource & {
-    subcategory: string;
-    apiCategoryId: string | null;
-    apiSyncDirection: ApiSyncDirection;
-  },
->(
+ *  stops the push with nothing written), for each entry with an amount. */
+async function prepareGoalWrites<T extends { subcategory: string }>(
   client: Pick<BudgetAPIClient, "prepareGoalWrite">,
-  items: readonly T[],
-  column: number,
-  numColumns: number,
+  entries: readonly PushPlanEntry<T>[],
 ) {
   // Items the provider can't write ("unsupported") or whose target has
   // another shape ("conflict", see BudgetAPIClient.prepareGoalWrite):
@@ -186,26 +93,24 @@ async function prepareGoalWrites<
     unreadable_in_profile: [],
     no_pay_period: [],
   };
-  const prepared: { item: T; write: PreparedGoalWrite }[] = [];
-  for (const item of items) {
-    if (!item.apiCategoryId) continue;
-    if (item.apiSyncDirection !== "push" && item.apiSyncDirection !== "both")
-      continue;
-
-    const read = budgetPushAmount(item, column, numColumns);
-    if (read.amount === null) {
-      skippedAs[read.skip].push(item.subcategory);
+  const prepared: {
+    entry: PushPlanEntry<T>;
+    write: PreparedGoalWrite;
+  }[] = [];
+  for (const entry of entries) {
+    if (entry.amount === null) {
+      skippedAs[entry.skip].push(entry.item.subcategory);
       continue;
     }
 
     // Push as a goal target (plan-level, not month-specific)
     try {
       prepared.push({
-        item,
+        entry,
         write: await client.prepareGoalWrite(
-          item.apiCategoryId,
+          entry.categoryId,
           "monthly",
-          read.amount,
+          entry.amount,
         ),
       });
     } catch (err) {
@@ -224,67 +129,25 @@ async function prepareGoalWrites<
 
 export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
   const { service: active, client } = await requireBudgetClient(ctx.db);
-
-  const { profile, column, staleLink } = await getSyncBudgetTarget(
-    ctx.db,
-    active,
-  );
-  if (!profile)
-    throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "No linked or active budget profile",
-    });
-
-  const pushItemRows = await ctx.db
-    .select()
-    .from(schema.budgetItems)
-    .where(eq(schema.budgetItems.profileId, profile.id));
-  const pushItemLinks = await loadBudgetItemLinks(
-    ctx.db,
-    pushItemRows.map((i) => i.id),
-    active,
-  );
-  const items = pushItemRows.map((i) => {
-    const link = pushItemLinks.get(i.id);
-    return {
-      ...i,
-      apiCategoryId: link?.categoryId ?? null,
-      apiCategoryName: link?.categoryName ?? null,
-      apiSyncDirection: link?.syncDirection ?? "pull",
-    };
-  });
-
-  const numColumns = profile.columnLabels.length;
-  const activeProfiles = await resolveProfileSelection(ctx.scope);
-  // Contribution-linked items freeze `amounts` on edit (see
-  // resolveLinkedBudgetItemAmounts docblock) — pushing raw `amounts`
-  // would push the stale value instead of the profile's live one.
-  const resolvedItems = await resolveLinkedBudgetItemAmounts(
-    ctx,
-    items,
-    numColumns,
-    activeProfiles,
-  );
+  const plan = await budgetPushPlan(ctx, active);
 
   const { prepared, skippedUnsupported, skippedAs } = await prepareGoalWrites(
     client,
-    resolvedItems,
-    column,
-    numColumns,
+    plan.entries,
   );
 
   let pushed = 0;
   let writeError: unknown;
   try {
-    for (const { item, write } of prepared) {
+    for (const { entry, write } of prepared) {
       await write.apply();
       pushed++;
       await setBudgetItemLink(ctx.db, {
-        budgetItemId: item.id,
+        budgetItemId: entry.item.id,
         service: active,
-        categoryId: item.apiCategoryId!,
-        categoryName: item.apiCategoryName,
-        syncDirection: item.apiSyncDirection,
+        categoryId: entry.categoryId,
+        categoryName: entry.item.apiCategoryName,
+        syncDirection: entry.item.apiSyncDirection,
         lastSyncedAt: writeStamp(),
       });
     }
@@ -324,6 +187,6 @@ export async function syncBudgetToApi(ctx: { db: Db; scope: RequestScope }) {
     skippedUnsupported,
     skipped: skippedAs,
     service: active,
-    staleLink,
+    staleLink: plan.staleLink,
   };
 }

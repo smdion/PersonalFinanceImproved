@@ -140,6 +140,15 @@ export const apiLinkProcedures = {
           staleLink: false,
         };
 
+      // The profile and column a sync reads, so the page highlights them
+      // with or without a cached month.
+      const target = await getSyncBudgetTarget(ctx.db, active);
+      const link = {
+        linkedProfileId: target.linkedProfileId,
+        linkedColumnIndex: target.column,
+        staleLink: target.staleLink,
+      };
+
       const now = ctx.scope.asOf;
       const currentMonth = currentMonthKey(now);
       const monthCache = await cacheGet(
@@ -152,9 +161,7 @@ export const apiLinkProcedures = {
           actuals: [],
           service: active,
           month: null as string | null,
-          linkedProfileId: null as number | null,
-          linkedColumnIndex: 0,
-          staleLink: false,
+          ...link,
         };
 
       const apiCategories = new Map(
@@ -170,9 +177,7 @@ export const apiLinkProcedures = {
           actuals: [],
           service: active,
           month: null as string | null,
-          linkedProfileId: null as number | null,
-          linkedColumnIndex: 0,
-          staleLink: false,
+          ...link,
         };
 
       const actualsItemRows = await ctx.db
@@ -207,16 +212,6 @@ export const apiLinkProcedures = {
           };
         });
 
-      // The profile and column a sync reads, so the page highlights them.
-      const target = await getSyncBudgetTarget(ctx.db, active);
-
-      return {
-        actuals,
-        month: currentMonth,
-        service: active,
-        linkedProfileId: target.linkedProfileId,
-        linkedColumnIndex: target.column,
-        staleLink: target.staleLink,
-      };
+      return { actuals, month: currentMonth, service: active, ...link };
     }),
 };
