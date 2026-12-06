@@ -33,7 +33,7 @@ import {
   contributionAccountFieldsPatchWriteSchema,
   contributionAccountFieldsWriteSchema,
   deductionActiveFieldsWriteSchema,
-} from "@/lib/db/shapes/match-write";
+} from "@/lib/db/shapes/contribution-write";
 import {
   activeFieldsWithMatchRates,
   matchTermsPatch,
@@ -52,7 +52,7 @@ import {
 } from "@/server/services/contributions/profile-entry-checks";
 
 // ── Active-field shape validation (write-only — reads tolerate unexpected fields) ──
-// Shapes from @/lib/db/shapes (json-schemas; match-write for the match's writes).
+// Shapes from @/lib/db/shapes (json-schemas; contribution-write for the match's writes).
 
 const ContributionActiveFieldsSchema = contributionActiveFieldsWriteSchema;
 

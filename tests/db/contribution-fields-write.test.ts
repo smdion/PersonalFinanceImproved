@@ -11,7 +11,7 @@ import {
   contributionAccountFieldsPatchWriteSchema,
   contributionActiveFieldsWriteSchema,
   deductionActiveFieldsWriteSchema,
-} from "@/lib/db/shapes/match-write";
+} from "@/lib/db/shapes/contribution-write";
 
 const refusedAt = (result: {
   success: boolean;

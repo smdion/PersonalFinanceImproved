@@ -26,7 +26,7 @@ import {
   type AccountOwnership,
 } from "@/lib/config/enum-values";
 import { zDecimal, zFraction } from "@/lib/utils/zod-fields";
-import { zMatchFigure } from "@/lib/db/shapes/match-write";
+import { zMatchFigure } from "@/lib/db/shapes/contribution-write";
 import { dropContributionActiveFields } from "@/server/data/delete-references";
 import {
   accountMatchWrite,
