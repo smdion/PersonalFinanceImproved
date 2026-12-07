@@ -1,5 +1,5 @@
 /** Loan dates: month steps on a schedule, the rules for when a loan ended (an inactive one's
- *  end, an active one's payoff), and the note naming a loan those rules give no end. */
+ *  end, an active one's payoff, whether it is still owed), and the note for a loan with no end. */
 import type { MortgageLoanInput, MortgageLoanResult } from "./mortgage.types";
 
 /**
@@ -55,6 +55,15 @@ export function payoff(
     apiBalanceDate: undefined,
     calculatedBalance: undefined,
   };
+}
+
+/** Is an active loan's result still owed: payments left and no Paid Off Date reached
+ *  (`payoff` sets `paidOffDate` only then). Not for an inactive loan's result. */
+export function isLoanOwed(loan: {
+  remainingMonths: number;
+  paidOffDate?: Date | string;
+}): boolean {
+  return loan.remainingMonths > 0 && !loan.paidOffDate;
 }
 
 /** A note naming each inactive loan that `loanEndDate` gives no end, as its balance is left out. */

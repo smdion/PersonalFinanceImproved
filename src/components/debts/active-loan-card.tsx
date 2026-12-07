@@ -1,12 +1,13 @@
 "use client";
 
 import { Card, ProgressBar } from "@/components/ui/card";
-import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
+import { formatCurrency, formatNumber } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { Badge } from "@/components/ui/badge";
 import { AmortizationTable } from "./amortization-table";
 import type { LoanSummary } from "./types";
 import { RetirementPayoffNote } from "./retirement-payoff-note";
+import { LoanTermCells } from "./loan-term-cells";
 
 export function ActiveLoanCard({
   loan,
@@ -32,18 +33,11 @@ export function ActiveLoanCard({
               {formatCurrency(loan.currentBalance)}
             </p>
           </div>
-          <div>
-            <p className="text-muted text-sm">Payoff Date</p>
-            <p className="text-lg font-semibold">
-              {formatDate(loan.payoffDate, "short")}
-            </p>
-          </div>
-          <div>
-            <p className="text-muted text-sm">Remaining</p>
-            <p className="text-lg font-semibold">
-              {formatNumber(loan.remainingMonths)} months
-            </p>
-          </div>
+          <LoanTermCells
+            loan={loan}
+            labelClass="text-muted text-sm"
+            valueClass="text-lg font-semibold"
+          />
           <div>
             <p className="text-muted text-sm">
               Ahead of Schedule

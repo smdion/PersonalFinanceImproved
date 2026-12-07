@@ -19,10 +19,10 @@ Rate
 6.250%
 Monthly P&I
 $2,955.44
-Remaining
-314 months
 Payoff Date
 May 2052
+Remaining
+314 months
 Ahead of Schedule
 —
 Interest Saved

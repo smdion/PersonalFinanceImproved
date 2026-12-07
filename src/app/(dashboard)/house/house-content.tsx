@@ -18,6 +18,7 @@ import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { safeDivide } from "@/lib/utils/math";
 import { Lock, LockOpen } from "lucide-react";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
+import { LoanTermCells } from "@/components/debts/loan-term-cells";
 import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { useDraftCommit } from "@/lib/hooks/use-draft-commit";
 
@@ -252,18 +253,11 @@ export function HouseContent() {
                 {formatCurrency(Number(activeLoan.principalAndInterest))}
               </div>
             </div>
-            <div>
-              <div className="text-muted">Remaining</div>
-              <div className="font-medium">
-                {loanResult.remainingMonths} months
-              </div>
-            </div>
-            <div>
-              <div className="text-muted">Payoff Date</div>
-              <div className="font-medium">
-                {formatDate(loanResult.payoffDate, "short")}
-              </div>
-            </div>
+            <LoanTermCells
+              loan={loanResult}
+              labelClass="text-muted"
+              valueClass="font-medium"
+            />
             <div>
               <div className="text-muted">Ahead of Schedule</div>
               <div className="font-medium text-green-600">

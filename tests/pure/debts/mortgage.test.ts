@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import type { MortgageInput } from "@/lib/pure/debts/mortgage.types";
 import { AS_OF_DATE } from "../fixtures";
 
@@ -508,6 +509,24 @@ describe("calculateMortgage", () => {
 
     it("changes nothing before the date", () => {
       expect(withPayoff("2030-01-01")).toEqual(unpaid);
+    });
+
+    it("is owed until its Paid Off Date is reached, then ended in the loan history", () => {
+      expect(isLoanOwed(unpaid)).toBe(true);
+      expect(isLoanOwed(withPayoff("2030-01-01"))).toBe(true);
+      expect(isLoanOwed(withPayoff("2024-06-15"))).toBe(false);
+      const history = (paidOffDate: string) =>
+        calculateMortgage({
+          loans: [{ ...baseLoan, paidOffDate: new Date(paidOffDate) }],
+          extraPayments: [],
+          whatIfScenarios: [],
+          asOfDate: AS_OF_DATE,
+        }).loanHistory[0]!;
+      const ended = history("2024-06-15");
+      expect(ended.paidOffDate).toEqual(new Date("2024-06-15"));
+      expect(ended.endedBalance).toBe(withPayoff("2024-06-15").endedBalance);
+      expect(history("2030-01-01").paidOffDate).toBeUndefined();
+      expect(history("2030-01-01").endedBalance).toBeUndefined();
     });
   });
 

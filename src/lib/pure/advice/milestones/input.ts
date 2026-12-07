@@ -23,6 +23,7 @@ import {
 } from "@/lib/config/milestones";
 import type { CompositionBucket } from "@/lib/config/enum-values";
 import { safeDivide } from "@/lib/utils/math";
+import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import {
   householdSavings,
   householdTotalCompensation,
@@ -591,9 +592,7 @@ export function buildMilestoneInput(raw: {
     const loan = m.loans.find((l) => l.id === m.activeLoanId);
     // A reached Paid Off Date reads as ended (`payoff`): the loan is not active.
     const owed = m.activeLoanResult;
-    const active = Boolean(
-      loan && owed && owed.remainingMonths > 0 && !owed.paidOffDate,
-    );
+    const active = Boolean(loan && owed && isLoanOwed(owed));
     mortgage = {
       active,
       monthlyHousingCost: loan

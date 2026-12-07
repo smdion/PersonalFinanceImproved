@@ -84,18 +84,18 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
     ...leftOutLoanNotes(loans),
   );
 
-  // Build loanHistory after amortization so we can include endedBalance
   const loanHistory = loans.map((loan) => {
     const refinancedInto = loans.find((l) => l.refinancedFromId === loan.id);
-    const histResult = historicalResults.find((r) => r.loanId === loan.id);
+    const ofLoan = (r: MortgageLoanResult) => r.loanId === loan.id;
+    const ended = historicalResults.find(ofLoan) ?? loanResults.find(ofLoan);
     return {
       loanId: loan.id,
       name: loan.name,
       isActive: loan.isActive,
       interestRate: loan.interestRate,
       refinancedInto: refinancedInto?.name,
-      paidOffDate: histResult?.paidOffDate,
-      endedBalance: histResult?.endedBalance,
+      paidOffDate: ended?.paidOffDate,
+      endedBalance: ended?.endedBalance,
     };
   });
 

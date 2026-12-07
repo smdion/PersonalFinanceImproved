@@ -3,6 +3,7 @@
 import { Card } from "@/components/ui/card";
 import { formatCurrency } from "@/lib/utils/format";
 import { sumBy } from "@/lib/utils/math";
+import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import { HelpTip } from "@/components/ui/help-tip";
 import type { LoanSummary, LoanHistoryEntry } from "./types";
 
@@ -103,7 +104,7 @@ export function RefinanceImpact({
                     <div className="flex items-center gap-2">
                       <span
                         className={`h-2 w-2 flex-shrink-0 rounded-full ${
-                          loan.remainingMonths > 0
+                          isLoanOwed(loan)
                             ? "bg-green-500"
                             : "bg-surface-divider"
                         }`}
@@ -124,7 +125,7 @@ export function RefinanceImpact({
                       <span className="text-faint">
                         Refinanced &rarr; {hist.refinancedInto}
                       </span>
-                    ) : loan.remainingMonths > 0 ? (
+                    ) : isLoanOwed(loan) ? (
                       <span className="text-green-600">Active</span>
                     ) : (
                       <span className="text-faint">Paid off</span>
