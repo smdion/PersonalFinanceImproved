@@ -295,9 +295,9 @@ function orNull<T>(read: string, p: Promise<T>): Promise<T | null> {
   });
 }
 
-/** The milestone input on the active profiles, as the server sees it — no
- *  projection (reached never depends on it). Holdings and buying months
- *  need the portfolio permission; brokerage goals are read for every viewer. */
+/** The active profiles' milestone input, no projection (reached never needs it). Holdings and
+ *  buying months need the portfolio permission, brokerage goals the brokerage one, as the
+ *  Milestones page reads them (use-milestones.ts). */
 export async function activeMilestoneInput(ctx: {
   db: Db;
   scope: RequestScope;
@@ -331,7 +331,9 @@ export async function activeMilestoneInput(ctx: {
       ? orNull("holdings", loadHoldingsOverview(ctx.db, ctx.scope.asOf))
       : null,
     portfolio ? orNull("buyingMonths", loadBuyingMonths(ctx)) : null,
-    orNull("brokerageGoals", listBrokerageGoals(ctx)),
+    ctx.scope.can("brokerage")
+      ? orNull("brokerageGoals", listBrokerageGoals(ctx))
+      : null,
     householdHighIncomeLine(ctx.db, ctx.scope.asOf),
   ]);
   const efund = savings.efund;
