@@ -12,6 +12,7 @@ import { useYearEndTargetingInput } from "@/lib/hooks/use-year-end-targeting";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { useUser, hasPermission } from "@/lib/context/user-context";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
+import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { buildMilestoneInput } from "@/lib/pure/advice/milestones/input";
 import {
   evaluateMilestones,
@@ -35,8 +36,11 @@ export function useMilestones(): {
   results: MilestoneResult[];
 } {
   const user = useUser();
-  const withHoldings = hasPermission(user, "portfolio");
-  const withBrokerageGoals = hasPermission(user, "brokerage");
+  const may = (read: keyof typeof MILESTONE_INPUT_PERMISSION) =>
+    hasPermission(user, MILESTONE_INPUT_PERMISSION[read]);
+  const withHoldings = may("holdings");
+  const withBuyingMonths = may("buyingMonths");
+  const withBrokerageGoals = may("brokerageGoals");
   const contributionInput = useContributionSummaryInput();
   const [efundBudgetColumn] = useIntegerSetting(SK_EFUND_BUDGET_COLUMN, -1);
   const highIncome = useHighIncomeLine();
@@ -58,7 +62,7 @@ export function useMilestones(): {
   const buyingMonths = trpc.investments.computeBuyingMonths.useQuery(
     undefined,
     {
-      enabled: withHoldings,
+      enabled: withBuyingMonths,
     },
   );
   const brokerageGoals = trpc.brokerage.listGoals.useQuery(undefined, {
@@ -119,7 +123,7 @@ export function useMilestones(): {
         }
       : null,
     holdings: withHoldings ? (holdings.data ?? null) : null,
-    buyingMonths: withHoldings ? (buyingMonths.data ?? null) : null,
+    buyingMonths: withBuyingMonths ? (buyingMonths.data ?? null) : null,
     brokerageGoals: !withBrokerageGoals
       ? null
       : (brokerageGoals.data?.map((g) => ({

@@ -37,6 +37,7 @@ import { raiseHistory } from "@/lib/pure/household/raise-history";
 import { downYears } from "@/lib/pure/investments/always-buying";
 import { firstFullSalary } from "@/lib/pure/debts/debt-rules";
 import { readDebtKind } from "@/lib/config/stored-debt-kind";
+import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 import { parseEstimatedFields } from "@/lib/pure/investments/performance-annotations";
 import { ageOnDate } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
@@ -295,9 +296,8 @@ function orNull<T>(read: string, p: Promise<T>): Promise<T | null> {
   });
 }
 
-/** The active profiles' milestone input, no projection (reached never needs it). Holdings and
- *  buying months need the portfolio permission, brokerage goals the brokerage one, as the
- *  Milestones page reads them (use-milestones.ts). */
+/** The active profiles' milestone input, no projection (reached never needs it). Each optional
+ *  read needs its MILESTONE_INPUT_PERMISSION, as on the Milestones page. */
 export async function activeMilestoneInput(ctx: {
   db: Db;
   scope: RequestScope;
@@ -308,7 +308,8 @@ export async function activeMilestoneInput(ctx: {
     .where(inArray(schema.appSettings.key, [SK_HIGH_INCOME_THRESHOLD]));
   const setting = (key: string) =>
     settingRows.find((r) => r.key === key)?.value ?? null;
-  const portfolio = ctx.scope.can("portfolio");
+  const may = (read: keyof typeof MILESTONE_INPUT_PERMISSION) =>
+    ctx.scope.can(MILESTONE_INPUT_PERMISSION[read]);
   // The page's profile ids, else the active ones.
   const profileIds = summaryProfileIdsInput(await resolveProfileSelection(ctx));
   const [
@@ -327,11 +328,11 @@ export async function activeMilestoneInput(ctx: {
     // (resolveEfundTierIndex).
     computeSavingsSummary(ctx, undefined),
     computeMortgageActiveSummary(ctx),
-    portfolio
+    may("holdings")
       ? orNull("holdings", loadHoldingsOverview(ctx.db, ctx.scope.asOf))
       : null,
-    portfolio ? orNull("buyingMonths", loadBuyingMonths(ctx)) : null,
-    ctx.scope.can("brokerage")
+    may("buyingMonths") ? orNull("buyingMonths", loadBuyingMonths(ctx)) : null,
+    may("brokerageGoals")
       ? orNull("brokerageGoals", listBrokerageGoals(ctx))
       : null,
     householdHighIncomeLine(ctx.db, ctx.scope.asOf),

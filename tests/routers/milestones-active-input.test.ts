@@ -17,6 +17,7 @@ import {
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
+import { MILESTONE_INPUT_PERMISSION } from "@/lib/config/milestone-input-permissions";
 
 const reads = vi.hoisted(() => ({
   savings: vi.fn(),
@@ -94,6 +95,23 @@ describe("milestones.recordReached — what the input reads, by viewer", () => {
       expect(reads.holdings).toHaveBeenCalledTimes(portfolioReads);
       expect(reads.buyingMonths).toHaveBeenCalledTimes(portfolioReads);
       expect(reads.goals).toHaveBeenCalledTimes(goalReads);
+    }
+  });
+
+  it("each optional read follows MILESTONE_INPUT_PERMISSION", async () => {
+    const readOf = [
+      ["holdings", reads.holdings],
+      ["buyingMonths", reads.buyingMonths],
+      ["brokerageGoals", reads.goals],
+    ] as const;
+    for (const [input] of readOf) {
+      const permission = MILESTONE_INPUT_PERMISSION[input];
+      for (const [, read] of readOf) read.mockClear();
+      await record(createViewerSessionWithPermissions([permission]));
+      for (const [other, read] of readOf)
+        expect(read, `${input} → ${other}`).toHaveBeenCalledTimes(
+          MILESTONE_INPUT_PERMISSION[other] === permission ? 1 : 0,
+        );
     }
   });
 
