@@ -57,6 +57,19 @@ export function viewSimulation<Run, Inputs>(
   return { run, chartRun: run, chartRunIsPreview: false, inputs: own.inputs };
 }
 
+/** True while a Coast FIRE view waits for its Simulation run (not started, or running): the
+ *  chart shows the run in progress, never a line the run will replace. A failed run waits no more. */
+export function coastFireRunPending(
+  projectionView: ProjectionView,
+  run: { data?: unknown; isFetching: boolean; isError: boolean },
+): boolean {
+  return (
+    (projectionView === "coastFire" || projectionView === "coastFireToday") &&
+    !run.isError &&
+    (run.isFetching || run.data === undefined)
+  );
+}
+
 /** The hero's note on what rate its baseline compounds at. */
 export function baselineRateNote(
   projectionView: ProjectionView,

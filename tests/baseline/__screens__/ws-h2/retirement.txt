@@ -28,6 +28,8 @@ Coast FIRE?
 2030 (Taylor, 42)
 $45,792.15/yr sustainable
 vs $43,800.00 expenses
+Simulated: not run yet
+Run
 Simulation— what was run
 Default?Tax-aware?
 8.55%?

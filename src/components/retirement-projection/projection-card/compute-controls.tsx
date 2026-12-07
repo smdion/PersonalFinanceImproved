@@ -25,9 +25,8 @@ export function ComputeControls({
     coastFireAge: deterministicCoastFireAge,
   } = state;
   const isSimulation = projectionMode === "monteCarlo";
-  // Availability comes from the deterministic age, which always runs (the
-  // simulation's probe starts only once this scenario is picked); the label
-  // prefers the simulated age once loaded, and none when already coasting.
+  // Availability comes from the deterministic age, which always runs; the label prefers the
+  // simulated age once loaded. A run that says "today" makes the two buttons one scenario.
   const coastFireSimulationData = coastFireSimulationQuery.data?.result;
   const coastFireAge =
     coastFireSimulationData?.status === "found"
@@ -40,8 +39,9 @@ export function ComputeControls({
     <ControlZone tone="compute" title="Compute" why="what gets run">
       <ScenarioPills
         coastFireAvailable={coastFireAvailable}
-        state={state}
+        ageLabel={state.ageLabel}
         coastFireAge={coastFireAge}
+        sameAsToday={coastFireSimulationData?.status === "already_coast"}
         projectionView={projectionView}
         setProjectionView={setProjectionView}
       />

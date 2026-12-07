@@ -1,17 +1,20 @@
 import { HelpTip } from "@/components/ui/help-tip";
+import { COAST_FIRE_RUN_LABELS } from "@/lib/config/display-labels";
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 
 export function ScenarioPills({
   coastFireAvailable,
-  state,
+  ageLabel,
   coastFireAge,
+  sameAsToday,
   projectionView,
   setProjectionView,
 }: {
   coastFireAvailable: boolean;
-  state: ProjectionState;
+  ageLabel: ProjectionState["ageLabel"];
   coastFireAge: number | null;
+  sameAsToday: boolean;
   projectionView: ProjectionState["projectionView"];
   setProjectionView: ProjectionState["setProjectionView"];
 }) {
@@ -25,7 +28,7 @@ export function ScenarioPills({
           lines={[
             "Baseline: your projection as configured, with contributions continuing through retirement.",
             coastFireAvailable
-              ? `Coast FIRE (${state.ageLabel(coastFireAge!)}): contributions zeroed from then on — the earliest year that still passes.`
+              ? `Coast FIRE (${ageLabel(coastFireAge!)}): contributions zeroed from then on — the earliest year that still passes.`
               : "Coast FIRE: contributions zeroed from your Coast FIRE year on — the earliest year that still passes. Not yet available.",
             "Coast FIRE (Today): the SAME idea, but stopping right now instead of at the earliest passing age. Use this to see exactly what breaks (and when) if you stopped contributing today — often a shortfall in the years before 59½, which the passing-age view won't show since it's built to avoid it.",
             'Coast FIRE (Custom): check any age you pick, not just the earliest passing one or today — pick an age and press "Check this age" to see whether it passes.',
@@ -45,12 +48,10 @@ export function ScenarioPills({
         size="lg"
         tone="compute"
         active={projectionView === "coastFire"}
-        onClick={() => {
-          if (coastFireAvailable) setProjectionView("coastFire");
-        }}
+        onClick={() => setProjectionView("coastFire")}
         label={
           coastFireAvailable
-            ? `Coast FIRE (${state.ageLabel(coastFireAge!)})`
+            ? `Coast FIRE (${ageLabel(coastFireAge!)})`
             : "Coast FIRE"
         }
         disabled={!coastFireAvailable}
@@ -59,11 +60,12 @@ export function ScenarioPills({
         size="lg"
         tone="compute"
         active={projectionView === "coastFireToday"}
-        onClick={() => {
-          if (coastFireAvailable) setProjectionView("coastFireToday");
-        }}
+        onClick={() => setProjectionView("coastFireToday")}
         label="Coast FIRE (Today)"
-        disabled={!coastFireAvailable}
+        disabled={!coastFireAvailable || sameAsToday}
+        title={
+          sameAsToday ? COAST_FIRE_RUN_LABELS.todaySameScenario : undefined
+        }
       />
       <PillBtn
         size="lg"

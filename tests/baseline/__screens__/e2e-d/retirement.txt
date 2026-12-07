@@ -27,6 +27,8 @@ Baseline: $0.00 (fixed returns)
 Coast FIRE?
 Not reachable
 Already retired: the plan doesn't pass.
+Simulated: not run yet
+Run
 Simulation— what was run
 Default?Tax-aware?
 7.86%?
