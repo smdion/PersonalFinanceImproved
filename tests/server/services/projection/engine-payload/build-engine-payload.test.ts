@@ -23,7 +23,6 @@ import {
   vi,
 } from "vitest";
 import {
-  createTestCaller,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -31,6 +30,7 @@ import {
   seedRetirementProfilePerson,
   seedSnapshot,
 } from "../../../../routers/setup";
+import { createTestCaller } from "../../../../routers/setup-app";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";

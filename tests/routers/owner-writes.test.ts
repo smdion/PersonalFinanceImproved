@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedJob,
   seedPerformanceAccount,
@@ -19,6 +19,23 @@ import {
 } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { contributionRouter } from "@/server/routers/contribution";
+import { debtsRouter } from "@/server/routers/debts";
+import { historicalRouter } from "@/server/routers/historical";
+import { jobsProcedures } from "@/server/routers/jobs";
+import { netWorthRouter } from "@/server/routers/net-worth";
+import { performanceRouter } from "@/server/routers/performance";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  debts: debtsRouter,
+  historical: historicalRouter,
+  ...jobsProcedures,
+  netWorth: netWorthRouter,
+  performance: performanceRouter,
+  retirement: retirementRouter,
+});
 
 const refusal = (id: number) =>
   `Person ${id} isn't among the household's people`;

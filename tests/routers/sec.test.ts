@@ -54,10 +54,15 @@ afterAll(() => {
 });
 
 import {
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   viewerSession,
 } from "./setup";
+import { secRouter } from "@/server/routers/sec";
+
+const createTestCaller = createTestCallerFor({
+  sec: secRouter,
+});
 
 describe("sec router", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

@@ -7,8 +7,21 @@
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
-import { adminSession, createTestCaller } from "./setup";
+import { adminSession, createTestCallerFor } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
+import { assetsRouter } from "@/server/routers/assets";
+import { budgetRouter } from "@/server/routers/budget";
+import { mortgageRouter } from "@/server/routers/mortgage";
+import { projectionRouter } from "@/server/routers/projection";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  assets: assetsRouter,
+  budget: budgetRouter,
+  mortgage: mortgageRouter,
+  projection: projectionRouter,
+  savings: savingsRouter,
+});
 
 let ctx: Awaited<ReturnType<typeof createTestCaller>>;
 

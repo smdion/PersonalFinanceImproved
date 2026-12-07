@@ -6,7 +6,21 @@
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { TRPCError } from "@trpc/server";
-import { createTestCaller, createViewerSessionWithPermissions } from "./setup";
+import {
+  createTestCallerFor,
+  createViewerSessionWithPermissions,
+} from "./setup";
+import { secRouter } from "@/server/routers/sec";
+import { simplefinRouter } from "@/server/routers/simplefin";
+import { syncRouter } from "@/server/routers/sync";
+import { tiingoRouter } from "@/server/routers/tiingo";
+
+const createTestCaller = createTestCallerFor({
+  sec: secRouter,
+  simplefin: simplefinRouter,
+  sync: syncRouter,
+  tiingo: tiingoRouter,
+});
 
 type Caller = Awaited<ReturnType<typeof createTestCaller>>["caller"];
 type Call = (caller: Caller) => Promise<unknown>;

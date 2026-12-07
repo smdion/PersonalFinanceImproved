@@ -17,7 +17,7 @@
 import "./setup-mocks";
 import { describe, it, expect, assert } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedFirstProfileWithRaise,
   seedStandardDataset,
@@ -25,6 +25,11 @@ import {
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+});
 
 const RETIREMENT_AGE = 65;
 const END_AGE = 90;

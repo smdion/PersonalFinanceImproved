@@ -8,7 +8,7 @@ import "./setup-mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   seedJob,
   seedPerson,
@@ -16,6 +16,11 @@ import {
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_EFUND_BUDGET_COLUMN } from "@/lib/constants/settings-keys";
+import { milestonesRouter } from "@/server/routers/milestones";
+
+const createTestCaller = createTestCallerFor({
+  milestones: milestonesRouter,
+});
 
 const reads = vi.hoisted(() => ({
   savings: vi.fn(),

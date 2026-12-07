@@ -12,11 +12,18 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedAppSetting,
   seedContributionProfile,
   seedStandardDataset,
 } from "./setup";
+import { budgetRouter } from "@/server/routers/budget";
+import { milestonesRouter } from "@/server/routers/milestones";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  milestones: milestonesRouter,
+});
 
 type Harness = Awaited<ReturnType<typeof createTestCaller>>;
 type Stored = Parameters<typeof seedAppSetting>[2];

@@ -5,9 +5,16 @@
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCaller, adminSession } from "./setup";
+import { createTestCallerFor, adminSession } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildYearEndHistory } from "@/server/services/net-worth/year-end-history";
+import { budgetRouter } from "@/server/routers/budget";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  settings: settingsRouter,
+});
 
 describe("mutation events", () => {
   it("a successful mutation invalidates the year-end history cache", async () => {

@@ -11,7 +11,7 @@ import { buildMilestoneInput } from "@/lib/pure/advice/milestones/input";
 import { evaluateMilestones } from "@/lib/pure/advice/milestones/milestones";
 import { effectiveHighIncomeLine } from "@/lib/pure/paycheck/high-income-line";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -21,6 +21,17 @@ import {
   seedContributionProfile,
   viewerSession,
 } from "./setup";
+import { contributionRouter } from "@/server/routers/contribution";
+import { milestonesRouter } from "@/server/routers/milestones";
+import { mortgageRouter } from "@/server/routers/mortgage";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  milestones: milestonesRouter,
+  mortgage: mortgageRouter,
+  savings: savingsRouter,
+});
 
 describe("milestones.computeInputs", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

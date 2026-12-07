@@ -7,7 +7,7 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect } from "vitest";
-import { createTestCaller, adminSession } from "./setup";
+import { createTestCallerFor, adminSession } from "./setup";
 import { readTaxData } from "../helpers/tax-data";
 import { and, eq } from "drizzle-orm";
 import {
@@ -15,6 +15,11 @@ import {
   reconcileTaxDataFiles,
 } from "@/lib/db/migrate/reference-data";
 import * as schema from "@/lib/db/schema-sqlite";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

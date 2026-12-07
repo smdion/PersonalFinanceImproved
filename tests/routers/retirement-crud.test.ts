@@ -17,13 +17,24 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedPerson,
   seedRetirementProfile,
   viewerSession,
   adminSession,
 } from "./setup";
+import { budgetRouter } from "@/server/routers/budget";
+import { performanceRouter } from "@/server/routers/performance";
+import { retirementRouter } from "@/server/routers/retirement";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  performance: performanceRouter,
+  retirement: retirementRouter,
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

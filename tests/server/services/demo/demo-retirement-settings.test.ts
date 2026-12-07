@@ -10,11 +10,11 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { DEMO_PROFILES } from "@/lib/demo";
 import { seedRetirementSettings } from "@/server/services/demo/demo-retirement-settings";
 import {
-  createTestCaller,
   seedPerson,
   seedRetirementProfile,
   seedRetirementProfilePerson,
 } from "../../../routers/setup";
+import { createTestCaller } from "../../../routers/setup-app";
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

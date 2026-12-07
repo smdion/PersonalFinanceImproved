@@ -8,11 +8,18 @@ import { describe, it, expect } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedPerson,
   seedSnapshot,
 } from "./setup";
+import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+import { versionRouter } from "@/server/routers/version";
+
+const createTestCaller = createTestCallerFor({
+  taxBuckets: taxBucketsRouter,
+  version: versionRouter,
+});
 
 describe("a stored Roth basis below zero", () => {
   it("a restore keeps it, and Tax Buckets reads it as 0 with the stored figure named", async () => {

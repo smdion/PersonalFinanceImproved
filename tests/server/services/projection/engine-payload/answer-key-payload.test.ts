@@ -42,7 +42,6 @@ import {
 } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
 import {
-  createTestCaller,
   seedAppSetting,
   seedBudgetItem,
   seedBudgetProfile,
@@ -52,6 +51,7 @@ import {
   seedPerformanceAccount,
   seedSalaryProfile,
 } from "../../../../routers/setup";
+import { createTestCaller } from "../../../../routers/setup-app";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { Db } from "@/lib/db";
 
