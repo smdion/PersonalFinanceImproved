@@ -89,6 +89,10 @@ export function unresolvedLumpSumNote(
 export const PAY_LEFT_OUT_NOTE =
   "No job ends this year, so Ledgr treats this whole year as retired and leaves out this year's pay. To split the year, set the job's end date.";
 
+/** The projection's note when the Retirement budget names a deleted Budget Profile. */
+export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
+  "The Budget Profile picked for the Retirement budget no longer exists, so retirement spends today's Budget. Pick a Budget Profile or type an amount for the Retirement budget.";
+
 /** A raise rate with none stored, where a screen shows the rate. */
 export const RAISE_RATE_NOT_SET = "Not set";
 

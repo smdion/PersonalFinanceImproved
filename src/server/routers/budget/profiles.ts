@@ -1,4 +1,4 @@
-import { assertNoPlanUses } from "@/server/services/profiles/plans";
+import { deleteBudgetProfile } from "@/server/services/budget/delete-budget-profile";
 import { eq, asc } from "drizzle-orm";
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
@@ -7,7 +7,6 @@ import { budgetProcedure } from "../../trpc";
 import { zItemAmountWriteFields } from "@/lib/db/shapes/item-amount-write";
 import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
-import { canDeleteBudgetProfile } from "@/lib/pure/household/profiles";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
 
@@ -180,40 +179,7 @@ export const profileProcedures = {
   deleteProfile: budgetProcedure
     .input(z.object({ id: zId }))
     .mutation(async ({ ctx, input }) => {
-      const profiles = await ctx.db
-        .select()
-        .from(schema.budgetProfiles)
-        .where(eq(schema.budgetProfiles.id, input.id));
-      const profile = profiles[0];
-      if (!profile)
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Profile not found",
-        });
-      const deleteCheck = canDeleteBudgetProfile(profile);
-      if (!deleteCheck.allowed)
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: deleteCheck.reason,
-        });
-
-      await assertNoPlanUses(ctx.db, "budget", input.id);
-
-      // Delete associated items first
-      await ctx.db
-        .delete(schema.budgetItems)
-        .where(eq(schema.budgetItems.profileId, input.id));
-      await ctx.db
-        .delete(schema.budgetProfiles)
-        .where(eq(schema.budgetProfiles.id, input.id));
-
-      // Nothing may keep pointing at the deleted profile: a budget-API link
-      // (a Retirement Profile's Retirement budget pick is a foreign key that
-      // the delete sets to null).
-      await ctx.db
-        .update(schema.apiConnections)
-        .set({ linkedProfileId: null })
-        .where(eq(schema.apiConnections.linkedProfileId, input.id));
+      await deleteBudgetProfile(ctx.db, input.id);
       return { ok: true };
     }),
 

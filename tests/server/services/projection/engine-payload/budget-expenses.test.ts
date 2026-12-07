@@ -5,7 +5,10 @@ import {
   resolvePhaseExpenses,
   typedBudgets,
 } from "@/server/services/projection/engine-payload/budget-expenses";
-import { pastTypedBudgetNote } from "@/lib/config/display-labels";
+import {
+  GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
+  pastTypedBudgetNote,
+} from "@/lib/config/display-labels";
 
 // The lines' own amounts, recording which items were resolved.
 const resolveLinked = vi.hoisted(() =>
@@ -71,6 +74,51 @@ describe("resolvePhaseExpenses with a budget profile id that no longer exists", 
     const r = await run({}, 2);
     expect(r.decProfile?.id).toBe(2);
     expect(r.decumulationExpenses).toBeGreaterThan(r.accumulationExpenses);
+    expect(r.notes).toEqual([]);
+  });
+
+  it("says the Retirement budget's Budget Profile is gone", async () => {
+    const r = await run({}, 999);
+    expect(r.notes).toEqual([GONE_RETIREMENT_BUDGET_PROFILE_NOTE]);
+  });
+
+  it("reads a gone pick's column as none chosen: today's Budget column", async () => {
+    const r = await resolvePhaseExpenses({} as never, {
+      allBudgetProfiles: [
+        { id: 1, isActive: true, columnLabels: ["Low", "High"] },
+      ] as unknown as Profiles,
+      allBudgetItems: [
+        { id: 1, profileId: 1, amounts: [1000, 3000] },
+      ] as unknown as Items,
+      globalActiveCol: 0,
+      retirementProfile: {
+        retirementBudgetProfileId: 999,
+        retirementBudgetColumn: 1,
+        retirementBudgetAmount: null,
+      } as unknown as Parameters<
+        typeof resolvePhaseExpenses
+      >[1]["retirementProfile"],
+      opts: { asOf: new Date() },
+    });
+    expect(r.decCol).toBe(0);
+    expect(r.decumulationExpenses).toBe(r.accumulationExpenses);
+  });
+
+  it("says nothing of a gone pick when an amount is typed", async () => {
+    const r = await resolvePhaseExpenses({} as never, {
+      allBudgetProfiles: profiles,
+      allBudgetItems: items,
+      globalActiveCol: 0,
+      retirementProfile: {
+        retirementBudgetProfileId: 999,
+        retirementBudgetColumn: null,
+        retirementBudgetAmount: "40000",
+      } as unknown as Parameters<
+        typeof resolvePhaseExpenses
+      >[1]["retirementProfile"],
+      opts: { asOf: new Date() },
+    });
+    expect(r.notes).toEqual([]);
   });
 });
 
