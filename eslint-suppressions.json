@@ -976,15 +976,23 @@
       "count": 1
     }
   },
+  "src/components/debts/loan-form-fields.tsx": {
+    "max-lines-per-function": {
+      "count": 1
+    },
+    "ratchet/no-raw-input": {
+      "count": 12
+    }
+  },
   "src/components/debts/mortgage-settings.tsx": {
     "max-lines-per-function": {
-      "count": 2
+      "count": 1
     },
     "ratchet/no-raw-button": {
       "count": 5
     },
     "ratchet/no-raw-input": {
-      "count": 19
+      "count": 7
     }
   },
   "src/components/debts/refinance-calculator.tsx": {
