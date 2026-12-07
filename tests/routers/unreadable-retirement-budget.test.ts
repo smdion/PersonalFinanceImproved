@@ -13,6 +13,7 @@ import {
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 type Saved = {
@@ -70,7 +71,8 @@ describe("a Retirement budget saved in a form the run can't read", () => {
     };
   }
 
-  it.each([["abc"], ["-5"]])(
+  // Only SQLite's text column can hold "abc"; PostgreSQL's numeric refuses it.
+  it.each(ROUTERS_ON_POSTGRES ? [["-5"]] : [["abc"], ["-5"]])(
     "a saved amount %j spends the budget's lines, with a note",
     async (amount) => {
       const unset = await runWith({});
@@ -106,7 +108,7 @@ describe("a Retirement budget saved in a form the run can't read", () => {
   });
 
   it.each([
-    ["abc", false],
+    ["-5", false],
     ["48000", true],
   ])(
     "the payoff note reads a saved amount %j as typed: %j",
