@@ -860,11 +860,12 @@ describe("answer key: RMD Spending", () => {
 
   // N1: the real engine, Single born 1960, retired 2026 at 66 (RMD age
   // 75, so 2028 is in the pre-RMD phase), budget 80,000, π 3%; 2028 set
-  // to 50,000 a month. A figure typed for a year "is what it says"
-  // (`expense-endings.ts:8`): 600,000, as Fixed and Forgo give. 2028 must
-  // be a later retirement year: as the first one the engine pays 600,000
-  // whatever the strategy does with a typed figure.
-  it("strategies/N1 [WDR-11] a typed year before the RMD age is what it says: 600,000", () => {
+  // to 50,000 a month in today's dollars. A figure typed for a year is what
+  // it says, grown to its year (engine/T2): 600,000 × 1.03² = 636,540, as
+  // Fixed and Forgo give. 2028 must be a later retirement year: as the
+  // first one the engine pays it whatever the strategy does with a typed
+  // figure.
+  it("strategies/N1 [WDR-11] a typed year before the RMD age is what it says: 636,540", () => {
     cents(
       pick(
         engineAmounts(
@@ -882,7 +883,7 @@ describe("answer key: RMD Spending", () => {
         ),
         { y2027: 2027, y2028: 2028 },
       ),
-      { y2027: 82_400, y2028: 600_000 },
+      { y2027: 82_400, y2028: 636_540 },
       ENGINE,
     );
   });

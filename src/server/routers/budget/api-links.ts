@@ -37,36 +37,33 @@ const NO_SYNC_LINK: SyncLink = {
 export const apiLinkProcedures = {
   // ── Budget API Integration ──
 
-  /** Get cached categories from the active (or specified) budget API for the category picker. */
-  listApiCategories: protectedProcedure
-    .input(z.object({ service: budgetApiServiceSchema.optional() }).optional())
-    .query(async ({ ctx, input }) => {
-      const active = await getActiveBudgetApi(ctx.db);
-      const service = input?.service ?? (active !== "none" ? active : null);
-      if (!service) return { groups: [] };
+  /** Get cached categories from the active budget API for the category picker. */
+  listApiCategories: protectedProcedure.query(async ({ ctx }) => {
+    const service = await getActiveBudgetApi(ctx.db);
+    if (service === "none") return { groups: [] };
 
-      const cached = await cacheGet(ctx.db, service, "categories");
-      if (!cached) return { groups: [] };
+    const cached = await cacheGet(ctx.db, service, "categories");
+    if (!cached) return { groups: [] };
 
-      // Flatten to group > category hierarchy, excluding hidden and YNAB internal groups
-      return {
-        groups: cached.data
-          .filter((g) => !g.hidden && !YNAB_INTERNAL_GROUPS.has(g.name))
-          .map((g) => ({
-            id: g.id,
-            name: g.name,
-            categories: g.categories
-              .filter((c) => !c.hidden)
-              .map((c) => ({
-                id: c.id,
-                name: c.name,
-                budgeted: c.budgeted,
-                activity: c.activity,
-                balance: c.balance,
-              })),
-          })),
-      };
-    }),
+    // Flatten to group > category hierarchy, excluding hidden and YNAB internal groups
+    return {
+      groups: cached.data
+        .filter((g) => !g.hidden && !YNAB_INTERNAL_GROUPS.has(g.name))
+        .map((g) => ({
+          id: g.id,
+          name: g.name,
+          categories: g.categories
+            .filter((c) => !c.hidden)
+            .map((c) => ({
+              id: c.id,
+              name: c.name,
+              budgeted: c.budgeted,
+              activity: c.activity,
+              balance: c.balance,
+            })),
+        })),
+    };
+  }),
 
   /** Link a budget item to a budget API category. */
   linkToApi: budgetProcedure

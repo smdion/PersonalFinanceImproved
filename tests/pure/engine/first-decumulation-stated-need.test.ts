@@ -145,18 +145,20 @@ describe("firstDecumulationYearStatedNeed", () => {
     )!;
     const result = calculateProjection(
       makeInput({
-        // $4,000/mo -> $48,000/yr, well below the ~$81.5k inflated figure.
+        // $4,000/mo today -> $48,000/yr, grown at 2.5% to its year: well
+        // below the ~$81.5k inflated budget.
         budgetOverrides: [{ year: firstDecumYear.year, value: 4000 }],
       }),
     );
     const overriddenYear = result.projectionByYear.find(
       (y) => y.phase === "decumulation",
     )!;
+    const typed = 48000 * 1.025 ** (firstDecumYear.year - AS_OF.getFullYear());
     // The engine loop itself applied the override to projectedExpenses --
     // firstDecumulationYearStatedNeed must agree with it, not the
     // pre-override inflated figure.
-    expect(overriddenYear.projectedExpenses).toBe(48000);
-    expect(result.firstDecumulationYearStatedNeed).toBe(48000);
+    expect(overriddenYear.projectedExpenses).toBeCloseTo(typed, 2);
+    expect(result.firstDecumulationYearStatedNeed).toBeCloseTo(typed, 2);
   });
 
   it("a budget override on a LATER year does not affect the first year's stated need", () => {
@@ -223,7 +225,11 @@ describe("firstDecumulationYearStatedNeed", () => {
     expect(row(firstYear + 1).spendingSource).toBe("rate");
     expect(row(firstYear + 2).spendingSource).toBe("typed");
     expect(row(firstYear + 3).spendingSource).toBe("carried");
-    expect(row(firstYear + 2).projectedExpenses).toBe(48000);
+    // $48,000 a year today, grown at 2.5% to its year.
+    expect(row(firstYear + 2).projectedExpenses).toBeCloseTo(
+      48000 * 1.025 ** (firstYear + 2 - AS_OF.getFullYear()),
+      2,
+    );
   });
 
   it("a typed figure carries through its own phase only", () => {

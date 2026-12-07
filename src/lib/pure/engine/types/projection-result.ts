@@ -12,6 +12,7 @@ import type {
 } from "../../accounts/account-balances.types";
 import type {
   BrokerageGoalDraw,
+  BudgetYearOverride,
   PlannedBrokerageDraw,
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
@@ -109,8 +110,8 @@ export type ProjectionInput = {
     year: number;
     value: number;
   }[];
-  /** Per-year budget overrides (monthly budget in dollars). Sticky-forward. */
-  budgetOverrides: RetirementYearOverride[];
+  /** Per-year budget overrides (monthly, today's dollars). Sticky-forward. */
+  budgetOverrides: BudgetYearOverride[];
   /**
    * Each person's whole years at work (`start` null = working now, `end` null = no end). Outside
    * them pay, contributions and match stop while salary keeps growing. Absent = always working.

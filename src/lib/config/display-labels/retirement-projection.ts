@@ -1,11 +1,12 @@
 // Retirement projection labels: the projected brokerage, the table's notes (unmet need,
-// household draw, pay left out, no raise rate) and salary cell, the bridge's sources, a lump
-// sum's note when it picks no account, and the Simulation's figures the methodology pages state.
+// household draw, pay left out, no raise rate, a budget typed too early) and salary cell, the
+// bridge's sources, a lump sum's note when it picks no account, and the Simulation's figures.
 import {
   DEFAULT_SIMULATION_INFLATION_RISK,
   SHORTFALL_MATERIALITY,
   SIMULATION_DEFAULT_TRIALS,
 } from "@/lib/constants";
+import { formatList } from "@/lib/utils/format-list";
 
 /** The Simulation's figures the methodology pages state, read from the constants that set
  *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */
@@ -94,6 +95,16 @@ export const RAISE_RATE_NOT_SET = "Not set";
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
   `${name} has no pre-retirement raise set in this retirement profile, so their pay doesn't grow. Set it on the Retirement page.`;
+
+/** The note for budget figures typed for years before the projection's first year: it never
+ *  spends them. */
+export const pastTypedBudgetNote = (
+  years: readonly number[],
+  firstYear: number,
+) =>
+  years.length === 1
+    ? `The budget typed for ${years[0]} comes before this projection starts in ${firstYear}, so the projection doesn't spend it. Type it for ${firstYear} or later to count it.`
+    : `The budgets typed for ${formatList(years.map(String))} come before this projection starts in ${firstYear}, so the projection doesn't spend them. Type them for ${firstYear} or later to count them.`;
 
 /** Where penalty-free money sits at the start of the retirement bridge
  *  (lib/pure/retirement/retirement-bridge.ts). */

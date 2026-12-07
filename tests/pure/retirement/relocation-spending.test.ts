@@ -16,13 +16,13 @@ const base = {
 const spending = { annual: 48_000, inflationRate: 0.03 };
 
 describe("relocationExpenseSchedule", () => {
-  it("inflates the budget from the engine's year 0 and drops the ended loan share", () => {
+  it("inflates the budget from the engine's year 0 and drops the ended loan share, each row marked nominal", () => {
     const from = relocationExpenseSchedule(base, spending, [], []);
     expect(from(2026)).toEqual([
-      { year: 2026, value: 4000 },
-      { year: 2027, value: 4000 * 1.03 },
-      { year: 2028, value: 4000 * 1.03 ** 2 * 0.75 },
-      { year: 2029, value: 4000 * 1.03 ** 3 * 0.75 },
+      { year: 2026, value: 4000, nominal: true },
+      { year: 2027, value: 4000 * 1.03, nominal: true },
+      { year: 2028, value: 4000 * 1.03 ** 2 * 0.75, nominal: true },
+      { year: 2029, value: 4000 * 1.03 ** 3 * 0.75, nominal: true },
     ]);
   });
 
@@ -48,10 +48,15 @@ describe("relocationExpenseSchedule", () => {
       purchases,
     );
     const [, y2027, y2028] = from(2026);
-    expect(y2027).toEqual({ year: 2027, value: 3000 * 1.03 + 100 });
+    expect(y2027).toEqual({
+      year: 2027,
+      value: 3000 * 1.03 + 100,
+      nominal: true,
+    });
     expect(y2028).toEqual({
       year: 2028,
       value: 4000 * 1.03 ** 2 * 0.75 + 100,
+      nominal: true,
     });
   });
 
@@ -62,7 +67,9 @@ describe("relocationExpenseSchedule", () => {
       [{ year: 2029, monthlyExpenses: 3000 }],
       [],
     );
-    expect(from(2029)).toEqual([{ year: 2029, value: 3000 * 1.03 ** 3 }]);
+    expect(from(2029)).toEqual([
+      { year: 2029, value: 3000 * 1.03 ** 3, nominal: true },
+    ]);
   });
 });
 

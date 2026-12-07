@@ -38,6 +38,7 @@
 import { describe, expect, it } from "vitest";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
+  BudgetYearOverride,
   EngineDecumulationYear,
   ProjectionInput,
 } from "@/lib/pure/engine/types";
@@ -53,7 +54,6 @@ import {
 const GROSS_UP = 1;
 
 const SAME_YEAR_MAGI = `v0.11 Tax "Senior deduction must use same-year MAGI in every year"`;
-const BUDGET_CHANGES = `v0.11 Engine "Budget changes by year are in today's dollars" (decision: the engine inflates them; D12.11)`;
 const BUDGET_LINE = `v0.11 Simulation "Success isn't comparable across strategies" (decision: the budget line grows with inflation for every strategy)`;
 
 interface Person {
@@ -540,18 +540,19 @@ describe("answer key: the Retirement budget in the engine (spending-terms trace)
   describe("engine/T2", () => {
     // Trace inconsistency #3: a Budget Change for 2045 picked from a
     // $7,500/month column is today's dollars (decision), so the engine
-    // spends 7,500 × 12 × 1.03^19 = 157,815.54 in 2045. Today it applies
-    // 90,000 as 2045's nominal dollars: a 43% real cut. (Roth 20,000,000,
+    // spends 7,500 × 12 × 1.03^19 = 157,815.54 in 2045. (Roth 20,000,000,
     // so the money lasts.)
-    xfail({
-      id: "engine/T2 [ENG-09]",
-      todo: BUDGET_CHANGES,
-      run: () =>
-        retired(t("fixed", 20_000_000), 2045, {}, (i) => {
-          i.budgetOverrides = [{ year: 2045, value: 7_500 }];
-        }).projectedExpenses,
-      expected: 157_815.54,
-      today: 90_000,
+    const spent2045 = (change: BudgetYearOverride) =>
+      retired(t("fixed", 20_000_000), 2045, {}, (i) => {
+        i.budgetOverrides = [change];
+      }).projectedExpenses;
+    it("engine/T2 [ENG-09] a budget change in today's dollars is inflated to its year", () => {
+      cents(spent2045({ year: 2045, value: 7_500 }), 157_815.54);
+    });
+    // A row already in its year's dollars (a relocation schedule's) is
+    // spent as typed: 7,500 × 12 = 90,000.
+    it("engine/T2-nominal [ENG-09] a budget change in its year's dollars is spent as typed", () => {
+      cents(spent2045({ year: 2045, value: 7_500, nominal: true }), 90_000);
     });
   });
 

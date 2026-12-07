@@ -37,6 +37,7 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels";
 
 async function getSchema() {
   return await import("@/lib/db/schema");
@@ -1349,5 +1350,102 @@ describe("buildEnginePayload — a snapshot row linked to no account", () => {
     expect(
       (input.accountNoteAt ?? []).map((i) => input.inputWarnings![i]),
     ).toEqual(await noteOf());
+  });
+});
+
+describe("buildEnginePayload — a budget figure typed before the projection's first year", () => {
+  let db: BetterSQLite3Database<typeof sqliteSchema>;
+  let appDb: Db;
+  let cleanup: () => void;
+  let personId: number;
+  let activeProfileId: number;
+  let contributionProfileId: number;
+
+  beforeAll(async () => {
+    const ctx = await createTestCaller();
+    db = ctx.db;
+    appDb = ctx.rawDb;
+    cleanup = ctx.cleanup;
+    personId = await seedPerson(db, "Alex", "1985-06-15");
+    await markPrimary(db, personId);
+    await seedRetirementSettings(db, personId);
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    activeProfileId = (db as any)
+      .insert(schema.retirementProfiles)
+      .values({ name: "Current Plan" })
+      .returning({ id: schema.retirementProfiles.id })
+      .get().id;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (db as any)
+      .update(schema.retirementSettings)
+      .set({ profileId: activeProfileId })
+      .run();
+    const jobId = seedJob(db, personId, { annualSalary: "150000" });
+    const profileId = await insertBudgetProfile(db, "Main Budget");
+    await insertBudgetItem(db, profileId, "Essentials", "Rent", [3000]);
+    const perfAcctId = seedPerformanceAccount(db, {
+      parentCategory: "Retirement",
+      accountType: "401k",
+      ownerPersonId: personId,
+    });
+    seedSnapshot(db, "2025-06-15", [
+      { performanceAccountId: perfAcctId, amount: "250000", taxType: "preTax" },
+    ]);
+    const contribAcctId = await seedContributionAccount(
+      db,
+      personId,
+      jobId,
+      perfAcctId,
+    );
+    contributionProfileId = await seedContributionProfileForAccounts(db, [
+      contribAcctId,
+    ]);
+  });
+
+  afterAll(() => cleanup());
+
+  const warningsWith = async (years: number[]) => {
+    const schema = await getSchema();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- dynamic schema import requires runtime cast
+    const rawDb = db as any;
+    rawDb.delete(schema.retirementBudgetChanges).run();
+    for (const projectionYear of years) {
+      rawDb
+        .insert(schema.retirementBudgetChanges)
+        .values({
+          profileId: activeProfileId,
+          projectionYear,
+          overrideMonthlyBudget: "4000",
+        })
+        .run();
+    }
+    const data = await fetchRetirementData(appDb, { contributionProfileId });
+    const input = (await buildEnginePayload(appDb, data, { asOf: new Date() }))!
+      .baseEngineInput;
+    return { firstYear: input.asOfDate.getFullYear(), input };
+  };
+
+  it("names each such year in one note, and no year at or after the first", async () => {
+    const { firstYear, input } = await warningsWith([2030, 2023, 2024, 2025]);
+    // The snapshot's day is the projection's "as of", so its first year is 2025.
+    expect(firstYear).toBe(2025);
+    expect(input.inputWarnings).toContain(
+      pastTypedBudgetNote([2023, 2024], 2025),
+    );
+    expect(
+      (input.inputWarnings ?? []).filter((w) => w.includes("2030")),
+    ).toEqual([]);
+    // Every typed figure still reaches the engine; the note changes nothing it reads.
+    expect(input.budgetOverrides.map((o) => o.year).sort()).toEqual([
+      2023, 2024, 2025, 2030,
+    ]);
+  });
+
+  it("adds no note when every typed figure is at or after the first year", async () => {
+    const { input } = await warningsWith([2025, 2030]);
+    expect(input.inputWarnings ?? []).not.toContainEqual(
+      expect.stringContaining("before this projection starts"),
+    );
   });
 });

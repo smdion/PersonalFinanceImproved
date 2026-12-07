@@ -134,7 +134,7 @@
     "src/components/retirement-projection/decumulation-config.tsx": 426,
     "src/components/retirement-projection/index.tsx": 147,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
-    "src/components/retirement-projection/overrides/override-forms.tsx": 375,
+    "src/components/retirement-projection/overrides/override-forms.tsx": 378,
     "src/components/retirement-projection/overrides/override-items.ts": 178,
     "src/components/retirement-projection/overrides/override-options.ts": 67,
     "src/components/retirement-projection/overrides/override-wizard-steps.tsx": 209,
@@ -235,7 +235,7 @@
     "src/lib/config/milestones.ts": 664,
     "src/lib/config/withdrawal-strategies.ts": 754,
     "src/lib/constants.ts": 347,
-    "src/lib/db/backup/backup-transforms.ts": 981,
+    "src/lib/db/backup/backup-transforms.ts": 982,
     "src/lib/db/backup/version-logic.ts": 523,
     "src/lib/db/migrate/reference-reconcile-core.ts": 754,
     "src/lib/db/pg/api-sync.ts": 550,
@@ -315,7 +315,7 @@
     "src/lib/pure/engine/types/accumulation.ts": 119,
     "src/lib/pure/engine/types/contribution-spec.ts": 93,
     "src/lib/pure/engine/types/decumulation.ts": 224,
-    "src/lib/pure/engine/types/projection-result.ts": 568,
+    "src/lib/pure/engine/types/projection-result.ts": 569,
     "src/lib/pure/engine/types/routing.ts": 83,
     "src/lib/pure/engine/withdrawal-cost-ranking.ts": 327,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
@@ -422,7 +422,7 @@
     "src/server/services/profiles/retirement-year.ts": 48,
     "src/server/services/profiles/salary-profile.ts": 210,
     "src/server/services/projection/coast-fire.ts": 287,
-    "src/server/services/projection/engine-payload/build-engine-payload.ts": 771,
+    "src/server/services/projection/engine-payload/build-engine-payload.ts": 763,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 447,
     "src/server/services/projection/projection-cache.ts": 183,
@@ -534,7 +534,7 @@
       "BudgetModeManager": 174
     },
     "src/components/budget/budget-summary-bar.tsx": {
-      "BudgetSummaryBar": 174
+      "BudgetSummaryBar": 166
     },
     "src/components/budget/budget-summary-table.tsx": {
       "BudgetSummaryTable": 517
@@ -1031,7 +1031,7 @@
       "computeCoastFireSimulation": 229
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
-      "buildEnginePayload": 691
+      "buildEnginePayload": 683
     },
     "src/server/services/projection/engine-payload/profile-switches.ts": {
       "buildProfileSwitches": 276

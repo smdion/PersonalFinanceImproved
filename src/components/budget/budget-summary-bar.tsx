@@ -11,7 +11,10 @@ import { useBudgetPageContext } from "./budget-page-context";
 import { computeTotalSinking, computeUnallocated } from "./helpers";
 import { ProfileViewingBadge } from "./profile-viewing-badge";
 import { Badge } from "@/components/ui/badge";
-import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
+import {
+  NO_SYNC_PROFILE_NOTE,
+  STALE_SYNC_LINK_NOTE,
+} from "@/lib/config/display-labels";
 import type { ColumnResult, PayrollBreakdown, SinkingFundLine } from "./types";
 
 type Props = {
@@ -67,6 +70,23 @@ function SyncBadge({
     >
       ⇄ {apiService.toUpperCase()} → {column ?? "Unknown"}
     </Badge>
+  );
+}
+
+/** Why this profile shows no sync buttons: the link names another profile, or none is chosen,
+ *  so the sync uses the active profile. */
+function SyncLinkNote({ linked }: { linked: boolean }) {
+  return linked ? (
+    <span
+      className="text-caption text-amber-600"
+      title="Sync buttons are only available on the API-linked profile"
+    >
+      Sync: linked to another profile
+    </span>
+  ) : (
+    <span className="text-caption text-muted" title={NO_SYNC_PROFILE_NOTE}>
+      Sync: no profile chosen (uses the active profile)
+    </span>
   );
 }
 
@@ -226,17 +246,9 @@ export function BudgetSummaryBar({
             </button>
           </>
         )}
-        {canEdit &&
-          apiService != null &&
-          apiSyncedProfile !== null &&
-          !synced && (
-            <span
-              className="text-caption text-amber-600"
-              title="Sync buttons are only available on the API-linked profile"
-            >
-              Sync: linked to another profile
-            </span>
-          )}
+        {canEdit && apiService != null && !synced && (
+          <SyncLinkNote linked={apiSyncedProfile !== null} />
+        )}
         {isSavingBatch && (
           <span className="text-caption text-muted">Saving…</span>
         )}

@@ -7,7 +7,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { resetTrpcMock } from "./trpc-mock";
-import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
+import {
+  NO_SYNC_PROFILE_NOTE,
+  STALE_SYNC_LINK_NOTE,
+} from "@/lib/config/display-labels";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -108,6 +111,19 @@ describe("BudgetSummaryBar", () => {
     renderBar(null);
     expect(screen.queryByText("Push to YNAB")).toBeNull();
     expect(screen.queryByText("Sync: linked to another profile")).toBeNull();
+  });
+
+  it("says no profile is chosen, and that sync uses the active one, with no link", () => {
+    renderBar(null);
+    expect(screen.getByTitle(NO_SYNC_PROFILE_NOTE).textContent).toBe(
+      "Sync: no profile chosen (uses the active profile)",
+    );
+    expect(screen.queryByText("Push to YNAB")).toBeNull();
+  });
+
+  it("says nothing of a missing profile while a link is chosen", () => {
+    renderBar({ id: 2, stale: false });
+    expect(screen.queryByTitle(NO_SYNC_PROFILE_NOTE)).toBeNull();
   });
 });
 

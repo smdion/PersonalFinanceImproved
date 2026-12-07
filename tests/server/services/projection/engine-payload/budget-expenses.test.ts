@@ -1,7 +1,11 @@
 /* eslint-disable no-restricted-syntax -- partial fixtures cast to Drizzle row types */
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { resolvePhaseExpenses } from "@/server/services/projection/engine-payload/budget-expenses";
+import {
+  resolvePhaseExpenses,
+  typedBudgets,
+} from "@/server/services/projection/engine-payload/budget-expenses";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels";
 
 // The lines' own amounts, recording which items were resolved.
 const resolveLinked = vi.hoisted(() =>
@@ -104,5 +108,33 @@ describe("resolvePhaseExpenses with a typed $0", () => {
     expect(resolveLinked).toHaveBeenCalledTimes(2);
     expect(r.accumulationTyped).toBe(false);
     expect(r.decumulationTyped).toBe(false);
+  });
+});
+
+describe("typedBudgets", () => {
+  type Rows = Parameters<typeof typedBudgets>[0];
+  const rows = (years: number[], profileId = 1) =>
+    years.map((projectionYear) => ({
+      profileId,
+      projectionYear,
+      overrideMonthlyBudget: "4000",
+      notes: null,
+    })) as unknown as Rows;
+
+  it("names the active profile's years before the first year in order, in one note", () => {
+    const typed = typedBudgets(
+      [...rows([2026, 2024, 2021]), ...rows([2019], 2)],
+      1,
+      2026,
+    );
+    expect(typed.notes).toEqual([pastTypedBudgetNote([2021, 2024], 2026)]);
+    expect(typed.dbBudgetOverrides.map((o) => o.year)).toEqual([
+      2026, 2024, 2021,
+    ]);
+  });
+
+  it("says nothing when no typed year is before the first year", () => {
+    expect(typedBudgets(rows([2026, 2030]), 1, 2026).notes).toEqual([]);
+    expect(typedBudgets(rows([]), 1, 2026).notes).toEqual([]);
   });
 });

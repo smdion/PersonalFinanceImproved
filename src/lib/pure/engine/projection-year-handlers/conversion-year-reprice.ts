@@ -141,8 +141,8 @@ const noConversion = (flow: PricedTerms): Converted => ({
 });
 
 /** A conversion's whole tax: its ordinary tax plus what it adds to the year's gains tax and NIIT,
- *  the gains its own tax sale realizes (the Retirement brokerage's, at average cost) included.
- *  That sale pays its own tax too, so it is found in passes from the ordinary tax up. */
+ *  its own tax sale's gains (Retirement brokerage, average cost) included. That sale pays tax
+ *  too: passes start at the ordinary tax or a smaller conversion's settled sale (`yearSaleSettler`). */
 export function conversionTaxOnTop(
   ctx: ProjectionContext,
   state: Pick<ProjectionLoopState, "indBalance" | "brokBasis">,

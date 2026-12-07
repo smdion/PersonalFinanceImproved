@@ -51,7 +51,7 @@ import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
-import { resolvePhaseExpenses } from "./budget-expenses";
+import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
 import {
   buildProfileSwitches,
   capAgeSteps,
@@ -349,17 +349,9 @@ export async function buildEnginePayload(
 
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
+  const typed = typedBudgets(budgetOverrideRows, activeProfileId, currentYear);
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
-
-  const budgetChanges = budgetOverrideRows.filter(
-    (o) => o.profileId === activeProfileId,
-  );
-  const dbBudgetOverrides = budgetChanges.map((o) => ({
-    year: o.projectionYear,
-    value: toNumber(o.overrideMonthlyBudget),
-    notes: o.notes ?? undefined,
-  }));
 
   // Return rates — include the floor rate (highest age ≤ current age) so the
   // engine always has a rate for the starting year, plus all future rates.
@@ -391,7 +383,7 @@ export async function buildEnginePayload(
     retirementProfile: retProfiles.find((p) => p.id === settings.profileId),
     opts: profileOpts,
   });
-  inputWarnings.push(...years.notes, ...retirementBudget.notes);
+  inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
@@ -626,7 +618,7 @@ export async function buildEnginePayload(
     perPersonSalaryOverrides: hasMultiplePeople
       ? perPersonSalaryOverrides
       : undefined,
-    budgetOverrides: dbBudgetOverrides,
+    budgetOverrides: typed.dbBudgetOverrides,
     irsLimitCaps: {
       ...irsLimitYears,
       people: irsLimitPeople,
@@ -733,7 +725,7 @@ export async function buildEnginePayload(
     salaryByPerson,
     hasMultiplePeople,
     salaryOverrideRows,
-    budgetOverrideRows: budgetChanges,
+    budgetOverrideRows: typed.budgetChanges,
     perPersonSettings,
     budgetProfileSummaries,
     selectedScenario,
@@ -764,7 +756,7 @@ export async function buildEnginePayload(
     perfRetirementBehaviorMap,
     perfAccountMap,
     dbSalaryOverrides,
-    dbBudgetOverrides,
+    dbBudgetOverrides: typed.dbBudgetOverrides,
     // The base engine input (callers add overrides + decumulationDefaults)
     baseEngineInput,
   };

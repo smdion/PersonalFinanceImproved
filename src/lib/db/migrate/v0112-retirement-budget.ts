@@ -1,7 +1,8 @@
 /** The Retirement budget tag, live and on restore: the three app settings the
  *  Retirement page sent as the Retirement budget go onto every Retirement
- *  Profile, read as the page read them, and the settings are deleted. */
+ *  Profile, read as the page wrote them, and the settings are deleted. */
 // No import from migration-converters.ts, which registers this one.
+import { roundToCents } from "../../utils/math";
 import { storedInteger } from "../../utils/stored-integer";
 import { parsedJson, type Row } from "./converter-rows";
 import type { RowDelete, RowUpdate } from "./converter-writes";
@@ -17,14 +18,22 @@ export const RETIREMENT_BUDGET_KEYS = [
   "retirement_dec_expense_override",
 ] as const;
 
-/** The typed amount as the page sent it: nothing for a falsy value, else
- *  dollars from 0 to what numeric(14,2) holds. The page writes digit text, so
- *  "0" is a $0 budget; anything else is unreadable. */
+/** Plain decimal text with surrounding spaces; the bound refuses a negative. */
+const PLAIN_DECIMAL = /^\s*-?(\d+\.?\d*|\.\d+)\s*$/;
+
+/** The typed amount: nothing for an absent or empty value, else a number or
+ *  plain decimal text, to the cent, from 0 to what numeric(14,2) holds. A typed
+ *  $0 is a typed amount; anything else is unreadable. */
 function typedAmount(value: unknown): number | null | undefined {
-  if (!value) return null;
+  if (value == null || value === "") return null;
   const amount =
-    typeof value === "number" ? value : Number.parseFloat(String(value));
-  return amount >= 0 && amount < 1e12 ? amount : undefined;
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && PLAIN_DECIMAL.test(value)
+        ? Number(value)
+        : Number.NaN;
+  const cents = roundToCents(amount);
+  return cents >= 0 && cents < 1e12 ? cents : undefined;
 }
 
 /** The most retirement_budget_column (int4) holds. */

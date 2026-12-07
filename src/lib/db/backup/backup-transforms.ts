@@ -84,6 +84,7 @@ const ASSET_CLASS_BUCKETS_TAGS = [
  */
 export const REBUILT_ON_RESTORE: Readonly<Record<string, string>> = {
   asset_class_buckets: "asset_class_params",
+  retirement_budget_changes: "retirement_budget_overrides",
 };
 
 /**
