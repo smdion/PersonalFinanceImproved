@@ -97,6 +97,9 @@ export const ltcgBracketsSchema = z
 export const irmaaBracketEntrySchema = z.object({
   magiThreshold: z.number(),
   annualSurcharge: z.number(),
+  /** Its Part B and Part D parts, when it splits the surcharge (`irmaaPartsSplitSurcharge`). */
+  partB: z.number().optional(),
+  partD: z.number().optional(),
 });
 
 /** irmaa_brackets.brackets — ordered list of IRMAA bracket entries (the

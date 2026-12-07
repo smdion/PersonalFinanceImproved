@@ -89,6 +89,22 @@ export function getIrmaaCost(
   return surcharge;
 }
 
+/** Whether a tier's Part B and Part D parts split its surcharge: both numbers of 0 or more
+ *  that sum to it, to the cent. */
+export function irmaaPartsSplitSurcharge(
+  partB: unknown,
+  partD: unknown,
+  annualSurcharge: number,
+): boolean {
+  const part = (n: unknown): n is number =>
+    typeof n === "number" && Number.isFinite(n) && n >= 0;
+  return (
+    part(partB) &&
+    part(partD) &&
+    Math.abs(partB + partD - annualSurcharge) < 0.005
+  );
+}
+
 /** Whether `magi` is in tier `b`: above its threshold, or at it for the top
  *  tier (20 CFR 418.1115(b)(3)(v), (c)(3)(v)). */
 function reachesTier(magi: number, b: IrmaaBracket, top: boolean): boolean {

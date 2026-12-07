@@ -3,6 +3,7 @@
  *  read schemas; a negative withholding row stored before reads as 0%. */
 import { z } from "zod/v4";
 import { zCentsNumber } from "@/lib/utils/zod-fields";
+import { irmaaPartsSplitSurcharge } from "@/lib/config/irmaa-tables";
 import {
   fplByHouseholdAmountsSchema,
   irmaaBracketsSchema,
@@ -29,9 +30,24 @@ export const ltcgBracketsWriteSchema = z
   .array(z.object({ threshold: dollars.nullable(), rate }))
   .pipe(ltcgBracketsSchema);
 
-/** irmaa_brackets.brackets as saved, then checked as the read schema checks them. */
+/** irmaa_brackets.brackets as saved, then checked as the read schema checks them. A row keeps
+ *  its Part B/Part D split only while the parts still sum to its surcharge (an edited
+ *  surcharge drops it), so an unchanged save stores the row as it was. */
 export const irmaaBracketsWriteSchema = z
-  .array(z.object({ magiThreshold: dollars, annualSurcharge: dollars }))
+  .array(
+    z
+      .object({
+        magiThreshold: dollars,
+        annualSurcharge: dollars,
+        partB: dollars.optional(),
+        partD: dollars.optional(),
+      })
+      .transform(({ partB, partD, ...row }) =>
+        irmaaPartsSplitSurcharge(partB, partD, row.annualSurcharge)
+          ? { ...row, partB, partD }
+          : row,
+      ),
+  )
   .pipe(irmaaBracketsSchema);
 
 /** fpl_by_household.amounts as saved: every household size's dollars. */
