@@ -13,6 +13,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
 import { formatCurrency } from "@/lib/utils/format";
+import { eq } from "drizzle-orm";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -110,5 +111,26 @@ describe("House page", () => {
       formatCurrency(current.mortgageBalance),
     );
     expect(card("Equity")).toContain(formatCurrency(current.houseEquity));
+  });
+
+  it("names the loan its calculated balance is for, beside a total of two loans", async () => {
+    const { caller, db } = page.household();
+    const schema = await import("@/lib/db/schema-sqlite");
+    const { activeLoanId } = await caller.mortgage.computeActiveSummary();
+    const loan = db
+      .select()
+      .from(schema.mortgageLoans)
+      .all()
+      .find((l) => l.id === activeLoanId)!;
+    db.update(schema.mortgageLoans)
+      .set({ apiBalance: "123456.78", apiBalanceDate: "2026-01-01" })
+      .where(eq(schema.mortgageLoans.id, loan.id))
+      .run();
+    page.fresh();
+    await page.mount();
+    const balance = screen
+      .getByRole("heading", { name: "Mortgage Balance" })
+      .closest(".rounded-lg")!.textContent;
+    expect(balance).toContain(`Calculated for ${loan.name}: $`);
   });
 });

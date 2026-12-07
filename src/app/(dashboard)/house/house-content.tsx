@@ -180,7 +180,7 @@ export function HouseContent() {
             label={
               loanResult?.apiBalance != null &&
               loanResult.calculatedBalance != null
-                ? `Calculated: ${formatCurrency(loanResult.calculatedBalance)}`
+                ? `Calculated for ${loanResult.name}: ${formatCurrency(loanResult.calculatedBalance)}`
                 : undefined
             }
           />
