@@ -3,7 +3,7 @@
 /** Settings tab for managing household members (name, date of birth, primary flag, spouse) using the generic DataTable with an inline person form. */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { useUser, isAdmin } from "@/lib/context/user-context";
+import { useUser, isAdmin, canTakeStep } from "@/lib/context/user-context";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { Toggle } from "@/components/ui/toggle";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
@@ -37,7 +37,13 @@ export function PeopleSettings() {
     <div className="space-y-3">
       {primary && otherPrimaries.length > 0 && (
         <StoredDataNotes
-          notes={[manyPrimaryPeopleNote(primary.name, otherPrimaries, admin)]}
+          notes={[
+            manyPrimaryPeopleNote(
+              primary.name,
+              otherPrimaries,
+              canTakeStep(user),
+            ),
+          ]}
         />
       )}
       <DataTable

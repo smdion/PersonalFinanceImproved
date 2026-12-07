@@ -18,6 +18,9 @@ export const PERMISSIONS = [
 
 export type Permission = (typeof PERMISSIONS)[number];
 
+/** The gate on a procedure: the admin role, or one permission (admins hold all). */
+export type StepGate = "admin" | Permission;
+
 /** app_settings key prefix for RBAC group overrides. */
 export const RBAC_SETTINGS_PREFIX = "rbac_group_";
 export const RBAC_ADMIN_GROUP_KEY = "rbac_admin_group";

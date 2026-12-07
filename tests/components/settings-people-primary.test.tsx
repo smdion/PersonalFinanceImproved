@@ -6,9 +6,9 @@ import { render, screen, fireEvent } from "@testing-library/react";
 
 let currentRole: "admin" | "viewer" = "admin";
 
-vi.mock("@/lib/context/user-context", () => ({
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
   useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
-  isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 
 vi.mock("@/lib/trpc", async () => ({
@@ -20,12 +20,17 @@ import {
   manyPrimaryPeopleNote,
   unusedPrimaryMarkHint,
 } from "@/lib/config/display-labels";
+import { PERMISSIONS } from "@/lib/config/permissions";
+import { canTakeStep } from "@/lib/context/user-context";
 import {
   mutationCalls,
   resetTrpcMock,
   setQuery,
   utilsCalls,
 } from "./trpc-mock";
+
+const asAdmin = canTakeStep({ name: "Alex", role: "admin", permissions: [] });
+const asViewer = canTakeStep({ name: "Sam", role: "viewer", permissions: [] });
 
 const person = (id: number, name: string, isPrimaryUser: boolean) => ({
   id,
@@ -50,7 +55,7 @@ describe("PeopleSettings primary note", () => {
     ]);
     render(<PeopleSettings />);
     expect(
-      screen.getByText(manyPrimaryPeopleNote("Ben", ["Cal"], true)),
+      screen.getByText(manyPrimaryPeopleNote("Ben", ["Cal"], asAdmin)),
     ).toBeInTheDocument();
   });
 
@@ -59,7 +64,7 @@ describe("PeopleSettings primary note", () => {
     setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", true)]);
     render(<PeopleSettings />);
     expect(
-      screen.getByText(manyPrimaryPeopleNote("Ann", ["Ben"], false)),
+      screen.getByText(manyPrimaryPeopleNote("Ann", ["Ben"], asViewer)),
     ).toBeInTheDocument();
   });
 
@@ -116,16 +121,24 @@ describe("PeopleSettings primary note", () => {
 
 describe("manyPrimaryPeopleNote", () => {
   it("says which person Ledgr uses and how to pick another", () => {
-    expect(manyPrimaryPeopleNote("Ann", ["Ben"], true)).toBe(
+    expect(manyPrimaryPeopleNote("Ann", ["Ben"], asAdmin)).toBe(
       "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
     );
-    expect(manyPrimaryPeopleNote("Ann", ["Ben", "Cal"], true)).toBe(
+    expect(manyPrimaryPeopleNote("Ann", ["Ben", "Cal"], asAdmin)).toBe(
       "Ann, Ben and Cal are all marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
     );
   });
 
   it("for someone who can't edit people, says an admin can pick another", () => {
-    expect(manyPrimaryPeopleNote("Ann", ["Ben"], false)).toBe(
+    const withEveryPermission = canTakeStep({
+      name: "Sam",
+      role: "viewer",
+      permissions: [...PERMISSIONS],
+    });
+    expect(manyPrimaryPeopleNote("Ann", ["Ben"], withEveryPermission)).toBe(
+      "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. An admin can pick another.",
+    );
+    expect(manyPrimaryPeopleNote("Ann", ["Ben"], asViewer)).toBe(
       "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. An admin can pick another.",
     );
   });

@@ -2,6 +2,7 @@
 
 import { createContext, useContext } from "react";
 import type { Permission } from "@/lib/config/permissions";
+import type { CanTake } from "@/lib/config/display-labels";
 
 type UserContextValue = {
   name: string;
@@ -35,4 +36,10 @@ export function isAdmin(user: UserContextValue): boolean {
 /** Check if user has a specific permission (admin always passes) */
 export function hasPermission(user: UserContextValue, p: Permission): boolean {
   return user.role === "admin" || user.permissions.includes(p);
+}
+
+/** Whether the user passes a step's gate, for a note's remedy (`remedyText`). */
+export function canTakeStep(user: UserContextValue): CanTake {
+  return (gate) =>
+    gate === "admin" ? isAdmin(user) : hasPermission(user, gate);
 }
