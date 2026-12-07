@@ -12,7 +12,6 @@ import type {
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
-  BudgetMonth,
   BudgetMonthDetail,
   BudgetTransaction,
   NewBudgetTransaction,
@@ -29,7 +28,6 @@ import {
 import {
   mapAccount,
   mapCategoryGroup,
-  mapMonth,
   mapMonthDetail,
   mapTransaction,
 } from "./ynab-mappers";
@@ -169,34 +167,9 @@ export class YnabClient implements BudgetAPIClient {
       .map(mapCategoryGroup);
   }
 
-  async getMonths(start: string, _end: string): Promise<BudgetMonth[]> {
-    // YNAB returns all months; we filter client-side
-    const res = await this.request(pathOf`/months`, ynabSchemas.months);
-    return res.data.months
-      .filter((m) => m.month >= start && m.month <= _end)
-      .map(mapMonth);
-  }
-
   async getMonthDetail(month: string): Promise<BudgetMonthDetail> {
     const res = await this.request(pathOf`/months/${month}`, ynabSchemas.month);
     return mapMonthDetail(res.data.month);
-  }
-
-  async updateCategoryBudgeted(
-    month: string,
-    categoryId: string,
-    amount: number,
-  ): Promise<void> {
-    await this.request(
-      pathOf`/months/${month}/categories/${categoryId}`,
-      ynabSchemas.written,
-      {
-        method: "PATCH",
-        body: JSON.stringify({
-          category: { budgeted: toMilliunits(amount) },
-        }),
-      },
-    );
   }
 
   /** Reads the category for a monthly goal (only a plain monthly target or
@@ -346,26 +319,5 @@ export class YnabClient implements BudgetAPIClient {
       ynabSchemas.transactions,
     );
     return res.data.transactions.filter((t) => !t.deleted).map(mapTransaction);
-  }
-
-  async updateTransaction(
-    txId: string,
-    tx: Partial<NewBudgetTransaction>,
-  ): Promise<void> {
-    const body: Record<string, unknown> = {};
-    if (tx.accountId !== undefined) body.account_id = tx.accountId;
-    if (tx.date !== undefined) body.date = tx.date;
-    if (tx.amount !== undefined) body.amount = toMilliunits(tx.amount);
-    if (tx.payeeName !== undefined) body.payee_name = tx.payeeName;
-    if (tx.categoryId !== undefined) body.category_id = tx.categoryId;
-    if (tx.memo !== undefined) body.memo = tx.memo;
-    if (tx.cleared !== undefined)
-      body.cleared = tx.cleared ? "cleared" : "uncleared";
-    if (tx.approved !== undefined) body.approved = tx.approved;
-
-    await this.request(pathOf`/transactions/${txId}`, ynabSchemas.written, {
-      method: "PUT",
-      body: JSON.stringify({ transaction: body }),
-    });
   }
 }

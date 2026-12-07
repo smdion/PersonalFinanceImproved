@@ -11,7 +11,6 @@ import type {
   BudgetAccount,
   BudgetCategoryGroup,
   BudgetCategory,
-  BudgetMonth,
   BudgetMonthDetail,
   BudgetTransaction,
   NewBudgetTransaction,
@@ -81,8 +80,7 @@ async function inBatches<T>(
 }
 
 /** Actual's month id. The wrapper's `/months/:id` wants `YYYY-MM`; callers pass
- *  YNAB's `YYYY-MM-01`, and getMonths passes Actual's own bare ids: the slice
- *  takes both. */
+ *  YNAB's `YYYY-MM-01`. */
 function toActualMonthId(month: string): string {
   return month.slice(0, 7);
 }
@@ -350,23 +348,6 @@ export class ActualClient implements BudgetAPIClient {
     });
   }
 
-  /** `GET /months` returns bare month-id strings (`"2020-01"`), not
-   *  `ActualMonth` objects; only `GET /months/:id` carries
-   *  income/budgeted/spent, so each month in range is fetched on its own. */
-  async getMonths(start: string, end: string): Promise<BudgetMonth[]> {
-    const res = await this.request(pathOf`/months`, actualSchemas.monthIds);
-    const inRange = res.data.filter((id) => id >= start && id <= end);
-    // Batched, not one unbounded Promise.all fan-out — a wide date range could otherwise fire dozens of
-    // concurrent requests at the actual-http-api wrapper at once. No
-    // live caller today, but this is the shape any future one inherits.
-    const details: BudgetMonthDetail[] = [];
-    await inBatches(inRange, WRAPPER_BATCH_SIZE, async (id) => {
-      details.push(await this.getMonthDetail(id));
-    });
-    details.sort((a, b) => a.month.localeCompare(b.month));
-    return details.map(({ categories: _categories, ...month }) => month);
-  }
-
   async getMonthDetail(month: string): Promise<BudgetMonthDetail> {
     const res = await this.request(
       pathOf`/months/${toActualMonthId(month)}`,
@@ -413,23 +394,6 @@ export class ActualClient implements BudgetAPIClient {
         );
       }
     }
-  }
-
-  /** The wrapper's `PATCH /months/:month/categories/:id` requires the body
-   *  nested under a non-empty `category` object, not a flat body. */
-  async updateCategoryBudgeted(
-    month: string,
-    categoryId: string,
-    amount: number,
-  ): Promise<void> {
-    await this.request(
-      pathOf`/months/${toActualMonthId(month)}/categories/${categoryId}`,
-      actualSchemas.written,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ category: { budgeted: toCents(amount) } }),
-      },
-    );
   }
 
   /** Actual's API can't write a structured goal, so a goal is a `#template`
@@ -587,31 +551,5 @@ export class ActualClient implements BudgetAPIClient {
     );
     // Its one reader matches on the memo, so no names are looked up.
     return res.data.map((t) => mapTransaction(t, NO_NAMES));
-  }
-
-  /** The wrapper's `PATCH /transactions/:id` requires the body nested under
-   *  a non-empty `transaction` object, as `createTransaction` does. */
-  async updateTransaction(
-    txId: string,
-    tx: Partial<NewBudgetTransaction>,
-  ): Promise<void> {
-    const transaction: Record<string, unknown> = {};
-    if (tx.date !== undefined) transaction.date = tx.date;
-    if (tx.amount !== undefined) transaction.amount = toCents(tx.amount);
-    if (tx.payeeName !== undefined) transaction.payee_name = tx.payeeName;
-    if (tx.categoryId !== undefined) transaction.category = tx.categoryId;
-    if (tx.memo !== undefined) transaction.notes = tx.memo;
-    if (tx.cleared !== undefined) transaction.cleared = tx.cleared;
-    if (tx.reconciled !== undefined) {
-      transaction.reconciled = tx.reconciled;
-      // Same defensive coupling as createTransaction: reconciled implies
-      // cleared, and wins over an explicit cleared:false in the same call.
-      if (tx.reconciled) transaction.cleared = true;
-    }
-
-    await this.request(pathOf`/transactions/${txId}`, actualSchemas.written, {
-      method: "PATCH",
-      body: JSON.stringify({ transaction }),
-    });
   }
 }

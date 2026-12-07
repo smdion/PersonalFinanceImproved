@@ -158,7 +158,7 @@ type World = {
   prefix: string;
   cases: { [M in keyof BudgetAPIClient]: Case[] };
   /** Recorded defects: each test fails today, named for its v0.11 item. */
-  defects: Partial<Record<"months" | "patchDate" | "rejectedOnce", Case>>;
+  defects: Partial<Record<"rejectedOnce", Case>>;
 };
 
 const ok = (method: string, p: string, responseBody: unknown): Pair => ({
@@ -301,23 +301,6 @@ const actual: World = {
         },
       },
     ],
-    getMonths: [
-      {
-        // Actual's own month ids; YYYY-MM-01 bounds are a defect below.
-        answers: [endpoint("months"), ...syncAll],
-        run: (c) => c.getMonths("2026-11", "2026-11"),
-        check: (r) =>
-          expect(r).toEqual([
-            {
-              month: "2026-11",
-              income: 0,
-              budgeted: 1758.95,
-              activity: -232.53,
-              toBeBudgeted: 10679.49,
-            },
-          ]),
-      },
-    ],
     getMonthDetail: [
       {
         answers: syncAll,
@@ -327,22 +310,6 @@ const actual: World = {
           expect(m).toMatchObject({ month: "2026-11", budgeted: 1758.95 });
           expect(m.categories).toHaveLength(16);
           expect(sent[0]?.path).toBe("/months/2026-11");
-        },
-      },
-    ],
-    updateCategoryBudgeted: [
-      {
-        answers: [endpoint("patch-budgeted")],
-        run: (c) => c.updateCategoryBudgeted("2026-12-01", C.car, 43.21),
-        check: (r, sent) => {
-          expect(r).toBeUndefined();
-          expect(sent).toEqual([
-            {
-              method: "PATCH",
-              path: endpoint("patch-budgeted").path,
-              body: endpoint("patch-budgeted").requestBody,
-            },
-          ]);
         },
       },
     ],
@@ -433,22 +400,6 @@ const actual: World = {
         check: (r) => expect(r).toBeNull(),
       },
     ],
-    updateTransaction: [
-      {
-        answers: [endpoint("patch-transaction")],
-        run: (c) =>
-          c.updateTransaction("01a645e0-bf0c-4597-a2cc-3fd9568591ae", {
-            memo: "fixture post patched",
-            reconciled: true,
-          }),
-        check: (r, sent) => {
-          expect(r).toBeUndefined();
-          expect(sent[0]?.body).toEqual(
-            endpoint("patch-transaction").requestBody,
-          );
-        },
-      },
-    ],
     deleteTransaction: [
       {
         answers: [endpoint("delete-transaction")],
@@ -496,21 +447,6 @@ const actual: World = {
     ],
   },
   defects: {
-    months: {
-      answers: [endpoint("months"), ...syncAll],
-      run: (c) => c.getMonths("2026-11-01", "2026-11-01"),
-      check: (r) => expect(r).toHaveLength(1),
-    },
-    patchDate: {
-      answers: recording("patch-malformed-date-accepted"),
-      run: (c) =>
-        settle(
-          c.updateTransaction("689d2414-39ad-4777-931c-e9aefd579787", {
-            date: "06/10/2026",
-          }),
-        ),
-      check: (r) => expect(r).toBeInstanceOf(BudgetApiError),
-    },
     rejectedOnce: {
       // The note read reuses note-empty's answer; the PUT is the recording.
       answers: [
@@ -704,35 +640,6 @@ const ynab: World = {
         },
       },
     ],
-    getMonths: [
-      {
-        answers: [
-          ok("GET", `/budgets/${YNAB_BUDGET}/months`, {
-            data: {
-              months: [
-                ynabMonth({ month: "2026-10-01" }),
-                ynabMonth({
-                  month: "2026-11-01",
-                  budgeted: 1_758_950,
-                  to_be_budgeted: 10_679_490,
-                }),
-              ],
-            },
-          }),
-        ],
-        run: (c) => c.getMonths("2026-11-01", "2026-11-01"),
-        check: (r) =>
-          expect(r).toEqual([
-            {
-              month: "2026-11-01",
-              income: 0,
-              budgeted: 1758.95,
-              activity: 0,
-              toBeBudgeted: 10679.49,
-            },
-          ]),
-      },
-    ],
     getMonthDetail: [
       {
         answers: [
@@ -750,31 +657,6 @@ const ynab: World = {
           const m = r as Awaited<ReturnType<BudgetAPIClient["getMonthDetail"]>>;
           expect(m.month).toBe("2026-11-01");
           expect(m.categories.map((x) => x.groupName)).toEqual(["Expenses"]);
-        },
-      },
-    ],
-    updateCategoryBudgeted: [
-      {
-        answers: [
-          ok(
-            "PATCH",
-            `/budgets/${YNAB_BUDGET}/months/2026-12-01/categories/cat-groc`,
-            { data: {} },
-          ),
-        ],
-        run: (c) => c.updateCategoryBudgeted("2026-12-01", "cat-groc", 43.21),
-        check: (_r, sent) =>
-          expect(sent[0]?.body).toEqual({ category: { budgeted: 43_210 } }),
-      },
-      {
-        answers: ynabFailure("deleted-category"),
-        run: (c) =>
-          withRetries(
-            c.updateCategoryBudgeted("2026-12-01", "cat-gone", 43.21),
-          ),
-        check: (r, sent) => {
-          expect(r).toMatchObject({ code: "client", status: 404 });
-          expect(sent.map((s) => s.method)).toEqual(["PATCH"]);
         },
       },
     ],
@@ -922,19 +804,6 @@ const ynab: World = {
         check: (r) => expect(r).toBeNull(),
       },
     ],
-    updateTransaction: [
-      {
-        answers: [
-          ok("PUT", `/budgets/${YNAB_BUDGET}/transactions/tx-1`, { data: {} }),
-        ],
-        run: (c) =>
-          c.updateTransaction("tx-1", { memo: "patched", cleared: true }),
-        check: (_r, sent) =>
-          expect(sent[0]?.body).toEqual({
-            transaction: { memo: "patched", cleared: "cleared" },
-          }),
-      },
-    ],
     deleteTransaction: [
       {
         answers: [
@@ -1048,14 +917,6 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
     d.check(await d.run(client), sent);
   };
   if (service === "actual") {
-    it.fails(
-      "getMonths takes the YYYY-MM-01 bounds every other member takes (v0.11 getMonths month format, todo/v0.11.x.md dead write paths)",
-      defect("months"),
-    );
-    it.fails(
-      "a PATCH date Actual ignores isn't reported as done (v0.11 Actual answers 200 for writes it didn't apply)",
-      defect("patchDate"),
-    );
     it.fails(
       "a write the wrapper rejects is sent once (v0.11 the wrapper's 500 covers genuine rejections)",
       defect("rejectedOnce"),

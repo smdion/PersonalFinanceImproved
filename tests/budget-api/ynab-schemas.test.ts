@@ -133,16 +133,6 @@ describe("every spec-built response passes its schema", () => {
       },
     ],
     ["category", ynabSchemas.category, { data: { category: ynabCategory() } }],
-    [
-      "months",
-      ynabSchemas.months,
-      {
-        data: {
-          months: [ynabMonth({ categories: undefined })],
-          server_knowledge: 10,
-        },
-      },
-    ],
     ["month", ynabSchemas.month, month()],
     ["transactions", ynabSchemas.transactions, transactions()],
     [

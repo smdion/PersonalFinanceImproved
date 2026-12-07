@@ -328,39 +328,6 @@ describe("ActualClient", () => {
     });
   });
 
-  describe("getMonths", () => {
-    // GET /months returns a bare array of month-id strings, NOT rich
-    // month objects — re-verified live against a deployed actual-http-api
-    // instance (148-entry array of strings like "2027-07"). Real data only
-    // comes from GET /months/:id, so getMonths filters the id list to the
-    // requested range and fetches each one's detail.
-    it("filters month ids by date range, then fetches each one's real detail", async () => {
-      mockFetch.mockReturnValueOnce(
-        jsonResponse({ data: ["2025-12", "2026-01", "2026-02"] }),
-      );
-      const monthDetail = (month: string, totalIncome: number) =>
-        jsonResponse({
-          data: {
-            month,
-            totalIncome,
-            totalBudgeted: -500000,
-            totalSpent: -450000,
-            toBudget: 50000,
-            categoryGroups: [],
-          },
-        });
-      mockFetch.mockReturnValueOnce(monthDetail("2026-01", 600000));
-      mockFetch.mockReturnValueOnce(monthDetail("2026-02", 600000));
-
-      const months = await client.getMonths("2026-01", "2026-02");
-      expect(months).toHaveLength(2);
-      expect(months[0]!.month).toBe("2026-01");
-      expect(months[0]!.income).toBe(6000); // 600000 cents = $6000
-      // 2025-12 is out of range — only 3 fetch calls total (list + 2 details).
-      expect(mockFetch).toHaveBeenCalledTimes(3);
-    });
-  });
-
   describe("findCreatedTransaction", () => {
     const tx = {
       importKey: "push-1",
@@ -596,27 +563,6 @@ describe("ActualClient", () => {
       const postBody = JSON.parse(mockFetch.mock.calls[0]![1].body);
       expect(postBody.transaction.reconciled).toBe(true);
       expect(postBody.transaction.cleared).toBe(true);
-    });
-  });
-
-  describe("updateTransaction", () => {
-    it("sends partial update with cents conversion, nested under `transaction`", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-1", {
-        amount: -75,
-        memo: "Updated",
-      });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction.amount).toBe(-7500);
-      expect(body.transaction.notes).toBe("Updated");
-    });
-
-    it("sets cleared: true when reconciled: true is sent, even without an explicit cleared field", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-1", { reconciled: true });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction.reconciled).toBe(true);
-      expect(body.transaction.cleared).toBe(true);
     });
   });
 
@@ -1099,25 +1045,6 @@ describe("ActualClient", () => {
       await expect(client.getMonthDetail("2026-01")).rejects.toMatchObject({
         code: "client",
       });
-    });
-  });
-
-  describe("updateCategoryBudgeted", () => {
-    it("PATCHes with cents conversion, nested under `category` (actual-http-api's real request shape)", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateCategoryBudgeted("2026-01", "cat-1", 150);
-      const [url, init] = mockFetch.mock.calls[0]!;
-      expect(url).toContain("/months/2026-01");
-      expect(init.method).toBe("PATCH");
-      expect(JSON.parse(init.body).category.budgeted).toBe(15000);
-    });
-
-    it("also strips the day component from a YYYY-MM-01 month", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateCategoryBudgeted("2026-08-01", "cat-1", 150);
-      const url = mockFetch.mock.calls[0]![0] as string;
-      expect(url).toContain("/months/2026-08/categories/cat-1");
-      expect(url).not.toContain("2026-08-01");
     });
   });
 

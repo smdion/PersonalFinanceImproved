@@ -4,7 +4,6 @@
 import type {
   BudgetAccount,
   BudgetCategoryGroup,
-  BudgetMonth,
   BudgetMonthDetail,
   BudgetTransaction,
   NewBudgetTransaction,
@@ -40,21 +39,10 @@ export interface BudgetAPIClient {
   /** Category groups with nested categories; numbers are `asOf`'s month's. */
   getCategories(asOf: Date): Promise<BudgetCategoryGroup[]>;
 
-  /** List monthly summaries for a date range */
-  getMonths(start: string, end: string): Promise<BudgetMonth[]>;
-
   /** Detailed month with per-category data. Callers always pass `month` as
    *  `YYYY-MM-01`; each client converts to its own wire format (Actual's
    *  wrapper wants `YYYY-MM`, see ActualClient's `toActualMonthId`). */
   getMonthDetail(month: string): Promise<BudgetMonthDetail>;
-
-  /** Update the budgeted amount for a category in a month.
-   *  `month` format: same `YYYY-MM-01` contract as getMonthDetail above. */
-  updateCategoryBudgeted(
-    month: string,
-    categoryId: string,
-    amount: number,
-  ): Promise<void>;
 
   /** Reads and checks a goal write (`"conflict"` if the target has another
    *  shape); `apply()` only writes, so a push reads every item first. Each
@@ -77,12 +65,6 @@ export interface BudgetAPIClient {
    *  its deterministic import id on `tx.date`, or null. For a write whose
    *  response was lost or unreadable: it may have been applied. */
   findCreatedTransaction(tx: NewBudgetTransaction): Promise<string | null>;
-
-  /** Update an existing transaction */
-  updateTransaction(
-    txId: string,
-    tx: Partial<NewBudgetTransaction>,
-  ): Promise<void>;
 
   /** Delete a transaction by ID */
   deleteTransaction(transactionId: string): Promise<void>;

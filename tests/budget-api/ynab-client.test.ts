@@ -502,44 +502,6 @@ describe("YnabClient", () => {
     });
   });
 
-  describe("getMonths", () => {
-    it("filters returned months by date range", async () => {
-      mockFetch.mockReturnValueOnce(
-        jsonResponse({
-          data: {
-            months: [
-              {
-                month: "2025-12-01",
-                income: 500000,
-                budgeted: 400000,
-                activity: -350000,
-                to_be_budgeted: 100000,
-              },
-              {
-                month: "2026-01-01",
-                income: 600000,
-                budgeted: 500000,
-                activity: -450000,
-                to_be_budgeted: 50000,
-              },
-              {
-                month: "2026-02-01",
-                income: 600000,
-                budgeted: 500000,
-                activity: -450000,
-                to_be_budgeted: 50000,
-              },
-            ],
-          },
-        }),
-      );
-      const months = await client.getMonths("2026-01-01", "2026-02-01");
-      expect(months).toHaveLength(2);
-      expect(months[0]!.month).toBe("2026-01-01");
-      expect(months[0]!.income).toBe(600); // milliunits → dollars
-    });
-  });
-
   describe("getMonthDetail", () => {
     it("maps the month with its categories and filters internal groups", async () => {
       mockFetch.mockReturnValueOnce(
@@ -589,18 +551,6 @@ describe("YnabClient", () => {
       // Internal category filtered out
       expect(detail.categories).toHaveLength(1);
       expect(detail.categories[0]!.name).toBe("Rent");
-    });
-  });
-
-  describe("updateCategoryBudgeted", () => {
-    it("PATCHes the month/category endpoint with milliunits conversion", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateCategoryBudgeted("2026-01-01", "cat-1", 150);
-      const [url, init] = mockFetch.mock.calls[0]!;
-      expect(url).toContain("/months/2026-01-01/categories/cat-1");
-      expect(init.method).toBe("PATCH");
-      const body = JSON.parse(init.body);
-      expect(body.category.budgeted).toBe(150_000);
     });
   });
 
@@ -762,41 +712,6 @@ describe("YnabClient", () => {
       const txs = await client.getAccountTransactions("acct-1", "2026-01-01");
       expect(txs).toHaveLength(1);
       expect(txs[0]!.id).toBe("tx-1");
-    });
-  });
-
-  describe("updateTransaction", () => {
-    it("only sends the fields that were specified", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-1", {
-        memo: "updated note",
-      });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction).toEqual({ memo: "updated note" });
-      // Did NOT include amount, date, payee, etc.
-      expect(body.transaction.amount).toBeUndefined();
-      expect(body.transaction.payee_name).toBeUndefined();
-    });
-
-    it("converts amount to milliunits and cleared to YNAB enum", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-2", {
-        amount: -100,
-        cleared: true,
-      });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction.amount).toBe(-100_000);
-      expect(body.transaction.cleared).toBe("cleared");
-    });
-  });
-
-  describe("updateTransaction", () => {
-    it("sends partial update", async () => {
-      mockFetch.mockReturnValueOnce(jsonResponse({}));
-      await client.updateTransaction("tx-1", { amount: -75, cleared: false });
-      const body = JSON.parse(mockFetch.mock.calls[0]![1].body);
-      expect(body.transaction.amount).toBe(-75000);
-      expect(body.transaction.cleared).toBe("uncleared");
     });
   });
 

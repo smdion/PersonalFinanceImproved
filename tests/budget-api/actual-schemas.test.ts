@@ -47,7 +47,6 @@ describe("every recorded wrapper response passes its schema", () => {
     ["transactions", actualSchemas.transactions],
     ["categories", actualSchemas.categories],
     ["category-groups", actualSchemas.categoryGroups],
-    ["month-ids", actualSchemas.monthIds],
     ["month", actualSchemas.month],
     ["note", actualSchemas.note],
   ] as const)("%s", (name, schema) => {

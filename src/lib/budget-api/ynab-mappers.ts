@@ -79,7 +79,7 @@ export function mapCategoryGroup(g: YnabCategoryGroup): BudgetCategoryGroup {
   };
 }
 
-export function mapMonth(m: YnabMonth): BudgetMonth {
+function mapMonth(m: YnabMonth): BudgetMonth {
   return {
     month: m.month,
     income: fromMilliunits(m.income),

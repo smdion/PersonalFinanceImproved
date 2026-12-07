@@ -89,7 +89,6 @@ export const actualSchemas = {
   balance: z.looseObject({ data: cents }),
   categoryGroups: z.looseObject({ data: z.array(categoryGroup) }),
   categories: z.looseObject({ data: z.array(category) }),
-  monthIds: z.looseObject({ data: z.array(z.string()) }),
   month: z.looseObject({ data: month }),
   /** No note answers `""`. */
   note: z.looseObject({ data: z.string() }),
