@@ -12,6 +12,7 @@ import {
 } from "@/lib/db/migrate/v0106-salary-entries";
 import { STORED_JSON_TAG } from "@/lib/db/migrate/v0106-stored-json";
 import { transformFromSource } from "@/lib/db/backup/restore-source";
+import { installBackupDialect } from "@/lib/db/backup/backup-dialect";
 import {
   ConverterRefusal,
   MigrationRefusal,
@@ -106,7 +107,7 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
     expect(tables["app_settings"]).toEqual([setting]);
   });
 
-  it("a backup naming no dialect (before v0.8.3) converts as the converters read it", () => {
+  it("a backup naming no dialect (before v0.8.3) converts as this install's (SQLite here)", () => {
     const tables = {
       ...backup(PROFILES),
       contribution_accounts: [
@@ -135,7 +136,7 @@ describe("the stored-JSON tag's Salary Profile entries", () => {
     const unnamed = transformFromSource(
       structuredClone(tables),
       { from: BEFORE, to: CURRENT },
-      undefined,
+      installBackupDialect(),
       undefined,
     );
     expect(unnamed.tables).toEqual(named.tables);

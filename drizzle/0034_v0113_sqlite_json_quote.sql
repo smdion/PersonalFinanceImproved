@@ -1,0 +1,5 @@
+-- v0.11.3 JSON text on SQLite (the JSON-quote tag). No schema change, and
+-- nothing to do on PostgreSQL: jsonb holds only JSON. The entry keeps both
+-- journals in step. The converter in src/lib/db/migrate/v0113-sqlite-json-quote.ts
+-- runs after this SQL and finds nothing here; on SQLite, and on restore of an
+-- older backup, it gives a JSON column's text that isn't JSON its string as JSON.

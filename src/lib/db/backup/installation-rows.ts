@@ -4,7 +4,7 @@
 import { sql } from "drizzle-orm";
 import { queryRaw } from "../compat";
 import { VERSION_TABLES } from "./version-tables";
-import { isPostgres } from "../dialect";
+import type { BackupDialect } from "./backup-dialect";
 import { rowsInSourceForm } from "./restored-values";
 import { SK_ONBOARDING_COMPLETED } from "@/lib/constants/settings-keys";
 import { onboardingClosesGate } from "../onboarding-gate";
@@ -83,11 +83,12 @@ function withBackupColumns(
 }
 
 /** Who restores; whether the backup is a household-only export (no logins,
- *  access settings or credentials); the dialect a backup was exported from. */
+ *  access settings or credentials); the dialect its rows' form is (a backup that
+ *  names none: this install's, installBackupDialect). */
 export type RestoreScope = {
   asAdmin: boolean;
   householdOnly?: boolean;
-  sourceDialect?: "postgres" | "sqlite";
+  sourceDialect: BackupDialect;
 };
 
 /** A settings row's onboarding flag; jsonb as read: parsed (PostgreSQL) or
@@ -114,9 +115,7 @@ async function finishedOnboarding(
   const theirPeople = rowsOf(tables["people"]).length > 0;
   if (onboardingClosesGate(theirFlag, theirPeople)) return null;
   // The backup's form: JSON text for a SQLite source, parsed for PostgreSQL's.
-  const asText = isPostgres()
-    ? sourceDialect === "sqlite"
-    : sourceDialect !== "postgres";
+  const asText = sourceDialect === "sqlite";
   return { key: SK_ONBOARDING_COMPLETED, value: asText ? "true" : true };
 }
 

@@ -239,6 +239,13 @@
       "when": 1796672592704,
       "tag": "0033_v0113_year_adjustment_budget",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796700931261,
+      "tag": "0034_v0113_sqlite_json_quote",
+      "breakpoints": true
     }
   ]
 }

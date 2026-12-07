@@ -1,0 +1,6 @@
+-- v0.11.3 JSON text on SQLite (the JSON-quote tag). No schema change: the
+-- converter in src/lib/db/migrate/v0113-sqlite-json-quote.ts runs after this
+-- SQL, as restore runs it on an older backup. A JSON column holding text that
+-- isn't JSON (a string a PostgreSQL backup imported before v0.11.0 stored
+-- unquoted) gets that string as JSON text. A replay finds nothing: every value
+-- is then JSON.

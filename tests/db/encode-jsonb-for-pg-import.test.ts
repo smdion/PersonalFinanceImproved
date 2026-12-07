@@ -37,13 +37,4 @@ describe("encodeJsonbForPgImport", () => {
       expect(encodeJsonbForPgImport({ a: 1 }, "sqlite")).toBe('{"a":1}');
     });
   });
-
-  describe("sourceDialect undefined (legacy backup, no field)", () => {
-    it("falls back to postgres behavior — always stringify", () => {
-      expect(
-        encodeJsonbForPgImport("2026-09-05T22:04:49.000Z", undefined),
-      ).toBe('"2026-09-05T22:04:49.000Z"');
-      expect(encodeJsonbForPgImport({ a: 1 }, undefined)).toBe('{"a":1}');
-    });
-  });
 });

@@ -57,7 +57,12 @@ describe("an installation table with no column lists", () => {
     try {
       const backup = await exportBackup(rawDb, { asAdmin: true });
       await expect(
-        withInstallationRows(rawDb, backup.tables, { asAdmin: false }, {}),
+        withInstallationRows(
+          rawDb,
+          backup.tables,
+          { asAdmin: false, sourceDialect: backup.sourceDialect! },
+          {},
+        ),
       ).rejects.toThrow("api_connections: no installation columns listed");
     } finally {
       cleanup();

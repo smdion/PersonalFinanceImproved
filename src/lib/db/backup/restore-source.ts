@@ -5,7 +5,11 @@ import { isRow } from "../migrate/converter-rows";
 import { transformBackupToCurrentSchema } from "./backup-transforms";
 import { convertTimestampsFor } from "./restore-timestamps";
 import { schemaColumnsOfType } from "./schema-columns";
-import { isPostgres } from "../dialect";
+import {
+  installBackupDialect,
+  type BackupDialect,
+  type Sourced,
+} from "./backup-dialect";
 
 /** Every jsonb column's name, by table. */
 const JSONB_COLUMNS = new Map(
@@ -29,17 +33,28 @@ function eachStringScalar(
     }
 }
 
+/** A backup with its dialect resolved once, as every import step reads it: one that names none
+ *  is in this install's form. */
+export function withSourceDialect<B extends { sourceDialect?: BackupDialect }>(
+  backup: B,
+): Sourced<B> {
+  return {
+    ...backup,
+    sourceDialect: backup.sourceDialect ?? installBackupDialect(),
+  };
+}
+
 /** transformBackupToCurrentSchema for a source dialect, its timestamps then
  *  in the form this install's dialect stores (restore-timestamps.ts).
  *  `madeAt` is when the backup was made: its export, or the saved version. */
 export function transformFromSource(
   tables: Record<string, unknown[]>,
   versions: { from: string; to: string },
-  sourceDialect: "postgres" | "sqlite" | undefined,
+  sourceDialect: BackupDialect,
   madeAt: string | Date | undefined,
 ): ReturnType<typeof transformBackupToCurrentSchema> {
   const result = transformedFrom(tables, versions, sourceDialect, madeAt);
-  convertTimestampsFor(result.tables, isPostgres() ? "postgres" : "sqlite");
+  convertTimestampsFor(result.tables, installBackupDialect());
   return result;
 }
 
@@ -48,13 +63,11 @@ export function transformFromSource(
 function transformedFrom(
   tables: Record<string, unknown[]>,
   versions: { from: string; to: string },
-  sourceDialect: "postgres" | "sqlite" | undefined,
+  sourceDialect: BackupDialect,
   madeAt: string | Date | undefined,
 ): ReturnType<typeof transformBackupToCurrentSchema> {
   const { from, to } = versions;
-  // A backup that names no dialect (a SQLite export, whose JSON is text)
-  // is read as the converters always read it.
-  if (sourceDialect !== "postgres")
+  if (sourceDialect === "sqlite")
     return transformBackupToCurrentSchema(tables, from, to, madeAt);
   const input: Record<string, unknown[]> = {};
   for (const [table, rows] of Object.entries(tables))

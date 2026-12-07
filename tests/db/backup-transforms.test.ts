@@ -741,7 +741,8 @@ describe("transformBackupToCurrentSchema — v0.7_final / v0.8.0 baseline", () =
       ],
       scenarios: [{ id: 1, name: "Base", retirement_profile_id: null }],
       app_settings: [
-        { id: 1, key: "theme", value: "dark" },
+        // JSON text, as a SQLite export holds it (the JSON-quote tag quotes bare text).
+        { id: 1, key: "theme", value: '"dark"' },
         { id: 2, key: "active_retirement_profile_id", value: 1 },
       ],
       fpl_by_household: [{ id: 1, tax_year: 2026, amounts: {} }],

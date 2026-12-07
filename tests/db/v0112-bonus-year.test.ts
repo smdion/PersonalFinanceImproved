@@ -202,7 +202,7 @@ describe("the bonus-year tag", () => {
           salary_profiles: backup()["salary_profiles"]!.slice(0, 1),
         },
         { from: before, to: TAGS.at(-1)! },
-        undefined,
+        "sqlite",
         madeAt,
       );
       const [first] = salariesOf(tables) as Record<string, unknown>[];

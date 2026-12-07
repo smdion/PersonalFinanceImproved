@@ -52,6 +52,10 @@ import {
   YEAR_ADJUSTMENT_BUDGET_CONVERTER,
   YEAR_ADJUSTMENT_BUDGET_TAG,
 } from "./v0113-year-adjustment-budget";
+import {
+  SQLITE_JSON_QUOTE_CONVERTER,
+  SQLITE_JSON_QUOTE_TAG,
+} from "./v0113-sqlite-json-quote";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -110,6 +114,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   [RETIREMENT_BUDGET_TAG]: RETIREMENT_BUDGET_CONVERTER,
   [BUDGET_CHANGES_TAG]: BUDGET_CHANGES_CONVERTER,
   [YEAR_ADJUSTMENT_BUDGET_TAG]: YEAR_ADJUSTMENT_BUDGET_CONVERTER,
+  [SQLITE_JSON_QUOTE_TAG]: SQLITE_JSON_QUOTE_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

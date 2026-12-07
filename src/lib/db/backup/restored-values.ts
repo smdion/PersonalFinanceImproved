@@ -7,6 +7,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { queryRaw } from "../compat";
 import { isPostgres } from "../dialect";
+import { installBackupDialect, type BackupDialect } from "./backup-dialect";
 import { encodeJsonbForPgImport } from "./jsonb-import";
 import { parsedJson } from "../migrate/converter-rows";
 import { schemaColumnsOfType } from "./schema-columns";
@@ -36,10 +37,10 @@ const SCHEMA_JSON_COLUMNS = new Map(
 export async function jsonColumnsFor(
   tx: Parameters<typeof queryRaw>[0],
   tableName: string,
-  sourceDialect: "postgres" | "sqlite" | undefined,
+  sourceDialect: BackupDialect,
 ): Promise<Map<string, JsonbColumn>> {
   if (isPostgres()) return jsonbColumnsInTx(tx, tableName);
-  if (sourceDialect !== "postgres") return new Map();
+  if (sourceDialect === "sqlite") return new Map();
   return SCHEMA_JSON_COLUMNS.get(tableName) ?? new Map();
 }
 
@@ -132,16 +133,14 @@ export async function rowsInSourceForm(
   tx: Parameters<typeof queryRaw>[0],
   tableName: string,
   rows: Record<string, unknown>[],
-  sourceDialect: "postgres" | "sqlite" | undefined,
+  sourceDialect: BackupDialect,
 ): Promise<Record<string, unknown>[]> {
-  const crosses = isPostgres()
-    ? sourceDialect === "sqlite"
-    : sourceDialect === "postgres";
-  if (!crosses) return rows;
+  if (sourceDialect === installBackupDialect()) return rows;
   const json = await jsonColumnsFor(tx, tableName, sourceDialect);
   if (isPostgres()) return rowsAsJsonText(rows, json);
   // Text that isn't JSON is its own value: a string an older import stored
-  // unquoted (docs/FALLBACKS.md), written back quoted.
+  // unquoted, which a backup labelled past its data can still restore
+  // (docs/FALLBACKS.md); written back quoted.
   const asValue = (v: string) => {
     const value = parsedJson(v); // JSON null stays null; non-JSON is undefined
     return value === undefined ? v : value;

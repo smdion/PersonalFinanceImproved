@@ -25,6 +25,7 @@ import {
   type RecreateShape,
 } from "../../db-migrate";
 import { sampleJournalPoints } from "../helpers/journal-sample";
+import { JSON_COLUMNS_AT_TAG } from "@/lib/db/migrate/v0113-sqlite-json-quote";
 
 const FOLDER = "drizzle-sqlite";
 const journal = JSON.parse(
@@ -104,7 +105,11 @@ function valueOf(
   if (col.pk && /INT/i.test(col.type)) return 1;
   if (/INT/i.test(col.type)) return 2;
   if (/REAL/i.test(col.type)) return 2.5;
-  return `v:${table}.${column}`;
+  const text = `v:${table}.${column}`;
+  // A JSON column holds JSON text: the JSON-quote tag would quote bare text.
+  return JSON_COLUMNS_AT_TAG[table]?.includes(column)
+    ? JSON.stringify(text)
+    : text;
 }
 
 /** One row in `table` with valueOf in every column, its parents first. */
