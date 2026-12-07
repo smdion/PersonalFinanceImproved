@@ -2,8 +2,9 @@
  * Read-merge-writes hold their row's lock on PostgreSQL: overlapping saves
  * to one Salary Profile or one budget profile each land, none lost, a
  * transaction waiting on a held row lock reads the holder's committed write,
- * and a job delete racing a Salary Profile write leaves no entry for it.
- * Mapping adds and mapped-asset deletes on one service each land too.
+ * a job delete racing a Salary Profile write leaves no entry for it, mapping
+ * adds and mapped-asset deletes on one service each land, and a non-admin's
+ * restore or import keeps a connection edit it waited on.
  *
  * Runs only when TEST_DATABASE_URL names a throwaway database (its name
  * must end in `_test`): the test drops and rebuilds its schemas. CI runs it
@@ -265,4 +266,66 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       ),
     );
   });
+
+  it.each([
+    ["restore", true],
+    ["import", false],
+  ])(
+    "a non-admin's %s waiting on a connection edit keeps the edit",
+    async (_, restoring) => {
+      const { createVersion, exportBackup, importBackup, restoreVersion } =
+        await import("@/lib/db/backup/version-logic");
+      const { db } = app;
+      const config = (url: string) => JSON.stringify({ serverUrl: url });
+      await admin.query("DELETE FROM api_connections");
+      await admin.query(
+        "INSERT INTO api_connections (service, config) VALUES ('actual', $1::jsonb)",
+        [config("before")],
+      );
+      const version = await createVersion(db, {
+        name: "before",
+        type: "manual",
+        createdBy: "test",
+      });
+      const backup = await exportBackup(db, { asAdmin: false });
+      const notAdmin = { asAdmin: false, user: "Viewer" };
+
+      await admin.query("BEGIN");
+      await admin.query(
+        "UPDATE api_connections SET config = $1::jsonb WHERE service = 'actual'",
+        [config("edited")],
+      );
+      const writer = Number((await one("SELECT pg_backend_pid() AS pid")).pid);
+      const replacing = restoring
+        ? restoreVersion(db, version.id, notAdmin)
+        : importBackup(db, backup, notAdmin);
+      replacing.catch(() => {}); // awaited below; a failed wait mustn't leave it unhandled
+      const watcher = new pg.Client({
+        connectionString: process.env.DATABASE_URL,
+      });
+      await watcher.connect();
+      try {
+        // Commit only once the restore or import waits on the edit's lock.
+        const deadline = Date.now() + 10_000;
+        for (;;) {
+          const waiting = await watcher.query(
+            "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1",
+            [writer],
+          );
+          if (waiting.rowCount) break;
+          if (Date.now() > deadline)
+            throw new Error("the restore never waited on the edit");
+          await new Promise((r) => setTimeout(r, 20));
+        }
+      } finally {
+        await watcher.end();
+        await admin.query("COMMIT");
+      }
+      await replacing;
+      const after = await one(
+        "SELECT config FROM api_connections WHERE service = 'actual'",
+      );
+      expect(after["config"]).toEqual({ serverUrl: "edited" });
+    },
+  );
 });

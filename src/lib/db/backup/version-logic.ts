@@ -1,7 +1,6 @@
 /**
- * Version create, restore, export and import, each in a transaction (PG restore: SERIALIZABLE
- * on its own client; SQLite: single writer). Versions share the live database, so they are no
- * substitute for external backups.
+ * Version create, restore, export and import, each in one transaction; a restore or import reads
+ * today's rows under its truncate's lock. Versions share the live database: keep external backups.
  */
 
 import { readFileSync } from "fs";
@@ -20,6 +19,7 @@ import {
   restoredValue,
 } from "./restored-values";
 import {
+  lockTablesForTruncate,
   truncateTables,
   resetSequences,
   tablesWithIdColumn,
@@ -245,17 +245,18 @@ export async function restoreVersion(
   const tableDataMap = new Map<string, { data: unknown }>(
     tableDatas.map((t) => [t.tableName, { data: t.data }]),
   );
-  const { tables: fencedTables, ...notes } = checkRestoredValues(
-    await withInstallationRows(database, transformedMap, by),
-  );
-  for (const [tableName, data] of Object.entries(fencedTables))
-    tableDataMap.set(tableName, { data });
 
   // Wrap in a transaction so truncate + inserts are atomic.
   // If anything fails, the database rolls back to its pre-restore state.
   let restoredRows = 0;
 
-  await database.transaction(async (tx) => {
+  const notes = await database.transaction(async (tx) => {
+    await lockTablesForTruncate(tx, VERSION_TABLE_NAMES);
+    const { tables: fencedTables, ...checked } = checkRestoredValues(
+      await withInstallationRows(tx, transformedMap, by),
+    );
+    for (const [tableName, data] of Object.entries(fencedTables))
+      tableDataMap.set(tableName, { data });
     await truncateTables(tx, VERSION_TABLE_NAMES);
 
     const sortedTables = [...VERSION_TABLES].sort((a, b) => a.tier - b.tier);
@@ -289,6 +290,7 @@ export async function restoreVersion(
     } catch {
       // Non-critical
     }
+    return checked;
   });
 
   // The version's reference rows replaced today's: re-add any the seed has
@@ -308,6 +310,7 @@ export type BackupData = {
   sourceDialect?: "postgres" | "sqlite";
   householdOnly?: true; // exported by someone who isn't an admin (householdOnlyTables)
 };
+type RawDb = Parameters<typeof withInstallationRows>[0];
 
 export async function exportBackup(
   database: NodePgDatabase<typeof schema>,
@@ -347,32 +350,27 @@ export async function importBackup(
     });
   }
 
-  const { tables: checkedTables, ...notes } = checkImportedValues(
-    await withInstallationRows(database, transformedTables, {
-      asAdmin: by.asAdmin,
-      householdOnly: backup.householdOnly === true,
-      sourceDialect: backup.sourceDialect,
-    }),
-  );
-  const transformedBackup: BackupData = {
-    ...backup,
-    schemaVersion: CURRENT_SCHEMA_VERSION,
-    tables: checkedTables,
+  /** The backup as written, against today's rows read through the writing `tx` only. */
+  const prepare = async (tx: RawDb) => {
+    const { tables, ...checked } = checkImportedValues(
+      await withInstallationRows(tx, transformedTables, {
+        asAdmin: by.asAdmin,
+        householdOnly: backup.householdOnly === true,
+        sourceDialect: backup.sourceDialect,
+      }),
+    );
+    // Validate structure — tables present in backup must be arrays
+    for (const tableName of VERSION_TABLE_NAMES) {
+      if (tables[tableName] !== undefined && !Array.isArray(tables[tableName]))
+        throw new Error(`Backup table ${tableName} data must be an array`);
+    }
+    const schemaVersion = CURRENT_SCHEMA_VERSION;
+    return { backup: { ...backup, schemaVersion, tables }, notes: checked };
   };
 
-  // Validate structure — tables present in backup must be arrays
-  for (const tableName of VERSION_TABLE_NAMES) {
-    if (
-      transformedBackup.tables[tableName] !== undefined &&
-      !Array.isArray(transformedBackup.tables[tableName])
-    ) {
-      throw new Error(`Backup table ${tableName} data must be an array`);
-    }
-  }
-
-  const result = isPostgres()
-    ? await importBackupPg(database, transformedBackup, by.user)
-    : await importBackupSqlite(database, transformedBackup, by.user);
+  const { notes, ...result } = isPostgres()
+    ? await importBackupPg(database, prepare, by.user)
+    : await importBackupSqlite(database, prepare, by.user);
   // The backup's reference rows replaced today's (see restoreVersion).
   await reconcileReferenceData(database);
   const taken = { asAdmin: by.asAdmin && backup.householdOnly !== true };
@@ -380,11 +378,11 @@ export async function importBackup(
   return { ...result, restoredTables, ...notes };
 }
 
-async function importBackupPg(
+async function importBackupPg<N>(
   database: NodePgDatabase<typeof schema>,
-  backup: BackupData,
+  prepare: (tx: RawDb) => Promise<{ backup: BackupData; notes: N }>,
   user: string,
-): Promise<{ restoredRows: number }> {
+): Promise<{ restoredRows: number; notes: N }> {
   // Use a dedicated connection so TRUNCATE, SET session_replication_role,
   // and all INSERTs run on the same connection in a single transaction.
   const { pool } = await import("../index");
@@ -392,13 +390,16 @@ async function importBackupPg(
     throw new Error(
       "PG pool not available — importBackupPg requires PostgreSQL",
     );
+  const { drizzle } = await import("drizzle-orm/node-postgres");
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await client.query("SET session_replication_role = 'replica'");
 
-    const allTableNames = VERSION_TABLE_NAMES.map((n) => `"${n}"`).join(", ");
-    await client.query(`TRUNCATE ${allTableNames} CASCADE`);
+    const tx = drizzle(client, { schema });
+    await lockTablesForTruncate(tx, VERSION_TABLE_NAMES);
+    const { backup, notes } = await prepare(tx);
+    await truncateTables(tx, VERSION_TABLE_NAMES);
 
     let restoredRows = 0;
     const sortedTables = [...VERSION_TABLES].sort((a, b) => a.tier - b.tier);
@@ -470,7 +471,7 @@ async function importBackupPg(
       // Non-critical
     }
 
-    return { restoredRows };
+    return { restoredRows, notes };
   } catch (err) {
     await client.query("ROLLBACK").catch(() => {});
     await client
@@ -482,16 +483,17 @@ async function importBackupPg(
   }
 }
 
-async function importBackupSqlite(
+async function importBackupSqlite<N>(
   database: NodePgDatabase<typeof schema>,
-  backup: BackupData,
+  prepare: (tx: RawDb) => Promise<{ backup: BackupData; notes: N }>,
   user: string,
-): Promise<{ restoredRows: number }> {
-  const source = backup.sourceDialect;
+): Promise<{ restoredRows: number; notes: N }> {
   let restoredRows = 0;
   const sortedTables = [...VERSION_TABLES].sort((a, b) => a.tier - b.tier);
 
-  await database.transaction(async (tx) => {
+  const notes = await database.transaction(async (tx) => {
+    const { backup, notes: checked } = await prepare(tx);
+    const source = backup.sourceDialect;
     await truncateTables(tx, VERSION_TABLE_NAMES);
 
     for (const tableEntry of sortedTables) {
@@ -517,7 +519,8 @@ async function importBackupSqlite(
     } catch {
       // Non-critical
     }
+    return checked;
   });
 
-  return { restoredRows };
+  return { restoredRows, notes };
 }
