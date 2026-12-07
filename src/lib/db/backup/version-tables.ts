@@ -169,3 +169,6 @@ export const EXCLUDED_TABLES = [
   "market_closes", // Tiingo daily closes; re-fetchable
   "tax_data_updates", // fetched community tax-data files + admin decisions; not household data
 ];
+
+/** Every table Ledgr knows, versioned then excluded: the Data Browser's list. */
+export const KNOWN_TABLE_NAMES = [...VERSION_TABLE_NAMES, ...EXCLUDED_TABLES];

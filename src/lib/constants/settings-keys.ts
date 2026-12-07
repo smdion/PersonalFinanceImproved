@@ -49,6 +49,9 @@ export const SK_HSA_CASH_BUFFER = "hsa_cash_buffer";
 /** Simulation preset the Retirement page's Simulation and strategy comparison use; unset = Default. */
 export const SK_SIMULATION_PRESET = "simulation_preset";
 
+/** The table the admin's Data Browser shows; unset = none picked. */
+export const SK_DATA_BROWSER_TABLE = "data_browser_table";
+
 // ── Dashboard Cards ─────────────────────────────────────────────────
 export const SK_HIGH_INCOME_THRESHOLD = "high_income_threshold";
 export const SK_SAVINGS_RATE_THRESHOLDS = "savings_rate_thresholds";

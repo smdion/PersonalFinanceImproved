@@ -8,7 +8,11 @@ import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
-import { SK_SIMULATION_PRESET } from "@/lib/constants/settings-keys";
+import {
+  SK_DATA_BROWSER_TABLE,
+  SK_SIMULATION_PRESET,
+} from "@/lib/constants/settings-keys";
+import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import {
   passOnAsStored,
   readStoredShape,
@@ -47,6 +51,7 @@ export function readStoredSetting<S extends z.ZodType>(
 /** The settings that hold one value of a closed set: their writer's shape. */
 export const CLOSED_SET_SETTINGS: Record<string, z.ZodType> = {
   [SK_SIMULATION_PRESET]: z.enum(SIMULATION_PRESET_KEYS),
+  [SK_DATA_BROWSER_TABLE]: z.enum(KNOWN_TABLE_NAMES),
 };
 
 type SettingRow = { key: string; value: unknown };

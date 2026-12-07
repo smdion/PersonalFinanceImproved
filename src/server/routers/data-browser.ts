@@ -3,17 +3,12 @@ import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { createTRPCRouter, adminProcedure } from "../trpc";
-import {
-  VERSION_TABLE_NAMES,
-  EXCLUDED_TABLES,
-} from "@/lib/db/backup/version-tables";
+import { KNOWN_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { isPostgres } from "@/lib/db/dialect";
 import { countRows, queryRaw } from "@/lib/db/compat";
 import { log } from "@/lib/logger";
 
-/** All known table names (version tables + excluded tables like change_log). */
-const KNOWN_TABLE_LIST = [...VERSION_TABLE_NAMES, ...EXCLUDED_TABLES];
-const KNOWN_TABLES = new Set(KNOWN_TABLE_LIST);
+const KNOWN_TABLES = new Set(KNOWN_TABLE_NAMES);
 
 /** Validate table name against whitelist to prevent SQL injection. */
 function assertKnownTable(name: string): void {
@@ -40,7 +35,7 @@ export const dataBrowserRouter = createTRPCRouter({
   listTables: adminProcedure.query(async ({ ctx }) => {
     const results: { tableName: string; rowCount: number }[] = [];
 
-    for (const name of KNOWN_TABLE_LIST) {
+    for (const name of KNOWN_TABLE_NAMES) {
       try {
         const res = await queryRaw<{ count: string | number }>(
           ctx.db,

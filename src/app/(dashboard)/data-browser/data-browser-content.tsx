@@ -8,6 +8,7 @@ import { formatNumber } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
+import { SK_DATA_BROWSER_TABLE } from "@/lib/constants/settings-keys";
 
 function CellValue({ value }: { value: unknown }) {
   if (value === null || value === undefined) {
@@ -72,7 +73,7 @@ export function DataBrowserContent() {
   const user = useUser();
   const admin = isAdmin(user);
   const [selectedTable, setSelectedTable] = usePersistedSetting<string>(
-    "data_browser_table",
+    SK_DATA_BROWSER_TABLE,
     "",
   );
   const [tableFilter, setTableFilter] = useState("");
