@@ -262,14 +262,16 @@ export function RelocationYearAdjustments({
   );
 }
 
-/** A saved adjustment's chip: its profile and column (a missing profile or column named), else its typed amount. */
+/** A saved adjustment's chip: its profile and column (a missing profile or column named), else its typed amount (one below $0 named: its year spends the budget). */
 function adjustmentChipLabel(
   adj: YearAdjustmentRow,
   profiles: Props["budgetInfo"]["relocationProfiles"],
 ): string {
-  if (adj.profileId == null) return `${formatCurrency(adj.monthlyExpenses)}/mo`;
-  const adjProf = profiles.find((p) => p.id === adj.profileId);
   const gap = yearAdjustmentGap(adj, profiles);
+  const typed = `${formatCurrency(adj.monthlyExpenses)}/mo`;
+  if (gap === "negative-amount") return `${typed}, below $0: spends the budget`;
+  if (adj.profileId == null) return typed;
+  const adjProf = profiles.find((p) => p.id === adj.profileId);
   if (gap === "profile-gone" || !adjProf) return "Budget Profile not found";
   if (gap === "no-column" || adj.budgetColumn == null)
     return `${adjProf.name}, no column`;

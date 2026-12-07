@@ -83,4 +83,27 @@ describe("RelocationYearAdjustments labels", () => {
     expect(screen.getByText(/New City, no column/)).toBeTruthy();
     expect(screen.queryByText(/New City \/ Lean/)).toBeNull();
   });
+
+  it("shows a stored adjustment typed below $0 as spending the budget, with its amount", () => {
+    render(
+      <RelocationYearAdjustments
+        budgetInfo={{ relocationProfiles: [] } as never}
+        relocYearAdjustments={[{ id: "a", year: 2030, monthlyExpenses: -200 }]}
+        setRelocYearAdjustments={vi.fn()}
+        relocAdjMode="manual"
+        setRelocAdjMode={vi.fn()}
+        relocAdjForm={{
+          year: "2031",
+          monthlyExpenses: "",
+          profileId: "",
+          budgetColumn: "",
+          notes: "",
+        }}
+        setRelocAdjForm={vi.fn()}
+      />,
+    );
+    expect(
+      screen.getByText("2030: -$200.00/mo, below $0: spends the budget"),
+    ).toBeTruthy();
+  });
 });
