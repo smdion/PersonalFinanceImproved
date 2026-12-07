@@ -1,6 +1,6 @@
 /** The Retirement budget tag, live and on restore: the three app settings the
  *  Retirement page sent as the Retirement budget go onto every Retirement
- *  Profile, read as the page read them, and the settings are deleted. */
+ *  Profile, read as the page wrote them, and the settings are deleted. */
 // No import from migration-converters.ts, which registers this one.
 import { storedInteger } from "../../utils/stored-integer";
 import { parsedJson, type Row } from "./converter-rows";
@@ -17,11 +17,11 @@ export const RETIREMENT_BUDGET_KEYS = [
   "retirement_dec_expense_override",
 ] as const;
 
-/** The typed amount as the page sent it: nothing for a falsy value, else
- *  dollars from 0 to what numeric(14,2) holds. The page writes digit text, so
- *  "0" is a $0 budget; anything else is unreadable. */
+/** The typed amount: nothing for an absent or empty value, else dollars from
+ *  0 to what numeric(14,2) holds. A typed $0 is a typed amount, as digit text
+ *  or a number; anything else is unreadable. */
 function typedAmount(value: unknown): number | null | undefined {
-  if (!value) return null;
+  if (value == null || value === "") return null;
   const amount =
     typeof value === "number" ? value : Number.parseFloat(String(value));
   return amount >= 0 && amount < 1e12 ? amount : undefined;

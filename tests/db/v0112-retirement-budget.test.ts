@@ -1,7 +1,7 @@
 /**
  * The Retirement budget tag (v0112-retirement-budget.ts) as the restore step
  * runs it: the three app settings the Retirement page sent as the
- * Retirement budget go onto every Retirement Profile, read as the page read
+ * Retirement budget go onto every Retirement Profile, read as the page wrote
  * them, and are deleted; a replay writes nothing.
  */
 import { describe, it, expect } from "vitest";
@@ -105,13 +105,6 @@ describe("the Retirement budget tag", () => {
         { id: 13, key: amountKey, value: null },
       ]),
     ).toEqual({ budgetProfileId: null, column: 1, amount: null });
-    // A number 0 was falsy to the page, which then sent no amount.
-    expect(
-      read([
-        { id: 12, key: columnKey, value: 1 },
-        { id: 13, key: amountKey, value: 0 },
-      ]),
-    ).toEqual({ budgetProfileId: null, column: 1, amount: null });
     // More than numeric(14,2) holds is left out, not written.
     expect(
       read([
@@ -132,6 +125,27 @@ describe("the Retirement budget tag", () => {
         { id: 13, key: amountKey, value: "null" },
       ]),
     ).toEqual({ budgetProfileId: null, column: 1, amount: null });
+  });
+
+  it("reads a typed $0 as typed, a number 0 included; only an empty value is none", () => {
+    const [, columnKey, amountKey] = RETIREMENT_BUDGET_KEYS;
+    const amount = (value: unknown) =>
+      budgets(
+        expectRestoreReplaySafe(
+          RETIREMENT_BUDGET_CONVERTER,
+          backup([
+            { id: 12, key: columnKey, value: 1 },
+            { id: 13, key: amountKey, value },
+          ]),
+        ),
+      )[0]?.amount;
+    expect(amount(0)).toBe(0);
+    expect(amount("0")).toBe(0);
+    expect(amount('"0"')).toBe(0);
+    expect(amount("")).toBeNull();
+    expect(amount('""')).toBeNull();
+    expect(amount(null)).toBeNull();
+    expect(amount(undefined)).toBeNull();
   });
 
   it("leaves out what the page couldn't have used, with a note, and still deletes the settings", () => {
