@@ -369,7 +369,7 @@ function SimulatedDetail({
 
   let tail: string;
   if (mc.status === "unreachable") {
-    tail = `— not reachable`;
+    tail = mc.retired ? `— ${RETIRED_PLAN_FAILS}` : "— not reachable";
   } else if (stopNowPasses) {
     tail = "✓";
   } else if (mc.status === "found" && mc.coastFireAge != null) {

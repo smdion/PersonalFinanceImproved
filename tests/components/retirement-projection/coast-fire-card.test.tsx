@@ -101,9 +101,13 @@ describe("CoastFireCard", () => {
     expect(
       screen.getByText("Already retired: the plan doesn't pass."),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText("— Already retired: the plan doesn't pass"),
+    ).toBeInTheDocument();
     unmount();
     render(simulated(false));
     expect(screen.getByText("Not reachable")).toBeInTheDocument();
+    expect(screen.getByText("— not reachable")).toBeInTheDocument();
     expect(screen.queryByText(/Already retired/)).not.toBeInTheDocument();
   });
 
