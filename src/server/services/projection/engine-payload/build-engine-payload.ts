@@ -51,7 +51,7 @@ import { readIrsLimitGrowthRate } from "@/lib/pure/tax/stored-tax-year";
 import { log } from "@/lib/logger";
 import { buildSocialSecurityEntries } from "@/lib/pure/retirement/social-security-entries";
 import { buildDistributionTaxRates } from "@/lib/pure/tax/distribution-tax-rates";
-import { resolvePhaseExpenses } from "./budget-expenses";
+import { resolvePhaseExpenses, typedBudgets } from "./budget-expenses";
 import {
   buildProfileSwitches,
   capAgeSteps,
@@ -352,14 +352,10 @@ export async function buildEnginePayload(
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
 
-  const budgetChanges = budgetOverrideRows.filter(
-    (o) => o.profileId === activeProfileId,
+  const { budgetChanges, dbBudgetOverrides } = typedBudgets(
+    budgetOverrideRows,
+    activeProfileId,
   );
-  const dbBudgetOverrides = budgetChanges.map((o) => ({
-    year: o.projectionYear,
-    value: toNumber(o.overrideMonthlyBudget),
-    notes: o.notes ?? undefined,
-  }));
 
   // Return rates — include the floor rate (highest age ≤ current age) so the
   // engine always has a rate for the starting year, plus all future rates.

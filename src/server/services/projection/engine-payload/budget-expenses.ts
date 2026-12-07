@@ -8,7 +8,26 @@ import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { Db } from "@/lib/db";
+import { toNumber } from "@/lib/utils/numbers";
 import { resolveRetirementBudget } from "./retirement-budget";
+import type { RetirementData } from "./load";
+
+/** The active profile's budget figures typed by year, as the engine reads them. */
+export function typedBudgets(
+  budgetOverrideRows: RetirementData["budgetOverrideRows"],
+  activeProfileId: number | null,
+) {
+  const budgetChanges = budgetOverrideRows.filter(
+    (o) => o.profileId === activeProfileId,
+  );
+  const dbBudgetOverrides = budgetChanges.map((o) => ({
+    year: o.projectionYear,
+    value: toNumber(o.overrideMonthlyBudget),
+    notes: o.notes ?? undefined,
+  }));
+
+  return { budgetChanges, dbBudgetOverrides };
+}
 
 export async function resolvePhaseExpenses(
   db: Db,
