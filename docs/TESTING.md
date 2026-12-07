@@ -107,7 +107,10 @@ When the behavior baseline is rewritten on purpose (`LEDGR_BASELINE_WRITE=1`, v0
   active-field bucket — the `jobs` bucket there is deleted, only
   `contributionAccounts`/`deductions` remain; any per-job bucket; any second
   bonus-contribution gate besides `takesFromBonusCheck`; an inline
-  `isPayrollDeducted ?? jobId !== null` instead of `isPaidThroughPayroll()`
+  `isPayrollDeducted ?? jobId !== null` outside `payrollElection()`
+  (`row-pay.ts`, the saved election the account editors show), or money
+  reading that election instead of `isPaidThroughPayroll()` (`bonus.ts`,
+  which also reads a joint account with no job as outside payroll)
 - A salary figure displayed as a Contribution Profile statistic
 - A job's `payPeriod`/`w4FilingStatus`/etc. treated as `undefined` meaning
   the same thing as `0`/`false`/a guessed default, instead of "incomplete —
