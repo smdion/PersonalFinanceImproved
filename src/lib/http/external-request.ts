@@ -269,6 +269,9 @@ export async function externalRequest<S extends z.ZodType>(request: {
   /** Overrides of the service's rule for this call. */
   maxAttempts?: number;
   timeoutMs?: number;
+  /** false: a 5xx isn't sent again here; timeouts and network errors keep
+   *  the service's rule. */
+  resendServerError?: boolean;
   /** Called once per attempt, retries included (a followed redirect is part
    *  of its attempt), after its answer is read: `error` is null for a 2xx
    *  answer that read as JSON (or text). */
@@ -349,7 +352,8 @@ export async function externalRequest<S extends z.ZodType>(request: {
     request.maxAttempts ?? rule.maxAttempts,
     (err: BudgetApiError) =>
       (rule.resend === "all" || isResendable(err, request.init)) &&
-      (rule.onRateLimit === "retry" || err.code !== "rate-limit"),
+      (rule.onRateLimit === "retry" || err.code !== "rate-limit") &&
+      (request.resendServerError !== false || err.code !== "server"),
   ).catch((e: unknown) => {
     if (e instanceof BudgetApiError)
       e.service ??= SERVICE_NAMES[request.service];

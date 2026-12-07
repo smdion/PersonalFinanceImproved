@@ -14,8 +14,6 @@
  * 1.88.0 (tests/fixtures/ynab-spec.ts), and its failures (rate limits, a
  * server_knowledge reset, a deleted category) in tests/fixtures/ynab-failures/,
  * the counterpart of the Actual recordings.
- *
- * Known wrapper defects are `it.fails`, each naming its v0.11 item.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -157,8 +155,6 @@ type World = {
   /** Stripped from each request URL to give the pair's path. */
   prefix: string;
   cases: { [M in keyof BudgetAPIClient]: Case[] };
-  /** Recorded defects: each test fails today, named for its v0.11 item. */
-  defects: Partial<Record<"rejectedOnce", Case>>;
 };
 
 const ok = (method: string, p: string, responseBody: unknown): Pair => ({
@@ -338,6 +334,29 @@ const actual: World = {
           expect(sent.every((s) => s.method === "GET")).toBe(true);
         },
       },
+      {
+        // The wrapper answers a real rejection with the same 500 as its cold
+        // race; the read that follows answers, so the PUT is sent once.
+        answers: [
+          { ...endpoint("note-empty"), path: `/notes/category/${C.car}` },
+          ...recording("put-rejected-500-sent-six-times"),
+          endpoint("accounts"),
+        ],
+        run: async (c) => {
+          const write = await c.prepareGoalWrite(C.car, "monthly", 100);
+          const applied = settle(write.apply());
+          await vi.runAllTimersAsync();
+          return applied;
+        },
+        check: (r, sent) => {
+          expect(r).toBeInstanceOf(BudgetApiError);
+          expect(sent.filter((s) => s.method === "PUT")).toHaveLength(1);
+          expect(sent.at(-1)).toMatchObject({
+            method: "GET",
+            path: "/accounts",
+          });
+        },
+      },
     ],
     getTransactions: [
       {
@@ -445,25 +464,6 @@ const actual: World = {
         check: (r) => expect(r).toEqual(new Set()),
       },
     ],
-  },
-  defects: {
-    rejectedOnce: {
-      // The note read reuses note-empty's answer; the PUT is the recording.
-      answers: [
-        { ...endpoint("note-empty"), path: `/notes/category/${C.car}` },
-        ...recording("put-rejected-500-sent-six-times"),
-      ],
-      run: async (c) => {
-        const write = await c.prepareGoalWrite(C.car, "monthly", 100);
-        const applied = settle(write.apply());
-        await vi.runAllTimersAsync();
-        return applied;
-      },
-      check: (r, sent) => {
-        expect(r).toBeInstanceOf(BudgetApiError);
-        expect(sent.filter((s) => s.method === "PUT")).toHaveLength(1);
-      },
-    },
   },
 };
 
@@ -858,7 +858,6 @@ const ynab: World = {
       },
     ],
   },
-  defects: {},
 };
 
 const WORLDS: Record<BudgetApiService, World> = { ynab, actual };
@@ -907,19 +906,5 @@ describe.each(BUDGET_API_SERVICE_VALUES)("%s", (service) => {
         c.check(result, sent);
       });
     });
-  }
-
-  /** A recorded defect, run as a case: each fails today. */
-  const defect = (key: keyof World["defects"]) => async () => {
-    const d = world.defects[key];
-    if (!d) throw new Error(`${service} records no ${key} defect`);
-    const { client, sent } = connect(d.answers);
-    d.check(await d.run(client), sent);
-  };
-  if (service === "actual") {
-    it.fails(
-      "a write the wrapper rejects is sent once (v0.11 the wrapper's 500 covers genuine rejections)",
-      defect("rejectedOnce"),
-    );
   }
 });

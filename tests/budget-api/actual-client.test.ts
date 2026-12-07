@@ -1254,6 +1254,23 @@ describe("ActualClient", () => {
   describe("cold wrapper gate", () => {
     const noBudget = () =>
       jsonResponse({ error: "No budget file is open" }, 404);
+    /** The wrapper's 500 for both the cold race and a real rejection. */
+    const unknownError = () =>
+      jsonResponse(
+        {
+          error:
+            "Unknown error while interacting with Actual Api. See server logs for more information",
+        },
+        500,
+      );
+    /** The nth request's path (after the budget) and method. */
+    const sentAt = (n: number) => {
+      const [url, init] = mockFetch.mock.calls[n]!;
+      return {
+        path: String(url).split("/budgets/sync-id-123")[1],
+        method: init?.method ?? "GET",
+      };
+    };
 
     it("runs the first request to a cold wrapper alone", async () => {
       let releaseFirst!: () => void;
@@ -1311,8 +1328,10 @@ describe("ActualClient", () => {
       mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
       await client.getAccountBalance("warm");
 
-      // A POST hitting a server error: it may have been applied.
-      mockFetch.mockReturnValueOnce(jsonResponse({ error: "boom" }, 500));
+      // A POST hitting a server error: it may have been applied. The read
+      // that follows fails to load the budget too, so the wrapper is cold.
+      mockFetch.mockReturnValueOnce(unknownError());
+      mockFetch.mockReturnValueOnce(unknownError());
       await expect(
         client.createTransaction({
           accountId: "a1",
@@ -1324,7 +1343,8 @@ describe("ActualClient", () => {
           reconciled: false,
         } as never),
       ).rejects.toThrow();
-      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(sentAt(2)).toEqual({ path: "/accounts", method: "GET" });
 
       // Cold now: the next request runs alone.
       let release!: () => void;
@@ -1337,9 +1357,135 @@ describe("ActualClient", () => {
       const first = client.getAccountBalance("a1");
       const second = client.getAccountBalance("a2");
       await new Promise((r) => setTimeout(r, 0));
-      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(mockFetch).toHaveBeenCalledTimes(4);
       release();
       await Promise.all([first, second]);
+    });
+
+    // The cold race and a real rejection answer the same 500, so after a
+    // write's 500 one read of /accounts decides.
+    it("a write's 500 is a real rejection when the wrapper then answers a read: thrown, sent once, still warm", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
+      await client.getAccountBalance("warm");
+
+      mockFetch.mockReturnValueOnce(unknownError());
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: [] }));
+      await expect(client.deleteTransaction("tx-1")).rejects.toMatchObject({
+        code: "server",
+        status: 500,
+      });
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(sentAt(1)).toEqual({
+        path: "/transactions/tx-1",
+        method: "DELETE",
+      });
+      expect(sentAt(2)).toEqual({ path: "/accounts", method: "GET" });
+
+      // Still warm: requests run together.
+      mockFetch.mockReturnValue(new Promise(() => {}));
+      void client.getAccountBalance("a1");
+      void client.getAccountBalance("a2");
+      await new Promise((r) => setTimeout(r, 0));
+      expect(mockFetch).toHaveBeenCalledTimes(5);
+    });
+
+    it("a write's 500 is the cold race when the read fails to load too: sent once more", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
+      await client.getAccountBalance("warm");
+
+      mockFetch.mockReturnValueOnce(unknownError());
+      mockFetch.mockReturnValueOnce(unknownError());
+      mockFetch.mockReturnValueOnce(jsonResponse({ message: "ok" }));
+      await client.deleteTransaction("tx-1");
+      expect(mockFetch.mock.calls.map((_, i) => sentAt(i))).toEqual([
+        { path: "/accounts/warm/balance", method: "GET" },
+        { path: "/transactions/tx-1", method: "DELETE" },
+        { path: "/accounts", method: "GET" },
+        { path: "/transactions/tx-1", method: "DELETE" },
+      ]);
+    });
+
+    it("a read that answers with an error still shows the 500 was a real rejection", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
+      await client.getAccountBalance("warm");
+
+      mockFetch.mockReturnValueOnce(unknownError());
+      mockFetch.mockReturnValueOnce(jsonResponse({ error: "Forbidden" }, 403));
+      await expect(client.deleteTransaction("tx-1")).rejects.toMatchObject({
+        code: "server",
+      });
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(sentAt(2)).toEqual({ path: "/accounts", method: "GET" });
+    });
+
+    it("a write's 500 the read can't settle is not sent a third time", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
+      await client.getAccountBalance("warm");
+
+      mockFetch.mockReturnValue(unknownError());
+      await expect(client.deleteTransaction("tx-1")).rejects.toMatchObject({
+        code: "server",
+      });
+      const deletes = mockFetch.mock.calls.filter(
+        (_, i) => sentAt(i).method === "DELETE",
+      );
+      expect(deletes).toHaveLength(2);
+    });
+
+    it("a write's clear cold answer is sent again without a read", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
+      await client.getAccountBalance("warm");
+
+      mockFetch.mockReturnValueOnce(
+        jsonResponse(
+          {
+            error:
+              "Error accessing Actual Server, check Actual Server password",
+          },
+          500,
+        ),
+      );
+      mockFetch.mockReturnValueOnce(jsonResponse({ message: "ok" }));
+      await client.deleteTransaction("tx-1");
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(sentAt(2)).toEqual({
+        path: "/transactions/tx-1",
+        method: "DELETE",
+      });
+    });
+
+    it("a write that loses the network keeps its retry, with no read", async () => {
+      fakeBackoffClock();
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
+      await client.getAccountBalance("warm");
+
+      mockFetch.mockReturnValueOnce(
+        Promise.reject(new TypeError("fetch failed")),
+      );
+      mockFetch.mockReturnValueOnce(jsonResponse({ message: "ok" }));
+      await settleThroughBackoff(client.deleteTransaction("tx-1"));
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(sentAt(2)).toEqual({
+        path: "/transactions/tx-1",
+        method: "DELETE",
+      });
+    });
+
+    it("a read's 500 is still sent again, with no extra read", async () => {
+      fakeBackoffClock();
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 0 }));
+      await client.getAccountBalance("warm");
+
+      mockFetch.mockReturnValueOnce(unknownError());
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: 700 }));
+      expect(await settleThroughBackoff(client.getAccountBalance("a1"))).toBe(
+        7,
+      );
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+      expect(sentAt(2)).toEqual({
+        path: "/accounts/a1/balance",
+        method: "GET",
+      });
     });
 
     it("a write the wrapper says never ran is sent again", async () => {

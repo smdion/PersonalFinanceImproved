@@ -18,11 +18,17 @@ import type {
 import { fromCents, toCents } from "./conversions";
 import {
   BudgetApiError,
-  isResendable,
   isTransientError,
   retold,
   serviceError,
 } from "./errors";
+import {
+  isBudgetLoadFailure,
+  isUnclearWriteFailure,
+  isWrite,
+  safeToResend,
+  wrapperAnswers,
+} from "./actual-cold";
 import { externalRequest, pathOf } from "@/lib/http/external-request";
 import type { z } from "zod/v4";
 import { actualSchemas } from "./actual-schemas";
@@ -105,38 +111,6 @@ export function resetActualWrapperGates(): void {
   wrapperGates.clear();
 }
 
-/** The wrapper had no budget open, so the request never ran. */
-function isBudgetNotOpen(err: unknown): boolean {
-  return (
-    err instanceof BudgetApiError &&
-    err.status === 404 &&
-    /no budget file is open/i.test(err.responseText ?? "")
-  );
-}
-
-/** True if the wrapper failed to load the budget, not the request itself. */
-function isBudgetLoadFailure(err: unknown): boolean {
-  if (!(err instanceof BudgetApiError)) return false;
-  if (
-    err.code === "server" ||
-    err.code === "network" ||
-    err.code === "timeout"
-  ) {
-    return true;
-  }
-  return isBudgetNotOpen(err);
-}
-
-/** Safe to send again after a failure: harmless to repeat (isResendable)
- *  or the wrapper says it never ran. A POST that timed out or hit a server
- *  error may have been applied, so resending could add it twice. */
-function safeToResend(err: unknown, init?: RequestInit): boolean {
-  return (
-    isBudgetNotOpen(err) ||
-    (err instanceof BudgetApiError && isResendable(err, init))
-  );
-}
-
 export class ActualClient implements BudgetAPIClient {
   getExcludedCategoryNames(): Set<string> {
     return new Set();
@@ -169,6 +143,7 @@ export class ActualClient implements BudgetAPIClient {
     path: ReturnType<typeof pathOf>,
     schema: S,
     init?: RequestInit,
+    maxAttempts?: number,
   ): Promise<z.infer<S>> {
     return externalRequest({
       service: "actual",
@@ -177,6 +152,9 @@ export class ActualClient implements BudgetAPIClient {
       headers: this.headers,
       init,
       schema,
+      maxAttempts,
+      // A write's 5xx goes to request(), which reads the wrapper to decide.
+      resendServerError: !isWrite(init),
     });
   }
 
@@ -194,6 +172,14 @@ export class ActualClient implements BudgetAPIClient {
         return await this.send(path, schema, init);
       } catch (err) {
         if (retried || !isBudgetLoadFailure(err)) throw err;
+        // If the wrapper answers one read, the write's 500 was a rejection.
+        if (
+          isUnclearWriteFailure(err, init) &&
+          (await wrapperAnswers(() =>
+            this.send(pathOf`/accounts`, actualSchemas.accounts, undefined, 1),
+          ))
+        )
+          throw err;
         log("warn", "actual_client.wrapper_went_cold", {
           error: err instanceof Error ? err.message : String(err),
         });
