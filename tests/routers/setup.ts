@@ -16,6 +16,7 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
 import { afterAll, vi } from "vitest";
 import type { Session } from "next-auth";
+import type { CreateRouterOptions } from "@trpc/server/unstable-core-do-not-import";
 import { openTestSqlite } from "../helpers/db-harness";
 import type { Permission } from "@/lib/config/permissions";
 import { releaseTopLevelTestDb, setTopLevelTestDb } from "./setup-mocks";
@@ -36,8 +37,10 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 // Import schema for SQLite
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 
-// Import tRPC caller factory
-import { createCallerFactory } from "@/server/trpc";
+// The tRPC caller factory. The routers a test calls come from the test
+// (createTestCallerFor); the app router import serves only createTestCaller.
+import { createCallerFactory, createTRPCRouter } from "@/server/trpc";
+import type { Context } from "@/server/trpc";
 import { appRouter } from "@/server/routers";
 
 // File-level: runs after the file's own hooks, so every caller's database
@@ -88,11 +91,11 @@ export function createViewerSessionWithPermissions(
   };
 }
 
-const _callerFactory = createCallerFactory(appRouter);
-type CallerType = ReturnType<typeof _callerFactory>;
+/** A router's caller factory, as `createCallerFactory(router)` returns it. */
+type CallerFactory<TCaller> = (ctx: Context) => TCaller;
 
-interface TestCaller {
-  caller: CallerType;
+interface TestCaller<TCaller> {
+  caller: TCaller;
   db: BetterSQLite3Database<typeof sqliteSchema>;
   rawDb: DbType;
   sqlite: InstanceType<typeof Database>;
@@ -107,7 +110,28 @@ export const TEST_NOW = new Date("2026-03-07T18:00:00.000Z");
 let clockHolders = 0;
 
 /**
- * Creates an isolated test environment with:
+ * The test's `createTestCaller` for the routers it calls: a test names those
+ * routers and imports only their modules, so its module graph is theirs and
+ * not the whole server's.
+ *
+ *   const createTestCaller = createTestCallerFor({ budget: budgetRouter });
+ *
+ * A top-level `people` or `jobs` comes from `...peopleProcedures` or
+ * `...jobsProcedures`. A test that crosses most routers builds its caller
+ * from the app router in `setup-app.ts` instead.
+ */
+export function createTestCallerFor<TRoutes extends CreateRouterOptions>(
+  routes: TRoutes,
+) {
+  return bindTestCaller(createCallerFactory(createTRPCRouter(routes)));
+}
+
+/** `createTestCaller` over the app router. */
+export const createTestCaller = bindTestCaller(createCallerFactory(appRouter));
+
+/**
+ * The test environment a `createTestCaller` creates, over a caller factory
+ * (`createCallerFactory(router)`):
  * - A temp SQLite database with all migrations applied
  * - A tRPC caller bound to an admin session (or `null`: signed out)
  * - A cleanup function to close the DB
@@ -115,10 +139,18 @@ let clockHolders = 0;
  *   is cleaned up. A test that already fakes the clock keeps its own;
  *   `{ realTime: true }` leaves the real clock.
  */
-export async function createTestCaller(
-  session: Session | null = adminSession,
-  options: { realTime?: boolean } = {},
-): Promise<TestCaller> {
+export function bindTestCaller<TCaller>(callerFactory: CallerFactory<TCaller>) {
+  return (
+    session: Session | null = adminSession,
+    options: { realTime?: boolean } = {},
+  ) => openTestCaller(callerFactory, session, options);
+}
+
+async function openTestCaller<TCaller>(
+  callerFactory: CallerFactory<TCaller>,
+  session: Session | null,
+  options: { realTime?: boolean },
+): Promise<TestCaller<TCaller>> {
   // A clock the test faked itself (none of ours open) is the test's own.
   const ownClock = clockHolders === 0 && vi.isFakeTimers();
   const holdsClock = !options.realTime && !ownClock;
@@ -136,7 +168,7 @@ export async function createTestCaller(
     }
   };
   if (ROUTERS_ON_POSTGRES) {
-    const pg = await createPostgresTestCaller(session);
+    const pg = await createPostgresTestCaller(callerFactory, session);
     return {
       ...pg,
       cleanup: () => {
@@ -159,7 +191,7 @@ export async function createTestCaller(
   const rawDb = db as unknown as DbType;
 
   // Create tRPC caller
-  const caller = _callerFactory({
+  const caller = callerFactory({
     db: rawDb,
     session,
     demoSchema: null,
@@ -185,16 +217,17 @@ export async function createTestCaller(
 /** createTestCaller on PostgreSQL (postgres-router-db.ts): the procedures
  *  run on the app's PostgreSQL db; `db` and `sqlite` keep SQLite's shape
  *  over the same database, for the seed helpers. */
-async function createPostgresTestCaller(
+async function createPostgresTestCaller<TCaller>(
+  callerFactory: CallerFactory<TCaller>,
   session: Session | null,
-): Promise<TestCaller> {
+): Promise<TestCaller<TCaller>> {
   const pgTest = await openPostgresTestDatabase();
   // eslint-disable-next-line no-restricted-syntax -- better-sqlite3's surface over PostgreSQL, for the SQLite-typed seed helpers
   const sqlite = pgTest.sqlite as unknown as InstanceType<typeof Database>;
   const db = drizzle(sqlite, { schema: sqliteSchema });
   // eslint-disable-next-line no-restricted-syntax -- the app's db type; node-postgres drizzle with the PostgreSQL schema
   const rawDb = pgTest.db as unknown as DbType;
-  const caller = _callerFactory({ db: rawDb, session, demoSchema: null });
+  const caller = callerFactory({ db: rawDb, session, demoSchema: null });
   setTopLevelTestDb(rawDb, pgTest.pool);
   const cleanup = () => {
     releaseTopLevelTestDb(rawDb);
