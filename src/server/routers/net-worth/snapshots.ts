@@ -3,6 +3,7 @@ import { z } from "zod/v4";
 import { MS_PER_DAY } from "@/lib/constants";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { moneySum } from "@/lib/db/compat";
 import { groupSnapshotAccounts } from "@/lib/pure/net-worth/snapshot-groups";
 import { toNumber } from "@/lib/utils/numbers";
 import { snapshotTotalProcedures } from "./snapshot-totals";
@@ -42,7 +43,7 @@ export const snapshotProcedures = {
           id: schema.portfolioSnapshots.id,
           snapshotDate: schema.portfolioSnapshots.snapshotDate,
           notes: schema.portfolioSnapshots.notes,
-          total: sql<string>`coalesce(sum(${schema.portfolioAccounts.amount}), 0)`,
+          total: moneySum(schema.portfolioAccounts.amount),
           accountCount: sql<number>`count(${schema.portfolioAccounts.id})`,
         })
         .from(schema.portfolioSnapshots)

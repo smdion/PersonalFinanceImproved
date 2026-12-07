@@ -60,6 +60,12 @@ export function excluded(column: Column) {
   return sql`excluded.${sql.identifier(column.name)}`;
 }
 
+/** The sum of a money column (whole cents), exact on both dialects: summed in
+ *  cents, as SQLite's sum() reads decimal text as floats. Null with no rows. */
+export function moneySum(column: Column) {
+  return sql<string | number | null>`sum(round(${column} * 100)) / 100.0`;
+}
+
 // ---------------------------------------------------------------------------
 // Table introspection
 // ---------------------------------------------------------------------------

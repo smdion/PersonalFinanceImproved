@@ -2,6 +2,7 @@ import { loadTrackedAccountNames } from "@/server/data/account-names";
 import { asc, sql } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { moneySum } from "@/lib/db/compat";
 import { toNumber } from "@/lib/utils/numbers";
 
 export const snapshotTotalProcedures = {
@@ -25,7 +26,7 @@ export const snapshotTotalProcedures = {
     const totals = await ctx.db
       .select({
         snapshotId: schema.portfolioAccounts.snapshotId,
-        total: sql<string>`sum(${schema.portfolioAccounts.amount})`,
+        total: moneySum(schema.portfolioAccounts.amount),
       })
       .from(schema.portfolioAccounts)
       .groupBy(schema.portfolioAccounts.snapshotId);
@@ -38,7 +39,7 @@ export const snapshotTotalProcedures = {
         .select({
           snapshotId: schema.portfolioAccounts.snapshotId,
           performanceAccountId: schema.portfolioAccounts.performanceAccountId,
-          amount: sql<string>`sum(${schema.portfolioAccounts.amount})`,
+          amount: moneySum(schema.portfolioAccounts.amount),
         })
         .from(schema.portfolioAccounts)
         .groupBy(
