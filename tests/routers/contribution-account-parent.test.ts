@@ -1,5 +1,5 @@
-/** A contribution account sent with no parent category takes its type's,
- *  on create and on update; a sent one is kept. */
+/** A new contribution account sent with no parent category takes its type's;
+ *  an edit that leaves it out keeps the stored one. */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
 import { createTestCallerFor, seedPerson } from "./setup";
@@ -10,7 +10,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 describe("contribution.accounts parent category", () => {
-  it("defaults to the account type's parent, never to Retirement", async () => {
+  it("a new one takes the type's parent; an edit keeps the stored one", async () => {
     const { caller, db, cleanup } = await createTestCaller();
     try {
       const personId = await seedPerson(db, "Pat", "1990-01-01");
@@ -31,7 +31,7 @@ describe("contribution.accounts parent category", () => {
         ...base,
         id: sent!.id,
       });
-      expect(updated!.parentCategory).toBe("Portfolio");
+      expect(updated!.parentCategory).toBe("Retirement");
     } finally {
       cleanup();
     }

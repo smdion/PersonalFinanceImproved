@@ -1,16 +1,14 @@
 /** The checks a contribution save (a Contribution Profile's entries, or an account) runs. */
 import { TRPCError } from "@trpc/server";
 import { inArray } from "drizzle-orm";
-import {
-  JOINT_PAYROLL_REFUSED,
-  JOINT_PERCENT_REFUSED,
-} from "@/lib/config/display-labels";
+import { JOINT_PERCENT_REFUSED } from "@/lib/config/display-labels";
 import * as schema from "@/lib/db/schema";
 import { readContributionActiveFields } from "@/lib/db/stored-active-fields";
+import { isJointPercentRow } from "@/lib/pure/contributions/row-pay";
 import {
-  isJointPayrollRow,
-  isJointPercentRow,
-} from "@/lib/pure/contributions/row-pay";
+  savedAccountRefusal,
+  type SavedAccountShape,
+} from "@/lib/pure/contributions/account-shape";
 import { newMatchedSiblings } from "@/lib/pure/contributions/employer-match";
 import { formatList } from "@/lib/utils/format-list";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -31,23 +29,11 @@ export async function assertContributionSave(
   await assertWithinIrsLimits(db, check, asOf);
 }
 
-/** Refuse an account save that leaves a joint account with no job on a match on a percent of its
- *  contribution (isJointPercentRow) or on Payroll Deduction (isJointPayrollRow); an update passes
- *  its sent fields over the stored ones. */
-export function assertJointAccountSave(
-  row: Parameters<typeof isJointPayrollRow>[0] &
-    Parameters<typeof isJointPercentRow>[0],
-): void {
-  if (isJointPercentRow(row))
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: JOINT_PERCENT_REFUSED.match,
-    });
-  if (isJointPayrollRow(row))
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: JOINT_PAYROLL_REFUSED,
-    });
+/** Refuse an account save that savedAccountRefusal refuses: a new account's fields, or an edit's
+ *  sent fields over the stored row. */
+export function assertSavedAccount(row: SavedAccountShape): void {
+  const refused = savedAccountRefusal(row);
+  if (refused) throw new TRPCError({ code: "BAD_REQUEST", message: refused });
 }
 
 /** A new profile's entries: assertNoJointPercent, then refuseNewMatchedSiblings from none. */

@@ -1,7 +1,7 @@
 import type { ContribRowPatch } from "@/server/services/contributions/caps";
 import {
   assertContributionSave,
-  assertJointAccountSave,
+  assertSavedAccount,
 } from "@/server/services/contributions/profile-entry-checks";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
@@ -46,7 +46,8 @@ export const contributionAccountInput = z.object({
   accountType: z.enum(accountCategoryEnum()),
   subType: z.string().nullable().optional(),
   label: z.string().nullable().optional(),
-  /** Omitted: the account type's parent category. */
+  /** Omitted: a new account takes its type's; an edit keeps the stored one. A linked performance
+   *  account's wins. */
   parentCategory: z.enum(parentCategoryEnum()).optional(),
   taxTreatment: z.enum(TAX_TREATMENT_VALUES),
   employerMatchType: z.enum(EMPLOYER_MATCH_TYPE_VALUES),
@@ -69,39 +70,25 @@ export const contributionAccountInput = z.object({
   isPayrollDeducted: z.boolean().nullable().optional(),
   priorYearContribAmount: zDecimal.optional(),
 });
+const {
+  ownership,
+  employerMatchTaxTreatment,
+  autoMaximize,
+  isActive,
+  allocationPriority,
+} = contributionAccountInput.shape;
+// An edit sends what it changes: create's defaults are unwrapped, so a field left out keeps the
+// stored value (a default survives .optional() and .partial()).
+const contributionAccountEdit = z.object({ id: zId }).extend({
+  ...contributionAccountInput.shape,
+  ownership: ownership.unwrap().optional(),
+  employerMatchTaxTreatment: employerMatchTaxTreatment.unwrap().optional(),
+  autoMaximize: autoMaximize.unwrap().optional(),
+  isActive: isActive.unwrap().optional(),
+  allocationPriority: allocationPriority.unwrap().optional(),
+});
 const accountBounds = fitsColumnsOf(schema.contributionAccounts);
 const savedAccount = "this contribution account";
-
-// Downstream consumers treat personId === null as ownership === "joint"; enforce that
-// invariant at the write boundary.
-const ownershipPersonIdInvariant = (data: {
-  ownership?: string;
-  personId: number | null;
-}) =>
-  data.ownership === "joint" ? data.personId === null : data.personId !== null;
-
-const ownershipPersonIdInvariantIssue = {
-  message:
-    "personId must be set for individual accounts and null for joint accounts",
-  path: ["personId"],
-};
-
-// IRS contribution limits are per person, so an account type with one
-// (401(k), 403(b), IRA, HSA) can't be joint — it needs an owner.
-const limitedTypeHasOwner = (data: {
-  ownership?: string;
-  accountType: string;
-}) =>
-  !(
-    data.ownership === "joint" &&
-    getAccountTypeConfig(data.accountType as AccountCategory).hasIrsLimit
-  );
-
-const limitedTypeHasOwnerIssue = {
-  message:
-    "IRS contribution limits are per person — choose who owns this account.",
-  path: ["ownership"],
-};
 
 export const contributionAccountsProcedures = {
   accounts: createTRPCRouter({
@@ -121,14 +108,9 @@ export const contributionAccountsProcedures = {
      * and each supported tax treatment without an account there gets an inactive one. Returns it.
      */
     create: adminProcedure
-      .input(
-        contributionAccountInput
-          .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
-          .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .superRefine(accountBounds),
-      )
+      .input(contributionAccountInput.superRefine(accountBounds))
       .mutation(async ({ ctx, input }) => {
-        assertJointAccountSave({ ...input, jobId: input.jobId ?? null });
+        assertSavedAccount({ ...input, jobId: input.jobId ?? null });
         await personForSave(ctx.db, { sent: input.personId }, savedAccount);
         // When linked to a master account, sync parentCategory from its parentCategory
         let resolvedParentCategory =
@@ -201,19 +183,33 @@ export const contributionAccountsProcedures = {
         return created;
       }),
     /**
-     * Refused over an IRS limit or with a prior-year amount its type can't hold. A linked performance
-     * account sets its parent category; Contribution Profile entries follow a match-type change.
+     * Refused over an IRS limit or with a prior-year amount its type can't hold. A field left out
+     * keeps its stored value; a linked performance account sets the parent category. Contribution
+     * Profile entries follow a match-type change.
      */
     update: adminProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(contributionAccountInput.shape)
-          .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
-          .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .superRefine(accountBounds),
-      )
+      .input(contributionAccountEdit.superRefine(accountBounds))
       .mutation(async ({ ctx, input: { id, ...data } }) => {
+        const stored = await ctx.db
+          .select({
+            performanceAccountId:
+              schema.contributionAccounts.performanceAccountId,
+            employerMatchValue: schema.contributionAccounts.employerMatchValue,
+            employerMatchRate: schema.contributionAccounts.employerMatchRate,
+            employerMatchType: schema.contributionAccounts.employerMatchType,
+            personId: schema.contributionAccounts.personId,
+            jobId: schema.contributionAccounts.jobId,
+            isPayrollDeducted: schema.contributionAccounts.isPayrollDeducted,
+            ownership: schema.contributionAccounts.ownership,
+          })
+          .from(schema.contributionAccounts)
+          .where(eq(schema.contributionAccounts.id, id))
+          .then(firstRow);
+        if (!stored)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Contribution account not found",
+          });
         // Validate priorYearContribAmount only allowed for eligible account types
         if (
           data.priorYearContribAmount !== undefined &&
@@ -228,36 +224,19 @@ export const contributionAccountsProcedures = {
           }
         }
 
-        const stored = await ctx.db
-          .select({
-            performanceAccountId:
-              schema.contributionAccounts.performanceAccountId,
-            employerMatchValue: schema.contributionAccounts.employerMatchValue,
-            employerMatchRate: schema.contributionAccounts.employerMatchRate,
-            employerMatchType: schema.contributionAccounts.employerMatchType,
-            personId: schema.contributionAccounts.personId,
-            jobId: schema.contributionAccounts.jobId,
-            isPayrollDeducted: schema.contributionAccounts.isPayrollDeducted,
-          })
-          .from(schema.contributionAccounts)
-          .where(eq(schema.contributionAccounts.id, id))
-          .then(firstRow);
         const sent = definedFields(data);
-        const merged = { ...stored, ...sent };
-        assertJointAccountSave({ ...merged, jobId: merged.jobId ?? null });
-        const person = { sent: data.personId, stored: stored?.personId };
+        assertSavedAccount({ ...stored, ...sent });
+        const person = { sent: data.personId, stored: stored.personId };
         await personForSave(ctx.db, person, savedAccount);
         // The incoming performanceAccountId, else the row's.
         const perfAccountId =
           data.performanceAccountId !== undefined
             ? data.performanceAccountId
-            : (stored?.performanceAccountId ?? null);
-        // When linked to a master account, sync parentCategory from its parentCategory
+            : stored.performanceAccountId;
+        // A sent parentCategory, else the row's; a linked master account's wins.
         const resolvedData = {
           ...sent,
-          parentCategory:
-            data.parentCategory ?? getParentCategory(data.accountType),
-          ...accountMatchWrite(data.employerMatchType, data, stored ?? null),
+          ...accountMatchWrite(data.employerMatchType, data, stored),
         };
         if (perfAccountId) {
           const [master] = await ctx.db

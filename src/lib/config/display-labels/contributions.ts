@@ -81,6 +81,15 @@ export const ROTH_IRA_STEP_SHORT_LABELS: Record<RothIraStep, string> = {
  *  allowed: up to the next spring's filing deadline (IRC 6072(a)). */
 export const UNTIL_FILING_DEADLINE = "until the tax-filing deadline";
 
+/** Why an account save's owner is refused: a joint account has no person, and an IRS limit is
+ *  per person, so a type with one needs an owner. */
+export const OWNERSHIP_REFUSED = {
+  personId:
+    "personId must be set for individual accounts and null for joint accounts",
+  limitedType:
+    "IRS contribution limits are per person — choose who owns this account.",
+} as const;
+
 /** Why a joint account with no job refuses a percent: it has no pay of its own. */
 export const JOINT_PERCENT_REFUSED = {
   salary:
