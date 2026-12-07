@@ -113,6 +113,12 @@ jobs:
       - name: Calculation register check
         run: pnpm check:calculation-register
 
+      # A query's input, and the behavior baseline's input for it, is one
+      # some page sends (scripts/check-unsent-inputs.ts; its known list only
+      # shrinks).
+      - name: Query inputs a page sends
+        run: pnpm check:unsent-inputs
+
       - name: Check migrations
         if: env.RUN == 'true'
         run: pnpm check:migrations

@@ -51,6 +51,7 @@
     "check:constraints": "tsx scripts/check-constraints.ts",
     "check:tax-params": "tsx scripts/check-tax-params.ts",
     "check:calculation-register": "tsx scripts/check-calculation-register.ts",
+    "check:unsent-inputs": "tsx scripts/check-unsent-inputs.ts",
     "check:ratchets": "tsx scripts/check-ratchets.ts",
     "check:duplicates": "tsx scripts/check-duplicates.ts",
     "tax-data:keygen": "tsx scripts/tax-data-keygen.ts",

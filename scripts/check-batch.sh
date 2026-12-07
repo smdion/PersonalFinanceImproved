@@ -37,6 +37,7 @@ step "benchmark tests" pnpm -s test:benchmarks
 step "bundle size" bash -c 'pnpm -s check:bundle --report && pnpm -s check:bundle'
 step "docs freshness" pnpm -s docs:verify
 step "calculation register" pnpm -s check:calculation-register
+step "query inputs a page sends" pnpm -s check:unsent-inputs
 
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "check:batch: FAILED: ${failed[*]}"
