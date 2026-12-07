@@ -907,7 +907,7 @@
       "RelocationBudgetSelectors": 298
     },
     "src/components/tools/relocation/large-purchases.tsx": {
-      "RelocationLargePurchases": 198
+      "RelocationLargePurchases": 194
     },
     "src/components/tools/relocation/metrics-and-banner.tsx": {
       "RelocationMetricsAndBanner": 157

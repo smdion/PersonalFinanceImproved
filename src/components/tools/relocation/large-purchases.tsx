@@ -8,6 +8,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import {
   DEFAULT_LOAN_DOWN_PAYMENT_PERCENT,
   DEFAULT_LOAN_RATE,
@@ -31,6 +32,12 @@ type Props = {
   purchaseForm: PurchaseFormState;
   setPurchaseForm: React.Dispatch<React.SetStateAction<PurchaseFormState>>;
 };
+
+/** A typed percent as the rate a purchase keeps; the default if none is read. */
+function typedRate(typed: string, defaultPercent: number): number {
+  const percent = parseFloat(typed);
+  return rateNumberToStore(Number.isFinite(percent) ? percent : defaultPercent);
+}
 
 export function RelocationLargePurchases({
   result: r,
@@ -174,22 +181,18 @@ export function RelocationLargePurchases({
                 };
 
                 if (purchaseForm.financed) {
-                  const rawDownPaymentPercent = parseFloat(
-                    purchaseForm.downPaymentPercent,
-                  );
-                  const rawLoanRate = parseFloat(purchaseForm.loanRate);
                   const rawLoanTermYears = parseInt(
                     purchaseForm.loanTermYears,
                     10,
                   );
-                  purchase.downPaymentPercent =
-                    (Number.isFinite(rawDownPaymentPercent)
-                      ? rawDownPaymentPercent
-                      : DEFAULT_LOAN_DOWN_PAYMENT_PERCENT) / 100;
-                  purchase.loanRate =
-                    (Number.isFinite(rawLoanRate)
-                      ? rawLoanRate
-                      : DEFAULT_LOAN_RATE) / 100;
+                  purchase.downPaymentPercent = typedRate(
+                    purchaseForm.downPaymentPercent,
+                    DEFAULT_LOAN_DOWN_PAYMENT_PERCENT,
+                  );
+                  purchase.loanRate = typedRate(
+                    purchaseForm.loanRate,
+                    DEFAULT_LOAN_RATE,
+                  );
                   purchase.loanTermYears = Number.isFinite(rawLoanTermYears)
                     ? rawLoanTermYears
                     : DEFAULT_LOAN_TERM_YEARS;
