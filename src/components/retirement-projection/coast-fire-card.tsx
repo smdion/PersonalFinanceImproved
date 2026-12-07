@@ -13,10 +13,8 @@ import {
   formatRelativeTime,
   formatSuccessPercent,
 } from "@/lib/utils/format";
-import {
-  COAST_FIRE_RUN_LABELS,
-  RETIRED_PLAN_FAILS,
-} from "@/lib/config/display-labels";
+import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import { COAST_FIRE_RUN_LABELS } from "@/lib/config/display-labels/coast-fire-run";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { KpiCard } from "./kpi-card";
 import {

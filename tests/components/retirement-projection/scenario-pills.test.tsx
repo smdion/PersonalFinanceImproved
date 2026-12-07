@@ -5,7 +5,7 @@ import {
   coastFireScenarioRun,
   scenarioHelpLines,
   type CoastFireScenarioRun,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/coast-fire-run";
 
 // The Scenario group's HelpTip needs a Radix TooltipProvider the page mounts.
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));

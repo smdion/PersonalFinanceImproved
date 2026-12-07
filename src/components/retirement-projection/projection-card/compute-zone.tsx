@@ -3,7 +3,7 @@ import {
   COAST_FIRE_RUN_LABELS,
   scenarioHelpLines,
   type CoastFireScenarioRun,
-} from "@/lib/config/display-labels";
+} from "@/lib/config/display-labels/coast-fire-run";
 import { PillBtn, LabeledPillGroup } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
 

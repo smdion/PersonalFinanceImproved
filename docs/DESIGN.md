@@ -632,7 +632,7 @@ The rules are RULES.md § Data-Driven Architecture.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `src/lib/config/account-types.ts`                   | `ACCOUNT_TYPE_CONFIG`, `AccountCategory` (its keys) + every derived helper and predicate         |
 | `src/lib/pure/accounts/account-balance.ts`          | Balance-structure helpers (Traditional, Roth, basis)                                             |
-| `src/lib/config/display-labels/`                    | Label maps and performance-category constants, one file per area; `index.ts` re-exports them     |
+| `src/lib/config/display-labels/`                    | Label maps and performance constants by area; `index.ts` re-exports all but `coast-fire-run.ts`  |
 | `src/lib/config/account-types.types.ts`             | `AccountTypeConfig` (the entry shape), `AccountBalance` union                                    |
 | `src/lib/constants.ts`                              | App-wide defaults and thresholds                                                                 |
 | `src/lib/config/filing-status.ts`                   | Return and W-4 filing statuses (types, order) and the per-status rules table; no Zod             |
