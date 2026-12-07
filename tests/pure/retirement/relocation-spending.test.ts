@@ -161,7 +161,7 @@ describe("readLargePurchases", () => {
         purchaseYear: 2031,
       },
       { ...house, downPaymentPercent: 0, loanRate: 1, loanTermYears: 50 },
-      { ...house, name: "Boat", loanTermYears: 0 },
+      { ...house, name: "Boat", loanTermYears: 0, downPaymentPercent: 1 },
     ]);
     const fix = "To change it, remove the purchase and add it again.";
     expect(read.notes).toEqual([
@@ -175,6 +175,29 @@ describe("readLargePurchases", () => {
       `Large purchase "House", Loan Rate: 650%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
       `Large purchase "House", Loan Term: 51 years. A term is a whole number of years from 0 to 50, so it counts as 50 years. ${fix}`,
       `Large purchase "Boat", Loan Term: -1 year. A term is a whole number of years from 0 to 50, so it counts as 0 years. ${fix}`,
+      `Large purchase "Boat" is financed with no Loan Term, so it counts as paid in full in 2030. To spread its cost, remove the purchase and add it again with a Loan Term.`,
+    ]);
+  });
+
+  it("reads a financed purchase with no loan term, or a term of 0, as paid in full in its year, and names it", () => {
+    const car = {
+      name: "Car",
+      purchasePrice: 30_000,
+      downPaymentPercent: 0.2,
+      loanRate: 0.06,
+      purchaseYear: 2030,
+    };
+    const van = { ...car, name: "Van", loanTermYears: 0, purchaseYear: 2031 };
+    const cash = { ...car, name: "Cash", downPaymentPercent: 1 };
+    const read = readLargePurchases([car, van, cash]);
+    expect(read.purchases).toEqual([
+      { ...car, downPaymentPercent: 1 },
+      { ...van, downPaymentPercent: 1 },
+      cash,
+    ]);
+    expect(read.notes).toEqual([
+      'Large purchase "Car" is financed with no Loan Term, so it counts as paid in full in 2030. To spread its cost, remove the purchase and add it again with a Loan Term.',
+      'Large purchase "Van" is financed with no Loan Term, so it counts as paid in full in 2031. To spread its cost, remove the purchase and add it again with a Loan Term.',
     ]);
   });
 });

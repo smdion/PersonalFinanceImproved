@@ -16,6 +16,7 @@ import type {
   RelocationYearAdjustment,
 } from "@/lib/pure/retirement/relocation.types";
 import {
+  largePurchaseNoTermNote,
   largePurchaseReadNote,
   type LargePurchaseReadField,
 } from "@/lib/config/display-labels/relocation";
@@ -101,7 +102,8 @@ const PURCHASE_FIELD_READS: readonly [
 
 /**
  * Each large purchase as read, and a note per field read differently. A stored purchase can hold
- * a value the save refuses; that field reads as the nearest value the save takes.
+ * a value the save refuses; that field reads as the nearest value the save takes. A financed
+ * purchase with no loan term (or a term of 0) has no payments to spread, so it reads as all cash.
  */
 export function readLargePurchases(
   purchases: readonly RelocationLargePurchase[],
@@ -116,6 +118,11 @@ export function readLargePurchases(
       if (value === stored) continue;
       readPurchase[field] = value;
       notes.push(largePurchaseReadNote(purchase.name, field, stored, value));
+    }
+    const financed = (readPurchase.downPaymentPercent ?? 1) < 1;
+    if (financed && !readPurchase.loanTermYears) {
+      readPurchase.downPaymentPercent = 1;
+      notes.push(largePurchaseNoTermNote(purchase.name, purchase.purchaseYear));
     }
     return readPurchase;
   });

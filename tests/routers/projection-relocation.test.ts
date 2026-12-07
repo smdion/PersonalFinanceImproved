@@ -755,6 +755,49 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  it("a financed purchase with no loan term runs as paid in full in its year, with a note", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const purchase = {
+        name: "Car",
+        purchaseYear: new Date().getFullYear() + 1,
+        purchasePrice: 30000,
+        loanRate: 0.06,
+      };
+      const run = (downPaymentPercent: number) =>
+        caller.projection.computeRelocationFiProjection({
+          currentProfileId,
+          currentBudgetColumn: 0,
+          currentExpenseOverride: null,
+          currentContributionProfileId: null,
+          relocationProfileId: relocProfileId,
+          relocationBudgetColumn: 0,
+          relocationExpenseOverride: null,
+          relocationContributionProfileId: null,
+          yearAdjustments: [],
+          largePurchases: [{ ...purchase, downPaymentPercent }],
+          moveYear: null,
+        });
+      const financed = await run(0.2);
+      const cash = await run(1);
+      assert(financed && !("notConfigured" in financed));
+      assert(cash && !("notConfigured" in cash));
+
+      expect(financed.projectionRows).toEqual(cash.projectionRows);
+      expect(financed.relocationFiTarget).toBe(cash.relocationFiTarget);
+      expect(financed.notes).toContain(
+        `Large purchase "Car" is financed with no Loan Term, so it counts as paid in full in ${purchase.purchaseYear}. To spread its cost, remove the purchase and add it again with a Loan Term.`,
+      );
+      expect(cash.notes.filter((n) => n.startsWith("Large purchase"))).toEqual(
+        [],
+      );
+    } finally {
+      cleanup();
+    }
+  });
+
   it("runs a stored purchase a save refuses as the values it reads, and names each field", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
