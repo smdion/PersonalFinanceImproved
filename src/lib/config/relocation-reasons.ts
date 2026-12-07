@@ -20,3 +20,13 @@ export type RelocationReason =
       monthly: number;
     }
   | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap };
+
+/** A reason's identity: the card and the FI projection can each send one fact. */
+export function relocationReasonKey(reason: RelocationReason): string {
+  switch (reason.kind) {
+    case "typed-amount-below-zero":
+      return `${reason.kind}:${reason.side}:${reason.monthly}`;
+    case "year-adjustment-gap":
+      return `${reason.kind}:${reason.year}:${reason.gap}`;
+  }
+}

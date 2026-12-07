@@ -36,6 +36,7 @@ const result: Props["result"] = {
   retirementAge: 65,
   projectionByYear: [],
   warnings: ["A calculator warning"],
+  reasons: [],
 };
 
 const engineResult: NonNullable<Props["engineResult"]> = {
@@ -53,6 +54,7 @@ const engineResult: NonNullable<Props["engineResult"]> = {
   inflationRate: 0.03,
   baseYear: 2026,
   notes: [],
+  reasons: [],
 };
 
 describe("RelocationMetricsAndBanner", () => {
@@ -94,5 +96,32 @@ describe("RelocationMetricsAndBanner", () => {
     );
     expect(screen.getByText("A calculator warning")).toBeInTheDocument();
     expect(screen.getByText("An engine note")).toBeInTheDocument();
+  });
+
+  it("words each reason once, though the card and the engine both send it", () => {
+    const gap = {
+      kind: "year-adjustment-gap",
+      year: 2030,
+      gap: "no-column",
+    } as const;
+    const typed = {
+      kind: "typed-amount-below-zero",
+      side: "relocation",
+      monthly: -1,
+    } as const;
+    render(
+      <RelocationMetricsAndBanner
+        result={{ ...result, reasons: [gap] }}
+        engineResult={{ ...engineResult, reasons: [{ ...gap }, typed] }}
+        moveYear={null}
+      />,
+    );
+    expect(
+      screen.getAllByText(/^The 2030 year adjustment names a Budget Profile/),
+    ).toHaveLength(1);
+    expect(
+      screen.getByText(/^The Relocation Budget's custom amount/),
+    ).toBeInTheDocument();
+    expect(screen.getByText("A calculator warning")).toBeInTheDocument();
   });
 });

@@ -37,6 +37,7 @@ const result: Props["result"] = {
   retirementAge: 65,
   projectionByYear: [],
   warnings: [],
+  reasons: [],
 };
 
 describe("RelocationLargePurchases", () => {

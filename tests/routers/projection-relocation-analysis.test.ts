@@ -634,9 +634,11 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
     const r = result.result!;
     expect(r.currentAnnualExpenses).toBe(18000);
     expect(r.relocationAnnualExpenses).toBe(36000);
-    expect(r.warnings.filter((w) => w.includes("custom amount"))).toEqual([
-      "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+    expect(r.reasons).toEqual([
+      { kind: "typed-amount-below-zero", side: "current", monthly: -500 },
     ]);
+    // The fact travels once: the shared notes don't word it too.
+    expect(r.warnings.some((w) => w.includes("custom amount"))).toBe(false);
   });
 
   it("runs a stored year adjustment with a negative typed amount, leaves it out, and names it", async () => {
@@ -647,9 +649,11 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
       relocationBudgetColumn: 0,
       yearAdjustments: [{ year: 2030, monthlyExpenses: -200 }],
     });
-    expect(result.result!.warnings).toContain(
-      "The 2030 year adjustment's typed amount is below $0, so 2030 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2030.",
-    );
+    expect(result.result!.reasons).toContainEqual({
+      kind: "year-adjustment-gap",
+      year: 2030,
+      gap: "negative-amount",
+    });
   });
 
   it("refuses a typed amount past the money limit, as the FI query and the save do", async () => {

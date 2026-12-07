@@ -365,9 +365,11 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       // The relocation spends its budget's $1,500, not -$1.
       expect(result.relocationFiTarget).toBeCloseTo((1500 * 12) / 0.04);
       expect(result.currentFiTarget).toBeCloseTo((3000 * 12) / 0.04);
-      expect(result.notes).toContain(
-        "The Relocation Budget's custom amount, -$1.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
-      );
+      expect(result.reasons).toContainEqual({
+        kind: "typed-amount-below-zero",
+        side: "relocation",
+        monthly: -1,
+      });
     } finally {
       cleanup();
     }
@@ -394,9 +396,11 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       });
       assert(result && !("notConfigured" in result));
 
-      expect(result.notes).toContain(
-        "The 2030 year adjustment's typed amount is below $0, so 2030 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2030.",
-      );
+      expect(result.reasons).toContainEqual({
+        kind: "year-adjustment-gap",
+        year: 2030,
+        gap: "negative-amount",
+      });
       expect(result.projectionRows.some((r) => r.hasAdjustment)).toBe(false);
     } finally {
       cleanup();
@@ -677,8 +681,11 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         largePurchases: [],
         moveYear: null,
       };
-      const named = (notes: readonly string[]) =>
-        notes.filter((n) => n.includes(`The ${nextYear} year adjustment`));
+      const gone = {
+        kind: "year-adjustment-gap",
+        year: nextYear,
+        gap: "profile-gone",
+      };
 
       const result =
         await caller.projection.computeRelocationFiProjection(input);
@@ -691,7 +698,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
         spent(nextYear + 1).relocationExpenses / 1.03,
         0,
       );
-      expect(named(result.notes)).toHaveLength(1);
+      expect(result.reasons).toEqual([gone]);
 
       const card = await caller.projection.computeRelocationAnalysis(input);
       const cardRow = card.result!.projectionByYear.find(
@@ -699,7 +706,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       )!;
       expect(cardRow.hasAdjustment).toBe(false);
       expect(cardRow.relocationExpenses).toBe(1500 * 12);
-      expect(named(card.result!.warnings)).toEqual(named(result.notes));
+      expect(card.result!.reasons).toEqual([gone]);
     } finally {
       cleanup();
     }
@@ -725,11 +732,9 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       expect(
         result.projectionRows.find((r) => r.year === nextYear)!.hasAdjustment,
       ).toBe(false);
-      expect(
-        result.notes.filter((n) =>
-          n.includes(`The ${nextYear} year adjustment`),
-        ),
-      ).toHaveLength(1);
+      expect(result.reasons).toEqual([
+        { kind: "year-adjustment-gap", year: nextYear, gap: "no-column" },
+      ]);
     } finally {
       cleanup();
     }

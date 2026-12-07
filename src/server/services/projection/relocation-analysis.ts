@@ -44,7 +44,6 @@ import {
   scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
-import { relocationReasonText } from "@/lib/config/display-labels/relocation";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
 import { raiseRateFor } from "@/server/services/projection/engine-payload/settings-for";
@@ -333,11 +332,8 @@ export async function computeRelocationAnalysis(
     asOfDate: referenceDate,
   });
   if (raise.note) result.warnings.push(raise.note);
-  result.warnings.push(
-    ...typed.reasons.map(relocationReasonText),
-    ...typed.notes,
-    ...adjusted.reasons.map(relocationReasonText),
-  );
+  result.warnings.push(...typed.notes);
+  result.reasons.push(...typed.reasons, ...adjusted.reasons);
   return {
     result,
     budgetInfo: {

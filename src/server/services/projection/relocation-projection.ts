@@ -119,8 +119,7 @@ export async function computeRelocationFiProjection(
   );
 
   // --- Build relocation budget overrides ---
-  // The engine inflates last year's expenses when a year has no override, so each
-  // year from the first adjusted one to retirement gets an explicit value.
+  // With no override the engine inflates last year's expenses: each year from the first adjusted to retirement gets one.
   const purchasePrecomp = precomputePurchases(typed.largePurchases);
   const relocBase = relocPayload.baseEngineInput;
   const cash = purchaseCash(typed.largePurchases, relocBase);
@@ -128,7 +127,7 @@ export async function computeRelocationFiProjection(
   // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
   const resolved = await scenarioYearAdjustments(ctx, relocData, input);
-  settingNotes.push(...typed.notes, ...resolved.notes);
+  settingNotes.push(...typed.notes);
   const relocExpensesFrom = relocationExpenseSchedule(
     relocBase,
     {
@@ -365,5 +364,6 @@ export async function computeRelocationFiProjection(
     baseYear: ctx.scope.asOf.getFullYear(),
     // What building the two scenarios' inputs left out, each named once.
     notes: setupNotes([currentBase, relocBase], settingNotes),
+    reasons: [...typed.reasons, ...resolved.reasons],
   };
 }

@@ -10,6 +10,7 @@ import type {
   YearAdjustmentBudget,
 } from "@/lib/pure/retirement/relocation.types";
 import type { RouterOutputs } from "@/lib/trpc";
+import type { RelocationReason } from "@/lib/config/relocation-reasons";
 
 type RelocationAnalysis = Extract<
   RouterOutputs["projection"]["computeRelocationAnalysis"],
@@ -124,4 +125,6 @@ export type RelocationEngineResult = {
   baseYear: number;
   /** What building the scenarios' inputs left out (the engine's input warnings). */
   notes: string[];
+  /** Why the projection reads the comparison differently from what was typed; the banner words them. */
+  reasons: RelocationReason[];
 };

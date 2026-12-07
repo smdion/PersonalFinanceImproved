@@ -1,4 +1,5 @@
 // Relocation decision tool types.
+import type { RelocationReason } from "@/lib/config/relocation-reasons";
 
 /** A year adjustment's Budget Profile and its column; column null when it names none. */
 export type YearAdjustmentBudget = { profileId: number; column: number | null };
@@ -152,4 +153,6 @@ export type RelocationResult = {
   retirementAge: number;
   projectionByYear: RelocationYearProjection[];
   warnings: string[];
+  /** Why the analysis reads the comparison differently from what was typed; the UI words them. */
+  reasons: RelocationReason[];
 };

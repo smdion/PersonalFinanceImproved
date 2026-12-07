@@ -451,5 +451,6 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     retirementAge,
     projectionByYear,
     warnings,
+    reasons: [],
   };
 }

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   RELOCATION_SIDES,
   YEAR_ADJUSTMENT_GAPS,
+  relocationReasonKey,
   type RelocationReason,
 } from "@/lib/config/relocation-reasons";
 import { relocationReasonText } from "@/lib/config/display-labels/relocation";
@@ -51,5 +52,22 @@ describe("every relocation reason", () => {
     const texts = every.map(relocationReasonText);
     expect(new Set(texts).size).toBe(every.length);
     for (const text of texts) expect(text).toMatch(/^The /);
+  });
+
+  it("has its own key, and one fact the same key however it was built", () => {
+    const every: RelocationReason[] = [
+      ...RELOCATION_SIDES.map((side) => typedBelowZero(side, -1)),
+      ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
+      gap(2031, "no-column"),
+      typedBelowZero("current", -2),
+    ];
+    expect(new Set(every.map(relocationReasonKey)).size).toBe(every.length);
+    expect(relocationReasonKey(gap(2030, "no-column"))).toBe(
+      relocationReasonKey({
+        gap: "no-column",
+        year: 2030,
+        kind: "year-adjustment-gap",
+      }),
+    );
   });
 });

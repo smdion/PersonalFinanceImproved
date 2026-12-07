@@ -1,1 +1,1 @@
-{"baseYear":2026,"currentBalanceAtRetirement":0,"currentFiTarget":1500000,"earliestRelocateAge":48,"earliestRelocateYear":2026,"inflationRate":0.03,"recommendedPortfolioToRelocate":1600000,"relocationBalanceAtRetirement":0,"relocationFiTarget":1200000}
+{"baseYear":2026,"currentBalanceAtRetirement":0,"currentFiTarget":1500000,"earliestRelocateAge":48,"earliestRelocateYear":2026,"inflationRate":0.03,"reasons":[{"year":2030},{"year":2031}],"recommendedPortfolioToRelocate":1600000,"relocationBalanceAtRetirement":0,"relocationFiTarget":1200000}

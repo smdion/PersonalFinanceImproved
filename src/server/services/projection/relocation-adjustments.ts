@@ -7,20 +7,10 @@ import {
 } from "@/lib/pure/retirement/relocation-spending";
 import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
-import type { RelocationReason } from "@/lib/config/relocation-reasons";
-import { relocationReasonText } from "@/lib/config/display-labels/relocation";
 import { budgetSummaries } from "./engine-payload/display";
 import type { RetirementData } from "./engine-payload/load";
 
-/** A resolver's result with its reasons worded, as the projection's notes take them. */
-function withNotes<R extends { reasons: readonly RelocationReason[] }>({
-  reasons,
-  ...rest
-}: R) {
-  return { ...rest, notes: reasons.map(relocationReasonText) };
-}
-
-/** Each adjustment's monthly spending and its notes; one naming a Budget Profile reads it under the scenario's own profiles (`data`'s). */
+/** Each adjustment's monthly spending and its reasons; one naming a Budget Profile reads it under the scenario's own profiles (`data`'s). */
 export async function scenarioYearAdjustments(
   ctx: { db: Db; scope: RequestScope },
   data: RetirementData,
@@ -34,7 +24,7 @@ export async function scenarioYearAdjustments(
 ) {
   // With no Budget Profile named, no totals are read; typed amounts still pass the resolver.
   if (!yearAdjustments.some((a) => yearAdjustmentBudget(a) !== null))
-    return withNotes(resolveYearAdjustments(yearAdjustments, []));
+    return resolveYearAdjustments(yearAdjustments, []);
   const { budgetProfileSummaries } = await budgetSummaries(
     data.allBudgetProfiles,
     data.allBudgetItems,
@@ -45,9 +35,7 @@ export async function scenarioYearAdjustments(
       salaryProfileId: salaryProfileId ?? undefined,
     },
   );
-  return withNotes(
-    resolveYearAdjustments(yearAdjustments, budgetProfileSummaries),
-  );
+  return resolveYearAdjustments(yearAdjustments, budgetProfileSummaries);
 }
 
 /** readScenarioAmounts with each typed amount as a year's (undefined: none, it spends its Budget Profile). */
@@ -57,11 +45,9 @@ export function annualScenarioAmounts(
   const read = readScenarioAmounts(scenario);
   const annual = (monthly: number | null) =>
     monthly === null ? undefined : monthly * 12;
-  const { reasons, notes, ...rest } = read;
   return {
-    ...rest,
+    ...read,
     current: annual(read.current),
     relocation: annual(read.relocation),
-    notes: [...reasons.map(relocationReasonText), ...notes],
   };
 }

@@ -107,6 +107,7 @@ const mockRelocData = {
     earliestRelocateAge: 45,
     recommendedPortfolioToRelocate: 800000,
     warnings: [],
+    reasons: [],
     totalLargePurchasePortfolioHit: 0,
     steadyStateMonthlyFromPurchases: 0,
     projectionByYear: [

@@ -10,6 +10,8 @@ import {
   formatPercent,
   maskAmountsInText,
 } from "@/lib/utils/format";
+import { relocationReasonKey } from "@/lib/config/relocation-reasons";
+import { relocationReasonText } from "@/lib/config/display-labels/relocation";
 import type { RelocationEngineResult, RelocationResult } from "./types";
 
 type Props = {
@@ -19,6 +21,27 @@ type Props = {
   engineResult?: RelocationEngineResult | null;
   moveYear: number | null;
 };
+
+/** The banner's notes: the card's and the projection's reasons worded, each fact once, then the
+ *  other notes, each once. */
+function bannerNotes(
+  r: RelocationResult,
+  engineResult: RelocationEngineResult | null | undefined,
+): { key: string; text: string }[] {
+  const reasons = new Map(
+    r.reasons
+      .concat(engineResult?.reasons ?? [])
+      .map((reason) => [relocationReasonKey(reason), reason] as const),
+  );
+  const notes = new Set(r.warnings.concat(engineResult?.notes ?? []));
+  return [
+    ...[...reasons].map(([key, reason]) => ({
+      key,
+      text: relocationReasonText(reason),
+    })),
+    ...[...notes].map((note) => ({ key: note, text: note })),
+  ];
+}
 
 export function RelocationMetricsAndBanner({
   result: r,
@@ -34,7 +57,7 @@ export function RelocationMetricsAndBanner({
   const additionalNestEggNeeded = relocFiTarget - currentFiTargetForDelta;
 
   const hasBlended = moveYear !== null && engineResult?.blendedRows != null;
-  const warnings = [...new Set(r.warnings.concat(engineResult?.notes ?? []))];
+  const warnings = bannerNotes(r, engineResult);
 
   return (
     <>
@@ -164,12 +187,12 @@ export function RelocationMetricsAndBanner({
 
       {warnings.length > 0 && (
         <div className="space-y-1">
-          {warnings.map((w) => (
+          {warnings.map(({ key, text }) => (
             <div
-              key={w}
+              key={key}
               className="rounded bg-amber-50 p-2 text-xs text-amber-600"
             >
-              {maskAmountsInText(w)}
+              {maskAmountsInText(text)}
             </div>
           ))}
         </div>
