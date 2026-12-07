@@ -81,7 +81,10 @@ describe("calculateXxx", () => {
 ```typescript
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, adminSession, viewerSession } from "./setup";
+import { createTestCallerFor, adminSession, viewerSession } from "./setup";
+import { routerNameRouter } from "@/server/routers/router-name";
+
+const createTestCaller = createTestCallerFor({ routerName: routerNameRouter });
 
 describe("routerName", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -111,7 +114,8 @@ describe("routerName", () => {
 **Rules:**
 
 - Every new mutation needs an auth enforcement test (viewer rejection)
-- `createTestCaller()` (`tests/routers/setup.ts`) gives each suite its own in-memory SQLite copy, migrated and seeded — never the dev or prod PostgreSQL
+- `createTestCallerFor({ routerName: routerNameRouter })` (`tests/routers/setup.ts`) builds the test's `createTestCaller()` over the routers it calls. A test that crosses most routers imports `createTestCaller` from `tests/routers/setup-app.ts`
+- `createTestCaller()` gives each suite its own in-memory SQLite copy, migrated and seeded — never the dev or prod PostgreSQL
 - Seed with the helpers in `tests/routers/setup.ts` (`seedPerson`, `seedStandardDataset`, …); `createViewerSessionWithPermissions([...])` for permission add-ons
 
 ### Component tests

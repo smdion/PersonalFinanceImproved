@@ -3,6 +3,7 @@
  * applies migrations, and provides a tRPC caller with admin/viewer sessions.
  *
  * Usage:
+ *   const createTestCaller = createTestCallerFor({ budget: budgetRouter });
  *   const { caller, db, cleanup } = await createTestCaller();
  *   const result = await caller.budget.listProfiles();
  *   cleanup();
@@ -38,10 +39,9 @@ import type { PortfolioTaxType } from "@/lib/config/enum-values";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 
 // The tRPC caller factory. The routers a test calls come from the test
-// (createTestCallerFor); the app router import serves only createTestCaller.
+// (createTestCallerFor).
 import { createCallerFactory, createTRPCRouter } from "@/server/trpc";
 import type { Context } from "@/server/trpc";
-import { appRouter } from "@/server/routers";
 
 // File-level: runs after the file's own hooks, so every caller's database
 // is dropped before the file's process exits.
@@ -125,9 +125,6 @@ export function createTestCallerFor<TRoutes extends CreateRouterOptions>(
 ) {
   return bindTestCaller(createCallerFactory(createTRPCRouter(routes)));
 }
-
-/** `createTestCaller` over the app router. */
-export const createTestCaller = bindTestCaller(createCallerFactory(appRouter));
 
 /**
  * The test environment a `createTestCaller` creates, over a caller factory
