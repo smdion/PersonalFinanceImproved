@@ -610,8 +610,8 @@ describe("sweepClaimingAges", () => {
       return {
         ...base,
         people: [
-          { personId: 1, birthYear: 1963, birthMonth: 6 },
-          { personId: 2, birthYear: 1965, birthMonth: 1 },
+          { personId: 1, birthYear: 1963, birthMonth: 6, medicarePartD: true },
+          { personId: 2, birthYear: 1965, birthMonth: 1, medicarePartD: true },
         ],
         socialSecurityEntries: [
           {

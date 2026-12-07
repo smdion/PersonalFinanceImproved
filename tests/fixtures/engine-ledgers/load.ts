@@ -478,6 +478,7 @@ export function ledgerInput(
       personId: PERSON_ID[p.id]!,
       birthYear: yearOf(p.birthDate),
       birthMonth: calendarMonth(p.birthDate),
+      medicarePartD: true,
     })),
     retirementYear,
     retirementYearByPerson: multi

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
+import { Toggle } from "@/components/ui/toggle";
 import { DataTable, DataTableFormActions } from "./data-table";
 
 export function PeopleSettings() {
@@ -89,6 +90,11 @@ export function PeopleSettings() {
             );
           },
         },
+        {
+          key: "medicarePartD",
+          label: "Medicare Part D",
+          render: (r) => (r.medicarePartD ? "Yes" : "No"),
+        },
       ]}
       data={data}
       isLoading={isLoading}
@@ -125,11 +131,17 @@ function PersonForm({
   onCancel,
   isPending,
 }: {
-  initial: { name: string; dateOfBirth: string; isPrimaryUser: boolean } | null;
+  initial: {
+    name: string;
+    dateOfBirth: string;
+    isPrimaryUser: boolean;
+    medicarePartD: boolean;
+  } | null;
   onSubmit: (v: {
     name: string;
     dateOfBirth: string;
     isPrimaryUser: boolean;
+    medicarePartD: boolean;
   }) => void;
   onCancel: () => void;
   isPending: boolean;
@@ -137,12 +149,18 @@ function PersonForm({
   const [name, setName] = useState(initial?.name ?? "");
   const [dob, setDob] = useState(initial?.dateOfBirth ?? "");
   const [primary, setPrimary] = useState(initial?.isPrimaryUser ?? false);
+  const [partD, setPartD] = useState(initial?.medicarePartD ?? true);
 
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        onSubmit({ name, dateOfBirth: dob, isPrimaryUser: primary });
+        onSubmit({
+          name,
+          dateOfBirth: dob,
+          isPrimaryUser: primary,
+          medicarePartD: partD,
+        });
       }}
       className="flex flex-wrap items-end gap-3"
     >
@@ -169,6 +187,12 @@ function PersonForm({
         />
         Primary User
       </label>
+      <Toggle
+        isChecked={partD}
+        onChange={setPartD}
+        label="On Medicare Part D"
+        title="From 65, someone not on Part D pays only the Part B part of the IRMAA surcharge"
+      />
       <DataTableFormActions
         className="flex gap-2"
         editing={initial !== null}

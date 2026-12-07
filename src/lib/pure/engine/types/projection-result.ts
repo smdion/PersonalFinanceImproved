@@ -1,5 +1,6 @@
 // Engine projection output types — year rows, phase results, and the full projection result.
 
+import type { EnginePerson } from "./engine-person";
 import type { GapYearDraw } from "./gap-year-draw";
 import type { OwnerRmd, WorkingYearRmd } from "./rmd";
 import type { EarnerPaychecks } from "../../paycheck/paycheck.types";
@@ -249,9 +250,8 @@ export type ProjectionInput = {
   enableAcaAwareness?: boolean;
   /** Household size for ACA FPL calculation (none sent: `acaHouseholdSize`). */
   householdSize?: number;
-  /** The household's people, one person included: each one's id and birth
-   *  year and month (the month for rules measured on a half birthday). */
-  people: { personId: number; birthYear: number; birthMonth: number }[];
+  /** The household's people, one person included; EnginePerson says each field. */
+  people: EnginePerson[];
   /** Per-person birth years (IRMAA when ANY is ≥65, ACA when ALL are <65);
    *  without them, ages come from `currentAge`. */
   perPersonBirthYears?: number[];

@@ -17,10 +17,12 @@ Name
 Date of Birth
 Primary
 Spouse
+Medicare Part D
 Actions
 1
 Taylor
 1988-05-10
+Yes
 Yes
 Edit
 Delete

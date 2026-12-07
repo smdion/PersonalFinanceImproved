@@ -23,7 +23,9 @@ const paid = (year: number) =>
       socialSecurityAnnual: 0,
       ssStartAge: 67,
       asOfDate: new Date("2026-01-01"),
-      people: [{ personId: 2, birthYear: 1965, birthMonth: 6 }],
+      people: [
+        { personId: 2, birthYear: 1965, birthMonth: 6, medicarePartD: true },
+      ],
     },
     year,
     1,
@@ -68,7 +70,14 @@ describe("socialSecurityForYear with a later spousal amount", () => {
           socialSecurityAnnual: 0,
           ssStartAge: 67,
           asOfDate: new Date("2026-01-01"),
-          people: [{ personId: 1, birthYear: 1960, birthMonth: 1 }],
+          people: [
+            {
+              personId: 1,
+              birthYear: 1960,
+              birthMonth: 1,
+              medicarePartD: true,
+            },
+          ],
         },
         2030,
         1,

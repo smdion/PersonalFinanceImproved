@@ -34,7 +34,9 @@ const CAPTURED: Omit<FixtureInput, "asOfDate" | "employerMatchByParentCat"> = {
     },
   }),
   currentAge: 57,
-  people: [{ personId: 1, birthYear: 1969, birthMonth: 6 }],
+  people: [
+    { personId: 1, birthYear: 1969, birthMonth: 6, medicarePartD: true },
+  ],
   retirementYear: 2025,
   projectionEndYear: 2069,
   budgetContributionLines: 0,

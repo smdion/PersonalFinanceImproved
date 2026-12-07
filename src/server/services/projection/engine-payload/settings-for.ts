@@ -92,10 +92,11 @@ export function perPersonSettingsFor(
   });
 
   // The engine's list of the household's people, one person included.
-  const enginePeople = perPersonSettings.map((p) => ({
-    personId: p.personId,
-    birthYear: p.birthYear,
+  const enginePeople = people.map((p) => ({
+    personId: p.id,
+    birthYear: calendarYear(p.dateOfBirth),
     birthMonth: calendarMonth(p.dateOfBirth),
+    medicarePartD: p.medicarePartD,
   }));
   return { perPersonSettings, enginePeople, missingRaiseRate };
 }

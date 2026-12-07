@@ -2107,8 +2107,8 @@ describe("answer key: Social Security's first year (decision D12.3)", () => {
           },
         ],
         people: [
-          { personId: 1, birthYear: 1948, birthMonth: 1 },
-          { personId: 2, birthYear: 1961, birthMonth: 7 },
+          { personId: 1, birthYear: 1948, birthMonth: 1, medicarePartD: true },
+          { personId: 2, birthYear: 1961, birthMonth: 7, medicarePartD: true },
         ],
       },
       [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree")],
