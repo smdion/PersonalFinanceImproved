@@ -374,6 +374,61 @@ describe("sync mappings — basic operations", () => {
         expect(result.notes).toHaveLength(1);
       });
     });
+
+    describe("a key a newer version added to a mapping this version reads", () => {
+      const car = {
+        localId: "asset:40",
+        localName: "Car",
+        remoteAccountId: "r-car",
+        syncDirection: "pull" as const,
+        assetId: 40,
+      };
+      const truck = {
+        localId: "asset:42",
+        localName: "Truck",
+        remoteAccountId: "r-truck",
+        syncDirection: "pull" as const,
+        assetId: 42,
+        roundTo: { cents: 100 },
+      };
+      const storedRow = () =>
+        db
+          .select()
+          .from(schema.apiConnections)
+          .all()
+          .find((r) => r.service === "ynab")?.accountMappings;
+      const send = (mappings: unknown[]) =>
+        caller.sync.updateAccountMappings({ service: "ynab", mappings });
+
+      beforeEach(() => {
+        db.update(schema.apiConnections)
+          .set({ accountMappings: [car, truck] as never })
+          .where(eq(schema.apiConnections.service, "ynab"))
+          .run();
+        mockGetApiConnection.mockResolvedValue({
+          accountMappings: [car, truck],
+        });
+      });
+
+      it("an edit to another mapping keeps it, and names nothing", async () => {
+        const result = await send([{ ...car, syncDirection: "both" }, truck]);
+        expect(storedRow()).toEqual([{ ...car, syncDirection: "both" }, truck]);
+        expect(result.notes).toEqual([]);
+      });
+
+      it("an edit to its own mapping keeps it", async () => {
+        await send([car, { ...truck, syncDirection: "both" }]);
+        expect(storedRow()).toEqual([car, { ...truck, syncDirection: "both" }]);
+      });
+
+      it("a broken entry is still refused with its issue", async () => {
+        const { localName: _, ...nameless } = truck;
+        await expect(send([car, nameless])).rejects.toThrow(
+          /expected string, received undefined/,
+        );
+        expect(storedRow()).toEqual([car, truck]);
+      });
+    });
   });
 });
 

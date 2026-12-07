@@ -133,8 +133,8 @@ export const fplByHouseholdAmountsSchema = z.object({
 /** api_connections.config */
 export const apiConfigSchema = z.record(z.string(), z.string().optional());
 
-/** Single entry inside api_connections.account_mappings */
-export const accountMappingSchema = z.object({
+/** One api_connections.account_mappings entry; loose: a newer version's key stays. */
+export const accountMappingSchema = z.looseObject({
   localId: z.string().optional(),
   localName: z.string(),
   remoteAccountId: z.string(),

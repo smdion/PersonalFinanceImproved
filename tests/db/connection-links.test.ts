@@ -104,4 +104,17 @@ describe("matchedLinks", () => {
       matchedLinks(ours, undefined, today, targets()).account_mappings,
     ).toBe(ours.account_mappings);
   });
+
+  it("keeps today's mapping that holds with a key a newer version added", () => {
+    const ours = {
+      account_mappings: [mapping("card", { debtId: 3, roundTo: "dollar" })],
+    };
+    const { account_mappings } = matchedLinks(
+      ours,
+      { account_mappings: [] },
+      targets(),
+      targets(),
+    );
+    expect(account_mappings).toEqual(ours.account_mappings);
+  });
 });
