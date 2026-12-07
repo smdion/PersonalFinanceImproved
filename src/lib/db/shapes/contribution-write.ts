@@ -14,14 +14,14 @@ import {
 const MATCH_BELOW_ZERO = "An employer match can't be below 0";
 const OUT_OF_RANGE = "Too large for this field";
 
-/** A match rate or ceiling is a fraction (0.5 is 50%): 100 refuses nonsense,
- *  not a plan. A dollar figure or a contribution (dollars or a percent) is
- *  held to a money column's range. Fields not sent pass. */
+/** A match rate is a fraction (0.5 is 50%; 100 refuses nonsense); a cap, a
+ *  share of pay, is at most 1. A dollar figure or a contribution is held to
+ *  a money column's range. Fields not sent pass. */
 const FIELD_FITS: Record<string, (n: number) => boolean> = {
   contributionValue: (n) => zMoneyNumber.safeParse(n).success,
   employerMatchValue: (n) => zMoneyNumber.safeParse(n).success,
   employerMatchRate: (n) => n <= 100,
-  employerMaxMatchPct: (n) => n <= 100,
+  employerMaxMatchPct: (n) => n <= 1,
   amountPerPeriod: (n) => zMoneyNumber.safeParse(n).success,
 };
 

@@ -245,6 +245,16 @@ export function matchRateWriteCases(h: () => MatchRateDb): void {
               fields: { [field]: sent },
             }),
           ).rejects.toThrow(/Too large for this field/);
+      await expect(
+        h().caller.contributionProfile.setAccountActiveFields({
+          profileId: p.id,
+          accountId: id,
+          fields: { employerMaxMatchPct: "7" },
+        }),
+      ).rejects.toThrow(/Too large for this field/);
+      expect((await entries(p.id))[id]).not.toHaveProperty(
+        "employerMaxMatchPct",
+      );
       expect((await entries(p.id))[id]).toMatchObject({
         employerMatchRate: "0.4",
       });

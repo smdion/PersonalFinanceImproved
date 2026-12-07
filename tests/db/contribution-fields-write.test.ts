@@ -24,6 +24,9 @@ describe("contribution fields as a write sends them", () => {
     ["employerMatchValue", "1e13"],
     ["employerMatchRate", 100.5],
     ["employerMaxMatchPct", "101"],
+    // A cap is a rate: a typed whole percent (7 for 7%) is a 700% cap.
+    ["employerMaxMatchPct", "7"],
+    ["employerMaxMatchPct", 1.01],
   ])("refuses %s past its range", (field, sent) => {
     expect(
       refusedAt(
@@ -39,6 +42,14 @@ describe("contribution fields as a write sends them", () => {
         employerMatchValue: "50",
         employerMatchRate: "0.5",
         employerMaxMatchPct: 0.06,
+      }).success,
+    ).toBe(true);
+  });
+
+  it("takes a match cap of all pay, 1", () => {
+    expect(
+      contributionAccountFieldsPatchWriteSchema.safeParse({
+        employerMaxMatchPct: "1",
       }).success,
     ).toBe(true);
   });
