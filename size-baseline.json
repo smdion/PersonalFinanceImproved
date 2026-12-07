@@ -44,7 +44,7 @@
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
     "src/components/contributions/contrib-account-form.tsx": 597,
-    "src/components/contributions/contrib-card.tsx": 360,
+    "src/components/contributions/contrib-card.tsx": 363,
     "src/components/contributions/contribution-accounts-card.tsx": 652,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 656,
     "src/components/contributions/contribution-accounts.tsx": 415,
