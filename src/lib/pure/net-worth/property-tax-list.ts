@@ -2,6 +2,7 @@
  * The property tax list: every stored row, and a year-end history figure for each year with no
  * stored row. A stored year wins over its history year, as the year-end rows read them.
  */
+import { calendarYear } from "@/lib/utils/date";
 
 /** Stored rows and the history years no stored row covers, newest first. */
 export function withHistoryYears<
@@ -22,14 +23,19 @@ export function propertyTaxRowKey(row: {
   return row.id === null ? `year-${row.year}` : `row-${row.id}`;
 }
 
-/** A list row's year, with its loan's name once the household has more than one loan. */
+/** A list row's year, with its loan's name once the household has more than one loan. A year before
+ *  the loan's first payment (a history year saved under today's loan) names none. */
 export function propertyTaxYearLabel(
   row: { loanId: number | null; year: number },
-  loans: readonly { id: number; name: string }[] | undefined,
+  loans:
+    | readonly { id: number; name: string; firstPaymentDate: string }[]
+    | undefined,
 ): string {
   const loan =
     loans && loans.length > 1
       ? loans.find((l) => l.id === row.loanId)
       : undefined;
-  return loan ? `${row.year} · ${loan.name}` : String(row.year);
+  return loan && row.year >= calendarYear(loan.firstPaymentDate)
+    ? `${row.year} · ${loan.name}`
+    : String(row.year);
 }

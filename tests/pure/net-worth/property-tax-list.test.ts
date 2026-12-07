@@ -53,18 +53,27 @@ describe("propertyTaxRowKey", () => {
 
 describe("propertyTaxYearLabel", () => {
   const loans = [
-    { id: 1, name: "First Loan" },
-    { id: 2, name: "Refinance" },
+    { id: 1, name: "First Loan", firstPaymentDate: "2010-03-01" },
+    { id: 2, name: "Refinance", firstPaymentDate: "2019-07-01" },
   ];
 
   it("names a stored row's loan once there are two loans", () => {
     expect(propertyTaxYearLabel({ loanId: 2, year: 2020 }, loans)).toBe(
       "2020 · Refinance",
     );
+    expect(propertyTaxYearLabel({ loanId: 2, year: 2019 }, loans)).toBe(
+      "2019 · Refinance",
+    );
+  });
+
+  it("names no loan for a year before the loan's first payment (a history year saved under it)", () => {
+    expect(propertyTaxYearLabel({ loanId: 2, year: 2012 }, loans)).toBe("2012");
   });
 
   it("shows the year alone for one loan, a history year, or loans not loaded", () => {
-    const oneLoan = [{ id: 1, name: "First Loan" }];
+    const oneLoan = [
+      { id: 1, name: "First Loan", firstPaymentDate: "2010-03-01" },
+    ];
     expect(propertyTaxYearLabel({ loanId: 1, year: 2020 }, oneLoan)).toBe(
       "2020",
     );
