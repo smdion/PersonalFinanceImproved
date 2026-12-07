@@ -289,12 +289,19 @@ describe("answer key: the Retirement budget every screen runs on (spending-terms
     // trace's fix, under the one resolver): it is always sent, so Coast
     // FIRE's need test runs (SM1, owner SM1 C2).
     it("engine/T6 [ENG-03] sent even when it equals the Budget: 120,000", async () => {
+      db.update(sqliteSchema.retirementProfiles)
+        .set({
+          retirementBudgetProfileId: budgetProfileId,
+          retirementBudgetColumn: 0,
+        })
+        .run();
       const data = await fetchRetirementData(appDb, {});
       const payload = await buildEnginePayload(appDb, data, {
         asOf: new Date(),
-        decumulationBudgetProfileId: budgetProfileId,
-        decumulationBudgetColumn: 0,
       });
+      db.update(sqliteSchema.retirementProfiles)
+        .set({ retirementBudgetProfileId: null, retirementBudgetColumn: null })
+        .run();
       const input = payload!.baseEngineInput;
       cents(
         {

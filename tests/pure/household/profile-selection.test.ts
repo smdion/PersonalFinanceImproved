@@ -24,20 +24,21 @@ describe("profileSelectionFrom", () => {
     ).toEqual({});
   });
 
-  it("groups each phase's budget fields, keeping a typed 0", () => {
+  it("groups the working budget's fields, keeping a typed 0", () => {
     expect(
       profileSelectionFrom({
         contributionProfileId: 2,
         retirementProfileId: 4,
         accumulationBudgetProfileId: 3,
         accumulationBudgetColumn: 1,
-        decumulationExpenseOverride: 0,
       }),
     ).toEqual({
       contribution: 2,
       retirement: 4,
       accumulationBudget: { profileId: 3, column: 1 },
-      decumulationBudget: { annualExpenses: 0 },
+    });
+    expect(profileSelectionFrom({ accumulationExpenseOverride: 0 })).toEqual({
+      accumulationBudget: { annualExpenses: 0 },
     });
   });
 });
@@ -49,14 +50,11 @@ describe("engineProfileOptions", () => {
       salaryProfileId: 1,
       accumulationBudgetProfileId: 3,
       accumulationExpenseOverride: 50_000,
-      decumulationBudgetColumn: 2,
     };
     expect(engineProfileOptions(profileSelectionFrom(picks))).toEqual({
       ...picks,
       retirementProfileId: undefined,
       accumulationBudgetColumn: undefined,
-      decumulationBudgetProfileId: undefined,
-      decumulationExpenseOverride: undefined,
     });
     expect(
       Object.values(engineProfileOptions()).every((v) => v === undefined),
@@ -84,7 +82,7 @@ describe("profileSelectionSchema", () => {
       );
       expect(
         profileSelectionSchema.safeParse({
-          decumulationBudget: { profileId: id },
+          accumulationBudget: { profileId: id },
         }).success,
       ).toBe(false);
       expect(
@@ -100,5 +98,13 @@ describe("profileSelectionSchema", () => {
     expect(payProfileSelectionSchema.safeParse({ salary: null }).success).toBe(
       true,
     );
+  });
+
+  it("refuses a Retirement budget: it lives on the Retirement Profile", () => {
+    expect(
+      profileSelectionSchema.safeParse({
+        decumulationBudget: { annualExpenses: 90_000 },
+      }).success,
+    ).toBe(false);
   });
 });

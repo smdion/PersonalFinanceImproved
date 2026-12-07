@@ -23,6 +23,7 @@ import {
   seedSnapshot,
   seedContributionProfile,
   seedJob,
+  seedFirstProfileWithRaise,
   adminSession,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
@@ -68,6 +69,19 @@ vi.mock("@/server/services/simulation/monte-carlo-worker-client", async () => {
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
+
+/** Every Retirement Profile's Retirement budget set to a typed yearly amount;
+ *  settings seeded with no profile first get one, as tag 0027 gives them. */
+function setRetirementBudget(
+  db: BetterSQLite3Database<typeof sqliteSchema>,
+  annualExpenses: number,
+) {
+  if (db.select().from(schema.retirementProfiles).all().length === 0)
+    seedFirstProfileWithRaise(db, "0");
+  db.update(schema.retirementProfiles)
+    .set({ retirementBudgetAmount: String(annualExpenses) })
+    .run();
+}
 
 /** For a describe block that never reads a rate's value: its cases run 5
  *  trials, then back to 25. */
@@ -507,10 +521,10 @@ describe("projection router — computeProjection edge cases (continued)", () =>
       seedFullProjectionData(db);
 
       const base = await balances(caller);
+      setRetirementBudget(db, 40000);
       const response = await caller.projection.computeProjection({
         selection: {
           accumulationBudget: { annualExpenses: 50000 },
-          decumulationBudget: { annualExpenses: 40000 },
         },
         ...NO_OVERRIDES,
       });
@@ -955,11 +969,11 @@ describe("projection router — computeSimulation", () => {
       seedAssetClasses(db);
       seedCorrelations(db);
       seedGlidePath(db);
+      setRetirementBudget(db, 40000);
 
       const response = await caller.projection.computeSimulation({
         selection: {
           accumulationBudget: { annualExpenses: 50000 },
-          decumulationBudget: { annualExpenses: 40000 },
         },
         numTrials: 100,
         preset: "custom",
@@ -1374,10 +1388,10 @@ describe("projection router — computeStrategyComparison", () => {
       clearSimulationPresets(db);
 
       const base = await caller.projection.computeStrategyComparison();
+      setRetirementBudget(db, 45000);
       const response = await caller.projection.computeStrategyComparison({
         selection: {
           accumulationBudget: { annualExpenses: 60000 },
-          decumulationBudget: { annualExpenses: 45000 },
         },
       });
 
@@ -1489,7 +1503,7 @@ describe("projection router — computeStrategyComparison cache", () => {
 
       await caller.projection.computeStrategyComparison();
       await caller.projection.computeStrategyComparison({
-        selection: { decumulationBudget: { annualExpenses: 45000 } },
+        selection: { accumulationBudget: { annualExpenses: 45000 } },
       });
 
       const rows = db.select().from(schema.projectionCache).all();
@@ -2123,11 +2137,11 @@ describe("projection router — computeStressTest", () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       seedFullProjectionData(db);
+      setRetirementBudget(db, 4000);
 
       const response = await caller.projection.computeStressTest({
         selection: {
           accumulationBudget: { annualExpenses: 5000 },
-          decumulationBudget: { annualExpenses: 4000 },
         },
       });
       expect(Array.isArray(response.scenarios)).toBe(true);

@@ -10,9 +10,6 @@ type ProfilePicks = {
   accumulationBudgetProfileId?: number | null;
   accumulationBudgetColumn?: number | null;
   accumulationExpenseOverride?: number | null;
-  decumulationBudgetProfileId?: number | null;
-  decumulationBudgetColumn?: number | null;
-  decumulationExpenseOverride?: number | null;
 };
 
 function budgetSource(
@@ -36,11 +33,6 @@ export function profileSelectionFrom(picks: ProfilePicks): ProfileSelection {
     picks.accumulationBudgetColumn,
     picks.accumulationExpenseOverride,
   );
-  const decumulationBudget = budgetSource(
-    picks.decumulationBudgetProfileId,
-    picks.decumulationBudgetColumn,
-    picks.decumulationExpenseOverride,
-  );
   const { contributionProfileId, salaryProfileId, retirementProfileId } = picks;
   return {
     ...(contributionProfileId != null && {
@@ -49,14 +41,12 @@ export function profileSelectionFrom(picks: ProfilePicks): ProfileSelection {
     ...(salaryProfileId != null && { salary: salaryProfileId }),
     ...(retirementProfileId != null && { retirement: retirementProfileId }),
     ...(accumulationBudget && { accumulationBudget }),
-    ...(decumulationBudget && { decumulationBudget }),
   };
 }
 
 /** The engine payload's options for a selection; absent stays absent. */
 export function engineProfileOptions(selection: ProfileSelection = {}) {
   const acc = selection.accumulationBudget;
-  const decumulation = selection.decumulationBudget;
   return {
     contributionProfileId: selection.contribution,
     salaryProfileId: selection.salary,
@@ -64,8 +54,5 @@ export function engineProfileOptions(selection: ProfileSelection = {}) {
     accumulationBudgetProfileId: acc?.profileId,
     accumulationBudgetColumn: acc?.column,
     accumulationExpenseOverride: acc?.annualExpenses,
-    decumulationBudgetProfileId: decumulation?.profileId,
-    decumulationBudgetColumn: decumulation?.column,
-    decumulationExpenseOverride: decumulation?.annualExpenses,
   };
 }

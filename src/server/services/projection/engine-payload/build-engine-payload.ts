@@ -86,9 +86,6 @@ export async function buildEnginePayload(
     accumulationBudgetProfileId?: number;
     accumulationBudgetColumn?: number;
     accumulationExpenseOverride?: number;
-    decumulationBudgetProfileId?: number;
-    decumulationBudgetColumn?: number;
-    decumulationExpenseOverride?: number;
     /** View a non-active retirement profile without making it active, like
      *  the profile ids `data` was read under. An id that names no profile is
      *  ignored (the active-profile resolution applies). */

@@ -32,9 +32,6 @@ export async function resolvePhaseExpenses(
       accumulationBudgetProfileId?: number;
       accumulationBudgetColumn?: number;
       accumulationExpenseOverride?: number;
-      decumulationBudgetProfileId?: number;
-      decumulationBudgetColumn?: number;
-      decumulationExpenseOverride?: number;
     };
   },
 ) {
@@ -53,7 +50,7 @@ export async function resolvePhaseExpenses(
     ? allBudgetItems.filter((i) => i.profileId === accProfile.id)
     : [];
   // Decumulation phase: the Retirement budget's profile + column
-  const retirementBudget = resolveRetirementBudget(opts, retirementProfile);
+  const retirementBudget = resolveRetirementBudget(retirementProfile);
   const decProfile = pickBudgetProfileOrActive(
     allBudgetProfiles,
     retirementBudget.profileId,

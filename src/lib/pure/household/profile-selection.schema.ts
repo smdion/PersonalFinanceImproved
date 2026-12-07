@@ -20,7 +20,6 @@ export const profileSelectionSchema = z
     contribution: zId.optional(),
     retirement: zId.optional(),
     accumulationBudget: budgetSourceSchema.optional(),
-    decumulationBudget: budgetSourceSchema.optional(),
   })
   .strict();
 

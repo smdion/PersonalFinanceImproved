@@ -19,26 +19,10 @@ type RetirementProfile = Pick<
   | "retirementBudgetAmount"
 >;
 
-/** The Retirement budget for a request: what the request picked, else the
- *  viewed Retirement Profile's own. */
+/** The Retirement budget the viewed Retirement Profile holds. */
 export function resolveRetirementBudget(
-  sent: {
-    decumulationBudgetProfileId?: number;
-    decumulationBudgetColumn?: number;
-    decumulationExpenseOverride?: number;
-  },
   profile: RetirementProfile | undefined,
 ): RetirementBudgetSource {
-  if (
-    sent.decumulationBudgetProfileId !== undefined ||
-    sent.decumulationBudgetColumn !== undefined ||
-    sent.decumulationExpenseOverride !== undefined
-  )
-    return {
-      profileId: sent.decumulationBudgetProfileId,
-      column: sent.decumulationBudgetColumn,
-      annualExpenses: sent.decumulationExpenseOverride,
-    };
   return {
     profileId: profile?.retirementBudgetProfileId ?? undefined,
     column: profile?.retirementBudgetColumn ?? undefined,
