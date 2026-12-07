@@ -484,7 +484,7 @@
       "HouseContent": 720
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-      "LiabilitiesContent": 195
+      "LiabilitiesContent": 193
     },
     "src/app/(dashboard)/milestones/milestones-content.tsx": {
       "MilestonesContent": 217

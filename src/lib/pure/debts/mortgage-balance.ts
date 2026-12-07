@@ -148,7 +148,7 @@ export function computeMortgageBalance(
     l.owedFrom <= asOfDate && (end === undefined || asOfDate < end);
   return (
     sumBy(
-      result.loans.filter((l) => owed(l, undefined)),
+      result.loans.filter((l) => owed(l, l.paidOffDate)),
       (l) => l.currentBalance,
     ) +
     sumBy(

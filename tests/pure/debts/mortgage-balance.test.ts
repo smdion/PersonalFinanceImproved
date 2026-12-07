@@ -326,6 +326,32 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
     expect(notes[0]).toContain("Primary");
   });
 
+  it("an active loan is owed until its Paid Off Date, and not after", () => {
+    const paidOff = makeLoanRow({ paidOffDate: "2024-06-15" });
+    const at = (date: string) =>
+      computeMortgageBalance([paidOff] as never, [], new Date(date));
+    expect(at("2024-06-14")).toBe(alone(makeLoanRow(), "2024-06-14"));
+    expect(at("2024-06-14")).toBeGreaterThan(0);
+    expect(at("2024-06-15")).toBe(0);
+    expect(at("2024-12-31")).toBe(0);
+    expect(at("2025-03-07")).toBe(0);
+  });
+
+  it("an active loan whose Paid Off Date is ahead is owed as before", () => {
+    const later = makeLoanRow({ paidOffDate: "2030-01-01" });
+    expect(
+      computeMortgageBalance([later] as never, [], new Date("2025-03-07")),
+    ).toBe(alone(makeLoanRow(), "2025-03-07"));
+  });
+
+  it("an inactive loan's Paid Off Date ends it as before", () => {
+    const ended = makeLoanRow({ isActive: false, paidOffDate: "2024-06-15" });
+    const at = (date: string) =>
+      computeMortgageBalance([ended] as never, [], new Date(date));
+    expect(at("2024-06-14")).toBe(alone(makeLoanRow(), "2024-06-14"));
+    expect(at("2024-12-31")).toBe(0);
+  });
+
   it("a loan with an end gets no note", () => {
     expect(leftOutMortgageNotes([original, refinance] as never)).toEqual([]);
   });

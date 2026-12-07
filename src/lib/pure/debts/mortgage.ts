@@ -14,7 +14,7 @@ import type {
   MortgageExtraPayment,
 } from "./mortgage.types";
 import { droppedExtrasWarnings, isSameMonth } from "./mortgage-extras";
-import { addMonths, leftOutLoanNotes, loanEndDate } from "./loan-dates";
+import { addMonths, leftOutLoanNotes, loanEndDate, payoff } from "./loan-dates";
 import { formatPercent } from "../../utils/percent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
@@ -47,11 +47,11 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
     }
   }
 
-  // Amortize each currently active loan
+  // Amortize each active loan; one paid off by the date owes nothing from then.
   const loanResults: MortgageLoanResult[] = [];
   for (const loan of loans.filter((l) => l.isActive)) {
     const result = amortizeLoan(loan, extraPayments, asOfDate, currentDate);
-    loanResults.push(result);
+    loanResults.push(payoff(loan, result, asOfDate));
   }
 
   // Amortize historical (inactive) loans for reference, each to its end (`loanEndDate`).

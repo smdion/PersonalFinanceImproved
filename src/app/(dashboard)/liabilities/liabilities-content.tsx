@@ -16,7 +16,7 @@ import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { DebtsCard } from "@/components/debts/debts-card";
 import { ActiveLoanCard } from "@/components/debts/active-loan-card";
 import { HistoricalLoans } from "@/components/debts/historical-loans";
-import { RefinanceCalculator } from "@/components/debts/refinance-calculator";
+import { RefinanceCard } from "@/components/debts/refinance-calculator";
 import { RefinanceHistory } from "@/components/debts/refinance-history";
 import { RefinanceImpact } from "@/components/debts/refinance-impact";
 import { WhatIfSection } from "@/components/debts/what-if-section";
@@ -198,9 +198,7 @@ export function LiabilitiesContent() {
           )}
 
           {/* Refinance Calculator */}
-          {result.loans.length > 0 && (
-            <RefinanceCalculator currentLoan={result.loans[0]!} />
-          )}
+          {result.loans.length > 0 && <RefinanceCard loan={result.loans[0]!} />}
 
           {/* Loan refinance chain */}
           {result.loanHistory.length > 1 && (
