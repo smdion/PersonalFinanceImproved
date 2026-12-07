@@ -23,7 +23,7 @@ import {
 } from "@/lib/budget-api/actual-client";
 import { appRouter } from "@/server/routers";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetProfile,
   seedBudgetItem,
   seedSavingsGoal,
@@ -34,6 +34,11 @@ import {
 import * as schema from "@/lib/db/schema-sqlite";
 import { YnabClient } from "@/lib/budget-api/ynab-client";
 import { ynabCategory, ynabTransaction } from "../fixtures/ynab-spec";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  sync: syncRouter,
+});
 
 // Keep references to mocks so we can adjust per test
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");

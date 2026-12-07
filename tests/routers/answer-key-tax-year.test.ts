@@ -26,7 +26,7 @@
  */
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createTestCaller } from "./setup";
+import { createTestCaller } from "./setup-app";
 import { seedHousehold, type Caller, type Household } from "../baseline/seed";
 import { LEDGER_HOUSEHOLDS } from "../baseline/households-ledgers";
 import { REVIEWED_HOUSEHOLDS } from "../baseline/households-reviewed";

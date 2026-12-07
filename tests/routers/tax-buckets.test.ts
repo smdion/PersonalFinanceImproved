@@ -5,7 +5,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -16,6 +16,13 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { settingsRouter } from "@/server/routers/settings";
+import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+  taxBuckets: taxBucketsRouter,
+});
 
 const { accountBasis } = sqliteSchema;
 

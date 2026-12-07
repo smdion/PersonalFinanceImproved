@@ -6,11 +6,8 @@
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import {
-  createTestCaller,
-  viewerSession,
-  createViewerSessionWithPermissions,
-} from "./setup";
+import { viewerSession, createViewerSessionWithPermissions } from "./setup";
+import { createTestCaller } from "./setup-app";
 
 describe("auth enforcement", () => {
   describe("unauthenticated access", () => {

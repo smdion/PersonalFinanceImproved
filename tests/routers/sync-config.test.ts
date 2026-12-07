@@ -6,9 +6,14 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, seedBudgetProfile } from "./setup";
+import { createTestCallerFor, seedBudgetProfile } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { encryptJson } from "@/lib/crypto";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  sync: syncRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

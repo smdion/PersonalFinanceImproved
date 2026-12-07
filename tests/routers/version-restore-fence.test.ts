@@ -9,7 +9,7 @@ import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { sql } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   createViewerSessionWithPermissions,
   seedPerson,
@@ -17,6 +17,11 @@ import {
 } from "./setup";
 import type { Session } from "next-auth";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { versionRouter } from "@/server/routers/version";
+
+const createTestCaller = createTestCallerFor({
+  version: versionRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 
