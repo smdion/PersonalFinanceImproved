@@ -1,4 +1,5 @@
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { percentForForm } from "@/lib/utils/match-rate";
 import type { Dispatch, SetStateAction } from "react";
 import type { ProjectionState } from "../projection-table-types";
 import { catDisplayLabel } from "../projection-display";
@@ -84,7 +85,7 @@ export function pushAccumOverrideItems(
             ),
           initialValue:
             o.contributionRate != null
-              ? String(o.contributionRate * 100)
+              ? percentForForm(o.contributionRate)
               : undefined,
         });
         setWizardStep("fields");
@@ -167,7 +168,7 @@ export function pushDecumOverrideItems(
             ),
           initialValue:
             o.rothConversionTarget != null
-              ? String(o.rothConversionTarget * 100)
+              ? percentForForm(o.rothConversionTarget)
               : undefined,
         });
         setWizardStep("fields");

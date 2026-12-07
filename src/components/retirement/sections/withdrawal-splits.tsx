@@ -8,6 +8,7 @@ import { useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatPercent } from "@/lib/utils/format";
 import { accountTextColor } from "@/lib/utils/colors";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import {
   getAllCategories,
   getAccountTypeConfig,
@@ -62,7 +63,7 @@ export function WithdrawalSplitsEditor({
               // A stored splits record can be partial (older versions saved one).
               value={Math.round((effectiveSplits[cat] ?? 0) * 100)}
               onChange={(e) => {
-                const v = parseFloat(e.target.value) / 100;
+                const v = rateNumberToStore(parseFloat(e.target.value));
                 setSplitsDraft((prev) => ({
                   ...(prev ?? persistedSplits),
                   [cat]: isNaN(v) ? 0 : v,

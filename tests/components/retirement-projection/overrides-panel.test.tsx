@@ -186,6 +186,59 @@ describe("OverridesPanel", () => {
     expect(screen.queryByText("Save")).not.toBeInTheDocument();
   });
 
+  // 1.1 / 100 is 0.011000000000000001; 0.033 * 100 is 3.3000000000000003.
+  it("a typed contribution rate saves from its digits: 1.1% as 0.011", () => {
+    const setAccumOverrides = vi.fn();
+    render(<OverridesPanel state={baseMockState({ setAccumOverrides })} />);
+    openWizardToTypeStep(String(RET_YEAR - 5));
+    fireEvent.click(screen.getByText(/Contribution Rate/));
+    fireEvent.change(screen.getByPlaceholderText("15"), {
+      target: { value: "1.1" },
+    });
+    fireEvent.click(screen.getByText("Save"));
+    expect(setAccumOverrides.mock.calls[0]![0]([])).toEqual([
+      { year: RET_YEAR - 5, contributionRate: 0.011 },
+    ]);
+  });
+
+  it("a typed Roth conversion target saves from its digits: 1.1% as 0.011", () => {
+    const setDecumOverrides = vi.fn();
+    render(<OverridesPanel state={baseMockState({ setDecumOverrides })} />);
+    openWizardToTypeStep(String(RET_YEAR + 5));
+    fireEvent.click(screen.getByText(/Roth Conversion/));
+    fireEvent.change(screen.getByPlaceholderText("22"), {
+      target: { value: "1.1" },
+    });
+    fireEvent.click(screen.getByText("Save"));
+    expect(setDecumOverrides.mock.calls[0]![0]([])).toEqual([
+      { year: RET_YEAR + 5, rothConversionTarget: 0.011 },
+    ]);
+  });
+
+  it("a stored rate opens for editing as its percent: 0.033 as 3.3", () => {
+    render(
+      <OverridesPanel
+        state={baseMockState({
+          accumOverrides: [{ year: 2030, contributionRate: 0.033 }],
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Edit"));
+    expect(screen.getByPlaceholderText("15")).toHaveValue(3.3);
+  });
+
+  it("a stored Roth target opens for editing as its percent: 0.033 as 3.3", () => {
+    render(
+      <OverridesPanel
+        state={baseMockState({
+          decumOverrides: [{ year: RET_YEAR + 5, rothConversionTarget: 0.033 }],
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByLabelText("Edit"));
+    expect(screen.getByPlaceholderText("22")).toHaveValue(3.3);
+  });
+
   it("does not submit the SimpleNumberForm when value is invalid", () => {
     const setAccumOverrides = vi.fn();
     const s = baseMockState({ setAccumOverrides });

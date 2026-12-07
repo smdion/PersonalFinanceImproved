@@ -6,6 +6,7 @@
  */
 import { useState, useMemo } from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import type { ProjectionState } from "../projection-table-types";
 import type { AccumOverride, DecumOverride } from "../types";
 import {
@@ -155,7 +156,7 @@ export function OverridesPanel({
             onSubmit={(val, notes) => {
               const o: AccumOverride = {
                 year,
-                contributionRate: val / 100,
+                contributionRate: rateNumberToStore(val),
                 ...(notes ? { notes } : {}),
               };
               state.setAccumOverrides((prev) =>
@@ -236,7 +237,7 @@ export function OverridesPanel({
             onSubmit={(val, notes) => {
               const o: DecumOverride = {
                 year,
-                rothConversionTarget: val / 100,
+                rothConversionTarget: rateNumberToStore(val),
                 ...(notes ? { notes } : {}),
               };
               state.setDecumOverrides((prev) =>
