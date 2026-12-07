@@ -7,6 +7,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestCaller, viewerSession } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
+import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
 
 describe("mortgage router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -64,6 +65,26 @@ describe("mortgage router", () => {
           expect(warnings[0]).toContain("payoff date");
         }
         expect(netWorth.mortgageBalance).toBe(0);
+
+        // Its payoff date saved from Manage Loans: no note, and it is owed until then.
+        const [stored] = ctx.db.select().from(schema.mortgageLoans).all();
+        await ctx.caller.mortgage.mortgageLoans.update({
+          ...stored!,
+          paidOffDate: "2023-06-30",
+        });
+        const saved = ctx.db.select().from(schema.mortgageLoans).all();
+        expect(
+          (await ctx.caller.mortgage.computeActiveSummary()).result.warnings,
+        ).toEqual([]);
+        expect(
+          (await ctx.caller.netWorth.computeSummary()).result.warnings,
+        ).toEqual([]);
+        expect(
+          computeMortgageBalance(saved, [], new Date("2022-12-31")),
+        ).toBeGreaterThan(0);
+        expect(computeMortgageBalance(saved, [], new Date("2023-07-31"))).toBe(
+          0,
+        );
       } finally {
         ctx.cleanup();
       }

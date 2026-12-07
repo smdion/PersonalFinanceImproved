@@ -96,6 +96,7 @@ export function MortgageSettings() {
       propertyValuePurchase: loan.propertyValuePurchase,
       propertyValueEstimated: loan.propertyValueEstimated ?? "",
       usePurchaseOrEstimated: loan.usePurchaseOrEstimated,
+      paidOffDate: loan.paidOffDate ?? "",
     });
   };
 
@@ -115,6 +116,7 @@ export function MortgageSettings() {
       propertyValuePurchase: form.propertyValuePurchase,
       propertyValueEstimated: form.propertyValueEstimated || null,
       usePurchaseOrEstimated: form.usePurchaseOrEstimated,
+      paidOffDate: form.paidOffDate || null,
     };
     if (editingId) {
       updateLoan.mutate({ id: editingId, ...payload });

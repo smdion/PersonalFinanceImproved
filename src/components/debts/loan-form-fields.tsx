@@ -1,5 +1,6 @@
 /** The Manage Loans form's fields for one mortgage loan, and the form's shape. */
 import { useId } from "react";
+import { LoanPaidOffDateField } from "./loan-paid-off-date-field";
 
 export type LoanForm = {
   name: string;
@@ -16,6 +17,7 @@ export type LoanForm = {
   propertyValuePurchase: string;
   propertyValueEstimated: string;
   usePurchaseOrEstimated: string;
+  paidOffDate?: string;
 };
 
 export const emptyLoan: LoanForm = {
@@ -254,6 +256,7 @@ export function LoanFormFields({
           Active
         </label>
       </div>
+      <LoanPaidOffDateField form={form} setForm={setForm} />
     </div>
   );
 }

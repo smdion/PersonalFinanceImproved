@@ -60,8 +60,8 @@
     "src/components/dashboard/retirement-card.tsx": 174,
     "src/components/dashboard/savings-goals-card.tsx": 406,
     "src/components/debts/debts-card.tsx": 533,
-    "src/components/debts/loan-form-fields.tsx": 259,
-    "src/components/debts/mortgage-settings.tsx": 544,
+    "src/components/debts/loan-form-fields.tsx": 262,
+    "src/components/debts/mortgage-settings.tsx": 546,
     "src/components/help/help-content.tsx": 1030,
     "src/components/historical/cells.tsx": 668,
     "src/components/investments/fund-holding-row.tsx": 496,
@@ -587,10 +587,10 @@
       "DebtsCard": 475
     },
     "src/components/debts/loan-form-fields.tsx": {
-      "LoanFormFields": 222
+      "LoanFormFields": 223
     },
     "src/components/debts/mortgage-settings.tsx": {
-      "MortgageSettings": 523
+      "MortgageSettings": 525
     },
     "src/components/debts/refinance-calculator.tsx": {
       "RefinanceCalculator": 188

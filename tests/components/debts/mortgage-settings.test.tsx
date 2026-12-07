@@ -141,6 +141,25 @@ describe("MortgageSettings smoke", () => {
       expectLabelReachesControl(name);
   });
 
+  it("an edited loan saves the payoff date entered, and an empty one as none", () => {
+    render(<MortgageSettings />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    expectLabelReachesControl("Paid Off Date");
+    const field = screen.getByLabelText("Paid Off Date");
+    expect(field).toHaveValue("");
+    fireEvent.change(field, { target: { value: "2022-12-15" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mutationCalls("mortgage.mortgageLoans.update")).toContainEqual(
+      expect.objectContaining({ id: 1, paidOffDate: "2022-12-15" }),
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mutationCalls("mortgage.mortgageLoans.update")).toContainEqual(
+      expect.objectContaining({ id: 2, paidOffDate: null }),
+    );
+  });
+
   it("deletes a loan after confirming", async () => {
     render(<MortgageSettings />);
     const deleteButtons = screen.getAllByRole("button", { name: "Delete" });
