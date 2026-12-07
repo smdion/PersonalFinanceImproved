@@ -108,7 +108,7 @@ describe("sync connections router", () => {
       });
       expect(result).toMatchObject({
         ok: false,
-        error: expect.stringContaining("No ynab connection configured"),
+        error: expect.stringContaining("No YNAB connection is set up."),
       });
     });
   });
@@ -363,7 +363,7 @@ describe("sync.testConnection with client", () => {
     const result = await caller.sync.testConnection({ service: "actual" });
     expect(result).toMatchObject({
       ok: false,
-      error: expect.stringContaining("No actual connection configured"),
+      error: expect.stringContaining("No Actual Budget connection is set up."),
     });
   });
 });

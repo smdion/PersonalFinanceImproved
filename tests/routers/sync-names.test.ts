@@ -164,7 +164,9 @@ describe("sync names router", () => {
           budgetItemId: noApiItem.id,
           service: "ynab",
         }),
-      ).rejects.toThrow("Item not linked to API category");
+      ).rejects.toThrow(
+        "This budget item isn't linked to any YNAB category. Link it first.",
+      );
     });
 
     it("keeps YNAB and Actual links on the SAME item isolated — the core fix", async () => {
@@ -277,7 +279,9 @@ describe("sync names router", () => {
           goalId: noApiGoal.id,
           service: "ynab",
         }),
-      ).rejects.toThrow("Goal not linked to API category");
+      ).rejects.toThrow(
+        "This savings goal isn't linked to any YNAB category. Link it first.",
+      );
     });
   });
 
@@ -736,7 +740,9 @@ describe("sync-names coverage", () => {
             budgetItemId: 99999,
             service: "ynab",
           }),
-        ).rejects.toThrow("Item not linked to API category");
+        ).rejects.toThrow(
+          "This budget item isn't linked to any YNAB category.",
+        );
       } finally {
         cleanup();
       }
@@ -754,7 +760,9 @@ describe("sync-names coverage", () => {
             goalId: 99999,
             service: "ynab",
           }),
-        ).rejects.toThrow("Goal not linked to API category");
+        ).rejects.toThrow(
+          "This savings goal isn't linked to any YNAB category.",
+        );
       } finally {
         cleanup();
       }

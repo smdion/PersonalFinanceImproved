@@ -17,6 +17,7 @@ import { materializeExtraPaycheckSavings } from "@/server/services/budget/extra-
 import { materializeBudgetIncomeAdjustments } from "@/server/services/budget/budget-income-materializer";
 import type { DbOrTx } from "@/lib/db";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
 
 /** A job's net pay, refused (naming each account or deduction) when it leaves out an
  *  unknown-type account's deduction or an entry this version can't read: wrong to store. */
@@ -54,7 +55,7 @@ async function writeJobExtraPaycheckRouting(
     if (!entry)
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
-        message: `Job ${jobId} has no entry in the active Salary Profile — add one before configuring extra-paycheck routing.`,
+        message: NET_PAY_REFUSALS.noSalaryEntry,
       });
     return { ...salaries, [key]: { ...entry, extraPaycheckRouting: routing } };
   });

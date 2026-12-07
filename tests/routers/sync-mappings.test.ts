@@ -562,7 +562,9 @@ describe("sync mappings — resyncPortfolioPush", () => {
   it("throws PRECONDITION_FAILED when no API active", async () => {
     await expect(
       caller.sync.resyncPortfolioPush({ snapshotId: 1 }),
-    ).rejects.toThrow(/No budget API active/);
+    ).rejects.toThrow(
+      "No budget app is chosen for sync. Choose one in Settings → Integrations.",
+    );
   });
 });
 

@@ -20,6 +20,7 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
 import { budgetRouter } from "@/server/routers/budget";
+import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 
 const createTestCaller = createTestCallerFor({ budget: budgetRouter });
 
@@ -250,12 +251,11 @@ describe.each(["ynab", "actual"] as const)("sync plan (%s)", (service) => {
   it("the pull preview stops as the pull does when no month is cached", async () => {
     await connect(service, null);
     await withLinkedProfile(async ({ caller }) => {
-      await expect(caller.budget.syncBudgetFromApi()).rejects.toThrow(
-        "No cached month data. Run Sync first.",
-      );
+      const refusal = `Ledgr has no copy of this month from ${budgetApiServiceLabel(service)} yet. Run Sync first.`;
+      await expect(caller.budget.syncBudgetFromApi()).rejects.toThrow(refusal);
       await expect(
         caller.budget.computeSyncPlan({ direction: "pull" }),
-      ).rejects.toThrow("No cached month data. Run Sync first.");
+      ).rejects.toThrow(refusal);
     });
   });
 

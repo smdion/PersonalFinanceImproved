@@ -74,6 +74,12 @@ export const UNCOUNTED_ROW_LABEL = "No accounts";
 export const UNCOUNTED_ROW_HELP =
   "No accounts count in this category this year. If an account changed type, set this row to zero.";
 
+/** A save refused for a performance account not among the household's;
+ *  `saved` names what isn't saved. */
+export function performanceAccountNotFoundRefusal(saved: string): string {
+  return `The performance account chosen isn't among the household's accounts, so ${saved} isn't saved. Choose one of the household's accounts.`;
+}
+
 /** HelpTip for the cash-basis annotation (gainLoss + employer contributions) on a
  *  discount-kind account such as ESPP, where the employer amount is a discount, not cash. */
 export const CASH_BASIS_HELP =

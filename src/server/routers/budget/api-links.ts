@@ -12,6 +12,7 @@ import {
 import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { getSyncBudgetTarget } from "@/server/data/sync-target";
 import { budgetApiServiceSchema } from "@/lib/config/enum-values.schema";
+import { notLinkedRefusal } from "@/lib/config/display-labels";
 import {
   getActiveBudgetApi,
   cacheGet,
@@ -123,7 +124,7 @@ export const apiLinkProcedures = {
       if (!existing) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Budget item is not linked to this service",
+          message: notLinkedRefusal("budget item", input.service),
         });
       }
       await setBudgetItemLink(ctx.db, {

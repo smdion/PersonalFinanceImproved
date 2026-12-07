@@ -1,4 +1,5 @@
-// Pay labels: pay periods, bonus destinations and payday weeks.
+// Pay labels: pay periods, bonus destinations, payday weeks, and the refusals
+// of a save that needs pay Ledgr can't work out.
 
 import type { PayPeriod, SalaryDivisor } from "../enum-values";
 import { isPayPeriod } from "../pay-periods";
@@ -46,3 +47,17 @@ export const PAY_WEEK_LABELS: Record<string, string> = {
   odd: "Odd weeks",
   na: "—",
 };
+
+/** Why a job's net pay for extra-paycheck routing is refused: the job has no
+ *  active Salary Profile entry, or no tax brackets for its W-4 filing status. */
+export const NET_PAY_REFUSALS = {
+  noSalaryEntry:
+    "This job has no entry in the active Salary Profile. Add one before saving extra-paycheck routing.",
+  noBrackets: (employer: string) =>
+    `No tax brackets are stored for the W-4 filing status the active Salary Profile sets for the job at ${employer}.`,
+};
+
+/** Savings allocations refused while the income pool (pay less the budget)
+ *  can't be worked out: no budget, or no current job's paycheck. */
+export const NO_INCOME_POOL_REFUSAL =
+  "The income pool can't be worked out: it needs a budget and a current job's paycheck. Set up whichever is missing first.";

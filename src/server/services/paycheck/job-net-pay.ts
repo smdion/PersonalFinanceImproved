@@ -29,6 +29,7 @@ import { toNumber } from "@/lib/utils/numbers";
 import { buildBracketInput } from "@/lib/pure/paycheck/withholding";
 import type { DeductionLine } from "@/lib/pure/paycheck/paycheck.types";
 import type { PayPeriod } from "@/lib/config/enum-values";
+import { NET_PAY_REFUSALS } from "@/lib/config/display-labels";
 import {
   readWithholdingTables,
   resolvePaycheckTaxParams,
@@ -159,7 +160,7 @@ export async function computeJobNetPayPerCheck(
   if (!salaryEntry) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: `Job ${jobId} has no entry in the active Salary Profile — add one before saving extra-paycheck routing.`,
+      message: NET_PAY_REFUSALS.noSalaryEntry,
     });
   }
   const resolvedJob = mergeSalaryProfileJobFields(
@@ -178,7 +179,7 @@ export async function computeJobNetPayPerCheck(
   if (!bracketRow)
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: `No tax bracket data found for the filing status set by the active Salary Profile for job ${jobId}.`,
+      message: NET_PAY_REFUSALS.noBrackets(job.employerName),
     });
 
   const year = asOfDate.getFullYear();

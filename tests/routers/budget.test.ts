@@ -1376,6 +1376,20 @@ describe("budget router", () => {
         }),
       ).rejects.toThrow();
     });
+
+    it("refuses an item with no link, naming the budget app", async () => {
+      await expect(
+        caller.budget.setSyncDirection({
+          budgetItemId: 99999,
+          service: "actual",
+          syncDirection: "push",
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message:
+          "This budget item isn't linked to any Actual Budget category. Link it first.",
+      });
+    });
   });
 
   // =========================================================================

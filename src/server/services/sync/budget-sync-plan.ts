@@ -7,6 +7,7 @@ import * as schema from "@/lib/db/schema";
 import { loadBudgetItemLinks } from "@/server/data/category-links";
 import { cacheGet, type BudgetApiService } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
+import { noSyncedMonthRefusal } from "@/lib/config/display-labels";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { getSyncBudgetTarget } from "@/server/data/sync-target";
@@ -31,7 +32,7 @@ export async function readSyncMonth(
   if (!month && direction === "pull")
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "No cached month data. Run Sync first.",
+      message: noSyncedMonthRefusal(service),
     });
   return new Map(
     (month?.data.categories ?? []).map((c) => [c.id, c.goalTarget ?? null]),
