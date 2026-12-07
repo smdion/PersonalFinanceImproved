@@ -14,7 +14,6 @@ import {
   computeEmployerPlanPreTaxAccess,
   computeEmployerPlanRothAccess,
   computeRothIraAccess,
-  conversionLayersOf,
   basisByClockOf,
   penaltyFreePrefixAmount,
   accountAccessSlices,
@@ -352,11 +351,7 @@ describe("computeRothIraAccess", () => {
       age59HalfMet: false,
       currentYear: 2026,
       contributionBasis: 0,
-      conversionLayers: conversionLayersOf({
-        year: 2026,
-        conversionBasis: 100000,
-        latestConversionYear: 2025,
-      }),
+      conversionLayers: [{ year: 2025, amount: 100000 }],
     });
     const conversionSlice = slices.find((s) => s.label === "Conversion basis")!;
     expect(conversionSlice.penaltyFree).toBe(false);

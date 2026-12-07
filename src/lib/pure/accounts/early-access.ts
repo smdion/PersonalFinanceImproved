@@ -18,20 +18,6 @@ import { roundToCents } from "@/lib/utils/math";
  *  five-year clock (IRC 408A(d)(3)(F); Reg. 1.408A-6 A-5(c)). */
 export type ConversionLayer = { year: number; amount: number };
 
-/** A stored conversion total as one layer at its latest conversion year, or with none on
- *  record at its row's year (the latest it can be, so its clock runs no earlier than the
- *  real one). */
-export function conversionLayersOf(stored: {
-  year: number;
-  conversionBasis: number;
-  latestConversionYear: number | null;
-}): ConversionLayer[] {
-  const year = stored.latestConversionYear ?? stored.year;
-  return stored.conversionBasis !== 0
-    ? [{ year, amount: stored.conversionBasis }]
-    : [];
-}
-
 /** The conversion basis the layers hold, in cents. */
 export function conversionBasisOf(basis: {
   conversionLayers: readonly ConversionLayer[];

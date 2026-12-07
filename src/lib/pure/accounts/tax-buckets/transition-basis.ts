@@ -3,7 +3,14 @@ import type {
   AccountYearRothBasis,
   RothBasisMeta,
 } from "@/lib/pure/accounts/account-balances.types";
-import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
+import {
+  conversionBasisOf,
+  type ConversionLayer,
+} from "@/lib/pure/accounts/early-access";
+import {
+  layersCappedTo,
+  withConversionLayer,
+} from "@/lib/pure/accounts/roth-basis-tracking";
 
 /** contributionBasis + every taxFree-bucket `contribution` from the basis row's year
  *  (which may lag the current year) through the transition year, inclusive. Employer
@@ -58,9 +65,30 @@ export function transitionRothBasis(
       ),
     conversionBasis,
     conversionLayers: rothBasisMeta
-      ? conversionLayersOf({ ...rothBasisMeta, conversionBasis })
+      ? layersAtTransition(
+          rothBasisMeta.conversionLayers,
+          conversionBasis,
+          transitionYear,
+        )
       : [],
   };
+}
+
+/** The stored layers at the transition's conversion basis: a lower figure keeps the newest
+ *  (the later clocks), and an amount above them is the transition year's conversion. */
+function layersAtTransition(
+  stored: readonly ConversionLayer[],
+  conversionBasis: number,
+  transitionYear: number,
+): ConversionLayer[] {
+  const storedTotal = conversionBasisOf({ conversionLayers: stored });
+  if (conversionBasis <= storedTotal)
+    return layersCappedTo(stored, false, conversionBasis);
+  return withConversionLayer(
+    stored,
+    transitionYear,
+    conversionBasis - storedTotal,
+  );
 }
 
 /** Brokerage cost basis at the transition: the engine's per-account basis, so the page

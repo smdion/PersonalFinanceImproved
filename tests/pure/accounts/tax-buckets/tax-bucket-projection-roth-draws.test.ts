@@ -21,6 +21,7 @@ const now: AccountAnalysisEntry = {
     contributionBasis: 20000,
     conversionBasis: 10000,
     latestConversionYear: 2025,
+    conversionLayers: [{ year: 2025, amount: 10000 }],
   } as never,
   costBasis: null,
   ageThresholdStatus: null,

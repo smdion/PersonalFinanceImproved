@@ -45,7 +45,7 @@ import {
   type EligibilityAccountInput,
 } from "@/lib/pure/accounts/eligibility";
 import { computeEarlyWithdrawalPenalty } from "@/lib/pure/accounts/early-withdrawal-penalty";
-import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
+import { storedRowLayers } from "../../fixtures/stored-roth-layers";
 import {
   isRuleOf55Eligible,
   resolveSeparationYear,
@@ -181,7 +181,7 @@ function rothYear(opts: {
     contributionBasis: opts.regular,
     conversionLayers:
       opts.conversionLayers ??
-      conversionLayersOf({
+      storedRowLayers({
         year: opts.year,
         conversionBasis: opts.conversions,
         latestConversionYear: opts.latestConversionYear,
@@ -592,9 +592,8 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
     // stored figure is that year's conversion: 10,000 in 2022 and
     // 20,000 − 10,000 = 10,000 in 2025, so the read gives E19's two layers
     // and the same additional tax, 10% × 5,000 = 500 (IRC 408A(d)(3)(F):
-    // each conversion's own five-year clock). Today the read keeps only
-    // the current row, one 20,000 layer dated 2025, all in its clock:
-    // 10% × 15,000 = 1,500.
+    // each conversion's own five-year clock). A read of the current row
+    // alone gives one 20,000 layer dated 2025, all in its clock: 1,500.
     const stored = (year: number, conversionBasis: number) => ({
       id: year,
       performanceAccountId: 7,
@@ -660,10 +659,12 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
         ...initRothBasisState(entry!.rothBasisMeta, 2027).conversionLayers,
       ];
     };
-    xfail({
-      id: "ret/J33 [RET-21]",
-      todo: 'v0.11.2 Data "The stored conversion ladder read conversion by conversion"',
-      run: () =>
+    it("ret/J33 [RET-21] two stored conversions, 2022 and 2025, take 15,000 at 52: additional tax 500", () => {
+      expect(storedLayers()).toEqual([
+        { year: 2022, amount: 10_000 },
+        { year: 2025, amount: 10_000 },
+      ]);
+      cents(
         rothYear({
           birthYear: 1975,
           year: 2027,
@@ -673,8 +674,8 @@ describe("answer key: Roth ordering and the conversion clocks", () => {
           conversionLayers: storedLayers(),
           take: 15_000,
         }),
-      expected: { income: 0, penalty: 500 },
-      today: { income: 0, penalty: 1_500 },
+        { income: 0, penalty: 500 },
+      );
     });
   });
 

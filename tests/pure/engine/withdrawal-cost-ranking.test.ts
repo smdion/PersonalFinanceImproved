@@ -9,7 +9,7 @@ import {
 import type { DrawSources, DrawState } from "@/lib/pure/engine/draw-position";
 import { computeTaxableSS } from "@/lib/pure/engine/tax-estimation";
 import type { RothBasisState } from "@/lib/pure/accounts/roth-basis-tracking";
-import { conversionLayersOf } from "@/lib/pure/accounts/early-access";
+import { storedRowLayers } from "../../fixtures/stored-roth-layers";
 import { setRoth } from "@/lib/pure/accounts/account-balance";
 import { buildCategoryRecord, zeroBalance } from "@/lib/config/account-types";
 import { noHeldLedger } from "../fixtures/no-held-ledger";
@@ -21,7 +21,7 @@ function rothState(
 ): RothBasisState {
   return {
     contributionBasis,
-    conversionLayers: conversionLayersOf({
+    conversionLayers: storedRowLayers({
       year: 2026,
       conversionBasis,
       latestConversionYear: null,

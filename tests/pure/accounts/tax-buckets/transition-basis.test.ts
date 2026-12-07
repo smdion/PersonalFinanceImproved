@@ -46,6 +46,45 @@ describe("transitionRothBasis", () => {
     });
   });
 
+  describe("reads the stored conversion layers", () => {
+    const ladder = {
+      ...meta,
+      conversionBasis: 20_000,
+      conversionLayers: [
+        { year: 2022, amount: 10_000 },
+        { year: 2025, amount: 10_000 },
+      ],
+    };
+    const layersAt = (conversionBasisRemaining?: number) =>
+      transitionRothBasis(
+        ladder,
+        conversionBasisRemaining === undefined
+          ? {}
+          : { conversionBasisRemaining },
+        undefined,
+        2030,
+      ).conversionLayers;
+
+    it("as stored when the engine has no figure", () => {
+      expect(layersAt()).toEqual(ladder.conversionLayers);
+    });
+
+    it("below them, keeping the newest (the later clocks)", () => {
+      expect(layersAt(12_000)).toEqual([
+        { year: 2022, amount: 2_000 },
+        { year: 2025, amount: 10_000 },
+      ]);
+    });
+
+    it("above them, the rest as the transition year's conversion", () => {
+      expect(layersAt(26_000)).toEqual([
+        { year: 2022, amount: 10_000 },
+        { year: 2025, amount: 10_000 },
+        { year: 2030, amount: 6_000 },
+      ]);
+    });
+  });
+
   it("with no stored row, has no basis", () => {
     expect(transitionRothBasis(null, {}, undefined, 2030)).toEqual(
       NO_ROTH_BASIS,

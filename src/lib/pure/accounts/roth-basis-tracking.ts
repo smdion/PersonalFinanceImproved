@@ -59,7 +59,7 @@ const ZERO_DRAW: BasisDraw = {
 
 /** Keeps `total` dollars of `layers`, from the front (the oldest) or from
  *  the back (the newest), in their order. */
-function layersCappedTo(
+export function layersCappedTo(
   layers: readonly ConversionLayer[],
   keepFromFront: boolean,
   total: number,
@@ -165,23 +165,36 @@ export function conversionsInClockTaken(
   }));
 }
 
-/** Adds one year's conversion to conversion basis as that year's layer (a
- *  second conversion that year joins it). Never mutates `state`. */
+/** `layers` with a conversion of `amount` in `year`: that year's layer, or a
+ *  new one in year order (a second conversion that year joins it). */
+export function withConversionLayer(
+  layers: readonly ConversionLayer[],
+  year: number,
+  amount: number,
+): ConversionLayer[] {
+  if (!layers.some((layer) => layer.year === year))
+    return [...layers, { year, amount: roundToCents(amount) }].sort(
+      (a, b) => a.year - b.year,
+    );
+  return layers.map((layer) =>
+    layer.year === year
+      ? { year, amount: roundToCents(layer.amount + amount) }
+      : layer,
+  );
+}
+
+/** Adds one year's conversion to conversion basis as that year's layer
+ *  (`withConversionLayer`). Never mutates `state`. */
 export function addConversionBasis(
   state: RothBasisState,
   year: number,
   amount: number,
 ): RothBasisState {
   if (amount <= 0) return state;
-  const last = state.conversionLayers.at(-1);
-  const conversionLayers =
-    last?.year === year
-      ? [
-          ...state.conversionLayers.slice(0, -1),
-          { year, amount: roundToCents(last.amount + amount) },
-        ]
-      : [...state.conversionLayers, { year, amount: roundToCents(amount) }];
-  return { ...state, conversionLayers };
+  return {
+    ...state,
+    conversionLayers: withConversionLayer(state.conversionLayers, year, amount),
+  };
 }
 
 /** Contribution and conversion basis together. */

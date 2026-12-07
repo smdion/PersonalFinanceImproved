@@ -12,6 +12,7 @@ import {
   initRothBasisState,
   accrueContributionBasis,
   addConversionBasis,
+  withConversionLayer,
   recapturedConversions,
   conversionsInClockTaken,
   drawFromBasis,
@@ -21,7 +22,6 @@ import {
 } from "@/lib/pure/accounts/roth-basis-tracking";
 import {
   conversionBasisOf,
-  conversionLayersOf,
   computeRothIraAccess,
   computeEmployerPlanRothAccess,
 } from "@/lib/pure/accounts/early-access";
@@ -397,7 +397,7 @@ describe("conversion layers", () => {
     stale: false,
   };
 
-  it("seeds the stored basis's layers; a total alone reads as one layer at its latest conversion year", () => {
+  it("seeds the stored basis's layers", () => {
     const stored = {
       year: 2026,
       contributionBasis: 0,
@@ -414,7 +414,6 @@ describe("conversion layers", () => {
       { year: 2021, amount: 1000 },
       { year: 2023, amount: 3000 },
     ]);
-    expect(conversionLayersOf(stored)).toEqual([{ year: 2023, amount: 4000 }]);
     expect(initRothBasisState(null, 2026).conversionLayers).toEqual([]);
   });
 
@@ -446,18 +445,6 @@ describe("conversion layers", () => {
         ],
       }),
     ).toBe(0.3);
-  });
-
-  // No year on record: dated at its row's year, the latest it can be, so its
-  // clock runs no earlier than the real one.
-  it("a stored total with no conversion year is dated at its row's year", () => {
-    expect(
-      conversionLayersOf({
-        year: 2025,
-        conversionBasis: 4000,
-        latestConversionYear: null,
-      }),
-    ).toEqual([{ year: 2025, amount: 4000 }]);
   });
 });
 
@@ -519,6 +506,22 @@ describe("addConversionBasis", () => {
       0.2,
     );
     expect(state.conversionLayers).toEqual([{ year: 2026, amount: 1000.3 }]);
+  });
+
+  it("a conversion of an earlier year goes in year order, joining its year's layer", () => {
+    const layers = [
+      { year: 2022, amount: 1000 },
+      { year: 2025, amount: 500 },
+    ];
+    expect(withConversionLayer(layers, 2023, 200)).toEqual([
+      { year: 2022, amount: 1000 },
+      { year: 2023, amount: 200 },
+      { year: 2025, amount: 500 },
+    ]);
+    expect(withConversionLayer(layers, 2022, 0.5)).toEqual([
+      { year: 2022, amount: 1000.5 },
+      { year: 2025, amount: 500 },
+    ]);
   });
 
   it("a stored total stays the oldest layer, ahead of projected ones", () => {

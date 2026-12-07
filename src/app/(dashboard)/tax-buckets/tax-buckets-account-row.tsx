@@ -190,8 +190,8 @@ export function RothBasisForm({
       </label>
       <label className="flex flex-col">
         <span className="text-faint">
-          Conversion basis — locked until 5 years after the year of your most
-          recent conversion
+          Conversion basis — each conversion locks for 5 years; your yearly
+          entries date it (estimated when a year also had a withdrawal)
         </span>
         <input
           type="number"
