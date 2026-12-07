@@ -34,10 +34,7 @@ const SENDING_METHODS = new Set([
 ]);
 
 /** Queries this check flags today, each with its reason (shrink-only). */
-export const KNOWN: Record<string, string> = {
-  "budget.listApiCategories":
-    "its optional `service` names a budget app other than the active one; no page sends it",
-};
+export const KNOWN: Record<string, string> = {};
 
 /** One call of a query by app code. */
 export type QueryCall = { path: string; sendsInput: boolean; where: string };
