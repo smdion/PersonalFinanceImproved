@@ -251,18 +251,26 @@ export function classifyThrown(err: unknown): BudgetApiError {
   return new BudgetApiError(msg, "unknown", null);
 }
 
+/** The longest retryWithBackoff waits before sending again. The wait holds
+ *  the user's request open, so a service that asks for longer gets no retry:
+ *  its rate-limit error, with its Retry-After, goes to the caller. */
+const MAX_RETRY_WAIT_MS = 30_000;
+
 /**
  * Sleep with exponential backoff. Used by retry helpers.
  * attempt=1 → 1s, attempt=2 → 2s, attempt=3 → 4s, ...capped at maxMs.
  */
-export function backoffMs(attempt: number, maxMs: number = 30_000): number {
+export function backoffMs(
+  attempt: number,
+  maxMs: number = MAX_RETRY_WAIT_MS,
+): number {
   return Math.min(maxMs, 1000 * Math.pow(2, attempt - 1));
 }
 
 /**
  * Retry a fetch operation with exponential backoff. Honors Retry-After
- * header on 429 responses. Gives up after maxAttempts and re-throws the
- * last error.
+ * header on 429 responses up to MAX_RETRY_WAIT_MS, and gives up at once on
+ * a longer one. Gives up after maxAttempts and re-throws the last error.
  */
 export async function retryWithBackoff<T>(
   operation: () => Promise<T>,
@@ -277,16 +285,17 @@ export async function retryWithBackoff<T>(
     } catch (err) {
       lastErr = err;
       const apiErr = classifyThrown(err);
-      if (
-        !apiErr.isRetryable ||
-        !canResend(apiErr) ||
-        attempt === maxAttempts
-      ) {
-        throw apiErr;
-      }
       const delayMs = apiErr.retryAfterSeconds
         ? apiErr.retryAfterSeconds * 1000
         : backoffMs(attempt);
+      if (
+        !apiErr.isRetryable ||
+        !canResend(apiErr) ||
+        attempt === maxAttempts ||
+        delayMs > MAX_RETRY_WAIT_MS
+      ) {
+        throw apiErr;
+      }
       await new Promise((r) => setTimeout(r, delayMs));
     }
   }

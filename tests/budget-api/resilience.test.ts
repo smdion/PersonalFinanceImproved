@@ -172,6 +172,36 @@ describe("retryWithBackoff", () => {
     expect(calls).toBe(2);
   });
 
+  it("waits a Retry-After at the cap, then sends again", async () => {
+    let calls = 0;
+    const done = retryWithBackoff(async () => {
+      calls++;
+      if (calls === 1)
+        throw new BudgetApiError("slow down", "rate-limit", 429, 30);
+      return "ok";
+    });
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(calls).toBe(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(done).resolves.toBe("ok");
+    expect(calls).toBe(2);
+  });
+
+  it("gives up at once on a Retry-After past the cap, keeping its wait", async () => {
+    let calls = 0;
+    const done = retryWithBackoff(async () => {
+      calls++;
+      throw new BudgetApiError("slow down", "rate-limit", 429, 3600);
+    });
+    const failed = expect(done).rejects.toMatchObject({
+      code: "rate-limit",
+      retryAfterSeconds: 3600,
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await failed;
+    expect(calls).toBe(1);
+  });
+
   it("does not retry non-retryable (auth) errors", async () => {
     let calls = 0;
     await expect(
