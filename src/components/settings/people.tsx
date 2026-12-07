@@ -37,7 +37,7 @@ export function PeopleSettings() {
     <div className="space-y-3">
       {primary && otherPrimaries.length > 0 && (
         <StoredDataNotes
-          notes={[manyPrimaryPeopleNote(primary.name, otherPrimaries)]}
+          notes={[manyPrimaryPeopleNote(primary.name, otherPrimaries, admin)]}
         />
       )}
       <DataTable

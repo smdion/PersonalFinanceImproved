@@ -4,9 +4,11 @@ import { render, screen, fireEvent } from "@testing-library/react";
 // Settings → People: a stored household with more than one person marked
 // primary gets a note naming the one Ledgr reads (the lowest id).
 
+let currentRole: "admin" | "viewer" = "admin";
+
 vi.mock("@/lib/context/user-context", () => ({
-  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
-  isAdmin: () => true,
+  useUser: () => ({ role: currentRole, name: "Test", permissions: [] }),
+  isAdmin: (u: { role: string }) => u.role === "admin",
 }));
 
 vi.mock("@/lib/trpc", async () => ({
@@ -35,7 +37,10 @@ const person = (id: number, name: string, isPrimaryUser: boolean) => ({
 });
 
 describe("PeopleSettings primary note", () => {
-  beforeEach(() => resetTrpcMock());
+  beforeEach(() => {
+    resetTrpcMock();
+    currentRole = "admin";
+  });
 
   it("two marked primary: the note names the lowest id as the one read", () => {
     setQuery("people.list", [
@@ -45,7 +50,16 @@ describe("PeopleSettings primary note", () => {
     ]);
     render(<PeopleSettings />);
     expect(
-      screen.getByText(manyPrimaryPeopleNote("Ben", ["Cal"])),
+      screen.getByText(manyPrimaryPeopleNote("Ben", ["Cal"], true)),
+    ).toBeInTheDocument();
+  });
+
+  it("two marked primary, a viewer: the note without the edit step", () => {
+    currentRole = "viewer";
+    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", true)]);
+    render(<PeopleSettings />);
+    expect(
+      screen.getByText(manyPrimaryPeopleNote("Ann", ["Ben"], false)),
     ).toBeInTheDocument();
   });
 
@@ -102,11 +116,17 @@ describe("PeopleSettings primary note", () => {
 
 describe("manyPrimaryPeopleNote", () => {
   it("says which person Ledgr uses and how to pick another", () => {
-    expect(manyPrimaryPeopleNote("Ann", ["Ben"])).toBe(
+    expect(manyPrimaryPeopleNote("Ann", ["Ben"], true)).toBe(
       "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
     );
-    expect(manyPrimaryPeopleNote("Ann", ["Ben", "Cal"])).toBe(
+    expect(manyPrimaryPeopleNote("Ann", ["Ben", "Cal"], true)).toBe(
       "Ann, Ben and Cal are all marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
+    );
+  });
+
+  it("for someone who can't edit people, says an admin can pick another", () => {
+    expect(manyPrimaryPeopleNote("Ann", ["Ben"], false)).toBe(
+      "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. An admin can pick another.",
     );
   });
 });
