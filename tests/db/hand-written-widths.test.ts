@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import * as pg from "@/lib/db/schema-pg";
 import { fitsNumericColumn } from "@/lib/db/pg-decimal";
 import {
+  RATE_8_6,
   capToStore,
   percentFromRate,
   rateFromPercent,
@@ -32,6 +33,20 @@ describe("hand-written widths agree with their columns", () => {
     expect(fitsNumericColumn(column, Number(largest))).toBe(true);
     expect(capToStore("10000")).toBe("10000");
     expect(fitsNumericColumn(column, 100)).toBe(false);
+  });
+
+  it("RATE_8_6: each decimal(8,6) rate column's width", () => {
+    for (const column of [
+      pg.contributionAccounts.employerMaxMatchPct,
+      pg.debts.interestRate,
+      pg.returnRateTable.rateOfReturn,
+    ]) {
+      const largest = rateFromPercent("9999.9999", RATE_8_6);
+      expect(largest).toBe("99.999999");
+      expect(fitsNumericColumn(column, Number(largest))).toBe(true);
+      expect(rateFromPercent("10000", RATE_8_6)).toBeNull();
+      expect(fitsNumericColumn(column, 100)).toBe(false);
+    }
   });
 
   it("percentFromRate: employer_match_value's width", () => {

@@ -7,6 +7,7 @@
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { RATE_8_6, percentForForm, rateToStore } from "@/lib/utils/match-rate";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -84,7 +85,7 @@ export function DebtsCard() {
   const save = () => {
     const toNum = (v: string) => (v.trim() === "" ? null : v.trim());
     const rate =
-      draft.ratePct.trim() === "" ? null : String(Number(draft.ratePct) / 100);
+      draft.ratePct.trim() === "" ? null : rateToStore(draft.ratePct, RATE_8_6);
     const fields = {
       name: draft.name.trim(),
       kind: draft.kind,
@@ -116,9 +117,7 @@ export function DebtsCard() {
       balance: String(d.balance),
       balanceAsOf: d.balanceAsOf,
       ratePct:
-        d.interestRate == null
-          ? ""
-          : String(+(d.interestRate * 100).toFixed(4)),
+        d.interestRate == null ? "" : percentForForm(d.interestRate, RATE_8_6),
       monthlyPayment: d.monthlyPayment == null ? "" : String(d.monthlyPayment),
       originalAmount: d.originalAmount == null ? "" : String(d.originalAmount),
       purchasePrice: d.purchasePrice == null ? "" : String(d.purchasePrice),

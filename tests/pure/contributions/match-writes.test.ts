@@ -8,9 +8,12 @@ import {
   matchRefused,
 } from "@/lib/pure/contributions/match-writes";
 import {
+  RATE_8_6,
   capForForm,
   capToStore,
+  percentForForm,
   percentFromRate,
+  rateToStore,
 } from "@/lib/utils/match-rate";
 
 const PERCENT = "percent_of_contribution";
@@ -366,6 +369,24 @@ describe("capForForm", () => {
     [null, ""],
     ["abc", ""],
   ])("%s → %s", (rate, percent) => expect(capForForm(rate)).toBe(percent));
+});
+
+describe("percentForForm", () => {
+  it.each([
+    [0.069, "6.9"],
+    [0.011000000000000001, "1.1"],
+    [0.0123456, "1.2346"],
+    [NaN, ""],
+  ])("%s → %s", (rate, percent) =>
+    expect(percentForForm(rate, RATE_8_6)).toBe(percent),
+  );
+});
+
+describe("rateToStore", () => {
+  it("defaults to employer_match_rate's width", () => {
+    expect(rateToStore("1.1")).toBe("0.011");
+    expect(rateToStore("100000000")).toBe("100000000");
+  });
 });
 
 describe("capToStore", () => {

@@ -10,6 +10,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { HelpTip } from "@/components/ui/help-tip";
 import { SectionHeader } from "./section-header";
 import type { BonusDestination } from "@/lib/config/enum-values";
+import { percentFromRate, rateToStore } from "@/lib/utils/match-rate";
 import type { PaycheckResult } from "./types";
 import type { BonusEstimate } from "@/lib/pure/paycheck/paycheck.types";
 
@@ -102,9 +103,9 @@ export function BonusTerms({
     <>
       <FieldRow label="Bonus %">
         <InlineEdit
-          value={String(terms.bonusPercent * 100)}
+          value={percentFromRate(terms.bonusPercent) ?? ""}
           onSave={(v) =>
-            onUpdateJob("bonusPercent", String(Number(numeric(v)) / 100))
+            onUpdateJob("bonusPercent", rateToStore(numeric(v) || "0"))
           }
           formatDisplay={(v) => formatPercent(Number(v) / 100, 1)}
           parseInput={numeric}

@@ -64,6 +64,31 @@ describe("DebtsCard", () => {
     ]);
   });
 
+  it("saves a typed rate from its digits, not a float division", async () => {
+    await page.mount();
+    fireEvent.click(screen.getByRole("button", { name: "+ Add debt" }));
+    fireEvent.change(screen.getByLabelText("Name"), {
+      target: { value: "Example Card" },
+    });
+    fireEvent.change(screen.getByLabelText("Balance"), {
+      target: { value: "1000" },
+    });
+    // 1.1 / 100 is 0.011000000000000001 in floating point.
+    fireEvent.change(screen.getByPlaceholderText("e.g. 6.5"), {
+      target: { value: "1.1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mutationCalls("debts.create")[0]).toMatchObject({
+      interestRate: "0.011",
+    });
+  });
+
+  it("prefills a debt's rate as its percent", async () => {
+    await page.mount();
+    fireEvent.click(screen.getByRole("button", { name: /^Car loan/ }));
+    expect(screen.getByPlaceholderText("e.g. 6.5")).toHaveValue(6.9);
+  });
+
   it("opens a debt for editing from its name cell, and saves it once", async () => {
     await page.mount();
     fireEvent.click(screen.getByRole("button", { name: /^Car loan/ }));

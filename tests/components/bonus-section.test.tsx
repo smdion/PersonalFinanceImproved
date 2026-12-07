@@ -4,7 +4,7 @@
  * an undated one on a job ending this year isn't counted, for want of a date.
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 vi.mock("@/components/ui/help-tip", () => ({ HelpTip: () => null }));
 
 import { BonusSection } from "@/components/paycheck/bonus-section";
@@ -46,6 +46,44 @@ function renderFor(bonusMonth: number | null) {
     />,
   );
 }
+
+describe("BonusSection, the Bonus % edit", () => {
+  // 1.1 / 100 is 0.011000000000000001 in floating point, and 0.011 × 100
+  // is 1.0999999999999999.
+  function renderEditable(onUpdateJob: (field: string, v: string) => void) {
+    const paycheck = calculatePaycheck(ending);
+    render(
+      <BonusSection
+        paycheck={paycheck}
+        fullFormulaBonusEstimate={paycheck.bonusEstimate}
+        job={{ bonusMonth: 3, bonusDayOfMonth: 15 }}
+        resolvedBonusTerms={{
+          bonusPercent: 0.011,
+          bonusMultiplier: 1,
+          monthsInBonusYear: 12,
+          bonusOverride: null,
+        }}
+        bonusAccounts={[]}
+        bonusDestination="budget"
+        onUpdateJob={onUpdateJob}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Bonus percent/ }));
+    return screen.getByLabelText("Bonus percent");
+  }
+
+  it("prefills the stored rate as its percent", () => {
+    expect(renderEditable(() => {})).toHaveValue(1.1);
+  });
+
+  it("saves a typed percent as the rate from its digits", () => {
+    const onUpdateJob = vi.fn();
+    const input = renderEditable(onUpdateJob);
+    fireEvent.change(input, { target: { value: "2.2" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onUpdateJob).toHaveBeenCalledWith("bonusPercent", "0.022");
+  });
+});
 
 describe("BonusSection, a job ending this year", () => {
   it("a bonus dated after the last day: no pay period, no gross", () => {

@@ -16,20 +16,26 @@ export function effectiveMatchType(
     : accountType;
 }
 
+/** A numeric(p,s) column's width: p − s integer digits, s places. */
+type DecimalColumn = { wholeDigits: number; places: number };
 /** employer_match_rate is decimal(12,6): six integer digits, six places;
  *  employer_match_value is decimal(14,2): twelve, two places. */
-const RATE_COLUMN = { wholeDigits: 6, places: 6 };
-const PERCENT_COLUMN = { wholeDigits: 12, places: 2 };
-/** employer_max_match_pct is decimal(8,6): two integer digits, six places. */
-const CAP_COLUMN = { wholeDigits: 2, places: 6 };
+const RATE_COLUMN: DecimalColumn = { wholeDigits: 6, places: 6 };
+const PERCENT_COLUMN: DecimalColumn = { wholeDigits: 12, places: 2 };
+/** A decimal(8,6) rate: two integer digits, six places (employer_max_match_pct,
+ *  a debt's interest_rate, return_rates.rate_of_return). */
+export const RATE_8_6: DecimalColumn = { wholeDigits: 2, places: 6 };
 /** The prefix parseFloat reads: sign, digits, point, exponent. */
 const LEADING_DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?/;
 
-/** A stored whole percent as a fraction: what parseFloat reads, its point
- *  moved in the text ("50.00" → "0.5", "1e2" → "1", "50%" → "0.5"). Null
- *  where parseFloat reads no finite number, or the rate doesn't fit. */
-export function rateFromPercent(stored: unknown): string | null {
-  return movePoint(stored, -2, RATE_COLUMN);
+/** A whole percent as the fraction `column` stores: what parseFloat reads,
+ *  its point moved in the text ("50.00" → "0.5", "1.1" → "0.011", "50%" →
+ *  "0.5"). Null where parseFloat reads no finite number, or it doesn't fit. */
+export function rateFromPercent(
+  stored: unknown,
+  column: DecimalColumn = RATE_COLUMN,
+): string | null {
+  return movePoint(stored, -2, column);
 }
 
 /** A rate as the whole percent a form shows and the value column keeps in
@@ -44,11 +50,24 @@ export function capForForm(rate: unknown): string {
   return percentFromRate(rate) ?? "";
 }
 
-/** A typed match cap percent as the rate its column stores ("1.1" →
- *  "0.011"). One the column can't hold is sent as typed: the write's range
- *  check refuses it. */
+/** A typed match cap percent as the rate its column stores. */
 export function capToStore(typed: string | number): string {
-  return movePoint(typed, -2, CAP_COLUMN) ?? String(typed);
+  return rateToStore(typed, RATE_8_6);
+}
+
+/** A typed percent as the rate `column` stores ("1.1" → "0.011"). One the
+ *  column can't hold is sent as typed: the write's range check refuses it. */
+export function rateToStore(
+  typed: string | number,
+  column: DecimalColumn = RATE_COLUMN,
+): string {
+  return rateFromPercent(typed, column) ?? String(typed);
+}
+
+/** A stored rate as the percent a form edits, read at `column`'s places as
+ *  PostgreSQL reads it ("0.011000000000000001" → "1.1"); "" where none is. */
+export function percentForForm(rate: number, column: DecimalColumn): string {
+  return percentFromRate(rate.toFixed(column.places)) ?? "";
 }
 
 /** A number or decimal text with its point moved `places` right, worked on
@@ -57,7 +76,7 @@ export function capToStore(typed: string | number): string {
 export function movePoint(
   stored: unknown,
   places: number,
-  column: { wholeDigits: number; places: number },
+  column: DecimalColumn,
 ): string | null {
   const text =
     typeof stored === "number" && Number.isFinite(stored)

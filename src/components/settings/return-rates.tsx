@@ -12,6 +12,7 @@ import { InlineEdit } from "@/components/ui/inline-edit";
 import { Button } from "@/components/ui/button";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { formatPercent } from "@/lib/utils/format";
+import { RATE_8_6, percentForForm, rateToStore } from "@/lib/utils/match-rate";
 import { returnRateAtAge } from "@/lib/pure/simulation/return-rate-breakpoints";
 /** Display-only cap for the glide-path bar and the last breakpoint's
  *  open-ended range label — the engine itself has no upper bound, a
@@ -55,7 +56,7 @@ export function ReturnRatesSettings() {
   const handleSaveRate = (age: number, rawPercent: string) => {
     const pct = parseFloat(rawPercent);
     if (isNaN(pct)) return;
-    upsertMut.mutate({ age, rateOfReturn: String(pct / 100) });
+    upsertMut.mutate({ age, rateOfReturn: rateToStore(rawPercent, RATE_8_6) });
   };
 
   const handleAddRow = () => {
@@ -79,7 +80,7 @@ export function ReturnRatesSettings() {
     }
     setAddNote(null);
     upsertMut.mutate(
-      { age, rateOfReturn: String(pct / 100) },
+      { age, rateOfReturn: rateToStore(newRate, RATE_8_6) },
       {
         onSuccess: () => {
           setShowAddRow(false);
@@ -234,7 +235,7 @@ export function ReturnRatesSettings() {
                     </td>
                     <td className="px-4 py-1.5 text-right">
                       <InlineEdit
-                        value={String(row.rate * 100)}
+                        value={percentForForm(row.rate, RATE_8_6)}
                         onSave={(v) => handleSaveRate(row.age, v)}
                         formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
                         parseInput={(v) => v.replace(/[^0-9.]/g, "")}
