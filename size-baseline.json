@@ -534,7 +534,7 @@
       "BudgetModeManager": 174
     },
     "src/components/budget/budget-summary-bar.tsx": {
-      "BudgetSummaryBar": 174
+      "BudgetSummaryBar": 166
     },
     "src/components/budget/budget-summary-table.tsx": {
       "BudgetSummaryTable": 517
