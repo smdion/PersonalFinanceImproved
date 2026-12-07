@@ -114,6 +114,7 @@ export function runAccumulationYear(
     ...(brokerageWithdrawals.length > 0 ? { brokerageWithdrawals } : {}),
     ...(gapDraw ? { gapDraw, savingStopped: setup.savingStopped } : {}),
     ...(flows.gapRun?.rmd ? { rmd: flows.gapRun.rmd } : {}),
+    ...flows.gapRun?.oneTime,
     retirementBalance,
     allAccountsBalance,
     balanceByTaxType: { ...balances },

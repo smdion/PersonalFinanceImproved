@@ -14,10 +14,12 @@ import type {
 import type {
   BrokerageGoalDraw,
   BudgetYearOverride,
+  OneTimeExpense,
   PlannedBrokerageDraw,
   PlannedBrokerageWithdrawal,
   RetirementYearOverride,
   LumpSum,
+  UnchargedOneTimeExpense,
 } from "./year-overrides";
 import type {
   AccumulationDefaults,
@@ -186,6 +188,7 @@ export type ProjectionInput = {
   }[];
   /** Planned withdrawals from the Portfolio brokerages, by year. */
   brokerageWithdrawals?: PlannedBrokerageWithdrawal[];
+  oneTimeExpenses?: OneTimeExpense[];
 
   // --- Starting money ---
   /** The ledger's opening state, the one starting input: every account part
@@ -273,9 +276,7 @@ export type ExpenseEnding = {
   decumulation: number;
 };
 
-/**
- * Year projection for the accumulation phase (pre-retirement).
- */
+/** Year projection for the accumulation phase (pre-retirement). */
 export type EngineAccumulationYear = YearRowBase & {
   year: number;
   age: number;
@@ -536,9 +537,7 @@ export type EngineDecumulationYear = YearRowBase & {
 export type EngineYearProjection =
   EngineAccumulationYear | EngineDecumulationYear;
 
-/**
- * Full result from the contribution/distribution engine.
- */
+/** Full result from the contribution/distribution engine. */
 export type ProjectionResult = RunAccountFacts & {
   /** Year-by-year projection covering accumulation + decumulation. */
   projectionByYear: EngineYearProjection[];
@@ -565,5 +564,6 @@ export type ProjectionResult = RunAccountFacts & {
     depletionAge: number;
   }[];
   undrawnBrokerageWithdrawals?: PlannedBrokerageWithdrawal[]; // no working year
+  unchargedOneTimeExpenses?: UnchargedOneTimeExpense[];
   warnings: string[];
 };

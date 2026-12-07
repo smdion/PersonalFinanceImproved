@@ -1,6 +1,6 @@
 /** What a projection states each year and once a run: its account parts, and each year's price level. */
 import type { IndividualAccountYearBalance } from "../../accounts/account-balances.types";
-import type { UnresolvedLumpSum } from "./year-overrides";
+import type { OneTimeExpenseDraw, UnresolvedLumpSum } from "./year-overrides";
 
 /** A year's money in one slice (parent, account type, tax type): the sum of
  *  its parts' year records, over the parts the year lists and the synthetic
@@ -42,6 +42,8 @@ export type SpendingSource = "typed" | "carried" | "rate" | "budget";
 export type YearRowBase = YearAccountView & {
   priceLevel: number;
   spendingSource: SpendingSource;
+  /** The year's one-time expenses and their part of its draw; absent when it charges none. */
+  oneTimeExpense?: OneTimeExpenseDraw;
 };
 
 /** What a run states about its account parts. */
