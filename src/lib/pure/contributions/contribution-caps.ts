@@ -15,7 +15,7 @@ import {
 } from "@/lib/config/tax-params";
 import {
   irsLimitBaseKey,
-  resolveIrsLimit,
+  irsLimitOrNull,
 } from "@/lib/pure/contributions/irs-limits";
 import {
   compensationOf,
@@ -195,12 +195,15 @@ function sizeLimit(
   const base = limits[irsLimitBaseKey(keys, cov)];
   if (base === undefined) return "no-limit-data";
   if (age === null) {
-    const catchups = [keys.catchup, keys.superCatchup].map((k) =>
-      k ? (limits[k] ?? 0) : 0,
+    const catchups = [keys.catchup, keys.superCatchup].flatMap((k) =>
+      k ? [limits[k]] : [],
     );
-    return { base, catchup: Math.max(0, ...catchups) };
+    const known = catchups.filter((c) => c !== undefined);
+    if (known.length < catchups.length) return "no-limit-data";
+    return { base, catchup: Math.max(0, ...known) };
   }
-  return { base, catchup: resolveIrsLimit(type, age, cov, limits) - base };
+  const limit = irsLimitOrNull(type, age, cov, limits);
+  return limit === null ? "no-limit-data" : { base, catchup: limit - base };
 }
 
 /** The household's limit from per-person sizes: a shared family limit

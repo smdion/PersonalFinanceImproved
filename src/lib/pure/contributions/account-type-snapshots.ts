@@ -35,7 +35,7 @@ export function accountTypeSnapshots(
   resolveContributionPriorYearLimit: (
     accountType: string,
     hsaCoverageType: string | null,
-  ) => number,
+  ) => number | null,
 ) {
   const coverageFor = (rawCat: string) =>
     combinedCoverage(
@@ -76,7 +76,7 @@ export function accountTypeSnapshots(
         data.categoryKey,
         coverageFor(data.categoryKey),
       );
-      if (pyLimit > 0) {
+      if (pyLimit !== null && pyLimit > 0) {
         const amount = roundToCents(ofType.priorYearAmount);
         priorYearSnapshot = {
           amount,

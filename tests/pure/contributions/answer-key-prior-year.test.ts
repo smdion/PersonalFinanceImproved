@@ -36,8 +36,8 @@ describe("answer key: prior-year room", () => {
     // at the end of 2025: 7,000 + 1,000 = 8,000.
     cents(
       {
-        at49: resolvePriorYearLimit("ira", 50, null, limits2025),
-        at50: resolvePriorYearLimit("ira", 51, null, limits2025),
+        at49: resolvePriorYearLimit("ira", 50, null, limits2025)!,
+        at50: resolvePriorYearLimit("ira", 51, null, limits2025)!,
       },
       { at49: 7_000, at50: 8_000 },
     );
@@ -48,15 +48,15 @@ describe("answer key: prior-year room", () => {
     // 2025): 8,550 + 1,000 = 9,550.
     cents(
       {
-        selfOnly: resolvePriorYearLimit("hsa", 41, "self_only", limits2025),
-        family55: resolvePriorYearLimit("hsa", 56, "family", limits2025),
+        selfOnly: resolvePriorYearLimit("hsa", 41, "self_only", limits2025)!,
+        family55: resolvePriorYearLimit("hsa", 56, "family", limits2025)!,
       },
       { selfOnly: 4_300, family55: 9_550 },
     );
   });
 
   it("limits/LIM15-3 [LIM-15] a 401(k) has no prior-year room", () => {
-    cents(resolvePriorYearLimit("401k", 45, null, limits2025), 0);
+    cents(resolvePriorYearLimit("401k", 45, null, limits2025)!, 0);
   });
 
   it("limits/LIM15-4 [LIM-15] a prior-year amount counts only inside the window, for an IRA or HSA", () => {

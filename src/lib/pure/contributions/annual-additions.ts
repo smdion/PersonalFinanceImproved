@@ -4,7 +4,7 @@ import {
   getAccountTypeConfig,
   getLimitGroup,
 } from "@/lib/config/account-types";
-import { resolveIrsLimit } from "./irs-limits";
+import { irsLimitOrNull } from "./irs-limits";
 import { ageInYear } from "@/lib/utils/date";
 import { sumBy } from "@/lib/utils/math";
 import { isAlreadyIn } from "./already-in";
@@ -48,26 +48,28 @@ function additionsKeys(type: string) {
     : undefined;
 }
 
-/** The person's catch-up for a plan type at their Dec 31 age; unknown age: the largest any age gets. */
+/** The person's catch-up for a plan type at their Dec 31 age; unknown age: the largest any age
+ *  gets. Null when the year's tax data lacks a catch-up row it needs. */
 function catchupFor(
   type: string,
   birthYear: number | null,
   ctx: CapContext,
-): number {
+): number | null {
   const keys = additionsKeys(type)!;
-  if (birthYear !== null)
-    return (
-      resolveIrsLimit(
-        type,
-        ageInYear(birthYear, ctx.taxYear),
-        null,
-        ctx.limits,
-      ) - ctx.limits[keys.base]!
+  if (birthYear !== null) {
+    const limit = irsLimitOrNull(
+      type,
+      ageInYear(birthYear, ctx.taxYear),
+      null,
+      ctx.limits,
     );
+    return limit === null ? null : limit - ctx.limits[keys.base]!;
+  }
   const amounts = [keys.catchup, keys.superCatchup].flatMap((k) =>
-    k && ctx.limits[k] !== undefined ? [ctx.limits[k]] : [],
+    k ? [ctx.limits[k]] : [],
   );
-  return Math.max(0, ...amounts);
+  const known = amounts.filter((a) => a !== undefined);
+  return known.length < amounts.length ? null : Math.max(0, ...known);
 }
 
 /** The cap pass's running figures by row index: employee money kept, its factor on the configured
@@ -159,6 +161,7 @@ function holdPlans(
     const birthYear = ctx.people.find((p) => p.id === pid)?.birthYear ?? null;
     const catchup =
       catchupLeft.get(pid) ?? catchupFor(first.accountType, birthYear, ctx);
+    if (catchup === null) continue;
     const kept = sumBy(index, (i) => state.kept[i]!);
     const f0 = state.factorOf[index[0]!]!;
     const ids = index.map((i) => rows[i]!.id);

@@ -1,6 +1,6 @@
 /**
- * A year's tax data missing an IRS limit an earlier year had: the limit
- * still reads as $0, and the projection says so.
+ * A year's tax data missing an IRS limit an earlier year had: the contributions
+ * that need it aren't held to it, and the projection says so.
  */
 import { describe, expect, it } from "vitest";
 import { missingLimitsWarning } from "@/lib/pure/tax/resolve-tax-year";
@@ -35,7 +35,7 @@ describe("missingLimitsWarning", () => {
       2026,
     );
     expect(warning).toBe(
-      "The 2026 tax data has no 401k catch-up (50+) limit, so it counts as $0. Add it in Settings → Reference Data.",
+      "The 2026 tax data has no 401k catch-up (50+) limit, so contributions that need it aren't held to an IRS limit. Add it in Settings → Reference Data.",
     );
   });
 

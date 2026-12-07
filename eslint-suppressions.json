@@ -3697,7 +3697,7 @@
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 4
+      "count": 3
     }
   },
   "src/lib/pure/contributions/contribution-caps.types.ts": {
@@ -3749,13 +3749,13 @@
   },
   "src/lib/pure/contributions/irs-limits.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 11
+      "count": 9
     },
     "ratchet/no-string-closed-set-field": {
       "count": 1
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 5
+      "count": 1
     }
   },
   "src/lib/pure/contributions/joint-accounts.ts": {

@@ -112,7 +112,7 @@ export function contributionAccountsFor<R extends ContributionAccountRow>({
   const resolveContributionPriorYearLimit = (
     accountType: string,
     hsaCoverageType: string | null,
-  ): number =>
+  ): number | null =>
     resolvePriorYearLimit(
       accountType,
       age,
@@ -142,7 +142,7 @@ export function perContributionRows(
   resolveContributionPriorYearLimit: (
     accountType: string,
     hsaCoverageType: string | null,
-  ) => number,
+  ) => number | null,
   contributionActualMap: Map<
     number,
     { contributions: number; employerMatch: number }
@@ -177,13 +177,14 @@ export function perContributionRows(
     const priorYearAmount =
       rc.priorYearContribYear === priorYear ? rawPyAmount : 0;
     let priorYearData: PerContributionData["priorYear"];
-    if (
-      isEligibleForPriorYear(inPriorYearWindow, rc.accountType, priorYearAmount)
-    ) {
-      const pyLimit = resolveContributionPriorYearLimit(
-        rc.accountType,
-        rc.hsaCoverageType,
-      );
+    const pyLimit = isEligibleForPriorYear(
+      inPriorYearWindow,
+      rc.accountType,
+      priorYearAmount,
+    )
+      ? resolveContributionPriorYearLimit(rc.accountType, rc.hsaCoverageType)
+      : null;
+    if (pyLimit !== null) {
       priorYearData = {
         amount: priorYearAmount,
         limit: pyLimit,
