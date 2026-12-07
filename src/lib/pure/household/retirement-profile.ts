@@ -4,7 +4,7 @@
  * caller reads only that profile's rows (no baseline, no merging).
  */
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
-import { storedInteger } from "@/lib/utils/stored-integer";
+import { storedRowId } from "@/lib/utils/stored-integer";
 
 /**
  * The active profile id from already-loaded rows. Falls back to the lowest-id
@@ -17,7 +17,7 @@ export function resolveRetirementProfileIdFrom(
 ): number | null {
   if (profiles.length === 0) return null;
   const validIds = new Set(profiles.map((p) => p.id));
-  const configured = storedInteger(
+  const configured = storedRowId(
     appSettings.find((s) => s.key === SK_ACTIVE_RETIREMENT_PROFILE_ID)?.value,
     null,
   );
@@ -31,7 +31,7 @@ export function retirementProfileIsFallback(
   appSettings: { key: string; value: unknown }[],
   profiles: { id: number }[],
 ): boolean {
-  const configured = storedInteger(
+  const configured = storedRowId(
     appSettings.find((s) => s.key === SK_ACTIVE_RETIREMENT_PROFILE_ID)?.value,
     null,
   );

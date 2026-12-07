@@ -1,6 +1,7 @@
 /** The Paycheck page's paycheck inputs: the household's data under a profile pair, tax year and
  *  What-If, loaded and capped, and each job's input built from it. */
 import { z } from "zod/v4";
+import { summaryProfileIdFields } from "@/lib/pure/household/profile-selection.schema";
 import {
   zSandboxSalaryEntries,
   zSandboxDeductionEdits,
@@ -51,8 +52,7 @@ import {
 export const zPaycheckSummaryInput = z
   .object({
     taxYearOverride: z.number().int().min(2000).max(2100).optional(),
-    contributionProfileId: z.number().int().optional(),
-    salaryProfileId: z.number().int().optional(),
+    ...summaryProfileIdFields,
     /** The What-If tab's hand-edited salary/bonus entries — highest
      *  precedence tier, above the Salary Profile. See applySandboxSalaryEntries. */
     sandboxSalaryEntries: zSandboxSalaryEntries,

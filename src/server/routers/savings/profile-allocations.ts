@@ -80,7 +80,7 @@ export const profileAllocationProcedures = {
   goalProfileAllocations: createTRPCRouter({
     /** Every active goal's funding for a given profile. */
     list: protectedProcedure
-      .input(z.object({ profileId: z.number().int() }))
+      .input(z.object({ profileId: zId }))
       .query(async ({ ctx, input }) => {
         const goals = await ctx.db
           .select()

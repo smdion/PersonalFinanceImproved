@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 
 /**
  * Optional budget profile/column targeting for procedures reading
@@ -7,7 +8,7 @@ import { z } from "zod/v4";
  */
 export const zYearEndTargeting = z
   .object({
-    budgetProfileId: z.number().nullable().optional(),
+    budgetProfileId: zId.nullable().optional(),
     budgetColumn: z.number().nullable().optional(),
   })
   .optional();

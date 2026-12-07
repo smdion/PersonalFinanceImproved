@@ -41,3 +41,11 @@ export const payProfileSelectionSchema = z
   .strict();
 
 export type PayProfileSelection = z.infer<typeof payProfileSelectionSchema>;
+
+/** The paycheck and contribution summaries' pay profile fields, spread into
+ *  both inputs so the pay stub and the contribution cards read alike.
+ *  Absent is the active one. */
+export const summaryProfileIdFields = {
+  contributionProfileId: zId.optional(),
+  salaryProfileId: zId.optional(),
+};

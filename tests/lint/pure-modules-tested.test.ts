@@ -74,7 +74,6 @@ const UNTESTED_KNOWN = [
   "engine/withdrawal-routing/split-shares.ts",
   "household/what-if.schema.ts",
   "net-worth/short-day.ts",
-  "net-worth/year-end-targeting.schema.ts",
   "paycheck/additional-medicare.ts",
   "paycheck/bonus-check.ts",
   "paycheck/bonus.ts",
