@@ -274,13 +274,12 @@ export async function computeRelocationFiProjection(
     })
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
-  // --- Binary search for earliest safe relocation year ---
   const {
     earliestRelocateYear,
     earliestRelocateAge,
     recommendedPortfolioToRelocate,
   } = earliestSafeMove(
-    runMovingIn,
+    (moveYear) => assessPlan(runMovingIn(moveYear)).succeeded,
     currentAccRows,
     relocationFiTarget,
     isViableNow,
