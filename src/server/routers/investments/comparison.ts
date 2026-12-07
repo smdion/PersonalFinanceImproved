@@ -4,7 +4,7 @@
  */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
-import { eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
@@ -191,7 +191,10 @@ export const investmentComparisonRouter = createTRPCRouter({
   computeComparison: portfolioProcedure
     .input(z.object({ fromYear: zYear.optional() }))
     .query(async ({ ctx, input }) => {
-      const rows = await ctx.db.select().from(schema.accountPerformance);
+      const rows = await ctx.db
+        .select()
+        .from(schema.accountPerformance)
+        .orderBy(asc(schema.accountPerformance.id));
       const allYears = yearlyResultsFrom(
         rows.map((r) => ({
           year: r.year,

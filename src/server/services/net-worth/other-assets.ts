@@ -33,7 +33,10 @@ export async function getEffectiveOtherAssetsDetailed(
   total: number;
 }> {
   const currentYear = asOfDate.getFullYear();
-  const allItems = await db.select().from(schema.otherAssetItems);
+  const allItems = await db
+    .select()
+    .from(schema.otherAssetItems)
+    .orderBy(schema.otherAssetItems.id);
 
   // Carry-forward: for each unique name, find the latest entry where year <= currentYear
   const uniqueNames = Array.from(new Set(allItems.map((a) => a.name)));

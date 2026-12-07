@@ -41,7 +41,10 @@ export async function loadYearAssets(
       db
         .select()
         .from(schema.otherAssetItems)
-        .orderBy(asc(schema.otherAssetItems.year)),
+        .orderBy(
+          asc(schema.otherAssetItems.year),
+          asc(schema.otherAssetItems.id),
+        ),
       db.select().from(schema.historicalNotes),
     ]);
 
