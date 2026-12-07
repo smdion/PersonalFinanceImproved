@@ -31,6 +31,11 @@ export const people = sqliteTable(
       (): AnySQLiteColumn => people.id,
       { onDelete: "set null" },
     ),
+    /** Whether they're enrolled in Medicare Part D, once 65. On for every row saved before
+     *  tag 0032. */
+    medicarePartD: integer("medicare_part_d", { mode: "boolean" })
+      .notNull()
+      .default(true),
   },
   (table) => [index("people_spouse_person_id_idx").on(table.spousePersonId)],
 );

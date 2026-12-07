@@ -240,7 +240,7 @@
     "src/lib/db/migrate/reference-reconcile-core.ts": 754,
     "src/lib/db/pg/api-sync.ts": 550,
     "src/lib/db/pg/retirement.ts": 422,
-    "src/lib/db/shapes/json-schemas.ts": 338,
+    "src/lib/db/shapes/json-schemas.ts": 341,
     "src/lib/demo/profiles/debt-payoff.ts": 446,
     "src/lib/demo/profiles/dual-income-family.ts": 839,
     "src/lib/demo/profiles/early-retirement.ts": 666,

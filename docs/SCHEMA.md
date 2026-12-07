@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0031_v0112_budget_changes`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0032_v0112_part_d`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -42,6 +42,7 @@
 | 0029 | v0112_bonus_year               | yes        | yes    |
 | 0030 | v0112_retirement_budget        | yes        | yes    |
 | 0031 | v0112_budget_changes           | yes        | yes    |
+| 0032 | v0112_part_d                   | yes        | yes    |
 
 ## Relations
 
@@ -530,6 +531,7 @@ erDiagram
     date date_of_birth
     boolean is_primary_user
     integer spouse_person_id FK
+    boolean medicare_part_d
   }
   performance_accounts {
     serial id PK
@@ -1747,6 +1749,7 @@ erDiagram
 | date_of_birth    | date    | yes      |         |                                     |
 | is_primary_user  | boolean | yes      | `false` |                                     |
 | spouse_person_id | integer |          |         | FK → people.id (on delete set null) |
+| medicare_part_d  | boolean | yes      | `true`  |                                     |
 
 ### performance_accounts
 

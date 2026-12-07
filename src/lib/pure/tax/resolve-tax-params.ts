@@ -19,6 +19,8 @@ type LtcgBracketEntry = { threshold: number | null; rate: number };
 type IrmaaBracketEntry = {
   magiThreshold: number;
   annualSurcharge: number;
+  partB?: number;
+  partD?: number;
 };
 
 // ── Input row shapes (already fetched from the DB by the caller) ───────

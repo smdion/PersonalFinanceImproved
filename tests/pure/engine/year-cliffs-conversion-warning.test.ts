@@ -41,6 +41,7 @@ function run2028(
       filingStatus: "MFJ",
       irmaaOnTopOfBudget: true,
       asOfDate: new Date(2026, 0, 1),
+      people: [],
     },
   } as never;
   const state = { taxYears } as never;

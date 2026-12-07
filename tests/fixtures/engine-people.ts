@@ -4,5 +4,5 @@
  * the year of 70, as for any January–June birth).
  */
 export function onePerson(birthYear: number, personId = 1) {
-  return [{ personId, birthYear, birthMonth: 1 }];
+  return [{ personId, birthYear, birthMonth: 1, medicarePartD: true }];
 }

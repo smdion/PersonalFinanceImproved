@@ -331,6 +331,7 @@ export function engineHouseholdFixture(h: KeyHousehold): FixtureInput {
       personId: p.id,
       birthYear: p.birthYear,
       birthMonth: 1,
+      medicarePartD: true,
     })),
     retirementYear,
     retirementYearByPerson: multi

@@ -9,6 +9,11 @@ export type IrmaaBracket = {
   magiThreshold: number;
   /** Annual surcharge per person (Part B + Part D combined, above standard premium). */
   annualSurcharge: number;
+  /** Its Part B part, when the row splits the surcharge (`irmaaPartB`); a person not on
+   *  Part D pays only this. */
+  partB?: number;
+  /** Its Part D part (`partB` + `partD` = `annualSurcharge`). */
+  partD?: number;
   /** Whether this row is the statutory top tier, set when a table grows
    *  (`growIrmaaBrackets`), since a grown threshold can't show it. A stored
    *  row has none; its threshold decides (`irmaaTopTierIndex`). */
@@ -87,6 +92,48 @@ export function getIrmaaCost(
     if (reachesTier(magi, b, i === top)) surcharge = b.annualSurcharge;
   });
   return surcharge;
+}
+
+/** Whether a tier's Part B and Part D parts split its surcharge: both numbers of 0 or more
+ *  that sum to it, to the cent. */
+export function irmaaPartsSplitSurcharge(
+  partB: unknown,
+  partD: unknown,
+  annualSurcharge: number,
+): boolean {
+  const part = (n: unknown): n is number =>
+    typeof n === "number" && Number.isFinite(n) && n >= 0;
+  return (
+    part(partB) &&
+    part(partD) &&
+    Math.abs(partB + partD - annualSurcharge) < 0.005
+  );
+}
+
+/** A row's Part B part, when its parts split the surcharge (`irmaaPartsSplitSurcharge`). A row
+ *  without (edited in Settings, or a year before the split) has none: the caller can't tell its
+ *  Part D part apart. */
+export function irmaaPartB(b: IrmaaBracket): number | undefined {
+  return irmaaPartsSplitSurcharge(b.partB, b.partD, b.annualSurcharge)
+    ? b.partB
+    : undefined;
+}
+
+/**
+ * The annual IRMAA surcharge for a person not on Part D: the reached tier's Part B part, 0
+ * below the first tier, null when that tier doesn't split its surcharge (`irmaaPartB`).
+ */
+export function getIrmaaPartBCost(
+  magi: number,
+  filingStatus: ReturnFilingStatus,
+  brackets: IrmaaBracketTable,
+): number | null {
+  const { tiers, top } = bracketsFor(brackets, filingStatus);
+  let reached: IrmaaBracket | undefined;
+  tiers.forEach((b, i) => {
+    if (reachesTier(magi, b, i === top)) reached = b;
+  });
+  return reached === undefined ? 0 : (irmaaPartB(reached) ?? null);
 }
 
 /** Whether `magi` is in tier `b`: above its threshold, or at it for the top

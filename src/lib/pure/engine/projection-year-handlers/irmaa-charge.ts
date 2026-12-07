@@ -1,6 +1,9 @@
 /** The year's IRMAA charge, settled once from the tax year its premiums read. */
 import { roundToCents } from "../../../utils/math";
-import { checkHouseholdIrmaa } from "../household-irmaa";
+import {
+  checkHouseholdIrmaa,
+  countMedicareWithoutPartD,
+} from "../household-irmaa";
 import { irmaaLookbackYear, type IrmaaTaxYear } from "./irmaa-lookback";
 import type {
   DecumulationYear,
@@ -8,8 +11,8 @@ import type {
   ProjectionLoopState,
 } from "./types";
 
-/** A year's surcharge for every person 65+, the on-top part, and the tax
- *  year it read (an earlier one: known at the year's start); `warnings` names
+/** A year's surcharge for every person 65+ (Part B's only, off Part D), the
+ *  on-top part, and the tax year it read (known at the year's start if earlier); `warnings` names
  *  a conversion there that crossed a tier and, for a worked year, SSA-44. */
 export type IrmaaCharge = {
   cost: number;
@@ -29,6 +32,10 @@ export function settleIrmaaCharge(
   const { irmaaCost, warnings } = checkHouseholdIrmaa({
     filingStatus: input.filingStatus,
     personsAge65Plus: thisYear.personsAge65Plus,
+    personsAge65PlusWithoutPartD: countMedicareWithoutPartD(
+      input.people,
+      thisYear.year,
+    ),
     projectedMagi: taxYear.magi,
     magiTaxYear: taxYear.year,
     rothConversionAmount: taxYear.rothConversion,

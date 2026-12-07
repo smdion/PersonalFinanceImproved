@@ -2,6 +2,7 @@
  *  optional Part B and Part D both given and summing to its surcharge. */
 import { z } from "zod/v4";
 import { irmaaBracketsSchema } from "@/lib/db/shapes/json-schemas";
+import { irmaaPartsSplitSurcharge } from "@/lib/config/irmaa-tables";
 
 const tierShape = z.looseObject({
   annualSurcharge: z.number(),
@@ -14,11 +15,7 @@ const partsAddUp = (tier: unknown): boolean => {
   if (!parsed.success) return false;
   const { partB, partD, annualSurcharge } = parsed.data;
   if (partB === undefined && partD === undefined) return true;
-  return (
-    typeof partB === "number" &&
-    typeof partD === "number" &&
-    Math.abs(partB + partD - annualSurcharge) < 0.005
-  );
+  return irmaaPartsSplitSurcharge(partB, partD, annualSurcharge);
 };
 
 export const irmaaFileBracketsSchema = z

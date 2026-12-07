@@ -11,7 +11,14 @@ import {
 } from "./bracket-table-editor";
 import type { FilingStatusKey } from "@/lib/config/filing-status";
 
-type IrmaaEntry = { magiThreshold: number; annualSurcharge: number };
+/** A tier as listed; its Part B/Part D split goes back with a save (the server keeps it while
+ *  the parts still sum to the surcharge). */
+type IrmaaEntry = {
+  magiThreshold: number;
+  annualSurcharge: number;
+  partB?: number;
+  partD?: number;
+};
 
 export function IrmaaBracketsSettings({ year }: { year: number }) {
   const admin = isAdmin(useUser());

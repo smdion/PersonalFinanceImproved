@@ -465,9 +465,30 @@ describe("checkIrmaa", () => {
 });
 
 describe("checkHouseholdIrmaa", () => {
-  const { anyPersonAge65: _unused, ...base } = makeIrmaaInput({
+  const { anyPersonAge65: _unused, ...input } = makeIrmaaInput({
     projectedMagi: 276000,
     rothConversionAmount: 5000,
+  });
+  const base = { ...input, personsAge65PlusWithoutPartD: 0 };
+
+  it("charges a person not on Part D the tier's Part B part: 2884.80 + 2434.80", () => {
+    // MFJ tier 2 (CMS 2026): Part B 202.90 a month, Part D 37.50.
+    const result = checkHouseholdIrmaa({
+      ...base,
+      personsAge65Plus: 2,
+      personsAge65PlusWithoutPartD: 1,
+    });
+    expect(result.irmaaCost).toBeCloseTo(2884.8 + 2434.8, 2);
+  });
+
+  it("refuses more people off Part D than people 65 or older", () => {
+    expect(() =>
+      checkHouseholdIrmaa({
+        ...base,
+        personsAge65Plus: 1,
+        personsAge65PlusWithoutPartD: 2,
+      }),
+    ).toThrow("only 1 people 65+");
   });
 
   it("charges each person 65 or older the per-person surcharge", () => {
