@@ -492,26 +492,110 @@ describe("sync mappings — createAssetAndMap", () => {
     expect(mapping!.assetId).toBe(vehicle!.id);
   });
 
+  /** This year's asset rows with one name. */
+  const assetsNamed = (name: string) =>
+    db
+      .select()
+      .from(schema.otherAssetItems)
+      .all()
+      .filter((a) => a.name === name && a.year === new Date().getFullYear());
+
+  /** The stored mappings on one remote account. */
+  const mappedTo = (remoteAccountId: string) =>
+    db
+      .select()
+      .from(schema.apiConnections)
+      .all()
+      .find((r) => r.service === "ynab")
+      ?.accountMappings?.filter((m) => m.remoteAccountId === remoteAccountId);
+
   it("upserts asset if name+year already exists", async () => {
+    db.insert(schema.otherAssetItems)
+      .values({
+        name: "Unmapped Shed",
+        year: new Date().getFullYear(),
+        value: "20000",
+      })
+      .run();
     const result = await caller.sync.createAssetAndMap({
       service: "ynab",
-      assetName: "New Vehicle",
+      assetName: "Unmapped Shed",
       balance: 23000, // Updated balance
-      remoteAccountId: "ynab-track-2",
-      syncDirection: "both",
+      remoteAccountId: "ynab-track-shed",
+      syncDirection: "pull",
     });
     expect(result).toEqual({ ok: true });
 
     // Should have same name/year but updated value
-    const assets = db
+    const assets = assetsNamed("Unmapped Shed");
+    expect(assets).toHaveLength(1);
+    expect(assets[0]!.value).toBe("23000");
+  });
+
+  it("an existing name pulled from a second account is refused: the upsert hits the same asset", async () => {
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "ynab",
+        assetName: "New Vehicle",
+        balance: 23000,
+        remoteAccountId: "ynab-track-2",
+        syncDirection: "both",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "New Vehicle is pulled from more than one budget account — keep one pull mapping for it",
+    });
+    expect(assetsNamed("New Vehicle").map((a) => a.value)).toEqual(["25000"]);
+    expect(mappedTo("ynab-track-2")).toEqual([]);
+  });
+
+  it("a second click on one account refuses the second pull, keeping one mapping and the first balance", async () => {
+    const click = (balance: number) =>
+      caller.sync.createAssetAndMap({
+        service: "ynab",
+        assetName: "Clicked Twice",
+        balance,
+        remoteAccountId: "ynab-track-twice",
+        syncDirection: "pull",
+      });
+    await click(5000);
+    await expect(click(5100)).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into Clicked Twice twice — keep one pull mapping for it",
+    });
+    expect(mappedTo("ynab-track-twice")).toHaveLength(1);
+    const asset = db
       .select()
       .from(schema.otherAssetItems)
       .all()
-      .filter(
-        (a) => a.name === "New Vehicle" && a.year === new Date().getFullYear(),
-      );
-    expect(assets).toHaveLength(1);
-    expect(assets[0]!.value).toBe("23000");
+      .find((a) => a.name === "Clicked Twice");
+    expect(asset?.value).toBe("5000");
+  });
+
+  it("an account already pulled into one asset refuses a new asset, and creates none", async () => {
+    const create = (assetName: string) =>
+      caller.sync.createAssetAndMap({
+        service: "ynab",
+        assetName,
+        balance: 700,
+        remoteAccountId: "ynab-track-two-places",
+        syncDirection: "pull",
+      });
+    await create("First Trailer");
+    await expect(create("Second Trailer")).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into First Trailer and Second Trailer — keep one pull mapping for it",
+    });
+    expect(mappedTo("ynab-track-two-places")).toHaveLength(1);
+    const names = db
+      .select()
+      .from(schema.otherAssetItems)
+      .all()
+      .map((a) => a.name);
+    expect(names).not.toContain("Second Trailer");
   });
 
   it("refuses with no connection to map in, and creates no asset", async () => {

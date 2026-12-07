@@ -256,4 +256,10 @@ describe("debt mappings", () => {
       ]),
     ).toEqual(["debt:5"]);
   });
+
+  it("a Ledgr row pulled twice from one budget account is that account's duplicate, not this one", () => {
+    expect(
+      localTargetsPulledTwice([m("asset:4", "r11"), m("asset:4", "r11")]),
+    ).toEqual([]);
+  });
 });

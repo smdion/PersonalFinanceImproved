@@ -65,12 +65,16 @@ const readableMappingsSchema = z
     // One pulled balance per budget account: pulled into two places
     // (a credit card and a debt, say) it would count twice.
     for (const remote of remotesPulledTwice(mappings)) {
-      const places = mappings
-        .filter((m) => m.remoteAccountId === remote && isPullMapping(m))
-        .map((m) => m.localName);
+      const places = new Set(
+        mappings
+          .filter((m) => m.remoteAccountId === remote && isPullMapping(m))
+          .map((m) => m.localName),
+      );
+      const into =
+        places.size > 1 ? formatList([...places]) : `${[...places][0]} twice`;
       c.addIssue({
         code: "custom",
-        message: `One budget account is pulled into ${formatList(places)} — keep one pull mapping for it`,
+        message: `One budget account is pulled into ${into} — keep one pull mapping for it`,
       });
     }
     // One pulled balance per Ledgr row: two would overwrite each
@@ -172,17 +176,6 @@ export const syncMappingsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const currentYear = ctx.scope.asOf.getFullYear();
-
-      // Same direction rule as updateAccountMappings, checked before any write.
-      const directionProblem = disallowedDirectionMessage({
-        localId: "asset:0",
-        localName: input.assetName,
-        remoteAccountId: input.remoteAccountId,
-        syncDirection: input.syncDirection,
-      });
-      if (directionProblem)
-        throw new TRPCError({ code: "BAD_REQUEST", message: directionProblem });
-
       const service = input.service.toUpperCase();
       const note = `Created from ${service} tracking account`;
       const value = toDecimalColumn(
@@ -209,16 +202,20 @@ export const syncMappingsRouter = createTRPCRouter({
           });
         }
 
-        // Add to account mappings
+        // The list with the new mapping passes an edit's save checks.
         const conn = await getApiConnection(tx, input.service);
-        const mappings = conn?.accountMappings ?? [];
-        mappings.push({
-          localId: `asset:${assetId}`,
-          localName: input.assetName,
-          remoteAccountId: input.remoteAccountId,
-          syncDirection: input.syncDirection,
-          assetId,
-        });
+        const stored = conn?.accountMappings ?? [];
+        const mappings: AccountMapping[] = [
+          ...stored,
+          {
+            localId: `asset:${assetId}`,
+            localName: input.assetName,
+            remoteAccountId: input.remoteAccountId,
+            syncDirection: input.syncDirection,
+            assetId,
+          },
+        ];
+        checkedSentMappings(mappings, stored);
         const saved = await tx
           .update(schema.apiConnections)
           .set({ accountMappings: mappings })
