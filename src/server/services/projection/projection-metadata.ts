@@ -253,6 +253,7 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     accCol,
     decProfile,
     decCol,
+    retirementBudget,
     irsGroupLimits,
     rothConversionPresets,
     baseEngineInput,
@@ -352,6 +353,8 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
     accumulationBudgetColumn: accCol,
     decumulationBudgetProfileId: decProfile?.id ?? null,
     decumulationBudgetColumn: decCol,
+    /** The Retirement budget's typed yearly amount; null when it is the profile's total. */
+    decumulationExpenseOverride: retirementBudget.annualExpenses ?? null,
     accumulationExpenses,
     decumulationExpenses,
     budgetProfileSummaries,

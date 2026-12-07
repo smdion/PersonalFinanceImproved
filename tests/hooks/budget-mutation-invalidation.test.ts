@@ -82,6 +82,7 @@ const COLUMN: Row[] = [
     [
       ...SUMMARY,
       "settings.appSettings.list.invalidate",
+      "retirement.retirementProfiles.invalidate",
       "projection.invalidate",
     ],
   ],

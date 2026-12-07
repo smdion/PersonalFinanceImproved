@@ -16,11 +16,15 @@ export async function resolvePhaseExpenses(
     allBudgetProfiles,
     allBudgetItems,
     globalActiveCol,
+    retirementProfile,
     opts,
   }: {
     allBudgetProfiles: (typeof schema.budgetProfiles.$inferSelect)[];
     allBudgetItems: (typeof schema.budgetItems.$inferSelect)[];
     globalActiveCol: number;
+    /** The viewed Retirement Profile, which holds the Retirement budget. */
+    retirementProfile:
+      typeof schema.retirementProfiles.$inferSelect | undefined;
     opts: {
       asOf: Date;
       contributionProfileId?: number;
@@ -49,7 +53,7 @@ export async function resolvePhaseExpenses(
     ? allBudgetItems.filter((i) => i.profileId === accProfile.id)
     : [];
   // Decumulation phase: the Retirement budget's profile + column
-  const retirementBudget = resolveRetirementBudget(opts);
+  const retirementBudget = resolveRetirementBudget(opts, retirementProfile);
   const decProfile = pickBudgetProfileOrActive(
     allBudgetProfiles,
     retirementBudget.profileId,
@@ -105,7 +109,7 @@ export async function resolvePhaseExpenses(
           accProfile,
         ),
     decumulationExpenses,
-    /** The Retirement budget is a typed amount, not the profile's total. */
-    decumulationTyped: !!retirementBudget.annualExpenses,
+    /** The Retirement budget's source, as resolveRetirementBudget picked it. */
+    retirementBudget,
   };
 }

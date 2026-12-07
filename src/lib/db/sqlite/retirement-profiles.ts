@@ -12,25 +12,42 @@ import { sql } from "drizzle-orm";
 import { decimalText } from "../sqlite-decimal";
 
 import { people } from "./people";
+import { budgetProfiles } from "./budget";
 
 /**
  * Retirement Profiles: a thin parent like contribution/salary profiles; the assumptions stay
  * on `retirement_settings`' typed decimal columns (keyed by profile_id), not JSON. Each profile
  * is a complete world: no baseline, default, inheritance or read-time merge.
  */
-export const retirementProfiles = sqliteTable("retirement_profiles", {
-  id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
-  name: text("name").notNull().unique(),
-  description: text("description"),
-  /**
-   * Tax-law year this profile is priced under: `resolveTaxParams`'s base year (`onMissing:
-   * "nearest"`). NULL = the latest enacted tax data ("Latest = current law" in the UI).
-   */
-  taxParamsYear: integer("tax_params_year"),
-  createdAt: integer("created_at", { mode: "timestamp" })
-    .notNull()
-    .default(sql`(unixepoch())`),
-});
+export const retirementProfiles = sqliteTable(
+  "retirement_profiles",
+  {
+    id: integer("id", { mode: "number" }).primaryKey({ autoIncrement: true }),
+    name: text("name").notNull().unique(),
+    description: text("description"),
+    /**
+     * Tax-law year this profile is priced under: `resolveTaxParams`'s base year (`onMissing:
+     * "nearest"`). NULL = the latest enacted tax data ("Latest = current law" in the UI).
+     */
+    taxParamsYear: integer("tax_params_year"),
+    /** The Retirement budget: a Budget Profile and its column, or a typed yearly amount, which
+     *  wins over the profile's total (the profile still dates expense endings). A null part
+     *  reads today's Budget: the active Budget Profile, its active column. */
+    retirementBudgetProfileId: integer(
+      "retirement_budget_profile_id",
+    ).references(() => budgetProfiles.id, { onDelete: "set null" }),
+    retirementBudgetColumn: integer("retirement_budget_column"),
+    retirementBudgetAmount: decimalText("retirement_budget_amount"),
+    createdAt: integer("created_at", { mode: "timestamp" })
+      .notNull()
+      .default(sql`(unixepoch())`),
+  },
+  (table) => [
+    index("retirement_profiles_retirement_budget_profile_id_idx").on(
+      table.retirementBudgetProfileId,
+    ),
+  ],
+);
 
 /**
  * Per-person retirement assumptions within a profile (only what the engine reads per person,

@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0029_v0112_bonus_year`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0030_v0112_retirement_budget`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -40,6 +40,7 @@
 | 0027 | v0112_first_retirement_profile | yes        | yes    |
 | 0028 | v0112_retirement_raise_rate    | yes        | yes    |
 | 0029 | v0112_bonus_year               | yes        | yes    |
+| 0030 | v0112_retirement_budget        | yes        | yes    |
 
 ## Relations
 
@@ -627,6 +628,9 @@ erDiagram
     text name UK
     text description
     integer tax_params_year
+    integer retirement_budget_profile_id FK
+    integer retirement_budget_column
+    numeric_14_2 retirement_budget_amount
     timestamptz created_at
   }
   retirement_salary_overrides {
@@ -1010,6 +1014,7 @@ erDiagram
   retirement_budget_overrides }o--|| people : "person_id"
   retirement_profile_people }o--|| retirement_profiles : "profile_id"
   retirement_profile_people }o--|| people : "person_id"
+  retirement_profiles }o--o| budget_profiles : "retirement_budget_profile_id"
   retirement_salary_overrides }o--|| people : "person_id"
   retirement_salary_overrides }o--o| contribution_profiles : "contribution_profile_id"
   retirement_salary_overrides }o--o| salary_profiles : "salary_profile_id"
@@ -1869,13 +1874,16 @@ erDiagram
 
 ### retirement_profiles
 
-| Column          | Type                     | Not null | Default | Notes  |
-| --------------- | ------------------------ | -------- | ------- | ------ |
-| id              | serial                   | yes      |         | PK     |
-| name            | text                     | yes      |         | unique |
-| description     | text                     |          |         |        |
-| tax_params_year | integer                  |          |         |        |
-| created_at      | timestamp with time zone | yes      | `now()` |        |
+| Column                       | Type                     | Not null | Default | Notes                                        |
+| ---------------------------- | ------------------------ | -------- | ------- | -------------------------------------------- |
+| id                           | serial                   | yes      |         | PK                                           |
+| name                         | text                     | yes      |         | unique                                       |
+| description                  | text                     |          |         |                                              |
+| tax_params_year              | integer                  |          |         |                                              |
+| retirement_budget_profile_id | integer                  |          |         | FK → budget_profiles.id (on delete set null) |
+| retirement_budget_column     | integer                  |          |         |                                              |
+| retirement_budget_amount     | numeric(14, 2)           |          |         |                                              |
+| created_at                   | timestamp with time zone | yes      | `now()` |                                              |
 
 ### retirement_salary_overrides
 

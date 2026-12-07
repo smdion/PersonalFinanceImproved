@@ -22,6 +22,7 @@ const run = (
     allBudgetProfiles: profiles,
     allBudgetItems: items,
     globalActiveCol: 0,
+    retirementProfile: undefined,
     opts: { ...opts, asOf: new Date() },
   });
 

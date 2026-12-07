@@ -378,7 +378,6 @@ export async function buildEnginePayload(
   // Expenses — phase-based budget columns
   const selectedScenario = retScenarios.find((s) => s.isSelected);
   const globalColSetting = settingsMap.get(SK_BUDGET_ACTIVE_COLUMN);
-  const globalActiveCol = storedInteger(globalColSetting, 0);
   const {
     accProfile,
     accCol,
@@ -387,11 +386,12 @@ export async function buildEnginePayload(
     accumulationExpenses,
     accumulationContributionLines,
     decumulationExpenses,
-    decumulationTyped,
+    retirementBudget,
   } = await resolvePhaseExpenses(db, {
     allBudgetProfiles,
     allBudgetItems,
-    globalActiveCol,
+    globalActiveCol: storedInteger(globalColSetting, 0),
+    retirementProfile: retProfiles.find((p) => p.id === settings.profileId),
     opts: profileOpts,
   });
   const expenseEndings = await loadExpenseEndings(db, {
@@ -406,7 +406,7 @@ export async function buildEnginePayload(
       profile: decProfile,
       column: decCol,
       annual: decumulationExpenses,
-      typed: decumulationTyped,
+      typed: !!retirementBudget.annualExpenses,
     },
     asOfDate,
   });
@@ -537,7 +537,6 @@ export async function buildEnginePayload(
     };
   };
   const realSplits = splitsOf(contribByCategory);
-  const realAccountSplits = realSplits.accountSplits;
 
   // As for a profile switch's rate: contributing, but not to retirement money,
   // is a 0% retirement rate (the fallback would invent 25% of salary); only
@@ -551,7 +550,7 @@ export async function buildEnginePayload(
           : FALLBACK_CONTRIBUTION_RATE,
     routingMode: "waterfall" as const,
     accountOrder: getDefaultAccumulationOrder(),
-    accountSplits: realAccountSplits,
+    accountSplits: realSplits.accountSplits,
     taxSplits: realSplits.taxSplits,
   };
 
@@ -760,6 +759,7 @@ export async function buildEnginePayload(
     accCol,
     decProfile,
     decCol,
+    retirementBudget,
     irsGroupLimits,
     perfCategoryMap,
     perfRetirementBehaviorMap,

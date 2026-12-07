@@ -200,6 +200,8 @@ retirement_profile_people: index retirement_profile_people_person_id_idx (person
 retirement_profile_people: index retirement_profile_people_profile_id_idx (profile_id)
 retirement_profile_people: primary key (id)
 retirement_profile_people: unique index retirement_profile_people_profile_person_unq (profile_id, person_id)
+retirement_profiles: foreign key (retirement_budget_profile_id) references budget_profiles(id) on delete set null on update no action
+retirement_profiles: index retirement_profiles_retirement_budget_profile_id_idx (retirement_budget_profile_id)
 retirement_profiles: primary key (id)
 retirement_profiles: unique index retirement_profiles_name_unique (name)
 retirement_salary_overrides: foreign key (contribution_profile_id) references contribution_profiles(id) on delete set null on update no action

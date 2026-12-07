@@ -104,6 +104,7 @@ describe("RetirementProfileTab smoke", () => {
     setQuery("settings.appSettings.list", []);
     setQuery("contributionProfile.list", []);
     setQuery("salaryProfile.list", []);
+    setQuery("retirement.retirementProfiles.list", []);
     // The fixture is a partial projection with the stored-row field types.
     setQuery(
       "projection.getProjectionMetadata",
@@ -123,6 +124,7 @@ describe("RetirementProfileTab smoke", () => {
       "retirement.retirementSettings.upsertPersonRaiseRate",
       "retirement.retirementProfilePeople.upsertPerson",
       "retirement.retirementProfilePeople.upsertHouseholdFields",
+      "retirement.retirementProfiles.update",
     ] as const)
       holdMutation(path);
   });
@@ -137,6 +139,41 @@ describe("RetirementProfileTab smoke", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Plan Assumptions")).toBeInTheDocument();
     expect(screen.getByText("Taxes in Retirement")).toBeInTheDocument();
+  });
+
+  it("the Retirement budget's set amount opens and saves unchanged as whole dollars", async () => {
+    setQuery("projection.getProjectionMetadata", {
+      ...mockProjectionData,
+      budgetProfileSummaries: [
+        {
+          id: 7,
+          name: "Budget",
+          isActive: true,
+          columnLabels: ["Base"],
+          columnTotals: [10_000],
+          columnMonths: null,
+          weightedAnnualTotal: null,
+        },
+      ],
+    } as MockOutput<"projection.getProjectionMetadata">);
+    // As both databases return the stored money column.
+    setQuery("retirement.retirementProfiles.list", [
+      { id: 1, name: "Current", retirementBudgetAmount: "90000.00" },
+    ]);
+    const { RetirementProfileTab } =
+      await import("@/components/profiles/retirement/retirement-profile-tab");
+    const view = within(render(<RetirementProfileTab />).container);
+    fireEvent.click(view.getByText("$90,000.00/yr"));
+    fireEvent.blur(view.getByDisplayValue("90000"));
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([]);
+    fireEvent.click(view.getByText("$90,000.00/yr"));
+    fireEvent.change(view.getByDisplayValue("90000"), {
+      target: { value: "80000" },
+    });
+    fireEvent.blur(view.getByDisplayValue("80000"));
+    expect(mutationCalls("retirement.retirementProfiles.update")).toEqual([
+      { id: 1, retirementBudgetAmount: 80_000 },
+    ]);
   });
 
   it("admin: strategy select and tax controls are enabled", async () => {

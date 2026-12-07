@@ -35,7 +35,7 @@ export function BudgetRetirementNote() {
           data.accumulationExpenses,
         );
   // An amount set on Retirement replaces the budget for that phase.
-  const setAfter = engineInput.selection.decumulationBudget?.annualExpenses;
+  const setAfter = data.decumulationExpenseOverride;
   const after =
     setAfter != null
       ? `${formatCurrency(setAfter)} a year (an amount you set)`

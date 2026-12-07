@@ -211,6 +211,13 @@
       "when": 1796486834604,
       "tag": "0029_v0112_bonus_year",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "6",
+      "when": 1796586176500,
+      "tag": "0030_v0112_retirement_budget",
+      "breakpoints": true
     }
   ]
 }

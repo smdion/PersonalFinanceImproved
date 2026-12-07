@@ -2,7 +2,8 @@
  * Removing a budget column moves every stored column setting that belongs to
  * that profile, so each keeps pointing at the column it named: the budget app
  * connections' linked column (YNAB and Actual alike), the budget page's
- * column, the emergency fund's and the retirement budget's.
+ * column, the emergency fund's and each Retirement Profile's Retirement
+ * budget column.
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
@@ -15,8 +16,6 @@ import {
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
-  SK_RETIREMENT_DECUMULATION_BUDGET_COL,
-  SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 
 type Harness = Awaited<ReturnType<typeof createTestCaller>>;
@@ -175,7 +174,6 @@ describe("removeColumn moves the active profile's column settings", () => {
       await caller.budget.removeColumn({ colIndex: 1 });
       expect(setting(SK_BUDGET_ACTIVE_COLUMN)).toBe(0);
       expect(setting(SK_EFUND_BUDGET_COLUMN)).toBe(-1);
-      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBeUndefined();
     });
   });
 
@@ -282,36 +280,54 @@ describe("removeColumn moves a saved relocation scenario's columns", () => {
   });
 });
 
-describe("removeColumn moves the retirement budget's column", () => {
-  const put = (sqlite: Harness["sqlite"], key: string, value: string) =>
-    sqlite.exec(
-      `INSERT OR REPLACE INTO app_settings (key, value) VALUES ('${key}', '${value}')`,
+describe("removeColumn moves each Retirement Profile's Retirement budget column", () => {
+  /** A Retirement Profile whose Retirement budget names `budgetProfile` (null
+   *  reads the active one) at `column`; returns its id. */
+  const retire = (
+    sqlite: Harness["sqlite"],
+    name: string,
+    budgetProfile: number | null,
+    column: number | null,
+  ) =>
+    Number(
+      sqlite
+        .prepare(
+          "INSERT INTO retirement_profiles (name, retirement_budget_profile_id, retirement_budget_column) VALUES (?, ?, ?)",
+        )
+        .run(name, budgetProfile, column).lastInsertRowid,
     );
+  const columnOf = (sqlite: Harness["sqlite"], id: number) =>
+    (
+      sqlite
+        .prepare(
+          "SELECT retirement_budget_column AS c FROM retirement_profiles WHERE id = ?",
+        )
+        .get(id) as { c: number | null }
+    ).c;
 
-  it("when its profile is the one edited", async () => {
-    await withProfile(async ({ caller, sqlite, profileId, setting }) => {
-      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID, `${profileId}`);
-      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_COL, "3");
+  it("when its Budget Profile is the one edited", async () => {
+    await withProfile(async ({ caller, sqlite, profileId }) => {
+      const id = retire(sqlite, "Invented A", profileId, 3);
       await caller.budget.removeColumn({ colIndex: 1 });
-      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBe(2);
+      expect(columnOf(sqlite, id)).toBe(2);
     });
   });
 
   it("not when it names another profile, though the edited one is active", async () => {
-    await withProfile(async ({ caller, sqlite, otherId, setting }) => {
-      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID, `${otherId}`);
-      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_COL, "3");
+    await withProfile(async ({ caller, sqlite, otherId }) => {
+      const id = retire(sqlite, "Invented B", otherId, 3);
       await caller.budget.removeColumn({ colIndex: 1 });
-      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBe(3);
+      expect(columnOf(sqlite, id)).toBe(3);
     });
   });
 
-  it("when it names a deleted profile and the edited one is active", async () => {
-    await withProfile(async ({ caller, sqlite, setting }) => {
-      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID, "9999");
-      put(sqlite, SK_RETIREMENT_DECUMULATION_BUDGET_COL, "3");
+  it("when it names none and the edited one is active; an unset column stays unset", async () => {
+    await withProfile(async ({ caller, sqlite }) => {
+      const id = retire(sqlite, "Invented C", null, 3);
+      const unset = retire(sqlite, "Invented D", null, null);
       await caller.budget.removeColumn({ colIndex: 1 });
-      expect(setting(SK_RETIREMENT_DECUMULATION_BUDGET_COL)).toBe(2);
+      expect(columnOf(sqlite, id)).toBe(2);
+      expect(columnOf(sqlite, unset)).toBeNull();
     });
   });
 });

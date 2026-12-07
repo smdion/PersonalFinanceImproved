@@ -17,11 +17,12 @@ export function useBudgetColumnMutations() {
     onSuccess: invalidateSummary,
   });
   // Removing a column also moves the stored column settings (read through
-  // the settings list) and the retirement figures built on them.
+  // the settings list), Retirement Profiles' columns and retirement figures.
   const removeColumn = trpc.budget.removeColumn.useMutation({
     onSuccess: () => {
       invalidateSummary();
       utils.settings.appSettings.list.invalidate();
+      utils.retirement.retirementProfiles.invalidate();
       utils.projection.invalidate();
     },
   });

@@ -94,11 +94,18 @@ export function duplicateRetirementProfile(
       });
     }
 
+    const [source] = await tx
+      .select()
+      .from(schema.retirementProfiles)
+      .where(eq(schema.retirementProfiles.id, input.sourceProfileId));
     const [newProfile] = await tx
       .insert(schema.retirementProfiles)
       .values({
         name: input.name,
         description: input.description ?? null,
+        retirementBudgetProfileId: source?.retirementBudgetProfileId ?? null,
+        retirementBudgetColumn: source?.retirementBudgetColumn ?? null,
+        retirementBudgetAmount: source?.retirementBudgetAmount ?? null,
       })
       .returning();
     if (!newProfile) throw new Error("Failed to create profile.");

@@ -1,11 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db, DbOrTx } from "@/lib/db";
 import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
-  SK_RETIREMENT_DECUMULATION_BUDGET_COL,
-  SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
 import { pickBudgetProfileOrActive } from "@/lib/pure/budget/picked-profile";
@@ -63,18 +61,27 @@ export async function shiftStoredColumnSettings(
     await shiftSetting(SK_EFUND_BUDGET_COLUMN);
   }
 
-  const [pickedProfile] = await tx
-    .select({ value: schema.appSettings.value })
-    .from(schema.appSettings)
-    .where(
-      eq(schema.appSettings.key, SK_RETIREMENT_DECUMULATION_BUDGET_PROFILE_ID),
-    );
-  const retirementProfile = pickBudgetProfileOrActive(
-    profiles,
-    storedInteger(pickedProfile?.value, null),
-  );
-  if (retirementProfile?.id === profileId)
-    await shiftSetting(SK_RETIREMENT_DECUMULATION_BUDGET_COL);
+  const retirementProfiles = await tx.select().from(schema.retirementProfiles);
+  for (const retirement of retirementProfiles) {
+    const column = retirement.retirementBudgetColumn;
+    if (column === null) continue;
+    const picked = retirement.retirementBudgetProfileId;
+    if (pickBudgetProfileOrActive(profiles, picked)?.id !== profileId) continue;
+    const shifted = shiftColumnAfterRemoval(column, removed, remaining);
+    if (shifted === column) continue;
+    await tx
+      .update(schema.retirementProfiles)
+      .set({ retirementBudgetColumn: shifted })
+      .where(
+        and(
+          eq(schema.retirementProfiles.id, retirement.id),
+          eq(schema.retirementProfiles.retirementBudgetColumn, column),
+          picked === null
+            ? isNull(schema.retirementProfiles.retirementBudgetProfileId)
+            : eq(schema.retirementProfiles.retirementBudgetProfileId, picked),
+        ),
+      );
+  }
 
   await shiftRelocationScenarioColumns(tx, profileId, removed, remaining);
 }

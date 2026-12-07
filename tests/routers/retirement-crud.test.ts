@@ -1060,6 +1060,51 @@ describe("retirement.retirementProfiles", () => {
     expect(cleared!.taxParamsYear).toBeNull();
   });
 
+  it("update sets and clears the Retirement budget, and a copy keeps it", async () => {
+    const budget = await caller.budget.createProfile({ name: "Retire on" });
+    const set = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: budget!.id,
+      retirementBudgetColumn: 1,
+      retirementBudgetAmount: 90_000,
+    });
+    expect(set).toMatchObject({
+      retirementBudgetProfileId: budget!.id,
+      retirementBudgetColumn: 1,
+      retirementBudgetAmount: "90000",
+    });
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Retirement budget copy",
+    });
+    expect(copy).toMatchObject({
+      retirementBudgetProfileId: budget!.id,
+      retirementBudgetColumn: 1,
+      retirementBudgetAmount: "90000",
+    });
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    const cleared = await caller.retirement.retirementProfiles.update({
+      id: secondProfileId,
+      retirementBudgetProfileId: null,
+      retirementBudgetColumn: null,
+      retirementBudgetAmount: null,
+    });
+    expect(cleared).toMatchObject({
+      retirementBudgetProfileId: null,
+      retirementBudgetColumn: null,
+      retirementBudgetAmount: null,
+    });
+  });
+
+  it("update refuses a Retirement budget on a Budget Profile that doesn't exist", async () => {
+    await expect(
+      caller.retirement.retirementProfiles.update({
+        id: secondProfileId,
+        retirementBudgetProfileId: 999_999,
+      }),
+    ).rejects.toThrow("That Budget Profile doesn't exist.");
+  });
+
   it("update rejects an out-of-range taxParamsYear", async () => {
     await expect(
       caller.retirement.retirementProfiles.update({

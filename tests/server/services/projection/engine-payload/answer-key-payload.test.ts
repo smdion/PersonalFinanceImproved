@@ -15,10 +15,8 @@
  * (the payload's as-of date) are 2026-01-01, so 2026 is a whole year and
  * the 2026 tax file applies; one return rate, 5%, at every age.
  *
- * The Retirement budget's settings live in `app_settings` today, read only
- * by the client (`use-plan-engine-input.ts`); the decided fix moves them
- * onto the Retirement Profile with a migration, so T4's seed moves with
- * that fix.
+ * The Retirement budget lives on the Retirement Profile
+ * (`retirement_profiles.retirement_budget_*`), so T4 seeds it there.
  */
 import "../../../../routers/setup-mocks";
 import {
@@ -41,9 +39,8 @@ import { buildDecumulationDefaults } from "@/server/services/projection/projecti
 import {
   SK_ACTIVE_RETIREMENT_PROFILE_ID,
   SK_ACTIVE_SALARY_PROFILE_ID,
-  SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
 } from "@/lib/constants/settings-keys";
-import { cents, xfail } from "../../../../fixtures/answer-key";
+import { cents } from "../../../../fixtures/answer-key";
 import {
   createTestCaller,
   seedAppSetting,
@@ -59,8 +56,6 @@ import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { Db } from "@/lib/db";
 
 type SqliteDb = BetterSQLite3Database<typeof sqliteSchema>;
-
-const ONE_RESOLVER = `v0.11 Engine "One server resolver for the Retirement budget" (decision: one server-side resolver every screen uses)`;
 
 /** The household's Projection, from the payload as a router runs it (the
  *  saved decumulation settings, no client overrides, no changes by year). */
@@ -261,42 +256,30 @@ describe("answer key: the Retirement budget every screen runs on (spending-terms
   });
 
   describe("engine/T4", () => {
-    // Trace #2: the Retirement budget is set to an amount, 90,000 (the
-    // Retirement page's setting, `retirement_dec_expense_override`). The
-    // Tax Optimization tabs, Tax Buckets "At Retirement", Brokerage, the
-    // Social Security explorer, Projection Health and Relocation build the
-    // payload without forwarding it. Decided: one server-side resolver, so
-    // each gets `decumulationAnnualExpenses` 90,000. Today the payload
-    // falls back to the Budget, 120,000: 30,000 a year more spending in
-    // retirement than the Retirement page shows.
-    xfail({
-      id: "engine/T4 [ENG-03]",
-      todo: ONE_RESOLVER,
-      run: async () => {
-        db.delete(sqliteSchema.appSettings)
-          .where(
-            eq(
-              sqliteSchema.appSettings.key,
-              SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
-            ),
-          )
-          .run();
-        seedAppSetting(
-          db,
-          SK_RETIREMENT_DECUMULATION_EXPENSE_OVERRIDE,
-          "90000",
-        );
+    // Trace #2: the Retirement budget is set to an amount, 90,000, on the
+    // Retirement Profile. The Tax Optimization tabs, Tax Buckets "At
+    // Retirement", Brokerage, the Social Security explorer, Projection
+    // Health and Relocation build the payload without sending it. Decided:
+    // one server-side resolver, so each gets `decumulationAnnualExpenses`
+    // 90,000, not the Budget's 120,000.
+    it("engine/T4 [ENG-03] a payload built with nothing sent spends the profile's 90,000", async () => {
+      db.update(sqliteSchema.retirementProfiles)
+        .set({ retirementBudgetAmount: "90000" })
+        .run();
+      try {
         const data = await fetchRetirementData(appDb, {});
         const payload = await buildEnginePayload(appDb, data, {
           asOf: new Date(),
         });
-        return sent(payload!.baseEngineInput);
-      },
-      expected: {
-        decumulationAnnualExpenses: 90_000,
-        retirementBudget: 90_000,
-      },
-      today: { retirementBudget: 120_000 },
+        cents(sent(payload!.baseEngineInput), {
+          decumulationAnnualExpenses: 90_000,
+          retirementBudget: 90_000,
+        });
+      } finally {
+        db.update(sqliteSchema.retirementProfiles)
+          .set({ retirementBudgetAmount: null })
+          .run();
+      }
     });
   });
 

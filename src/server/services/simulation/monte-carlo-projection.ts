@@ -300,7 +300,7 @@ export async function computeMonteCarloProjection(
       inflationRisk: effectiveInflationRisk,
       withdrawalRate: toNumber(settings.withdrawalRate),
       withdrawalStrategy: settings.withdrawalStrategy,
-      decumulationExpenseOverride: profiles.decumulationExpenseOverride,
+      decumulationExpenseOverride: payload.retirementBudget.annualExpenses,
       accumulationExpenseOverride: profiles.accumulationExpenseOverride,
       taxMode: input.taxMode,
       hasAssetClassOverrides:

@@ -103,8 +103,10 @@ afterEach(() => {
 });
 
 describe("the bonus-year tag", () => {
-  it("is the journal's last tag in both dialects, its converter after the SQL", () => {
-    expect(TAGS.at(-1)).toBe(BONUS_YEAR_TAG);
+  it("is the journal's tag after the raise-rate tag in both dialects, its converter after the SQL", () => {
+    expect(TAGS.indexOf(BONUS_YEAR_TAG)).toBe(
+      TAGS.indexOf("0028_v0112_retirement_raise_rate") + 1,
+    );
     expect(sqliteJournal.entries.map((e) => e.tag)).toEqual(TAGS);
     expect(tagConverters(BONUS_YEAR_TAG)).toEqual([BONUS_YEAR_CONVERTER]);
     expect(BONUS_YEAR_CONVERTER.runs).toBe("afterSql");

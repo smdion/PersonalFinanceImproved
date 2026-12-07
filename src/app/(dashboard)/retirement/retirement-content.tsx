@@ -76,7 +76,6 @@ export function RetirementContent() {
     salaryProfileId: effectiveSalaryProfileId,
     snapshotId,
   } = plan.ids;
-  const decumulationBudget = plan.input.selection.decumulationBudget;
   const [, setSnapshotId] = usePersistedSetting<number | null>(
     "retirement_snapshot_id",
     null,
@@ -277,9 +276,7 @@ export function RetirementContent() {
             <ProjectionCard
               people={peopleLookup}
               withdrawalRate={parseFloat(settings.withdrawalRate) * 100}
-              decumulationBudgetProfileId={decumulationBudget?.profileId}
-              decumulationBudgetColumn={decumulationBudget?.column}
-              decumulationExpenseOverride={decumulationBudget?.annualExpenses}
+              {...retirementBudgetLabels(data)}
               parentCategoryFilter="Retirement"
               contributionProfileId={
                 effectiveContributionProfileId ?? undefined
@@ -298,4 +295,17 @@ export function RetirementContent() {
       {pageTab !== "planHealth" && <Disclaimer className="mt-3" />}
     </div>
   );
+}
+
+/** The Retirement budget the projection spent, for the table's labels. */
+function retirementBudgetLabels(data: {
+  decumulationBudgetProfileId: number | null;
+  decumulationBudgetColumn: number;
+  decumulationExpenseOverride: number | null;
+}) {
+  return {
+    decumulationBudgetProfileId: data.decumulationBudgetProfileId ?? undefined,
+    decumulationBudgetColumn: data.decumulationBudgetColumn,
+    decumulationExpenseOverride: data.decumulationExpenseOverride ?? undefined,
+  };
 }

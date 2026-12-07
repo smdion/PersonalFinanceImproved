@@ -40,6 +40,10 @@ import { ROTH_OVERLAY_CONVERTER, ROTH_OVERLAY_TAG } from "./v0111-roth-overlay";
 import { LUMP_SUM_TARGETS_CONVERTERS } from "./v0111-lump-sum-targets";
 import { RETIREMENT_TAG_CONVERTERS } from "./v0112-retirement-raise-rate";
 import { BONUS_YEAR_CONVERTER, BONUS_YEAR_TAG } from "./v0112-bonus-year";
+import {
+  RETIREMENT_BUDGET_CONVERTER,
+  RETIREMENT_BUDGET_TAG,
+} from "./v0112-retirement-budget";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -95,6 +99,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   ...LUMP_SUM_TARGETS_CONVERTERS,
   ...RETIREMENT_TAG_CONVERTERS,
   [BONUS_YEAR_TAG]: BONUS_YEAR_CONVERTER,
+  [RETIREMENT_BUDGET_TAG]: RETIREMENT_BUDGET_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];
