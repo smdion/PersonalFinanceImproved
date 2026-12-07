@@ -20,6 +20,8 @@ export function effectiveMatchType(
  *  employer_match_value is decimal(14,2): twelve, two places. */
 const RATE_COLUMN = { wholeDigits: 6, places: 6 };
 const PERCENT_COLUMN = { wholeDigits: 12, places: 2 };
+/** employer_max_match_pct is decimal(8,6): two integer digits, six places. */
+const CAP_COLUMN = { wholeDigits: 2, places: 6 };
 /** The prefix parseFloat reads: sign, digits, point, exponent. */
 const LEADING_DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?/;
 
@@ -34,6 +36,19 @@ export function rateFromPercent(stored: unknown): string | null {
  *  step with it: "0.5" → "50", "0.035" → "3.5". */
 export function percentFromRate(rate: unknown): string | null {
   return movePoint(rate, 2, PERCENT_COLUMN);
+}
+
+/** A match cap's stored rate as the whole percent a form edits ("0.07" →
+ *  "7"); "" where none is set or none is read. */
+export function capForForm(rate: unknown): string {
+  return percentFromRate(rate) ?? "";
+}
+
+/** A typed match cap percent as the rate its column stores ("1.1" →
+ *  "0.011"). One the column can't hold is sent as typed: the write's range
+ *  check refuses it. */
+export function capToStore(typed: string | number): string {
+  return movePoint(typed, -2, CAP_COLUMN) ?? String(typed);
 }
 
 /** A number or decimal text with its point moved `places` right, worked on

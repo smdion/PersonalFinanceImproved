@@ -32,7 +32,7 @@ import {
   rowMatchValue,
   withMatchClear,
 } from "@/lib/pure/contributions/match-display";
-import { percentFromRate } from "@/lib/utils/match-rate";
+import { capForForm, capToStore } from "@/lib/utils/match-rate";
 import { LabelOptions } from "@/components/ui/label-options";
 import { renderProfilesNote } from "./contrib-account-profiles-note";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
@@ -120,7 +120,7 @@ export function ContributionAccountForm({
   );
   // The match cap is stored as a fraction (0.07), edited as a percent (7).
   const [matchCapPercent, setMatchCapPercent] = useState(
-    percentFromRate(v.employerMaxMatchPct) ?? "",
+    capForForm(v.employerMaxMatchPct),
   );
 
   // The first loaded person until one is picked (`people` loads async).
@@ -187,7 +187,7 @@ export function ContributionAccountForm({
       notes: match.notes,
       isPayrollDeducted: match.isPayrollDeducted,
     }));
-    setMatchCapPercent(percentFromRate(match.employerMaxMatchPct) ?? "");
+    setMatchCapPercent(capForForm(match.employerMaxMatchPct));
   };
 
   const canSubmit = v.ownership === "joint" || effectivePersonId != null;
@@ -222,7 +222,7 @@ export function ContributionAccountForm({
       personId: v.ownership === "joint" ? null : effectivePersonId,
       employerMaxMatchPct:
         v.employerMatchType === "percent_of_contribution" && matchCapPercent
-          ? String(parseFloat(matchCapPercent) / 100)
+          ? capToStore(matchCapPercent)
           : null,
     });
   };

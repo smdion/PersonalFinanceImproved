@@ -29,7 +29,7 @@ import {
   matchFigureForForm,
   matchValueToStore,
 } from "@/lib/pure/contributions/match-display";
-import { percentFromRate } from "@/lib/utils/match-rate";
+import { capForForm, capToStore } from "@/lib/utils/match-rate";
 import { EMPLOYER_MATCH_VALUE_UNIT } from "@/lib/config/display-labels";
 import { isRothIraContribution } from "@/lib/pure/contributions/roth-ira";
 import { RothRouteSelect } from "@/components/contributions/roth-route-select";
@@ -325,13 +325,11 @@ export function ContributionRow({
                 {isPercentMatch && (
                   <InlineText
                     label="Match Cap %"
-                    value={percentFromRate(effectiveMaxMatchPercent) ?? ""}
+                    value={capForForm(effectiveMaxMatchPercent)}
                     placeholder="e.g. 7"
                     onSave={(val) =>
                       onUpdate?.({
-                        employerMaxMatchPct: val
-                          ? String(parseFloat(val) / 100)
-                          : null,
+                        employerMaxMatchPct: val ? capToStore(val) : null,
                       })
                     }
                     disabled={!onUpdate}
@@ -504,7 +502,7 @@ export function AddContributionForm({
         ? { employerMatchValue: matchValueToStore(matchType, matchValue) }
         : {}),
       ...(matchType === "percent_of_contribution" && maxMatchPercent
-        ? { employerMaxMatchPct: String(parseFloat(maxMatchPercent) / 100) }
+        ? { employerMaxMatchPct: capToStore(maxMatchPercent) }
         : {}),
       isActive: true,
     });

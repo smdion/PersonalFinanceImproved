@@ -46,7 +46,7 @@
     "src/components/contributions/contrib-account-form.tsx": 592,
     "src/components/contributions/contrib-card.tsx": 360,
     "src/components/contributions/contribution-accounts-card.tsx": 652,
-    "src/components/contributions/contribution-accounts-contrib-row.tsx": 651,
+    "src/components/contributions/contribution-accounts-contrib-row.tsx": 649,
     "src/components/contributions/contribution-accounts.tsx": 415,
     "src/components/contributions/contribution-snapshot.tsx": 591,
     "src/components/contributions/contributions-section.tsx": 414,
@@ -548,7 +548,7 @@
       "AccountCard": 602
     },
     "src/components/contributions/contribution-accounts-contrib-row.tsx": {
-      "ContributionRow": 423
+      "ContributionRow": 421
     },
     "src/components/contributions/contribution-accounts-create-form.tsx": {
       "CreateAccountForm": 195

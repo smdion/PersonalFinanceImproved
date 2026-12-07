@@ -6,7 +6,11 @@
 import { describe, expect, it } from "vitest";
 import * as pg from "@/lib/db/schema-pg";
 import { fitsNumericColumn } from "@/lib/db/pg-decimal";
-import { percentFromRate, rateFromPercent } from "@/lib/utils/match-rate";
+import {
+  capToStore,
+  percentFromRate,
+  rateFromPercent,
+} from "@/lib/utils/match-rate";
 import { zMoneyNumber } from "@/lib/utils/zod-fields";
 import { pct } from "@/lib/pure/investments/annual-rollups";
 
@@ -19,6 +23,15 @@ describe("hand-written widths agree with their columns", () => {
     expect(fitsNumericColumn(employerMatchRate, Number(largest))).toBe(true);
     expect(rateFromPercent("100000000")).toBeNull();
     expect(fitsNumericColumn(employerMatchRate, 1_000_000)).toBe(false);
+  });
+
+  it("capToStore: employer_max_match_pct's width", () => {
+    const column = pg.contributionAccounts.employerMaxMatchPct;
+    const largest = capToStore("9999.9999");
+    expect(largest).toBe("99.999999");
+    expect(fitsNumericColumn(column, Number(largest))).toBe(true);
+    expect(capToStore("10000")).toBe("10000");
+    expect(fitsNumericColumn(column, 100)).toBe(false);
   });
 
   it("percentFromRate: employer_match_value's width", () => {

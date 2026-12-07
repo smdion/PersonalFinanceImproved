@@ -4,7 +4,7 @@ import {
   entryMatchFigure,
   matchFigureForForm,
 } from "@/lib/pure/contributions/match-display";
-import { percentFromRate } from "@/lib/utils/match-rate";
+import { capForForm } from "@/lib/utils/match-rate";
 import { resolveContributionFieldDisplayState } from "@/lib/pure/household/profiles";
 import { SlidePanel } from "@/components/ui/slide-panel";
 import {
@@ -110,7 +110,7 @@ export function renderInlineAccountRows({
       af.employerMaxMatchPct !== undefined
         ? af.employerMaxMatchPct
         : contributionHasValue && ad.liveMaxMatchPct;
-    const storedCap = percentFromRate(capRate) ?? "";
+    const storedCap = capForForm(capRate);
     const row = {
       isDisabled,
       isMissing: isMissingEntry(profile, "contributionAccounts", ad.id),

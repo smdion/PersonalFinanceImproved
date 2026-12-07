@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { matchValueToStore } from "@/lib/pure/contributions/match-display";
+import { capToStore } from "@/lib/utils/match-rate";
 import type { ContributionDraft, MatchDraft } from "./account-row-types";
 
 export function useNewProfileSave(form: {
@@ -69,10 +70,9 @@ export function useNewProfileSave(form: {
       if (mVal.maxMatchPercent) {
         const num = parseFloat(mVal.maxMatchPercent);
         if (!isNaN(num)) {
-          // Convert display percentage back to decimal (5 → 0.05)
           contributionAccounts[accountId] = {
             ...(contributionAccounts[accountId] ?? {}),
-            employerMaxMatchPct: String(num / 100),
+            employerMaxMatchPct: capToStore(num),
           };
         }
       }

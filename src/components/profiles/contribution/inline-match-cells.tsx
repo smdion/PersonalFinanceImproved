@@ -3,6 +3,7 @@ import {
   EMPLOYER_MATCH_VALUE_UNIT,
 } from "@/lib/config/display-labels";
 import { matchValueToStore } from "@/lib/pure/contributions/match-display";
+import { capToStore } from "@/lib/utils/match-rate";
 import type { InlineRowProps } from "./account-row-types";
 import { LabelOptions } from "@/components/ui/label-options";
 
@@ -124,8 +125,7 @@ export function InlineCapCell({
                   patchAccount(ad.id, {
                     employerMaxMatchPct: value,
                   }),
-                // Display percentage back to decimal (5 → 0.05)
-                (num) => String(num / 100),
+                capToStore,
               )
             }
             title={

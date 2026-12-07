@@ -1,7 +1,8 @@
 /**
  * The contribution account form's match cap: a stored cap rate prefills as
  * its whole percent, read from the rate's digits (0.07 shows 7, not
- * 7.000000000000001), whether the form opens on a row or reuses one.
+ * 7.000000000000001), whether the form opens on a row or reuses one. A
+ * typed cap saves as its rate the same way (1.1 saves 0.011).
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -83,6 +84,16 @@ describe("the contribution account form's match cap", () => {
   it("prefills empty for a cap that isn't set", () => {
     const { cap } = renderForm({ ...percentRow, employerMaxMatchPct: null });
     expect(cap()).toHaveValue(null);
+  });
+
+  it("saves a typed cap as its rate's digits", () => {
+    const { onSave, cap } = renderForm(percentRow);
+    // 1.1 / 100 is 0.011000000000000001 in floating point.
+    fireEvent.change(cap(), { target: { value: "1.1" } });
+    fireEvent.click(screen.getByText("Create Account"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ employerMaxMatchPct: "0.011" }),
+    );
   });
 
   it("prefills the cap of an existing account it reuses", () => {

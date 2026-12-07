@@ -24,8 +24,22 @@ vi.mock("@/components/contributions/roth-route-select", () => ({
   RothRouteSelect: () => null,
 }));
 vi.mock("@/components/contributions/contribution-accounts-inline", () => ({
-  InlineText: ({ label, value }: { label: string; value: string }) => (
-    <span data-testid={`inline-${label}`}>{value}</span>
+  InlineText: ({
+    label,
+    value,
+    onSave,
+  }: {
+    label: string;
+    value: string;
+    onSave: (value: string) => void;
+  }) => (
+    <>
+      <span data-testid={`inline-${label}`}>{value}</span>
+      <input
+        aria-label={`edit ${label}`}
+        onChange={(e) => onSave(e.target.value)}
+      />
+    </>
   ),
   InlineSelect: () => null,
 }));
@@ -113,6 +127,55 @@ describe("the contribution row's match cap", () => {
     );
     fireEvent.click(screen.getByText("Edit"));
     expect(screen.getByTestId("inline-Match Cap %").textContent).toBe("7");
+  });
+
+  it("saves a typed cap as its rate's digits", () => {
+    const onUpdate = vi.fn();
+    render(
+      <ContributionRow
+        contrib={{ ...account, employerMatchType: "percent_of_contribution" }}
+        people={[{ id: 1, name: "Invented Saver" }]}
+        jobs={[{ id: 1, employerName: "TestCo" }]}
+        accountTypeOptions={[]}
+        activeProfileName={null}
+        activeProfileFields={null}
+        onUpdate={onUpdate}
+      />,
+    );
+    fireEvent.click(screen.getByText("Edit"));
+    // 1.1 / 100 is 0.011000000000000001 in floating point.
+    fireEvent.change(screen.getByLabelText("edit Match Cap %"), {
+      target: { value: "1.1" },
+    });
+    expect(onUpdate).toHaveBeenCalledWith({ employerMaxMatchPct: "0.011" });
+  });
+});
+
+describe("the new contribution form's match cap", () => {
+  it("saves a typed cap as its rate's digits", () => {
+    const onSave = vi.fn();
+    render(
+      <AddContributionForm
+        accountType="401k"
+        parentCategory="Retirement"
+        performanceAccountId={1}
+        ownerPersonId={1}
+        people={[{ id: 1, name: "Alex" }]}
+        jobs={[{ id: 1, employerName: "Acme" }]}
+        onSave={onSave}
+        onCancel={vi.fn()}
+      />,
+    );
+    fireEvent.change(screen.getByLabelText("Match Type"), {
+      target: { value: "percent_of_contribution" },
+    });
+    fireEvent.change(screen.getByLabelText("Max Match %"), {
+      target: { value: "1.1" },
+    });
+    fireEvent.click(screen.getByText("Create"));
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({ employerMaxMatchPct: "0.011" }),
+    );
   });
 });
 

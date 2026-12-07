@@ -7,7 +7,11 @@ import {
   entryWithMatchRate,
   matchRefused,
 } from "@/lib/pure/contributions/match-writes";
-import { percentFromRate } from "@/lib/utils/match-rate";
+import {
+  capForForm,
+  capToStore,
+  percentFromRate,
+} from "@/lib/utils/match-rate";
 
 const PERCENT = "percent_of_contribution";
 
@@ -352,5 +356,29 @@ describe("percentFromRate", () => {
     // 999999999999.995 rounds to 1000000000000.00; .994 keeps twelve digits.
     expect(percentFromRate("9999999999.99995")).toBeNull();
     expect(percentFromRate("9999999999.99994")).toBe("999999999999.994");
+  });
+});
+
+describe("capForForm", () => {
+  it.each([
+    ["0.07", "7"],
+    ["0.011", "1.1"],
+    [null, ""],
+    ["abc", ""],
+  ])("%s → %s", (rate, percent) => expect(capForForm(rate)).toBe(percent));
+});
+
+describe("capToStore", () => {
+  // 1.1 / 100 is 0.011000000000000001 in floating point.
+  it.each([
+    ["1.1", "0.011"],
+    [1.1, "0.011"],
+    ["7", "0.07"],
+    ["100", "1"],
+  ])("%s → %s", (typed, rate) => expect(capToStore(typed)).toBe(rate));
+  it("sends a cap its column can't hold as typed, to be refused", () => {
+    expect(capToStore("10000")).toBe("10000");
+    expect(capToStore("abc")).toBe("abc");
+    expect(capToStore(Infinity)).toBe("Infinity");
   });
 });
