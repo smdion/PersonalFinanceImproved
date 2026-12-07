@@ -185,13 +185,13 @@ export function runPreYearSetup(
   // Fires once, on the first year that isn't a working year (a mid-year
   // retirement included); the budget is grown to then by CPI, not by the
   // post-retirement raise.
-  const { decumulationExpensesJustSet } = seedRetirementSpending(
+  const seedYear = seedRetirementSpending(
     isAccumulation,
     state,
     input,
     retirementBalance,
     inflation,
-    yearIndex,
+    { year, yearIndex },
   );
 
   // Apply a budget override (sticky-forward) or inflate expenses, using the
@@ -203,11 +203,11 @@ export function runPreYearSetup(
     : inflation.postRate(yearIndex);
   const expenseInflation =
     !isAccumulation && !strategyUsesRaise ? 0 : effectiveInflation;
-  const spendingSource = spendingSourceOf(ctx, state, year, isAccumulation);
+  const spendingSource = spendingSourceOf(ctx, seedYear, year);
   if (spendingSource === "typed") {
     state.projectedExpenses = budgetOverrideMap.get(year)!;
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
-  } else if (yearIndex > 0 && !decumulationExpensesJustSet) {
+  } else if (yearIndex > 0 && seedYear !== year) {
     state.projectedExpenses = state.projectedExpenses * (1 + expenseInflation);
     // budgetOnlyExpenses grows on its own prior value, never projectedExpenses,
     // which may carry last year's guardrail adjustment.
@@ -222,7 +222,7 @@ export function runPreYearSetup(
       endings: input.expenseEndings,
       phase: isAccumulation ? "accumulation" : "decumulation",
       year,
-      seeded: yearIndex === 0 || decumulationExpensesJustSet,
+      seeded: yearIndex === 0 || seedYear === year,
     });
     state.projectedExpenses *= factor;
     state.budgetOnlyExpenses *= factor;
@@ -233,7 +233,7 @@ export function runPreYearSetup(
   let strategyAction: string | null = null;
   state.portfolioWithdrawal = null;
 
-  if (!isAccumulation && !getStrategyMeta(activeStrategy).noSpendingRule) {
+  if (seedYear !== null && !getStrategyMeta(activeStrategy).noSpendingRule) {
     const { ssIncome, ssIncomeToday, ssGrowthFactor } = socialSecurityForYear(
       input,
       year,
@@ -250,9 +250,9 @@ export function runPreYearSetup(
       portfolioBalance: retirementBalance,
       effectiveInflation,
       cpiInflation: inflation.rate(yearIndex),
-      // Year 1 of retirement is this year less the years since it.
+      // From year 1 of retirement, the year its spending was seeded.
       cpiGrowthSinceStart: inflation.shockedGrowthBetween(
-        yearIndex - state.spendingState.decumulationYearCount,
+        yearIndex - (year - seedYear),
         yearIndex,
       ),
       hasBudgetOverride: spendingSource === "typed",
@@ -304,19 +304,18 @@ export function runPreYearSetup(
   };
 }
 
-/** The first retirement year's spending, set once, at a whole year's rate. How much of it a
- *  year spends is UD-01's (stated-need.ts `yearSpendingShare`, recorded as `spendingShare`). */
+/** Sets the first retirement year's spending once, at a whole year's rate, and returns the year it
+ *  was set (null while the plan works). How much of it a year spends is stated-need.ts
+ *  `yearSpendingShare`'s, recorded as `spendingShare`. */
 function seedRetirementSpending(
   isAccumulation: boolean,
   state: ProjectionLoopState,
   input: ProjectionContext["input"],
   retirementBalance: number,
   inflation: ProjectionContext["inflation"],
-  yearIndex: number,
-) {
-  const decumulationExpensesJustSet =
-    !isAccumulation && !state.decumulationExpensesSet;
-  if (decumulationExpensesJustSet) {
+  { year, yearIndex }: { year: number; yearIndex: number },
+): number | null {
+  if (!isAccumulation && state.retirementSpendingSeedYear === null) {
     // Rate-Seeded: year 1 is the Initial Withdrawal Rate × starting balance,
     // not the budget. Strategies evolve it as they would a budget-seeded
     // year 1; only the starting number differs.
@@ -328,8 +327,8 @@ function seedRetirementSpending(
     // budgetOnlyExpenses seeds identically (a rate-seeded run has no budget
     // to track), before anything downstream changes projectedExpenses.
     state.budgetOnlyExpenses = state.projectedExpenses;
-    state.decumulationExpensesSet = true;
+    state.retirementSpendingSeedYear = year;
   }
 
-  return { decumulationExpensesJustSet };
+  return state.retirementSpendingSeedYear;
 }

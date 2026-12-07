@@ -102,7 +102,7 @@ export function buildProjectionState(
     spendingState,
     taxYears: new Map(),
     rmdNoOwnerWarned: false,
-    decumulationExpensesSet: false,
+    retirementSpendingSeedYear: null,
     firstDecumulationYearStatedNeed: null,
     firstOverflowYear: null,
     firstOverflowAge: null,

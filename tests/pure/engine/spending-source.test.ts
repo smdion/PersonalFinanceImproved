@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { spendingSourceOf } from "@/lib/pure/engine/projection-year-handlers/spending-source";
 
-/** A year's source with retirement in 2040 and figures typed for `typed`. */
+/** A year's source with retirement in 2040, its spending seeded then, and figures typed for
+ *  `typed`. */
 const sourceOf = (year: number, typed: number[], { rateSeeded = false } = {}) =>
   spendingSourceOf(
     {
@@ -11,9 +12,8 @@ const sourceOf = (year: number, typed: number[], { rateSeeded = false } = {}) =>
       },
       budgetOverrideMap: new Map(typed.map((y) => [y, 1000])),
     },
-    { spendingState: { decumulationYearCount: Math.max(0, year - 2040) } },
+    year < 2040 ? null : 2040,
     year,
-    year < 2040,
   );
 
 describe("where a year's spending comes from", () => {

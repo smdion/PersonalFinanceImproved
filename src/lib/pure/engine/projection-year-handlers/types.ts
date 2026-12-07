@@ -112,9 +112,9 @@ export type ProjectionLoopState = {
   rmdNoOwnerWarned: boolean;
 
   // Phase tracking
-  /** True from the first decumulation year so the expense reset fires once (year may never
-   *  equal retirementYear when retiring mid-year). */
-  decumulationExpensesSet: boolean;
+  /** The year retirement spending was seeded (`seedRetirementSpending`): the first decumulation
+   *  year, the retirement year or year 0 for a retired start. Null while the plan works. */
+  retirementSpendingSeedYear: number | null;
   /** The first decumulation year's stated need in that year's dollars, set
    *  once with the decumulation budget; null until the plan retires. The result's
    *  `firstDecumulationYearStatedNeed`. */
