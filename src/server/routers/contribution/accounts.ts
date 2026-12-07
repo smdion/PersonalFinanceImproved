@@ -1,7 +1,7 @@
 import type { ContribRowPatch } from "@/server/services/contributions/caps";
 import {
   assertContributionSave,
-  assertNotJointPayroll,
+  assertJointAccountSave,
 } from "@/server/services/contributions/profile-entry-checks";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
@@ -26,7 +26,6 @@ import {
   EMPLOYER_MATCH_TYPE_VALUES,
   HSA_COVERAGE_TYPE_VALUES,
   ACCOUNT_OWNERSHIP_VALUES,
-  type AccountOwnership,
 } from "@/lib/config/enum-values";
 import { zDecimal, zFraction, zId, zInt4 } from "@/lib/utils/zod-fields";
 import { zMatchFigure } from "@/lib/db/shapes/contribution-write";
@@ -36,8 +35,6 @@ import {
   refreshEntryRates,
 } from "@/server/services/contributions/match-writes";
 import { firstRow } from "@/lib/utils/first-row";
-import { isJointPercentRow } from "@/lib/pure/contributions/row-pay";
-import { JOINT_PERCENT_REFUSED } from "@/lib/config/display-labels";
 import { personForSave } from "@/server/services/household/person-for-save";
 
 // No contributionMethod/contributionValue: an account is structural; the amount and
@@ -105,19 +102,6 @@ const limitedTypeHasOwnerIssue = {
   path: ["ownership"],
 };
 
-// A joint account with no job has no pay of its own (isJointPercentRow): a match on a percent of
-// its contribution can't be figured, so it takes a dollar match (or a job).
-const jointMatchIsDollar = (data: {
-  ownership: AccountOwnership;
-  jobId?: number | null;
-  employerMatchType: string;
-}) => !isJointPercentRow({ ...data, jobId: data.jobId ?? null });
-
-const jointMatchIsDollarIssue = {
-  message: JOINT_PERCENT_REFUSED.match,
-  path: ["employerMatchType"],
-};
-
 export const contributionAccountsProcedures = {
   accounts: createTRPCRouter({
     /** Every contribution account, by person (joint first), then id: the
@@ -140,11 +124,10 @@ export const contributionAccountsProcedures = {
         contributionAccountInput
           .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
           .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .refine(jointMatchIsDollar, jointMatchIsDollarIssue)
           .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input }) => {
-        assertNotJointPayroll({ ...input, jobId: input.jobId ?? null });
+        assertJointAccountSave({ ...input, jobId: input.jobId ?? null });
         await personForSave(ctx.db, { sent: input.personId }, savedAccount);
         // When linked to a master account, sync parentCategory from its parentCategory
         let resolvedParentCategory =
@@ -227,7 +210,6 @@ export const contributionAccountsProcedures = {
           .extend(contributionAccountInput.shape)
           .refine(ownershipPersonIdInvariant, ownershipPersonIdInvariantIssue)
           .refine(limitedTypeHasOwner, limitedTypeHasOwnerIssue)
-          .refine(jointMatchIsDollar, jointMatchIsDollarIssue)
           .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input: { id, ...data } }) => {
@@ -260,7 +242,7 @@ export const contributionAccountsProcedures = {
           .where(eq(schema.contributionAccounts.id, id))
           .then(firstRow);
         const merged = { ...stored, ...data };
-        assertNotJointPayroll({ ...merged, jobId: merged.jobId ?? null });
+        assertJointAccountSave({ ...merged, jobId: merged.jobId ?? null });
         const person = { sent: data.personId, stored: stored?.personId };
         await personForSave(ctx.db, person, savedAccount);
         // The incoming performanceAccountId, else the row's.

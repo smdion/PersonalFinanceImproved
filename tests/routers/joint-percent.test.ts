@@ -7,6 +7,8 @@ import {
   createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
+  seedJob,
+  seedPerson,
 } from "./setup";
 import {
   JOINT_PAYROLL_REFUSED,
@@ -156,6 +158,37 @@ describe("a joint account with no job takes no percent", () => {
         },
       }),
     ).resolves.toBeTruthy();
+  });
+
+  it("an edit that leaves out the job reads the stored one", async () => {
+    const account = {
+      personId: null,
+      ownership: "joint" as const,
+      accountType: "brokerage" as const,
+      parentCategory: "Portfolio" as const,
+      taxTreatment: "after_tax" as const,
+      employerMatchType: "percent_of_contribution" as const,
+    };
+    const personId = await seedPerson(db, "Joint earner");
+    const withJob = seedContributionAccount(db, {
+      ...account,
+      jobId: seedJob(db, personId),
+    });
+    await expect(
+      caller.contribution.accounts.update({
+        id: withJob,
+        ...account,
+        label: "Renamed",
+      }),
+    ).resolves.toMatchObject({ label: "Renamed" });
+    const noJob = seedContributionAccount(db, account);
+    await expect(
+      caller.contribution.accounts.update({
+        id: noJob,
+        ...account,
+        label: "Renamed",
+      }),
+    ).rejects.toThrow(JOINT_PERCENT_REFUSED.match);
   });
 });
 

@@ -31,11 +31,18 @@ export async function assertContributionSave(
   await assertWithinIrsLimits(db, check, asOf);
 }
 
-/** Refuse an account save that leaves a joint account with no job on Payroll Deduction
- *  (isJointPayrollRow); an update passes its sent fields over the stored ones. */
-export function assertNotJointPayroll(
-  row: Parameters<typeof isJointPayrollRow>[0],
+/** Refuse an account save that leaves a joint account with no job on a match on a percent of its
+ *  contribution (isJointPercentRow) or on Payroll Deduction (isJointPayrollRow); an update passes
+ *  its sent fields over the stored ones. */
+export function assertJointAccountSave(
+  row: Parameters<typeof isJointPayrollRow>[0] &
+    Parameters<typeof isJointPercentRow>[0],
 ): void {
+  if (isJointPercentRow(row))
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: JOINT_PERCENT_REFUSED.match,
+    });
   if (isJointPayrollRow(row))
     throw new TRPCError({
       code: "BAD_REQUEST",
