@@ -706,7 +706,9 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       )!;
       expect(cardRow.hasAdjustment).toBe(false);
       expect(cardRow.relocationExpenses).toBe(1500 * 12);
-      expect(card.result!.reasons).toEqual([gone]);
+      expect(
+        card.result!.reasons.filter((r) => r.kind === "year-adjustment-gap"),
+      ).toEqual([gone]);
     } finally {
       cleanup();
     }

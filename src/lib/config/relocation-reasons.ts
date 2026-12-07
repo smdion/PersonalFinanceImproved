@@ -19,7 +19,8 @@ export type RelocationReason =
       side: RelocationSide;
       monthly: number;
     }
-  | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap };
+  | { kind: "year-adjustment-gap"; year: number; gap: YearAdjustmentGap }
+  | { kind: "fi-not-reached-by-retirement" };
 
 /** A reason's identity: the card and the FI projection can each send one fact. */
 export function relocationReasonKey(reason: RelocationReason): string {
@@ -28,5 +29,7 @@ export function relocationReasonKey(reason: RelocationReason): string {
       return `${reason.kind}:${reason.side}:${reason.monthly}`;
     case "year-adjustment-gap":
       return `${reason.kind}:${reason.year}:${reason.gap}`;
+    case "fi-not-reached-by-retirement":
+      return reason.kind;
   }
 }

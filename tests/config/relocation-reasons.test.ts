@@ -38,30 +38,35 @@ describe("relocationReasonText", () => {
       gap(2029, "negative-amount"),
       "The 2029 year adjustment's typed amount is below $0, so 2029 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2029.",
     ],
+    [
+      { kind: "fi-not-reached-by-retirement" } as const,
+      "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.",
+    ],
   ])("words %j", (reason, text) => {
     expect(relocationReasonText(reason)).toBe(text);
   });
 });
 
 describe("every relocation reason", () => {
-  it("has its own sentence, for each side and each gap", () => {
-    const every: RelocationReason[] = [
-      ...RELOCATION_SIDES.map((side) => typedBelowZero(side, -1)),
-      ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
-    ];
+  const every: RelocationReason[] = [
+    ...RELOCATION_SIDES.map((side) => typedBelowZero(side, -1)),
+    ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
+    { kind: "fi-not-reached-by-retirement" },
+  ];
+
+  it("has its own sentence, for each side, each gap and the FI target", () => {
     const texts = every.map(relocationReasonText);
     expect(new Set(texts).size).toBe(every.length);
-    for (const text of texts) expect(text).toMatch(/^The /);
+    for (const text of texts) expect(text).toMatch(/^[A-Z].*\.$/);
   });
 
   it("has its own key, and one fact the same key however it was built", () => {
-    const every: RelocationReason[] = [
-      ...RELOCATION_SIDES.map((side) => typedBelowZero(side, -1)),
-      ...YEAR_ADJUSTMENT_GAPS.map((kind) => gap(2030, kind)),
+    const keyed = [
+      ...every,
       gap(2031, "no-column"),
       typedBelowZero("current", -2),
     ];
-    expect(new Set(every.map(relocationReasonKey)).size).toBe(every.length);
+    expect(new Set(keyed.map(relocationReasonKey)).size).toBe(keyed.length);
     expect(relocationReasonKey(gap(2030, "no-column"))).toBe(
       relocationReasonKey({
         gap: "no-column",

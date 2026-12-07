@@ -10,6 +10,7 @@ import type {
   RelocationResult,
   RelocationYearProjection,
 } from "./relocation.types";
+import type { RelocationReason } from "@/lib/config/relocation-reasons";
 import {
   roundToCents,
   calculateLoanMonthlyPayment,
@@ -138,7 +139,7 @@ function getActiveRate(
 }
 
 export function calculateRelocation(input: RelocationInput): RelocationResult {
-  const warnings: string[] = [];
+  const reasons: RelocationReason[] = [];
   const {
     currentMonthlyExpenses,
     relocationMonthlyExpenses,
@@ -306,9 +307,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     }
 
     if (earliestRelocateAge === null) {
-      warnings.push(
-        "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.",
-      );
+      reasons.push({ kind: "fi-not-reached-by-retirement" });
       recommendedPortfolio = relocationFiTarget;
     }
   }
@@ -450,7 +449,6 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     steadyStateMonthlyFromPurchases: ssMonthly,
     retirementAge,
     projectionByYear,
-    warnings,
-    reasons: [],
+    reasons,
   };
 }

@@ -411,9 +411,10 @@ describe("calculateRelocation", () => {
           retirementAge: 35,
         }),
       );
-      expect(
-        result.warnings.some((w) => w.includes("may not reach the FI target")),
-      ).toBe(true);
+      expect(result.reasons).toEqual([
+        { kind: "fi-not-reached-by-retirement" },
+      ]);
+      expect("warnings" in result).toBe(false);
     });
   });
 

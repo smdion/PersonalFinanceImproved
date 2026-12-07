@@ -6,7 +6,7 @@
 // shape for `relocQuery.data.result`. Re-exporting lets us keep lib imports
 // local to this module.
 import type {
-  RelocationResult as CalculatorRelocationResult,
+  RelocationAnalysisResult,
   YearAdjustmentBudget,
 } from "@/lib/pure/retirement/relocation.types";
 import type { RouterOutputs } from "@/lib/trpc";
@@ -27,10 +27,10 @@ export type RelocationContributionProfile = NonNullable<
   RelocationAnalysis["currentContribProfile"]
 >;
 
-/** Re-export of the calculator `RelocationResult` under the local name so
+/** Re-export of the analysis card's result under the local name so
  *  leaf components can import everything from one module.
  */
-export type RelocationResult = CalculatorRelocationResult;
+export type RelocationResult = RelocationAnalysisResult;
 
 /** Year-adjustment UI row (client-side only — server doesn't round-trip `id`). */
 export type YearAdjustmentRow = {

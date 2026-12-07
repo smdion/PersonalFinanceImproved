@@ -634,7 +634,9 @@ describe("projection.computeRelocationAnalysis -- expense overrides", () => {
     const r = result.result!;
     expect(r.currentAnnualExpenses).toBe(18000);
     expect(r.relocationAnnualExpenses).toBe(36000);
-    expect(r.reasons).toEqual([
+    expect(
+      r.reasons.filter((reason) => reason.kind === "typed-amount-below-zero"),
+    ).toEqual([
       { kind: "typed-amount-below-zero", side: "current", monthly: -500 },
     ]);
     // The fact travels once: the shared notes don't word it too.

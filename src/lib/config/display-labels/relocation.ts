@@ -89,5 +89,7 @@ export function relocationReasonText(reason: RelocationReason): string {
       return `The ${RELOCATION_SIDE_LABEL[reason.side]}'s custom amount, ${formatCurrency(reason.monthly)} a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.`;
     case "year-adjustment-gap":
       return yearAdjustmentGapText(reason.year, reason.gap);
+    case "fi-not-reached-by-retirement":
+      return "With the relocation budget, your portfolio may not reach the FI target by retirement age. Consider increasing contributions or extending the timeline.";
   }
 }

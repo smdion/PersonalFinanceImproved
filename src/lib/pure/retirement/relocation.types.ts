@@ -152,7 +152,11 @@ export type RelocationResult = {
 
   retirementAge: number;
   projectionByYear: RelocationYearProjection[];
-  warnings: string[];
   /** Why the analysis reads the comparison differently from what was typed; the UI words them. */
   reasons: RelocationReason[];
+};
+
+/** The analysis card's result: the calculation, and the shared notes the service adds as text. */
+export type RelocationAnalysisResult = RelocationResult & {
+  warnings: string[];
 };

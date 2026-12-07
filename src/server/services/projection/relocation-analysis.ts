@@ -331,11 +331,10 @@ export async function computeRelocationAnalysis(
     socialSecurityAnnual: toNumber(settings.socialSecurityMonthly) * 12,
     asOfDate: referenceDate,
   });
-  if (raise.note) result.warnings.push(raise.note);
-  result.warnings.push(...typed.notes);
+  const warnings = raise.note ? [raise.note, ...typed.notes] : typed.notes;
   result.reasons.push(...typed.reasons, ...adjusted.reasons);
   return {
-    result,
+    result: { ...result, warnings },
     budgetInfo: {
       currentProfiles: currentSummaries,
       relocationProfiles: relocSummaries,
