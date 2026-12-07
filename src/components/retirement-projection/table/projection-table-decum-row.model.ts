@@ -5,8 +5,8 @@ import {
   ACCOUNT_TYPE_CONFIG,
   getAccountTypeConfig,
   getAllCategories,
-  isOverflowTarget,
   isTaxFreeBucket,
+  overflowTargetCategory,
 } from "@/lib/config/account-types";
 import type {
   DecumulationSlot,
@@ -194,10 +194,7 @@ export function totalWithdrawalItems(
             label: getAccountTypeConfig(sbCat).displayLabel,
             amount: deflate(sbWithdrawal, yearRow.year),
             prefix: "-",
-            color:
-              sbCat === getAllCategories().find(isOverflowTarget)
-                ? "amber"
-                : "emerald",
+            color: sbCat === overflowTargetCategory() ? "amber" : "emerald",
           });
       }
     }

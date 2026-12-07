@@ -12,8 +12,8 @@ import type { ProjectionResult } from "./types/projection-result";
 import { roundToCents } from "../../utils/math";
 import {
   getAllCategories,
-  isOverflowTarget,
   isRetirementMoney,
+  overflowTargetCategory,
 } from "../../config/account-types";
 import type { IndKeyFn } from "@/lib/pure/accounts/account-part";
 import { inflowShares } from "./individual-accounts/part-weights";
@@ -128,7 +128,7 @@ function creditExcess(
  *  Retirement brokerage by balance; the opening state always holds one.
  *  Never a Portfolio account. */
 function excessTargets(partAccounts: IndividualAccountInput[]) {
-  const category = getAllCategories().find(isOverflowTarget);
+  const category = overflowTargetCategory();
   const retirementAccounts = partAccounts.filter(
     (ia) => ia.category === category && isRetirementMoney(ia.parentCategory),
   );

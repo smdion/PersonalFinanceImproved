@@ -1,7 +1,7 @@
 /** A relocation's large purchases' cash in the FI projection: each purchase year's net, as the
  *  analysis card nets it (`purchasePortfolioImpactForYear`), drawn from or added to retirement
  *  money in that working year. */
-import { getAllCategories, isOverflowTarget } from "@/lib/config/account-types";
+import { overflowTargetCategory } from "@/lib/config/account-types";
 import { largePurchaseLeftOutNote } from "@/lib/config/display-labels/relocation";
 import { isWorkingYear } from "@/lib/pure/engine";
 import type {
@@ -93,7 +93,7 @@ export function purchaseCash(
 function gainLumpSum(amount: number, label: string) {
   return {
     amount,
-    targetAccount: getAllCategories().find(isOverflowTarget)!,
+    targetAccount: overflowTargetCategory(),
     targetParentCategory: "Retirement" as const,
     label,
   };

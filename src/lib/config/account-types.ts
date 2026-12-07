@@ -493,6 +493,9 @@ export function getEffectiveLimit(
 export function isOverflowTarget(category: AccountCategory): boolean {
   return ACCOUNT_TYPE_CONFIG[category].isOverflowTarget;
 }
+/** The one overflow-target category; a config test holds it at one (RULES § Known Gaps). */
+export const overflowTargetCategory = (): AccountCategory =>
+  getAllCategories().find(isOverflowTarget)!;
 
 /** Get the limit group for a category (for shared IRS limits like 401k/403b). */
 export function getLimitGroup(category: string): string | null {

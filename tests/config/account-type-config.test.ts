@@ -11,6 +11,7 @@ import {
   getRothFraction,
   getEffectiveLimit,
   isOverflowTarget,
+  overflowTargetCategory,
   getLimitGroup,
   getParentCategory,
   getDisplayGroup,
@@ -269,6 +270,10 @@ describe("isOverflowTarget", () => {
 
   it("exactly one category ships as the overflow target, so a brokerage sale's basis has one category to leave", () => {
     expect(getAllCategories().filter(isOverflowTarget)).toEqual(["brokerage"]);
+  });
+
+  it("overflowTargetCategory names that one category", () => {
+    expect(overflowTargetCategory()).toBe("brokerage");
   });
 });
 

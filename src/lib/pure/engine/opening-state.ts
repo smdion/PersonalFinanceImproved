@@ -12,6 +12,7 @@ import {
   isPreTaxType,
   isRetirementMoney,
   moneyParent,
+  overflowTargetCategory,
 } from "../../config/account-types";
 import {
   PERF_CATEGORY_PORTFOLIO,
@@ -76,7 +77,7 @@ function withProjectedParts(
   parts: IndividualAccountInput[],
   flows: OpeningFlows,
 ): IndividualAccountInput[] {
-  const overflowCategory = getAllCategories().find(isOverflowTarget)!;
+  const overflowCategory = overflowTargetCategory();
   if (
     !parts.some((ia) => isRetirementBrokerage(ia.category, ia.parentCategory))
   )

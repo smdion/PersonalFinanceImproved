@@ -7,7 +7,7 @@ import type { AccountCategory } from "../../../config/account-types";
 import {
   getAllCategories,
   categoriesWithIrsLimit,
-  isOverflowTarget,
+  overflowTargetCategory,
 } from "../../../config/account-types";
 import { MONTHS_PER_YEAR } from "../../../constants";
 import type { WithdrawalStrategyType } from "@/lib/config/withdrawal-strategies";
@@ -37,8 +37,7 @@ export function buildProjectionContext(
   },
 ): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
-  const OVERFLOW_CATEGORY: AccountCategory =
-    ACCOUNT_CATEGORIES.find(isOverflowTarget)!;
+  const OVERFLOW_CATEGORY = overflowTargetCategory();
   const TAX_ADVANTAGED = new Set<AccountCategory>(categoriesWithIrsLimit());
 
   // Pre-sort profile switches

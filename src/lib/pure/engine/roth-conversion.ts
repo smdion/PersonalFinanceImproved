@@ -7,7 +7,7 @@ import type {
   AccountBalances,
 } from "../accounts/account-balances.types";
 import { roundToCents } from "../../utils/math";
-import { getAllCategories, isOverflowTarget } from "../../config/account-types";
+import { overflowTargetCategory } from "../../config/account-types";
 import { conversionCategoryShares } from "./conversion-categories";
 import type { IrmaaBracket } from "../../config/irmaa-tables";
 import { irmaaConversionCap } from "./conversion-irmaa-cap";
@@ -108,7 +108,7 @@ export function performRothConversion(
     rmdSmoothingMaxBracketTarget,
   } = input;
   // The isOverflowTarget category (brokerage today): the tax's capacity gate and payer.
-  const overflowCat = getAllCategories().find((c) => isOverflowTarget(c));
+  const overflowCat = overflowTargetCategory();
   // Smoothing is its own reason to proceed (no enableRothConversions needed);
   // `zero()` carries rmdSmoothingShortfall on every early return.
   const smoothingActive = (rmdSmoothingTarget ?? 0) > 0;
@@ -177,9 +177,9 @@ export function performRothConversion(
 
   // The tax is paid from Retirement brokerage money only, never Traditional or Roth; a short brokerage
   // shrinks the conversion. Brokerage is the one after-tax category: a second needs its own exclusion.
-  const retirementOnlyAfterTax = overflowCat
-    ? roundToCents(balances.afterTax - nonRetirement.total[overflowCat])
-    : balances.afterTax;
+  const retirementOnlyAfterTax = roundToCents(
+    balances.afterTax - nonRetirement.total[overflowCat],
+  );
   const paid = conversionTaxPaid(
     yearTaxableIncome,
     conversion,
@@ -197,8 +197,7 @@ export function performRothConversion(
     parts,
     conversionCategoryShares(accountBalance, conversion, nonRetirement),
   );
-  if (overflowCat)
-    payConversionTaxFromParts(parts, overflowCat, taxCostOfConversion);
+  payConversionTaxFromParts(parts, overflowCat, taxCostOfConversion);
 
   return {
     rothConversionAmount: conversion,
