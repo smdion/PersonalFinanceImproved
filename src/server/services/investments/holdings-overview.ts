@@ -30,6 +30,7 @@ import { getSecConnection } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
 import { listCorrelationPairs } from "@/server/data/asset-class-correlations";
+import { getMarkedPrimaryPerson } from "@/server/data/people";
 import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
 import {
   parseCurrentGlidePath,
@@ -74,12 +75,8 @@ async function targetByAssetClass(
    *  target falls back to the retirement glide path. */
   currentGlidePathStale: boolean;
 }> {
-  const [[person], rows, [currentRow], activeClasses] = await Promise.all([
-    db
-      .select({ dob: schema.people.dateOfBirth })
-      .from(schema.people)
-      .where(eq(schema.people.isPrimaryUser, true))
-      .limit(1),
+  const [person, rows, [currentRow], activeClasses] = await Promise.all([
+    getMarkedPrimaryPerson(db),
     db.select().from(schema.glidePathAllocations),
     db
       .select({ value: schema.appSettings.value })
@@ -119,7 +116,7 @@ async function targetByAssetClass(
       currentGlidePath,
       currentGlidePathStale,
     };
-  const age = ageOnDate(person.dob, asOf);
+  const age = ageOnDate(person.dateOfBirth, asOf);
   return {
     age,
     target: interpolateAllocations(glidePath, age),

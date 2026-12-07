@@ -4,7 +4,7 @@
  */
 import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, inArray } from "drizzle-orm";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import {
@@ -52,6 +52,7 @@ import {
   loadEnteredPeriods,
   loadHoldingSplits,
 } from "@/server/data/investments";
+import { getMarkedPrimaryPerson } from "@/server/data/people";
 import type { Db } from "@/lib/db";
 import { calendarYear } from "@/lib/utils/date";
 
@@ -152,13 +153,9 @@ export const investmentComparisonRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const [simulation, [person]] = await Promise.all([
+      const [simulation, person] = await Promise.all([
         buildSimulationInputs(ctx.db, input.preset),
-        ctx.db
-          .select({ dob: schema.people.dateOfBirth })
-          .from(schema.people)
-          .where(eq(schema.people.isPrimaryUser, true))
-          .limit(1),
+        getMarkedPrimaryPerson(ctx.db),
       ]);
       const none = (notConfigured: YearReturnRangesMissing) => ({
         presetLabel: null,
@@ -168,7 +165,7 @@ export const investmentComparisonRouter = createTRPCRouter({
       if (simulation.notConfigured) return none(simulation.notConfigured);
       if (!simulation.preset) return none("no_presets");
       if (!person) return none("no_primary_person");
-      const birthYear = calendarYear(person.dob);
+      const birthYear = calendarYear(person.dateOfBirth);
       const ranges = yearReturnRanges({
         ages: input.years.map((y) => y - birthYear),
         assetClasses: simulation.mcAssetClasses,

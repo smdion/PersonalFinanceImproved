@@ -12,15 +12,19 @@ import {
   type FilingStatusSource,
 } from "@/lib/pure/tax/filing-status";
 import { type SalaryProfileActiveMap } from "@/lib/pure/household/compensation";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { w4FilingStatusOf } from "@/server/services/profiles/salary-profile";
 import type { DbOrTx } from "@/lib/db";
 
-/** People ids, the primary person first (whose W-4 stands in first). */
+/** People ids, the primary person first (whose W-4 stands in first), the rest by id. */
 function primaryFirst(
   people: readonly { id: number; isPrimaryUser: boolean }[],
 ): number[] {
+  const primary = getPrimaryPerson(people);
   return [...people]
-    .sort((a, b) => Number(b.isPrimaryUser) - Number(a.isPrimaryUser))
+    .sort(
+      (a, b) => Number(b === primary) - Number(a === primary) || a.id - b.id,
+    )
     .map((p) => p.id);
 }
 

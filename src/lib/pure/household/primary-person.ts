@@ -1,9 +1,10 @@
 /**
- * Find the primary person from a people array.
- * Falls back to first person if no isPrimaryUser flag is set.
+ * The household's primary person: the lowest id among those marked primary, else the lowest id,
+ * whatever the list's order (a stored household can mark two; a save refuses a second).
  */
-export function getPrimaryPerson<T extends { isPrimaryUser: boolean }>(
-  people: T[],
-): T | null {
-  return people.find((p) => p.isPrimaryUser) ?? people[0] ?? null;
+export function getPrimaryPerson<
+  T extends { id: number; isPrimaryUser: boolean },
+>(people: readonly T[]): T | null {
+  const byId = [...people].sort((a, b) => a.id - b.id);
+  return byId.find((p) => p.isPrimaryUser) ?? byId[0] ?? null;
 }

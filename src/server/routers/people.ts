@@ -7,6 +7,7 @@ import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { getAllPeople } from "@/server/data/people";
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
+import { refuseSecondPrimaryPerson } from "@/server/services/household/one-primary-person";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
@@ -27,7 +28,7 @@ export const peopleProcedures = {
     list: protectedProcedure.query(({ ctx }) => getAllPeople(ctx.db)),
     /**
      * Add a person with their speculative-job peg and their rows in every Retirement profile
-     * (cloned from the primary person's); returns the person.
+     * (cloned from the primary person's); returns the person. Refuses a second primary person.
      */
     create: adminProcedure
       .input(personInput)
@@ -40,6 +41,8 @@ export const peopleProcedures = {
             .from(schema.people)
             .orderBy(asc(schema.people.id));
           const primaryPerson = getPrimaryPerson(existingPeople);
+          if (input.isPrimaryUser)
+            refuseSecondPrimaryPerson(existingPeople, null);
 
           const person = await tx
             .insert(schema.people)
@@ -69,15 +72,20 @@ export const peopleProcedures = {
           return person;
         });
       }),
+    /** Saves a person; refuses marking a second person primary, naming the one marked. */
     update: adminProcedure
       .input(z.object({ id: zId }).extend(personInput.shape))
       .mutation(({ ctx, input: { id, ...data } }) =>
-        ctx.db
-          .update(schema.people)
-          .set(data)
-          .where(eq(schema.people.id, id))
-          .returning()
-          .then(firstRow),
+        ctx.db.transaction(async (tx) => {
+          if (data.isPrimaryUser)
+            refuseSecondPrimaryPerson(await getAllPeople(tx), id);
+          return tx
+            .update(schema.people)
+            .set(data)
+            .where(eq(schema.people.id, id))
+            .returning()
+            .then(firstRow);
+        }),
       ),
     /**
      * Stores (or with null clears) a person's spouse on the household's joint return: one pair,

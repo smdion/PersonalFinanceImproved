@@ -1,10 +1,17 @@
 import { asc, eq, or } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 
 /** Every person, ordered by id. Returns the thenable query builder, for `Promise.all`. */
 export function getAllPeople(db: DbOrTx) {
   return db.select().from(schema.people).orderBy(asc(schema.people.id));
+}
+
+/** The primary person (getPrimaryPerson) only when someone is marked primary, else null. */
+export async function getMarkedPrimaryPerson(db: DbOrTx) {
+  const primary = getPrimaryPerson(await getAllPeople(db));
+  return primary?.isPrimaryUser ? primary : null;
 }
 
 /** Stores a person's spouse on the joint return (one pair per household: linking clears every

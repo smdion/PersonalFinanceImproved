@@ -298,17 +298,18 @@ describe("people CRUD", () => {
     await expect(caller.people.delete({ id })).rejects.toThrow(
       /primary person/,
     );
-    await caller.people.update({
-      id: people[0]!.id,
-      name: "Jane Updated",
-      dateOfBirth: "1990-05-15",
-      isPrimaryUser: true,
-    });
+    // One primary person at a time: clear John's mark, then mark Jane.
     await caller.people.update({
       id,
       name: "John Smith",
       dateOfBirth: "1988-12-01",
       isPrimaryUser: false,
+    });
+    await caller.people.update({
+      id: people[0]!.id,
+      name: "Jane Updated",
+      dateOfBirth: "1990-05-15",
+      isPrimaryUser: true,
     });
     await caller.people.delete({ id });
     const remaining = await caller.people.list();

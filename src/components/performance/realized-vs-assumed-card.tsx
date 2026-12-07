@@ -12,6 +12,7 @@ import { formatPercent } from "@/lib/utils/format";
 import { PERF_CATEGORY_PORTFOLIO } from "@/lib/config/display-labels";
 import { realizedVsAssumed } from "@/lib/pure/investments/realized-vs-assumed";
 import { calendarYear } from "@/lib/utils/date";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 
 export function RealizedVsAssumedCard() {
   const { data: perf } = trpc.performance.computeSummary.useQuery();
@@ -19,7 +20,7 @@ export function RealizedVsAssumedCard() {
   const { data: people } = trpc.people.list.useQuery();
   if (!perf || !rates || !people) return null;
 
-  const primary = people.find((p) => p.isPrimaryUser) ?? people[0];
+  const primary = getPrimaryPerson(people);
   const primaryYear = calendarYear(String(primary?.dateOfBirth ?? ""));
   const { rows, realizedAnnual, assumedAnnual } = realizedVsAssumed(
     perf.annualRows
