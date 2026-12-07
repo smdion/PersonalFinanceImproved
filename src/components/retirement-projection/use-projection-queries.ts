@@ -563,9 +563,8 @@ export function useProjectionQueries(
   );
   const rateSeededSimulationResult = rateSeededMcQuery.data?.result as
     MonteCarloResult | undefined;
-  // No manual "Re-run" action exists for this scenario (unlike mc/coast
-  // fire above) — only the steady-state query itself, so this doesn't
-  // need an `isRerunning` OR'd into its enabled condition.
+  // This scenario has no "Re-run" action, unlike the main and Coast FIRE runs above, so
+  // its enabled condition needs no `isRerunning`.
   const rateSeededSimulationProgressInterval = useBoundedPollInterval(
     400,
     SIMULATION_PROGRESS_POLL_MAX,
@@ -599,9 +598,8 @@ export function useProjectionQueries(
     setSimulationAssetClassOverrides,
   ]);
 
-  // inCoastFireScenario: which MC source to LOAD (spinner shows before data);
-  // viewSimulation below picks which to READ. Both variants' results come
-  // from the same coastFireSimulationQuery response.
+  // inCoastFireScenario: which Simulation source to load (a spinner shows before its data);
+  // viewSimulation below picks which to read. Both variants read one coastFireSimulationQuery.
   const inCoastFireScenario =
     projectionView === "coastFire" || projectionView === "coastFireToday";
   const activeCoastFireSimulationResult =
@@ -610,9 +608,8 @@ export function useProjectionQueries(
       : coastFireSimulationResult;
   const simulationInputsOf = (data: typeof mcQuery.data) =>
     data && "simulationInputs" in data ? data.simulationInputs : undefined;
-  // Coast FIRE (all variants) and Rate-Seeded source their deterministic line + MC bands from
-  // their own MonteCarloResult (Custom's is plain state; see checkCoastFireCustomAge), and
-  // their inputs from its response; Coast FIRE's carry none.
+  // Coast FIRE (all variants) and Rate-Seeded read their deterministic line and bands from their
+  // own run (Custom's is state: checkCoastFireCustomAge), and inputs from its response, if any.
   const ownSimulation =
     projectionView === "rateSeeded"
       ? {
@@ -662,8 +659,7 @@ export function useProjectionQueries(
   const chartRun = shownSimulation.chartRun;
 
   const simulationBandsByYear = useMemo(() => {
-    // In the dollars the chart shows — today's come from the Simulation,
-    // each trial deflated by its own inflation (never re-deflated here).
+    // In the chart's dollars; the Simulation deflates today's per trial (never re-deflated here).
     if (!chartRun) return null;
     return new Map<number, MonteCarloPercentileBand>(
       simulationDollars(chartRun, dollarMode).percentileBands.map((b) => [
@@ -686,7 +682,11 @@ export function useProjectionQueries(
 
   const mcChartPending =
     simulationLoading ||
-    coastFireRunPending(projectionView, coastFireSimulationQuery) ||
+    coastFireRunPending(
+      projectionView,
+      coastFireSimulationQuery,
+      engineQuery,
+    ) ||
     (!simulationBandsByYear && mcPrefetchQuery.isFetching);
 
   const simulationDetByYear = useMemo(() => {

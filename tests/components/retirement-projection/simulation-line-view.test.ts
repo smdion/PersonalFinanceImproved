@@ -83,31 +83,47 @@ describe("viewSimulation", () => {
 describe("coastFireRunPending", () => {
   const idle = { data: undefined, isFetching: false, isError: false };
   const done = { data: { result: null }, isFetching: false, isError: false };
+  const engineRan = { isError: false, isFetching: false };
 
   it.each<ProjectionView>(["coastFire", "coastFireToday"])(
     "the %s view waits for the run: before it starts, while it runs, never once it is here",
     (view) => {
-      expect(coastFireRunPending(view, idle)).toBe(true);
-      expect(coastFireRunPending(view, { ...idle, isFetching: true })).toBe(
-        true,
-      );
+      expect(coastFireRunPending(view, idle, engineRan)).toBe(true);
+      expect(
+        coastFireRunPending(view, { ...idle, isFetching: true }, engineRan),
+      ).toBe(true);
       // A new input's run, with the last result as placeholder data.
-      expect(coastFireRunPending(view, { ...done, isFetching: true })).toBe(
-        true,
-      );
-      expect(coastFireRunPending(view, done)).toBe(false);
+      expect(
+        coastFireRunPending(view, { ...done, isFetching: true }, engineRan),
+      ).toBe(true);
+      expect(coastFireRunPending(view, done, engineRan)).toBe(false);
       // A failed run doesn't leave the chart waiting.
-      expect(coastFireRunPending(view, { ...idle, isError: true })).toBe(false);
+      expect(
+        coastFireRunPending(view, { ...idle, isError: true }, engineRan),
+      ).toBe(false);
+    },
+  );
+
+  it.each<ProjectionView>(["coastFire", "coastFireToday"])(
+    "the %s view doesn't wait once the engine run ended in failure, since the run then never starts",
+    (view) => {
+      expect(
+        coastFireRunPending(view, idle, { isError: true, isFetching: false }),
+      ).toBe(false);
+      // The engine is trying again, so the run can still start.
+      expect(
+        coastFireRunPending(view, idle, { isError: true, isFetching: true }),
+      ).toBe(true);
     },
   );
 
   it.each<ProjectionView>(["baseline", "coastFireCustom", "rateSeeded"])(
     "the %s view never waits on the Coast FIRE run",
     (view) => {
-      expect(coastFireRunPending(view, idle)).toBe(false);
-      expect(coastFireRunPending(view, { ...idle, isFetching: true })).toBe(
-        false,
-      );
+      expect(coastFireRunPending(view, idle, engineRan)).toBe(false);
+      expect(
+        coastFireRunPending(view, { ...idle, isFetching: true }, engineRan),
+      ).toBe(false);
     },
   );
 });

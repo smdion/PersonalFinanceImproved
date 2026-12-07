@@ -58,14 +58,17 @@ export function viewSimulation<Run, Inputs>(
 }
 
 /** True while a Coast FIRE view waits for its Simulation run (not started, or running): the
- *  chart shows the run in progress, never a line the run will replace. A failed run waits no more. */
+ *  chart shows the run in progress, never a line the run will replace. A failed run waits no
+ *  more, nor does an engine run that ended in failure, after which the run never starts. */
 export function coastFireRunPending(
   projectionView: ProjectionView,
   run: { data?: unknown; isFetching: boolean; isError: boolean },
+  engine: { isError: boolean; isFetching: boolean },
 ): boolean {
   return (
     (projectionView === "coastFire" || projectionView === "coastFireToday") &&
     !run.isError &&
+    !(engine.isError && !engine.isFetching) &&
     (run.isFetching || run.data === undefined)
   );
 }
