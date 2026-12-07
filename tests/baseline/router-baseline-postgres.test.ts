@@ -27,14 +27,7 @@ import { defineRouterBaseline } from "./router-suite";
 import { HOUSEHOLDS } from "./households";
 
 /** `<household>/<procedure>` → paths PostgreSQL gets differently. */
-const KNOWN_GAPS: Record<string, string[]> = {
-  // v0.11: these queries have no full ORDER BY, so PostgreSQL returns the
-  // same rows in another order (first CI run, 2026-11-03): tax-bracket
-  // sets and a snapshot's per-account totals. Same numbers; the lists
-  // would show in another order.
-  "*/settings.taxBrackets.list": ["unordered"],
-  "*/netWorth.listSnapshotTotals": ["unordered"],
-};
+const KNOWN_GAPS: Record<string, string[]> = {};
 
 // Not imported from ../routers/setup: that module loads the db module (as
 // SQLite) before this file can point DATABASE_URL at PostgreSQL.

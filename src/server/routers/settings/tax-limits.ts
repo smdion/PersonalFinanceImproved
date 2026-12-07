@@ -316,6 +316,7 @@ export const taxLimitsProcedures = {
         .orderBy(
           asc(schema.taxBrackets.taxYear),
           asc(schema.taxBrackets.filingStatus),
+          asc(schema.taxBrackets.w4Checkbox),
         );
       const shipped = await shippedData(ctx.db);
       return rows.map((r) => ({

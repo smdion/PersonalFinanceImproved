@@ -44,6 +44,9 @@ export const snapshotTotalProcedures = {
         .groupBy(
           schema.portfolioAccounts.snapshotId,
           schema.portfolioAccounts.performanceAccountId,
+        )
+        .orderBy(
+          sql`${schema.portfolioAccounts.performanceAccountId} asc nulls first`,
         ),
       loadTrackedAccountNames(ctx.db),
     ]);
