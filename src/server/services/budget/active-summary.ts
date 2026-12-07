@@ -1,6 +1,7 @@
 /** The input of the active budget summary (budget.computeActiveSummary):
  *  the profile and column, the pay pair, and the What-If tab's edits. */
 import { z } from "zod/v4";
+import { zId } from "@/lib/utils/zod-fields";
 import { payProfileSelectionSchema } from "@/lib/pure/household/profile-selection.schema";
 import {
   zSandboxSalaryEntries,
@@ -34,7 +35,7 @@ import { computePaycheckSummary } from "@/server/services/paycheck/summary";
 export const zBudgetActiveSummaryInput = z
   .object({
     selectedColumn: z.number().int().min(0).optional(),
-    profileId: z.number().optional(),
+    profileId: zId.optional(),
     /** The page's own Contribution/Salary picks (What-If); absent =
      *  the active profiles. */
     selection: payProfileSelectionSchema.optional(),
@@ -50,8 +51,7 @@ export const zBudgetActiveSummaryInput = z
      *  against. */
     sandboxDeductionEdits: zSandboxDeductionEdits,
     sandboxDeductionAdditions: zSandboxDeductionAdditions,
-    /** As in zPaycheckSummaryInput; applied to linked-item resolution and
-     *  to netMonthlyIncome's paycheck summary alike. */
+    /** As in zPaycheckSummaryInput: linked items and netMonthlyIncome alike. */
     sandboxContribActiveFields: zSandboxContribActiveFields,
     /** As in zPaycheckSummaryInput. */
     sandboxContribAdditions: zSandboxContribAdditions,

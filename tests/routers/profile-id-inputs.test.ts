@@ -10,6 +10,7 @@ import { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup
 import { zContributionSummaryInput } from "@/server/services/contributions/summary";
 import { zRelocationAnalysisInput } from "@/server/services/projection/relocation-analysis";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
+import { zBudgetActiveSummaryInput } from "@/server/services/budget/active-summary";
 
 const NOT_ROW_IDS = [0, -3, 2_147_483_648];
 
@@ -23,6 +24,16 @@ describe("profile id inputs", () => {
       expect(zYearEndTargeting.safeParse({ budgetProfileId: id }).success).toBe(
         false,
       );
+    },
+  );
+
+  it.each([...NOT_ROW_IDS, 1.5])(
+    "the active budget summary refuses budget profile id %s",
+    (id) => {
+      const accepts = (profileId: number) =>
+        zBudgetActiveSummaryInput.safeParse({ profileId }).success;
+      expect(accepts(1)).toBe(true);
+      expect(accepts(id)).toBe(false);
     },
   );
 

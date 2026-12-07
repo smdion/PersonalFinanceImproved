@@ -19,10 +19,7 @@ const PROFILE_ID_KEY = /(?:^p|P)rofileId$/;
 const ID_TYPES = new Set(["zId", "zInt4"]);
 
 /** `<file> <key>` → why it isn't `zId` or `zInt4` yet. */
-const KNOWN: Record<string, string> = {
-  "src/server/services/budget/active-summary.ts profileId":
-    "the active budget summary's budget profile; zId needs a +1 size raise",
-};
+const KNOWN: Record<string, string> = {};
 
 function* sources(dir: string): Generator<string> {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
