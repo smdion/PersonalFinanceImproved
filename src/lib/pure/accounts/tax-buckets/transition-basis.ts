@@ -36,7 +36,7 @@ type TransitionRothBasis = Pick<
   "contributionBasis" | "conversionBasis" | "conversionLayers"
 >;
 
-/** A part with no Roth basis at the transition (not a Roth part, or no stored row). */
+/** A part the transition gives no Roth basis (not a Roth part). */
 export const NO_ROTH_BASIS: TransitionRothBasis = {
   contributionBasis: 0,
   conversionBasis: 0,
@@ -64,13 +64,11 @@ export function transitionRothBasis(
         transitionYear,
       ),
     conversionBasis,
-    conversionLayers: rothBasisMeta
-      ? layersAtTransition(
-          rothBasisMeta.conversionLayers,
-          conversionBasis,
-          transitionYear,
-        )
-      : [],
+    conversionLayers: layersAtTransition(
+      rothBasisMeta?.conversionLayers ?? [],
+      conversionBasis,
+      transitionYear,
+    ),
   };
 }
 

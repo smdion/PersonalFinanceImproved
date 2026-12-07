@@ -85,10 +85,25 @@ describe("transitionRothBasis", () => {
     });
   });
 
-  it("with no stored row, has no basis", () => {
+  it("with no stored row and no engine figure, has no basis", () => {
     expect(transitionRothBasis(null, {}, undefined, 2030)).toEqual(
       NO_ROTH_BASIS,
     );
+  });
+
+  it("with no stored row, the engine's conversion basis is the transition year's conversion", () => {
+    expect(
+      transitionRothBasis(
+        null,
+        { contributionBasisRemaining: 0, conversionBasisRemaining: 7_000 },
+        undefined,
+        2030,
+      ),
+    ).toEqual({
+      contributionBasis: 0,
+      conversionBasis: 7_000,
+      conversionLayers: [{ year: 2030, amount: 7_000 }],
+    });
   });
 });
 
