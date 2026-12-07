@@ -19,6 +19,15 @@ describe("friendlyMutationError", () => {
     ).toBe("One of the pasted amounts isn't a valid number.");
   });
 
+  it("passes a PRECONDITION_FAILED refusal's sentence straight through", () => {
+    const refusal = {
+      message: "They're the primary person — make someone else primary first",
+      data: { code: "PRECONDITION_FAILED" },
+    };
+    expect(friendlyMutationError(refusal)).toBe(refusal.message);
+    expect(serverSentence(refusal)).toBe(refusal.message);
+  });
+
   it("maps FORBIDDEN / NOT_FOUND / CONFLICT to friendly copy, ignoring the raw message", () => {
     expect(
       friendlyMutationError({

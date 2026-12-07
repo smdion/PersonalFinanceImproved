@@ -486,6 +486,7 @@ export function buildMilestoneInput(raw: {
       remainingMonths: number;
       payoffDate: Date | string;
       currentBalance?: number;
+      paidOffDate?: Date | string;
     } | null;
   } | null;
   projection: {
@@ -588,8 +589,10 @@ export function buildMilestoneInput(raw: {
   const m = raw.mortgage;
   if (m) {
     const loan = m.loans.find((l) => l.id === m.activeLoanId);
+    // A reached Paid Off Date reads as ended (`payoff`): the loan is not active.
+    const owed = m.activeLoanResult;
     const active = Boolean(
-      loan && m.activeLoanResult && m.activeLoanResult.remainingMonths > 0,
+      loan && owed && owed.remainingMonths > 0 && !owed.paidOffDate,
     );
     mortgage = {
       active,
@@ -598,11 +601,8 @@ export function buildMilestoneInput(raw: {
           Number(loan.pmi) +
           Number(loan.insuranceAndTaxes)
         : 0,
-      payoffYear:
-        active && m.activeLoanResult
-          ? payoffYearOf(m.activeLoanResult.payoffDate)
-          : null,
-      balance: active ? (m.activeLoanResult?.currentBalance ?? null) : null,
+      payoffYear: active && owed ? payoffYearOf(owed.payoffDate) : null,
+      balance: active ? (owed?.currentBalance ?? null) : null,
       annualRate: loan?.interestRate != null ? Number(loan.interestRate) : null,
       principalAndInterest: loan ? Number(loan.principalAndInterest) : null,
     };

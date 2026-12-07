@@ -37,8 +37,7 @@ const createTestCaller = createTestCallerFor({
   retirement: retirementRouter,
 });
 
-const refusal = (id: number) =>
-  `Person ${id} isn't among the household's people`;
+const REFUSAL = "The person chosen isn't among the household's people";
 
 const account = {
   institution: "Fidelity",
@@ -70,7 +69,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("owner writes", () => {
           ...account,
           ownerPersonId: 99,
         }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
     }));
 
   it("performance account update refuses a new owner not among the people", () =>
@@ -82,7 +81,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("owner writes", () => {
           ...account,
           ownerPersonId: 99,
         }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
     }));
 
   it("performance account update keeps a stored owner sent back unchanged", () =>
@@ -112,7 +111,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("owner writes", () => {
           accountType: "401k",
           ownerPersonId: 99,
         }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       const { accounts } =
         (await caller.netWorth.portfolioSnapshots.getLatest())!;
       await expect(
@@ -120,7 +119,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("owner writes", () => {
           id: accounts[0]!.id,
           ownerPersonId: 99,
         }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
     }));
 
   it("a snapshot row keeps a stored owner sent back unchanged", () =>
@@ -161,7 +160,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("owner writes", () => {
             { ...row, taxType: "taxFree", ownerPersonId: 98 },
           ],
         }),
-      ).rejects.toThrow(`${refusal(98)}, so this snapshot isn't saved`);
+      ).rejects.toThrow(`${REFUSAL}, so this snapshot isn't saved`);
       await expect(
         caller.netWorth.portfolioSnapshots.create({
           snapshotDate: "2025-02-15",
@@ -183,14 +182,14 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
     withoutForeignKeys(async (caller) => {
       await expect(
         caller.debts.create({ ...debt, ownerPersonId: 99 }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       const created = await caller.debts.create({
         ...debt,
         ownerPersonId: null,
       });
       await expect(
         caller.debts.update({ id: created!.id, ownerPersonId: 99 }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
     }));
 
   it("a debt keeps a stored person sent back unchanged", () =>
@@ -209,11 +208,11 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       const job = { employerName: "Acme", startDate: "2020-01-01" };
       await expect(
         caller.jobs.create({ ...job, personId: 99 }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       const id = seedJob(db, 98);
       await expect(
         caller.jobs.update({ id, ...job, personId: 99 }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       await expect(
         caller.jobs.update({ id, ...job, personId: 98 }),
       ).resolves.toMatchObject({ personId: 98, employerName: "Acme" });
@@ -229,11 +228,11 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
       };
       await expect(
         caller.contribution.accounts.create({ ...account, personId: 99 }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       const id = seedContributionAccount(db, { personId: 98 });
       await expect(
         caller.contribution.accounts.update({ id, ...account, personId: 99 }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       await expect(
         caller.contribution.accounts.update({ id, ...account, personId: 98 }),
       ).resolves.toMatchObject({ personId: 98 });
@@ -243,7 +242,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
     withoutForeignKeys(async (caller, db) => {
       await expect(
         caller.historical.upsertSalary({ personId: 99, year: 2020, salary: 1 }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       await db
         .insert(sqliteSchema.historicalSalaries)
         .values({ personId: 98, year: 2020, salary: "1.00", bonus: "0.00" });
@@ -260,7 +259,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           ...year,
           overrideSalary: "1000",
         }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       const profileId = await seedRetirementProfile(db);
       const ages = { retirementAge: 65, endAge: 90 };
       await expect(
@@ -269,7 +268,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           personId: 99,
           ...ages,
         }),
-      ).rejects.toThrow(refusal(99));
+      ).rejects.toThrow(REFUSAL);
       await seedRetirementProfilePerson(db, profileId, 98);
       await expect(
         caller.retirement.retirementProfilePeople.upsertPerson({
@@ -295,7 +294,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           personId: 99,
         }),
       ).rejects.toThrow(
-        `${refusal(99)}, so this retirement settings row isn't saved`,
+        `${REFUSAL}, so this retirement settings row isn't saved`,
       );
       const personId = await seedPerson(db);
       const profileId = await seedRetirementProfile(db);
@@ -339,7 +338,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           overrides,
         });
       await expect(save([event("a", 99)])).rejects.toThrow(
-        `${refusal(99)}, so this Brokerage change isn't saved`,
+        `${REFUSAL}, so this Brokerage change isn't saved`,
       );
       expect(
         await caller.retirement.projectionOverrides.get({
@@ -363,7 +362,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
         save([event("a", 98), event("b", personId)]),
       ).resolves.toBeDefined();
       await expect(save([event("a", 98), event("c", 99)])).rejects.toThrow(
-        refusal(99),
+        REFUSAL,
       );
     }));
 
@@ -380,9 +379,9 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           overrides: [{ year: 2030, lumpSums: [lumpSum(99)] }],
         });
       await expect(save("accumulation")).rejects.toThrow(
-        `${refusal(99)}, so this lump sum isn't saved`,
+        `${REFUSAL}, so this lump sum isn't saved`,
       );
-      await expect(save("decumulation")).rejects.toThrow(refusal(99));
+      await expect(save("decumulation")).rejects.toThrow(REFUSAL);
     }));
 
   it("a Brokerage save over a stored value that is not a list still saves", () =>
@@ -402,8 +401,8 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
 });
 
 describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
-  const accountRefusal = (id: number) =>
-    `Performance account ${id} isn't among the household's accounts`;
+  const ACCOUNT_REFUSAL =
+    "The performance account chosen isn't among the household's accounts";
   const event = (id: string, targetPerformanceAccountId: number) => ({
     id,
     year: "2030",
@@ -424,7 +423,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
           overrides,
         });
       await expect(save([event("a", 77)])).rejects.toThrow(
-        `${accountRefusal(77)}, so this Brokerage change isn't saved`,
+        `${ACCOUNT_REFUSAL}, so this Brokerage change isn't saved`,
       );
       const accountId = seedPerformanceAccount(db);
       await save([event("a", accountId)]);
@@ -436,7 +435,7 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
         save([event("a", 78), event("b", accountId)]),
       ).resolves.toBeDefined();
       await expect(save([event("a", 78), event("c", 77)])).rejects.toThrow(
-        accountRefusal(77),
+        ACCOUNT_REFUSAL,
       );
     }));
 
@@ -459,8 +458,8 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("saved set target accounts", () => {
           ],
         });
       await expect(save("accumulation")).rejects.toThrow(
-        `${accountRefusal(77)}, so this lump sum isn't saved`,
+        `${ACCOUNT_REFUSAL}, so this lump sum isn't saved`,
       );
-      await expect(save("decumulation")).rejects.toThrow(accountRefusal(77));
+      await expect(save("decumulation")).rejects.toThrow(ACCOUNT_REFUSAL);
     }));
 });

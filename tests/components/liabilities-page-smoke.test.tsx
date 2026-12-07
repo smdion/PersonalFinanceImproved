@@ -12,6 +12,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
+import { formatCurrency } from "@/lib/utils/format";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -68,5 +69,28 @@ describe("Liabilities page", () => {
     expect(screen.getByText(/No active mortgage loan\./)).toBeTruthy();
     expect(screen.queryByText(/No mortgage loans configured/)).toBeNull();
     expect(screen.getByText("Historical Loans")).toBeTruthy();
+  });
+
+  it("totals Net Worth's mortgage balance when an active loan is not owed yet", async () => {
+    const { caller } = page.household();
+    await caller.mortgage.mortgageLoans.create({
+      name: "Next Loan",
+      isActive: true,
+      interestRate: "0.05",
+      termYears: 30,
+      originalLoanAmount: "200000",
+      firstPaymentDate: "2030-01-01",
+      principalAndInterest: "1073.64",
+      propertyValuePurchase: "250000",
+    } as never);
+    const { current } = await caller.assets.computeSummary({});
+    page.fresh();
+    await page.mount();
+    const card = (title: string) =>
+      screen.getByRole("heading", { name: title }).closest(".rounded-lg")!
+        .textContent;
+    expect(card("Mortgage Balance")).toContain(
+      formatCurrency(current.mortgageBalance),
+    );
   });
 });

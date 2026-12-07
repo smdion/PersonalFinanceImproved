@@ -11,7 +11,10 @@ import {
   buildMortgageInputs,
   computeMortgageBalance,
   leftOutMortgageNotes,
+  owedMortgageBalance,
 } from "@/lib/pure/debts/mortgage-balance";
+import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { sumBy } from "@/lib/utils/math";
 
 // Minimal DB row factories matching schema.$inferSelect shape
 function makeLoanRow(overrides: Record<string, unknown> = {}) {
@@ -326,7 +329,60 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
     expect(notes[0]).toContain("Primary");
   });
 
+  it("an active loan is owed until its Paid Off Date, and not after", () => {
+    const paidOff = makeLoanRow({ paidOffDate: "2024-06-15" });
+    const at = (date: string) =>
+      computeMortgageBalance([paidOff] as never, [], new Date(date));
+    expect(at("2024-06-14")).toBe(alone(makeLoanRow(), "2024-06-14"));
+    expect(at("2024-06-14")).toBeGreaterThan(0);
+    expect(at("2024-06-15")).toBe(0);
+    expect(at("2024-12-31")).toBe(0);
+    expect(at("2025-03-07")).toBe(0);
+  });
+
+  it("an active loan whose Paid Off Date is ahead is owed as before", () => {
+    const later = makeLoanRow({ paidOffDate: "2030-01-01" });
+    expect(
+      computeMortgageBalance([later] as never, [], new Date("2025-03-07")),
+    ).toBe(alone(makeLoanRow(), "2025-03-07"));
+  });
+
+  it("an inactive loan's Paid Off Date ends it as before", () => {
+    const ended = makeLoanRow({ isActive: false, paidOffDate: "2024-06-15" });
+    const at = (date: string) =>
+      computeMortgageBalance([ended] as never, [], new Date(date));
+    expect(at("2024-06-14")).toBe(alone(makeLoanRow(), "2024-06-14"));
+    expect(at("2024-12-31")).toBe(0);
+  });
+
   it("a loan with an end gets no note", () => {
     expect(leftOutMortgageNotes([original, refinance] as never)).toEqual([]);
+  });
+});
+
+describe("owedMortgageBalance", () => {
+  it("sums the loans owed at the date from a mortgage result, as Net Worth does", () => {
+    const rows = [
+      makeLoanRow(),
+      makeLoanRow({ id: 3, firstPaymentDate: "2024-01-01" }),
+    ] as never;
+    const { loanInputs, extras } = buildMortgageInputs(rows, []);
+    const at = (date: string) => {
+      const asOfDate = new Date(date);
+      const result = calculateMortgage({
+        loans: loanInputs,
+        extraPayments: extras,
+        whatIfScenarios: [],
+        asOfDate,
+      });
+      const owed = owedMortgageBalance(result, asOfDate);
+      expect(owed).toBe(computeMortgageBalance(rows, [], asOfDate));
+      return { owed, every: sumBy(result.loans, (l) => l.currentBalance) };
+    };
+    // The second loan's first payment is Jan 1: not owed on Nov 30, owed on Dec 31.
+    const before = at("2023-11-30");
+    expect(before.owed).toBeLessThan(before.every);
+    const after = at("2023-12-31");
+    expect(after.owed).toBe(after.every);
   });
 });

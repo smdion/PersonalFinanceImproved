@@ -1,9 +1,10 @@
 /** Entry refuses a person id that names no one among the household's
- *  people, naming the id; a read never refuses (RULES review rule 4). */
+ *  people; a read never refuses (RULES review rule 4). */
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
+import { personNotFoundRefusal } from "@/lib/config/display-labels";
 
 /** The name of the person a save sends, or null for none. Refused when that
  *  person isn't among the people, unless it is the one the row already
@@ -22,6 +23,6 @@ export async function personForSave(
   if (person.sent === person.stored) return null;
   throw new TRPCError({
     code: "PRECONDITION_FAILED",
-    message: `Person ${person.sent} isn't among the household's people, so ${saved} isn't saved. Choose one of the household's people.`,
+    message: personNotFoundRefusal(saved),
   });
 }

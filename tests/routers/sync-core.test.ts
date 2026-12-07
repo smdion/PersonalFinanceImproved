@@ -88,13 +88,13 @@ describe("sync core — syncAll", () => {
 
   it("throws PRECONDITION_FAILED when no client is configured", async () => {
     await expect(caller.sync.syncAll({ service: "ynab" })).rejects.toThrow(
-      /No ynab connection configured/,
+      "No YNAB connection is set up. Save its credentials in Settings → Integrations first.",
     );
   });
 
   it("throws PRECONDITION_FAILED for actual when no client", async () => {
     await expect(caller.sync.syncAll({ service: "actual" })).rejects.toThrow(
-      /No actual connection configured/,
+      "No Actual Budget connection is set up.",
     );
   });
 

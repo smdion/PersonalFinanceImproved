@@ -24,6 +24,7 @@ import {
 import { requireBudgetProfile } from "@/server/services/budget/budget-client";
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
+import { NO_INCOME_POOL_REFUSAL } from "@/lib/config/display-labels";
 import {
   payProfileSelectionSchema,
   type PayProfileSelection,
@@ -227,7 +228,7 @@ export const profileAllocationProcedures = {
       if (maxMonthlyFunding === null) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "No live paycheck/budget data available to recalculate from",
+          message: NO_INCOME_POOL_REFUSAL,
         });
       }
       if (maxMonthlyFunding <= 0) {
@@ -305,7 +306,7 @@ export const profileAllocationProcedures = {
       if (maxMonthlyFunding === null) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "No live paycheck/budget data available to recalculate from",
+          message: NO_INCOME_POOL_REFUSAL,
         });
       }
       if (maxMonthlyFunding <= 0) {

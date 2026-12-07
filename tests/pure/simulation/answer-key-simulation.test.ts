@@ -576,7 +576,7 @@ describe("answer key: the shipped presets", () => {
     // Today the row is 0.10 / 0.16, which fits no published window.
     xfail({
       id: "sim/SM5 [SIM-06]",
-      todo: 'v0.11.2 Simulation "Re-source mean and volatility from one published series" (decision F1)',
+      todo: 'v0.11.3 Simulation "Re-source mean and volatility from one published series" (decision F1)',
       run: () => {
         const row = presets.asset_class_params.find(
           (c) => c.name === "US Equities",
@@ -608,7 +608,7 @@ describe("answer key: the shipped presets", () => {
     };
     xfail({
       id: "sim/SM10 [SIM-16]",
-      todo: "v0.11.2 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
+      todo: "v0.11.3 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
       run: () => {
         const aggressive = stockShare("aggressive");
         const defaults = stockShare("default");

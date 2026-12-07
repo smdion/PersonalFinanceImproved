@@ -14,7 +14,7 @@
     "src/app/(dashboard)/contributions/contributions-content.tsx": 927,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
-    "src/app/(dashboard)/house/house-content.tsx": 743,
+    "src/app/(dashboard)/house/house-content.tsx": 741,
     "src/app/(dashboard)/networth/networth-content.tsx": 411,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
     "src/app/(dashboard)/performance/performance-content.tsx": 798,
@@ -44,7 +44,7 @@
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
     "src/components/contributions/contrib-account-form.tsx": 592,
-    "src/components/contributions/contrib-card.tsx": 360,
+    "src/components/contributions/contrib-card.tsx": 363,
     "src/components/contributions/contribution-accounts-card.tsx": 652,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 649,
     "src/components/contributions/contribution-accounts.tsx": 415,
@@ -388,7 +388,7 @@
     "src/server/routers/salary-profiles.ts": 286,
     "src/server/routers/savings/api-sync.ts": 15,
     "src/server/routers/savings/index.ts": 28,
-    "src/server/routers/savings/profile-allocations.ts": 347,
+    "src/server/routers/savings/profile-allocations.ts": 348,
     "src/server/routers/settings/admin.ts": 389,
     "src/server/routers/settings/tax-limits.ts": 637,
     "src/server/routers/simplefin/accounts.ts": 80,
@@ -415,7 +415,7 @@
     "src/server/services/net-worth/year-assets.ts": 214,
     "src/server/services/net-worth/year-end-history.ts": 568,
     "src/server/services/paycheck/household-totals.ts": 93,
-    "src/server/services/paycheck/job-net-pay.ts": 252,
+    "src/server/services/paycheck/job-net-pay.ts": 253,
     "src/server/services/paycheck/summary.ts": 382,
     "src/server/services/performance/finalize-year.ts": 385,
     "src/server/services/performance/summary.ts": 155,
@@ -442,7 +442,7 @@
     "src/server/services/sync/simplefin.ts": 282,
     "src/server/services/sync/simplefin/ingest.ts": 531,
     "src/server/services/sync/simplefin/sync.ts": 471,
-    "src/server/services/sync/sync-all.ts": 249,
+    "src/server/services/sync/sync-all.ts": 250,
     "src/server/services/sync/sync-names.ts": 171,
     "src/server/services/tax/figure-provenance.ts": 176,
     "src/server/trpc.ts": 508
@@ -483,10 +483,10 @@
       "HistoricalTable.map()": 359
     },
     "src/app/(dashboard)/house/house-content.tsx": {
-      "HouseContent": 720
+      "HouseContent": 718
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-      "LiabilitiesContent": 195
+      "LiabilitiesContent": 192
     },
     "src/app/(dashboard)/milestones/milestones-content.tsx": {
       "MilestonesContent": 217

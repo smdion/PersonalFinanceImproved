@@ -14,3 +14,4 @@ export * from "./budget-api";
 export * from "./budget-profiles";
 export * from "./owners";
 export * from "./people";
+export * from "./debts";

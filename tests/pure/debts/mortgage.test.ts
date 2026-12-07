@@ -450,6 +450,67 @@ describe("calculateMortgage", () => {
     });
   });
 
+  describe("an active loan's Paid Off Date", () => {
+    const withPayoff = (paidOffDate: string) =>
+      calculateMortgage({
+        loans: [{ ...baseLoan, paidOffDate: new Date(paidOffDate) }],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).loans[0]!;
+    const unpaid = calculateMortgage({
+      loans: [baseLoan],
+      extraPayments: [],
+      whatIfScenarios: [],
+      asOfDate: AS_OF_DATE,
+    }).loans[0]!;
+
+    it("owes nothing once the date has passed, and keeps what the payoff paid", () => {
+      const loan = withPayoff("2024-06-15");
+      expect(loan.currentBalance).toBe(0);
+      expect(loan.payoffPercent).toBe(1);
+      expect(loan.paidOffDate).toEqual(new Date("2024-06-15"));
+      // The June 1 payment is the last; its balance is what the payoff paid.
+      const june = unpaid.amortizationSchedule.find(
+        (e) => e.date.getUTCFullYear() === 2024 && e.date.getUTCMonth() === 5,
+      )!;
+      expect(loan.endedBalance).toBe(june.balance);
+      expect(loan.endedBalance).toBeGreaterThan(unpaid.currentBalance);
+    });
+
+    it("leaves the schedule and the figures read from it as they are", () => {
+      const loan = withPayoff("2024-06-15");
+      expect(loan.amortizationSchedule).toEqual(unpaid.amortizationSchedule);
+      expect(loan.remainingMonths).toBe(unpaid.remainingMonths);
+      expect(loan.monthsAheadOfSchedule).toBe(unpaid.monthsAheadOfSchedule);
+      expect(loan.totalInterestSaved).toBe(unpaid.totalInterestSaved);
+      expect(loan.payoffDate).toEqual(unpaid.payoffDate);
+    });
+
+    it("drops a live balance once paid off", () => {
+      const loan = calculateMortgage({
+        loans: [
+          {
+            ...baseLoan,
+            paidOffDate: new Date("2024-06-15"),
+            apiBalance: 250000,
+            apiBalanceDate: new Date("2025-03-01"),
+          },
+        ],
+        extraPayments: [],
+        whatIfScenarios: [],
+        asOfDate: AS_OF_DATE,
+      }).loans[0]!;
+      expect(loan.currentBalance).toBe(0);
+      expect(loan.apiBalance).toBeUndefined();
+      expect(loan.calculatedBalance).toBeUndefined();
+    });
+
+    it("changes nothing before the date", () => {
+      expect(withPayoff("2030-01-01")).toEqual(unpaid);
+    });
+  });
+
   describe("API balance override", () => {
     const loanWithApi = {
       ...baseLoan,

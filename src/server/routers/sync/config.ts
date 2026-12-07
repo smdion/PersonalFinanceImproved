@@ -13,6 +13,7 @@ import * as schema from "@/lib/db/schema";
 import { getActiveBudgetApi, getApiConnection } from "@/lib/budget-api";
 import { readActualConfig } from "@/lib/budget-api/stored-config";
 import { BUDGET_API_SERVICE_VALUES } from "@/lib/config/budget-apps";
+import { noConnectionRefusal } from "@/lib/config/display-labels";
 import { serviceEnum } from "./_shared";
 import { upsertSetting } from "@/server/data/settings";
 
@@ -46,7 +47,7 @@ export const syncConfigRouter = createTRPCRouter({
         if (!conn) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: `No ${input.value} connection configured. Save credentials first.`,
+            message: noConnectionRefusal(input.value),
           });
         }
       }

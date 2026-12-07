@@ -717,7 +717,7 @@ describe("budget router — syncBudgetFromApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetFromApi()).rejects.toThrow(
-        "No budget API active",
+        "No budget app is chosen for sync.",
       );
     } finally {
       cleanup();
@@ -734,7 +734,7 @@ describe("budget router — syncBudgetFromApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetFromApi()).rejects.toThrow(
-        "No cached month data",
+        "Ledgr has no copy of this month from YNAB yet. Run Sync first.",
       );
     } finally {
       cleanup();
@@ -1036,7 +1036,7 @@ describe("budget router — syncBudgetToApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetToApi()).rejects.toThrow(
-        "No budget API active",
+        "No budget app is chosen for sync.",
       );
     } finally {
       cleanup();
@@ -1053,7 +1053,7 @@ describe("budget router — syncBudgetToApi", () => {
     try {
       seedStandardDataset(db);
       await expect(caller.budget.syncBudgetToApi()).rejects.toThrow(
-        "Budget API client not available",
+        "No YNAB connection is set up. Save its credentials in Settings → Integrations first.",
       );
     } finally {
       cleanup();

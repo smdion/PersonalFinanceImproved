@@ -52,7 +52,7 @@ describe("taxBuckets.computeBreakdown with an owner not among the people", () =>
 });
 
 const GONE_OWNER_REFUSAL =
-  "Person 99 isn't among the household's people, so this account's Roth basis isn't saved. Choose one of the household's people.";
+  "The person chosen isn't among the household's people, so this account's Roth basis isn't saved. Choose one of the household's people.";
 const basis = { contributionBasis: "1000", conversionBasis: "0" };
 
 describe("Roth basis saves for an owner not among the people", () => {

@@ -54,13 +54,15 @@ describe("sync config router", () => {
       // getApiConnection is mocked to return null, so no connection exists
       await expect(
         caller.sync.setActiveBudgetApi({ value: "ynab" }),
-      ).rejects.toThrow(/No ynab connection configured/);
+      ).rejects.toThrow(
+        "No YNAB connection is set up. Save its credentials in Settings → Integrations first.",
+      );
     });
 
     it("throws PRECONDITION_FAILED when activating actual without connection", async () => {
       await expect(
         caller.sync.setActiveBudgetApi({ value: "actual" }),
-      ).rejects.toThrow(/No actual connection configured/);
+      ).rejects.toThrow("No Actual Budget connection is set up.");
     });
   });
 

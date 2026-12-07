@@ -13,6 +13,7 @@ import {
   setSavingsGoalLink,
 } from "@/server/data/category-links";
 import { serviceEnum } from "./_shared";
+import { notLinkedRefusal } from "@/lib/config/display-labels";
 import { syncAllNames } from "@/server/services/sync/sync-names";
 
 export const syncNamesRouter = createTRPCRouter({
@@ -29,7 +30,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link?.categoryName) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Item not linked to API category",
+          message: notLinkedRefusal("budget item", input.service),
         });
       }
       await ctx.db
@@ -62,7 +63,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Item not linked to API category",
+          message: notLinkedRefusal("budget item", input.service),
         });
       }
       await setBudgetItemLink(ctx.db, {
@@ -107,7 +108,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link?.categoryName) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Goal not linked to API category",
+          message: notLinkedRefusal("savings goal", input.service),
         });
       }
       await ctx.db
@@ -141,7 +142,7 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Goal not linked to API category",
+          message: notLinkedRefusal("savings goal", input.service),
         });
       }
       await setSavingsGoalLink(ctx.db, {

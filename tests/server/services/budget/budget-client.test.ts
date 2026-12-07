@@ -23,6 +23,10 @@ import {
   requireBudgetClient,
   requireBudgetProfile,
 } from "@/server/services/budget/budget-client";
+import {
+  NO_BUDGET_APP_REFUSAL,
+  noConnectionRefusal,
+} from "@/lib/config/display-labels";
 
 const db = {} as Db;
 
@@ -36,7 +40,7 @@ describe("requireActiveBudgetApi", () => {
   it("refuses when no budget API is active", async () => {
     await expect(requireActiveBudgetApi(db)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: "No budget API active",
+      message: NO_BUDGET_APP_REFUSAL,
     });
   });
 
@@ -51,7 +55,7 @@ describe("requireBudgetClient", () => {
     m.client = {};
     await expect(requireBudgetClient(db)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: "No budget API active",
+      message: NO_BUDGET_APP_REFUSAL,
     });
   });
 
@@ -59,7 +63,7 @@ describe("requireBudgetClient", () => {
     m.active = "actual";
     await expect(requireBudgetClient(db)).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
-      message: "Budget API client not available",
+      message: noConnectionRefusal("actual"),
     });
   });
 

@@ -12,6 +12,7 @@ import { describe, it, expect, vi } from "vitest";
 import { fireEvent, screen } from "@testing-library/react";
 import { seededPage } from "../baseline/screen-mount";
 import { mutationCalls } from "./trpc-mock";
+import { formatCurrency } from "@/lib/utils/format";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("../baseline/screen-mount")).screenTrpc(
@@ -85,5 +86,29 @@ describe("House page", () => {
       },
     ]);
     expect(screen.getByText("2018 · Paid-Off Loan")).toBeTruthy();
+  });
+
+  it("shows Net Worth's mortgage balance and equity when two loans are owed", async () => {
+    const { caller } = page.household();
+    await caller.mortgage.mortgageLoans.create({
+      name: "Second Loan",
+      isActive: true,
+      interestRate: "0.05",
+      termYears: 30,
+      originalLoanAmount: "200000",
+      firstPaymentDate: "2020-01-01",
+      principalAndInterest: "1073.64",
+      propertyValuePurchase: "250000",
+    } as never);
+    const { current } = await caller.assets.computeSummary({});
+    page.fresh();
+    await page.mount();
+    const card = (title: string) =>
+      screen.getByRole("heading", { name: title }).closest(".rounded-lg")!
+        .textContent;
+    expect(card("Mortgage Balance")).toContain(
+      formatCurrency(current.mortgageBalance),
+    );
+    expect(card("Equity")).toContain(formatCurrency(current.houseEquity));
   });
 });

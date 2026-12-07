@@ -1,6 +1,6 @@
-/** Loan dates: month steps on a schedule, the one rule for when an inactive loan ended, and
- *  the note naming a loan that rule gives no end. */
-import type { MortgageLoanInput } from "./mortgage.types";
+/** Loan dates: month steps on a schedule, the rules for when a loan ended (an inactive one's
+ *  end, an active one's payoff), and the note naming a loan those rules give no end. */
+import type { MortgageLoanInput, MortgageLoanResult } from "./mortgage.types";
 
 /**
  * Adds N months to a date, clamping the day to the last day of the target month.
@@ -32,6 +32,29 @@ export function loanEndDate(
     loan.paidOffDate ??
     (successor ? addMonths(successor.startDate, -1) : undefined)
   );
+}
+
+/** An active loan's balance at `asOfDate`: from its Paid Off Date on, the date the projection
+ *  ends its payment, it owes nothing, and `endedBalance` is what the payoff paid. Its schedule
+ *  and the figures read from it are left as they are. */
+export function payoff(
+  loan: MortgageLoanInput,
+  result: MortgageLoanResult,
+  asOfDate: Date,
+): MortgageLoanResult {
+  const end = loan.paidOffDate;
+  if (!end || asOfDate < end) return result;
+  const paid = result.amortizationSchedule.filter((e) => e.date < end);
+  return {
+    ...result,
+    paidOffDate: end,
+    endedBalance: paid.at(-1)?.balance ?? loan.originalBalance,
+    currentBalance: 0,
+    payoffPercent: 1,
+    apiBalance: undefined,
+    apiBalanceDate: undefined,
+    calculatedBalance: undefined,
+  };
 }
 
 /** A note naming each inactive loan that `loanEndDate` gives no end, as its balance is left out. */

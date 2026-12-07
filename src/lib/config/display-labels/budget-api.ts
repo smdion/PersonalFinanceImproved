@@ -21,3 +21,26 @@ export function budgetApiServiceLabel(
   if (service === "simplefin") return "SimpleFIN";
   return "the budget API";
 }
+
+/** Said when a sync needs a budget app and none is chosen. */
+export const NO_BUDGET_APP_REFUSAL =
+  "No budget app is chosen for sync. Choose one in Settings → Integrations.";
+
+/** Said when a budget item or savings goal has no category linked in the
+ *  budget app. */
+export function notLinkedRefusal(
+  what: "budget item" | "savings goal",
+  service: string,
+): string {
+  return `This ${what} isn't linked to any ${budgetApiServiceLabel(service)} category. Link it first.`;
+}
+
+/** A pull refused before Ledgr holds the budget app's current month. */
+export function noSyncedMonthRefusal(service: string): string {
+  return `Ledgr has no copy of this month from ${budgetApiServiceLabel(service)} yet. Run Sync first.`;
+}
+
+/** Said when a budget app is chosen, tested or synced with no saved credentials. */
+export function noConnectionRefusal(service: string): string {
+  return `No ${budgetApiServiceLabel(service)} connection is set up. Save its credentials in Settings → Integrations first.`;
+}
