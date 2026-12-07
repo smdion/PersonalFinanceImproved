@@ -24,6 +24,7 @@ import {
   unknownLumpSumTargetNotes,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { isRecord } from "@/lib/utils/is-record";
+import { isFraction } from "@/lib/utils/zod-fields";
 import {
   CATEGORY_FIELDS,
   readableSavedRows,
@@ -239,7 +240,7 @@ export function knownSavedRouting(settings: {
 
 /** A saved split share as its writer's schema allows it: 0 to 1. */
 const isShare = (value: unknown) =>
-  typeof value === "number" && value >= 0 && value <= 1;
+  typeof value === "number" && isFraction(value);
 
 /** The notes for a saved order or splits `knownSavedRouting` reads as unset. */
 const ORDER_NOT_A_LIST_NOTE =

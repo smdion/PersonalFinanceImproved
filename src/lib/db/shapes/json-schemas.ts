@@ -13,7 +13,7 @@ import {
   employerMatchTypeSchema,
 } from "@/lib/config/enum-values.schema";
 import { ROTH_IRA_ROUTE_VALUES } from "@/lib/config/enum-values";
-import { zDecimal } from "@/lib/utils/zod-fields";
+import { isFraction, zDecimal } from "@/lib/utils/zod-fields";
 import { w4FilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { isCalendarDate } from "@/lib/utils/date";
 import { roundToCents } from "@/lib/utils/math";
@@ -86,8 +86,7 @@ export const ltcgBracketsSchema = z
   })
   .refine(
     (b) =>
-      b.every((e) => e.rate >= 0 && e.rate <= 1) &&
-      nonDecreasing(b.map((e) => e.rate)),
+      b.every((e) => isFraction(e.rate)) && nonDecreasing(b.map((e) => e.rate)),
     { message: "LTCG rates must be 0–100% and go up" },
   );
 

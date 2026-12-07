@@ -11,12 +11,13 @@ export const zDecimal = z
     message: "Must be a valid number",
   });
 
-/** A decimal string between 0 and 1: a share stored as a fraction (0.06 is
- *  6%), never a whole-number percent. */
-export const zFraction = zDecimal.refine(
-  (v) => Number(v) >= 0 && Number(v) <= 1,
-  { message: "Must be a fraction between 0 and 1 (0.06 for 6%)" },
-);
+/** A share stored as a fraction (0.06 is 6%) lies between 0 and 1. */
+export const isFraction = (n: number) => n >= 0 && n <= 1;
+
+/** A decimal string holding a fraction, never a whole-number percent. */
+export const zFraction = zDecimal.refine((v) => isFraction(Number(v)), {
+  message: "Must be a fraction between 0 and 1 (0.06 for 6%)",
+});
 
 /** The largest dollar figure a money column holds (decimal(14,2)). */
 const MONEY_LIMIT = 999_999_999_999.99;

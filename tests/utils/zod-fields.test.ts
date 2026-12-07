@@ -5,7 +5,9 @@
  */
 import { describe, it, expect } from "vitest";
 import {
+  isFraction,
   zCalendarDate,
+  zFraction,
   zId,
   zMoneyNumber,
   zMonthKey,
@@ -109,5 +111,20 @@ describe("zMoneyNumber", () => {
     [Number.NaN, false],
   ])("%d accepted: %s", (amount, accepted) => {
     expect(zMoneyNumber.safeParse(amount).success).toBe(accepted);
+  });
+});
+
+describe("isFraction and zFraction", () => {
+  it.each([
+    [0, true],
+    [0.06, true],
+    [1, true],
+    [-0.01, false],
+    [1.01, false],
+    [6, false],
+    [Number.NaN, false],
+  ])("%d is a fraction: %s", (n, fraction) => {
+    expect(isFraction(n)).toBe(fraction);
+    expect(zFraction.safeParse(String(n)).success).toBe(fraction);
   });
 });

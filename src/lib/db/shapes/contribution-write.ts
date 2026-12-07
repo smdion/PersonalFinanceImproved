@@ -2,7 +2,7 @@
  *  pays a negative match, each number in range and each dollar amount in whole cents. The
  *  stored-JSON schemas still read any of them, so these are write-only. */
 import { z } from "zod/v4";
-import { zDecimal, zMoneyNumber } from "@/lib/utils/zod-fields";
+import { isFraction, zDecimal, zMoneyNumber } from "@/lib/utils/zod-fields";
 import { centsOf } from "@/lib/utils/math";
 import {
   contribAccountActiveFieldsPatchSchema,
@@ -15,13 +15,13 @@ const MATCH_BELOW_ZERO = "An employer match can't be below 0";
 const OUT_OF_RANGE = "Too large for this field";
 
 /** A match rate is a fraction (0.5 is 50%; 100 refuses nonsense); a cap, a
- *  share of pay, is at most 1. A dollar figure or a contribution is held to
- *  a money column's range. Fields not sent pass. */
+ *  share of pay, is a fraction (below 0 is refuseNegativeMatch's). A dollar
+ *  figure or a contribution is held to a money column's range. */
 const FIELD_FITS: Record<string, (n: number) => boolean> = {
   contributionValue: (n) => zMoneyNumber.safeParse(n).success,
   employerMatchValue: (n) => zMoneyNumber.safeParse(n).success,
   employerMatchRate: (n) => n <= 100,
-  employerMaxMatchPct: (n) => n <= 1,
+  employerMaxMatchPct: (n) => n < 0 || isFraction(n),
   amountPerPeriod: (n) => zMoneyNumber.safeParse(n).success,
 };
 
