@@ -121,7 +121,7 @@ export function OverridesPanel({
         year: o.projectionYear,
         phase: "life",
         type: "Budget",
-        summary: `${formatCurrency(o.overrideMonthlyBudget * 12)}/yr${o.notes ? ` (${o.notes})` : ""}`,
+        summary: `${formatCurrency(o.overrideMonthlyBudget * 12)}/yr (today's $)${o.notes ? ` (${o.notes})` : ""}`,
         color: "indigo",
         onDelete: () => state.deleteBudgetOverride.mutate({ id: o.id }),
       });
