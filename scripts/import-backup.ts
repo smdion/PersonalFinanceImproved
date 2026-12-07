@@ -12,6 +12,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { withAsyncTransactions } from "../src/lib/db/sqlite-transactions";
 import { loadEnvFile } from "../src/lib/db/env-file";
+import { readSchemaVersion } from "../src/lib/db/backup/schema-version";
 
 function getDialect(): "postgresql" | "sqlite" {
   const url = process.env.DATABASE_URL;
@@ -24,19 +25,10 @@ function getDialect(): "postgresql" | "sqlite" {
   return "sqlite";
 }
 
-function readSchemaVersion(): string {
+/** The latest migration tag (readSchemaVersion); "unknown" when the journal can't be read. */
+function currentSchemaVersion(): string {
   try {
-    const dialect = getDialect();
-    const journalDir = dialect === "postgresql" ? "drizzle" : "drizzle-sqlite";
-    const journalPath = path.join(
-      process.cwd(),
-      journalDir,
-      "meta",
-      "_journal.json",
-    );
-    const journal = JSON.parse(fs.readFileSync(journalPath, "utf-8"));
-    const entries = journal.entries;
-    return entries?.[entries.length - 1]?.tag ?? "unknown";
+    return readSchemaVersion();
   } catch {
     return "unknown";
   }
@@ -110,7 +102,7 @@ async function run() {
     process.exit(1);
   }
 
-  const currentVersion = readSchemaVersion();
+  const currentVersion = currentSchemaVersion();
   console.error(`Target: ${describeTarget()}`);
   console.error(`Backup schema: ${backup.schemaVersion}`);
   console.error(`Current schema: ${currentVersion}`);

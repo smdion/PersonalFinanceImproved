@@ -131,7 +131,7 @@
   },
   "src/lib/db/backup/version-logic.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 3
+      "count": 2
     }
   },
   "src/lib/hooks/use-paycheck-person-views.ts": {

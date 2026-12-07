@@ -7,12 +7,12 @@
  */
 
 import * as fs from "fs";
-import * as path from "path";
 import { fileURLToPath } from "node:url";
 import type { ClientBase } from "pg";
 import type BetterSqlite3 from "better-sqlite3";
 import { VERSION_TABLE_NAMES } from "../src/lib/db/backup/version-tables";
 import { writeBackupFile } from "../src/lib/db/backup/backup-file";
+import { readSchemaVersion } from "../src/lib/db/backup/schema-version";
 import { loadEnvFile } from "../src/lib/db/env-file";
 
 function getDialect(): "postgresql" | "sqlite" {
@@ -26,19 +26,10 @@ function getDialect(): "postgresql" | "sqlite" {
   return "sqlite";
 }
 
-function readSchemaVersion(): string {
+/** The latest migration tag (readSchemaVersion); "unknown" when the journal can't be read. */
+function currentSchemaVersion(): string {
   try {
-    const dialect = getDialect();
-    const journalDir = dialect === "postgresql" ? "drizzle" : "drizzle-sqlite";
-    const journalPath = path.join(
-      process.cwd(),
-      journalDir,
-      "meta",
-      "_journal.json",
-    );
-    const journal = JSON.parse(fs.readFileSync(journalPath, "utf-8"));
-    const entries = journal.entries;
-    return entries?.[entries.length - 1]?.tag ?? "unknown";
+    return readSchemaVersion();
   } catch {
     return "unknown";
   }
@@ -153,7 +144,7 @@ async function run() {
   const outPath = outIndex >= 0 ? args[outIndex + 1] : null;
 
   const dialect = getDialect();
-  const schemaVersion = readSchemaVersion();
+  const schemaVersion = currentSchemaVersion();
 
   console.error(
     `Exporting backup (dialect: ${dialect}, schema: ${schemaVersion})...`,

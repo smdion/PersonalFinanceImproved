@@ -3271,7 +3271,7 @@
   },
   "src/lib/db/backup/version-logic.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 8
+      "count": 7
     },
     "ratchet/no-unregistered-fallback": {
       "count": 1

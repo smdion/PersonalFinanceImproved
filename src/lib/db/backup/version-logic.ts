@@ -3,8 +3,6 @@
  * today's rows under its truncate's lock. Versions share the live database: keep external backups.
  */
 
-import { readFileSync } from "fs";
-import { join } from "path";
 import { sql, eq } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import * as schema from "../schema";
@@ -38,6 +36,7 @@ import { log } from "@/lib/logger";
 import { transformFromSource } from "./restore-source";
 import { versionRetention } from "./version-retention";
 import { writeStamp } from "@/lib/utils/clock";
+import { readSchemaVersion } from "./schema-version";
 
 /** An INSERT's columns: the union of every row's keys, since a backup transform can append a
  *  row with other keys (rows[0] alone would drop columns or NULL a NOT NULL one). */
@@ -49,22 +48,10 @@ function unionColumns(rows: Record<string, unknown>[]): string[] {
   return [...seen];
 }
 
-/**
- * Derive CURRENT_SCHEMA_VERSION from the drizzle journal automatically.
- * This reads drizzle/meta/_journal.json and picks the tag of the last entry,
- * so the version stays in sync with migrations without manual updates.
- */
-function readSchemaVersion(): string {
+/** The latest migration tag (readSchemaVersion); "unknown", logged, when the journal can't be read. */
+function currentSchemaVersion(): string {
   try {
-    const journalPath = join(process.cwd(), "drizzle", "meta", "_journal.json");
-    const journal = JSON.parse(readFileSync(journalPath, "utf-8")) as {
-      entries: { tag: string }[];
-    };
-    const entries = journal.entries; // parsed from disk, cast: kept guarded
-    if (!entries || entries.length === 0) {
-      throw new Error("No entries in drizzle journal");
-    }
-    return entries[entries.length - 1]!.tag;
+    return readSchemaVersion();
   } catch (err) {
     // During build or if journal is missing, fall back to a safe default
     log("warn", "schema_version_read_failed", {
@@ -75,7 +62,7 @@ function readSchemaVersion(): string {
 }
 
 /** Latest migration tag — derived from drizzle/meta/_journal.json at startup. */
-const CURRENT_SCHEMA_VERSION = readSchemaVersion();
+const CURRENT_SCHEMA_VERSION = currentSchemaVersion();
 
 type CreateVersionInput = {
   name: string;
