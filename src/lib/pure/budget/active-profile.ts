@@ -1,9 +1,8 @@
-/**
- * The active-profile predicate for callers that already hold every profile in memory
- * (same rule as `getActiveBudgetProfile`).
- */
-export function pickActiveBudgetProfile<T extends { isActive: boolean }>(
-  profiles: T[],
-): T | undefined {
-  return profiles.find((p) => p.isActive);
+/** The active budget profile; every reader of it goes through here. Two rows
+ *  marked active read as the lowest id, the one created first. */
+export function pickActiveBudgetProfile<
+  T extends { id: number; isActive: boolean },
+>(profiles: readonly T[]): T | undefined {
+  const marked = profiles.filter((p) => p.isActive);
+  return marked.sort((a, b) => a.id - b.id)[0];
 }

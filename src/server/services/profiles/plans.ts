@@ -23,6 +23,7 @@ import { resolveRetirementProfileIdFrom } from "@/lib/pure/household/retirement-
 import type { Permission } from "@/lib/config/permissions";
 import type { Db } from "@/lib/db";
 import { upsertSetting } from "@/server/data/settings";
+import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { userHasPermission } from "@/server/data/request-scope";
 import {
   ACTIVE_SETTING_KEY,
@@ -113,15 +114,12 @@ async function readActiveProfileIds(db: Db): Promise<PlanProfileIds> {
     db
       .select({ id: schema.retirementProfiles.id })
       .from(schema.retirementProfiles),
-    db
-      .select({ id: schema.budgetProfiles.id })
-      .from(schema.budgetProfiles)
-      .where(eq(schema.budgetProfiles.isActive, true)),
+    getActiveBudgetProfile(db),
   ]);
   return {
     salary: activeProfileIdFrom(settings, "salary"),
     contribution: activeProfileIdFrom(settings, "contribution"),
-    budget: activeBudget[0]?.id ?? null,
+    budget: activeBudget?.id ?? null,
     retirement: resolveRetirementProfileIdFrom(settings, retirementProfiles),
   };
 }
