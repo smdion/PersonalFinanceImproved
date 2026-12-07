@@ -1,7 +1,7 @@
 /**
  * buildProjectionContext — builds the immutable context for a projection run.
  */
-import { runInflationPath } from "../inflation-path";
+import { runInflationPath, type InflationPath } from "../inflation-path";
 import type { ProjectionInput } from "../types/projection-result";
 import type { AccountCategory } from "../../../config/account-types";
 import {
@@ -90,10 +90,8 @@ export function buildProjectionContext(
     }
   }
 
-  // Build budget override map (monthly budget -> annual; sticky-forward)
-  const budgetOverrideMap = new Map<number, number>();
-  for (const o of input.budgetOverrides)
-    budgetOverrideMap.set(o.year, o.value * MONTHS_PER_YEAR);
+  const inflation = runInflationPath(input, validated);
+  const budgetOverrideMap = typedBudgetByYear(input, inflation);
 
   // Build brokerage goals by year (sorted by priority within each year)
   const brokerageGoalsByYear = new Map<number, BrokerageGoal[]>();
@@ -149,7 +147,7 @@ export function buildProjectionContext(
     salaryGrowthRate: validated.salaryGrowthRate,
     planInflationRate: validated.inflationRate,
     validatedPostRetirementInflation: validated.postRetirementInflationRate,
-    inflation: runInflationPath(input, validated),
+    inflation,
     salaryOverrideMap,
     perPersonSalaryOverrides,
     budgetOverrideMap,
@@ -176,6 +174,21 @@ export function buildProjectionContext(
     OVERFLOW_CATEGORY,
     TAX_ADVANTAGED,
   };
+}
+
+/** Each year's typed budget change, annual and in that year's dollars: a
+ *  today's-dollar change grows by the run's inflation to its year. */
+function typedBudgetByYear(
+  input: ProjectionInput,
+  inflation: InflationPath,
+): Map<number, number> {
+  const baseYear = input.asOfDate.getFullYear();
+  const byYear = new Map<number, number>();
+  for (const o of input.budgetOverrides) {
+    const growth = o.nominal ? 1 : inflation.growth(o.year - baseYear);
+    byYear.set(o.year, o.value * MONTHS_PER_YEAR * growth);
+  }
+  return byYear;
 }
 
 /** A person's name, for a warning: their Social Security entry's, else an account's owner's. */

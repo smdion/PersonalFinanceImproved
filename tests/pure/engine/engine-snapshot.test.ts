@@ -160,9 +160,9 @@ function roundDeep(obj: unknown, decimals = 2): any {
 }
 
 /** Extract key metrics from engine result for snapshot comparison. */
-/** A budget change (monthly) typed for `from`, carried with inflation into
- *  the retirement year, stated in today's dollars: the Retirement budget a
- *  fixture gives so its retirement starts from the figure it carried. */
+/** A monthly figure grown at `rate` from the year after `from` to the
+ *  retirement year, stated in today's dollars: the Retirement budget a
+ *  fixture with a budget change for `from` gives. */
 function carriedBudget(
   monthly: number,
   from: number,

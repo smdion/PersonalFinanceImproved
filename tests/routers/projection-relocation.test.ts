@@ -510,6 +510,51 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
+  it("spends a relocation year once inflated: the schedule's rows are in their year's dollars, so the engine doesn't grow them again", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      const moveYear = new Date().getFullYear() + 1;
+      const adjustedYear = moveYear + 1;
+
+      const result = await caller.projection.computeRelocationFiProjection({
+        currentProfileId,
+        currentBudgetColumn: 0,
+        currentExpenseOverride: null,
+        currentContributionProfileId: null,
+        relocationProfileId: relocProfileId,
+        relocationBudgetColumn: 0,
+        relocationExpenseOverride: null,
+        relocationContributionProfileId: null,
+        yearAdjustments: [{ year: adjustedYear, monthlyExpenses: 1800 }],
+        largePurchases: [],
+        moveYear,
+      });
+      assert(result && !("notConfigured" in result));
+
+      // Year 0 is the engine's first row; the plan's inflation is 3%.
+      const baseYear = result.projectionRows[0]!.year;
+      const grown = (monthly: number, year: number) =>
+        monthly * 12 * 1.03 ** (year - baseYear);
+      const relocationRun = (year: number) =>
+        result.projectionRows.find((r) => r.year === year)!.relocationExpenses;
+      const movingRun = (year: number) =>
+        result.blendedRows!.find((r) => r.year === year)!.expenses;
+      // The relocation run and the run moving partway both spend each
+      // schedule row as sent: the $1,500 budget and the $1,800 adjustment,
+      // each grown once, from year 0 to its year.
+      expect(relocationRun(adjustedYear)).toBeCloseTo(
+        grown(1800, adjustedYear),
+        1,
+      );
+      expect(movingRun(moveYear)).toBeCloseTo(grown(1500, moveYear), 1);
+      expect(movingRun(adjustedYear)).toBeCloseTo(grown(1800, adjustedYear), 1);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("a year adjustment naming a Budget Profile and column spends that column, as the analysis card does", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

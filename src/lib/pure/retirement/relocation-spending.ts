@@ -1,5 +1,8 @@
 /** A relocation scenario's spending: today's, for the analysis card, and a year at a time, for the FI projection. */
-import type { ProjectionInput } from "@/lib/pure/engine/types";
+import type {
+  BudgetYearOverride,
+  ProjectionInput,
+} from "@/lib/pure/engine/types";
 import { budgetShareLeft, isWorkingYear } from "@/lib/pure/engine";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
@@ -152,10 +155,11 @@ export function relocationExpenseSchedule(
   };
   // Stops at the first retirement year: a budget override there replaces the seeded
   // retirement budget (and later years inflate from it).
+  // Each row is already inflated to its year, so the engine spends it as typed.
   return (from: number) => {
-    const schedule: { year: number; value: number }[] = [];
+    const schedule: BudgetYearOverride[] = [];
     for (let y = from; isWorkingYear(base, y); y++)
-      schedule.push({ year: y, value: monthlyFor(y) });
+      schedule.push({ year: y, value: monthlyFor(y), nominal: true });
     return schedule;
   };
 }
