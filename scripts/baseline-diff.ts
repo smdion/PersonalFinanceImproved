@@ -85,6 +85,16 @@ function git(args: string[]): string {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
 }
 
+/** A file's text at `rev`, or null when the rev has no such file. `cat-file`, not `show`:
+ *  `show` reads a missing `rev:path` with brackets as a pathspec and prints nothing. */
+export function textAtRev(rev: string, file: string): string | null {
+  try {
+    return git(["cat-file", "blob", `${rev}:${file}`]);
+  } catch {
+    return null;
+  }
+}
+
 /** The rev and the line cap, read from the arguments in any order. */
 export function parseArgs(args: string[]): { rev: string; limit: number } {
   const limitAt = args.indexOf("--limit");
@@ -103,15 +113,9 @@ function main() {
     .split("\n")
     .filter((f) => f.endsWith(".json"));
   const changes = files.flatMap((f) => {
-    let before: string | null;
-    try {
-      before = git(["show", `${rev}:${f}`]);
-    } catch {
-      before = null;
-    }
     const abs = path.join(ROOT, f);
     const after = fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null;
-    return fileChanges(f, before, after);
+    return fileChanges(f, textAtRev(rev, f), after);
   });
   for (const c of changes.slice(0, limit)) console.log(summaryLine(c));
   if (changes.length > limit)

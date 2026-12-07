@@ -9,6 +9,7 @@ import {
   fileChanges,
   parseArgs,
   summaryLine,
+  textAtRev,
 } from "../../scripts/baseline-diff";
 import { splitFailures, summary } from "../../scripts/vitest-failures";
 
@@ -67,6 +68,20 @@ describe("baseline-diff", () => {
       limit: 5,
     });
     expect(parseArgs([])).toEqual({ rev: "HEAD", limit: 200 });
+  });
+
+  it("reads a baseline file the rev lacks as absent, brackets in its name included", () => {
+    const named = "projection.computeRothConversionWhatIf[explicit].json";
+    const stored = `tests/baseline/__baseline__/e2e-b/${named}`;
+    expect(JSON.parse(textAtRev("HEAD", stored) ?? "null")).toBeTypeOf(
+      "object",
+    );
+    expect(
+      textAtRev(
+        "HEAD",
+        `tests/baseline/__baseline__/no-such-household/${named}`,
+      ),
+    ).toBeNull();
   });
 });
 
