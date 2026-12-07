@@ -1,14 +1,15 @@
 // Relocation decision tool types.
 
+/** A year adjustment's Budget Profile and its column; column null when it names none. */
+export type YearAdjustmentBudget = { profileId: number; column: number | null };
+
 /** Year-specific expense adjustment for relocation analysis. */
 export type RelocationYearAdjustment = {
   year: number;
-  /** Monthly expense override for the relocation scenario in that year. When using a budget profile, this is resolved server-side. */
+  /** The typed monthly amount; read only when the adjustment names no Budget Profile. */
   monthlyExpenses: number;
-  /** Optional budget profile ID — when set, monthlyExpenses is resolved from this profile+column server-side. */
-  profileId?: number;
-  /** Budget column index within the profile. Required when profileId is set. */
-  budgetColumn?: number;
+  /** The Budget Profile and column the year spends, read server-side. */
+  budget?: YearAdjustmentBudget;
   notes?: string;
 };
 

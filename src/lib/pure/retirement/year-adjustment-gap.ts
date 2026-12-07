@@ -8,10 +8,7 @@ export type YearAdjustmentGap =
 /** A gone profile first, then a missing column; a typed amount below $0 (the save refuses one; a
  *  stored one can hold it). Null when the adjustment can be spent. */
 export function yearAdjustmentGap(
-  adjustment: Pick<
-    RelocationYearAdjustment,
-    "profileId" | "budgetColumn" | "monthlyExpenses"
-  >,
+  adjustment: Pick<RelocationYearAdjustment, "budget" | "monthlyExpenses">,
   profiles: readonly { id: number }[],
 ): YearAdjustmentGap | null {
   const budget = yearAdjustmentBudget(adjustment);

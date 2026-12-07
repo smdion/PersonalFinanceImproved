@@ -5,16 +5,31 @@
  */
 import { z } from "zod/v4";
 import { zCentsNumber, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
+import { withGroupedBudget } from "./year-adjustment-budget-entry";
 
 /** A Relocation year adjustment as stored and as both queries take it; a profile id naming no
- *  profile (0 included) reads as a gone profile. */
-export const yearAdjustmentSchema = z.object({
+ *  profile (0 included) reads as a gone profile, and a null column as none named. */
+const yearAdjustmentFields = z.object({
   year: zYear,
   monthlyExpenses: zCentsNumber,
-  profileId: zInt4.optional(),
-  budgetColumn: zInt4.min(0).optional(),
+  budget: z
+    .object({ profileId: zInt4, column: zInt4.min(0).nullable() })
+    .optional(),
   notes: z.string().optional(),
 });
+
+/** A year adjustment as a page opened before the upgrade sends it: profile and column as two keys. */
+type PairedYearAdjustment = Omit<
+  z.input<typeof yearAdjustmentFields>,
+  "budget"
+> & { profileId: number; budgetColumn?: number };
+
+/** Either shape, read as the tag stores it. */
+const grouped = (
+  entry: z.input<typeof yearAdjustmentFields> | PairedYearAdjustment,
+) => withGroupedBudget(entry);
+
+export const yearAdjustmentSchema = z.preprocess(grouped, yearAdjustmentFields);
 
 /** A Relocation large purchase as stored and as both queries take it; a field outside what the
  *  save takes reads leniently, with a note (readLargePurchases). */
@@ -64,9 +79,13 @@ export const relocationQuerySchema = relocationScenarioFieldsSchema.extend({
 
 /** A year adjustment as the save takes it: a typed amount of $0 or more, and a Budget Profile
  *  only with its column. */
-const savedYearAdjustmentSchema = yearAdjustmentSchema
-  .extend({ monthlyExpenses: zCentsNumber.min(0), profileId: zId.optional() })
-  .refine((a) => !a.profileId || a.budgetColumn != null);
+const savedYearAdjustmentSchema = z.preprocess(
+  grouped,
+  yearAdjustmentFields.extend({
+    monthlyExpenses: zCentsNumber.min(0),
+    budget: z.object({ profileId: zId, column: zInt4.min(0) }).optional(),
+  }),
+);
 
 /** relocation_scenarios.params as the save request sends it: every field named, row ids only, no
  *  amount below $0. */

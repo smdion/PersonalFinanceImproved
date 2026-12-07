@@ -1,0 +1,5 @@
+-- v0.11.3 a year adjustment's Budget Profile and column as one value (tag 0033). No schema
+-- change: the converter in src/lib/db/migrate/v0113-year-adjustment-budget.ts runs after this
+-- SQL, as restore runs it on an older backup. Each relocation year adjustment holding profileId
+-- gets budget: { profileId, column } and loses profileId and budgetColumn, values unchanged.
+-- A replay finds nothing: no adjustment then holds profileId.

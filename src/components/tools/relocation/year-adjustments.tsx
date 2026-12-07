@@ -222,8 +222,7 @@ export function RelocationYearAdjustments({
                         id: crypto.randomUUID(),
                         year,
                         monthlyExpenses: 0,
-                        profileId: profId,
-                        budgetColumn: col,
+                        budget: { profileId: profId, column: col },
                         notes: relocAdjForm.notes || undefined,
                       },
                     ].sort((a, b) => a.year - b.year);

@@ -9,22 +9,22 @@ describe("yearAdjustmentGap", () => {
     ["a negative typed amount", { monthlyExpenses: -1 }, "negative-amount"],
     [
       "a profile with its column",
-      { monthlyExpenses: 0, profileId: 1, budgetColumn: 0 },
+      { monthlyExpenses: 0, budget: { profileId: 1, column: 0 } },
       null,
     ],
     [
       "a profile without its column",
-      { monthlyExpenses: 0, profileId: 1 },
+      { monthlyExpenses: 0, budget: { profileId: 1, column: null } },
       "no-column",
     ],
     [
       "a gone profile",
-      { monthlyExpenses: 0, profileId: 9, budgetColumn: 0 },
+      { monthlyExpenses: 0, budget: { profileId: 9, column: 0 } },
       "profile-gone",
     ],
     [
       "a gone profile without a column",
-      { monthlyExpenses: 0, profileId: 9 },
+      { monthlyExpenses: 0, budget: { profileId: 9, column: null } },
       "profile-gone",
     ],
   ])("reads %s", (_, adjustment, gap) => {

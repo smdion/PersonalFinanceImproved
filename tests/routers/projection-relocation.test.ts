@@ -597,8 +597,7 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
           {
             year: nextYear,
             monthlyExpenses: 0,
-            profileId: leanId,
-            budgetColumn: 1,
+            budget: { profileId: leanId, column: 1 },
           },
         ],
         largePurchases: [],
@@ -625,6 +624,28 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
       // The card spends the same column for that year on its relocation path.
       expect(cardRow.hasAdjustment).toBe(true);
       expect(cardRow.relocationExpenses).toBe(1200 * 12);
+
+      // A page opened before the upgrade sends the profile and column as two keys; both read alike.
+      const stale = {
+        ...input,
+        yearAdjustments: [
+          {
+            year: nextYear,
+            monthlyExpenses: 0,
+            profileId: leanId,
+            budgetColumn: 1,
+          },
+        ],
+      };
+      const staleResult =
+        await caller.projection.computeRelocationFiProjection(stale);
+      assert(staleResult && !("notConfigured" in staleResult));
+      expect(staleResult.projectionRows).toEqual(result.projectionRows);
+      const staleCard =
+        await caller.projection.computeRelocationAnalysis(stale);
+      expect(staleCard.result!.projectionByYear).toEqual(
+        card.result!.projectionByYear,
+      );
     } finally {
       cleanup();
     }
@@ -1185,13 +1206,24 @@ describe("projection.relocationScenarios additional", () => {
   });
 
   it.each([
-    ["a Budget Profile without its column", { profileId: 4 }, false],
+    [
+      "a Budget Profile without its column",
+      { budget: { profileId: 4, column: null } },
+      false,
+    ],
     [
       "a Budget Profile with its column",
-      { profileId: 4, budgetColumn: 0 },
+      { budget: { profileId: 4, column: 0 } },
       true,
     ],
     ["a typed amount", {}, true],
+    // A page opened before the upgrade sends the two keys.
+    ["a profile id alone, as two keys", { profileId: 4 }, false],
+    [
+      "a profile id and its column, as two keys",
+      { profileId: 4, budgetColumn: 0 },
+      true,
+    ],
   ])("a saved year adjustment naming %s", async (_, source, accepted) => {
     const ctx = await createTestCaller(adminSession);
     try {
@@ -1202,8 +1234,21 @@ describe("projection.relocationScenarios additional", () => {
           yearAdjustments: [{ year: 2027, monthlyExpenses: 0, ...source }],
         },
       });
-      if (accepted) await expect(saved).resolves.toBeDefined();
-      else await expect(saved).rejects.toThrow(/yearAdjustments/);
+      if (!accepted) {
+        await expect(saved).rejects.toThrow(/yearAdjustments/);
+        return;
+      }
+      // Stored as one budget value, whichever shape was sent.
+      const row = await saved;
+      assert(row);
+      const [stored] = row.params.yearAdjustments;
+      expect(stored).not.toHaveProperty("profileId");
+      expect(stored).not.toHaveProperty("budgetColumn");
+      expect(stored?.budget).toEqual(
+        Object.keys(source).length === 0
+          ? undefined
+          : { profileId: 4, column: 0 },
+      );
     } finally {
       ctx.cleanup();
     }

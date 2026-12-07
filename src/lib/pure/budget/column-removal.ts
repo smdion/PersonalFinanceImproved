@@ -40,13 +40,18 @@ export function relocationParamsAfterColumnRemoval(
   };
   let next = shiftPair(params, "currentProfileId", "currentBudgetColumn");
   next = shiftPair(next, "relocationProfileId", "relocationBudgetColumn");
+  // A year adjustment's pair is its `budget` value.
+  const shiftBudget = (adjustment: unknown): unknown => {
+    if (!isRecord(adjustment) || !isRecord(adjustment.budget))
+      return adjustment;
+    const budget = shiftPair(adjustment.budget, "profileId", "column");
+    return budget === adjustment.budget
+      ? adjustment
+      : { ...adjustment, budget };
+  };
   const adjustments = next.yearAdjustments;
   if (Array.isArray(adjustments)) {
-    const shiftedAdjustments = adjustments.map((adjustment: unknown) =>
-      isRecord(adjustment)
-        ? shiftPair(adjustment, "profileId", "budgetColumn")
-        : adjustment,
-    );
+    const shiftedAdjustments = adjustments.map(shiftBudget);
     if (shiftedAdjustments.some((entry, i) => entry !== adjustments[i]))
       next = { ...next, yearAdjustments: shiftedAdjustments };
   }

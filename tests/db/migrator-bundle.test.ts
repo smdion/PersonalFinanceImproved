@@ -59,6 +59,8 @@ describe("the migrator bundle", () => {
         "src/lib/db/migrate/v0112-bonus-year.ts",
         "src/lib/db/migrate/v0112-retirement-budget.ts",
         "src/lib/db/migrate/v0112-budget-changes.ts",
+        "src/lib/db/migrate/v0113-year-adjustment-budget.ts",
+        "src/lib/db/shapes/year-adjustment-budget-entry.ts",
         "src/lib/db/migrate/v0106-active-fields.ts",
         "src/lib/db/migrate/v0106-performance-category.ts",
         "src/lib/db/migrate/v0106-retired-limits.ts",

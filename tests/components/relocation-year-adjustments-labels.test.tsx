@@ -35,7 +35,12 @@ describe("RelocationYearAdjustments labels", () => {
       <RelocationYearAdjustments
         budgetInfo={{ relocationProfiles: [] } as never}
         relocYearAdjustments={[
-          { id: "a", year: 2030, monthlyExpenses: 0, profileId: 99 },
+          {
+            id: "a",
+            year: 2030,
+            monthlyExpenses: 0,
+            budget: { profileId: 99, column: null },
+          },
         ]}
         setRelocYearAdjustments={vi.fn()}
         relocAdjMode="manual"
@@ -65,7 +70,12 @@ describe("RelocationYearAdjustments labels", () => {
           } as never
         }
         relocYearAdjustments={[
-          { id: "a", year: 2030, monthlyExpenses: 0, profileId: 7 },
+          {
+            id: "a",
+            year: 2030,
+            monthlyExpenses: 0,
+            budget: { profileId: 7, column: null },
+          },
         ]}
         setRelocYearAdjustments={vi.fn()}
         relocAdjMode="manual"

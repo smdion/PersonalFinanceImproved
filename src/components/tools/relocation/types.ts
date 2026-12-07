@@ -5,7 +5,10 @@
 // The calculator-side result type lives in `lib/` and is the authoritative
 // shape for `relocQuery.data.result`. Re-exporting lets us keep lib imports
 // local to this module.
-import type { RelocationResult as CalculatorRelocationResult } from "@/lib/pure/retirement/relocation.types";
+import type {
+  RelocationResult as CalculatorRelocationResult,
+  YearAdjustmentBudget,
+} from "@/lib/pure/retirement/relocation.types";
 import type { RouterOutputs } from "@/lib/trpc";
 
 type RelocationAnalysis = Extract<
@@ -33,8 +36,7 @@ export type YearAdjustmentRow = {
   id: string;
   year: number;
   monthlyExpenses: number;
-  profileId?: number;
-  budgetColumn?: number;
+  budget?: YearAdjustmentBudget;
   notes?: string;
 };
 

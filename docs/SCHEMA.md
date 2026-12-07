@@ -6,7 +6,7 @@
 
 ## Schema version
 
-**Schema version: `0032_v0112_part_d`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0033_v0113_year_adjustment_budget`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -43,6 +43,7 @@
 | 0030 | v0112_retirement_budget        | yes        | yes    |
 | 0031 | v0112_budget_changes           | yes        | yes    |
 | 0032 | v0112_part_d                   | yes        | yes    |
+| 0033 | v0113_year_adjustment_budget   | yes        | yes    |
 
 ## Relations
 

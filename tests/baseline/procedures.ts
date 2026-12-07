@@ -49,10 +49,13 @@ const relocationWithAdjustments = (ctx: ProcedureContext) => ({
     {
       year: 2029,
       monthlyExpenses: 0,
-      profileId: ctx.ids.budgetProfile,
-      budgetColumn: 0,
+      budget: { profileId: ctx.ids.budgetProfile, column: 0 },
     },
-    { year: 2030, monthlyExpenses: 0, profileId: ctx.ids.budgetProfile },
+    {
+      year: 2030,
+      monthlyExpenses: 0,
+      budget: { profileId: ctx.ids.budgetProfile, column: null },
+    },
     { year: 2031, monthlyExpenses: -100 },
   ],
 });

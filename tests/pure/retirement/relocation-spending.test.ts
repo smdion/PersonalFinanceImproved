@@ -8,6 +8,8 @@ import {
   scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
 import { precomputePurchases } from "@/lib/pure/retirement/relocation";
+import { yearAdjustmentSchema } from "@/lib/db/shapes/relocation-scenario";
+import { READABLE } from "../../db/year-adjustment-budget-cases";
 
 // The engine's year 0 is 2026; retirement starts in 2030.
 const base = {
@@ -263,7 +265,11 @@ describe("resolveYearAdjustments", () => {
     expect(
       resolveYearAdjustments(
         [
-          { year: 2027, monthlyExpenses: 0, profileId: 1, budgetColumn: 1 },
+          {
+            year: 2027,
+            monthlyExpenses: 0,
+            budget: { profileId: 1, column: 1 },
+          },
           { year: 2028, monthlyExpenses: 2500 },
         ],
         profiles,
@@ -273,8 +279,7 @@ describe("resolveYearAdjustments", () => {
         {
           year: 2027,
           monthlyExpenses: 3000,
-          profileId: 1,
-          budgetColumn: 1,
+          budget: { profileId: 1, column: 1 },
         },
         { year: 2028, monthlyExpenses: 2500 },
       ],
@@ -297,8 +302,7 @@ describe("resolveYearAdjustments", () => {
     const gone = {
       year: 2027,
       monthlyExpenses: 0,
-      profileId: 9,
-      budgetColumn: 0,
+      budget: { profileId: 9, column: 0 },
     };
     const typed = { year: 2028, monthlyExpenses: 2500 };
     const { adjustments, notes } = resolveYearAdjustments(
@@ -313,7 +317,13 @@ describe("resolveYearAdjustments", () => {
 
   it("names a gone profile, not the missing column, for one with neither", () => {
     const { notes } = resolveYearAdjustments(
-      [{ year: 2027, monthlyExpenses: 0, profileId: 9 }],
+      [
+        {
+          year: 2027,
+          monthlyExpenses: 0,
+          budget: { profileId: 9, column: null },
+        },
+      ],
       profiles,
     );
     expect(notes).toEqual([
@@ -322,7 +332,11 @@ describe("resolveYearAdjustments", () => {
   });
 
   it("reads one naming a profile with no column as no adjustment, with a note that says so", () => {
-    const noColumn = { year: 2027, monthlyExpenses: 0, profileId: 1 };
+    const noColumn = {
+      year: 2027,
+      monthlyExpenses: 0,
+      budget: { profileId: 1, column: null },
+    };
     const typed = { year: 2028, monthlyExpenses: 2500 };
     const { adjustments, notes } = resolveYearAdjustments(
       [noColumn, typed],
@@ -331,6 +345,30 @@ describe("resolveYearAdjustments", () => {
     expect(adjustments).toEqual([typed]);
     expect(notes).toEqual([
       "The 2027 year adjustment names a Budget Profile but no column, so 2027 spends the relocation budget. Pick a column or type an amount for 2027.",
+    ]);
+  });
+
+  // The year-adjustment-budget tag's case list: each stored kind, as a page opened before the
+  // upgrade sends it and as the tag stores it, resolves as before the tag.
+  it("resolves every stored kind the same before and after the tag", () => {
+    const read = (entries: readonly Record<string, unknown>[]) =>
+      resolveYearAdjustments(
+        entries.map((e) => yearAdjustmentSchema.parse(e)),
+        profiles,
+      );
+    const before = read(READABLE.map(([, entry]) => entry));
+    expect(read(READABLE.map(([, , entry]) => entry))).toEqual(before);
+    expect(before.adjustments.map((a) => [a.year, a.monthlyExpenses])).toEqual([
+      [2028, 3500],
+      [2029, 3000],
+      [2030, 48_000.05 / 12],
+      [2032, 800],
+    ]);
+    expect(before.notes.map((n) => n.slice(0, 9))).toEqual([
+      "The 2031 ",
+      "The 2033 ",
+      "The 2034 ",
+      "The 2035 ",
     ]);
   });
 });

@@ -222,13 +222,12 @@ describe("removeColumn moves a saved relocation scenario's columns", () => {
         relocationBudgetColumn: 3,
         relocationExpenseOverride: null,
         yearAdjustments: [
-          { year: 2030, monthlyExpenses: 0, profileId, budgetColumn: 2 },
-          { year: 2031, monthlyExpenses: 0, profileId, budgetColumn: 0 },
+          { year: 2030, monthlyExpenses: 0, budget: { profileId, column: 2 } },
+          { year: 2031, monthlyExpenses: 0, budget: { profileId, column: 0 } },
           {
             year: 2032,
             monthlyExpenses: 0,
-            profileId: otherId,
-            budgetColumn: 2,
+            budget: { profileId: otherId, column: 2 },
           },
           { year: 2033, monthlyExpenses: 1500 },
         ],
@@ -245,13 +244,12 @@ describe("removeColumn moves a saved relocation scenario's columns", () => {
         relocationBudgetColumn: 3,
         relocationExpenseOverride: null,
         yearAdjustments: [
-          { year: 2030, monthlyExpenses: 0, profileId, budgetColumn: 1 },
-          { year: 2031, monthlyExpenses: 0, profileId, budgetColumn: 0 },
+          { year: 2030, monthlyExpenses: 0, budget: { profileId, column: 1 } },
+          { year: 2031, monthlyExpenses: 0, budget: { profileId, column: 0 } },
           {
             year: 2032,
             monthlyExpenses: 0,
-            profileId: otherId,
-            budgetColumn: 2,
+            budget: { profileId: otherId, column: 2 },
           },
           { year: 2033, monthlyExpenses: 1500 },
         ],

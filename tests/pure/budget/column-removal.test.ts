@@ -38,8 +38,14 @@ describe("relocationParamsAfterColumnRemoval", () => {
         relocationProfileId: 8,
         relocationBudgetColumn: 3,
         yearAdjustments: [
-          { year: 2030, profileId: 7, budgetColumn: 2, notes: "kept" },
+          {
+            year: 2030,
+            budget: { profileId: 7, column: 2 },
+            notes: "kept",
+          },
           { year: 2031, monthlyExpenses: 900 },
+          { year: 2032, budget: { profileId: 7, column: null } },
+          { year: 2033, budget: { profileId: 8, column: 2 } },
         ],
         largePurchases: [{ name: "kept" }],
       }),
@@ -49,8 +55,14 @@ describe("relocationParamsAfterColumnRemoval", () => {
       relocationProfileId: 8,
       relocationBudgetColumn: 3,
       yearAdjustments: [
-        { year: 2030, profileId: 7, budgetColumn: 1, notes: "kept" },
+        {
+          year: 2030,
+          budget: { profileId: 7, column: 1 },
+          notes: "kept",
+        },
         { year: 2031, monthlyExpenses: 900 },
+        { year: 2032, budget: { profileId: 7, column: null } },
+        { year: 2033, budget: { profileId: 8, column: 2 } },
       ],
       largePurchases: [{ name: "kept" }],
     });

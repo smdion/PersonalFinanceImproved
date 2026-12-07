@@ -38,8 +38,7 @@ export type RelocationScenarioParams = {
   yearAdjustments: {
     year: number;
     monthlyExpenses: number;
-    profileId?: number;
-    budgetColumn?: number;
+    budget?: { profileId: number; column: number | null };
     notes?: string;
   }[];
   largePurchases: {
