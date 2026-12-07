@@ -410,7 +410,6 @@ describe("ActualClient", () => {
         date: "2026-01-20",
         amount: -50,
         payeeName: "Store",
-        categoryId: "cat-1",
         memo: "Test",
         cleared: true,
       });
@@ -452,7 +451,6 @@ describe("ActualClient", () => {
         date: "2026-01-20",
         amount: -50,
         payeeName: "Store",
-        categoryId: "cat-1",
         memo: "Test",
         cleared: true,
       });
@@ -473,7 +471,6 @@ describe("ActualClient", () => {
           date: "2026-01-20",
           amount: -50,
           payeeName: "Store",
-          categoryId: "cat-1",
           memo: "Test",
           cleared: true,
         }),
@@ -518,7 +515,6 @@ describe("ActualClient", () => {
         date: "2026-01-20",
         amount: -50,
         payeeName: "Store",
-        categoryId: "cat-1",
         memo: "Test",
         cleared: true,
       } as const;
@@ -1323,7 +1319,6 @@ describe("ActualClient", () => {
           date: "2026-01-15",
           amount: -10,
           payeeName: "x",
-          categoryId: null,
           memo: null,
           cleared: false,
           reconciled: false,

@@ -500,7 +500,6 @@ export class ActualClient implements BudgetAPIClient {
             date: tx.date,
             amount: toCents(tx.amount),
             payee_name: tx.payeeName,
-            category: tx.categoryId,
             notes: tx.memo,
             // reconciled implies cleared — never send reconciled: true with
             // cleared: false, an inconsistent state Actual's own UI can't

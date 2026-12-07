@@ -110,7 +110,6 @@ export type NewBudgetTransaction = {
   date: string; // "YYYY-MM-DD"
   amount: number;
   payeeName?: string;
-  categoryId?: string;
   memo?: string;
   cleared?: boolean;
   /** Verified against a statement; implies cleared whatever `cleared` says

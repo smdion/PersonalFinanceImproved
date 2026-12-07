@@ -259,7 +259,6 @@ export class YnabClient implements BudgetAPIClient {
           date: tx.date,
           amount: toMilliunits(tx.amount),
           payee_name: tx.payeeName,
-          category_id: tx.categoryId,
           memo: tx.memo,
           // "reconciled" implies cleared: YNAB has one 3-value enum, not a
           // separate reconciled field (see NewBudgetTransaction.reconciled).

@@ -338,7 +338,6 @@ describe("YnabClient", () => {
         date: "2026-01-20",
         amount: -50,
         payeeName: "Store",
-        categoryId: "cat-1",
         memo: "Test",
         cleared: true,
       });
@@ -364,7 +363,6 @@ describe("YnabClient", () => {
         date: "2026-01-20",
         amount: -50,
         payeeName: "Store",
-        categoryId: "cat-1",
         memo: "Test",
         cleared: true,
       } as const;
