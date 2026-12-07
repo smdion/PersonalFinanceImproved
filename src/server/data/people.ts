@@ -15,13 +15,14 @@ export async function getMarkedPrimaryPerson(db: DbOrTx) {
   return primary?.isPrimaryUser ? primary : null;
 }
 
-/** Taken first by a save that marks a person primary, so two such saves run one at a time. */
-export function lockPrimaryPerson(tx: DbOrTx): Promise<void> {
-  return lockForTransaction(tx, "primary-person");
+/** Taken first by a save that writes more than one person's row (marking a person primary,
+ *  linking or unlinking a spouse), so such saves run one at a time and never lock rows crosswise. */
+export function lockPeopleRows(tx: DbOrTx): Promise<void> {
+  return lockForTransaction(tx, "people-rows");
 }
 
 /** A household has one primary person: a save that marks `personId` primary unmarks everyone
- *  else, in the save's transaction (after `lockPrimaryPerson`). */
+ *  else, in the save's transaction (after `lockPeopleRows`). */
 export async function clearOtherPrimaryPeople(
   tx: DbOrTx,
   personId: number,

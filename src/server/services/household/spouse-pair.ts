@@ -2,7 +2,7 @@
 import { TRPCError } from "@trpc/server";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
-import { getAllPeople, setSpouse } from "@/server/data/people";
+import { getAllPeople, lockPeopleRows, setSpouse } from "@/server/data/people";
 
 /** Stores (or with null clears) person `id`'s spouse (`setSpouse`), after
  *  refusing a self-link and a person who isn't in the household. Returns
@@ -13,6 +13,7 @@ export function storeSpousePair(
   spousePersonId: number | null,
 ) {
   return db.transaction(async (tx) => {
+    await lockPeopleRows(tx);
     if (spousePersonId === id)
       throw new TRPCError({
         code: "BAD_REQUEST",

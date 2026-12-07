@@ -3,8 +3,9 @@
  * to one Salary Profile or one budget profile each land, none lost, a
  * transaction waiting on a held row lock reads the holder's committed write,
  * a job delete racing a Salary Profile write leaves no entry for it, mapping
- * adds and mapped-asset deletes on one service each land, and a non-admin's
- * restore or import keeps a connection edit it waited on.
+ * adds and mapped-asset deletes on one service each land, a non-admin's
+ * restore or import keeps a connection edit it waited on, and a spouse link
+ * racing a primary-person save doesn't deadlock.
  *
  * Runs only when TEST_DATABASE_URL names a throwaway database (its name
  * must end in `_test`): the test drops and rebuilds its schemas. CI runs it
@@ -328,4 +329,78 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       expect(after["config"]).toEqual({ serverUrl: "edited" });
     },
   );
+
+  it("a spouse link racing a save that marks someone primary neither deadlocks nor loses either write", async () => {
+    const { db, schema } = app;
+    const { lockPeopleRows, clearOtherPrimaryPeople } =
+      await import("@/server/data/people");
+    await admin.query(
+      "INSERT INTO people (name, date_of_birth) VALUES ('Invented Ann', '1970-01-01'), ('Invented Ben', '1972-01-01')",
+    );
+    // The link's update reaches rows in their stored order: the earlier row is the old primary.
+    const [earlier, later] = (
+      await admin.query<{ id: number }>(
+        "SELECT id FROM people WHERE name IN ('Invented Ann', 'Invented Ben') ORDER BY ctid",
+      )
+    ).rows.map((r) => Number(r.id));
+    await admin.query(
+      "UPDATE people SET is_primary_user = (id = $1), spouse_person_id = NULL",
+      [earlier],
+    );
+    let release!: () => void;
+    const held = new Promise<void>((r) => (release = r));
+    let marked!: () => void;
+    const marking = new Promise<void>((r) => (marked = r));
+    // people.update's order: its lock, the person's own row, then the others marked primary.
+    const saving = db.transaction(async (tx) => {
+      await lockPeopleRows(tx);
+      await tx
+        .update(schema.people)
+        .set({ isPrimaryUser: true })
+        .where(eq(schema.people.id, later!));
+      marked();
+      await held;
+      await clearOtherPrimaryPeople(tx, later!);
+    });
+    await marking;
+    const linking = app.caller.people.setSpouse({
+      id: earlier!,
+      spousePersonId: later!,
+    });
+    linking.catch(() => {}); // awaited below; a failed wait mustn't leave it unhandled
+    try {
+      // Let the save go on only once the link waits on a lock (the save waits on nothing).
+      const deadline = Date.now() + 10_000;
+      for (;;) {
+        const waiting = await admin.query(
+          "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'",
+        );
+        if (waiting.rowCount) break;
+        if (Date.now() > deadline)
+          throw new Error("the link never waited on the save");
+        await new Promise((r) => setTimeout(r, 20));
+      }
+    } finally {
+      release();
+    }
+    await Promise.all([saving, linking]);
+    const rows = (
+      await admin.query<{
+        id: number;
+        is_primary_user: boolean;
+        spouse_person_id: number | null;
+      }>(
+        "SELECT id, is_primary_user, spouse_person_id FROM people WHERE id IN ($1, $2) ORDER BY id",
+        [earlier, later],
+      )
+    ).rows;
+    expect(
+      Object.fromEntries(
+        rows.map((r) => [
+          Number(r.id),
+          [r.is_primary_user, Number(r.spouse_person_id)],
+        ]),
+      ),
+    ).toEqual({ [earlier!]: [false, later], [later!]: [true, earlier] });
+  });
 });

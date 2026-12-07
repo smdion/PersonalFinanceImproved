@@ -8,7 +8,7 @@ import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import {
   clearOtherPrimaryPeople,
   getAllPeople,
-  lockPrimaryPerson,
+  lockPeopleRows,
 } from "@/server/data/people";
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
@@ -41,7 +41,7 @@ export const peopleProcedures = {
       .input(personInput)
       .mutation(async ({ ctx, input }) => {
         return ctx.db.transaction(async (tx) => {
-          if (input.isPrimaryUser) await lockPrimaryPerson(tx);
+          if (input.isPrimaryUser) await lockPeopleRows(tx);
           // Resolved BEFORE inserting the new person: existing retirement_profile
           // rows are cloned from these people, never from the new one.
           const existingPeople = await tx
@@ -85,7 +85,7 @@ export const peopleProcedures = {
       .input(z.object({ id: zId }).extend(personInput.shape))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db.transaction(async (tx) => {
-          if (data.isPrimaryUser) await lockPrimaryPerson(tx);
+          if (data.isPrimaryUser) await lockPeopleRows(tx);
           const person = await tx
             .update(schema.people)
             .set(data)
@@ -183,6 +183,8 @@ export const peopleProcedures = {
             tx,
             speculative.map((j) => j.id),
           );
+          // Deleting them unlinks their spouse's row too (ON DELETE SET NULL).
+          await lockPeopleRows(tx);
           // Their per-profile retirement rows and changes by year are
           // settings about them, not history: they go with them.
           await tx
