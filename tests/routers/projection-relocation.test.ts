@@ -8,6 +8,7 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, assert, beforeAll, afterAll } from "vitest";
 import type { RelocationScenarioParams } from "@/lib/db/schema";
+import type { RelocationLargePurchase } from "@/lib/pure/retirement/relocation.types";
 import {
   createTestCallerFor,
   seedStandardDataset,
@@ -753,6 +754,128 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     } finally {
       cleanup();
     }
+  });
+
+  describe("a large purchase's cash, net of its sale proceeds, moves retirement money in its year", () => {
+    type Purchase = RelocationLargePurchase;
+    async function runs(
+      place: (years: number[]) => {
+        purchase: (year: number) => Purchase;
+        at: number;
+        moveAt?: number;
+      },
+    ) {
+      const { caller, db, cleanup } = await createTestCaller(adminSession);
+      try {
+        const { currentProfileId, relocProfileId } =
+          await seedRelocationDataset(db);
+        const run = (largePurchases: Purchase[], moveYear: number | null) =>
+          caller.projection.computeRelocationFiProjection({
+            currentProfileId,
+            currentBudgetColumn: 0,
+            currentExpenseOverride: null,
+            currentContributionProfileId: null,
+            relocationProfileId: relocProfileId,
+            relocationBudgetColumn: 0,
+            relocationExpenseOverride: null,
+            relocationContributionProfileId: null,
+            yearAdjustments: [],
+            largePurchases,
+            moveYear,
+          });
+        const first = await run([], null);
+        assert(first && !("notConfigured" in first));
+        const years = first.projectionRows.map((r) => r.year);
+        const { purchase, at, moveAt } = place(years);
+        const without = await run([], moveAt ?? null);
+        const withPurchase = await run([purchase(at)], moveAt ?? null);
+        assert(without && !("notConfigured" in without));
+        assert(withPurchase && !("notConfigured" in withPurchase));
+        return { without, withPurchase, at, years };
+      } finally {
+        cleanup();
+      }
+    }
+    const cash = (year: number): Purchase => ({
+      name: "House",
+      purchaseYear: year,
+      purchasePrice: 50000,
+    });
+    const balance = (
+      r: { projectionRows: { year: number; relocationBalance: number }[] },
+      year: number,
+    ) => r.projectionRows.find((row) => row.year === year)!.relocationBalance;
+
+    it("a cash purchase lowers the relocation balance from its year on; the FI target doesn't move", async () => {
+      const { without, withPurchase, at, years } = await runs((y) => ({
+        purchase: cash,
+        at: y[2]!,
+      }));
+      expect(balance(withPurchase, years[1]!)).toBe(
+        balance(without, years[1]!),
+      );
+      // The draw is the $50,000 and its tax, before the year's growth.
+      expect(balance(without, at) - balance(withPurchase, at)).toBeGreaterThan(
+        50000,
+      );
+      expect(withPurchase.relocationBalanceAtRetirement).toBeLessThan(
+        without.relocationBalanceAtRetirement - 50000,
+      );
+      expect(
+        withPurchase.projectionRows.find((r) => r.year === at)!
+          .largePurchaseImpact,
+      ).toBe(-50000);
+      expect(withPurchase.currentBalanceAtRetirement).toBe(
+        without.currentBalanceAtRetirement,
+      );
+      expect(withPurchase.relocationFiTarget).toBe(without.relocationFiTarget);
+    });
+
+    it("sale proceeds over the price add the net gain to retirement money in its year", async () => {
+      const { without, withPurchase, at } = await runs((y) => ({
+        purchase: (year) => ({ ...cash(year), saleProceeds: 80000 }),
+        at: y[2]!,
+      }));
+      expect(balance(withPurchase, at) - balance(without, at)).toBeGreaterThan(
+        30000,
+      );
+      expect(
+        withPurchase.projectionRows.find((r) => r.year === at)!
+          .largePurchaseImpact,
+      ).toBe(30000);
+    });
+
+    it("moving partway: a purchase from the move year on is drawn, one before it is left out", async () => {
+      const before = await runs((y) => ({
+        purchase: cash,
+        at: y[2]!,
+        moveAt: y[3]!,
+      }));
+      expect(before.withPurchase.blendedRows).toEqual(
+        before.without.blendedRows,
+      );
+      const after = await runs((y) => ({
+        purchase: cash,
+        at: y[4]!,
+        moveAt: y[3]!,
+      }));
+      const blended = (r: typeof after.without) =>
+        r.blendedRows!.find((row) => row.year === after.at)!.balance;
+      expect(
+        blended(after.without) - blended(after.withPurchase),
+      ).toBeGreaterThan(50000);
+    });
+
+    it("a purchase dated in a retirement year isn't in the projection's balances, with a note", async () => {
+      const { without, withPurchase, at } = await runs((y) => ({
+        purchase: cash,
+        at: y.at(-1)! + 1,
+      }));
+      expect(withPurchase.projectionRows).toEqual(without.projectionRows);
+      expect(withPurchase.notes).toContain(
+        `Large purchase "House": its $50,000.00 cash paid in ${at} isn't in the FI projection's balances, because ${at} is a retirement year.`,
+      );
+    });
   });
 
   it("a financed purchase with no loan term runs as paid in full in its year, with a note", async () => {

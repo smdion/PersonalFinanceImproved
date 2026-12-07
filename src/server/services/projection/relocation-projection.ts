@@ -20,6 +20,10 @@ import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "./relocation-earliest-move";
 import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
 import {
+  purchaseCash,
+  purchaseImpactByYear,
+} from "@/lib/pure/retirement/relocation-purchase-cash";
+import {
   annualScenarioAmounts,
   scenarioYearAdjustments,
 } from "./relocation-adjustments";
@@ -118,10 +122,11 @@ export async function computeRelocationFiProjection(
   // The engine inflates last year's expenses when a year has no override, so each
   // year from the first adjusted one to retirement gets an explicit value.
   const purchasePrecomp = precomputePurchases(typed.largePurchases);
+  const relocBase = relocPayload.baseEngineInput;
+  const cash = purchaseCash(typed.largePurchases, relocBase);
   const currentAge = currentPayload.age;
   // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
-  const relocBase = relocPayload.baseEngineInput;
   const resolved = await scenarioYearAdjustments(ctx, relocData, input);
   settingNotes.push(...typed.notes, ...resolved.notes);
   const relocExpensesFrom = relocationExpenseSchedule(
@@ -194,7 +199,7 @@ export async function computeRelocationFiProjection(
         ...(relocBase.profileSwitches ?? []).filter((ps) => ps.year > moveYear),
       ],
       decumulationDefaults: relocDecumulationDefaults,
-      accumulationOverrides: withRelocationRouting(moveYear),
+      ...cash.from(moveYear, withRelocationRouting(moveYear)),
       decumulationOverrides: dbDecumulationOverrides,
     });
 
@@ -212,9 +217,10 @@ export async function computeRelocationFiProjection(
     ...relocPayload.baseEngineInput,
     budgetOverrides: relocBudgetOverrides,
     decumulationDefaults: relocDecumulationDefaults,
-    accumulationOverrides: dbAccumulationOverrides,
+    ...cash.from(engineBaseYear, dbAccumulationOverrides),
     decumulationOverrides: dbDecumulationOverrides,
   });
+  settingNotes.push(...cash.leftOutNotes(engineBaseYear));
 
   // --- Summary scalars ---
   const currentAccRows = currentResult.projectionByYear.filter(
@@ -246,15 +252,7 @@ export async function computeRelocationFiProjection(
   // --- Build year-by-year comparison rows for the two-column table ---
   const currentAccRowsByYear = new Map(currentAccRows.map((r) => [r.year, r]));
   const adjustmentYears = new Set(resolved.adjustments.map((a) => a.year));
-  const largePurchaseImpactByYear = new Map<number, number>();
-  for (const pc of purchasePrecomp) {
-    const prev = largePurchaseImpactByYear.get(pc.purchaseYear) ?? 0;
-    // Net one-time portfolio impact: saleProceeds - cashOutlay (negative = loss).
-    largePurchaseImpactByYear.set(
-      pc.purchaseYear,
-      prev + (pc.saleProceeds - pc.cashOutlay),
-    );
-  }
+  const largePurchaseImpactByYear = purchaseImpactByYear(purchasePrecomp);
 
   const projectionRows = relocAccRows
     .map((relocRow) => {

@@ -85,8 +85,8 @@ export function purchaseMonthlyForYear(
   return roundToCents(total);
 }
 
-/** Net portfolio impact from purchases in a specific year (cash outlays - sale proceeds). */
-function purchasePortfolioImpactForYear(
+/** A year's purchases' net effect on retirement money: sale proceeds less cash outlays (negative = a draw). */
+export function purchasePortfolioImpactForYear(
   year: number,
   pcs: PurchasePrecomputed[],
 ): number {
