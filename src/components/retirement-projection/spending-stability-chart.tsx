@@ -95,8 +95,8 @@ export function SpendingStabilityChart({
   const isStrategy = view === "strategy";
   const baselineLabel = isStrategy ? "Strategy" : "Budget";
 
-  // The Simulation's strategy baselines (strategyBaselines): a raise strategy's raise-adjusted
-  // need, not capped at the balance, else the first drawing year's draw grown by the plan's inflation.
+  // A raise strategy's baseline is its raise-adjusted need, never capped at the balance.
+  // Any other strategy's is the first drawing year's draw, grown by the plan's inflation.
   const strategyCfg = runningStrategyConfig(engineSettings.withdrawalStrategy);
   const usesPostRetirementRaise = strategyCfg.usesPostRetirementRaise;
   const strategyBaseline = strategyBaselines(

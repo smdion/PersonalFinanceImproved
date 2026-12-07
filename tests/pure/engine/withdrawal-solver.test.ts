@@ -619,6 +619,16 @@ describe("estimateWithdrawalTaxCost — a fixed gross withdrawal (Social Securit
     expect(r.status).toBe("capped");
   });
 
+  it("short of the amount, the uncapped amount is the need; met, it is the draw", () => {
+    const short = estimate({ ...base, fixedGrossWithdrawal: 5_000_000 });
+    expect(short.status).toBe("capped");
+    expect(short.grossedUpNeed).toBe(5_000_000);
+    expect(short.targetWithdrawal).toBe(1050000);
+    const met = estimate({ ...base, fixedGrossWithdrawal: 60000 });
+    expect(met.status).toBe("met");
+    expect(met.grossedUpNeed).toBe(met.targetWithdrawal);
+  });
+
   it("the normal path is unchanged without it", () => {
     const r = estimate({ ...base, afterTaxNeed: 40000 });
     expect(r.derivedAfterTaxNeed).toBeUndefined();
