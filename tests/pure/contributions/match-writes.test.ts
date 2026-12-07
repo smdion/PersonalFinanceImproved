@@ -348,4 +348,9 @@ describe("percentFromRate", () => {
   ])("%s → %s", (rate, percent) => expect(percentFromRate(rate)).toBe(percent));
   it("is null where no number is read", () =>
     expect(percentFromRate("abc")).toBeNull());
+  it("is null where decimal(14,2) would round all nines up to a 13th digit", () => {
+    // 999999999999.995 rounds to 1000000000000.00; .994 keeps twelve digits.
+    expect(percentFromRate("9999999999.99995")).toBeNull();
+    expect(percentFromRate("9999999999.99994")).toBe("999999999999.994");
+  });
 });

@@ -282,6 +282,27 @@ describe("ContributionProfileManager smoke", () => {
     );
   });
 
+  it("inline editor: the cap prefills from its rate's digits, and a cleared or unreadable one shows empty", () => {
+    const capShown = (cap: unknown) => {
+      const profile = detail(1);
+      const own = profile.contributionActiveFields as {
+        contributionAccounts: Record<string, Record<string, unknown>>;
+      };
+      own.contributionAccounts["11"]!["employerMaxMatchPct"] = cap;
+      setQuery("contributionProfile.getById", () => profile);
+      const { unmount } = renderManager();
+      const row = screen.getByText("Dana 401(k)").closest("tr")!;
+      const value = within(row).getByLabelText("Match Cap, Dana 401(k)");
+      const shown = (value as HTMLInputElement).value;
+      unmount();
+      return shown;
+    };
+    // 0.07 * 100 is 7.000000000000001 in floating point.
+    expect(capShown("0.07")).toBe("7");
+    expect(capShown(null)).toBe("");
+    expect(capShown("abc")).toBe("");
+  });
+
   it("each editor names its row controls by column and account or deduction", () => {
     renderManager();
     for (const name of [
