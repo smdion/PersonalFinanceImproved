@@ -12,6 +12,13 @@ export const STALE_SYNC_LINK_NOTE =
 export const NO_SYNC_PROFILE_NOTE =
   "No budget profile is chosen for sync, so sync uses the active profile. Choose a profile in Settings → Integrations.";
 
+/** Said when a push stops before any write: the item's link names a
+ *  category missing from the budget app. */
+export function orphanedLinkRefusal(service: string, itemName?: string) {
+  const item = itemName === undefined ? "An item" : `"${itemName}"`;
+  return `${item} is linked to a category that no longer exists in ${service}. Link it again in Settings → Integrations.`;
+}
+
 /** Display label for a budget API service, so sync toasts name the connected
  *  provider. */
 export function budgetApiServiceLabel(

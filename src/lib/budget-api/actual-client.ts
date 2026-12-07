@@ -46,6 +46,7 @@ import {
   parseGoalFromNote,
   type ActualTemplateShape,
 } from "./actual-goal-notes";
+import { refuseOrphanedLink } from "./actual-orphaned-link";
 import { transactionIdempotencyKey } from "./idempotency";
 import { log } from "@/lib/logger";
 
@@ -392,6 +393,7 @@ export class ActualClient implements BudgetAPIClient {
   ): Promise<PreparedGoalWrite> {
     const templateShape: ActualTemplateShape =
       shape === "monthly" ? "fixed" : "target-balance";
+    await refuseOrphanedLink(this, categoryId, this.request.bind(this));
     const noteRes = await this.request(
       pathOf`/notes/category/${categoryId}`,
       actualSchemas.note,

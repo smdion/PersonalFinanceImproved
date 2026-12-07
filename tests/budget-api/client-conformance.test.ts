@@ -190,6 +190,9 @@ const tx = (
 const A = ACTUAL_IDS.accounts;
 const C = ACTUAL_IDS.categories;
 const syncAll = recording("sync-all");
+/** The category id budget-push-with-orphan-link's link names: not in the
+ *  budget. */
+const ORPHANED = "00000000-0000-4000-8000-0000000000aa";
 /** Recorded before Ledgr read `/payees`. */
 const NO_PAYEES = ok("GET", "/payees", { data: [] });
 
@@ -326,7 +329,24 @@ const actual: World = {
         },
       },
       {
-        answers: [endpoint("note-conflicting-template")],
+        // The recorded link names a category Actual no longer has, and
+        // Actual answers its PUT with 200: the write is refused before it.
+        answers: recording("budget-push-with-orphan-link"),
+        run: (c) => settle(c.prepareGoalWrite(ORPHANED, "monthly", 5)),
+        check: (r, sent) => {
+          expect(r).toBeInstanceOf(BudgetApiError);
+          expect((r as BudgetApiError).code).toBe("orphaned-link");
+          expect((r as BudgetApiError).message).not.toContain(ORPHANED);
+          expect(sent).toEqual([
+            { method: "GET", path: "/categories", body: null },
+          ]);
+        },
+      },
+      {
+        answers: [
+          endpoint("categories"),
+          endpoint("note-conflicting-template"),
+        ],
         run: (c) => settle(c.prepareGoalWrite(C.car, "monthly", 100)),
         check: (r, sent) => {
           expect(r).toBeInstanceOf(BudgetApiError);
@@ -338,6 +358,7 @@ const actual: World = {
         // The wrapper answers a real rejection with the same 500 as its cold
         // race; the read that follows answers, so the PUT is sent once.
         answers: [
+          endpoint("categories"),
           { ...endpoint("note-empty"), path: `/notes/category/${C.car}` },
           ...recording("put-rejected-500-sent-six-times"),
           endpoint("accounts"),

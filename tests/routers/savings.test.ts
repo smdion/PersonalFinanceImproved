@@ -26,6 +26,7 @@ import {
   cacheGet,
   BudgetApiError,
 } from "@/lib/budget-api";
+import { serviceError, userMessageFor } from "@/lib/budget-api/errors";
 import type { BudgetMonthDetail } from "@/lib/budget-api/types";
 import type { BudgetAPIClient } from "@/lib/budget-api";
 import { goalClient } from "../helpers/goal-client";
@@ -1803,6 +1804,45 @@ describe("savings.pushContributionsToApi", () => {
         "401 Unauthorized",
       );
       expect(client.prepareGoalWrite).toHaveBeenCalledTimes(2);
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      ctx.cleanup();
+    }
+  });
+
+  it("a goal linked to a category Actual no longer has stops the push before any write, naming the goal", async () => {
+    const ctx = await createTestCaller();
+    try {
+      const { profileId } = seedStandardDataset(ctx.db);
+      const goalId = seedSavingsGoal(ctx.db, { name: "Roof Fund" });
+      seedSavingsGoalAllocation(ctx.db, goalId, profileId, {
+        monthlyContribution: "100",
+      });
+      await ctx.caller.savings.linkGoalToApi({
+        goalId,
+        service: "actual",
+        apiCategoryId: "cat-gone",
+        apiCategoryName: "Roof",
+      });
+      const write = vi.fn().mockResolvedValue(undefined);
+      vi.mocked(getActiveBudgetApi).mockResolvedValueOnce("actual");
+      vi.mocked(getClientForService).mockResolvedValueOnce(
+        goalClient(
+          write,
+          serviceError(
+            "Actual",
+            "An item is linked to a category that no longer exists in Actual.",
+            "orphaned-link",
+          ),
+        ) as unknown as BudgetAPIClient,
+      );
+
+      const err = await ctx.caller.savings
+        .pushContributionsToApi()
+        .catch((e: unknown) => e);
+      expect(userMessageFor(err)).toBe(
+        '"Roof Fund" is linked to a category that no longer exists in Actual. Link it again in Settings → Integrations. Nothing was changed.',
+      );
       expect(write).not.toHaveBeenCalled();
     } finally {
       ctx.cleanup();

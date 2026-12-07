@@ -4,6 +4,8 @@
  * from a server error (may be transient).
  */
 
+import { orphanedLinkRefusal } from "@/lib/config/display-labels";
+
 export type BudgetApiErrorCode =
   | "auth" // 401, 403 — token revoked or wrong scope
   | "rate-limit" // 429 — back off and retry
@@ -21,6 +23,8 @@ export type BudgetApiErrorCode =
   // come back, so it's never retried.
   | "refused-url" // Ledgr refused the address itself (private, local, or
   // a redirect to another host); never retried.
+  | "orphaned-link" // a link names a category missing from the service;
+  // never retried. Its message is the user's sentence (display-labels).
   | "unknown";
 
 export class BudgetApiError extends Error {
@@ -88,6 +92,8 @@ export function externalErrorSentence(e: BudgetApiError): string {
     case "refused-url":
       // Names the host at most, never the full URL.
       return e.message;
+    case "orphaned-link":
+      return e.message;
     default:
       return `${who} didn't answer properly — try again.`;
   }
@@ -117,6 +123,15 @@ export function retold(from: BudgetApiError, message: string): BudgetApiError {
   e.field = from.field;
   if (from.responseText !== undefined) e.keepResponseText(from.responseText);
   return e;
+}
+
+/** An orphaned-link refusal retold to name the item whose link it is; any
+ *  other error as it was. */
+export function namingLinkedItem(err: unknown, itemName: string): unknown {
+  if (!(err instanceof BudgetApiError) || err.code !== "orphaned-link")
+    return err;
+  const service = err.service ?? "the budget app";
+  return retold(err, orphanedLinkRefusal(service, itemName));
 }
 
 /** A write that stopped: `done` tells the user what had changed. Only a

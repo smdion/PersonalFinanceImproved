@@ -17,7 +17,11 @@ import type {
 import type { ApiSyncDirection } from "@/lib/config/enum-values";
 import { writeStamp } from "@/lib/utils/clock";
 import { log } from "@/lib/logger";
-import { WriteStopped, nothingChanged } from "@/lib/budget-api/errors";
+import {
+  WriteStopped,
+  namingLinkedItem,
+  nothingChanged,
+} from "@/lib/budget-api/errors";
 import type { PullPlanEntry, PushPlanEntry } from "@/lib/pure/budget/sync-plan";
 import {
   budgetPullPlan,
@@ -121,7 +125,7 @@ async function prepareGoalWrites<T extends { subcategory: string }>(
         skippedUnsupported++;
         continue;
       }
-      throw nothingChanged(err);
+      throw nothingChanged(namingLinkedItem(err, entry.item.subcategory));
     }
   }
   return { prepared, skippedUnsupported, skippedAs };

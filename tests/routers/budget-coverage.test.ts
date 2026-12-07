@@ -26,7 +26,11 @@ import {
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
-import { BudgetApiError } from "@/lib/budget-api/errors";
+import {
+  BudgetApiError,
+  serviceError,
+  userMessageFor,
+} from "@/lib/budget-api/errors";
 import { budgetRouter } from "@/server/routers/budget";
 import { paycheckRouter } from "@/server/routers/paycheck";
 import { settingsRouter } from "@/server/routers/settings";
@@ -1269,6 +1273,53 @@ describe("budget router — syncBudgetToApi", () => {
         "timed out",
       );
       expect(client.prepareGoalWrite).toHaveBeenCalledTimes(2);
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      cleanup();
+    }
+  });
+
+  it("an item linked to a category Actual no longer has stops the push before any write, naming the item", async () => {
+    const { getActiveBudgetApi, getClientForService } =
+      await import("@/lib/budget-api");
+    const write = vi.fn().mockResolvedValue(undefined);
+    const client = goalClient(write);
+    client.prepareGoalWrite
+      .mockImplementationOnce(async (id, _shape, amount) => ({
+        apply: () => write(id, amount),
+      }))
+      .mockRejectedValueOnce(
+        serviceError(
+          "Actual",
+          "An item is linked to a category that no longer exists in Actual.",
+          "orphaned-link",
+        ),
+      );
+    (getActiveBudgetApi as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      "actual",
+    );
+    (getClientForService as ReturnType<typeof vi.fn>).mockResolvedValueOnce(
+      client,
+    );
+
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const seed = seedStandardDataset(db);
+      for (const [i, id] of seed.itemIds.slice(0, 2).entries())
+        await caller.budget.linkToApi({
+          budgetItemId: id,
+          service: "actual",
+          apiCategoryId: `api-cat-${i}`,
+          apiCategoryName: `Cat ${i}`,
+          syncDirection: "push",
+        });
+
+      const err = await caller.budget
+        .syncBudgetToApi()
+        .catch((e: unknown) => e);
+      expect(userMessageFor(err)).toBe(
+        '"Groceries" is linked to a category that no longer exists in Actual. Link it again in Settings → Integrations. Nothing was changed.',
+      );
       expect(write).not.toHaveBeenCalled();
     } finally {
       cleanup();

@@ -16,6 +16,7 @@ import {
 import { requireBudgetClient } from "@/server/services/budget/budget-client";
 import {
   WriteStopped,
+  namingLinkedItem,
   nothingChanged,
   userMessageFor,
 } from "@/lib/budget-api/errors";
@@ -151,7 +152,7 @@ export async function pushContributionsToApi(
       ) {
         skippedUnsupported++;
       } else {
-        throw nothingChanged(err);
+        throw nothingChanged(namingLinkedItem(err, goal.name));
       }
     }
   }

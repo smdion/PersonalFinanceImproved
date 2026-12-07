@@ -45,6 +45,13 @@ async function pushGoal(
   await write.apply();
 }
 
+/** Actual's `/categories` answer listing these ids. */
+function categoryList(...ids: string[]) {
+  return jsonResponse({
+    data: ids.map((id) => ({ id, name: id, group_id: "g1", hidden: false })),
+  });
+}
+
 /** A transaction as the wrapper lists one. */
 function actualTx(overrides: Record<string, unknown> = {}) {
   return {
@@ -566,13 +573,15 @@ describe("ActualClient", () => {
   // Actual's note-based #template mechanism — there's no structured goal
   // field the API can write (verified against @actual-app/api's docs).
   // See actual-goal-notes.ts for the pure merge logic; these tests cover
-  // the HTTP plumbing (GET note → merge → PUT note) around it.
+  // the HTTP plumbing (GET categories → GET note → merge → PUT note).
   describe("prepareGoalWrite: monthly", () => {
     it("appends a fresh #template line when the category has no note yet", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
       mockFetch.mockReturnValueOnce(jsonResponse({ data: "" })); // GET
       mockFetch.mockReturnValueOnce(jsonResponse({ message: "ok" })); // PUT
       await pushGoal(client, "cat-1", "monthly", 250);
-      const [getCall, putCall] = mockFetch.mock.calls;
+      const [listCall, getCall, putCall] = mockFetch.mock.calls;
+      expect(listCall![0]).toMatch(/\/categories$/);
       expect(getCall![0]).toContain("/notes/category/cat-1");
       expect(putCall![0]).toContain("/notes/category/cat-1");
       expect(putCall![1].method).toBe("PUT");
@@ -580,28 +589,31 @@ describe("ActualClient", () => {
     });
 
     it("replaces just the amount when a matching-shape #template already exists, preserving other note text", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
       mockFetch.mockReturnValueOnce(
         jsonResponse({ data: "Rent category\n#template 100" }),
       );
       mockFetch.mockReturnValueOnce(jsonResponse({ message: "ok" }));
       await pushGoal(client, "cat-1", "monthly", 175);
-      const putCall = mockFetch.mock.calls[1];
+      const putCall = mockFetch.mock.calls[2];
       expect(JSON.parse(putCall![1].body).data).toBe(
         "Rent category\n#template 175",
       );
     });
 
     it("throws a BudgetApiError with code 'conflict' and does NOT call PUT when an incompatible #template already exists", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
       mockFetch.mockReturnValueOnce(
         jsonResponse({ data: "#template 10% of Paycheck" }),
       );
       await expect(
         pushGoal(client, "cat-1", "monthly", 250),
       ).rejects.toMatchObject({ name: "BudgetApiError", code: "conflict" });
-      expect(mockFetch).toHaveBeenCalledTimes(1); // only the GET
+      expect(mockFetch).toHaveBeenCalledTimes(2); // only the GETs
     });
 
     it("rejects with a real BudgetApiError instance on conflict (not a generic Error)", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
       mockFetch.mockReturnValueOnce(
         jsonResponse({ data: "#template 10% of Paycheck" }),
       );
@@ -613,26 +625,75 @@ describe("ActualClient", () => {
 
   describe("prepareGoalWrite: reads only", () => {
     it("reads the note when prepared and writes it only on apply", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
       mockFetch.mockReturnValueOnce(jsonResponse({ data: "" }));
       const write = await client.prepareGoalWrite("cat-1", "monthly", 250);
-      expect(mockFetch).toHaveBeenCalledTimes(1);
-      expect(mockFetch.mock.calls[0]![1]?.method ?? "GET").toBe("GET");
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+      expect(
+        mockFetch.mock.calls.every(
+          (call) => (call[1]?.method ?? "GET") === "GET",
+        ),
+      ).toBe(true);
       mockFetch.mockReturnValueOnce(jsonResponse({ message: "ok" }));
       await write.apply();
-      expect(mockFetch.mock.calls[1]![1].method).toBe("PUT");
+      expect(mockFetch.mock.calls[2]![1].method).toBe("PUT");
+    });
+  });
+
+  describe("prepareGoalWrite: a link to a category Actual no longer has", () => {
+    // Actual answers a note PUT to a gone category with 200, so the
+    // write is refused before it.
+    it("is refused before any note is read or written, naming no id", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
+      const refused = await client
+        .prepareGoalWrite("cat-gone", "monthly", 250)
+        .catch((e: unknown) => e);
+      expect(refused).toBeInstanceOf(BudgetApiError);
+      expect(refused).toMatchObject({
+        code: "orphaned-link",
+        service: "Actual",
+      });
+      expect((refused as Error).message).not.toContain("cat-gone");
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("reads the category list once for every goal a push prepares", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1", "cat-2"));
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: "" }));
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: "" }));
+      await client.prepareGoalWrite("cat-1", "monthly", 250);
+      await client.prepareGoalWrite("cat-2", "monthly", 50);
+      const lists = mockFetch.mock.calls.filter(([url]) =>
+        String(url).endsWith("/categories"),
+      );
+      expect(lists).toHaveLength(1);
+      expect(mockFetch).toHaveBeenCalledTimes(3);
+    });
+
+    it("reads it again after a failed read", async () => {
+      mockFetch.mockReturnValueOnce(jsonResponse({ error: "bad" }, 400));
+      await expect(
+        client.prepareGoalWrite("cat-1", "monthly", 250),
+      ).rejects.toMatchObject({ code: "client" });
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
+      mockFetch.mockReturnValueOnce(jsonResponse({ data: "" }));
+      await client.prepareGoalWrite("cat-1", "monthly", 250);
+      expect(mockFetch).toHaveBeenCalledTimes(3);
     });
   });
 
   describe("prepareGoalWrite: target-balance", () => {
     it("writes an 'up to' template, distinct from the fixed-amount shape", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
       mockFetch.mockReturnValueOnce(jsonResponse({ data: "" }));
       mockFetch.mockReturnValueOnce(jsonResponse({ message: "ok" }));
       await pushGoal(client, "cat-1", "target-balance", 5000);
-      const putCall = mockFetch.mock.calls[1];
+      const putCall = mockFetch.mock.calls[2];
       expect(JSON.parse(putCall![1].body).data).toBe("#template up to 5000");
     });
 
     it("a fixed-amount template does not satisfy a target-balance write — treated as conflict, not replaced", async () => {
+      mockFetch.mockReturnValueOnce(categoryList("cat-1"));
       mockFetch.mockReturnValueOnce(jsonResponse({ data: "#template 100" }));
       await expect(
         pushGoal(client, "cat-1", "target-balance", 5000),
