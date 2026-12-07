@@ -29,6 +29,7 @@ import { formatList } from "@/lib/utils/format-list";
 import { serviceEnum } from "./_shared";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { firstRow } from "@/lib/utils/first-row";
+import { noConnectionRefusal } from "@/lib/config/display-labels";
 
 /** A mapping names its Ledgr account: a `localId`, or a typed id. */
 const namesTarget = (m: AccountMapping) =>
@@ -225,7 +226,7 @@ export const syncMappingsRouter = createTRPCRouter({
         if (saved.length === 0)
           throw new TRPCError({
             code: "NOT_FOUND",
-            message: `No ${service} connection to map the account in`,
+            message: noConnectionRefusal(input.service),
           });
       });
 

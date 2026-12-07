@@ -13,7 +13,10 @@ import {
   setSavingsGoalLink,
 } from "@/server/data/category-links";
 import { serviceEnum } from "./_shared";
-import { notLinkedRefusal } from "@/lib/config/display-labels";
+import {
+  linkNameMissingRefusal,
+  notLinkedRefusal,
+} from "@/lib/config/display-labels";
 import { syncAllNames } from "@/server/services/sync/sync-names";
 
 export const syncNamesRouter = createTRPCRouter({
@@ -30,7 +33,9 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link?.categoryName) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: notLinkedRefusal("budget item", input.service),
+          message: link
+            ? linkNameMissingRefusal("budget item", input.service)
+            : notLinkedRefusal("budget item", input.service),
         });
       }
       await ctx.db
@@ -108,7 +113,9 @@ export const syncNamesRouter = createTRPCRouter({
       if (!link?.categoryName) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: notLinkedRefusal("savings goal", input.service),
+          message: link
+            ? linkNameMissingRefusal("savings goal", input.service)
+            : notLinkedRefusal("savings goal", input.service),
         });
       }
       await ctx.db

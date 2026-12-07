@@ -262,7 +262,11 @@ describe("sync.updateActualExternalUrl", () => {
       caller.sync.updateActualExternalUrl({
         externalUrl: "https://actual.mydomain.com",
       }),
-    ).rejects.toThrow("No Actual Budget connection configured");
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message:
+        "No Actual Budget connection is set up. Save its credentials in Settings → Integrations first.",
+    });
   });
 
   it("sets, then clears, the External URL without touching other credential fields", async () => {

@@ -132,7 +132,7 @@ export const syncConnectionsRouter = createTRPCRouter({
       if (!conn)
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "No Actual Budget connection configured",
+          message: noConnectionRefusal("actual"),
         });
       const current = readActualConfig(conn.config);
       const next: ActualConfig = { ...current };

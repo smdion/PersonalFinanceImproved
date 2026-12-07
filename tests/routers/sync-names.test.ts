@@ -169,6 +169,31 @@ describe("sync names router", () => {
       );
     });
 
+    it("a link with no saved category name says so, not that the item is unlinked", async () => {
+      const schema = await import("@/lib/db/schema-sqlite");
+      const profiles = db.select().from(schema.budgetProfiles).all();
+      const nameless = db
+        .insert(schema.budgetItems)
+        .values({
+          profileId: profiles[0]!.id,
+          category: "Utils",
+          subcategory: "Water",
+          amounts: [40],
+        })
+        .returning()
+        .get();
+      await linkBudgetItem(db, nameless.id, "ynab", "cat-noname", null);
+
+      await expect(
+        caller.sync.renameBudgetItemToApi({
+          budgetItemId: nameless.id,
+          service: "ynab",
+        }),
+      ).rejects.toThrow(
+        "This budget item is linked to a YNAB category, but Ledgr has no name saved for it. Link it again to save the name.",
+      );
+    });
+
     it("keeps YNAB and Actual links on the SAME item isolated — the core fix", async () => {
       const schema = await import("@/lib/db/schema-sqlite");
       const profiles = db.select().from(schema.budgetProfiles).all();
@@ -281,6 +306,30 @@ describe("sync names router", () => {
         }),
       ).rejects.toThrow(
         "This savings goal isn't linked to any YNAB category. Link it first.",
+      );
+    });
+
+    it("a link with no saved category name says so, not that the goal is unlinked", async () => {
+      const schema = await import("@/lib/db/schema-sqlite");
+      const nameless = db
+        .insert(schema.savingsGoals)
+        .values({
+          name: "Roof",
+          targetAmount: "8000",
+          priority: 3,
+          isActive: true,
+        })
+        .returning()
+        .get();
+      await linkSavingsGoal(db, nameless.id, "ynab", "cat-noname-goal", null);
+
+      await expect(
+        caller.sync.renameSavingsGoalToApi({
+          goalId: nameless.id,
+          service: "ynab",
+        }),
+      ).rejects.toThrow(
+        "This savings goal is linked to a YNAB category, but Ledgr has no name saved for it. Link it again to save the name.",
       );
     });
   });

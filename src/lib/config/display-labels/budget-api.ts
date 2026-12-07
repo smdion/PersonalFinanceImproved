@@ -42,6 +42,15 @@ export function notLinkedRefusal(
   return `This ${what} isn't linked to any ${budgetApiServiceLabel(service)} category. Link it first.`;
 }
 
+/** Said when a budget item or savings goal is linked to a category whose name
+ *  Ledgr has not saved, so there is no name to copy. */
+export function linkNameMissingRefusal(
+  what: "budget item" | "savings goal",
+  service: string,
+): string {
+  return `This ${what} is linked to a ${budgetApiServiceLabel(service)} category, but Ledgr has no name saved for it. Link it again to save the name.`;
+}
+
 /** A pull refused before Ledgr holds the budget app's current month. */
 export function noSyncedMonthRefusal(service: string): string {
   return `Ledgr has no copy of this month from ${budgetApiServiceLabel(service)} yet. Run Sync first.`;

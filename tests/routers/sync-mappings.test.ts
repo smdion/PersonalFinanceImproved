@@ -607,7 +607,11 @@ describe("sync mappings — createAssetAndMap", () => {
         remoteAccountId: "actual-track-1",
         syncDirection: "pull",
       }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message:
+        "No Actual Budget connection is set up. Save its credentials in Settings → Integrations first.",
+    });
     const assets = db.select().from(schema.otherAssetItems).all();
     expect(assets.map((a) => a.name)).not.toContain("Unmapped Boat");
   });
