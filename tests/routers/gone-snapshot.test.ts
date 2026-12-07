@@ -6,13 +6,18 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+});
 
 const GONE_NOTE =
   "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. Choose another on the Retirement page.";
