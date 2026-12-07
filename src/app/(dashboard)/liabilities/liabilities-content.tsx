@@ -10,7 +10,8 @@ import { trpc } from "@/lib/trpc";
 import { Card, Metric } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { MortgageSettings } from "@/components/debts/mortgage-settings";
-import { formatCurrency, maskAmountsInText } from "@/lib/utils/format";
+import { WarningLines } from "@/components/ui/warning-lines";
+import { formatCurrency } from "@/lib/utils/format";
 import { budgetApiServiceLabel } from "@/lib/config/display-labels";
 import { DebtsCard } from "@/components/debts/debts-card";
 import { ActiveLoanCard } from "@/components/debts/active-loan-card";
@@ -220,11 +221,7 @@ export function LiabilitiesContent() {
 
       {result && result.warnings.length > 0 && (
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          {result.warnings.map((w) => (
-            <p key={w} className="text-sm text-yellow-800">
-              {maskAmountsInText(w)}
-            </p>
-          ))}
+          <WarningLines warnings={result.warnings} />
         </div>
       )}
 

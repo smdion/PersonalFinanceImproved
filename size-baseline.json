@@ -15,7 +15,7 @@
     "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
     "src/app/(dashboard)/house/house-content.tsx": 743,
-    "src/app/(dashboard)/networth/networth-content.tsx": 418,
+    "src/app/(dashboard)/networth/networth-content.tsx": 411,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
     "src/app/(dashboard)/performance/performance-content.tsx": 798,
     "src/app/(dashboard)/portfolio/portfolio-content.tsx": 155,
@@ -30,7 +30,7 @@
     "src/app/(dashboard)/portfolio/use-portfolio-page.ts": 143,
     "src/app/(dashboard)/portfolio/use-portfolio-sync.ts": 101,
     "src/app/(dashboard)/retirement/retirement-page-tabs.tsx": 60,
-    "src/app/(dashboard)/savings/savings-content.tsx": 865,
+    "src/app/(dashboard)/savings/savings-content.tsx": 861,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-badges.tsx": 42,
     "src/app/(dashboard)/tax-buckets/tax-buckets-account-row.tsx": 265,
     "src/app/(dashboard)/tax-buckets/tax-buckets-bulk-basis.tsx": 106,
@@ -484,13 +484,13 @@
       "HouseContent": 720
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-      "LiabilitiesContent": 199
+      "LiabilitiesContent": 195
     },
     "src/app/(dashboard)/milestones/milestones-content.tsx": {
       "MilestonesContent": 217
     },
     "src/app/(dashboard)/networth/networth-content.tsx": {
-      "NetWorthContent": 360
+      "NetWorthContent": 356
     },
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": {
       "PaycheckContent": 574,
@@ -506,7 +506,7 @@
       "RetirementContent": 251
     },
     "src/app/(dashboard)/savings/savings-content.tsx": {
-      "SavingsContent": 780
+      "SavingsContent": 776
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
       "ToolsContent": 473

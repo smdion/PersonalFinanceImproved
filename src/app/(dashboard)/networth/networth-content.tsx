@@ -6,11 +6,8 @@ import { useState, useMemo, useCallback } from "react";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { QueryBoundary, queryPending } from "@/components/ui/query-boundary";
 import { trpc } from "@/lib/trpc";
-import {
-  formatCurrency,
-  formatDate,
-  maskAmountsInText,
-} from "@/lib/utils/format";
+import { WarningLines } from "@/components/ui/warning-lines";
+import { formatCurrency, formatDate } from "@/lib/utils/format";
 import { PageHeader } from "@/components/ui/page-header";
 import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -406,11 +403,7 @@ export function NetWorthContent() {
 
       {result.warnings.length > 0 && (
         <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          {result.warnings.map((w) => (
-            <p key={w} className="text-sm text-yellow-800">
-              {maskAmountsInText(w)}
-            </p>
-          ))}
+          <WarningLines warnings={result.warnings} />
         </div>
       )}
     </div>

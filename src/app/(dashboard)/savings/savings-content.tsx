@@ -30,7 +30,7 @@ import {
 } from "@/lib/pure/savings/savings-projection";
 import { TARGET_MODE_VALUES } from "@/lib/config/enum-values";
 import type { TargetMode } from "@/lib/config/enum-values";
-import { maskAmountsInText } from "@/lib/utils/format";
+import { WarningLines } from "@/components/ui/warning-lines";
 import { renderPoolGrowthLine } from "./pool-growth-line";
 import { BudgetCapacityBar } from "@/components/savings/budget-capacity-bar";
 import { ExtraPaycheckRulesEditor } from "@/components/savings/extra-paycheck-rules-editor";
@@ -480,11 +480,7 @@ export function SavingsContent() {
       {/* Warnings */}
       {savings.warnings.length > 0 && (
         <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-          {savings.warnings.map((w) => (
-            <p key={w} className="text-sm text-yellow-800">
-              {maskAmountsInText(w)}
-            </p>
-          ))}
+          <WarningLines warnings={savings.warnings} />
         </div>
       )}
 
