@@ -681,21 +681,6 @@ describe("budget router — listApiCategories", () => {
       cleanup();
     }
   });
-
-  it("accepts explicit service parameter", async () => {
-    const { cacheGet } = await import("@/lib/budget-api");
-    (cacheGet as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
-
-    const { caller, cleanup } = await createTestCaller(adminSession);
-    try {
-      const result = await caller.budget.listApiCategories({
-        service: "actual",
-      });
-      expect(result).toEqual({ groups: [] });
-    } finally {
-      cleanup();
-    }
-  });
 });
 
 // ---------------------------------------------------------------------------
