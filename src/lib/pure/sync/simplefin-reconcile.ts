@@ -8,6 +8,8 @@ export type IncomingTransaction = {
   externalId: string;
   /** "YYYY-MM-DD" posting date (already in its stored form). */
   posted: string;
+  /** "YYYY-MM-DD" transaction date, null when SimpleFIN sends none. */
+  transacted: string | null;
   amount: number;
   /** Already in its stored form (e.g. redacted). */
   description: string;
@@ -42,6 +44,7 @@ function dayDiff(a: string, b: string): number {
 function sameContent(a: IncomingTransaction, b: IncomingTransaction): boolean {
   return (
     a.posted === b.posted &&
+    a.transacted === b.transacted &&
     a.amount === b.amount &&
     a.description === b.description &&
     a.pending === b.pending

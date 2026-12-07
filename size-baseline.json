@@ -440,7 +440,7 @@
     "src/server/services/sync/preview.ts": 414,
     "src/server/services/sync/savings-goal-push.ts": 214,
     "src/server/services/sync/simplefin.ts": 282,
-    "src/server/services/sync/simplefin/ingest.ts": 531,
+    "src/server/services/sync/simplefin/ingest.ts": 529,
     "src/server/services/sync/simplefin/sync.ts": 471,
     "src/server/services/sync/sync-all.ts": 250,
     "src/server/services/sync/sync-names.ts": 171,

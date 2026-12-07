@@ -275,16 +275,13 @@ async function ingestTransactions(
       redacted.add(t.externalId);
     }
   }
-  const transactedById = new Map(
-    incoming.map((t) => [t.externalId, t.transacted]),
-  );
-
   const plan = planReconcile({
     incoming,
     stored: storedRows.map((r) => ({
       id: r.id,
       externalId: r.externalId,
       posted: r.posted,
+      transacted: r.transacted,
       amount: Number(r.amount),
       description: r.description,
       pending: r.pending,
@@ -301,7 +298,7 @@ async function ingestTransactions(
         simplefinAccountId,
         externalId: t.externalId,
         posted: t.posted,
-        transacted: transactedById.get(t.externalId) ?? null,
+        transacted: t.transacted,
         amount: toDecimalColumn(t.amount, "a transaction amount", 2),
         description: t.description,
         pending: t.pending,
@@ -319,6 +316,7 @@ async function ingestTransactions(
       .update(schema.investmentTransactions)
       .set({
         posted: u.next.posted,
+        transacted: u.next.transacted,
         amount: toDecimalColumn(u.next.amount, "a transaction amount", 2),
         description: u.next.description,
         pending: u.next.pending,

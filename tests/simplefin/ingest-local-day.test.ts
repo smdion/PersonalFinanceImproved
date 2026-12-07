@@ -115,6 +115,48 @@ describe("SimpleFIN dates on the household's day", () => {
   });
 
   it.each([
+    ["its posted day", "2026-11-11"],
+    ["only its transacted day", "2026-11-10"],
+  ])(
+    "a re-sync re-dates a row stored on UTC days when %s differs",
+    async (_, storedPosted) => {
+      process.env.TZ = "America/Chicago";
+      const external = `sf-r${++n}`;
+      const feed = { id: newFeed(external), external };
+      ctx.db
+        .insert(ctx.schema.investmentTransactions)
+        .values({
+          simplefinAccountId: feed.id,
+          externalId: "r",
+          posted: storedPosted,
+          transacted: "2026-11-11",
+          amount: "100.00",
+          description: "CONTRIBUTION",
+        })
+        .run();
+      const iso = "2026-11-11T00:30:00Z";
+      await ingest(
+        feed,
+        [
+          {
+            id: "r",
+            posted: at(iso),
+            transactedAt: at(iso),
+            amount: 100,
+            description: "CONTRIBUTION",
+            pending: false,
+          },
+        ],
+        new Date("2026-01-01T00:00:00Z"),
+      );
+      expect(stored(feed.id)).toMatchObject({
+        posted: "2026-11-10",
+        transacted: "2026-11-10",
+      });
+    },
+  );
+
+  it.each([
     // East of UTC: a row from just before the window falls on the window start's local day.
     ["Asia/Tokyo", "2026-11-01T20:00:00Z", "2026-11-02"],
     // West of UTC: a row stored on its UTC day falls after the window start's local day.

@@ -18,6 +18,7 @@ const t = (
   amount,
   description,
   pending,
+  transacted: null,
 });
 
 const s = (
@@ -47,6 +48,16 @@ describe("planReconcile", () => {
       stored: [s(1, t("a", "2026-05-10", 100))],
     });
     expect(plan.updates).toEqual([{ id: 1, next: t("a", "2026-05-10", 101) }]);
+  });
+
+  it("updates a row whose transacted day changed, its posted day the same", () => {
+    const sent = { ...t("a", "2026-05-10", 100), transacted: "2026-05-09" };
+    const plan = planReconcile({
+      ...base,
+      incoming: [sent],
+      stored: [s(1, { ...sent, transacted: "2026-05-10" })],
+    });
+    expect(plan.updates).toEqual([{ id: 1, next: sent }]);
   });
 
   it("voids a pending row that posted under a new id — one-to-one with equal same-day rows", () => {
