@@ -175,7 +175,7 @@ export function HouseContent() {
 
         <Card title="Mortgage Balance">
           <Metric
-            value={formatCurrency(loanResult?.currentBalance ?? 0)}
+            value={formatCurrency(current?.mortgageBalance ?? 0)}
             label={
               loanResult?.apiBalance != null &&
               loanResult.calculatedBalance != null
@@ -201,12 +201,10 @@ export function HouseContent() {
 
         <Card title="Equity">
           <Metric
-            value={formatCurrency(
-              (current?.houseValue ?? 0) - (loanResult?.currentBalance ?? 0),
-            )}
+            value={formatCurrency(current?.houseEquity ?? 0)}
             label={
-              loanResult
-                ? `${formatPercent(1 - safeDivide(loanResult.currentBalance, current?.houseValue ?? 0, 0)!, 1)} equity`
+              loanResult && current
+                ? `${formatPercent(1 - safeDivide(current.mortgageBalance, current.houseValue, 0)!, 1)} equity`
                 : undefined
             }
           />

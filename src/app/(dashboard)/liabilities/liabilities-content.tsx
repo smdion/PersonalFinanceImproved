@@ -69,8 +69,7 @@ export function LiabilitiesContent() {
 
   const result = data?.result;
   const hasLoans = (result?.loans.length ?? 0) > 0;
-  const totalMortgage =
-    result?.loans.reduce((s, l) => s + l.currentBalance, 0) ?? 0;
+  const totalMortgage = data?.mortgageBalance ?? 0;
   const hasApiBalance =
     result?.loans.some((l) => l.apiBalance != null) ?? false;
 

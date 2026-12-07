@@ -14,7 +14,7 @@
     "src/app/(dashboard)/contributions/contributions-content.tsx": 927,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,
-    "src/app/(dashboard)/house/house-content.tsx": 743,
+    "src/app/(dashboard)/house/house-content.tsx": 741,
     "src/app/(dashboard)/networth/networth-content.tsx": 411,
     "src/app/(dashboard)/paycheck/paycheck-content.tsx": 617,
     "src/app/(dashboard)/performance/performance-content.tsx": 798,
@@ -481,10 +481,10 @@
       "HistoricalTable.map()": 359
     },
     "src/app/(dashboard)/house/house-content.tsx": {
-      "HouseContent": 720
+      "HouseContent": 718
     },
     "src/app/(dashboard)/liabilities/liabilities-content.tsx": {
-      "LiabilitiesContent": 193
+      "LiabilitiesContent": 192
     },
     "src/app/(dashboard)/milestones/milestones-content.tsx": {
       "MilestonesContent": 217

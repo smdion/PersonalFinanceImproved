@@ -7,6 +7,7 @@ import type {
   MortgageLoanInput,
   MortgageLoanResult,
   MortgageExtraPayment,
+  MortgageResult,
 } from "@/lib/pure/debts/mortgage.types";
 import { MAX_EXTRA_PAYMENTS } from "@/lib/constants";
 import { toNumber } from "@/lib/utils/numbers";
@@ -142,8 +143,16 @@ export function computeMortgageBalance(
     asOfDate,
     currentDate,
   });
-  // Every loan owed at the date: from `owedFrom` until it was paid off or refinanced. An
-  // inactive loan with neither end is left out, and `leftOutMortgageNotes` names it.
+  return owedMortgageBalance(result, asOfDate);
+}
+
+/** The balance owed at `asOfDate` from a mortgage result: every loan owed then, from
+ *  `owedFrom` until it was paid off or refinanced. An inactive loan with neither end is
+ *  left out, and `leftOutMortgageNotes` names it. */
+export function owedMortgageBalance(
+  result: MortgageResult,
+  asOfDate: Date,
+): number {
   const owed = (l: MortgageLoanResult, end: Date | undefined) =>
     l.owedFrom <= asOfDate && (end === undefined || asOfDate < end);
   return (

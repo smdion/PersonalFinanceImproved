@@ -6,6 +6,7 @@ import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import {
   buildMortgageInputs,
   getActiveMortgageLoan,
+  owedMortgageBalance,
 } from "@/lib/pure/debts/mortgage-balance";
 import { toNumber } from "@/lib/utils/numbers";
 import type {
@@ -63,5 +64,6 @@ export async function computeMortgageActiveSummary(ctx: {
     whatIfScenarios: whatIfRows,
     activeLoanId: activeLoan?.id ?? null,
     activeLoanResult: activeLoanResult ?? null,
+    mortgageBalance: owedMortgageBalance(result, ctx.scope.asOf),
   };
 }

@@ -11,7 +11,10 @@ import {
   buildMortgageInputs,
   computeMortgageBalance,
   leftOutMortgageNotes,
+  owedMortgageBalance,
 } from "@/lib/pure/debts/mortgage-balance";
+import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { sumBy } from "@/lib/utils/math";
 
 // Minimal DB row factories matching schema.$inferSelect shape
 function makeLoanRow(overrides: Record<string, unknown> = {}) {
@@ -354,5 +357,32 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
 
   it("a loan with an end gets no note", () => {
     expect(leftOutMortgageNotes([original, refinance] as never)).toEqual([]);
+  });
+});
+
+describe("owedMortgageBalance", () => {
+  it("sums the loans owed at the date from a mortgage result, as Net Worth does", () => {
+    const rows = [
+      makeLoanRow(),
+      makeLoanRow({ id: 3, firstPaymentDate: "2024-01-01" }),
+    ] as never;
+    const { loanInputs, extras } = buildMortgageInputs(rows, []);
+    const at = (date: string) => {
+      const asOfDate = new Date(date);
+      const result = calculateMortgage({
+        loans: loanInputs,
+        extraPayments: extras,
+        whatIfScenarios: [],
+        asOfDate,
+      });
+      const owed = owedMortgageBalance(result, asOfDate);
+      expect(owed).toBe(computeMortgageBalance(rows, [], asOfDate));
+      return { owed, every: sumBy(result.loans, (l) => l.currentBalance) };
+    };
+    // The second loan's first payment is Jan 1: not owed on Nov 30, owed on Dec 31.
+    const before = at("2023-11-30");
+    expect(before.owed).toBeLessThan(before.every);
+    const after = at("2023-12-31");
+    expect(after.owed).toBe(after.every);
   });
 });
