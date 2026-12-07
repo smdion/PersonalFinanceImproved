@@ -146,6 +146,31 @@ describe("the Retirement budget tag", () => {
     expect(amount('""')).toBeNull();
     expect(amount(null)).toBeNull();
     expect(amount(undefined)).toBeNull();
+    expect(amount(" 1500.5 ")).toBe(1500.5);
+  });
+
+  it("leaves out an amount that isn't a plain number or that rounds past what numeric(14,2) holds, with a note", () => {
+    const [, columnKey, amountKey] = RETIREMENT_BUDGET_KEYS;
+    const settings = (value: unknown) =>
+      backup([
+        { id: 12, key: columnKey, value: 1 },
+        { id: 13, key: amountKey, value },
+      ]);
+    for (const value of [
+      "12abc",
+      [5],
+      false,
+      Number.NaN,
+      999_999_999_999.996,
+    ]) {
+      const tables = settings(value);
+      const r = RETIREMENT_BUDGET_CONVERTER.convert(tables);
+      expect(r.notes).toContain(
+        "Retirement budget setting left out: an amount that isn't a number",
+      );
+      const out = expectRestoreReplaySafe(RETIREMENT_BUDGET_CONVERTER, tables);
+      expect(budgets(out)[0]?.amount).toBeNull();
+    }
   });
 
   it("leaves out what the page couldn't have used, with a note, and still deletes the settings", () => {
