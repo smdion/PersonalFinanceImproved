@@ -25,7 +25,7 @@ $720,459.72
 Range $450,845.58 – $1,141,305.84 in 2080
 Baseline: $413,050.66 (fixed returns)
 Coast FIRE?
-2030 (Taylor, 42)
+Baseline: 2030 (Taylor, 42)
 $45,792.15/yr sustainable
 vs $43,800.00 expenses
 Simulated: not run yet
@@ -58,7 +58,7 @@ View Assumptions →
 Compute— what gets run
 Scenario?
 Baseline
-Coast FIRE (2030 (Taylor, 42))
+Coast FIRE
 Coast FIRE (Today)
 Coast FIRE (Custom)
 Initial Rate

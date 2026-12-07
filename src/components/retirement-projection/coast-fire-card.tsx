@@ -13,7 +13,10 @@ import {
   formatRelativeTime,
   formatSuccessPercent,
 } from "@/lib/utils/format";
-import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import {
+  COAST_FIRE_RUN_LABELS,
+  RETIRED_PLAN_FAILS,
+} from "@/lib/config/display-labels";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { KpiCard } from "./kpi-card";
 import {
@@ -107,7 +110,7 @@ export function CoastFireCard({
       tooltip={[
         "The earliest age at which you can stop contributing and still fund every retirement year of the projection.",
         "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
-        `Headline combines the Baseline answer (at expected returns) and the Simulated answer (90% confidence across ${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} random market outcomes) — only shows 'Already ✓' when BOTH agree.`,
+        `Headline combines the Baseline answer (at expected returns) and the Simulated answer (90% confidence across ${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} random market outcomes) — only shows 'Already ✓' when BOTH agree. Before the Simulation runs, the headline is Baseline's alone, marked 'Baseline:'.`,
         `Baseline is a single expected-return path (same math as the Baseline scenario) — it can't see that real returns vary, so it can't detect a case that only breaks under variance. Simulated (${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} randomized sequences) is the one actually answering whether this works in practice.`,
         ...(hasGapAmount
           ? [
@@ -321,21 +324,16 @@ function DeterministicStatus({
     );
   }
 
-  if (result.status === "already_coast") {
-    return (
-      <>
-        <div className="text-xl font-bold text-green-500 tabular-nums">
-          Already ✓
-        </div>
-        <SustainableLines det={result} />
-      </>
-    );
-  }
-
+  // Baseline's answer alone, before the Simulation runs: marked as Baseline's, in a neutral
+  // color, never the combined answer's ✓.
   return (
     <>
-      <div className="text-primary text-xl font-bold tabular-nums">
-        {ageLabel(result.coastFireAge ?? 0)}
+      <div className="text-secondary text-xl font-bold tabular-nums">
+        {COAST_FIRE_RUN_LABELS.baselineOnly(
+          result.status === "already_coast"
+            ? COAST_FIRE_RUN_LABELS.baselineAlready
+            : ageLabel(result.coastFireAge ?? 0),
+        )}
       </div>
       <SustainableLines det={result} />
     </>
@@ -388,7 +386,7 @@ function SimulatedDetail({
       )}
       {computedAt && (
         <div className="text-faint mt-0.5">
-          Last run: {formatRelativeTime(computedAt)}
+          {COAST_FIRE_RUN_LABELS.lastRun(formatRelativeTime(computedAt))}
         </div>
       )}
     </div>

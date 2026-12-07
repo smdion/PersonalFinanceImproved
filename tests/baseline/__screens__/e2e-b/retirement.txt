@@ -25,7 +25,7 @@ $735,289.62
 Range $534,616.14 – $965,585.35 in 2081
 Baseline: $612,097.73 (fixed returns)
 Coast FIRE?
-2032 (Jordan, 48)
+Baseline: 2032 (Jordan, 48)
 $67,801.43/yr sustainable
 vs $64,030.31 expenses
 Simulated: not run yet
@@ -58,7 +58,7 @@ View Assumptions →
 Compute— what gets run
 Scenario?
 Baseline
-Coast FIRE (2032 (Jordan, 48))
+Coast FIRE
 Coast FIRE (Today)
 Coast FIRE (Custom)
 Initial Rate

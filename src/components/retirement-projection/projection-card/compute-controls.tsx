@@ -1,6 +1,7 @@
 /** The toolbar's Compute zone: what gets run. */
 import { ControlZone, ZoneSecondaryRow } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
+import { coastFireScenarioRun } from "@/lib/config/display-labels";
 import { ScenarioPills } from "./compute-zone";
 import { CoastFireCustomAge } from "./coast-fire-custom-age";
 import { PersonViewPills } from "./person-view-pills";
@@ -25,23 +26,17 @@ export function ComputeControls({
     coastFireAge: deterministicCoastFireAge,
   } = state;
   const isSimulation = projectionMode === "monteCarlo";
-  // Availability comes from the deterministic age, which always runs; the label prefers the
-  // simulated age once loaded. A run that says "today" makes the two buttons one scenario.
-  const coastFireSimulationData = coastFireSimulationQuery.data?.result;
-  const coastFireAge =
-    coastFireSimulationData?.status === "found"
-      ? coastFireSimulationData.coastFireAge
-      : coastFireSimulationData?.status === "already_coast"
-        ? null
-        : deterministicCoastFireAge;
+  // Availability comes from the deterministic age, which always runs; the label names the
+  // Simulation's own answer, none before it.
   const coastFireAvailable = deterministicCoastFireAge != null;
   return (
     <ControlZone tone="compute" title="Compute" why="what gets run">
       <ScenarioPills
         coastFireAvailable={coastFireAvailable}
         ageLabel={state.ageLabel}
-        coastFireAge={coastFireAge}
-        sameAsToday={coastFireSimulationData?.status === "already_coast"}
+        coastFireRun={coastFireScenarioRun(
+          coastFireSimulationQuery.data?.result,
+        )}
         projectionView={projectionView}
         setProjectionView={setProjectionView}
       />

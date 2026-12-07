@@ -111,7 +111,7 @@ describe("CoastFireCard", () => {
     expect(screen.queryByText(/Already retired/)).not.toBeInTheDocument();
   });
 
-  it("renders 'Already ✓' when deterministic status is already_coast", () => {
+  it("before the run, Baseline's 'already' is marked as Baseline's, in a neutral color, with no ✓", () => {
     setDeterministic({
       coastFireAge: null,
       status: "already_coast",
@@ -121,11 +121,13 @@ describe("CoastFireCard", () => {
     render(
       <CoastFireCard ageLabel={(age) => `Age ${age}`} input={baseInput} />,
     );
-    expect(screen.getByText("Already ✓")).toBeInTheDocument();
+    const headline = screen.getByText("Baseline: already there");
+    expect(headline).not.toHaveClass("text-green-500");
+    expect(screen.queryByText(/✓/)).toBeNull();
     expect(screen.getByText(/60,000/)).toBeInTheDocument();
   });
 
-  it("renders the found age when deterministic status is found", () => {
+  it("before the run, Baseline's year is marked as Baseline's", () => {
     setDeterministic({
       coastFireAge: 52,
       status: "found",
@@ -135,7 +137,41 @@ describe("CoastFireCard", () => {
     render(
       <CoastFireCard ageLabel={(age) => `Age ${age}`} input={baseInput} />,
     );
-    expect(screen.getByText("Age 52")).toBeInTheDocument();
+    expect(screen.getByText("Baseline: Age 52")).toBeInTheDocument();
+    expect(screen.getByText(/vs \$45,000.* expenses/)).toBeInTheDocument();
+  });
+
+  it("after the run, the combined answer says when the simulation last ran", () => {
+    setDeterministic({
+      coastFireAge: null,
+      status: "already_coast",
+      sustainableWithdrawalToday: 60000,
+      projectedExpensesAtRetirementToday: 50000,
+    });
+    render(
+      <CoastFireCard
+        ageLabel={(age) => `Age ${age}`}
+        input={baseInput}
+        coastFireSimulationComputedAt={new Date().toISOString()}
+        coastFireSimulationResult={{
+          coastFireAge: null,
+          status: "already_coast",
+          successRate: 0.95,
+          stopNowSuccessRate: 0.95,
+          spendingStabilityRate: 0.8,
+          confidenceThreshold: 0.9,
+          retired: false,
+          warning: null,
+          stopNowPenaltyAvoidedShortfallRate: 0,
+          stopNowMedianPenaltyAvoidedShortfallPV: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText("Already ✓")).toHaveClass("text-green-500");
+    expect(screen.queryByText(/^Baseline:/)).toBeNull();
+    expect(
+      screen.getByText("Simulated, last run just now"),
+    ).toBeInTheDocument();
   });
 
   it("renders the combined baseline+simulated status once the MC result is available", () => {
