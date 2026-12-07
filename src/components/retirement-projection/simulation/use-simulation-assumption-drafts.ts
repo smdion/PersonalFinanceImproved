@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { formatCurrency } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import type {
   AssetClassOverride,
   SimulationInputs,
@@ -52,17 +53,19 @@ export function useSimulationAssumptionDrafts(
     if (!onAssetClassOverridesChange) return;
     const overrides: AssetClassOverride[] = [];
     for (const ac of inputs.assetClasses) {
-      const newReturn = parseFloat(draftReturns[ac.id] ?? "");
-      const newVol = parseFloat(draftVols[ac.id] ?? "");
+      const newReturn = rateNumberToStore(
+        parseFloat(draftReturns[ac.id] ?? ""),
+      );
+      const newVol = rateNumberToStore(parseFloat(draftVols[ac.id] ?? ""));
       const hasReturnChange =
-        !isNaN(newReturn) && Math.abs(newReturn / 100 - ac.meanReturn) > 0.0001;
+        !isNaN(newReturn) && Math.abs(newReturn - ac.meanReturn) > 0.0001;
       const hasVolChange =
-        !isNaN(newVol) && Math.abs(newVol / 100 - ac.stdDev) > 0.0001;
+        !isNaN(newVol) && Math.abs(newVol - ac.stdDev) > 0.0001;
       if (hasReturnChange || hasVolChange) {
         overrides.push({
           id: ac.id,
-          meanReturn: hasReturnChange ? newReturn / 100 : undefined,
-          stdDev: hasVolChange ? newVol / 100 : undefined,
+          meanReturn: hasReturnChange ? newReturn : undefined,
+          stdDev: hasVolChange ? newVol : undefined,
         });
       }
     }
@@ -71,9 +74,7 @@ export function useSimulationAssumptionDrafts(
   };
 
   const resetOverrides = () => {
-    if (onAssetClassOverridesChange) {
-      onAssetClassOverridesChange([]);
-    }
+    onAssetClassOverridesChange?.([]);
     setEditing(false);
   };
 

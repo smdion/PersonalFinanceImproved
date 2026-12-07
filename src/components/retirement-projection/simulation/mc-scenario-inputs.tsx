@@ -1,6 +1,7 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import { AssumptionRow } from "./assumption-row";
 import type { Dispatch, SetStateAction } from "react";
 
@@ -90,9 +91,9 @@ export function InflationRiskRow({
           <button
             type="button"
             onClick={() => {
-              if (onInflationRiskChange) {
-                onInflationRiskChange(parseFloat(draftInflationStdDev) / 100);
-              }
+              onInflationRiskChange?.(
+                rateNumberToStore(parseFloat(draftInflationStdDev)),
+              );
               setEditingInflation(false);
             }}
             className="text-micro ml-0.5 text-blue-600 underline"

@@ -7,8 +7,17 @@
  * its spending is budget-seeded and guardrail-adjusted every year).
  */
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+} from "@testing-library/react";
 import { SimulationAssumptions } from "@/components/retirement-projection/simulation/mc-simulation-assumptions";
+import { InflationRiskRow } from "@/components/retirement-projection/simulation/mc-scenario-inputs";
+import { ReturnClampSection } from "@/components/retirement-projection/simulation/mc-bounds";
+import { useSimulationAssumptionDrafts } from "@/components/retirement-projection/simulation/use-simulation-assumption-drafts";
 import type { SimulationInputs } from "@/components/retirement-projection/simulation/mc-simulation-types";
 
 // HelpTip needs a Radix TooltipProvider ancestor this component doesn't
@@ -126,5 +135,55 @@ describe("SimulationAssumptions — withdrawal rate tooltip", () => {
     );
     expect(screen.getByText("Withdrawal Rate")).toBeInTheDocument();
     expect(screen.queryByText("Spending Strategy")).not.toBeInTheDocument();
+  });
+});
+
+// 1.1 / 100 is 0.011000000000000001 and 39.3 / 100 is 0.39299999999999996.
+describe("Simulation settings save a typed percent from its digits", () => {
+  it("the inflation spread: 1.1% saves 0.011", () => {
+    const onInflationRiskChange = vi.fn();
+    render(
+      <InflationRiskRow
+        draftInflationStdDev="1.1"
+        editingInflation
+        inputs={baseInputs()}
+        onInflationRiskChange={onInflationRiskChange}
+        setDraftInflationStdDev={vi.fn()}
+        setEditingInflation={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("OK"));
+    expect(onInflationRiskChange).toHaveBeenCalledWith(0.011);
+  });
+
+  it("the return clamp bounds: -39.3% and 60.7% save -0.393 and 0.607", () => {
+    const onClampBoundsChange = vi.fn();
+    render(
+      <ReturnClampSection
+        draftClampMin="-39.3"
+        draftClampMax="60.7"
+        editingClamps
+        inputs={baseInputs({ preset: "custom" })}
+        onClampBoundsChange={onClampBoundsChange}
+        setDraftClampMax={vi.fn()}
+        setDraftClampMin={vi.fn()}
+        setEditingClamps={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Apply"));
+    expect(onClampBoundsChange).toHaveBeenCalledWith(-0.393, 0.607);
+  });
+
+  it("an asset class's return and volatility: 1.1% and 39.3% save 0.011 and 0.393", () => {
+    const onChange = vi.fn();
+    const { result } = renderHook(() =>
+      useSimulationAssumptionDrafts(baseInputs(), onChange, undefined),
+    );
+    act(() => result.current.setDraftReturns({ 1: "1.1" }));
+    act(() => result.current.setDraftVols({ 1: "39.3" }));
+    act(() => result.current.applyEdits());
+    expect(onChange).toHaveBeenCalledWith([
+      { id: 1, meanReturn: 0.011, stdDev: 0.393 },
+    ]);
   });
 });

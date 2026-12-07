@@ -1,6 +1,7 @@
 import type { SimulationInputs } from "./mc-simulation-types";
 import { HelpTip } from "@/components/ui/help-tip";
 import { formatPercent } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import { correlationTable } from "@/lib/pure/simulation/correlation-pairs";
 import { AssumptionRow } from "./assumption-row";
 import type { Dispatch, SetStateAction } from "react";
@@ -118,12 +119,10 @@ export function ReturnClampSection({
             <button
               type="button"
               onClick={() => {
-                if (onClampBoundsChange) {
-                  onClampBoundsChange(
-                    parseFloat(draftClampMin) / 100,
-                    parseFloat(draftClampMax) / 100,
-                  );
-                }
+                onClampBoundsChange?.(
+                  rateNumberToStore(parseFloat(draftClampMin)),
+                  rateNumberToStore(parseFloat(draftClampMax)),
+                );
                 setEditingClamps(false);
               }}
               className="text-caption font-medium text-blue-600 underline hover:text-blue-800"
