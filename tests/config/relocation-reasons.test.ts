@@ -5,7 +5,10 @@ import {
   relocationReasonKey,
   type RelocationReason,
 } from "@/lib/config/relocation-reasons";
-import { relocationReasonText } from "@/lib/config/display-labels/relocation";
+import {
+  relocationReasonText,
+  yearAdjustmentGapLabel,
+} from "@/lib/config/display-labels/relocation";
 
 const typedBelowZero = (
   side: (typeof RELOCATION_SIDES)[number],
@@ -44,6 +47,21 @@ describe("relocationReasonText", () => {
     ],
   ])("words %j", (reason, text) => {
     expect(relocationReasonText(reason)).toBe(text);
+  });
+});
+
+describe("yearAdjustmentGapLabel", () => {
+  it.each([
+    ["negative-amount", "-$200.00/mo, below $0: spends the budget"],
+    ["profile-gone", "Budget Profile not found"],
+    ["no-column", "New City, no column"],
+  ] as const)("gives the chip for %s", (kind, label) => {
+    expect(
+      yearAdjustmentGapLabel(kind, {
+        typed: "-$200.00/mo",
+        profileName: "New City",
+      }),
+    ).toBe(label);
   });
 });
 

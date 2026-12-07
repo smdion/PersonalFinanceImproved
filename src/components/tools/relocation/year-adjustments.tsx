@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/utils/format";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
+import { yearAdjustmentGapLabel } from "@/lib/config/display-labels/relocation";
 import type { RelocationBudgetInfo, YearAdjustmentRow } from "./types";
 
 export type RelocAdjFormState = {
@@ -269,13 +270,15 @@ function adjustmentChipLabel(
 ): string {
   const gap = yearAdjustmentGap(adj, profiles);
   const typed = `${formatCurrency(adj.monthlyExpenses)}/mo`;
-  if (gap === "negative-amount") return `${typed}, below $0: spends the budget`;
   const budget = yearAdjustmentBudget(adj);
-  if (!budget) return typed;
-  const adjProf = profiles.find((p) => p.id === budget.profileId);
-  if (gap === "profile-gone" || !adjProf) return "Budget Profile not found";
-  if (gap === "no-column" || budget.column == null)
-    return `${adjProf.name}, no column`;
+  const adjProf = budget && profiles.find((p) => p.id === budget.profileId);
+  if (gap)
+    return yearAdjustmentGapLabel(gap, {
+      typed,
+      profileName: adjProf ? adjProf.name : "",
+    });
+  // With no gap, a named profile exists and has its column.
+  if (!budget || !adjProf || budget.column == null) return typed;
   return `${adjProf.name}${adjProf.columnLabels.length > 1 ? ` / ${adjProf.columnLabels[clampBudgetColumn(adjProf, budget.column)] ?? ""}` : ""}`;
 }
 

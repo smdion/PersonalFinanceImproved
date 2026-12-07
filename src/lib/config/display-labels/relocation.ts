@@ -82,6 +82,21 @@ function yearAdjustmentGapText(year: number, gap: YearAdjustmentGap): string {
   }
 }
 
+/** A year adjustment chip's words for its gap: its typed amount, or its Budget Profile's name. */
+export function yearAdjustmentGapLabel(
+  gap: YearAdjustmentGap,
+  chip: { typed: string; profileName: string },
+): string {
+  switch (gap) {
+    case "negative-amount":
+      return `${chip.typed}, below $0: spends the budget`;
+    case "profile-gone":
+      return "Budget Profile not found";
+    case "no-column":
+      return `${chip.profileName}, no column`;
+  }
+}
+
 /** A relocation reason as the note the Tools page shows. */
 export function relocationReasonText(reason: RelocationReason): string {
   switch (reason.kind) {
