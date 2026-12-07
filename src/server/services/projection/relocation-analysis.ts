@@ -39,7 +39,7 @@ import { ageOnDate } from "@/lib/pure/household/age";
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import {
-  readTypedAmounts,
+  readScenarioAmounts,
   resolveYearAdjustments,
   scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
@@ -136,7 +136,7 @@ export async function computeRelocationAnalysis(
   ]);
 
   // Each scenario's spending today, by the FI projection's budget total (relocation-spending.ts).
-  const typed = readTypedAmounts(input);
+  const typed = readScenarioAmounts(input);
   const currentMonthly = scenarioMonthlySpending(currentSummaries, {
     profileId: input.currentProfileId,
     column: input.currentBudgetColumn,
@@ -311,7 +311,7 @@ export async function computeRelocationAnalysis(
     relocationMonthlyExpenses: relocationMonthly,
     yearAdjustments: adjusted.adjustments,
     contributionOverrides: input.contributionOverrides,
-    largePurchases: input.largePurchases,
+    largePurchases: typed.largePurchases,
     currentAge: age,
     retirementAge,
     currentPortfolio: portfolioTotal,

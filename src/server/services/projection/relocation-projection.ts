@@ -19,7 +19,10 @@ import {
 import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "./relocation-earliest-move";
 import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
-import { scenarioYearAdjustments, typedAnnual } from "./relocation-adjustments";
+import {
+  annualScenarioAmounts,
+  scenarioYearAdjustments,
+} from "./relocation-adjustments";
 
 export async function computeRelocationFiProjection(
   ctx: { db: Db; scope: RequestScope },
@@ -69,7 +72,7 @@ export async function computeRelocationFiProjection(
 
   // Each payload spends its Budget Profile and column (lines resolved, loan lines ending,
   // column clamped) or its typed monthly amount; its paychecks and notes read its profiles.
-  const typed = typedAnnual(input);
+  const typed = annualScenarioAmounts(input);
   const currentPayload = await buildEnginePayload(ctx.db, currentData, {
     asOf: ctx.scope.asOf,
     accumulationBudgetProfileId: currentProfile.id,
@@ -114,7 +117,7 @@ export async function computeRelocationFiProjection(
   // --- Build relocation budget overrides ---
   // The engine inflates last year's expenses when a year has no override, so each
   // year from the first adjusted one to retirement gets an explicit value.
-  const purchasePrecomp = precomputePurchases(input.largePurchases);
+  const purchasePrecomp = precomputePurchases(typed.largePurchases);
   const currentAge = currentPayload.age;
   // The engine's year 0: the snapshot's year (relocationExpenseSchedule).
   const engineBaseYear = relocPayload.baseEngineInput.asOfDate.getFullYear();
@@ -133,7 +136,7 @@ export async function computeRelocationFiProjection(
 
   const affectedYears = [
     ...resolved.adjustments.map((a) => a.year),
-    ...input.largePurchases.map((p) => p.purchaseYear),
+    ...typed.largePurchases.map((p) => p.purchaseYear),
   ];
   const relocBudgetOverrides =
     affectedYears.length > 0

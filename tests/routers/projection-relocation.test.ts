@@ -755,33 +755,62 @@ describe("projection.relocation — computeRelocationFiProjection", () => {
     }
   });
 
-  it("refuses a purchase's loan rate over 1 or term over 50 years, as a save does", async () => {
-    const { caller, cleanup } = await createTestCaller(adminSession);
+  it("runs a stored purchase a save refuses as the values it reads, and names each field", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
       const purchase = {
         name: "House",
-        purchaseYear: 2030,
+        purchaseYear: new Date().getFullYear() + 1,
         purchasePrice: 300000,
         downPaymentPercent: 0.2,
         loanRate: 0.065,
         loanTermYears: 30,
+        ongoingMonthlyCost: 300,
       };
-      for (const bad of [{ loanRate: 6.5 }, { loanTermYears: 51 }])
-        await expect(
-          caller.projection.computeRelocationFiProjection({
-            currentProfileId: 1,
-            currentBudgetColumn: 0,
-            currentExpenseOverride: null,
-            currentContributionProfileId: null,
-            relocationProfileId: 1,
-            relocationBudgetColumn: 0,
-            relocationExpenseOverride: null,
-            relocationContributionProfileId: null,
-            yearAdjustments: [],
-            largePurchases: [{ ...purchase, ...bad }],
-            moveYear: null,
-          }),
-        ).rejects.toThrow(/too_big|Too big/i);
+      const run = (largePurchase: typeof purchase) =>
+        caller.projection.computeRelocationFiProjection({
+          currentProfileId,
+          currentBudgetColumn: 0,
+          currentExpenseOverride: null,
+          currentContributionProfileId: null,
+          relocationProfileId: relocProfileId,
+          relocationBudgetColumn: 0,
+          relocationExpenseOverride: null,
+          relocationContributionProfileId: null,
+          yearAdjustments: [],
+          largePurchases: [largePurchase],
+          moveYear: null,
+        });
+      const stored = await run({
+        ...purchase,
+        loanRate: 6.5,
+        loanTermYears: 50.6,
+        ongoingMonthlyCost: -300,
+      });
+      const read = await run({
+        ...purchase,
+        loanRate: 1,
+        loanTermYears: 50,
+        ongoingMonthlyCost: 0,
+      });
+      assert(stored && !("notConfigured" in stored));
+      assert(read && !("notConfigured" in read));
+
+      expect(stored.relocationFiTarget).toBe(read.relocationFiTarget);
+      expect(stored.projectionRows).toEqual(read.projectionRows);
+      const fix = "To change it, remove the purchase and add it again.";
+      expect(
+        stored.notes.filter((n) => n.startsWith("Large purchase")),
+      ).toEqual([
+        `Large purchase "House", Loan Rate: 650%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
+        `Large purchase "House", Loan Term: 50.6 years. A term is a whole number of years from 0 to 50, so it counts as 50 years. ${fix}`,
+        `Large purchase "House", Ongoing Monthly Cost: -$300.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+      ]);
+      expect(read.notes.filter((n) => n.startsWith("Large purchase"))).toEqual(
+        [],
+      );
     } finally {
       cleanup();
     }

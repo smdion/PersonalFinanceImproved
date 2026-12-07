@@ -1,8 +1,8 @@
-/** The FI projection's relocation year adjustments and typed amounts, read as the analysis card reads them. */
+/** The FI projection's relocation year adjustments, typed amounts and large purchases, read as the analysis card reads them. */
 import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import {
-  readTypedAmounts,
+  readScenarioAmounts,
   resolveYearAdjustments,
 } from "@/lib/pure/retirement/relocation-spending";
 import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
@@ -37,14 +37,16 @@ export async function scenarioYearAdjustments(
   return resolveYearAdjustments(yearAdjustments, budgetProfileSummaries);
 }
 
-/** Each scenario's typed amount as a year's (readTypedAmounts; undefined: none, it spends its Budget Profile), and the notes. */
-export function typedAnnual(typed: Parameters<typeof readTypedAmounts>[0]) {
-  const read = readTypedAmounts(typed);
+/** readScenarioAmounts with each typed amount as a year's (undefined: none, it spends its Budget Profile). */
+export function annualScenarioAmounts(
+  scenario: Parameters<typeof readScenarioAmounts>[0],
+) {
+  const read = readScenarioAmounts(scenario);
   const annual = (monthly: number | null) =>
     monthly === null ? undefined : monthly * 12;
   return {
+    ...read,
     current: annual(read.current),
     relocation: annual(read.relocation),
-    notes: read.notes,
   };
 }

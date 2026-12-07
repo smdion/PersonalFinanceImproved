@@ -11,7 +11,14 @@ import {
   purchaseMonthlyForYear,
   type precomputePurchases,
 } from "@/lib/pure/retirement/relocation";
-import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
+import type {
+  RelocationLargePurchase,
+  RelocationYearAdjustment,
+} from "@/lib/pure/retirement/relocation.types";
+import {
+  largePurchaseReadNote,
+  type LargePurchaseReadField,
+} from "@/lib/config/display-labels/relocation";
 import {
   yearAdjustmentGap,
   type YearAdjustmentGap,
@@ -71,6 +78,63 @@ export function readTypedAmounts(typed: TypedAmounts): {
     current: read(typed.currentExpenseOverride, "Current Budget"),
     relocation: read(typed.relocationExpenseOverride, "Relocation Budget"),
     notes,
+  };
+}
+
+const atLeastZero = (stored: number) => Math.max(0, stored);
+const rateFromZeroToOne = (stored: number) => Math.min(1, atLeastZero(stored));
+const wholeYearsToFifty = (stored: number) =>
+  Math.min(50, atLeastZero(Math.round(stored)));
+
+/** Each large purchase field and the nearest value to a stored one that the save takes. */
+const PURCHASE_FIELD_READS: readonly [
+  LargePurchaseReadField,
+  (stored: number) => number,
+][] = [
+  ["purchasePrice", atLeastZero],
+  ["downPaymentPercent", rateFromZeroToOne],
+  ["loanRate", rateFromZeroToOne],
+  ["loanTermYears", wholeYearsToFifty],
+  ["ongoingMonthlyCost", atLeastZero],
+  ["saleProceeds", atLeastZero],
+];
+
+/**
+ * Each large purchase as read, and a note per field read differently. A stored purchase can hold
+ * a value the save refuses; that field reads as the nearest value the save takes.
+ */
+export function readLargePurchases(
+  purchases: readonly RelocationLargePurchase[],
+): { purchases: RelocationLargePurchase[]; notes: string[] } {
+  const notes: string[] = [];
+  const read = purchases.map((purchase) => {
+    const readPurchase = { ...purchase };
+    for (const [field, nearest] of PURCHASE_FIELD_READS) {
+      const stored = purchase[field];
+      if (stored === undefined) continue;
+      const value = nearest(stored);
+      if (value === stored) continue;
+      readPurchase[field] = value;
+      notes.push(largePurchaseReadNote(purchase.name, field, stored, value));
+    }
+    return readPurchase;
+  });
+  return { purchases: read, notes };
+}
+
+/** A comparison's typed monthly amounts and large purchases as both queries read them, and the notes. */
+export function readScenarioAmounts(
+  scenario: TypedAmounts & {
+    largePurchases: readonly RelocationLargePurchase[];
+  },
+) {
+  const typed = readTypedAmounts(scenario);
+  const purchases = readLargePurchases(scenario.largePurchases);
+  return {
+    current: typed.current,
+    relocation: typed.relocation,
+    largePurchases: purchases.purchases,
+    notes: [...typed.notes, ...purchases.notes],
   };
 }
 

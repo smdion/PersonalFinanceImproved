@@ -287,23 +287,6 @@ describe("projection.computeRelocationAnalysis", () => {
       expect(result).toBeDefined();
     });
 
-    it("refuses a purchase's loan rate over 1 or term over 50 years, as a save does", async () => {
-      const purchase = {
-        name: "House",
-        purchasePrice: 300000,
-        loanRate: 0.065,
-        loanTermYears: 30,
-        purchaseYear: 2030,
-      };
-      for (const bad of [{ loanRate: 6.5 }, { loanTermYears: 51 }])
-        await expect(
-          caller.projection.computeRelocationAnalysis({
-            ...minimalInput,
-            largePurchases: [{ ...purchase, ...bad }],
-          }),
-        ).rejects.toThrow(/too_big|Too big/i);
-    });
-
     it("refuses a purchase's dollars past the money limit, as a save does", async () => {
       await expect(
         caller.projection.computeRelocationAnalysis({
@@ -999,6 +982,46 @@ describe("projection.computeRelocationAnalysis -- large purchases", () => {
     expect(result.result).not.toBeNull();
     // Net hit = 40000 - 15000 = 25000
     expect(result.result!.totalLargePurchasePortfolioHit).toBe(25000);
+  });
+
+  it("runs a stored purchase a save refuses as the values it reads, and names each field", async () => {
+    const purchase = {
+      name: "House",
+      purchasePrice: 300000,
+      downPaymentPercent: 0.2,
+      loanRate: 0.065,
+      loanTermYears: 30,
+      saleProceeds: 10000,
+      purchaseYear: 2027,
+    };
+    const run = (largePurchase: typeof purchase) =>
+      caller.projection.computeRelocationAnalysis({
+        currentProfileId: profileId,
+        currentBudgetColumn: 0,
+        relocationProfileId: profileId,
+        relocationBudgetColumn: 0,
+        largePurchases: [largePurchase],
+      });
+    const stored = (
+      await run({ ...purchase, downPaymentPercent: -0.2, saleProceeds: -10 })
+    ).result!;
+    const read = (
+      await run({ ...purchase, downPaymentPercent: 0, saleProceeds: 0 })
+    ).result!;
+
+    // Fully financed: no down payment and no proceeds leave the portfolio.
+    expect(stored.totalLargePurchasePortfolioHit).toBe(0);
+    expect(stored.steadyStateMonthlyFromPurchases).toBe(
+      read.steadyStateMonthlyFromPurchases,
+    );
+    expect(stored.projectionByYear).toEqual(read.projectionByYear);
+    const fix = "To change it, remove the purchase and add it again.";
+    expect(
+      stored.warnings.filter((w) => w.startsWith("Large purchase")),
+    ).toEqual([
+      `Large purchase "House", Down Payment: -20%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
+      `Large purchase "House", Sale Proceeds: -$10.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+    ]);
   });
 });
 

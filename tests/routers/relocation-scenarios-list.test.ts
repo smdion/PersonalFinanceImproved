@@ -64,6 +64,25 @@ describe("relocationScenarios.list", () => {
     expect(await listed(what, stored)).toBeNull();
   });
 
+  it("lists a stored large purchase a save refuses as stored, for the queries to read and name", async () => {
+    const stored = {
+      ...params,
+      largePurchases: [
+        {
+          name: "House",
+          purchasePrice: -5000,
+          downPaymentPercent: 1.5,
+          loanRate: 6.5,
+          loanTermYears: 7.5,
+          ongoingMonthlyCost: -1,
+          saleProceeds: -1,
+          purchaseYear: 2030,
+        },
+      ],
+    };
+    expect(await listed("lenient purchase", stored)).toEqual(stored);
+  });
+
   it("fills a field an older row left out with its default", async () => {
     const { moveYear: _moveYear, ...older } = params;
     expect(await listed("older", older)).toEqual(params);

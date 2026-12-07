@@ -1,7 +1,7 @@
 /**
  * relocation_scenarios.params: one field schema for what a stored scenario holds, which both
  * Relocation queries take, and the save's narrower one. Only the save refuses; a query names what
- * it can't spend (readTypedAmounts, resolveYearAdjustments).
+ * it can't spend or reads differently (readTypedAmounts, resolveYearAdjustments, readLargePurchases).
  */
 import { z } from "zod/v4";
 import { zCentsNumber, zId, zInt4, zYear } from "@/lib/utils/zod-fields";
@@ -16,16 +16,28 @@ export const yearAdjustmentSchema = z.object({
   notes: z.string().optional(),
 });
 
-/** A Relocation large purchase: the save, the analysis and the projection all take this shape. */
-export const largePurchaseSchema = z.object({
+/** A Relocation large purchase as stored and as both queries take it; a field outside what the
+ *  save takes reads leniently, with a note (readLargePurchases). */
+const largePurchaseSchema = z.object({
   name: z.string(),
+  purchasePrice: zCentsNumber,
+  downPaymentPercent: z.number().optional(),
+  loanRate: z.number().optional(),
+  loanTermYears: z.number().optional(),
+  ongoingMonthlyCost: zCentsNumber.optional(),
+  saleProceeds: zCentsNumber.optional(),
+  purchaseYear: zYear,
+});
+
+/** A large purchase as the save takes it: amounts of $0 or more, rates from 0 to 1, and a term
+ *  of whole years from 0 to 50. */
+const savedLargePurchaseSchema = largePurchaseSchema.extend({
   purchasePrice: zCentsNumber.min(0),
   downPaymentPercent: z.number().min(0).max(1).optional(),
   loanRate: z.number().min(0).max(1).optional(),
   loanTermYears: z.number().int().min(0).max(50).optional(),
   ongoingMonthlyCost: zCentsNumber.min(0).optional(),
   saleProceeds: zCentsNumber.min(0).optional(),
-  purchaseYear: zYear,
 });
 
 /** A Relocation comparison's fields as a stored scenario holds them; a query request can leave
@@ -65,7 +77,7 @@ export const relocationScenarioParamsSchema =
     currentExpenseOverride: zCentsNumber.min(0).nullable(),
     relocationExpenseOverride: zCentsNumber.min(0).nullable(),
     yearAdjustments: z.array(savedYearAdjustmentSchema),
-    largePurchases: z.array(largePurchaseSchema),
+    largePurchases: z.array(savedLargePurchaseSchema),
     currentContributionProfileId: zId.nullable(),
     relocationContributionProfileId: zId.nullable(),
   });

@@ -1,5 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
+  readLargePurchases,
+  readScenarioAmounts,
   readTypedAmounts,
   relocationExpenseSchedule,
   resolveYearAdjustments,
@@ -109,6 +111,95 @@ describe("readTypedAmounts", () => {
       "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
       "The Relocation Budget's custom amount, -$0.50 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
     ]);
+  });
+});
+
+describe("readLargePurchases", () => {
+  const house = {
+    name: "House",
+    purchasePrice: 300_000,
+    downPaymentPercent: 0.2,
+    loanRate: 0.065,
+    loanTermYears: 30,
+    ongoingMonthlyCost: 300,
+    saleProceeds: 0,
+    purchaseYear: 2030,
+  };
+
+  it("keeps a purchase a save takes, and a field left out, with no note", () => {
+    const car = { name: "Car", purchasePrice: 0, purchaseYear: 2031 };
+    expect(readLargePurchases([house, car])).toEqual({
+      purchases: [house, car],
+      notes: [],
+    });
+  });
+
+  it("reads a negative amount as $0, a rate within 0–100% and a term as a whole number of years from 0 to 50, naming each field", () => {
+    const read = readLargePurchases([
+      {
+        name: "Cabin",
+        purchasePrice: -5000,
+        downPaymentPercent: 1.5,
+        loanRate: -0.01,
+        loanTermYears: 7.5,
+        ongoingMonthlyCost: -20,
+        saleProceeds: -0.5,
+        purchaseYear: 2031,
+      },
+      { ...house, downPaymentPercent: -0.2, loanRate: 6.5, loanTermYears: 51 },
+      { ...house, name: "Boat", loanTermYears: -1 },
+    ]);
+    expect(read.purchases).toEqual([
+      {
+        name: "Cabin",
+        purchasePrice: 0,
+        downPaymentPercent: 1,
+        loanRate: 0,
+        loanTermYears: 8,
+        ongoingMonthlyCost: 0,
+        saleProceeds: 0,
+        purchaseYear: 2031,
+      },
+      { ...house, downPaymentPercent: 0, loanRate: 1, loanTermYears: 50 },
+      { ...house, name: "Boat", loanTermYears: 0 },
+    ]);
+    const fix = "To change it, remove the purchase and add it again.";
+    expect(read.notes).toEqual([
+      `Large purchase "Cabin", Purchase Price: -$5,000.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+      `Large purchase "Cabin", Down Payment: 150%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
+      `Large purchase "Cabin", Loan Rate: -1%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
+      `Large purchase "Cabin", Loan Term: 7.5 years. A term is a whole number of years from 0 to 50, so it counts as 8 years. ${fix}`,
+      `Large purchase "Cabin", Ongoing Monthly Cost: -$20.00. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+      `Large purchase "Cabin", Sale Proceeds: -$0.50. An amount is $0 or more, so it counts as $0.00. ${fix}`,
+      `Large purchase "House", Down Payment: -20%. A rate is 0% to 100%, so it counts as 0%. ${fix}`,
+      `Large purchase "House", Loan Rate: 650%. A rate is 0% to 100%, so it counts as 100%. ${fix}`,
+      `Large purchase "House", Loan Term: 51 years. A term is a whole number of years from 0 to 50, so it counts as 50 years. ${fix}`,
+      `Large purchase "Boat", Loan Term: -1 year. A term is a whole number of years from 0 to 50, so it counts as 0 years. ${fix}`,
+    ]);
+  });
+});
+
+describe("readScenarioAmounts", () => {
+  it("reads the typed amounts and the large purchases, with both notes in that order", () => {
+    const purchase = { name: "Car", purchasePrice: -1, purchaseYear: 2031 };
+    const read = readScenarioAmounts({
+      currentExpenseOverride: -500,
+      relocationExpenseOverride: 3000,
+      largePurchases: [purchase],
+    });
+    expect(read).toEqual({
+      current: null,
+      relocation: 3000,
+      largePurchases: [{ ...purchase, purchasePrice: 0 }],
+      notes: [
+        ...readTypedAmounts({
+          currentExpenseOverride: -500,
+          relocationExpenseOverride: 3000,
+        }).notes,
+        ...readLargePurchases([purchase]).notes,
+      ],
+    });
+    expect(read.notes).toHaveLength(2);
   });
 });
 
