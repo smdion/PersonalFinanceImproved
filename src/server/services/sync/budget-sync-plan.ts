@@ -150,7 +150,6 @@ export function syncPlanView(plan: Awaited<ReturnType<typeof budgetSyncPlan>>) {
   const at = {
     service: plan.service,
     columnLabel: plan.profile.columnLabels[plan.column] ?? null,
-    staleLink: plan.staleLink,
   };
   if (plan.direction === "pull")
     return {

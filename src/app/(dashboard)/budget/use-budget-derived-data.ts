@@ -24,7 +24,6 @@ import type {
 type ApiActualsData =
   | {
       service?: string | null;
-      linkedProfileId?: number | null;
       linkedColumnIndex?: number | null;
       actuals?: Array<{
         budgetItemId: number;

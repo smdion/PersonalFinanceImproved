@@ -10,7 +10,7 @@
     "src/app/(dashboard)/brokerage/brokerage-year-table.tsx": 285,
     "src/app/(dashboard)/brokerage/use-brokerage-page.ts": 119,
     "src/app/(dashboard)/budget/budget-content.tsx": 618,
-    "src/app/(dashboard)/budget/use-budget-derived-data.ts": 282,
+    "src/app/(dashboard)/budget/use-budget-derived-data.ts": 281,
     "src/app/(dashboard)/contributions/contributions-content.tsx": 927,
     "src/app/(dashboard)/expenses/expenses-content.tsx": 797,
     "src/app/(dashboard)/historical/historical-content.tsx": 932,

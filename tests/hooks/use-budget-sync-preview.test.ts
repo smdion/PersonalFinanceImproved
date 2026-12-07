@@ -29,7 +29,6 @@ import {
 const PLAN = {
   service: "ynab",
   columnLabel: "Full",
-  staleLink: false,
   direction: "push",
   entries: [{ name: "Car", current: 250, amount: 300, skip: null }],
 } as const;
@@ -93,7 +92,6 @@ describe("syncPreviewItems", () => {
   const at = {
     service: "ynab",
     columnLabel: "Full",
-    staleLink: false,
   } as const;
   const field = "Goal Target";
 

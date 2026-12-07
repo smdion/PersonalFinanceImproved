@@ -5,9 +5,9 @@ import { storedInteger, storedRowId } from "@/lib/utils/stored-integer";
 
 type Write<T> = { writeVia?: (value: T) => Promise<unknown> };
 
-/** An integer setting (a profile id, a budget column, a snapshot id) read
- *  however it was stored (storedInteger): a stored "1" reads as 1; `unset`
- *  (null when not given) when absent or not an integer. */
+/** An integer setting (a budget column or a width) read however it was
+ *  stored (storedInteger): a stored "1" reads as 1; `unset` (null when not
+ *  given) when absent or not an integer. Row ids: useProfileIdSetting. */
 export function useIntegerSetting(
   key: string,
   unset?: null,
