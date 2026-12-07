@@ -2,7 +2,7 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts`. Do not edit by hand. Run `npx tsx scripts/gen-api-docs.ts` to regenerate.
 
-**399 procedures across 29 routers.**
+**400 procedures across 29 routers.**
 
 Each procedure is listed by its client path (`trpc.<path>`); Source is its file under `src/server/routers/`.
 
@@ -40,6 +40,7 @@ Procedure type tags: `protectedProcedure` (any signed-in user), `adminProcedure`
 | ------------------------------------------- | -------- | -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `budget.addColumn`                          | mutation | `budgetProcedure`    | `budget/columns.ts`      | Add a new column (budget mode) to the target profile (active if not given).                                                                                                                                                                                        |
 | `budget.computeActiveSummary`               | query    | `protectedProcedure` | `budget/summary.ts`      | Returns the active budget profile's calculator result for a given column.                                                                                                                                                                                          |
+| `budget.computeSyncPlan`                    | query    | `protectedProcedure` | `budget/api-sync.ts`     | What a push or pull would write (the plan the write carries out), for the budget page's preview.                                                                                                                                                                   |
 | `budget.createItem`                         | mutation | `budgetProcedure`    | `budget/items.ts`        | Create a new budget item.                                                                                                                                                                                                                                          |
 | `budget.createProfile`                      | mutation | `budgetProcedure`    | `budget/profiles.ts`     | Create a new budget profile, pre-populated with standard template categories. Its take-home math uses the active Contribution and Salary profiles, like every budget profile.                                                                                      |
 | `budget.deleteItem`                         | mutation | `budgetProcedure`    | `budget/items.ts`        | Delete a budget item.                                                                                                                                                                                                                                              |
