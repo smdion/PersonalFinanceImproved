@@ -2,7 +2,12 @@
  *  on create and on update; a sent one is kept. */
 import "./setup-mocks";
 import { describe, expect, it } from "vitest";
-import { createTestCaller, seedPerson } from "./setup";
+import { createTestCallerFor, seedPerson } from "./setup";
+import { contributionRouter } from "@/server/routers/contribution";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+});
 
 describe("contribution.accounts parent category", () => {
   it("defaults to the account type's parent, never to Retirement", async () => {

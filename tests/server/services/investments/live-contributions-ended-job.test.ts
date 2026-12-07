@@ -10,12 +10,12 @@ import "../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
   seedContributionProfile,
 } from "../../../routers/setup";
+import { createTestCaller } from "../../../routers/setup-app";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
 import {

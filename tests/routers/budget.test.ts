@@ -11,8 +11,9 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq, asc } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { budgetRouter } from "@/server/routers/budget";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedBudgetItem,
   seedBudgetProfile,
@@ -22,6 +23,8 @@ import {
   viewerSession,
   createViewerSessionWithPermissions,
 } from "./setup";
+
+const createTestCaller = createTestCallerFor({ budget: budgetRouter });
 
 /** Seed a jobless (budget-linkable) contribution account with correct schema field names. */
 function seedLinkableContributionAccount(

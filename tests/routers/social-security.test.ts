@@ -25,7 +25,7 @@
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedStandardDataset,
   seedPerson,
@@ -43,6 +43,11 @@ import type {
   AccumulationOverride,
   DecumulationOverride,
 } from "@/lib/pure/engine/types";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+});
 
 /** Same shape as withdrawal-bracket-optimizer.test.ts's
  *  seedFullProjectionData — duplicated locally rather than imported (not

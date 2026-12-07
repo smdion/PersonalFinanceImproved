@@ -12,7 +12,12 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, viewerSession, adminSession } from "./setup";
+import { createTestCallerFor, viewerSession, adminSession } from "./setup";
+import { mortgageRouter } from "@/server/routers/mortgage";
+
+const createTestCaller = createTestCallerFor({
+  mortgage: mortgageRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

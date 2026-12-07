@@ -5,7 +5,7 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
@@ -17,6 +17,13 @@ import { applyLoanFeedBalances } from "@/server/services/sync/loan-feed";
 import { recomputeTodaySnapshotFromLocal } from "@/server/services/sync/simplefin/sync";
 import { upsertSimplefinAccounts } from "@/server/services/sync/simplefin/accounts";
 import { countsInLiveBalance } from "@/lib/pure/sync/simplefin-feeds";
+import { mortgageRouter } from "@/server/routers/mortgage";
+import { simplefinRouter } from "@/server/routers/simplefin";
+
+const createTestCaller = createTestCallerFor({
+  mortgage: mortgageRouter,
+  simplefin: simplefinRouter,
+});
 
 const loanInput = {
   name: "Example Loan",

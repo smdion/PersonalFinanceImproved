@@ -9,7 +9,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionProfile,
   seedPerformanceAccount,
   seedStandardDataset,
@@ -18,6 +18,13 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { clearSimulationPresets } from "../helpers/db-harness";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+  retirement: retirementRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

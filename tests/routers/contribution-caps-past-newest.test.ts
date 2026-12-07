@@ -8,7 +8,7 @@
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -16,6 +16,15 @@ import {
 } from "./setup";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { cents } from "../fixtures/answer-key";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  paycheck: paycheckRouter,
+});
 
 /** After the Jan 1–Apr 15 window for last year's money. */
 const AFTER_NEWEST = new Date("2028-06-15T12:00:00Z");

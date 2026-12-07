@@ -8,13 +8,18 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
 import { shippedTaxTables } from "../helpers/tax-data";
 import {
   buildDecumulationDefaults,
   prepareEngineInput,
   resolveProjectionOverrides,
 } from "@/server/services/projection/projection-run";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  retirement: retirementRouter,
+});
 
 const SETTINGS = {
   withdrawalRate: "0.04",

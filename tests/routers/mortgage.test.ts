@@ -5,9 +5,16 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, viewerSession } from "./setup";
+import { createTestCallerFor, viewerSession } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { computeMortgageBalance } from "@/lib/pure/debts/mortgage-balance";
+import { mortgageRouter } from "@/server/routers/mortgage";
+import { netWorthRouter } from "@/server/routers/net-worth";
+
+const createTestCaller = createTestCallerFor({
+  mortgage: mortgageRouter,
+  netWorth: netWorthRouter,
+});
 
 describe("mortgage router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

@@ -7,10 +7,15 @@ import { describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
 } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  performance: performanceRouter,
+});
 
 const row = (performanceAccountId: number, ownerPersonId: number | null) => ({
   year: 2025,

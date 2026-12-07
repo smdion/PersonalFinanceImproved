@@ -16,12 +16,17 @@ import {
   beforeEach,
 } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  sync: syncRouter,
+});
 
 // Keep references to mocks so we can adjust per test
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");

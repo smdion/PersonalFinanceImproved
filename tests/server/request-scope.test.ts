@@ -34,11 +34,11 @@ import { getAllPeople } from "@/server/data/people";
 import { appRouter } from "@/server/routers";
 import {
   adminSession,
-  createTestCaller,
   createViewerSessionWithPermissions,
   seedPerson,
   viewerSession,
 } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 
 /** The household's names, through `scope.load`. */
 const namesRouter = createTRPCRouter({

@@ -7,7 +7,7 @@ import "./setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { taxBucketsAtRetirement } from "@/server/services/tax/tax-buckets-at-retirement";
-import { createTestCaller } from "./setup";
+import { createTestCaller } from "./setup-app";
 import { seedHousehold, type Caller } from "../baseline/seed";
 import { HOUSEHOLDS } from "../baseline/households";
 import { BASELINE_NOW } from "../baseline/router-suite";

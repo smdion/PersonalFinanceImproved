@@ -9,7 +9,8 @@ import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { TRPCError } from "@trpc/server";
 import { PERMISSIONS } from "@/lib/config/permissions";
-import { createTestCaller, createViewerSessionWithPermissions } from "./setup";
+import { createViewerSessionWithPermissions } from "./setup";
+import { createTestCaller } from "./setup-app";
 
 /** Mutations that may run without a permission, each with its reason. A
  *  new entry needs the same review as a change to a procedure's gate. */

@@ -10,7 +10,16 @@
 import "./setup-mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedPerformanceAccount, seedPerson } from "./setup";
+import {
+  createTestCallerFor,
+  seedPerformanceAccount,
+  seedPerson,
+} from "./setup";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  performance: performanceRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

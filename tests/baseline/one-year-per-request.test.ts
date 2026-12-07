@@ -13,7 +13,7 @@ import "../routers/setup-mocks";
 import "./mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold, type Caller, type SeededIds } from "./seed";
 import { REVIEWED_HOUSEHOLDS } from "./households-reviewed";
 import { PROCEDURES, callProcedure, procedureName } from "./procedures";

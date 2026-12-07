@@ -16,7 +16,11 @@
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCaller, adminSession, seedStandardDataset } from "./setup";
+import {
+  createTestCallerFor,
+  adminSession,
+  seedStandardDataset,
+} from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
@@ -29,6 +33,11 @@ import type {
   AccumulationOverride,
   DecumulationOverride,
 } from "@/lib/pure/engine/types";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+});
 
 /** Same shape as projection-coverage.test.ts's seedFullProjectionData —
  *  duplicated locally rather than imported (that helper isn't exported)

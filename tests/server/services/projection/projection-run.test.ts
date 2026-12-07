@@ -12,7 +12,8 @@ describe("computeCurrentStockAllocationPercent (M6)", () => {
   // The glide path's stock share at an age — the same helper VPW sizes by
   // (lib/pure/simulation/stock-share.ts, which has the interpolation cases).
   it("the mapped stock share at the age; null without a glide path or mapping", async () => {
-    const { createTestCaller } = await import("../../../routers/setup");
+    const { createTestCallerFor } = await import("../../../routers/setup");
+    const createTestCaller = createTestCallerFor({});
     const { computeCurrentStockAllocationPercent } =
       await import("@/lib/pure/simulation/stock-share");
     const { fetchRetirementData } =

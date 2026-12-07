@@ -9,7 +9,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetItem,
   seedBudgetProfile,
   seedContributionProfile,
@@ -19,6 +19,9 @@ import {
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
+import { budgetRouter } from "@/server/routers/budget";
+
+const createTestCaller = createTestCallerFor({ budget: budgetRouter });
 
 vi.mock("@/lib/budget-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/budget-api")>();

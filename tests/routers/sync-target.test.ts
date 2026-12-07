@@ -6,8 +6,19 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
-import { createTestCaller, seedStandardDataset, adminSession } from "./setup";
+import {
+  createTestCallerFor,
+  seedStandardDataset,
+  adminSession,
+} from "./setup";
 import { goalClient } from "../helpers/goal-client";
+import { budgetRouter } from "@/server/routers/budget";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  sync: syncRouter,
+});
 
 vi.mock("@/lib/budget-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/budget-api")>();

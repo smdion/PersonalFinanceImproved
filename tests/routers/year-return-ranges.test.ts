@@ -5,7 +5,12 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
+import { investmentsRouter } from "@/server/routers/investments";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+});
 
 describe("computeYearReturnRanges", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

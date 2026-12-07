@@ -9,11 +9,16 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import { refreshSnapshotYearDerivatives } from "@/server/services/net-worth/snapshot-derivatives";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  performance: performanceRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

@@ -6,10 +6,15 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
+import { netWorthRouter } from "@/server/routers/net-worth";
+
+const createTestCaller = createTestCallerFor({
+  netWorth: netWorthRouter,
+});
 
 const row = {
   institution: "Fidelity",

@@ -6,7 +6,7 @@
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -14,6 +14,11 @@ import {
   seedPerson,
 } from "./setup";
 import { recommendationsFromCaps } from "@/lib/pure/advice/recommendations-caps";
+import { contributionRouter } from "@/server/routers/contribution";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

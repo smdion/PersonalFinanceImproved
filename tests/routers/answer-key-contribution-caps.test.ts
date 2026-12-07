@@ -13,7 +13,7 @@
 import "./setup-mocks";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -22,6 +22,13 @@ import {
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import * as schema from "@/lib/db/schema-sqlite";
 import { cents } from "../fixtures/answer-key";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+});
 
 const FIXED_NOW = new Date("2026-04-14T12:00:00Z");
 

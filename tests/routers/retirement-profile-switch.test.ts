@@ -22,10 +22,12 @@
 import "./setup-mocks";
 import { salaryEntry } from "../helpers/salary-entry";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import { createTestCaller, seedJob, seedPerformanceAccount } from "./setup";
+import { createTestCallerFor, seedJob, seedPerformanceAccount } from "./setup";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import * as schema from "@/lib/db/schema-sqlite";
+
+const createTestCaller = createTestCallerFor({});
 
 const FIXED_NOW = new Date("2026-04-14T12:00:00Z");
 const CURRENT_YEAR = 2026;

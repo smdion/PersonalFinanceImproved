@@ -20,13 +20,20 @@ import {
 } from "vitest";
 import { serviceError } from "@/lib/budget-api/errors";
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   createViewerSessionWithPermissions,
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { settingsRouter } from "@/server/routers/settings";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+  sync: syncRouter,
+});
 
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");
 const mockGetApiConnection = vi.fn().mockResolvedValue(null);

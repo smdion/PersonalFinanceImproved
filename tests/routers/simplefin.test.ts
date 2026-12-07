@@ -7,7 +7,7 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   viewerSession,
   createViewerSessionWithPermissions,
   seedPerformanceAccount,
@@ -20,6 +20,11 @@ import {
   SIMPLEFIN_DAILY_REQUEST_LIMIT,
   countSimplefinRequestsLastDay,
 } from "@/lib/simplefin/request-log";
+import { simplefinRouter } from "@/server/routers/simplefin";
+
+const createTestCaller = createTestCallerFor({
+  simplefin: simplefinRouter,
+});
 
 describe("simplefin router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

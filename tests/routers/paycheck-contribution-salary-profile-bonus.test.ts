@@ -20,9 +20,21 @@ vi.mock("@/lib/budget-api", () => ({
   cacheGet: vi.fn().mockResolvedValue(null),
 }));
 
-import { createTestCaller, adminSession, seedPerson, seedJob } from "./setup";
+import {
+  createTestCallerFor,
+  adminSession,
+  seedPerson,
+  seedJob,
+} from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { SalaryEntryMap } from "@/lib/pure/household/compensation";
+import { contributionRouter } from "@/server/routers/contribution";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  paycheck: paycheckRouter,
+});
 
 const LIVE_SALARY = 120000;
 const LIVE_BONUS_PERCENT = 0.1;

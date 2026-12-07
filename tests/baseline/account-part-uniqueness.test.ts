@@ -10,7 +10,7 @@
 import "../routers/setup-mocks";
 import "./mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold, type Household } from "./seed";
 import { HOUSEHOLDS } from "./households";
 import { PROCEDURES, callProcedure } from "./procedures";

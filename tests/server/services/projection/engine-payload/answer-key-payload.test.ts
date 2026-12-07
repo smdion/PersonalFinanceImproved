@@ -42,7 +42,7 @@ import {
 } from "@/lib/constants/settings-keys";
 import { cents } from "../../../../fixtures/answer-key";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedAppSetting,
   seedBudgetItem,
   seedBudgetProfile,
@@ -54,6 +54,9 @@ import {
 } from "../../../../routers/setup";
 import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import type { Db } from "@/lib/db";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 type SqliteDb = BetterSQLite3Database<typeof sqliteSchema>;
 

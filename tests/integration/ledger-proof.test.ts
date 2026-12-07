@@ -103,7 +103,7 @@ import {
   type RunClass,
   type Tally,
 } from "./ledger-proof/counters";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { HOUSEHOLDS } from "../baseline/households";
 import { conversionVariant } from "../baseline/households-converting";
 import type { Household } from "../baseline/seed";

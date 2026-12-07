@@ -5,7 +5,7 @@
  */
 import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { backupFenceCases } from "./backup-fence-cases";
 import { versionRestoreSettingsCases } from "./version-restore-settings-cases";
 import { versionRestoreConverterCases } from "./version-restore-converter-cases";

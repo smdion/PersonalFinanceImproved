@@ -8,10 +8,17 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { asc, eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   seedPerformanceAccount,
 } from "./setup";
+import { mortgageRouter } from "@/server/routers/mortgage";
+import { simplefinRouter } from "@/server/routers/simplefin";
+
+const createTestCaller = createTestCallerFor({
+  mortgage: mortgageRouter,
+  simplefin: simplefinRouter,
+});
 
 const ORG = "Example Retirement Co";
 const OLD_SEEN = new Date("2026-11-06T08:49:00Z");
@@ -259,7 +266,11 @@ describe("simplefin.mergeReaddedAccount", () => {
     // The guard reads DEMO_ONLY when the tRPC module loads.
     vi.stubEnv("DEMO_ONLY", "true");
     vi.resetModules();
-    const demo = await (await import("./setup")).createTestCaller();
+    const { createTestCallerFor: createDemoCaller } = await import("./setup");
+    const demo = await createDemoCaller({
+      mortgage: (await import("@/server/routers/mortgage")).mortgageRouter,
+      simplefin: (await import("@/server/routers/simplefin")).simplefinRouter,
+    })();
     try {
       await expect(
         demo.caller.simplefin.mergeReaddedAccount({ copyId, keepId: oldId }),

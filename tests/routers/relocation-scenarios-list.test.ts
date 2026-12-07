@@ -6,9 +6,14 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { RelocationScenarioParams } from "@/lib/db/schema";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

@@ -16,7 +16,7 @@ import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as sqliteSchemaTables from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedSavingsGoal,
   seedSavingsGoalAllocation,
   seedStandardDataset,
@@ -31,6 +31,13 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  salaryProfile: salaryProfileRouter,
+  savings: savingsRouter,
+});
 
 const mockGetActiveBudgetApi = vi.fn().mockResolvedValue("none");
 const mockGetBudgetAPIClient = vi.fn().mockResolvedValue(null);

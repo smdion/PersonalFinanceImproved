@@ -10,12 +10,12 @@ import "../../../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
   seedContributionProfile,
 } from "../../../routers/setup";
+import { createTestCaller } from "../../../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { loadContributionMix } from "@/server/services/contributions/contribution-mix";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";

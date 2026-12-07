@@ -17,7 +17,7 @@ import {
   afterEach,
 } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedPerformanceAccount,
   seedSnapshot,
@@ -33,6 +33,13 @@ import { eq } from "drizzle-orm";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { defaultDecumulationConfig } from "@/lib/config/account-types";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  projection: projectionRouter,
+  retirement: retirementRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

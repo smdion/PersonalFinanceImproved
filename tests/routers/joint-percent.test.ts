@@ -3,11 +3,16 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
 } from "./setup";
 import { JOINT_PERCENT_REFUSED } from "@/lib/config/display-labels";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+
+const createTestCaller = createTestCallerFor({
+  contributionProfile: contributionProfileRouter,
+});
 
 describe("a joint account with no job takes no percent", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

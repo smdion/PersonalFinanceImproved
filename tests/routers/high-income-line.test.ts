@@ -5,7 +5,14 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, seedJob, seedPerson } from "./setup";
+import { createTestCallerFor, seedJob, seedPerson } from "./setup";
+import { contributionRouter } from "@/server/routers/contribution";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  settings: settingsRouter,
+});
 
 describe("contribution.computeHighIncomeLine", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

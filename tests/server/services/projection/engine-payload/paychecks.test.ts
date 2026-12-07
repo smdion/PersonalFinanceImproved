@@ -3,11 +3,11 @@
 import "../../../../routers/setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
   seedContributionAccount,
   seedContributionProfile,
   seedStandardDataset,
 } from "../../../../routers/setup";
+import { createTestCaller } from "../../../../routers/setup-app";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { calculatePaycheck } from "@/lib/pure/paycheck/per-check";

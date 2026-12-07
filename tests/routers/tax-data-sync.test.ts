@@ -15,10 +15,15 @@ vi.mock("@/lib/config/tax-data-sync", async () => {
 
 import { TEST_TAX_DATA_KEY as keys } from "../helpers/tax-data-keys";
 
-import { createTestCaller, adminSession, viewerSession } from "./setup";
+import { createTestCallerFor, adminSession, viewerSession } from "./setup";
 import { readTaxData } from "../helpers/tax-data";
 import { signTaxData } from "@/lib/tax-data/signature";
 import * as schema from "@/lib/db/schema-sqlite";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+});
 
 /** A verified update waiting for review: IRA limit 2026 → 7600. */
 function addPending(

@@ -28,7 +28,7 @@ import "./mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold } from "./seed";
 import { HOUSEHOLDS } from "./households";
 import { BASELINE_NOW, REGENERATE } from "./router-suite";

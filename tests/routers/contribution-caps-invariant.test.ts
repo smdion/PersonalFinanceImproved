@@ -17,7 +17,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedContributionProfile,
   seedBudgetItem,
@@ -30,6 +30,17 @@ import { applyContributionAccountEdit } from "@/server/services/contributions/ac
 import { assertWithinIrsLimits } from "@/server/services/contributions/caps";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
+import { budgetRouter } from "@/server/routers/budget";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  paycheck: paycheckRouter,
+});
 
 const FIXED_NOW = new Date("2026-04-14T12:00:00Z");
 const LIMIT = 24500;

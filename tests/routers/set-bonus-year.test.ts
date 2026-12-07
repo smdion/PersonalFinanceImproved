@@ -11,7 +11,19 @@ vi.mock("@/lib/budget-api", () => ({
   cacheGet: vi.fn().mockResolvedValue(null),
 }));
 
-import { adminSession, createTestCaller, seedJob, seedPerson } from "./setup";
+import {
+  adminSession,
+  createTestCallerFor,
+  seedJob,
+  seedPerson,
+} from "./setup";
+import { historicalRouter } from "@/server/routers/historical";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  historical: historicalRouter,
+  paycheck: paycheckRouter,
+});
 
 /** Paycheck's household bonus and the history's current-year bonus, with a set 5,000 for `year`. */
 async function bonusesWithSetBonusFor(year: number) {

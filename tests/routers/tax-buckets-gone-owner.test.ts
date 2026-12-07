@@ -6,11 +6,16 @@ import { describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
+import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+
+const createTestCaller = createTestCallerFor({
+  taxBuckets: taxBucketsRouter,
+});
 
 describe("taxBuckets.computeBreakdown with an owner not among the people", () => {
   it.skipIf(ROUTERS_ON_POSTGRES)(

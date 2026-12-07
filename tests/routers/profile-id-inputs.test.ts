@@ -5,12 +5,17 @@
  */
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
 import { zPaycheckSummaryInput } from "@/server/services/paycheck/paycheck-setup";
 import { zContributionSummaryInput } from "@/server/services/contributions/summary";
 import { zRelocationAnalysisInput } from "@/server/services/projection/relocation-analysis";
 import { zYearEndTargeting } from "@/lib/pure/net-worth/year-end-targeting.schema";
 import { zBudgetActiveSummaryInput } from "@/server/services/budget/active-summary";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  savings: savingsRouter,
+});
 
 const NOT_ROW_IDS = [0, -3, 2_147_483_648];
 

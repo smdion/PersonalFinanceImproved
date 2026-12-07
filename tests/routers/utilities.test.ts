@@ -7,7 +7,12 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller, viewerSession } from "./setup";
+import { createTestCallerFor, viewerSession } from "./setup";
+import { utilitiesRouter } from "@/server/routers/utility-bills";
+
+const createTestCaller = createTestCallerFor({
+  utilities: utilitiesRouter,
+});
 
 describe("utilities router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

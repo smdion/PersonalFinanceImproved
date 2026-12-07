@@ -5,7 +5,7 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
 import * as sqlite from "@/lib/db/schema-sqlite";
 import {
@@ -14,6 +14,8 @@ import {
 } from "@/server/services/simulation/simulation-preset";
 import { computeCurrentStockAllocationPercent } from "@/lib/pure/simulation/stock-share";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+
+const createTestCaller = createTestCallerFor({});
 
 describe("simulation presets", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

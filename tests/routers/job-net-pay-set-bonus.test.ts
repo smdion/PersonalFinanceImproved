@@ -11,8 +11,15 @@ vi.mock("@/lib/budget-api", () => ({
   cacheGet: vi.fn().mockResolvedValue(null),
 }));
 
-import { adminSession, createTestCaller, seedJob, seedPerson } from "./setup";
+import {
+  adminSession,
+  createTestCallerFor,
+  seedJob,
+  seedPerson,
+} from "./setup";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+
+const createTestCaller = createTestCallerFor({});
 
 const AS_OF = new Date("2026-03-07T12:00:00");
 

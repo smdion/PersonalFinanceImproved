@@ -10,7 +10,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetItem,
   seedBudgetProfile,
   seedContributionAccount,
@@ -33,6 +33,26 @@ import {
   accumulationOverrideArraySchema,
   prepareEngineInput,
 } from "@/server/services/projection/projection-run";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { projectionRouter } from "@/server/routers/projection";
+import { retirementRouter } from "@/server/routers/retirement";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { savingsRouter } from "@/server/routers/savings";
+import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  paycheck: paycheckRouter,
+  projection: projectionRouter,
+  retirement: retirementRouter,
+  salaryProfile: salaryProfileRouter,
+  savings: savingsRouter,
+  taxBuckets: taxBucketsRouter,
+});
+
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),
   cacheGet: vi.fn().mockResolvedValue(null),

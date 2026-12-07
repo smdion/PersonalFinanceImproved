@@ -5,11 +5,16 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, afterEach } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedAppSetting,
   adminSession,
 } from "./setup";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

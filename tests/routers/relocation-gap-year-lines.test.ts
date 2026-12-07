@@ -10,7 +10,7 @@
 import "./setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import { createTestCaller } from "./setup";
+import { createTestCaller } from "./setup-app";
 import { seedHousehold, type Household } from "../baseline/seed";
 import { LEDGER_HOUSEHOLDS } from "../baseline/households-ledgers";
 import { BASELINE_NOW } from "../baseline/router-suite";

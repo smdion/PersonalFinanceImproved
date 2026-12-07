@@ -10,12 +10,23 @@ import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
 import { snapshotAccountKey } from "@/lib/pure/accounts/portfolio";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { investmentsRouter } from "@/server/routers/investments";
+import { performanceRouter } from "@/server/routers/performance";
+import { simplefinRouter } from "@/server/routers/simplefin";
+import { taxBucketsRouter } from "@/server/routers/tax-buckets";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+  performance: performanceRouter,
+  simplefin: simplefinRouter,
+  taxBuckets: taxBucketsRouter,
+});
 
 describe("investment suggestions", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

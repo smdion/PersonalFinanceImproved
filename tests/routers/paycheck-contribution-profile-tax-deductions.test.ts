@@ -18,7 +18,7 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedPerson,
   seedJob,
@@ -29,6 +29,13 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
 import { applyContributionAccountEdit } from "@/server/services/contributions/account-edits";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+  savings: savingsRouter,
+});
 
 /** Read a job's extraPaycheckRouting straight from its entry in the
  *  globally-active Salary Profile — same place writeJobExtraPaycheckRouting

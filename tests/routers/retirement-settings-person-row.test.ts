@@ -6,10 +6,15 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { and, eq } from "drizzle-orm";
-import { createTestCaller, seedPerson, seedStandardDataset } from "./setup";
+import { createTestCallerFor, seedPerson, seedStandardDataset } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  retirement: retirementRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

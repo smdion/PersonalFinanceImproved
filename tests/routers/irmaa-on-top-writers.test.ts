@@ -9,8 +9,15 @@ import { describe, it, expect } from "vitest";
 import * as s from "@/lib/db/schema-sqlite";
 import { seedProfile } from "@/server/services/demo/demo-seed";
 import { DEMO_PROFILES } from "@/lib/demo";
-import { createTestCaller, seedPerson } from "./setup";
+import { createTestCallerFor, seedPerson } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
+import { peopleProcedures } from "@/server/routers/people";
+import { retirementRouter } from "@/server/routers/retirement";
+
+const createTestCaller = createTestCallerFor({
+  ...peopleProcedures,
+  retirement: retirementRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

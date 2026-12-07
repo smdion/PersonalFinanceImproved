@@ -6,10 +6,17 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { createTestCaller, seedPerson } from "./setup";
+import { createTestCallerFor, seedPerson } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { log } from "@/lib/logger";
 import { settleFirstRunGate } from "@/server/data/first-run";
+import { settingsRouter } from "@/server/routers/settings";
+import { versionRouter } from "@/server/routers/version";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+  version: versionRouter,
+});
 
 vi.mock("@/lib/logger", () => ({ log: vi.fn(), logWarnOnce: vi.fn() }));
 

@@ -23,7 +23,7 @@ import {
   vi,
 } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -38,6 +38,9 @@ import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { Db } from "@/lib/db";
 import { openingTotals } from "@/lib/pure/accounts/opening-totals";
 import { pastTypedBudgetNote } from "@/lib/config/display-labels";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 async function getSchema() {
   return await import("@/lib/db/schema");

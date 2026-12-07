@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedContributionProfile,
   seedPerson,
   seedRetirementProfile,
@@ -16,6 +16,15 @@ import {
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
+import { budgetRouter } from "@/server/routers/budget";
+import { settingsRouter } from "@/server/routers/settings";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  settings: settingsRouter,
+  sync: syncRouter,
+});
 
 vi.mock("@/lib/budget-api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/budget-api")>()),

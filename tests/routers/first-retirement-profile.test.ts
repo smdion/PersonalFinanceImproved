@@ -8,13 +8,24 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
-import { createTestCaller, seedPerson, seedRetirementProfile } from "./setup";
+import {
+  createTestCallerFor,
+  seedPerson,
+  seedRetirementProfile,
+} from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_RETIREMENT_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
   adoptFirstRetirementProfile,
   FIRST_RETIREMENT_PROFILE_NAME,
 } from "@/server/services/profiles/first-retirement-profile";
+import { retirementRouter } from "@/server/routers/retirement";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  retirement: retirementRouter,
+  settings: settingsRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

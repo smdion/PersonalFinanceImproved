@@ -7,7 +7,14 @@
 import "./setup-mocks";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedPerformanceAccount } from "./setup";
+import { createTestCallerFor, seedPerformanceAccount } from "./setup";
+import { netWorthRouter } from "@/server/routers/net-worth";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  netWorth: netWorthRouter,
+  settings: settingsRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 let t: Ctx;

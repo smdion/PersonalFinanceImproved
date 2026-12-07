@@ -7,7 +7,10 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
-import { createTestCaller } from "./setup";
+import { createTestCallerFor } from "./setup";
+import { assetsRouter } from "@/server/routers/assets";
+
+const createTestCaller = createTestCallerFor({ assets: assetsRouter });
 
 describe("assets router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

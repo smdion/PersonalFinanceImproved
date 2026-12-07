@@ -8,7 +8,7 @@
 import "./setup-mocks";
 import { vi, describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetProfile,
   adminSession,
   seedBudgetItem,
@@ -16,6 +16,11 @@ import {
 } from "./setup";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  sync: syncRouter,
+});
 
 // Use vi.hoisted so mock fns are available in the hoisted vi.mock factory
 const { mockGetActiveBudgetApi, mockCacheGet } = vi.hoisted(() => ({

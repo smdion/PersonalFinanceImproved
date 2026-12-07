@@ -18,7 +18,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedContributionProfile,
   seedFirstProfileWithRaise,
@@ -28,6 +28,8 @@ import { fetchRetirementData } from "@/server/services/projection/engine-payload
 import * as schema from "@/lib/db/schema-sqlite";
 import { yearIrsLimits } from "@/lib/pure/tax/stored-tax-year";
 import { clearSimulationPresets } from "../helpers/db-harness";
+
+const createTestCaller = createTestCallerFor({});
 
 // Freeze wall clock so `currentAge` and any other time-derived fields in
 // `baseEngineInput` are deterministic across CI runners, local runs, and

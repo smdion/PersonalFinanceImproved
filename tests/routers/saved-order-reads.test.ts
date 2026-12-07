@@ -11,10 +11,19 @@ import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
 } from "./setup";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
+import { assetsRouter } from "@/server/routers/assets";
+import { investmentsRouter } from "@/server/routers/investments";
+import { netWorthRouter } from "@/server/routers/net-worth";
+
+const createTestCaller = createTestCallerFor({
+  assets: assetsRouter,
+  investments: investmentsRouter,
+  netWorth: netWorthRouter,
+});
 
 vi.mock("@/server/services/investments/market-prices", () => ({
   getLatestMarketClose: vi.fn(async () => null),

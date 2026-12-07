@@ -7,7 +7,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
 import { SK_SIMULATION_PRESET } from "@/lib/constants/settings-keys";
-import { adminSession, createTestCaller } from "./setup";
+import { adminSession, createTestCallerFor } from "./setup";
+import { settingsRouter } from "@/server/routers/settings";
+import { versionRouter } from "@/server/routers/version";
+
+const createTestCaller = createTestCallerFor({
+  settings: settingsRouter,
+  version: versionRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

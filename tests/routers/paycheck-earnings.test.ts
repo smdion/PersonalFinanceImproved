@@ -6,7 +6,12 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedJob, seedPerson } from "./setup";
+import { createTestCallerFor, seedJob, seedPerson } from "./setup";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+});
 
 describe("paycheck earnings", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

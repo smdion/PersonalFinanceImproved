@@ -9,7 +9,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, assert, beforeAll, afterAll } from "vitest";
 import type { RelocationScenarioParams } from "@/lib/db/schema";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedBudgetProfile,
   seedBudgetItem,
@@ -22,6 +22,13 @@ import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
+import { mortgageRouter } from "@/server/routers/mortgage";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  mortgage: mortgageRouter,
+  projection: projectionRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

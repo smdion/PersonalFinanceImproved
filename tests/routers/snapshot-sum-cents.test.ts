@@ -7,10 +7,13 @@ import "./setup-mocks";
 import { describe, expect, it } from "vitest";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
+import { netWorthRouter } from "@/server/routers/net-worth";
+
+const createTestCaller = createTestCallerFor({ netWorth: netWorthRouter });
 
 type Case = { date: string; amounts: string[]; exact: number };
 

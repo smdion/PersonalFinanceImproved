@@ -32,7 +32,7 @@ import {
   SK_ACTIVE_SALARY_PROFILE_ID,
 } from "@/lib/constants/settings-keys";
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedPerson,
   seedJob,
@@ -41,6 +41,17 @@ import {
   seedSalaryProfile,
 } from "./setup";
 import EXPECTED from "../fixtures/profile-lifecycle-rows.json";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { retirementRouter } from "@/server/routers/retirement";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  contributionProfile: contributionProfileRouter,
+  retirement: retirementRouter,
+  salaryProfile: salaryProfileRouter,
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

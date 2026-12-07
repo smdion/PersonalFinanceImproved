@@ -6,7 +6,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedFirstProfileWithRaise,
   seedStandardDataset,
 } from "./setup";
@@ -14,6 +14,13 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
 import { fetchRetirementData } from "@/server/services/projection/engine-payload/load";
 import { ROUTERS_ON_POSTGRES } from "./postgres-router-db";
+import { budgetRouter } from "@/server/routers/budget";
+import { projectionRouter } from "@/server/routers/projection";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  projection: projectionRouter,
+});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 type Saved = {

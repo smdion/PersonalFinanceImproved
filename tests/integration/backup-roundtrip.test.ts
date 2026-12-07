@@ -14,11 +14,8 @@
 import "../routers/setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq, sql } from "drizzle-orm";
-import {
-  createTestCaller,
-  seedStandardDataset,
-  seedPerson,
-} from "../routers/setup";
+import { seedStandardDataset, seedPerson } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { VERSION_TABLE_NAMES } from "@/lib/db/backup/version-tables";
 import { SIMULATION_PRESET_TABLES } from "@/lib/db/migrate/reference-reconcile-core";
