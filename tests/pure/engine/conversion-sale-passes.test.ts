@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { settledSaleTax } from "@/lib/pure/engine/projection-year-handlers/conversion-year-reprice";
+import {
+  settledSaleTax,
+  yearSaleSettler,
+} from "@/lib/pure/engine/projection-year-handlers/conversion-year-reprice";
+import { largestUnder } from "@/lib/pure/engine/conversion-tax";
 import { roundToCents } from "@/lib/utils/math";
 
 /** The settled sale pays its own tax to the cent, and one cent less doesn't. */
@@ -67,5 +71,97 @@ describe("settledSaleTax", () => {
 
   it("throws on a tax that isn't a number", () => {
     expect(() => settledSaleTax(100, () => Number.NaN)).toThrow(/no number/);
+  });
+});
+
+describe("yearSaleSettler", () => {
+  /** A year whose conversion `c` has 25% ordinary tax, and whose sold dollar adds `slope` of tax.
+   *  `settle` prices each conversion; the search finds the largest one $20,000 covers. */
+  function searchYear(
+    slope: number,
+    settle: (
+      c: number,
+      start: number,
+      exactAt: (s: number) => number,
+    ) => number,
+  ) {
+    let calls = 0;
+    const taxes = new Map<number, number>();
+    const taxOf = (c: number) => {
+      const start = 0.25 * c;
+      const tax = settle(c, start, (sold) => {
+        calls++;
+        return start + slope * sold;
+      });
+      taxes.set(c, tax);
+      return tax;
+    };
+    const conversion = largestUnder(100_000, taxOf, 20_000);
+    return { conversion, taxes, calls };
+  }
+  const unseeded = (
+    _c: number,
+    start: number,
+    exactAt: (s: number) => number,
+  ) => settledSaleTax(start, exactAt);
+
+  for (const slope of [0.5, 0.96, 0.995, 0.999]) {
+    it(`at ${slope} a sold dollar, settles every conversion's sale where passes from the ordinary tax do`, () => {
+      const before = searchYear(slope, unseeded);
+      const after = searchYear(slope, yearSaleSettler());
+      expect(after.conversion).toBe(before.conversion);
+      expect(after.taxes).toEqual(before.taxes);
+      expect(after.calls).toBeLessThanOrEqual(before.calls);
+    });
+  }
+
+  it("above 99% a sold dollar, a year's conversion search costs about half the calls", () => {
+    // The search's first two conversions start from the ordinary tax; each later one starts
+    // from a smaller conversion's sale. Passes from the ordinary tax cost 7,885 calls.
+    const before = searchYear(0.995, unseeded);
+    const after = searchYear(0.995, yearSaleSettler());
+    expect(before.calls).toBe(7_885);
+    expect(after.calls).toBe(4_082);
+  });
+
+  it("where the search settles above the least paying sale, the next conversion starts as before", () => {
+    // 99.9 cents a sold dollar to $1,000.05, $1.50 to $3,000, then 10 cents. The least paying sale
+    // is about $1,000; the search past the passes settles on about $4,111, which pays too. That
+    // sale is not proven least, so it seeds no larger conversion.
+    const exactAt = (c: number) => (sold: number) => {
+      const atKink = 1 + c + 0.999 * 1000.05;
+      if (sold <= 1000.05) return 1 + c + 0.999 * sold;
+      if (sold <= 3000) return atKink + 1.5 * (sold - 1000.05);
+      return atKink + 1.5 * 1999.95 + 0.1 * (sold - 3000);
+    };
+    const settle = yearSaleSettler();
+    for (const c of [0, 0.02, 0.5, 1]) {
+      const before = settledSaleTax(1 + c, exactAt(c));
+      expect(before).toBeGreaterThan(4_000);
+      expect(settle(c, 1 + c, exactAt(c))).toBe(before);
+    }
+  });
+
+  it("prices a conversion it settled before in one call", () => {
+    const settle = yearSaleSettler();
+    const start = 0.25 * 400;
+    let calls = 0;
+    const exactAt = (sold: number) => {
+      calls++;
+      return start + 0.995 * sold;
+    };
+    const first = settle(400, start, exactAt);
+    calls = 0;
+    expect(settle(400, start, exactAt)).toBe(first);
+    expect(calls).toBe(1);
+  });
+
+  it("starts a conversion from a smaller conversion's sale, never a larger one's", () => {
+    const settle = yearSaleSettler();
+    const exactAt = (c: number) => (sold: number) => 0.25 * c + 0.995 * sold;
+    const large = settle(1_000, 250, exactAt(1_000));
+    const small = settle(500, 125, exactAt(500));
+    expect(small).toBe(settledSaleTax(125, exactAt(500)));
+    expect(large).toBe(settledSaleTax(250, exactAt(1_000)));
   });
 });

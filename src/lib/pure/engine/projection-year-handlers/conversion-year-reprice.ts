@@ -54,17 +54,23 @@ export function settledSaleTax(
   start: number,
   exactAt: (sold: number) => number,
 ) {
+  return settleSale(start, exactAt).tax;
+}
+
+/** The settled sale's exact tax, passes from `from`: the ordinary tax, or any sale proven no larger
+ *  than the least paying one. `least` is the settled sale when passes settled it, so it is proven. */
+function settleSale(from: number, exactAt: (sold: number) => number) {
   const taxAt = (sold: number) => {
     const exact = exactAt(sold);
     if (!Number.isFinite(exact))
       throw new Error("A Roth conversion's tax sale priced to no number");
     return exact;
   };
-  let sold = roundToCents(start);
+  let sold = roundToCents(from);
   let exact = taxAt(sold);
   for (let pass = 1; pass < SALE_PASSES; pass++) {
     const next = roundToCents(exact);
-    if (next === sold) return exact;
+    if (next === sold) return { tax: exact, least: sold };
     sold = next;
     exact = taxAt(sold);
   }
@@ -72,7 +78,7 @@ export function settledSaleTax(
   let short = Math.round(sold * 100);
   const paysItself = (cents: number) =>
     Math.round(roundToCents(taxAt(cents / 100)) * 100) <= cents;
-  if (paysItself(short)) return exact;
+  if (paysItself(short)) return { tax: exact, least: sold };
   let step = Math.max(1, Math.round(exact * 100) - short);
   let pays = short + step;
   for (let doubling = 0; !paysItself(pays); doubling++) {
@@ -86,7 +92,26 @@ export function settledSaleTax(
     if (paysItself(mid)) pays = mid;
     else short = mid;
   }
-  return taxAt(pays / 100);
+  return { tax: taxAt(pays / 100), least: undefined };
+}
+
+/** One year's sales: each conversion's passes start from the largest sale passes settled for a
+ *  conversion no larger, which is no larger than this one's least paying sale. Where paying is
+ *  monotone in the sale, they settle on the sale passes from the ordinary tax settle on. */
+export function yearSaleSettler() {
+  const proven: { conversion: number; least: number }[] = [];
+  return (
+    conversion: number,
+    start: number,
+    exactAt: (sold: number) => number,
+  ) => {
+    let from = roundToCents(start);
+    for (const prior of proven)
+      if (prior.conversion <= conversion) from = Math.max(from, prior.least);
+    const { tax, least } = settleSale(from, exactAt);
+    if (least !== undefined) proven.push({ conversion, least });
+    return tax;
+  };
 }
 
 /** The conversion year re-priced: the row keeps the tax its draw was sized for, and the
@@ -136,6 +161,7 @@ export function conversionTaxOnTop(
   const saleGainsOf = (sold: number) => roundToCents(sold * gainShare);
   // Exact (unrounded), and rising with the conversion: its ordinary tax, gains tax, NIIT and sale
   // all do, so `conversionTaxPaid` bisects for the largest conversion the cash covers.
+  const settle = yearSaleSettler();
   const tax: ConversionTaxOnTop = (conversion, withSale) => {
     const exactAt = (sold: number) => {
       const saleGains = saleGainsOf(sold);
@@ -151,7 +177,7 @@ export function conversionTaxOnTop(
       );
     };
     // The sale is whole cents, so passes compare cents; the tax is the settled sale's.
-    return settledSaleTax(withSale(0).exactOrdinaryTax, exactAt);
+    return settle(conversion, withSale(0).exactOrdinaryTax, exactAt);
   };
   return { tax, saleGainsOf };
 }
