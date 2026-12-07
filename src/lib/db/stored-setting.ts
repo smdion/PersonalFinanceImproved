@@ -1,12 +1,14 @@
 /**
- * A stored value as read (an app_settings value, a jsonb or varchar column):
- * checked once against the shape its writer stores; a value the check
- * refuses is logged and read as stored (any install loads).
+ * A stored value (app_settings, a jsonb or varchar column) checked once against
+ * its writer's shape: a refused one is logged and read as stored, or left out
+ * of the settings list when the setting holds a closed set.
  */
 import { eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
+import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
+import { SK_SIMULATION_PRESET } from "@/lib/constants/settings-keys";
 import {
   passOnAsStored,
   readStoredShape,
@@ -40,6 +42,24 @@ export function readStoredSetting<S extends z.ZodType>(
   shape: S,
 ): z.output<S> {
   return readStoredValue(`app_settings.${key}`, value, shape);
+}
+
+/** The settings that hold one value of a closed set: their writer's shape. */
+export const CLOSED_SET_SETTINGS: Record<string, z.ZodType> = {
+  [SK_SIMULATION_PRESET]: z.enum(SIMULATION_PRESET_KEYS),
+};
+
+type SettingRow = { key: string; value: unknown };
+
+/** The app_settings rows as listed. A closed-set setting whose value this
+ *  version doesn't know (a newer Ledgr's) is logged once and left out, so it
+ *  reads as unset (its default); the stored row stays. */
+export function readableSettingRows<R extends SettingRow>(rows: R[]): R[] {
+  return rows.filter((row) => {
+    const shape = CLOSED_SET_SETTINGS[row.key];
+    const source = `app_settings.${row.key}`;
+    return !shape || checkStoredValue(source, row.value, shape).fits;
+  });
 }
 
 /** The setting under `key`, read and checked; undefined when unset. */

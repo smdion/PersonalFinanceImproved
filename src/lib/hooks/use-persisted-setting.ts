@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
-import { readBrowserJson } from "@/lib/hooks/browser-storage";
+import { readBrowserJson, type StoredFits } from "@/lib/hooks/browser-storage";
 
 /** A seed the hook can hold: a setting is one string, number, boolean or
  *  null. A narrower T (a key union, a profile id) isn't checked here: the
@@ -15,14 +15,17 @@ function isSettingValue<T extends string | number | boolean | null>(
 }
 
 /**
- * A setting persisted to app_settings. The DB value wins once loaded (`loaded`);
- * localStorage seeds it before. `writeVia` swaps the admin-only upsert for a
- * narrower-permission mutation (e.g. contributionProfile.setActive).
+ * A setting in app_settings: the DB value wins once loaded, localStorage seeds
+ * it before (a seed `fits` refuses seeds nothing). `writeVia` swaps the
+ * admin-only upsert for a narrower mutation (e.g. contributionProfile.setActive).
  */
 export function usePersistedSetting<T extends string | number | boolean | null>(
   key: string,
   defaultValue: T,
-  options?: { writeVia?: (value: T) => Promise<unknown> },
+  options?: {
+    writeVia?: (value: T) => Promise<unknown>;
+    fits?: StoredFits<T>;
+  },
 ): [T, (value: T) => void, boolean] {
   const utils = trpc.useUtils();
   const { data: settings } = trpc.settings.appSettings.list.useQuery(
@@ -35,6 +38,7 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
     onSuccess: () => utils.settings.appSettings.list.invalidate(),
   });
   const writeVia = options?.writeVia;
+  const fits = options?.fits ?? isSettingValue<T>;
 
   // Optimistic local value. Starts at defaultValue on both server and client to
   // avoid a hydration mismatch; the effect below reads localStorage after mount.
@@ -48,11 +52,11 @@ export function usePersistedSetting<T extends string | number | boolean | null>(
   }, [localValue]);
 
   useEffect(() => {
-    const stored = readBrowserJson(`setting:${key}`, isSettingValue<T>);
+    const stored = readBrowserJson(`setting:${key}`, fits);
     if (stored !== undefined)
       // eslint-disable-next-line react-hooks/set-state-in-effect -- seeding from localStorage, client-only by definition
       setLocalValue(stored);
-  }, [key]);
+  }, [key, fits]);
 
   // A local change not yet confirmed by the query. A per-write generation lets
   // only the latest write clear the guard, so a stale echo can't clobber input.

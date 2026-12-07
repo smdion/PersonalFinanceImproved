@@ -8,6 +8,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { toast } from "@/lib/hooks/use-toast";
+import { oneOf } from "@/lib/hooks/browser-storage";
 
 import {
   holdMutation,
@@ -49,6 +50,20 @@ describe("usePersistedSetting", () => {
     );
     expect(result.current[0]).toBe("default");
     expect(result.current[2]).toBe(true);
+  });
+
+  it("a local seed its `fits` refuses (a newer Ledgr's value) seeds nothing", () => {
+    localStorage.setItem("setting:my_key", JSON.stringify("newer"));
+    const fits = oneOf(["default", "other"] as const);
+    const { result } = renderHook(() =>
+      usePersistedSetting<"default" | "other">("my_key", "default", { fits }),
+    );
+    expect(result.current[0]).toBe("default");
+    expect(result.current[2]).toBe(false);
+    const unchecked = renderHook(() =>
+      usePersistedSetting<string>("my_key", "default"),
+    );
+    expect(unchecked.result.current[0]).toBe("newer");
   });
 
   it("returns the DB value in the same render it loads, and says it's loaded", () => {

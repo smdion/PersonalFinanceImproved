@@ -1,7 +1,3 @@
-import {
-  SK_SIMULATION_PRESET,
-  SK_TAX_FILING_STATUS,
-} from "@/lib/constants/settings-keys";
 import { returnFilingStatusSchema } from "@/lib/config/filing-status.schema";
 import { z } from "zod/v4";
 import {
@@ -29,6 +25,7 @@ import {
   SK_CURRENT_GLIDE_PATH,
   SK_ROTH_IRA_DIRECT_MARGIN,
   SK_HSA_CASH_BUFFER,
+  SK_TAX_FILING_STATUS,
 } from "@/lib/constants/settings-keys";
 import { currentGlidePathSchema } from "@/lib/pure/simulation/current-glide-path";
 import {
@@ -54,11 +51,14 @@ import { PERMISSIONS } from "@/lib/config/permissions";
 import { settingValue } from "./_shared";
 import { applyPlan, assertPlanSave } from "@/server/services/profiles/plans";
 import { firstReachedSchema } from "@/lib/pure/advice/milestone-first-reached";
-import { SIMULATION_PRESET_KEYS } from "@/lib/constants";
 import { mergeSettingAtomically, upsertSetting } from "@/server/data/settings";
 import { firstRow } from "@/lib/utils/first-row";
 import { writeStamp } from "@/lib/utils/clock";
-import { loadStoredStamp } from "@/lib/db/stored-setting";
+import {
+  CLOSED_SET_SETTINGS,
+  loadStoredStamp,
+  readableSettingRows,
+} from "@/lib/db/stored-setting";
 
 const appSettingInput = z.object({
   key: z.string().min(1),
@@ -69,7 +69,7 @@ const appSettingInput = z.object({
  *  is refused instead of read back later as empty. */
 const STRUCTURED_SETTINGS: Record<string, z.ZodType> = {
   [SK_TAX_FILING_STATUS]: returnFilingStatusSchema,
-  [SK_SIMULATION_PRESET]: z.enum(SIMULATION_PRESET_KEYS),
+  ...CLOSED_SET_SETTINGS,
   [SK_MILESTONE_CUSTOM_GOALS]: customGoalsSchema,
   [SK_MILESTONE_CHECKLIST]: milestoneChecklistSchema,
   [SK_MILESTONE_FIRST_REACHED]: firstReachedSchema,
@@ -172,10 +172,11 @@ export const adminProcedures = {
   appSettings: createTRPCRouter({
     /** Every app setting, by key; the RBAC group keys only for an admin. */
     list: protectedProcedure.query(async ({ ctx }) => {
-      const rows = await ctx.db
+      const stored = await ctx.db
         .select()
         .from(schema.appSettings)
         .orderBy(asc(schema.appSettings.key));
+      const rows = readableSettingRows(stored);
       // Non-admin users shouldn't see RBAC configuration
       if (ctx.session.user.role !== "admin") {
         return rows.filter(

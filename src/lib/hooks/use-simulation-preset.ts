@@ -8,7 +8,14 @@ import { useCallback, useSyncExternalStore } from "react";
 import { usePersistedSetting } from "@/lib/hooks/use-persisted-setting";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { SK_SIMULATION_PRESET } from "@/lib/constants/settings-keys";
-import { DEFAULT_SIMULATION, type SimulationPresetKey } from "@/lib/constants";
+import {
+  DEFAULT_SIMULATION,
+  SIMULATION_PRESET_KEYS,
+  type SimulationPresetKey,
+} from "@/lib/constants";
+import { oneOf } from "@/lib/hooks/browser-storage";
+
+const isPresetKey = oneOf(SIMULATION_PRESET_KEYS);
 
 let viewerChoice: SimulationPresetKey | null = null;
 const listeners = new Set<() => void>();
@@ -25,6 +32,7 @@ export function useSimulationPreset(): [
   const [saved, setSaved] = usePersistedSetting<SimulationPresetKey>(
     SK_SIMULATION_PRESET,
     DEFAULT_SIMULATION.preset,
+    { fits: isPresetKey },
   );
   const choice = useSyncExternalStore(
     subscribe,
