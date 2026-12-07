@@ -214,9 +214,9 @@ describe("computeTaxBucketBreakdown", () => {
     // money. Owner is now part of the merge key: two separate entries.
     const breakdown = result.accountBreakdownByCategory["ira"];
     expect(breakdown).toHaveLength(2);
-    const seanEntry = breakdown!.find((e) => e.ownerPersonId === 1)!;
+    const alexEntry = breakdown!.find((e) => e.ownerPersonId === 1)!;
     const samEntry = breakdown!.find((e) => e.ownerPersonId === 2)!;
-    expect(seanEntry.amount).toBeCloseTo(188268.24, 2);
+    expect(alexEntry.amount).toBeCloseTo(188268.24, 2);
     expect(samEntry.amount).toBeCloseTo(101817.45, 2);
   });
 

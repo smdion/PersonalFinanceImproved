@@ -103,7 +103,7 @@ export function yearOfPlanAge(
 }
 
 /** A plan age for reading: the year, and whose age it is, since an age means
- *  something different for each person. "2035 (Sean, 48)". */
+ *  something different for each person. "2035 (Alex, 48)". */
 export function planAgeLabel(
   first: { year: number; age: number },
   primaryName: string | undefined,
