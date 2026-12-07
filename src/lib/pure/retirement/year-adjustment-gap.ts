@@ -1,9 +1,7 @@
 /** Why a relocation year adjustment can't be spent. */
 import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
+import type { YearAdjustmentGap } from "@/lib/config/relocation-reasons";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
-
-export type YearAdjustmentGap =
-  "profile-gone" | "no-column" | "negative-amount";
 
 /** A gone profile first, then a missing column; a typed amount below $0 (the save refuses one; a
  *  stored one can hold it). Null when the adjustment can be spent. */

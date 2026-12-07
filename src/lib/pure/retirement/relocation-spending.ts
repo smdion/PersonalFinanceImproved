@@ -6,7 +6,10 @@ import type {
 import { budgetShareLeft, isWorkingYear } from "@/lib/pure/engine";
 import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
-import { formatCurrency } from "@/lib/utils/format";
+import type {
+  RelocationReason,
+  RelocationSide,
+} from "@/lib/config/relocation-reasons";
 import {
   purchaseMonthlyForYear,
   type precomputePurchases,
@@ -20,10 +23,7 @@ import {
   largePurchaseReadNote,
   type LargePurchaseReadField,
 } from "@/lib/config/display-labels/relocation";
-import {
-  yearAdjustmentGap,
-  type YearAdjustmentGap,
-} from "@/lib/pure/retirement/year-adjustment-gap";
+import { yearAdjustmentGap } from "@/lib/pure/retirement/year-adjustment-gap";
 import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
 
 /** A Budget Profile's monthly total per column, its linked lines resolved under one scenario's profiles. */
@@ -59,27 +59,25 @@ type TypedAmounts = {
 };
 
 /**
- * Each scenario's typed monthly amount as read, and a note per one read as none. A negative
+ * Each scenario's typed monthly amount as read, and a reason per one read as none. A negative
  * amount (the save refuses one; a stored scenario can hold one) reads as none, so that scenario
  * spends its Budget Profile.
  */
 export function readTypedAmounts(typed: TypedAmounts): {
   current: number | null;
   relocation: number | null;
-  notes: string[];
+  reasons: RelocationReason[];
 } {
-  const notes: string[] = [];
-  const read = (amount: number | null, label: string) => {
+  const reasons: RelocationReason[] = [];
+  const read = (amount: number | null, side: RelocationSide) => {
     if (amount === null || amount >= 0) return amount;
-    notes.push(
-      `The ${label}'s custom amount, ${formatCurrency(amount)} a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.`,
-    );
+    reasons.push({ kind: "typed-amount-below-zero", side, monthly: amount });
     return null;
   };
   return {
-    current: read(typed.currentExpenseOverride, "Current Budget"),
-    relocation: read(typed.relocationExpenseOverride, "Relocation Budget"),
-    notes,
+    current: read(typed.currentExpenseOverride, "current"),
+    relocation: read(typed.relocationExpenseOverride, "relocation"),
+    reasons,
   };
 }
 
@@ -130,7 +128,7 @@ export function readLargePurchases(
   return { purchases: read, notes };
 }
 
-/** A comparison's typed monthly amounts and large purchases as both queries read them, and the notes. */
+/** A comparison's typed amounts and large purchases as both queries read them, the typed amounts' reasons and the purchases' notes. */
 export function readScenarioAmounts(
   scenario: TypedAmounts & {
     largePurchases: readonly RelocationLargePurchase[];
@@ -142,7 +140,8 @@ export function readScenarioAmounts(
     current: typed.current,
     relocation: typed.relocation,
     largePurchases: purchases.purchases,
-    notes: [...typed.notes, ...purchases.notes],
+    reasons: typed.reasons,
+    notes: purchases.notes,
   };
 }
 
@@ -164,19 +163,23 @@ export type ResolvedYearAdjustment = { year: number; monthlyExpenses: number };
 /**
  * Each year adjustment's monthly spending. One typed in keeps its amount; one naming a Budget
  * Profile and column spends that column from `totals`. One naming a profile absent from `totals`,
- * or no column, or typed below $0, is left out: its year spends the budget, and a note names it.
+ * or no column, or typed below $0, is left out: its year spends the budget, and a reason names it.
  */
 export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   adjustments: readonly A[],
   totals: readonly ProfileColumnTotals[],
-): { adjustments: (A & ResolvedYearAdjustment)[]; notes: string[] } {
+): {
+  adjustments: (A & ResolvedYearAdjustment)[];
+  reasons: RelocationReason[];
+} {
   const resolved: (A & ResolvedYearAdjustment)[] = [];
-  const notes: string[] = [];
+  const reasons: RelocationReason[] = [];
   for (const adjustment of adjustments) {
     const gap = yearAdjustmentGap(adjustment, totals);
     const budget = yearAdjustmentBudget(adjustment);
     const profile = budget && totals.find((p) => p.id === budget.profileId);
-    if (gap) notes.push(gapNote(adjustment.year, gap));
+    if (gap)
+      reasons.push({ kind: "year-adjustment-gap", year: adjustment.year, gap });
     // With no gap, an adjustment with no profile is a typed amount.
     else if (!profile || budget.column == null) resolved.push(adjustment);
     else
@@ -185,18 +188,7 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
         monthlyExpenses: profileColumnMonthly(profile, budget.column),
       });
   }
-  return { adjustments: resolved, notes };
-}
-
-function gapNote(year: number, gap: YearAdjustmentGap): string {
-  switch (gap) {
-    case "profile-gone":
-      return `The ${year} year adjustment names a Budget Profile that no longer exists, so ${year} spends the relocation budget. Pick a Budget Profile or type an amount for ${year}.`;
-    case "no-column":
-      return `The ${year} year adjustment names a Budget Profile but no column, so ${year} spends the relocation budget. Pick a column or type an amount for ${year}.`;
-    case "negative-amount":
-      return `The ${year} year adjustment's typed amount is below $0, so ${year} spends the relocation budget. Type $0 or more, or pick a Budget Profile for ${year}.`;
-  }
+  return { adjustments: resolved, reasons };
 }
 
 /**

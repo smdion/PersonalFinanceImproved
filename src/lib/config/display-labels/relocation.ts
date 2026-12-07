@@ -1,6 +1,11 @@
-// Relocation tool labels: the notes on a large purchase a query reads differently (a stored field
-// out of the save's range, or a financed purchase with no loan term) or leaves out of a figure.
+// Relocation tool labels: the notes that say why a scenario is read differently from what was
+// typed, and the notes on a large purchase a query reads differently or leaves out of a figure.
 import { formatCurrency } from "@/lib/utils/format";
+import type {
+  RelocationReason,
+  RelocationSide,
+  YearAdjustmentGap,
+} from "@/lib/config/relocation-reasons";
 
 const percent = (rate: number) => `${Number((rate * 100).toFixed(2))}%`;
 const years = (term: number) =>
@@ -59,4 +64,30 @@ export function largePurchaseLeftOutNote(
 /** The note on a financed large purchase with no loan term, read as paid in full in its year. */
 export function largePurchaseNoTermNote(name: string, year: number): string {
   return `Large purchase "${name}" is financed with no ${LARGE_PURCHASE_FIELD.loanTermYears.label}, so it counts as paid in full in ${year}. To spread its cost, remove the purchase and add it again with a ${LARGE_PURCHASE_FIELD.loanTermYears.label}.`;
+}
+
+const RELOCATION_SIDE_LABEL: Record<RelocationSide, string> = {
+  current: "Current Budget",
+  relocation: "Relocation Budget",
+};
+
+function yearAdjustmentGapText(year: number, gap: YearAdjustmentGap): string {
+  switch (gap) {
+    case "profile-gone":
+      return `The ${year} year adjustment names a Budget Profile that no longer exists, so ${year} spends the relocation budget. Pick a Budget Profile or type an amount for ${year}.`;
+    case "no-column":
+      return `The ${year} year adjustment names a Budget Profile but no column, so ${year} spends the relocation budget. Pick a column or type an amount for ${year}.`;
+    case "negative-amount":
+      return `The ${year} year adjustment's typed amount is below $0, so ${year} spends the relocation budget. Type $0 or more, or pick a Budget Profile for ${year}.`;
+  }
+}
+
+/** A relocation reason as the note the Tools page shows. */
+export function relocationReasonText(reason: RelocationReason): string {
+  switch (reason.kind) {
+    case "typed-amount-below-zero":
+      return `The ${RELOCATION_SIDE_LABEL[reason.side]}'s custom amount, ${formatCurrency(reason.monthly)} a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.`;
+    case "year-adjustment-gap":
+      return yearAdjustmentGapText(reason.year, reason.gap);
+  }
 }

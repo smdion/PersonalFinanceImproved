@@ -44,6 +44,7 @@ import {
   scenarioMonthlySpending,
 } from "@/lib/pure/retirement/relocation-spending";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
+import { relocationReasonText } from "@/lib/config/display-labels/relocation";
 import { loadActiveRetirementSettings } from "@/server/data/retirement-settings";
 import { loadProfilePeople } from "@/server/data/retirement-settings";
 import { raiseRateFor } from "@/server/services/projection/engine-payload/settings-for";
@@ -96,8 +97,7 @@ export async function computeRelocationAnalysis(
     ctx.db.select().from(schema.performanceAccounts),
     ctx.db.select().from(schema.appSettings),
   ]);
-  // Retirement-only contributions of a known type for the relocation tool
-  // (its projection notes name an unknown one).
+  // Retirement-only contributions of a known type (the projection notes name an unknown one).
   const perfCatMap = new Map(perfAccounts.map((p) => [p.id, p.parentCategory]));
   const allContributions = contributionAccounts.known.filter(
     (c) =>
@@ -108,8 +108,7 @@ export async function computeRelocationAnalysis(
   const primaryPerson = getPrimaryPerson(people);
   if (!primaryPerson) return { result: null, budgetInfo: null };
 
-  // Active profile's row, matching build-engine-payload — the readiness
-  // analysis must read the same assumptions the projection does.
+  // The active profile's row, as build-engine-payload reads it: the same assumptions as the projection.
   const settings = await loadActiveRetirementSettings(
     ctx.db,
     appSettingsRows,
@@ -248,8 +247,7 @@ export async function computeRelocationAnalysis(
   );
   const resolveContributionProfile = async (profileId: number | null) => {
     const profile = await fetchContributionProfile(ctx.db, profileId);
-    // jobSalaries already reflects the request's Salary Profile, shared by both
-    // scenarios: no Plan-specific salary applies.
+    // jobSalaries reflects the request's Salary Profile, shared by both scenarios: no Plan salary applies.
     const resolved = resolveProfile(
       profile ?? { contributionActiveFields: {} },
       activeContributions,
@@ -335,10 +333,13 @@ export async function computeRelocationAnalysis(
     asOfDate: referenceDate,
   });
   if (raise.note) result.warnings.push(raise.note);
-  result.warnings.push(...typed.notes);
-
+  result.warnings.push(
+    ...typed.reasons.map(relocationReasonText),
+    ...typed.notes,
+    ...adjusted.reasons.map(relocationReasonText),
+  );
   return {
-    result: { ...result, warnings: [...result.warnings, ...adjusted.notes] },
+    result,
     budgetInfo: {
       currentProfiles: currentSummaries,
       relocationProfiles: relocSummaries,

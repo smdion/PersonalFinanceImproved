@@ -99,7 +99,7 @@ describe("readTypedAmounts", () => {
         currentExpenseOverride: 0,
         relocationExpenseOverride: null,
       }),
-    ).toEqual({ current: 0, relocation: null, notes: [] });
+    ).toEqual({ current: 0, relocation: null, reasons: [] });
   });
 
   it("reads a negative amount as none and names each one", () => {
@@ -109,9 +109,9 @@ describe("readTypedAmounts", () => {
     });
     expect(read.current).toBeNull();
     expect(read.relocation).toBeNull();
-    expect(read.notes).toEqual([
-      "The Current Budget's custom amount, -$500.00 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
-      "The Relocation Budget's custom amount, -$0.50 a month, is below $0, so it spends its Budget Profile. Enter $0 or more, or clear it.",
+    expect(read.reasons).toEqual([
+      { kind: "typed-amount-below-zero", side: "current", monthly: -500 },
+      { kind: "typed-amount-below-zero", side: "relocation", monthly: -0.5 },
     ]);
   });
 });
@@ -205,7 +205,7 @@ describe("readLargePurchases", () => {
 });
 
 describe("readScenarioAmounts", () => {
-  it("reads the typed amounts and the large purchases, with both notes in that order", () => {
+  it("reads the typed amounts with their reasons and the large purchases with their notes", () => {
     const purchase = { name: "Car", purchasePrice: -1, purchaseYear: 2031 };
     const read = readScenarioAmounts({
       currentExpenseOverride: -500,
@@ -216,15 +216,14 @@ describe("readScenarioAmounts", () => {
       current: null,
       relocation: 3000,
       largePurchases: [{ ...purchase, purchasePrice: 0 }],
-      notes: [
-        ...readTypedAmounts({
-          currentExpenseOverride: -500,
-          relocationExpenseOverride: 3000,
-        }).notes,
-        ...readLargePurchases([purchase]).notes,
-      ],
+      reasons: readTypedAmounts({
+        currentExpenseOverride: -500,
+        relocationExpenseOverride: 3000,
+      }).reasons,
+      notes: readLargePurchases([purchase]).notes,
     });
-    expect(read.notes).toHaveLength(2);
+    expect(read.reasons).toHaveLength(1);
+    expect(read.notes).toHaveLength(1);
   });
 });
 
@@ -283,7 +282,7 @@ describe("resolveYearAdjustments", () => {
         },
         { year: 2028, monthlyExpenses: 2500 },
       ],
-      notes: [],
+      reasons: [],
     });
   });
 
@@ -292,8 +291,8 @@ describe("resolveYearAdjustments", () => {
       resolveYearAdjustments([{ year: 2029, monthlyExpenses: -200 }], []),
     ).toEqual({
       adjustments: [],
-      notes: [
-        "The 2029 year adjustment's typed amount is below $0, so 2029 spends the relocation budget. Type $0 or more, or pick a Budget Profile for 2029.",
+      reasons: [
+        { kind: "year-adjustment-gap", year: 2029, gap: "negative-amount" },
       ],
     });
   });
@@ -305,18 +304,18 @@ describe("resolveYearAdjustments", () => {
       budget: { profileId: 9, column: 0 },
     };
     const typed = { year: 2028, monthlyExpenses: 2500 };
-    const { adjustments, notes } = resolveYearAdjustments(
+    const { adjustments, reasons } = resolveYearAdjustments(
       [gone, typed],
       profiles,
     );
     expect(adjustments).toEqual([typed]);
-    expect(notes).toEqual([
-      "The 2027 year adjustment names a Budget Profile that no longer exists, so 2027 spends the relocation budget. Pick a Budget Profile or type an amount for 2027.",
+    expect(reasons).toEqual([
+      { kind: "year-adjustment-gap", year: 2027, gap: "profile-gone" },
     ]);
   });
 
   it("names a gone profile, not the missing column, for one with neither", () => {
-    const { notes } = resolveYearAdjustments(
+    const { reasons } = resolveYearAdjustments(
       [
         {
           year: 2027,
@@ -326,8 +325,8 @@ describe("resolveYearAdjustments", () => {
       ],
       profiles,
     );
-    expect(notes).toEqual([
-      "The 2027 year adjustment names a Budget Profile that no longer exists, so 2027 spends the relocation budget. Pick a Budget Profile or type an amount for 2027.",
+    expect(reasons).toEqual([
+      { kind: "year-adjustment-gap", year: 2027, gap: "profile-gone" },
     ]);
   });
 
@@ -338,13 +337,13 @@ describe("resolveYearAdjustments", () => {
       budget: { profileId: 1, column: null },
     };
     const typed = { year: 2028, monthlyExpenses: 2500 };
-    const { adjustments, notes } = resolveYearAdjustments(
+    const { adjustments, reasons } = resolveYearAdjustments(
       [noColumn, typed],
       profiles,
     );
     expect(adjustments).toEqual([typed]);
-    expect(notes).toEqual([
-      "The 2027 year adjustment names a Budget Profile but no column, so 2027 spends the relocation budget. Pick a column or type an amount for 2027.",
+    expect(reasons).toEqual([
+      { kind: "year-adjustment-gap", year: 2027, gap: "no-column" },
     ]);
   });
 
@@ -364,11 +363,10 @@ describe("resolveYearAdjustments", () => {
       [2030, 48_000.05 / 12],
       [2032, 800],
     ]);
-    expect(before.notes.map((n) => n.slice(0, 9))).toEqual([
-      "The 2031 ",
-      "The 2033 ",
-      "The 2034 ",
-      "The 2035 ",
-    ]);
+    expect(before.reasons).toEqual(
+      [2031, 2033, 2034, 2035].map((year) =>
+        expect.objectContaining({ kind: "year-adjustment-gap", year }),
+      ),
+    );
   });
 });
