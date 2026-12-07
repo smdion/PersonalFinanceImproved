@@ -1089,6 +1089,22 @@ describe("retirement.retirementProfiles", () => {
     });
   });
 
+  it("a copy keeps its source's description unless it is given its own", async () => {
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Description copy",
+    });
+    expect(copy!.description).toBe("What if we both stop at 60?");
+    const own = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Own description",
+      description: "Stop at 58",
+    });
+    expect(own!.description).toBe("Stop at 58");
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    await caller.retirement.retirementProfiles.delete({ id: own!.id });
+  });
+
   it("a copy keeps the profile's budget changes, and deleting it deletes its own", async () => {
     const change = await caller.retirement.retirementBudgetOverrides.create({
       profileId: secondProfileId,

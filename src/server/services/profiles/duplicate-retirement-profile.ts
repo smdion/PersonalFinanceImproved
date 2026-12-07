@@ -106,20 +106,14 @@ export function duplicateRetirementProfile(
       .from(schema.retirementProfiles)
       .where(eq(schema.retirementProfiles.id, input.sourceProfileId));
     if (!source) throw sourceNotFound();
-    // Every column of the source but its identity, name and description.
-    const {
-      id: _id,
-      name: _name,
-      description: _description,
-      createdAt: _createdAt,
-      ...copied
-    } = source;
+    // Every column of the source but its identity and name; a given description replaces its own.
+    const { id: _id, name: _name, createdAt: _createdAt, ...copied } = source;
     const [newProfile] = await tx
       .insert(schema.retirementProfiles)
       .values({
         ...copied,
         name: input.name,
-        description: input.description ?? null,
+        description: input.description ?? source.description,
       })
       .returning();
     if (!newProfile) throw new Error("Failed to create profile.");
