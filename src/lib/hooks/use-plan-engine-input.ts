@@ -37,6 +37,8 @@ export function usePlanEngineInput(): {
     retirementProfileId: number | null;
     snapshotId: number | null;
   };
+  /** The saved snapshot pick isn't an id, so the run reads the latest. */
+  snapshotUnreadable: boolean;
 } {
   const [activeContributionId] = useActiveContributionProfile();
   const [activeSalaryId] = useActiveSalaryProfile();
@@ -69,9 +71,8 @@ export function usePlanEngineInput(): {
       activeProfileId: activeRetirementId,
     },
   );
-  const [snapshotId, , snapshotLoaded] = useProfileIdSetting(
-    "retirement_snapshot_id",
-  );
+  const [snapshotId, , snapshotLoaded, snapshotUnreadable] =
+    useProfileIdSetting("retirement_snapshot_id");
 
   const ready =
     snapshotLoaded &&
@@ -105,5 +106,6 @@ export function usePlanEngineInput(): {
       retirementProfileId,
       snapshotId,
     },
+    snapshotUnreadable,
   };
 }

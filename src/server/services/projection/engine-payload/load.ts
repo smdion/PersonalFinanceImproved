@@ -6,7 +6,7 @@ import { eq, asc } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { Db } from "@/lib/db";
 import { getAllPeople } from "@/server/data/people";
-import { getLatestSnapshot } from "@/server/data/snapshots";
+import { getRunSnapshot } from "@/server/data/run-snapshot";
 import { loadSimulationPreset } from "@/server/services/simulation/simulation-preset";
 import { DEFAULT_SIMULATION } from "@/lib/constants";
 import { getActiveContributionAccountsByType } from "@/server/data/contribution-accounts";
@@ -44,7 +44,7 @@ export async function fetchRetirementData(
     contributionAccounts: getActiveContributionAccountsByType(db),
     // Unfiltered: resolveTaxParams picks the year, anchoring every slice on one.
     allLimits: db.select().from(schema.contributionLimits),
-    snapshotData: getLatestSnapshot(db, opts.snapshotId),
+    snapshotData: getRunSnapshot(db, opts.snapshotId),
     salaryOverrideRows: db
       .select()
       .from(schema.retirementSalaryOverrides)

@@ -51,6 +51,10 @@ function missingBasisWarnings(
   ];
 }
 
+/** A run asked for a Portfolio Snapshot that names no snapshot. */
+const GONE_SNAPSHOT_NOTE =
+  "The chosen Portfolio Snapshot no longer exists, so this uses the latest snapshot. Choose another on the Retirement page.";
+
 /** The retirement profile a run names; omitted, the active one. */
 type RunProfileIds = { retirementProfileId?: number };
 
@@ -134,6 +138,7 @@ export function startingAccounts(
   };
   addAccountNotes(unlinkedRowsWarning(accountBreakdownByCategory));
   inputWarnings.push(
+    ...(snapshotData?.askedIdGone ? [GONE_SNAPSHOT_NOTE] : []),
     ...(snapshotData ? rebookedRowsWarning(snapshotData.accounts, people) : []),
     ...unknownTypeRows(snapshotData?.accounts ?? [], people).map(
       unknownTypeNote,

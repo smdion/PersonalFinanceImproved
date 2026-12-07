@@ -101,6 +101,7 @@ vi.mock("@/lib/hooks/use-plan-engine-input", () => ({
       retirementProfileId: null,
       snapshotId: null,
     },
+    snapshotUnreadable: true,
   }),
 }));
 vi.mock("@/lib/hooks/use-persisted-setting", () => ({
@@ -217,6 +218,18 @@ describe("RetirementContent smoke", () => {
       screen.getByRole("link", { name: "Set return rates" }),
     ).toHaveAttribute("href", expect.stringContaining("section=returns"));
     expect(screen.queryByText(/Loading strategy comparison/)).toBeNull();
+  });
+
+  it("names a saved snapshot pick its run can't read", async () => {
+    const { RetirementContent } =
+      await import("@/app/(dashboard)/retirement/retirement-content");
+    render(<RetirementContent />);
+    const notes = screen.getAllByRole("note").map((n) => n.textContent);
+    expect(notes).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining("saved Portfolio Snapshot can't be read"),
+      ]),
+    );
   });
 
   it("renders the 3 main tabs", async () => {

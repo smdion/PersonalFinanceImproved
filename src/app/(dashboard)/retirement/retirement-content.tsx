@@ -45,6 +45,20 @@ import { PlanHealthCard } from "@/components/retirement/plan-health";
 import { PlanExclusions } from "@/components/retirement/plan-exclusions";
 import { SK_RETIREMENT_COMPARISON_EXPANDED } from "@/lib/constants/settings-keys";
 
+/** The note for a saved snapshot pick that isn't an id: the run reads the latest. */
+function UnreadableSnapshotNote({ shown }: { shown: boolean }) {
+  if (!shown) return null;
+  return (
+    <p
+      role="note"
+      className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
+    >
+      The saved Portfolio Snapshot can&apos;t be read, so the latest snapshot is
+      used.
+    </p>
+  );
+}
+
 export function RetirementContent() {
   const user = useUser();
   const admin = isAdmin(user);
@@ -177,7 +191,7 @@ export function RetirementContent() {
         setComparisonExpanded={setComparisonExpanded}
       />
 
-      {/* Snapshot selector */}
+      <UnreadableSnapshotNote shown={plan.snapshotUnreadable} />
       {snapshotOptions.length > 1 && (
         <div className="mb-3 flex items-center gap-2 print:hidden">
           <label className="text-muted text-xs">Portfolio Snapshot:</label>
