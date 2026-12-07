@@ -145,22 +145,24 @@ function pulledTarget(m: MappingFields): string | null {
 }
 
 /**
- * Ledgr rows pulled from two budget accounts — each sync, the last one
- * written wins, silently. Each such target (its `localId` form), once.
+ * Ledgr rows pulled from two budget accounts (the last sync wins, silently):
+ * each target (its `localId` form) once, with the mappings that pull into it.
  * One budget account pulled twice into a row is `remotesPulledTwice`'s.
  */
 export function localTargetsPulledTwice<M extends MappingFields>(
   mappings: M[],
-): string[] {
-  const remotesOf = new Map<string, Set<string>>();
-  for (const m of mappings.filter(isPullMapping)) {
-    const target = pulledTarget(m);
-    if (target === null) continue;
-    const remotes = remotesOf.get(target) ?? new Set<string>();
-    remotesOf.set(target, remotes.add(m.remoteAccountId));
-  }
-  return [...remotesOf].flatMap(([target, remotes]) =>
-    remotes.size > 1 ? [target] : [],
+): { target: string; entries: number[] }[] {
+  const pulls = new Map<string, { remotes: Set<string>; entries: number[] }>();
+  mappings.forEach((m, index) => {
+    const target = isPullMapping(m) ? pulledTarget(m) : null;
+    if (target === null) return;
+    const pull = pulls.get(target) ?? { remotes: new Set(), entries: [] };
+    pull.remotes.add(m.remoteAccountId);
+    pull.entries.push(index);
+    pulls.set(target, pull);
+  });
+  return [...pulls].flatMap(([target, { remotes, entries }]) =>
+    remotes.size > 1 ? [{ target, entries }] : [],
   );
 }
 

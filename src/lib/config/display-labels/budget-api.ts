@@ -56,6 +56,12 @@ export function noSyncedMonthRefusal(service: string): string {
   return `Ledgr has no copy of this month from ${budgetApiServiceLabel(service)} yet. Run Sync first.`;
 }
 
+/** Said when Create Asset is refused only for problems the saved account
+ *  mappings already have; `issues` are the save checks' sentences. */
+export function savedMappingsRefusal(issues: string): string {
+  return `Your saved mappings already break a save rule, so no asset is created: ${issues}. Fix them under Tracking Account Mappings first.`;
+}
+
 /** Said when a budget app is chosen, tested or synced with no saved credentials. */
 export function noConnectionRefusal(service: string): string {
   return `No ${budgetApiServiceLabel(service)} connection is set up. Save its credentials in Settings → Integrations first.`;

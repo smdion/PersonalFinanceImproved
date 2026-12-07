@@ -615,6 +615,88 @@ describe("sync mappings — createAssetAndMap", () => {
     const assets = db.select().from(schema.otherAssetItems).all();
     expect(assets.map((a) => a.name)).not.toContain("Unmapped Boat");
   });
+
+  it("a refusal caused only by the saved mappings says the saved mappings are the cause", async () => {
+    db.insert(schema.apiConnections)
+      .values({
+        service: "actual",
+        config: { serverUrl: "http://actual.test" },
+        accountMappings: [
+          {
+            localId: "asset:9001",
+            localName: "Old Camper",
+            remoteAccountId: "actual-shared",
+            syncDirection: "pull",
+            assetId: 9001,
+          },
+          {
+            localId: "asset:9002",
+            localName: "Old Trailer",
+            remoteAccountId: "actual-shared",
+            syncDirection: "pull",
+            assetId: 9002,
+          },
+          {
+            localId: "asset:9003",
+            localName: "Old Boat",
+            remoteAccountId: "actual-boat",
+            syncDirection: "pull",
+            assetId: 9003,
+          },
+        ],
+      })
+      .run();
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Fresh Kayak",
+        balance: 300,
+        remoteAccountId: "actual-kayak",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "Your saved mappings already break a save rule, so no asset is created: One budget account is pulled into Old Camper and Old Trailer — keep one pull mapping for it. Fix them under Tracking Account Mappings first.",
+    });
+    // An issue the new mapping adds keeps the save's own wording.
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Fresh Canoe",
+        balance: 400,
+        remoteAccountId: "actual-boat",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into Old Camper and Old Trailer — keep one pull mapping for it; One budget account is pulled into Old Boat and Fresh Canoe — keep one pull mapping for it",
+    });
+    // Joining the account the saved mappings already pull twice is the new
+    // mapping's issue too.
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Fresh Raft",
+        balance: 500,
+        remoteAccountId: "actual-shared",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message:
+        "One budget account is pulled into Old Camper, Old Trailer and Fresh Raft — keep one pull mapping for it",
+    });
+    const names = db
+      .select()
+      .from(schema.otherAssetItems)
+      .all()
+      .map((a) => a.name);
+    expect(names).not.toContain("Fresh Kayak");
+    expect(names).not.toContain("Fresh Canoe");
+    expect(names).not.toContain("Fresh Raft");
+  });
 });
 
 // ── pushPortfolioToApi ───────────────────────────────────────────────

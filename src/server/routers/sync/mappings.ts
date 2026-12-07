@@ -29,7 +29,10 @@ import { formatList } from "@/lib/utils/format-list";
 import { serviceEnum } from "./_shared";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { firstRow } from "@/lib/utils/first-row";
-import { noConnectionRefusal } from "@/lib/config/display-labels";
+import {
+  noConnectionRefusal,
+  savedMappingsRefusal,
+} from "@/lib/config/display-labels";
 
 /** A mapping names its Ledgr account: a `localId`, or a typed id. */
 const namesTarget = (m: AccountMapping) =>
@@ -47,72 +50,121 @@ function disallowedDirectionMessage(m: AccountMapping): string | null {
   return `${m.localName} can only be synced ${allowed.join(" or ")}, not ${m.syncDirection}`;
 }
 
+/** The indexes of the mappings a save-check issue is about, in its params. */
+const issueEntriesSchema = z.object({ entries: z.array(z.number()) });
+
 /** The checks a save runs on the mappings this version reads. */
 const readableMappingsSchema = z
   .array(accountMappingInputSchema)
   .superRefine((mappings, c) => {
+    const issue = (message: string, entries: number[]) =>
+      c.addIssue({ code: "custom", message, params: { entries } });
     // Each target takes only some directions (a portfolio account is
     // push only, Cash/Credit Card/debts pull only).
-    for (const m of mappings) {
+    mappings.forEach((m, index) => {
       const message = disallowedDirectionMessage(m);
-      if (message) c.addIssue({ code: "custom", message });
-    }
+      if (message) issue(message, [index]);
+    });
     // Each names its Ledgr account by id (a name alone is no target).
-    for (const m of mappings.filter((m) => !namesTarget(m)))
-      c.addIssue({
-        code: "custom",
-        message: `${m.localName} names no Ledgr account — pick one for it`,
-      });
+    mappings.forEach((m, index) => {
+      if (!namesTarget(m))
+        issue(`${m.localName} names no Ledgr account — pick one for it`, [
+          index,
+        ]);
+    });
     // One pulled balance per budget account: pulled into two places
     // (a credit card and a debt, say) it would count twice.
     for (const remote of remotesPulledTwice(mappings)) {
-      const places = new Set(
-        mappings
-          .filter((m) => m.remoteAccountId === remote && isPullMapping(m))
-          .map((m) => m.localName),
+      const pulling = mappings.flatMap((m, index) =>
+        m.remoteAccountId === remote && isPullMapping(m) ? [{ m, index }] : [],
       );
+      const entries = pulling.map((p) => p.index);
+      const places = new Set(pulling.map((p) => p.m.localName));
       const into =
         places.size > 1 ? formatList([...places]) : `${[...places][0]} twice`;
-      c.addIssue({
-        code: "custom",
-        message: `One budget account is pulled into ${into} — keep one pull mapping for it`,
-      });
+      issue(
+        `One budget account is pulled into ${into} — keep one pull mapping for it`,
+        entries,
+      );
     }
     // One pulled balance per Ledgr row: two would overwrite each
     // other every sync, the last one silently winning.
-    for (const target of localTargetsPulledTwice(mappings)) {
+    for (const { target, entries } of localTargetsPulledTwice(mappings)) {
       const name =
         mappings.find((m) => m.localId === target)?.localName ?? target;
-      c.addIssue({
-        code: "custom",
-        message: `${name} is pulled from more than one budget account — keep one pull mapping for it`,
-      });
+      issue(
+        `${name} is pulled from more than one budget account — keep one pull mapping for it`,
+        entries,
+      );
     }
   });
 
-/** The list an edit sends, sorted against the stored list. The whole list is
- *  sent: a stored entry this version can't read is kept when sent back as
- *  stored (named in `keptNotes`); a changed or broken entry is refused. */
+/** The list an edit sends, sorted against the stored list, and the save's
+ *  refusal of it (null when it passes). A stored entry this version can't read
+ *  is kept when sent back as stored; a changed or broken entry is refused. */
+function sortedSentMappings(
+  mappings: readonly unknown[],
+  stored: readonly AccountMapping[],
+): {
+  sent: SentAccountMappings;
+  refusal: TRPCError | null;
+  issueParams: readonly unknown[];
+} {
+  const sent = sortSentAccountMappings(mappings, stored);
+  const [refused] = sent.refused;
+  if (refused?.newerValue) {
+    const message = `${refused.name} has a sync setting this version of Ledgr can't read — update Ledgr to change it`;
+    const refusal = new TRPCError({ code: "BAD_REQUEST", message });
+    return { sent, refusal, issueParams: [] };
+  }
+  const error =
+    refused?.error ?? readableMappingsSchema.safeParse(sent.readable).error;
+  if (!error) return { sent, refusal: null, issueParams: [] };
+  const refusal = new TRPCError({
+    code: "BAD_REQUEST",
+    message: error.issues.map((i) => i.message).join("; "),
+    cause: error,
+  });
+  const issueParams = error.issues.map((i) =>
+    "params" in i ? i.params : undefined,
+  );
+  return { sent, refusal, issueParams };
+}
+
+/** The list an edit sends, sorted, once the save's checks pass (`keptNotes`
+ *  names each stored entry kept as stored). */
 function checkedSentMappings(
   mappings: readonly unknown[],
   stored: readonly AccountMapping[],
 ): SentAccountMappings {
-  const sent = sortSentAccountMappings(mappings, stored);
-  const [refused] = sent.refused;
-  if (refused?.newerValue)
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `${refused.name} has a sync setting this version of Ledgr can't read — update Ledgr to change it`,
-    });
-  const error =
-    refused?.error ?? readableMappingsSchema.safeParse(sent.readable).error;
-  if (error)
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: error.issues.map((i) => i.message).join("; "),
-      cause: error,
-    });
+  const { sent, refusal } = sortedSentMappings(mappings, stored);
+  if (refusal) throw refusal;
   return sent;
+}
+
+/** checkedSentMappings for the stored list plus one new mapping, read last:
+ *  when no issue is about the new mapping, the refusal names the saved
+ *  mappings as its cause. An entry refused unread counts as the new one's. */
+function checkedAddedMappings(
+  mappings: readonly unknown[],
+  stored: readonly AccountMapping[],
+): void {
+  const checked = sortedSentMappings(mappings, stored);
+  const { sent, refusal: error } = checked;
+  if (!error) return;
+  const added = sent.readable.length - 1;
+  const savedOnly =
+    sent.refused.length === 0 &&
+    checked.issueParams.every((params) => {
+      const read = issueEntriesSchema.safeParse(params);
+      return read.success && !read.data.entries.includes(added);
+    });
+  if (!savedOnly) throw error;
+  throw new TRPCError({
+    code: "BAD_REQUEST",
+    message: savedMappingsRefusal(error.message),
+    cause: error,
+  });
 }
 
 export const syncMappingsRouter = createTRPCRouter({
@@ -216,7 +268,7 @@ export const syncMappingsRouter = createTRPCRouter({
             assetId,
           },
         ];
-        checkedSentMappings(mappings, stored);
+        checkedAddedMappings(mappings, stored);
         const saved = await tx
           .update(schema.apiConnections)
           .set({ accountMappings: mappings })
