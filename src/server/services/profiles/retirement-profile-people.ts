@@ -7,6 +7,7 @@ import type { DbOrTx } from "@/lib/db";
 import * as schema from "@/lib/db/schema";
 import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import { firstRow } from "@/lib/utils/first-row";
+import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
 
 export const retirementProfilePersonInput = z.object({
@@ -193,9 +194,7 @@ export async function upsertRetirementProfileHouseholdFields({
   input: z.output<typeof retirementProfileHouseholdInput>;
 }) {
   const { profileId, ...fields } = input;
-  const patch = Object.fromEntries(
-    Object.entries(fields).filter(([, v]) => v !== undefined), // superjson keeps a key sent as undefined
-  );
+  const patch = definedFields(fields);
   if (Object.keys(patch).length === 0) return [];
   return ctx.db
     .update(schema.retirementProfilePeople)

@@ -35,6 +35,7 @@ import {
   refreshEntryRates,
 } from "@/server/services/contributions/match-writes";
 import { firstRow } from "@/lib/utils/first-row";
+import { definedFields } from "@/lib/utils/defined-fields";
 import { personForSave } from "@/server/services/household/person-for-save";
 
 // No contributionMethod/contributionValue: an account is structural; the amount and
@@ -241,7 +242,8 @@ export const contributionAccountsProcedures = {
           .from(schema.contributionAccounts)
           .where(eq(schema.contributionAccounts.id, id))
           .then(firstRow);
-        const merged = { ...stored, ...data };
+        const sent = definedFields(data);
+        const merged = { ...stored, ...sent };
         assertJointAccountSave({ ...merged, jobId: merged.jobId ?? null });
         const person = { sent: data.personId, stored: stored?.personId };
         await personForSave(ctx.db, person, savedAccount);
@@ -250,10 +252,9 @@ export const contributionAccountsProcedures = {
           data.performanceAccountId !== undefined
             ? data.performanceAccountId
             : (stored?.performanceAccountId ?? null);
-
         // When linked to a master account, sync parentCategory from its parentCategory
         const resolvedData = {
-          ...data,
+          ...sent,
           parentCategory:
             data.parentCategory ?? getParentCategory(data.accountType),
           ...accountMatchWrite(data.employerMatchType, data, stored ?? null),

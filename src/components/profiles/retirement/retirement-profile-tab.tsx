@@ -46,6 +46,7 @@ import { useRetirementBudget } from "./use-retirement-budget";
 import { StrategyGuideButton } from "@/components/retirement/strategy-guide-panel";
 import { CardBoundary } from "@/components/dashboard/utils";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
+import { definedFields } from "@/lib/utils/defined-fields";
 
 export function RetirementProfileTab({
   profileId,
@@ -169,10 +170,8 @@ export function RetirementProfileTab({
   const upsertSettings = trpc.retirement.retirementSettings.upsert.useMutation({
     onMutate: async (newSettings) => {
       await utils.projection.getProjectionMetadata.cancel();
-      const defined = Object.fromEntries(
-        // Callers reach this through a cast (UpsertSettingsMutation): a patch may carry an explicit undefined, which must not overwrite.
-        Object.entries(newSettings).filter(([, v]) => v !== undefined),
-      );
+      // A patch may carry an explicit undefined (UpsertSettingsMutation's cast): it must not overwrite.
+      const defined = definedFields(newSettings);
       utils.projection.getProjectionMetadata.setData(
         debouncedEngineInput,
         (old) => {

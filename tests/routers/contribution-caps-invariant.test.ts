@@ -337,6 +337,31 @@ describe("IRS-limit caps — every consumer shows the capped amount", () => {
       );
     });
 
+    it("an edit's field sent as undefined is checked as stored, as the write keeps it", async () => {
+      // 7,000 fits a family HSA's limit, not a self-only one's.
+      const hsaId = addAccount(
+        {
+          accountType: "hsa",
+          taxTreatment: "hsa",
+          hsaCoverageType: "family",
+          jobId,
+        },
+        { contributionValue: "7000", contributionMethod: "fixed_annual" },
+      );
+      await expect(
+        t.caller.contribution.accounts.update({
+          id: hsaId,
+          personId,
+          jobId,
+          accountType: "hsa",
+          taxTreatment: "hsa",
+          employerMatchType: "none",
+          hsaCoverageType: undefined,
+          label: "Renamed",
+        }),
+      ).resolves.toMatchObject({ hsaCoverageType: "family" });
+    });
+
     it("a second row in a full group: lower the other one first", async () => {
       await expect(
         t.caller.contributionProfile.setAccountActiveFields({

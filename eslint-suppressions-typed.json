@@ -89,11 +89,6 @@
       "count": 3
     }
   },
-  "src/components/profiles/retirement/retirement-profile-tab.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/components/retirement/sections/taxes.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
@@ -249,19 +244,9 @@
       "count": 1
     }
   },
-  "src/server/routers/debts.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    }
-  },
   "src/server/routers/historical.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1
-    }
-  },
-  "src/server/routers/performance/year-records.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
     }
   },
   "src/server/routers/projection/scenarios.ts": {
@@ -282,11 +267,6 @@
   "src/server/services/performance/performance-edit.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    }
-  },
-  "src/server/services/profiles/retirement-profile-people.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
     }
   },
   "src/server/services/projection/relocation-analysis.ts": {

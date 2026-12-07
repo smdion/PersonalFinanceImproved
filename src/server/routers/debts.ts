@@ -18,6 +18,7 @@ import { getEffectiveOtherLiabilities } from "@/server/services/debts/other-liab
 import { dropMappingsTo } from "@/server/data/delete-references";
 import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
+import { definedFields } from "@/lib/utils/defined-fields";
 
 const zDate = z.string().refine(isCalendarDate, "Not a date (YYYY-MM-DD)");
 /** Annual rate as a fraction: 0 ≤ r < 1 (6.5% is 0.065, not 6.5). */
@@ -115,9 +116,7 @@ export const debtsRouter = createTRPCRouter({
         fields.ownerPersonId,
         "this debt",
       );
-      const set = Object.fromEntries(
-        Object.entries(fields).filter(([, v]) => v !== undefined),
-      );
+      const set = definedFields(fields);
       if (Object.keys(set).length)
         await ctx.db
           .update(schema.debts)

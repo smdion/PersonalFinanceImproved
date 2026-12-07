@@ -144,6 +144,35 @@ describe("a joint account with no job takes no percent", () => {
         }),
       ).resolves.toMatchObject({ isPayrollDeducted: false });
     });
+
+    it("a direct caller's undefined field reads as the stored one, as the write keeps it", async () => {
+      const storedNoJob = seedContributionAccount(db, {
+        ...account,
+        isPayrollDeducted: true,
+      });
+      await expect(
+        caller.contribution.accounts.update({
+          id: storedNoJob,
+          ...account,
+          isPayrollDeducted: undefined,
+        }),
+      ).rejects.toThrow(JOINT_PAYROLL_REFUSED);
+      const personId = await seedPerson(db);
+      const jobId = seedJob(db, personId);
+      const storedWithJob = seedContributionAccount(db, {
+        ...account,
+        jobId,
+        isPayrollDeducted: true,
+      });
+      await expect(
+        caller.contribution.accounts.update({
+          id: storedWithJob,
+          ...account,
+          jobId: undefined,
+          label: "Renamed",
+        }),
+      ).resolves.toMatchObject({ jobId, isPayrollDeducted: true });
+    });
   });
 
   it("a dollar amount and a dollar match still save", async () => {
