@@ -265,39 +265,44 @@ describe("budget router", () => {
       const setPick = (id: number) =>
         db
           .update(sqliteSchema.retirementProfiles)
-          .set({ retirementBudgetProfileId: id })
+          .set({ retirementBudgetProfileId: id, retirementBudgetColumn: 1 })
           .where(eq(sqliteSchema.retirementProfiles.id, retirement.id))
           .run();
-      const readPick = () =>
-        db
+      const readPick = () => {
+        const row = db
           .select()
           .from(sqliteSchema.retirementProfiles)
           .where(eq(sqliteSchema.retirementProfiles.id, retirement.id))
-          .get()?.retirementBudgetProfileId;
+          .get();
+        return [row?.retirementBudgetProfileId, row?.retirementBudgetColumn];
+      };
 
-      // A pick of another profile is left alone.
+      // A pick of another profile is left alone, its column included.
       setPick(keep!.id);
       const other = await caller.budget.createProfile({ name: "Other" });
       await caller.budget.deleteProfile({ id: other!.id });
-      expect(readPick()).toBe(keep!.id);
+      expect(readPick()).toEqual([keep!.id, 1]);
 
-      // The deleted profile's pick is cleared, and so is the API link.
+      // The deleted profile's pick is cleared with its column, and so is the
+      // API link: a column left behind would index the active profile.
       setPick(gone!.id);
       db.insert(sqliteSchema.apiConnections)
         .values({
           service: "test-svc",
           config: {} as never,
           linkedProfileId: gone!.id,
+          linkedColumnIndex: 1,
         })
         .run();
       await caller.budget.deleteProfile({ id: gone!.id });
-      expect(readPick()).toBeNull();
+      expect(readPick()).toEqual([null, null]);
       const conn = db
         .select()
         .from(sqliteSchema.apiConnections)
         .where(eq(sqliteSchema.apiConnections.service, "test-svc"))
         .get();
       expect(conn?.linkedProfileId).toBeNull();
+      expect(conn?.linkedColumnIndex).toBeNull();
     });
 
     it("throws for a non-existent profile id", async () => {

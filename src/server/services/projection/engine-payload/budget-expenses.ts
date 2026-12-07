@@ -9,7 +9,10 @@ import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { Db } from "@/lib/db";
 import { toNumber } from "@/lib/utils/numbers";
-import { pastTypedBudgetNote } from "@/lib/config/display-labels";
+import {
+  GONE_RETIREMENT_BUDGET_PROFILE_NOTE,
+  pastTypedBudgetNote,
+} from "@/lib/config/display-labels";
 import { resolveRetirementBudget } from "./retirement-budget";
 import type { RetirementData } from "./load";
 
@@ -79,13 +82,16 @@ export async function resolvePhaseExpenses(
     : [];
   // Decumulation phase: the Retirement budget's profile + column
   const retirementBudget = resolveRetirementBudget(retirementProfile);
-  const decProfile = pickBudgetProfileOrActive(
-    allBudgetProfiles,
-    retirementBudget.profileId,
-  );
+  // A pick naming a deleted Budget Profile (a database without foreign-key
+  // checks) reads as none chosen, its column too: today's Budget, with a note.
+  const pickedId = retirementBudget.profileId;
+  const decumulationPickGone =
+    pickedId != null && !allBudgetProfiles.some((p) => p.id === pickedId);
+  const decProfile = pickBudgetProfileOrActive(allBudgetProfiles, pickedId);
   const decCol = clampBudgetColumn(
     decProfile,
-    retirementBudget.column ?? globalActiveCol,
+    (decumulationPickGone ? undefined : retirementBudget.column) ??
+      globalActiveCol,
   );
   const decumulationItems = decProfile
     ? allBudgetItems.filter((i) => i.profileId === decProfile.id)
@@ -141,5 +147,10 @@ export async function resolvePhaseExpenses(
     decumulationTyped,
     /** The Retirement budget's source, as resolveRetirementBudget picked it. */
     retirementBudget,
+    /** A typed amount spends no profile, so a gone pick then goes unsaid. */
+    notes:
+      decumulationPickGone && !decumulationTyped
+        ? [GONE_RETIREMENT_BUDGET_PROFILE_NOTE]
+        : [],
   };
 }

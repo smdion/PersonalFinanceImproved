@@ -376,6 +376,7 @@ export async function buildEnginePayload(
     decumulationExpenses,
     decumulationTyped,
     retirementBudget,
+    notes: phaseNotes,
   } = await resolvePhaseExpenses(db, {
     allBudgetProfiles,
     allBudgetItems,
@@ -384,6 +385,7 @@ export async function buildEnginePayload(
     opts: profileOpts,
   });
   inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
+  inputWarnings.push(...phaseNotes);
   inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,

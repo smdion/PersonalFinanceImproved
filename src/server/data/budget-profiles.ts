@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
 
 /**
@@ -8,7 +8,7 @@ import { pickActiveBudgetProfile } from "@/lib/pure/budget/active-profile";
  * `budget_profiles.is_active = true`. Undefined when no profile is active.
  */
 export async function getActiveBudgetProfile(
-  db: Db,
+  db: DbOrTx,
 ): Promise<typeof schema.budgetProfiles.$inferSelect | undefined> {
   const rows = await db
     .select()
