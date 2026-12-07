@@ -9,13 +9,16 @@ import { computeBudgetAnnualTotal } from "@/lib/pure/budget/annual-total";
 import { clampBudgetColumn } from "@/lib/pure/budget/item-amount";
 import type { Db } from "@/lib/db";
 import { toNumber } from "@/lib/utils/numbers";
+import { pastTypedBudgetNote } from "@/lib/config/display-labels";
 import { resolveRetirementBudget } from "./retirement-budget";
 import type { RetirementData } from "./load";
 
-/** The active profile's budget figures typed by year, as the engine reads them. */
+/** The active profile's budget figures typed by year, as the engine reads them, and one note
+ *  naming the years before the projection's first year: no year spends those (`spendingSourceOf`). */
 export function typedBudgets(
   budgetOverrideRows: RetirementData["budgetOverrideRows"],
   activeProfileId: number | null,
+  firstYear: number,
 ) {
   const budgetChanges = budgetOverrideRows.filter(
     (o) => o.profileId === activeProfileId,
@@ -25,8 +28,14 @@ export function typedBudgets(
     value: toNumber(o.overrideMonthlyBudget),
     notes: o.notes ?? undefined,
   }));
+  const pastYears = dbBudgetOverrides
+    .map((o) => o.year)
+    .filter((year) => year < firstYear)
+    .sort((a, b) => a - b);
+  const notes =
+    pastYears.length > 0 ? [pastTypedBudgetNote(pastYears, firstYear)] : [];
 
-  return { budgetChanges, dbBudgetOverrides };
+  return { budgetChanges, dbBudgetOverrides, notes };
 }
 
 export async function resolvePhaseExpenses(

@@ -349,13 +349,9 @@ export async function buildEnginePayload(
 
   const { switchProfileMap, switchSalaryProfileMap, switchWarnings } =
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
+  const typed = typedBudgets(budgetOverrideRows, activeProfileId, currentYear);
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
-
-  const { budgetChanges, dbBudgetOverrides } = typedBudgets(
-    budgetOverrideRows,
-    activeProfileId,
-  );
 
   // Return rates — include the floor rate (highest age ≤ current age) so the
   // engine always has a rate for the starting year, plus all future rates.
@@ -387,7 +383,7 @@ export async function buildEnginePayload(
     retirementProfile: retProfiles.find((p) => p.id === settings.profileId),
     opts: profileOpts,
   });
-  inputWarnings.push(...years.notes, ...retirementBudget.notes);
+  inputWarnings.push(...years.notes, ...typed.notes, ...retirementBudget.notes);
   inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
@@ -622,7 +618,7 @@ export async function buildEnginePayload(
     perPersonSalaryOverrides: hasMultiplePeople
       ? perPersonSalaryOverrides
       : undefined,
-    budgetOverrides: dbBudgetOverrides,
+    budgetOverrides: typed.dbBudgetOverrides,
     irsLimitCaps: {
       ...irsLimitYears,
       people: irsLimitPeople,
@@ -729,7 +725,7 @@ export async function buildEnginePayload(
     salaryByPerson,
     hasMultiplePeople,
     salaryOverrideRows,
-    budgetOverrideRows: budgetChanges,
+    budgetOverrideRows: typed.budgetChanges,
     perPersonSettings,
     budgetProfileSummaries,
     selectedScenario,
@@ -760,7 +756,7 @@ export async function buildEnginePayload(
     perfRetirementBehaviorMap,
     perfAccountMap,
     dbSalaryOverrides,
-    dbBudgetOverrides,
+    dbBudgetOverrides: typed.dbBudgetOverrides,
     // The base engine input (callers add overrides + decumulationDefaults)
     baseEngineInput,
   };
