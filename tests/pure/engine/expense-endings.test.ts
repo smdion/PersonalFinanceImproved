@@ -155,6 +155,25 @@ describe("a loan paid off in the projection", () => {
     expect(spend(i, 2030)).toBeCloseTo(120000, 0);
   });
 
+  it("a figure typed for a year before the projection carries nothing: the loan still ends", () => {
+    const i = base({
+      budgetOverrides: [{ year: 2024, value: 10000 }],
+      expenseEndings: [ending],
+    });
+    expect(spend(i, 2029)).toBeCloseTo(100000, 0);
+    expect(spend(i, 2030)).toBeCloseTo(80000, 0);
+  });
+
+  it("a retired start: a figure typed between retiring and the projection carries nothing", () => {
+    const i = base({
+      retirementYear: 2024,
+      budgetOverrides: [{ year: 2025, value: 10000 }],
+      expenseEndings: [{ ...ending, year: 2030 }],
+    });
+    expect(spend(i, 2029)).toBeCloseTo(100000, 0);
+    expect(spend(i, 2030)).toBeCloseTo(80000, 0);
+  });
+
   it("the stated retirement need takes the same cut (Coast FIRE reads it)", () => {
     const r = calculateProjection(
       base({ decumulationAnnualExpenses: 120000, expenseEndings: [ending] }),
