@@ -1,7 +1,7 @@
 /**
  * Locks held to the transaction's end, so read-merge-writes run one at a time (PostgreSQL; SQLite is serial). Order: job
  * (key share), salary profile, budget profile, relocation scenarios by id, contribution profiles, performance years by
- * year, saved overrides set, first Retirement profile (`lockFirstRetirementProfile`), retirement settings; none reversed.
+ * year, saved overrides set, first Retirement profile, retirement settings; none reversed. Account mappings precede all.
  */
 import { eq, sql, type SQL } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
@@ -25,6 +25,12 @@ export function lockForTransaction(tx: DbOrTx, name: string): Promise<void> {
     tx,
     sql`SELECT pg_advisory_xact_lock(${LOCK_NAMESPACE}::int4, hashtext(${name}))`,
   );
+}
+
+/** Every read-merge-write of a connection's account mappings holds this one
+ *  lock: a delete drops the mappings to its row from every service's list. */
+export function lockAccountMappings(tx: DbOrTx): Promise<void> {
+  return lockForTransaction(tx, "account-mappings");
 }
 
 /** A row about to be merged into, read under its lock (`SELECT … FOR UPDATE`): a row's

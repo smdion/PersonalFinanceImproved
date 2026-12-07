@@ -3,6 +3,7 @@
  * to one Salary Profile or one budget profile each land, none lost, a
  * transaction waiting on a held row lock reads the holder's committed write,
  * and a job delete racing a Salary Profile write leaves no entry for it.
+ * Mapping adds and mapped-asset deletes on one service each land too.
  *
  * Runs only when TEST_DATABASE_URL names a throwaway database (its name
  * must end in `_test`): the test drops and rebuilds its schemas. CI runs it
@@ -212,5 +213,56 @@ describe.skipIf(skipWithoutPostgres)("row locks (PostgreSQL)", () => {
       [profile.id],
     );
     expect(lengths.rows).toEqual([{ n: OVERLAPPING + 1 }]);
+  });
+
+  it("overlapping mapping adds and mapped-asset deletes on one service each land", async () => {
+    const doomed = await Promise.all(
+      Array.from({ length: OVERLAPPING }, async (_, i) =>
+        Number(
+          (
+            await one(
+              "INSERT INTO other_asset_items (name, year, value) VALUES ($1, 2024, '1') RETURNING id",
+              [`Invented doomed ${i}`],
+            )
+          )["id"],
+        ),
+      ),
+    );
+    const mapped = doomed.map((id) => ({
+      localId: `asset:${id}`,
+      localName: `Invented doomed ${id}`,
+      remoteAccountId: `remote-doomed-${id}`,
+      syncDirection: "pull",
+      assetId: id,
+    }));
+    await admin.query(
+      "INSERT INTO api_connections (service, config, account_mappings) VALUES ('ynab', '{}', $1::jsonb)",
+      [JSON.stringify(mapped)],
+    );
+    const added = Array.from(
+      { length: OVERLAPPING },
+      (_, i) => `Invented added ${i}`,
+    );
+    await Promise.all([
+      ...added.map((assetName, i) =>
+        app.caller.sync.createAssetAndMap({
+          service: "ynab",
+          assetName,
+          balance: 100,
+          remoteAccountId: `remote-added-${i}`,
+          syncDirection: "pull",
+        }),
+      ),
+      ...doomed.map((id) => app.caller.assets.deleteOtherAsset({ id })),
+    ]);
+    const after = await one(
+      "SELECT account_mappings FROM api_connections WHERE service = 'ynab'",
+    );
+    expect(after["account_mappings"]).toHaveLength(OVERLAPPING);
+    expect(after["account_mappings"]).toEqual(
+      expect.arrayContaining(
+        added.map((localName) => expect.objectContaining({ localName })),
+      ),
+    );
   });
 });

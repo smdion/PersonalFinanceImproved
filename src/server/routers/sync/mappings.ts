@@ -23,7 +23,7 @@ import {
   sortSentAccountMappings,
   type SentAccountMappings,
 } from "@/lib/db/stored-account-mappings";
-import { lockForTransaction } from "@/server/data/lock-row";
+import { lockAccountMappings } from "@/server/data/lock-row";
 import { pushSnapshotToBudgetApi } from "@/server/services/sync/budget-api-push";
 import { formatList } from "@/lib/utils/format-list";
 import { serviceEnum } from "./_shared";
@@ -121,7 +121,7 @@ export const syncMappingsRouter = createTRPCRouter({
     )
     .mutation(async ({ ctx, input }) => {
       const { before, sent } = await ctx.db.transaction(async (tx) => {
-        await lockForTransaction(tx, `account-mappings:${input.service}`);
+        await lockAccountMappings(tx);
         const before = await getApiConnection(tx, input.service);
         const sent = checkedSentMappings(
           input.mappings,
@@ -183,46 +183,54 @@ export const syncMappingsRouter = createTRPCRouter({
       if (directionProblem)
         throw new TRPCError({ code: "BAD_REQUEST", message: directionProblem });
 
-      // Create or update the asset item
-      const insertResult = await ctx.db
-        .insert(schema.otherAssetItems)
-        .values({
-          name: input.assetName,
-          year: currentYear,
-          value: toDecimalColumn(input.balance, "a tracking account balance"),
-          note: `Created from ${input.service.toUpperCase()} tracking account`,
-        })
-        .onConflictDoUpdate({
-          target: [schema.otherAssetItems.name, schema.otherAssetItems.year],
-          set: {
-            value: toDecimalColumn(input.balance, "a tracking account balance"),
-            note: `Created from ${input.service.toUpperCase()} tracking account`,
-          },
-        })
-        .returning({ id: schema.otherAssetItems.id });
+      const service = input.service.toUpperCase();
+      const note = `Created from ${service} tracking account`;
+      const value = toDecimalColumn(
+        input.balance,
+        "a tracking account balance",
+      );
+      await ctx.db.transaction(async (tx) => {
+        await lockAccountMappings(tx);
+        // Create or update the asset item
+        const insertResult = await tx
+          .insert(schema.otherAssetItems)
+          .values({ name: input.assetName, year: currentYear, value, note })
+          .onConflictDoUpdate({
+            target: [schema.otherAssetItems.name, schema.otherAssetItems.year],
+            set: { value, note },
+          })
+          .returning({ id: schema.otherAssetItems.id });
 
-      const assetId = insertResult[0]?.id;
-      if (!assetId) {
-        throw new TRPCError({
-          code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to create asset item",
+        const assetId = insertResult[0]?.id;
+        if (!assetId) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Failed to create asset item",
+          });
+        }
+
+        // Add to account mappings
+        const conn = await getApiConnection(tx, input.service);
+        const mappings = conn?.accountMappings ?? [];
+        mappings.push({
+          localId: `asset:${assetId}`,
+          localName: input.assetName,
+          remoteAccountId: input.remoteAccountId,
+          syncDirection: input.syncDirection,
+          assetId,
         });
-      }
-
-      // Add to account mappings
-      const conn = await getApiConnection(ctx.db, input.service);
-      const mappings = conn?.accountMappings ?? [];
-      mappings.push({
-        localId: `asset:${assetId}`,
-        localName: input.assetName,
-        remoteAccountId: input.remoteAccountId,
-        syncDirection: input.syncDirection,
-        assetId,
+        const saved = await tx
+          .update(schema.apiConnections)
+          .set({ accountMappings: mappings })
+          .where(eq(schema.apiConnections.service, input.service))
+          .returning({ id: schema.apiConnections.id });
+        // No connection row: the asset is rolled back with the mapping.
+        if (saved.length === 0)
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: `No ${service} connection to map the account in`,
+          });
       });
-      await ctx.db
-        .update(schema.apiConnections)
-        .set({ accountMappings: mappings })
-        .where(eq(schema.apiConnections.service, input.service));
 
       return { ok: true };
     }),

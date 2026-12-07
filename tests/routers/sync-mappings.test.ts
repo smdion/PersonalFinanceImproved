@@ -458,6 +458,20 @@ describe("sync mappings — createAssetAndMap", () => {
     expect(assets).toHaveLength(1);
     expect(assets[0]!.value).toBe("23000");
   });
+
+  it("refuses with no connection to map in, and creates no asset", async () => {
+    await expect(
+      caller.sync.createAssetAndMap({
+        service: "actual",
+        assetName: "Unmapped Boat",
+        balance: 1000,
+        remoteAccountId: "actual-track-1",
+        syncDirection: "pull",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    const assets = db.select().from(schema.otherAssetItems).all();
+    expect(assets.map((a) => a.name)).not.toContain("Unmapped Boat");
+  });
 });
 
 // ── pushPortfolioToApi ───────────────────────────────────────────────
