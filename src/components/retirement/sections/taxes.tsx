@@ -182,16 +182,18 @@ export function TaxesSection({
                   }),
                 );
               }}
-              formatDisplay={(v) => `${Number(v).toFixed(1)}×`}
+              formatDisplay={() =>
+                asRead.value === null ? "—" : `${asRead.value.toFixed(1)}×`
+              }
               parseInput={(v) => v.replace(/[^0-9.]/g, "")}
               type="number"
               className="text-sm"
               isEditable={isEditable}
             />
             <span className="text-caption text-faint">
-              {Number(settings.taxMultiplier) < 1
+              {(asRead.value ?? asRead.multiplier) < 1
                 ? "lower rates expected"
-                : Number(settings.taxMultiplier) > 1
+                : (asRead.value ?? asRead.multiplier) > 1
                   ? "higher rates expected"
                   : "current rates"}
               {asRead.notes.length > 0 && `, read as ${asRead.multiplier}×`}

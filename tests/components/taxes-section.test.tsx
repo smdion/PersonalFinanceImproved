@@ -389,6 +389,13 @@ describe("TaxesSection — tax multiplier", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows stored text that isn't a number as missing, read as 1×", () => {
+    renderTaxesSection({ taxMultiplier: "abc" });
+    expect(screen.getByText("—")).toBeInTheDocument();
+    expect(screen.getByText("current rates, read as 1×")).toBeInTheDocument();
+    expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+  });
+
   it("adds nothing to a multiplier inside the range", () => {
     renderTaxesSection({ taxMultiplier: "1.5" });
     expect(screen.getByText("higher rates expected")).toBeInTheDocument();

@@ -200,7 +200,7 @@
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 308,
     "src/components/retirement/assumptions-band.tsx": 406,
-    "src/components/retirement/sections/taxes.tsx": 402,
+    "src/components/retirement/sections/taxes.tsx": 404,
     "src/components/savings/api-sync-section.tsx": 588,
     "src/components/savings/contribution-grid.tsx": 473,
     "src/components/savings/extra-paycheck-growth.tsx": 231,
@@ -795,7 +795,7 @@
       "StrategyParamsSection.renderField": 173
     },
     "src/components/retirement/sections/taxes.tsx": {
-      "TaxesSection": 338
+      "TaxesSection": 340
     },
     "src/components/savings/api-sync-section.tsx": {
       "ApiSyncSection": 166,

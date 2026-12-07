@@ -124,9 +124,14 @@ describe("buildDistributionTaxRates", () => {
 
   describe("the stored tax multiplier, held to 0 through MAX_TAX_MULTIPLIER", () => {
     it("reads one inside the bound as stored, with no note", () => {
-      expect(readTaxMultiplier("1.5")).toEqual({ multiplier: 1.5, notes: [] });
+      expect(readTaxMultiplier("1.5")).toEqual({
+        multiplier: 1.5,
+        value: 1.5,
+        notes: [],
+      });
       expect(readTaxMultiplier(String(MAX_TAX_MULTIPLIER))).toEqual({
         multiplier: MAX_TAX_MULTIPLIER,
+        value: MAX_TAX_MULTIPLIER,
         notes: [],
       });
     });
@@ -143,6 +148,20 @@ describe("buildDistributionTaxRates", () => {
         expect(notes[0]).toContain(`${Number(stored)}×`);
       },
     );
+
+    it("reads stored text that isn't a number as missing (1×), with a note", () => {
+      const { multiplier, value, notes } = readTaxMultiplier("abc");
+      expect(multiplier).toBe(1);
+      expect(value).toBeNull();
+      expect(notes).toHaveLength(1);
+      expect(notes[0]).toContain("isn't a number");
+      expect(notes[0]).not.toContain("NaN");
+      const r = buildDistributionTaxRates({
+        ...base,
+        settings: { ...settings, taxMultiplier: "abc" },
+      });
+      expect(r.taxMultiplier).toBe(1);
+    });
 
     it("prices the engine's taxes at the bound, not the stored value", () => {
       const r = buildDistributionTaxRates({
