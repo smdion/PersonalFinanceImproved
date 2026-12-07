@@ -8,6 +8,183 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 # v0.11
 
+## [0.11.2] - 2026-12-07
+
+v0.11.2 is the third release of the v0.11 line, **every plan is its own world**. Its largest change is where the Retirement budget lives: on each Retirement Profile, so a Plan carries it and no page falls back to today's Budget. It corrects a mortgage schedule that was dated a month late, so every balance read one payment high, and a loan's Paid Off Date now ends its balance on every screen. It adds the 2027 tax year and prices each projection year on its own year's tables and IRS limits. It rounds a year's tax once, taxes the gains of a Roth conversion's own sale, and counts the wages earned before the plan in year 0. It fixes four spending strategies (Guardrails, Vanguard Dynamic, RMD Spending, the stability rate) and the way the Simulation states its own numbers. It adds each person's Medicare Part D enrollment, so IRMAA charges only the parts a person pays. It makes the Relocation tool read each scenario's own profiles, hardens SimpleFIN sync, and refuses a number a PostgreSQL column can't hold at save, not with a raw database error. It adds a Roth Bracket Overlay switch, a "Salary ÷" control, and a Coast FIRE card that says when its answer is Baseline's alone. Eight migrations run on start (0025 to 0032).
+
+### Upgrading
+
+- **This release changes the database: back up first.** Coming from v0.11.1, eight migrations run on start (0025 to 0032). A rollback is the pre-upgrade backup plus the older image, never the image alone.
+- **Nothing is deleted except where a migration below says so.** Where a column or an app setting goes, its value is copied first.
+- **Tag 0025 widens the tax-limit value column on PostgreSQL** (to 14 digits, scale 6) so a $1,000,000 limit fits. Every saved value keeps its exact text. SQLite needs no change. A community tax-data file with a limit the column can't hold is now refused, with the line "not a number the limits column holds".
+- **Tag 0026 moves the Rule of 55 setting onto each person's row in the Retirement Profile.** It copies the value the projection read for that person. It drops the unused `raises_during_retirement` setting and adds an index on the spouse link.
+- **Tag 0027 gives an install that saved retirement settings but has no Retirement Profile its first one,** named "Current Retirement". A household that has a profile is not touched.
+- **Tag 0028 keeps each person's pre-retirement raise rate on their own row in the Retirement Profile.** It copies the rate the projection read, then drops the household-level `salary_annual_increase` column and the leftover Rule of 55 column. Every person keeps the Rule of 55 setting they had (off stays off). A person with no rate stored shows "Not set", and the projection warns that their pay doesn't grow. A person added to a profile later starts with no rate, not the primary's.
+- **Tag 0029 gives each set bonus its year.** A Salary Profile entry's set bonus is now an amount with the year it was set for, so it stops reading as "this year's bonus" after New Year. Each saved bonus takes the year of the upgrade day, in the household's time zone. **If you upgrade after New Year, a bonus you set last year is dated this year: clear or reset it.** A restored older backup is dated by the day the backup was made.
+- **Tag 0030 puts the Retirement budget on each Retirement Profile.** The Retirement page's three settings (its Budget Profile, its column and its typed amount) are copied onto every Retirement Profile and then deleted. This is the one place the upgrade deletes a stored value. A column below 0 and an amount below $0 are left out, each with a note. A pick that names a deleted Budget Profile, or holds a profile id that isn't a whole number, reads today's Budget: its column is dropped too, the same as deleting a profile does now. A stored 0 is a typed $0 budget. A Plan now carries its own Retirement budget, and a duplicated profile copies it.
+- **Tag 0031 copies each year's "Changes by year" (budget change) onto every Retirement Profile,** with the amount unchanged. It deletes nothing: the old per-person rows stay in their table, unread. Where two people typed a change for one year, the primary person's is copied. Until this tag, the projection read only the primary person's rows; a change typed under the other person now counts.
+- **Tag 0032 stores each person's Medicare Part D enrollment,** on for every saved person. Nothing changes until you turn it off for someone in Settings → People.
+- **Pages that sent no Retirement budget now spend the Retirement Profile's amount.** Tax Optimization, Tax Buckets "At Retirement", Brokerage, the claiming explorer, the stress test and Relocation used today's Budget before. They now spend what the Retirement page shows (see Changed figures).
+- **First start after upgrading recomputes the Projection, once.** The Simulation draws fresh samples the first time each is opened.
+- **Pre-refinance years you finalized before this release keep the wrong stored mortgage balance** until you finalize them again (see Notes).
+- **API.** A script that calls `/api/trpc` needs to check each line below (see Changed API).
+
+### Changed figures
+
+Each line is one corrected rule, with the case that shows it. Your own figures move only where your household has that case.
+
+**Mortgage and net worth**
+
+- **A mortgage's first payment is due on its first payment date.** The schedule was dated a month late, so every balance read one payment high. A $200,000 loan reads $199,800.90 on the date, not $200,000, and pays off one month sooner (2049-12, not 2050-01). Months left, total interest paid, equity, net worth, the Wealth Score and the year-end history all follow, on the House page, Liabilities, Dashboard, Net Worth and Historical. A refinanced loan's "ended" date reads the month before the new loan's first payment, and a loan with a stored payoff date keeps the payment due before it. An extra payment that landed on the month before its payment's row now lands on its own row.
+- **A loan's Paid Off Date ends its balance on every screen,** not just its payment in the Projection. Net Worth, Liabilities and House show $0 owed on that loan from that date. Liabilities shows a paid-off note in place of the refinance calculator, and Milestones count the home as paid off.
+- **House and the Liabilities total show the mortgage balance Net Worth shows:** every loan owed today, and $0 for a new loan until a month before its first payment. House's equity and equity % follow.
+- **The mortgage balance at a past date counts every loan owed then.** A loan marked inactive still counts for the dates before its payoff. Net Worth and Liabilities name a loan left out for want of a payoff date, and Manage Loans has a "Paid Off Date" field.
+- **Extra payments that fall before a loan's first payment, or after it ended, are named** ("that many extras are not counted"), not dropped in silence. A what-if's first month is built in UTC, so a server in another time zone no longer shifts the first extra.
+- **This year's gross income counts one current job per person,** as finalizing does. A household with two jobs at once sees less income this year on Net Worth history and Historical, and a higher Wealth Score, until both jobs are counted. The year-to-date contribution ratio weights that same job. It reads the recorded salary when there is one.
+- **A set bonus is this year's bonus,** in the salary history, finalizing, the live year-end row, Contribution Profiles and job net pay. A set bonus of $4,000 on $100,000 at 10% reads $4,000, not $10,000. A set bonus saves to the cent.
+
+**2027 tax year and tax tables**
+
+- **The 2027 tax year is stored.** It holds the retirement limits (IRS Notice 2026-66), the rates and standard deduction (Rev. Proc. 2026-35), the Social Security wage base (SSA), Medicare Part B and IRMAA (CMS), and withholding tables derived from the draft Pub 15-T. Blank figures stay blank until they are published. The Paycheck page says when it reads an earlier year's withholding tables.
+- **Each projection year reads its own year's tax tables and IRS limits.** Before, a year before the newest stored one was priced on the newest year's tables, and a year's limit grew from the wrong base. A 2026 year now uses 2026's standard deduction and 401(k) limit ($24,500, not $25,500). Later years' limits, space and overflow follow. A year past the newest stored year uses that year's tables grown at the limit growth rate.
+- **The Paycheck and Taxes default to the as-of year's tables,** not the newest stored year's, so a January paycheck is priced on its own year. A year picked on the Paycheck page is a Paycheck and Taxes what-if only: the dashboard, the HSA cash buffer and the recommendations keep the as-of year, and the Taxes page names the year it shows. An earlier stored year that lacks a deduction or the QCD limit reads the next newer year's, with a warning. The bracket optimizer scores every stored year's rates the plan reads.
+- **A bonus over $1,000,000 is withheld at the mandatory 37% on the part over it,** and its take-home falls by 15% of that part ($1.2 million: federal withholding $294,000, not $264,000).
+- **The employer match counts pay only up to the 401(a)(17) compensation limit** (2026: $360,000). A $400,000 earner at 6% matched on all pay gets $21,600, not $24,000. The Contributions page, Paycheck, the projection and the "full match" percent all follow.
+
+**Paychecks and contribution limits**
+
+- **The Paycheck card's match cap is a percent.** Its edit box shows 6, not 0.06, and saves a rate: a typed 6 is a 6% cap, not 600%.
+- **A job that ended this year pays the checks it paid and its dated bonus,** in year 0's wages, as Paycheck counts them: a biweekly job that ended February 28 paid 4 checks, not 2 months. Its taxable other pay counts too, and a bonus with no month is named in the Projection's notes.
+- **A followed job's taxable other pay counts in its wages,** and a gap year's take-home grows Paycheck's other pay with salary, as its wages do. A note names a followed job with other pay and no salary.
+- **A joint contribution row keeps the money an ended job already put in,** and the row still being paid takes what the limit leaves. $842.11 → $2,000.00 on the ended row, $3,157.89 → $4,000.00 on the other. An IRA's pay bound holds money already in first, and an ended job's plan over its own 415(c) ceiling is held to it. What it returns frees 402(g) room.
+- **A split year's retired months take the room that a stopping row left on a shared limit.** An IRA goes $5,867.65 → $7,000.00 and a brokerage row $5,882.35 → $4,750.00. The Portfolio page's reported contributions and IRS Limit Overflow follow.
+- **A cut gap year's paychecks save what their cut slots hold,** so its withholding, need and kept saving read the re-sized cut.
+- **The contribution mix counts on the pay calendar's day in every zone.** Year-to-date, the year-end estimate and the per-account status read this year's plan on Dec 31 at any hour (before: next year's checks from UTC+12, or after 7 pm in US Eastern).
+- **A lump sum lands in its year whichever phase's list holds it.** A planned deposit dated after retirement counts, and so does one saved for a year whose phase changed: +$10,000 in the case, where it read +$0.
+- **A figure typed for a year before the projection starts carries nothing.** That year spends the budget, so a loan ending that year ends its payment ($100,000 → $80,000 in the case). The Retirement page's setup notes name a budget typed for such a year.
+
+**Taxes in retirement**
+
+- **A year's tax is rounded once,** from the difference of the unrounded taxes. Cents move on a year's tax, draw and balance, and a Roth conversion converts what its exact tax covers when cash is short ($273,444.06 → $273,444.00).
+- **A Roth conversion pays all the tax it adds, its own sale's gains included.** The gains of the brokerage sale that pays the tax now count in the conversion year's MAGI, its IRMAA cap, its taxable Social Security and the band fill. A conversion year delivers the Retirement budget in full where the added tax left it short. Conversion tax is higher, brokerage is lower, IRMAA two years on is higher where the gains cross a tier, and a conversion near a tier is smaller. A tax sale that the passes don't settle is searched, never left short.
+- **Every overflow-target category's draw has its gain taxed.**
+- **A working or gap year's draw is taxed on the wages its record writes.** Year 0 after January 15 stacks on the whole tax year's wages, the months before the plan included (RMD excess $37,344.40 → $35,045.65 in the case). A 0-month earner's pay before the plan and a job ended before the as-of day count in year 0's wages, so its draw tax and the later IRMAA and senior deduction move.
+- **IRMAA charges a person 65 or older who isn't on Medicare Part D only the Part B surcharge.** Set it per person in Settings → People; everyone starts on Part D, so nothing changes until you do. Saving an IRMAA table keeps each tier's Part B/Part D split, and a tier with no split is named in a note.
+- **An exact cost tie keeps the current bracket target.** A household whose target ties the cheapest candidate sees no recommendation to move, and the report's bracket paragraph names the optimizer's pick.
+- **The stored Roth conversion ladder is read conversion by conversion,** each on its own five-year clock. A 2022 conversion's additional tax goes $1,500 → $500 in the case. On Tax Buckets "At retirement", a Roth account with no stored basis shows the projection's conversion basis, locked five years from the transition year.
+- **The tax multiplier is held to 0 through 3** at saves and on read. A stored one outside the range reads as 3 or 0 with a note, and a value that isn't a number reads as 1 (missing).
+
+**Spending strategies and the Simulation**
+
+- **Guardrails follows the published Guyton-Klinger 2006 rule set.** A loss year whose raised amount stays at or under the initial rate keeps its raise, and spending is no longer cut in the Projection's final 15 years. Guardrails success rates move, and short horizons deplete earlier.
+- **Vanguard Dynamic's ceiling and floor bound real spending.** Each year adds that year's inflation to the bounded amount. Spending is higher, a long bad stretch can deplete the portfolio, and its success rates move. The fields read "max real YoY".
+- **RMD Spending keeps a Retirement budget typed for a year.** A rate exactly on a Guardrails rail is judged in cents.
+- **The stability rate counts a year whose need goes unmet as 0%,** and a year Social Security covers as 100%, not a breach. "vs strategy" rates, the stability bands and the strategy comparison move. A first year that draws nothing no longer makes a trial's spending stable, and a strategy without raises is measured from its first year that draws. A raise strategy's baseline is the year's need, not the balance left.
+- **The fixed-return line compounds at the mix's median rate,** a little higher (0.2 to 0.3 points). Its balances, draws, depletion ages and sustainable withdrawal, and the Benchmarks' expected return, follow. The Retirement page's hero names it "(median rate)" in the Coast FIRE and Rate-Seeded views.
+- **The return and volatility the Simulation shows are what a trial draws at today's age,** counting how the asset classes move together. Blended volatility falls and blended return rises, by about a point in the households measured.
+- **The advisor report judges by one 90% bar.** A report at 87% success reads "needs attention". The worst-5% failure age is a whole age, and appears only when 5% or more of all trials fail. The strategy advisor ranks levers by survival, then "vs budget".
+- **A Simulation success rate shows rounded down:** 89.6% reads 89% on the dashboard, Coast FIRE, the strategy comparison and the Projection's rings, whose colour follows the shown figure. A ring between 50% and 75% shows red, as the dashboard shows it.
+- **A set of asset-class correlations that contradict each other is refused** ("the matrix isn't positive semidefinite"), with no run on inflated variance. The missing-pair warning counts only active classes.
+- **A Coast FIRE card for a retiree whose plan fails reads "Already retired: the plan doesn't pass".**
+
+**Relocation tool**
+
+- **Each relocation scenario reads its own Contribution Profile, Budget Profile and column.** Its paychecks, its linked budget lines and its savings read its own profiles, not the active ones. Where a scenario picks a Budget Profile column past the profile's last, it reads the last column (a one-column budget read $0 before, so Additional Nest Egg Needed and the FI target were wrong).
+- **A typed year adjustment is today's dollars, inflated to its year.** One that names a Budget Profile spends that profile's column. One that names a deleted profile, or one with no column, reads as no adjustment, with a note. The pickers list each scenario's own totals, and the analysis reads the request's Salary Profile.
+- **A relocation budget's loan line leaves the year after the loan's payoff.**
+
+**Retirement budget and Plans**
+
+- **The Retirement budget is the Retirement Profile's.** A page that sent none (Tax Optimization, Tax Buckets "At Retirement", Brokerage, the claiming explorer, the stress test, Relocation) now spends the profile's amount, not today's Budget. A typed $0 is a typed amount. The stress test runs on the profiles and snapshot the page shows, so its nest eggs are that view's.
+- **A Retirement budget change by year is in today's dollars, grown to its year.** A year with a change spends it grown by inflation to that year, in the table, the charts, the Simulation and every figure from that year on. The Changes by year form and list say "(today's $)".
+- **Deleting a Budget Profile clears the column each pick of it held,** so a Retirement budget that named it spends today's Budget, with a note asking you to pick a profile or type an amount.
+
+**Cents and rounding (small moves)**
+
+- A set bonus, a Contribution Profile's dollar contribution, deduction and dollar match, a budget item and a duplicated budget's What-If amounts save to the cent. The Paycheck page and its pay stubs read a bonus as one figure.
+
+### Added
+
+- **Medicare Part D per person.** Settings → People shows each person's enrollment with an "On Medicare Part D" box.
+- **A Coast FIRE card that says when its answer is Baseline's alone.** Before its Simulation runs, the headline reads "Baseline: already there" or "Baseline: <year> (<name>, <age>)" in a neutral colour, with "Simulated: not run yet" and a Run button. Run starts the same run the Coast FIRE scenario buttons start, and the chart shows "Running simulation…" until it lands. The first scenario button reads "Coast FIRE" until the run, then names its answer ("Coast FIRE <year> (<name>, <age>)", "Coast FIRE today" or "Coast FIRE: not reachable"). When the answer is today, "Coast FIRE (Today)" is disabled as the same scenario.
+- **Each person card on Paycheck shows the year's bonus** right below the annual salary, when it is above $0.
+- **A "Roth Bracket Overlay" switch on Retirement → Taxes in Retirement.** It shows the stored state, with a help tip, and an editor can flip it. (The v0.11.1 migration stored it, with no control until now.)
+- **A "Salary ÷" choice on a job's Pay schedule in Profiles → Salary** (Pay periods or Year's paydays), for a job on a 27-payday year.
+- **A Retirement Profile holds the Retirement budget and its changes by year,** so a Plan carries both.
+- **The sync plan.** The budget page's push and pull previews show the server's plan ("Reading what this changes…" while it loads). A category with no goal this month reads "no saved amount", not $0.00, and both titles name the column the sync writes. A link that names a deleted budget profile shows an amber badge and a banner, and syncs the active profile. The budget page's summary bar says when no profile is chosen for sync.
+- **The SimpleFIN sync warns when a feed was out longer than SimpleFIN's window,** naming the account and the days it can't send, and when days were never stored in time. Check the next Performance and Roth basis fills: their suggestions leave out those days.
+- **Notes for stored data a page leaves out:** an owner who isn't among the household's people shows "Owner not found" (Portfolio Per Person shows one row for all of them); a Salary Profile entry or a job with no salary is named in the Projection's notes; a Retirement budget saved in a form the projection can't read, a Portfolio Snapshot that no longer exists, and a saved Relocation scenario the tool can't read are each named, not refused.
+
+### Changed
+
+- **A refused action says why in your words.** Every refusal of a save or load that needs something first (a connection, a link, a person or an account that is gone) names what is missing, and the toast or error card shows that sentence.
+- **The Roth IRA advice weighs pre-tax IRA money before the backdoor.** With pre-tax IRA money near the limit it says "Keep <name> direct" or "Wait for the year's final income". A backdoor user told "Switch <name> to direct Roth IRA contributions" when direct is allowed. The Taxes summary stands out whenever it asks for a change, and the dashboard's Roth IRA line names it ("Switch to direct", "Use backdoor", "Wait for final income").
+- **The Methodology page states the Simulation's trial count (500 by default), its inflation spread, its nominal returns and the success floor** ($50 or 1% of the year's need), and where the asset-class values live. The Strategy Guide reads each default from its field, in shorter sentences. Guardrails text says its rate leaves tax out and its guide claims no 100% success rate. The Performance page's CAGR help cites Damodaran's S&P 500 series, 1928 to 2025.
+- **Tax Buckets "At Retirement" for a household retiring this year** shows today's balances, with access judged in year 0 ("Retirement starts this year"). The line beside a split names all money with no owner among the people.
+- **The Investments comparison says why Plan's range is hidden.** The Coast FIRE and Rate-Seeded views show no Simulation bands until their own run is here, and never label their own bands a preview. The Initial Rate help says Coast FIRE's Simulation runs in the background only with "Always prefetch Coast FIRE simulations" on.
+- **A stored withdrawal strategy this version doesn't know shows as Fixed Real,** the strategy it runs as, throughout the dashboard, the Simulation and the report.
+- **The House page's property tax table is one household list.** A saved year hides only its own history year, an edited row saves under its own loan, and a year-end-history row has no Delete.
+- **A Retirement Profile copy keeps its tax-law year.** Picking the Retirement budget's Budget Profile clears its column in the same write.
+
+### Changed API
+
+- **Breaking:** `projection.*` no longer takes `selection.decumulationBudget`. A request that sends it is refused. Set the Retirement budget on the Retirement Profile (`retirement.retirementProfiles.update`).
+- **Breaking:** `retirement.retirementBudgetOverrides` takes `profileId` in place of `personId` (create, list, and the projection's `dbBudgetOverrides` metadata). `update` no longer takes a person. List returns rows by profile, then year. Its amounts are today's dollars.
+- **Breaking:** `salaryProfile` entries' `bonusOverride` is `{ amount, year }` or null (it was a number). `getById`'s `salaryDetails[].bonusOverride` is this year's amount, else null. `create`, `update` and `patchEntry` take an amount (for the household's year) or `{ amount, year }`.
+- **Breaking:** `assets.listPropertyTaxes` takes no input (the `loanId` filter is gone), and a year-end history row's `id` and `loanId` are null.
+- **Breaking:** `projection.computeRelocationAnalysis`'s `budgetInfo` drops `currentProfileId`, `currentColumnIndex`, `relocationProfileId` and `relocationColumnIndex`. `computeRelocationFiProjection`'s `largePurchases` rows take a name and refuse null. A year adjustment typed below $0 is taken and left out with a note. Amounts are whole cents within the money limit.
+- **Breaking:** `budget.computeSyncPlan` drops `staleLink`.
+- `people` rows carry `medicarePartD`; `people.create` and `people.update` take it (optional; a new person starts on Part D). IRMAA bracket entries take optional `partB` and `partD`.
+- `mortgage.computeActiveSummary` adds `mortgageBalance`, the balance Net Worth shows.
+- `budget.computeActiveSummary`'s budget profile id is the profile's row id.
+- A refusal that needs something first (`PRECONDITION_FAILED`) carries a sentence meant for the user.
+- `retirement.retirementProfiles.update`: a `retirementBudgetProfileId` sent without `retirementBudgetColumn` clears the column. Send both to keep one.
+- `retirement.retirementSettings.upsert` drops `raisesDuringRetirement` and `ruleOf55Override`. `salaryAnnualIncrease` saves on the per-person row, and null means "Not set".
+- New: `budget.computeSyncPlan` (the preview's plan). Added: every decumulation row's `grossedUpNeed`, and a year's spending source.
+- Save and read inputs are bounded: a number over its column, text with no number, a row id that isn't a whole number an integer column holds, a loan rate over 100%, or a withholding rate over 100% is refused with a field error on both databases.
+
+### Fixed
+
+**SimpleFIN and sync**
+
+- **An account SimpleFIN names in an error keeps its last balance and holdings,** on Current Balances, Net Worth, the dashboard and Investments (a linked loan too). The connection test counts only the accounts it stored.
+- **A report older than the stored one keeps the stored balance,** and an account SimpleFIN lists twice in one answer keeps its newer-dated copy. A merged re-added account keeps the newer balance. A number too large to store is named in the sync's errors, not a database error.
+
+**Saved data and saves**
+
+- **A number a PostgreSQL column can't hold is refused at save,** with "Too large: at most N digits before the decimal point" at the field, on both databases. An import or restore into PostgreSQL of such a value is refused with a message naming it, and nothing is written. A value one rounding step past the limit is refused too.
+- **A year's return of 10,000% or more saves and finalizes on PostgreSQL.** It is stored as none and computed where read.
+- **A Performance row that names a gone owner or account is left out and named,** not a failed page. An owner who isn't among the household's people refuses a save (a debt, job, contribution account, salary, snapshot row or Roth basis) with "Choose one of the household's people".
+- **A cleared percent field on the Retirement Profile or glide path is no edit,** never a 0% save, and a failed glide path save keeps the saved one. A Salary Profile save past its ranges shows the field's error.
+- **Removing a budget column moves the stored column settings and a saved relocation scenario's columns that name a later column.** A stale sync link syncs the active profile.
+- **The Relocation page with no budget profile disables Save,** and asks for no profile 0. The pull reports "The budget profile this sync writes changed. Try again." when its profile changes meanwhile.
+- **A duplicate budget bakes its What-If amounts in whole cents.**
+- **An install at an older tag runs the schema step alone,** so today's reference data never meets an older schema.
+- **Restoring a v0.11.1 backup no longer warns that its Retirement budget changes are lost.**
+
+**Display**
+
+- **A Liabilities page with only inactive loans reads "No active mortgage loan."** in the empty Mortgage card and shows the historical loans.
+- **Two identical warnings in a warning list each keep a line.** The penalty checkbox shows on a joint-stored account whose parts have person owners.
+- **The Simulation's strategy-gap note shows the difference of the rates it stands beside** ("15 out of 100", not "about 16").
+- **Analyze My Strategy with no person or no retirement settings says what is missing.**
+
+### Notes and caveats
+
+- **Pre-refinance years finalized before this release keep the wrong stored mortgage balance** until you finalize them again. The schedule fix corrects live reads. A year whose row was stored with the late schedule keeps that figure. Finalize the year again to store the corrected balance.
+- **Tax-data format 2.** The tax-data file now carries a format number. A file holding $1,000,000 (the 401(a)(17) limit, the mandatory bonus rate's threshold) is format 2, and an install that reads format 1 refuses it. **Once a format-2 file is published, v0.11.1 and older installs get no community tax-data updates until they upgrade.** An install that upgrades to v0.11.2 reads both formats. Upgrade older installs before the first format-2 community update.
+- **The Retirement budget has moved.** Anyone who typed a Retirement budget on the Retirement page keeps it: it now sits on each Retirement Profile. Check the Retirement Profile of any plan you copy, and any script that sent `decumulationBudget`.
+- **A saved set bonus takes the upgrade day's year.** After New Year, set it again for the new year (see tag 0029).
+- **The 2027 withholding tables come from the draft Pub 15-T.**
+- **Tools → Relocation's FI projection doesn't charge a large purchase's cash outlay yet.** The down payment, or the whole price, is charged only in the analysis card and the impact column; the FI projection's balances, viable-now check and earliest move leave it out. A later release fixes this.
+- **Not modelled, as before:** the 403(b) 15-year catch-up. The ACA cliff from 2027 holds only for citizens and eligible aliens.
+
+### Smoke test
+
+- **After the upgrade:** the sidebar shows v0.11.2, and the log shows tags 0025 to 0032 applied with no error.
+- **Retirement page:** the Retirement budget and its changes by year show on the active Retirement Profile, as before the upgrade. The Coast FIRE card reads "Baseline: …" until Run, then the combined answer. The projection's figures move only as Changed figures says.
+- **Other pages:** Settings → People shows "On Medicare Part D" on for each person. House, Liabilities and Net Worth show one mortgage balance. Paycheck shows each person's bonus under the annual salary.
+
 ## [0.11.1] - 2026-12-03
 
 v0.11.1 is the second release of the v0.11 line, **correct answers**. It moves figures again, each in its own change, with its cause in dollars. It corrects Social Security, Medicare surcharges and the ACA credit, required distributions and charitable gifts, and Roth conversions, which now add to Roth basis on their own five-year clocks and count the Social Security they make taxable. It corrects how a retirement year withdraws, pays its tax and uses money past its need: the RMD counts toward the need first, and Social Security past it is reinvested. Social Security's first year pays only its months owed, an RMD is taken every year from its owner's RMD age (a Portfolio IRA pays its own share), 59½ is judged by birth month, and a gap year takes home the paycheck's net. It also corrects the 27-payday year, bonus timing, 402(g) room between two plans and the first year's contributions, and money set over an IRS limit now overflows in every year. The projection now runs its end year, a plan that starts retired spends only the months left in its first year while later years read that year as a whole tax year, and a retirement year in which a job ends counts its work months. Its largest change is who an account is. The projection follows each account part's own money, and every total is the sum of those parts. Two accounts that share a name and owner are two accounts, a saved lump sum finds its account by id, and a Roth conversion moves money within each account. Portfolio money and Retirement money stay apart on every page, in plans with or without accounts. Saved data from a newer Ledgr, or edited outside the app, no longer breaks a page: each unreadable entry is left out and named. It adds qualifying surviving spouse as a filing status, a Spouse column in Settings → People, a "Fixed dollars" contribution scaling and a list of what the Retirement projection doesn't include. Three migrations run on start (0022, 0023, 0024).
