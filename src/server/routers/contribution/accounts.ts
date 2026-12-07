@@ -1,5 +1,8 @@
 import type { ContribRowPatch } from "@/server/services/contributions/caps";
-import { assertContributionSave } from "@/server/services/contributions/profile-entry-checks";
+import {
+  assertContributionSave,
+  assertNotJointPayroll,
+} from "@/server/services/contributions/profile-entry-checks";
 import { z } from "zod/v4";
 import { TRPCError } from "@trpc/server";
 import { eq, asc, and, sql } from "drizzle-orm";
@@ -141,6 +144,7 @@ export const contributionAccountsProcedures = {
           .superRefine(accountBounds),
       )
       .mutation(async ({ ctx, input }) => {
+        assertNotJointPayroll({ ...input, jobId: input.jobId ?? null });
         await personForSave(ctx.db, { sent: input.personId }, savedAccount);
         // When linked to a master account, sync parentCategory from its parentCategory
         let resolvedParentCategory =
@@ -249,10 +253,14 @@ export const contributionAccountsProcedures = {
             employerMatchRate: schema.contributionAccounts.employerMatchRate,
             employerMatchType: schema.contributionAccounts.employerMatchType,
             personId: schema.contributionAccounts.personId,
+            jobId: schema.contributionAccounts.jobId,
+            isPayrollDeducted: schema.contributionAccounts.isPayrollDeducted,
           })
           .from(schema.contributionAccounts)
           .where(eq(schema.contributionAccounts.id, id))
           .then(firstRow);
+        const merged = { ...stored, ...data };
+        assertNotJointPayroll({ ...merged, jobId: merged.jobId ?? null });
         const person = { sent: data.personId, stored: stored?.personId };
         await personForSave(ctx.db, person, savedAccount);
         // The incoming performanceAccountId, else the row's.

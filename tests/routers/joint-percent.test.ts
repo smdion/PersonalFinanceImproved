@@ -1,5 +1,6 @@
 /** A joint account with no job takes no percent (owner, "Joint percent rows"): every write that sets
- *  a method or a match type refuses one, read over the account's stored fields. */
+ *  a method or a match type refuses one, read over the account's stored fields. Nor does it take
+ *  Payroll Deduction: an account save refuses one, over the stored fields. */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
@@ -7,16 +8,22 @@ import {
   seedContributionAccount,
   seedContributionProfile,
 } from "./setup";
-import { JOINT_PERCENT_REFUSED } from "@/lib/config/display-labels";
+import {
+  JOINT_PAYROLL_REFUSED,
+  JOINT_PERCENT_REFUSED,
+} from "@/lib/config/display-labels";
+import { contributionRouter } from "@/server/routers/contribution";
 import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
 
 const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
   contributionProfile: contributionProfileRouter,
 });
 
 describe("a joint account with no job takes no percent", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let cleanup: () => void;
+  let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let joint: number;
   let profileId: number;
 
@@ -24,6 +31,7 @@ describe("a joint account with no job takes no percent", () => {
     const ctx = await createTestCaller();
     caller = ctx.caller;
     cleanup = ctx.cleanup;
+    db = ctx.db;
     joint = seedContributionAccount(ctx.db, {
       personId: null,
       ownership: "joint",
@@ -80,6 +88,60 @@ describe("a joint account with no job takes no percent", () => {
         fields: { contributionMethod: "percent_of_salary" },
       }),
     ).rejects.toThrow(JOINT_PERCENT_REFUSED.salary);
+  });
+
+  describe("Payroll Deduction: it has no paycheck", () => {
+    const account = {
+      personId: null,
+      ownership: "joint" as const,
+      accountType: "brokerage" as const,
+      parentCategory: "Portfolio" as const,
+      taxTreatment: "after_tax" as const,
+      employerMatchType: "none" as const,
+    };
+
+    it("a new one is refused, naming the field", async () => {
+      await expect(
+        caller.contribution.accounts.create({
+          ...account,
+          isPayrollDeducted: true,
+        }),
+      ).rejects.toThrow(JOINT_PAYROLL_REFUSED);
+      await expect(
+        caller.contribution.accounts.create({
+          ...account,
+          isPayrollDeducted: false,
+        }),
+      ).resolves.toBeTruthy();
+    });
+
+    it("an edit can't set it, and can't keep a stored one", async () => {
+      await expect(
+        caller.contribution.accounts.update({
+          id: joint,
+          ...account,
+          isPayrollDeducted: true,
+        }),
+      ).rejects.toThrow(JOINT_PAYROLL_REFUSED);
+      const stored = seedContributionAccount(db, {
+        ...account,
+        isPayrollDeducted: true,
+      });
+      await expect(
+        caller.contribution.accounts.update({
+          id: stored,
+          ...account,
+          label: "Renamed",
+        }),
+      ).rejects.toThrow(JOINT_PAYROLL_REFUSED);
+      await expect(
+        caller.contribution.accounts.update({
+          id: stored,
+          ...account,
+          isPayrollDeducted: false,
+        }),
+      ).resolves.toMatchObject({ isPayrollDeducted: false });
+    });
   });
 
   it("a dollar amount and a dollar match still save", async () => {

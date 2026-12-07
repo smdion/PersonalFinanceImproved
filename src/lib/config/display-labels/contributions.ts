@@ -88,3 +88,7 @@ export const JOINT_PERCENT_REFUSED = {
   match:
     "A joint account with no job has no pay to match a percent of: use a dollar match, or tie it to a job.",
 } as const;
+
+/** Why a joint account with no job refuses Payroll Deduction: it has no paycheck. */
+export const JOINT_PAYROLL_REFUSED =
+  'A joint account with no job has no paycheck to take it from: turn off "Payroll Deduction", or tie it to a job.';

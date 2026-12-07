@@ -11,6 +11,7 @@ import {
   type ContributionRow,
 } from "@/lib/pure/contributions/contribution-rows";
 import {
+  isJointPayrollRow,
   isJointPercentRow,
   rowPaySchedule,
 } from "@/lib/pure/contributions/row-pay";
@@ -223,6 +224,29 @@ describe("rowPaySchedule: the one schedule a row's per-check amount runs on", ()
     expect(
       rowPaySchedule(perCheck({ contributionMethod: "fixed_monthly" }), [])
         .incomplete,
+    ).toBe(false);
+  });
+});
+
+describe("isJointPayrollRow: a joint account with no job has no paycheck", () => {
+  it("set to Payroll Deduction; never unset, with a job or for a person", () => {
+    const joint = { ownership: "joint" as const, jobId: null };
+    expect(isJointPayrollRow({ ...joint, isPayrollDeducted: true })).toBe(true);
+    expect(isJointPayrollRow({ ...joint, isPayrollDeducted: null })).toBe(
+      false,
+    );
+    expect(isJointPayrollRow({ ...joint, isPayrollDeducted: false })).toBe(
+      false,
+    );
+    expect(
+      isJointPayrollRow({ ...joint, jobId: 1, isPayrollDeducted: true }),
+    ).toBe(false);
+    expect(
+      isJointPayrollRow({
+        ...joint,
+        ownership: "individual",
+        isPayrollDeducted: true,
+      }),
     ).toBe(false);
   });
 });

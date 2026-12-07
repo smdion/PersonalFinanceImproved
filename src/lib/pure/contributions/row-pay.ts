@@ -31,6 +31,16 @@ export function isJointPercentRow(row: {
   );
 }
 
+/** A household joint row set to Payroll Deduction: it has no paycheck to take the money from, so a
+ *  save refuses one. With no job, its election is the stored flag alone (isPaidThroughPayroll). */
+export function isJointPayrollRow(row: {
+  ownership: AccountOwnership;
+  jobId: number | null;
+  isPayrollDeducted?: boolean | null;
+}): boolean {
+  return isHouseholdJointRow(row) && row.isPayrollDeducted === true;
+}
+
 /** A row's job and per-check schedule: its own job's; with none, its person's (personJobIn); a
  *  household joint row, the one all active jobs share. `incomplete` ($0, flagged): a per-check row
  *  with none, or a joint percent (no pay of its own). `periodsPerYear` 0 is never divided by. */
