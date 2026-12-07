@@ -70,8 +70,9 @@ export function stabilityReading(years: readonly EngineYearProjection[]) {
     row: y,
     /** What the year drew, as a rate a year (the strategy view's measure). */
     draw: yearlyDraw(y),
-    /** The year's raise-adjusted target (the baseline of a strategy that raises). */
-    raiseBaseline: yearlyRate(y.targetWithdrawal, y.proRateFraction),
+    /** The year's raise-adjusted need, not capped at the balance (the baseline of a strategy
+     *  that raises). */
+    raiseBaseline: yearlyRate(y.grossedUpNeed, y.proRateFraction),
     /** What the strategy had the household spend, and the year's budget (the budget view). */
     spending: yearlyRate(strategySpending(y), y.proRateFraction),
     budget: yearlyRate(y.budgetOnlyExpenses, y.proRateFraction),

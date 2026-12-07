@@ -45,6 +45,7 @@ function fixedWithdrawalEstimate(
   const derivedAfterTaxNeed = roundToCents(
     Math.max(0, amount * (1 - Math.min(1, effectiveTaxRate))),
   );
+  const shortfall = roundToCents(amount - deliveredOf({ W, e: evalResult }));
   const figures = {
     taxableSS,
     estimatedTax: evalResult.taxCost,
@@ -52,14 +53,11 @@ function fixedWithdrawalEstimate(
     effectiveTaxRate,
     // Nothing is grossed up: the withdrawal is the amount.
     grossUpFactor: 1,
-    grossedUpNeed: W,
+    grossedUpNeed: shortfall > RESIDUAL_TOLERANCE ? roundToCents(amount) : W,
     targetWithdrawal: W,
     derivedAfterTaxNeed,
   };
-  return withStatus(
-    figures,
-    roundToCents(amount - deliveredOf({ W, e: evalResult })),
-  );
+  return withStatus(figures, shortfall);
 }
 
 /** The need's gross-up through `searchGrossUp` (gross-up-search.ts), each trial
@@ -95,7 +93,16 @@ export function estimateWithdrawalTaxCost(
     afterTaxNeed > 0 ? totalCost / (afterTaxNeed + totalCost) : 0;
   const grossUpFactor =
     shouldGrossUp && effectiveTaxRate < 1 ? 1 / (1 - effectiveTaxRate) : 1;
-  const grossedUpNeed = roundToCents(afterTaxNeed * grossUpFactor);
+  // Without gross-up the need is withdrawn as is: short only of what the
+  // pool or the router couldn't deliver.
+  const shortfall = shouldGrossUp
+    ? residualOf(trial)
+    : roundToCents(afterTaxNeed - deliveredOf(trial));
+  // Short, the target is what the balance allowed; the need is priced at the accepted rate.
+  const grossedUpNeed =
+    shortfall > RESIDUAL_TOLERANCE
+      ? Math.max(targetWithdrawal, roundToCents(afterTaxNeed * grossUpFactor))
+      : targetWithdrawal;
 
   const figures = {
     taxableSS: trial.e.routedWithSS,
@@ -106,12 +113,5 @@ export function estimateWithdrawalTaxCost(
     grossedUpNeed,
     targetWithdrawal,
   };
-  // Without gross-up the need is withdrawn as is: short only of what the
-  // pool or the router couldn't deliver.
-  return withStatus(
-    figures,
-    shouldGrossUp
-      ? residualOf(trial)
-      : roundToCents(afterTaxNeed - deliveredOf(trial)),
-  );
+  return withStatus(figures, shortfall);
 }

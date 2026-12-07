@@ -367,6 +367,8 @@ export type EngineDecumulationYear = YearRowBase & {
   brokerageRampContribution: number;
   /** Target annual withdrawal (portfolio × withdrawal rate). */
   targetWithdrawal: number;
+  /** The need grossed up for its tax, not capped at the balance (`targetWithdrawal` when met). */
+  grossedUpNeed: number;
   /** The year's resolved settings and its lump sums (helpers.ts builds it). */
   config: ResolvedDecumulationConfig & { lumpSums: LumpSum[] };
   /** Per-account withdrawal breakdown. */

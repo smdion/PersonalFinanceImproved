@@ -83,6 +83,7 @@ export function decumulationYearRow(
     brokerageContribution: flow.contributions.decumBrokerageContribution,
     brokerageRampContribution: flow.contributions.decumRampAmount,
     targetWithdrawal,
+    grossedUpNeed: flow.need.taxEstimate.grossedUpNeed,
     config,
     slots,
     totalWithdrawal,
