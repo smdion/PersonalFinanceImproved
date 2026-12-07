@@ -72,10 +72,10 @@ function TypeBadge({ type }: { type: string }) {
 export function DataBrowserContent() {
   const user = useUser();
   const admin = isAdmin(user);
-  const [selectedTable, setSelectedTable] = usePersistedSetting<string>(
-    SK_DATA_BROWSER_TABLE,
-    "",
-  );
+  // A browser-cached table can be one this version doesn't list: ask for it once the list loads.
+  const [selectedTable, setSelectedTable, settingsLoaded] =
+    usePersistedSetting<string>(SK_DATA_BROWSER_TABLE, "");
+  const tableReady = admin && settingsLoaded && !!selectedTable;
   const [tableFilter, setTableFilter] = useState("");
   const [page, setPage] = useState(0);
   const pageSize = 50;
@@ -85,11 +85,11 @@ export function DataBrowserContent() {
   });
   const columnsQuery = trpc.dataBrowser.getColumns.useQuery(
     { tableName: selectedTable },
-    { enabled: admin && !!selectedTable },
+    { enabled: tableReady },
   );
   const rowsQuery = trpc.dataBrowser.getRows.useQuery(
     { tableName: selectedTable, limit: pageSize, offset: page * pageSize },
-    { enabled: admin && !!selectedTable },
+    { enabled: tableReady },
   );
 
   if (!admin) {
