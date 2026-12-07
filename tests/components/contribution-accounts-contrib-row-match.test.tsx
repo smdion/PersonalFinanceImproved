@@ -94,6 +94,28 @@ describe("the contribution row's match", () => {
   });
 });
 
+describe("the contribution row's match cap", () => {
+  it("shows a stored cap rate as its whole percent", () => {
+    render(
+      <ContributionRow
+        contrib={{
+          ...account,
+          employerMatchType: "percent_of_contribution",
+          employerMaxMatchPct: "0.07",
+        }}
+        people={[{ id: 1, name: "Invented Saver" }]}
+        jobs={[{ id: 1, employerName: "TestCo" }]}
+        accountTypeOptions={[]}
+        activeProfileName={null}
+        activeProfileFields={null}
+        onUpdate={vi.fn()}
+      />,
+    );
+    fireEvent.click(screen.getByText("Edit"));
+    expect(screen.getByTestId("inline-Match Cap %").textContent).toBe("7");
+  });
+});
+
 describe("the contribution row's owner", () => {
   it("names an owner who isn't among the people as not found", () => {
     render(
