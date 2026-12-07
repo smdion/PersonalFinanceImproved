@@ -1,7 +1,8 @@
-import { asc, eq, or } from "drizzle-orm";
+import { and, asc, eq, ne, or } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import { lockForTransaction } from "@/server/data/lock-row";
 
 /** Every person, ordered by id. Returns the thenable query builder, for `Promise.all`. */
 export function getAllPeople(db: DbOrTx) {
@@ -12,6 +13,28 @@ export function getAllPeople(db: DbOrTx) {
 export async function getMarkedPrimaryPerson(db: DbOrTx) {
   const primary = getPrimaryPerson(await getAllPeople(db));
   return primary?.isPrimaryUser ? primary : null;
+}
+
+/** Taken first by a save that marks a person primary, so two such saves run one at a time. */
+export function lockPrimaryPerson(tx: DbOrTx): Promise<void> {
+  return lockForTransaction(tx, "primary-person");
+}
+
+/** A household has one primary person: a save that marks `personId` primary unmarks everyone
+ *  else, in the save's transaction (after `lockPrimaryPerson`). */
+export async function clearOtherPrimaryPeople(
+  tx: DbOrTx,
+  personId: number,
+): Promise<void> {
+  await tx
+    .update(schema.people)
+    .set({ isPrimaryUser: false })
+    .where(
+      and(
+        eq(schema.people.isPrimaryUser, true),
+        ne(schema.people.id, personId),
+      ),
+    );
 }
 
 /** Stores a person's spouse on the joint return (one pair per household: linking clears every

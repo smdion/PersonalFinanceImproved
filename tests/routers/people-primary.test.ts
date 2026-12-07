@@ -1,13 +1,12 @@
 /**
- * One primary person: a save that would mark a second person primary is
- * refused, naming the one already marked. A stored household with two
- * marked reads the lowest id as its primary person.
+ * One primary person: a save that marks a person primary clears the mark on
+ * everyone else, in the same transaction. A stored household with two marked
+ * reads the lowest id as its primary person.
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { secondPrimaryPersonMessage } from "@/lib/config/display-labels";
 import { createTestCallerFor, seedPerson } from "./setup";
 import { investmentsRouter } from "@/server/routers/investments";
 import { peopleProcedures } from "@/server/routers/people";
@@ -43,45 +42,30 @@ describe("one primary person", () => {
   });
   afterEach(() => t.cleanup());
 
-  it("create refuses a second primary person, naming the first, and saves nothing", async () => {
-    await expect(
-      t.caller.people.create({
-        name: "Cal",
-        dateOfBirth: "1992-03-04",
-        isPrimaryUser: true,
-      }),
-    ).rejects.toThrow(secondPrimaryPersonMessage("Ann"));
+  it("create marking a new person primary clears the old one in the same save", async () => {
+    await t.caller.people.create({
+      name: "Cal",
+      dateOfBirth: "1992-03-04",
+      isPrimaryUser: true,
+    });
     expect((await t.caller.people.list()).map((p) => p.name)).toEqual([
       "Ann",
       "Ben",
+      "Cal",
     ]);
+    expect(await primaries()).toEqual(["Cal"]);
   });
 
-  it("update refuses marking a second person primary, naming the first", async () => {
-    await expect(
-      t.caller.people.update({
-        id: ben,
-        name: "Ben",
-        dateOfBirth: "1990-02-10",
-        isPrimaryUser: true,
-      }),
-    ).rejects.toThrow(secondPrimaryPersonMessage("Ann"));
+  it("create without the mark leaves the primary person as is", async () => {
+    await t.caller.people.create({
+      name: "Cal",
+      dateOfBirth: "1992-03-04",
+      isPrimaryUser: false,
+    });
     expect(await primaries()).toEqual(["Ann"]);
   });
 
-  it("the primary person saves as primary, and once unmarked another can be marked", async () => {
-    await t.caller.people.update({
-      id: ann,
-      name: "Ann Lee",
-      dateOfBirth: "1960-05-01",
-      isPrimaryUser: true,
-    });
-    await t.caller.people.update({
-      id: ann,
-      name: "Ann Lee",
-      dateOfBirth: "1960-05-01",
-      isPrimaryUser: false,
-    });
+  it("update marking another person primary clears the old one", async () => {
     await t.caller.people.update({
       id: ben,
       name: "Ben",
@@ -91,7 +75,33 @@ describe("one primary person", () => {
     expect(await primaries()).toEqual(["Ben"]);
   });
 
-  it("a stored second primary saves unchanged: no new data", async () => {
+  it("the primary person saves as primary; saving someone else unmarked leaves the mark alone", async () => {
+    await t.caller.people.update({
+      id: ann,
+      name: "Ann Lee",
+      dateOfBirth: "1960-05-01",
+      isPrimaryUser: true,
+    });
+    await t.caller.people.update({
+      id: ben,
+      name: "Ben",
+      dateOfBirth: "1990-02-10",
+      isPrimaryUser: false,
+    });
+    expect(await primaries()).toEqual(["Ann Lee"]);
+  });
+
+  it("a save of no stored person clears no one", async () => {
+    await t.caller.people.update({
+      id: 9999,
+      name: "Nobody",
+      dateOfBirth: "1990-02-10",
+      isPrimaryUser: true,
+    });
+    expect(await primaries()).toEqual(["Ann"]);
+  });
+
+  it("with two stored primaries, saving either one as primary leaves only that one", async () => {
     markPrimary(ben);
     await t.caller.people.update({
       id: ben,
@@ -99,7 +109,15 @@ describe("one primary person", () => {
       dateOfBirth: "1990-02-10",
       isPrimaryUser: true,
     });
-    expect(await primaries()).toEqual(["Ann", "Ben Lee"]);
+    expect(await primaries()).toEqual(["Ben Lee"]);
+    markPrimary(ann);
+    await t.caller.people.update({
+      id: ann,
+      name: "Ann",
+      dateOfBirth: "1960-05-01",
+      isPrimaryUser: true,
+    });
+    expect(await primaries()).toEqual(["Ann"]);
   });
 
   it("with two stored primaries, the holdings target and the return ranges read the lowest id's age", async () => {

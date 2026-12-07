@@ -5,9 +5,12 @@ import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
-import { getAllPeople } from "@/server/data/people";
+import {
+  clearOtherPrimaryPeople,
+  getAllPeople,
+  lockPrimaryPerson,
+} from "@/server/data/people";
 import { storeSpousePair } from "@/server/services/household/spouse-pair";
-import { refuseSecondPrimaryPerson } from "@/server/services/household/one-primary-person";
 import { lockFirstRetirementProfile } from "@/server/services/profiles/first-retirement-profile";
 import { addPersonToRetirementProfile } from "@/server/services/profiles/duplicate-retirement-profile";
 import { zCalendarDate, zId } from "@/lib/utils/zod-fields";
@@ -31,12 +34,14 @@ export const peopleProcedures = {
     list: protectedProcedure.query(({ ctx }) => getAllPeople(ctx.db)),
     /**
      * Add a person with their speculative-job peg and their rows in every Retirement profile
-     * (cloned from the primary person's); returns the person. Refuses a second primary person.
+     * (cloned from the primary person's); returns the person. Marked primary, they replace the
+     * primary person.
      */
     create: adminProcedure
       .input(personInput)
       .mutation(async ({ ctx, input }) => {
         return ctx.db.transaction(async (tx) => {
+          if (input.isPrimaryUser) await lockPrimaryPerson(tx);
           // Resolved BEFORE inserting the new person: existing retirement_profile
           // rows are cloned from these people, never from the new one.
           const existingPeople = await tx
@@ -44,14 +49,14 @@ export const peopleProcedures = {
             .from(schema.people)
             .orderBy(asc(schema.people.id));
           const primaryPerson = getPrimaryPerson(existingPeople);
-          if (input.isPrimaryUser)
-            refuseSecondPrimaryPerson(existingPeople, null);
 
           const person = await tx
             .insert(schema.people)
             .values(input)
             .returning()
             .then((r) => r[0]!);
+          if (person.isPrimaryUser)
+            await clearOtherPrimaryPeople(tx, person.id);
           // Provision the speculative-job peg with the person, inserted directly (not
           // via jobs.create) to skip materializeExtraPaycheckSavings.
           await tx
@@ -75,19 +80,21 @@ export const peopleProcedures = {
           return person;
         });
       }),
-    /** Saves a person; refuses marking a second person primary, naming the one marked. */
+    /** Saves a person; marked primary, they replace the primary person. */
     update: adminProcedure
       .input(z.object({ id: zId }).extend(personInput.shape))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db.transaction(async (tx) => {
-          if (data.isPrimaryUser)
-            refuseSecondPrimaryPerson(await getAllPeople(tx), id);
-          return tx
+          if (data.isPrimaryUser) await lockPrimaryPerson(tx);
+          const person = await tx
             .update(schema.people)
             .set(data)
             .where(eq(schema.people.id, id))
             .returning()
             .then(firstRow);
+          if (person?.isPrimaryUser)
+            await clearOtherPrimaryPeople(tx, person.id);
+          return person;
         }),
       ),
     /**

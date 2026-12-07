@@ -1,0 +1,83 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+
+// Settings → People: a stored household with more than one person marked
+// primary gets a note naming the one Ledgr reads (the lowest id).
+
+vi.mock("@/lib/context/user-context", () => ({
+  useUser: () => ({ role: "admin", name: "Test", permissions: [] }),
+  isAdmin: () => true,
+}));
+
+vi.mock("@/lib/trpc", async () => ({
+  trpc: (await import("./trpc-mock")).trpc,
+}));
+
+import { PeopleSettings } from "@/components/settings/people";
+import { manyPrimaryPeopleNote } from "@/lib/config/display-labels";
+import {
+  mutationCalls,
+  resetTrpcMock,
+  setQuery,
+  utilsCalls,
+} from "./trpc-mock";
+
+const person = (id: number, name: string, isPrimaryUser: boolean) => ({
+  id,
+  name,
+  dateOfBirth: "1970-01-01",
+  isPrimaryUser,
+  medicarePartD: true,
+  spousePersonId: null,
+});
+
+describe("PeopleSettings primary note", () => {
+  beforeEach(() => resetTrpcMock());
+
+  it("two marked primary: the note names the lowest id as the one read", () => {
+    setQuery("people.list", [
+      person(3, "Cal", true),
+      person(1, "Ann", false),
+      person(2, "Ben", true),
+    ]);
+    render(<PeopleSettings />);
+    expect(
+      screen.getByText(manyPrimaryPeopleNote("Ben", ["Cal"])),
+    ).toBeInTheDocument();
+  });
+
+  it("one marked primary: no note", () => {
+    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", false)]);
+    render(<PeopleSettings />);
+    expect(screen.queryByText(/marked Primary User/)).toBeNull();
+  });
+
+  it("saving a person marked primary refreshes every page's data, not only the list", () => {
+    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", false)]);
+    render(<PeopleSettings />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.submit(screen.getByRole("checkbox").closest("form")!);
+    expect(mutationCalls("people.update")).toEqual([
+      {
+        id: 2,
+        name: "Ben",
+        dateOfBirth: "1970-01-01",
+        isPrimaryUser: true,
+        medicarePartD: true,
+      },
+    ]);
+    expect(utilsCalls("invalidate")).toHaveLength(1);
+  });
+});
+
+describe("manyPrimaryPeopleNote", () => {
+  it("says which person Ledgr uses and how to pick another", () => {
+    expect(manyPrimaryPeopleNote("Ann", ["Ben"])).toBe(
+      "Ann and Ben are both marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
+    );
+    expect(manyPrimaryPeopleNote("Ann", ["Ben", "Cal"])).toBe(
+      "Ann, Ben and Cal are all marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
+    );
+  });
+});

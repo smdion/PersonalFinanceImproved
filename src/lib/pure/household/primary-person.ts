@@ -1,6 +1,6 @@
 /**
  * The household's primary person: the lowest id among those marked primary, else the lowest id,
- * whatever the list's order (a stored household can mark two; a save refuses a second).
+ * whatever the list's order (a stored household can mark two; a save that marks one clears the rest).
  */
 export function getPrimaryPerson<
   T extends { id: number; isPrimaryUser: boolean },

@@ -6,6 +6,9 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { Toggle } from "@/components/ui/toggle";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
+import { manyPrimaryPeopleNote } from "@/lib/config/display-labels";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { DataTable, DataTableFormActions } from "./data-table";
 
 export function PeopleSettings() {
@@ -13,115 +16,116 @@ export function PeopleSettings() {
   const admin = isAdmin(user);
   const utils = trpc.useUtils();
   const { data, isLoading } = trpc.people.list.useQuery();
-  const deleteMut = trpc.people.delete.useMutation({
-    onSuccess: () => utils.people.list.invalidate(),
-  });
-  const createMut = trpc.people.create.useMutation({
-    onSuccess: () => utils.people.list.invalidate(),
-  });
-  const updateMut = trpc.people.update.useMutation({
-    onSuccess: () => utils.people.list.invalidate(),
-  });
-  const spouseMut = trpc.people.setSpouse.useMutation({
-    onSuccess: () => {
-      utils.people.list.invalidate();
-      utils.projection.invalidate();
-      utils.retirement.invalidate();
-    },
-  });
+  // A person's age, primary mark or spouse feeds most pages' figures.
+  const onSuccess = () => utils.invalidate();
+  const deleteMut = trpc.people.delete.useMutation({ onSuccess });
+  const createMut = trpc.people.create.useMutation({ onSuccess });
+  const updateMut = trpc.people.update.useMutation({ onSuccess });
+  const spouseMut = trpc.people.setSpouse.useMutation({ onSuccess });
   const people = data ?? [];
   const nameOf = (id: number | null) =>
     people.find((p) => p.id === id)?.name ?? null;
+  const primary = getPrimaryPerson(people);
+  const otherPrimaries = people
+    .filter((p) => p.isPrimaryUser && p !== primary)
+    .map((p) => p.name);
 
   return (
-    <DataTable
-      title="People"
-      columns={[
-        { key: "id", label: "ID" },
-        { key: "name", label: "Name" },
-        { key: "dateOfBirth", label: "Date of Birth" },
-        {
-          key: "isPrimaryUser",
-          label: "Primary",
-          render: (r) => (r.isPrimaryUser ? "Yes" : ""),
-        },
-        {
-          key: "spousePersonId",
-          label: "Spouse",
-          render: (r) => {
-            // Two people: the joint return's spouses are the two of them (shown, not chosen).
-            if (people.length < 3) {
-              const other = people.find((p) => p.id !== r.id);
-              return other ? (
-                <span
-                  className="text-muted"
-                  title="On a joint return, the spouses are the household's two people"
-                >
-                  {other.name} (if filing jointly)
-                </span>
-              ) : (
-                ""
-              );
-            }
-            if (!admin) return nameOf(r.spousePersonId) ?? "";
-            return (
-              <FormSelect
-                aria-label={`${r.name}'s spouse`}
-                title="Who files a joint return with this person: Social Security spousal benefits and the RMD spouse table use it"
-                value={r.spousePersonId ?? ""}
-                disabled={spouseMut.isPending}
-                onChange={(e) =>
-                  spouseMut.mutate({
-                    id: r.id,
-                    spousePersonId:
-                      e.target.value === "" ? null : Number(e.target.value),
-                  })
-                }
-              >
-                <option value="">None</option>
-                {people
-                  .filter((p) => p.id !== r.id)
-                  .map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-              </FormSelect>
-            );
+    <div className="space-y-3">
+      {primary && otherPrimaries.length > 0 && (
+        <StoredDataNotes
+          notes={[manyPrimaryPeopleNote(primary.name, otherPrimaries)]}
+        />
+      )}
+      <DataTable
+        title="People"
+        columns={[
+          { key: "id", label: "ID" },
+          { key: "name", label: "Name" },
+          { key: "dateOfBirth", label: "Date of Birth" },
+          {
+            key: "isPrimaryUser",
+            label: "Primary",
+            render: (r) => (r.isPrimaryUser ? "Yes" : ""),
           },
-        },
-        {
-          key: "medicarePartD",
-          label: "Medicare Part D",
-          render: (r) => (r.medicarePartD ? "Yes" : "No"),
-        },
-      ]}
-      data={data}
-      isLoading={isLoading}
-      onDelete={admin ? (id) => deleteMut.mutate({ id }) : undefined}
-      isDeleting={deleteMut.isPending}
-      renderForm={
-        admin
-          ? (editing, onClose) => (
-              <PersonForm
-                initial={editing}
-                onSubmit={(vals) => {
-                  if (editing) {
-                    updateMut.mutate(
-                      { id: editing.id, ...vals },
-                      { onSuccess: onClose },
-                    );
-                  } else {
-                    createMut.mutate(vals, { onSuccess: onClose });
+          {
+            key: "spousePersonId",
+            label: "Spouse",
+            render: (r) => {
+              // Two people: the joint return's spouses are the two of them (shown, not chosen).
+              if (people.length < 3) {
+                const other = people.find((p) => p.id !== r.id);
+                return other ? (
+                  <span
+                    className="text-muted"
+                    title="On a joint return, the spouses are the household's two people"
+                  >
+                    {other.name} (if filing jointly)
+                  </span>
+                ) : (
+                  ""
+                );
+              }
+              if (!admin) return nameOf(r.spousePersonId) ?? "";
+              return (
+                <FormSelect
+                  aria-label={`${r.name}'s spouse`}
+                  title="Who files a joint return with this person: Social Security spousal benefits and the RMD spouse table use it"
+                  value={r.spousePersonId ?? ""}
+                  disabled={spouseMut.isPending}
+                  onChange={(e) =>
+                    spouseMut.mutate({
+                      id: r.id,
+                      spousePersonId:
+                        e.target.value === "" ? null : Number(e.target.value),
+                    })
                   }
-                }}
-                onCancel={onClose}
-                isPending={createMut.isPending || updateMut.isPending}
-              />
-            )
-          : undefined
-      }
-    />
+                >
+                  <option value="">None</option>
+                  {people
+                    .filter((p) => p.id !== r.id)
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name}
+                      </option>
+                    ))}
+                </FormSelect>
+              );
+            },
+          },
+          {
+            key: "medicarePartD",
+            label: "Medicare Part D",
+            render: (r) => (r.medicarePartD ? "Yes" : "No"),
+          },
+        ]}
+        data={data}
+        isLoading={isLoading}
+        onDelete={admin ? (id) => deleteMut.mutate({ id }) : undefined}
+        isDeleting={deleteMut.isPending}
+        renderForm={
+          admin
+            ? (editing, onClose) => (
+                <PersonForm
+                  initial={editing}
+                  onSubmit={(vals) => {
+                    if (editing) {
+                      updateMut.mutate(
+                        { id: editing.id, ...vals },
+                        { onSuccess: onClose },
+                      );
+                    } else {
+                      createMut.mutate(vals, { onSuccess: onClose });
+                    }
+                  }}
+                  onCancel={onClose}
+                  isPending={createMut.isPending || updateMut.isPending}
+                />
+              )
+            : undefined
+        }
+      />
+    </div>
   );
 }
 
