@@ -361,6 +361,37 @@ describe("calculateRelocation", () => {
       }
     });
 
+    it("splits by the move year, as the FI projection does: a purchase in it is on the relocation side", () => {
+      // Moving stops all saving, so staying longer helps: the earliest move is a later year.
+      const costly = {
+        relocationAnnualContributions: 0,
+        relocationEmployerContributions: 0,
+      };
+      const moveYear = calculateRelocation(
+        makeInput(costly),
+      ).earliestRelocateYear!;
+      expect(moveYear).toBeGreaterThan(AS_OF_DATE.getFullYear());
+      const small = (name: string, purchaseYear: number) => ({
+        name,
+        purchaseYear,
+        purchasePrice: 100,
+      });
+      const result = calculateRelocation(
+        makeInput({
+          ...costly,
+          largePurchases: [
+            small("Before", moveYear - 1),
+            small("In", moveYear),
+          ],
+        }),
+      );
+      expect(result.earliestRelocateYear).toBe(moveYear);
+      const impact = (year: number) =>
+        result.projectionByYear.find((r) => r.year === year)!
+          .largePurchaseImpact;
+      expect([impact(moveYear - 1), impact(moveYear)]).toEqual([0, -100]);
+    });
+
     it("sets recommended portfolio", () => {
       const result = calculateRelocation(makeInput());
       expect(result.recommendedPortfolioToRelocate).toBeGreaterThan(0);

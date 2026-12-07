@@ -314,9 +314,9 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
   }
 
   // Pass 3: the unified projection. The "relocation" column is the recommended path: current
-  // inputs before the move age, relocation inputs from it. With no safe move age it shows
-  // "move today", so the table shows why it doesn't work.
-  const moveAge = earliestRelocateAge ?? currentAge;
+  // inputs before the move year, relocation inputs from it, as the FI projection splits. With no
+  // safe move year it shows "move today", so the table shows why it doesn't work.
+  const moveYear = earliestRelocateYear ?? asOfDate.getFullYear();
 
   const projectionByYear: RelocationYearProjection[] = [];
   let currentBalance = currentPortfolio;
@@ -357,7 +357,7 @@ export function calculateRelocation(input: RelocationInput): RelocationResult {
     let purchaseImpact: number;
     let purchaseMonthly: number;
 
-    if (age < moveAge) {
+    if (year < moveYear) {
       // Pre-move: mirror current exactly
       hybridBalance = currentBalance;
       relocationContribution = currentContribution;
