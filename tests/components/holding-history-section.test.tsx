@@ -137,6 +137,48 @@ describe("HoldingHistorySection", () => {
     );
   });
 
+  it("a typed share saves from its digits: 39.3% as 0.393, not 0.39299999999999996", () => {
+    render(<HoldingHistorySection />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit" }));
+    const [first, second] = screen.getAllByLabelText("Share of the account");
+    fireEvent.change(first!, { target: { value: "60.7" } });
+    fireEvent.change(second!, { target: { value: "39.3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save period" }));
+    expect(mutationCalls(SAVE).at(-1)).toEqual(
+      expect.objectContaining({
+        weights: [
+          { securityId: 1, weight: 0.607 },
+          { securityId: 2, weight: 0.393 },
+        ],
+      }),
+    );
+  });
+
+  it("a fund's typed facts save from their digits: 0.07% as 0.0007, 39.3% as 0.393", () => {
+    render(<HoldingHistorySection />);
+    fireEvent.click(screen.getAllByRole("button", { name: /mix unknown/ })[0]!);
+    fireEvent.change(screen.getByLabelText(/^Expense ratio/), {
+      target: { value: "0.07" },
+    });
+    fireEvent.change(screen.getByLabelText(/^US stocks/), {
+      target: { value: "60.7" },
+    });
+    fireEvent.change(screen.getByLabelText(/^US bonds/), {
+      target: { value: "39.3" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(mutationCalls("investments.setUserFacts").at(-1)).toEqual(
+      expect.objectContaining({
+        expenseRatio: 0.0007,
+        composition: expect.objectContaining({
+          us_equity: 0.607,
+          us_bond: 0.393,
+          cash: 0,
+        }),
+      }),
+    );
+  });
+
   it("an account reported per part: picks a part, saves to it, and shows a misplaced period to move", () => {
     render(<HoldingHistorySection />);
     fireEvent.change(screen.getByDisplayValue("Example IRA"), {

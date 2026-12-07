@@ -13,6 +13,7 @@ import {
   capToStore,
   percentForForm,
   percentFromRate,
+  rateNumberToStore,
   rateToStore,
 } from "@/lib/utils/match-rate";
 
@@ -387,6 +388,24 @@ describe("rateToStore", () => {
     expect(rateToStore("1.1")).toBe("0.011");
     expect(rateToStore("100000000")).toBe("100000000");
   });
+});
+
+describe("rateNumberToStore", () => {
+  it.each([
+    [1.1, 0.011],
+    ["39.3", 0.393],
+    [0.07, 0.0007],
+    [-40, -0.4],
+  ])("%s → %s", (typed, rate) => expect(rateNumberToStore(typed)).toBe(rate));
+  it("sends what it can't read or hold as typed, as rateToStore does", () => {
+    expect(rateNumberToStore(NaN)).toBeNaN();
+    expect(rateNumberToStore(10000, RATE_8_6)).toBe(10000);
+  });
+});
+
+describe("percentForForm's default width", () => {
+  it("reads six places", () =>
+    expect(percentForForm(0.033000000000000002)).toBe("3.3"));
 });
 
 describe("capToStore", () => {

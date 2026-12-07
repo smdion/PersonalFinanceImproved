@@ -7,6 +7,7 @@ import {
 } from "@/lib/config/display-labels";
 import { type Rollup, computeReturn } from "./returns";
 import { toNumber } from "@/lib/utils/numbers";
+import { RATE_8_6 } from "@/lib/utils/match-rate";
 
 /** annual_performance.category as stored: a performance category or the
  *  "Portfolio" rollup. Text, so any string a row holds. */
@@ -85,12 +86,10 @@ export const money = (n: number) => n.toFixed(2);
 /** annual_return_pct is decimal(8,6): two whole digits, a return under
  *  ±10,000%. A return past it is stored as null (no return stored), which
  *  every reader computes from the row's flows (storedOrComputedReturn). */
-const RETURN_COLUMN = { wholeDigits: 2, places: 6 };
-
 export const pct = (n: number | null) => {
   if (n == null) return null;
-  const text = n.toFixed(RETURN_COLUMN.places);
-  return Math.abs(Number(text)) < 10 ** RETURN_COLUMN.wholeDigits ? text : null;
+  const text = n.toFixed(RATE_8_6.places);
+  return Math.abs(Number(text)) < 10 ** RATE_8_6.wholeDigits ? text : null;
 };
 
 export function rollupColumns(r: Rollup) {

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { formatDate, formatNumber } from "@/lib/utils/format";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { STATUS_COLORS } from "@/lib/utils/colors";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import { FactsForm } from "./fund-holding-row";
 import { LINK_CLASS, SettingsLink } from "@/components/ui/settings-link";
 
@@ -505,7 +506,7 @@ function PeriodForm({
                 .filter((r) => r.securityId !== null)
                 .map((r) => ({
                   securityId: r.securityId!,
-                  weight: (Number(r.pct) || 0) / 100,
+                  weight: rateNumberToStore(Number(r.pct) || 0),
                 })),
             })
           }

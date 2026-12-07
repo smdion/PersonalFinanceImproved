@@ -23,7 +23,7 @@ type DecimalColumn = { wholeDigits: number; places: number };
 const RATE_COLUMN: DecimalColumn = { wholeDigits: 6, places: 6 };
 const PERCENT_COLUMN: DecimalColumn = { wholeDigits: 12, places: 2 };
 /** A decimal(8,6) rate: two integer digits, six places (employer_max_match_pct,
- *  a debt's interest_rate, return_rates.rate_of_return). */
+ *  a debt's interest_rate, return_rates.rate_of_return, annual_return_pct). */
 export const RATE_8_6: DecimalColumn = { wholeDigits: 2, places: 6 };
 /** The prefix parseFloat reads: sign, digits, point, exponent. */
 const LEADING_DECIMAL = /^([+-]?)(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d+))?/;
@@ -64,9 +64,21 @@ export function rateToStore(
   return rateFromPercent(typed, column) ?? String(typed);
 }
 
+/** rateToStore for a rate sent as a number (a JSON field, a numeric column
+ *  the router takes as a number): 1.1 → 0.011, not 0.011000000000000001. */
+export function rateNumberToStore(
+  typed: string | number,
+  column: DecimalColumn = RATE_COLUMN,
+): number {
+  return Number(rateToStore(typed, column));
+}
+
 /** A stored rate as the percent a form edits, read at `column`'s places as
  *  PostgreSQL reads it ("0.011000000000000001" → "1.1"); "" where none is. */
-export function percentForForm(rate: number, column: DecimalColumn): string {
+export function percentForForm(
+  rate: number,
+  column: DecimalColumn = RATE_COLUMN,
+): string {
   return percentFromRate(rate.toFixed(column.places)) ?? "";
 }
 

@@ -47,6 +47,24 @@ describe("CurrentGlidePathEditor", () => {
     );
   });
 
+  it("saves a typed percent from its digits: 39.3% as 0.393, not 0.39299999999999996", () => {
+    const save = renderEditor();
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: "Stocks % at age 40" }),
+      { target: { value: "60.7" } },
+    );
+    fireEvent.change(
+      screen.getByRole("spinbutton", { name: "Bonds % at age 40" }),
+      { target: { value: "39.3" } },
+    );
+    fireEvent.click(save);
+    expect(mutationCalls(UPSERT).at(-1)).toEqual(
+      expect.objectContaining({
+        value: [{ age: 40, allocations: { "1": 0.607, "2": 0.393 } }],
+      }),
+    );
+  });
+
   it("won't save a cleared age (it isn't age 0)", () => {
     const save = renderEditor();
     fireEvent.change(screen.getByRole("spinbutton", { name: "Age" }), {

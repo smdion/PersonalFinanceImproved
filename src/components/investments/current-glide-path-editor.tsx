@@ -10,6 +10,7 @@ import { trpc } from "@/lib/trpc";
 import { SK_CURRENT_GLIDE_PATH } from "@/lib/constants/settings-keys";
 import { toast } from "@/lib/hooks/use-toast";
 import { formatPercent } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 
 type AssetClass = { assetClassId: number; name: string };
 type Row = { key: number; age: number; percents: Record<number, string> };
@@ -33,6 +34,8 @@ const toRows = (
 
 const rowTotal = (r: Row) =>
   Object.values(r.percents).reduce((s, v) => s + (Number(v) || 0), 0);
+
+const rateOfPercent = (v: string) => rateNumberToStore(Number(v) || 0);
 
 export function CurrentGlidePathEditor({
   classes,
@@ -230,7 +233,7 @@ export function CurrentGlidePathEditor({
                 age: r.age,
                 allocations: Object.fromEntries(
                   Object.entries(r.percents)
-                    .map(([id, v]) => [id, (Number(v) || 0) / 100] as const)
+                    .map(([id, v]) => [id, rateOfPercent(v)] as const)
                     .filter(([, v]) => v > 0),
                 ),
               })),

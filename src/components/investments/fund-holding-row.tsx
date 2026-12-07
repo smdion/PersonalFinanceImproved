@@ -20,6 +20,8 @@ import {
 } from "@/lib/utils/format";
 import { isPrivacyMode } from "@/lib/utils/privacy-mode";
 import { CHART_COLORS } from "@/lib/utils/colors";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
+import { sumBy } from "@/lib/utils/math";
 import { COMPOSITION_BUCKET_LABELS } from "@/lib/config/display-labels";
 import {
   COMPOSITION_BUCKET_VALUES,
@@ -116,10 +118,7 @@ export function FactsForm({
       onDone();
     },
   });
-  const mixTotal = COMPOSITION_BUCKET_VALUES.reduce(
-    (s, b) => s + (Number(mix[b]) || 0),
-    0,
-  );
+  const mixTotal = sumBy(COMPOSITION_BUCKET_VALUES, (b) => Number(mix[b]) || 0);
   const hasMix = COMPOSITION_BUCKET_VALUES.some((b) => mix[b] !== "");
   return (
     <div className="bg-surface-elevated mt-1 space-y-2 rounded p-3 text-xs">
@@ -170,12 +169,13 @@ export function FactsForm({
           onClick={() =>
             save.mutate({
               securityId: holding.securityId,
-              expenseRatio: er === "" ? undefined : Number(er) / 100,
+              expenseRatio:
+                er === "" ? undefined : rateNumberToStore(Number(er)),
               composition: hasMix
                 ? (Object.fromEntries(
                     COMPOSITION_BUCKET_VALUES.map((b) => [
                       b,
-                      (Number(mix[b]) || 0) / 100,
+                      rateNumberToStore(Number(mix[b]) || 0),
                     ]),
                   ) as Record<CompositionBucket, number>)
                 : undefined,
