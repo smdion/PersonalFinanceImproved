@@ -280,7 +280,7 @@
     "src/lib/pure/contributions/view-metrics.ts": 190,
     "src/lib/pure/contributions/ytd-actuals.ts": 141,
     "src/lib/pure/debts/debt-balance.ts": 28,
-    "src/lib/pure/debts/mortgage.ts": 385,
+    "src/lib/pure/debts/mortgage.ts": 365,
     "src/lib/pure/engine/aca-check.ts": 72,
     "src/lib/pure/engine/contribution-routing.ts": 401,
     "src/lib/pure/engine/individual-accounts/contributions.ts": 268,
@@ -371,7 +371,7 @@
     "src/server/routers/net-worth/portfolio-snapshot-input.ts": 27,
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
     "src/server/routers/net-worth/snapshots.ts": 303,
-    "src/server/routers/net-worth/summary.ts": 255,
+    "src/server/routers/net-worth/summary.ts": 257,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
     "src/server/routers/performance/summary.ts": 12,
@@ -989,7 +989,7 @@
       "snapshotProcedures.listSnapshots.query()": 213
     },
     "src/server/routers/net-worth/summary.ts": {
-      "summaryProcedures.computeSummary.query()": 230
+      "summaryProcedures.computeSummary.query()": 231
     },
     "src/server/services/budget/active-summary.ts": {
       "computeBudgetActiveSummary": 214

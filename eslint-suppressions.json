@@ -4856,9 +4856,6 @@
     }
   },
   "src/server/routers/net-worth/summary.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 2
-    },
     "max-lines-per-function": {
       "count": 1
     },

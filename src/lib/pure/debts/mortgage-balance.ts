@@ -2,6 +2,7 @@
  * Mortgage balance computation helpers.
  */
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { leftOutLoanNotes } from "@/lib/pure/debts/loan-dates";
 import type {
   MortgageLoanInput,
   MortgageLoanResult,
@@ -114,6 +115,13 @@ export function buildMortgageInputs(
   return { loanInputs, extras };
 }
 
+/** The notes naming each loan `computeMortgageBalance` leaves out at every date. */
+export function leftOutMortgageNotes(
+  mortgageLoans: MortgageLoanRow[],
+): string[] {
+  return leftOutLoanNotes(buildMortgageInputs(mortgageLoans, []).loanInputs);
+}
+
 /** Total mortgage balance owed at `asOfDate`, across every loan owed then. A live balance
  *  (api_balance) applies only to the current period from its own date on;
  *  `currentDate` is the request's date (asOfDate's, unless asked another). */
@@ -135,7 +143,7 @@ export function computeMortgageBalance(
     currentDate,
   });
   // Every loan owed at the date: from `owedFrom` until it was paid off or refinanced. An
-  // inactive loan with neither end is left out, as no date says when it stopped.
+  // inactive loan with neither end is left out, and `leftOutMortgageNotes` names it.
   const owed = (l: MortgageLoanResult, end: Date | undefined) =>
     l.owedFrom <= asOfDate && (end === undefined || asOfDate < end);
   return (

@@ -6,6 +6,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { createTestCaller, viewerSession } from "./setup";
+import * as schema from "@/lib/db/schema-sqlite";
 
 describe("mortgage router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -32,6 +33,40 @@ describe("mortgage router", () => {
       expect(result).toHaveProperty("loans");
       expect(result).toHaveProperty("result");
       expect(result).toHaveProperty("whatIfScenarios");
+    });
+  });
+
+  describe("an inactive loan with no payoff date and no refinance", () => {
+    it("stays out of the balance, with a note naming it on Liabilities and Net Worth", async () => {
+      const ctx = await createTestCaller();
+      try {
+        ctx.db
+          .insert(schema.mortgageLoans)
+          .values({
+            name: "Old loan",
+            isActive: false,
+            principalAndInterest: "1500",
+            interestRate: "0.065",
+            termYears: 30,
+            originalLoanAmount: "300000",
+            firstPaymentDate: "2018-01-01",
+            propertyValuePurchase: "400000",
+          })
+          .run();
+        const liabilities = await ctx.caller.mortgage.computeActiveSummary();
+        const netWorth = await ctx.caller.netWorth.computeSummary();
+        for (const warnings of [
+          liabilities.result.warnings,
+          netWorth.result.warnings,
+        ]) {
+          expect(warnings).toHaveLength(1);
+          expect(warnings[0]).toContain("Old loan");
+          expect(warnings[0]).toContain("payoff date");
+        }
+        expect(netWorth.mortgageBalance).toBe(0);
+      } finally {
+        ctx.cleanup();
+      }
     });
   });
 

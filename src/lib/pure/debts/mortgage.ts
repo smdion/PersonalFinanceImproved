@@ -14,6 +14,7 @@ import type {
   MortgageExtraPayment,
 } from "./mortgage.types";
 import { droppedExtrasWarnings, isSameMonth } from "./mortgage-extras";
+import { addMonths, leftOutLoanNotes, loanEndDate } from "./loan-dates";
 import { formatPercent } from "../../utils/percent";
 import { roundToCents, safeDivide, sumBy } from "../../utils/math";
 import {
@@ -53,15 +54,11 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
     loanResults.push(result);
   }
 
-  // Amortize historical (inactive) loans for reference.
-  // A refinanced loan ends a month before the refinancing loan's first payment
-  // (interest is paid in arrears: the payoff covers that month's payment).
+  // Amortize historical (inactive) loans for reference, each to its end (`loanEndDate`).
   const historicalResults: MortgageLoanResult[] = [];
   for (const loan of loans.filter((l) => !l.isActive)) {
     const successor = loans.find((l) => l.refinancedFromId === loan.id);
-    const endDate =
-      loan.paidOffDate ??
-      (successor ? addMonths(successor.startDate, -1) : undefined);
+    const endDate = loanEndDate(loan, loans);
     const result = amortizeLoan(
       loan,
       extraPayments,
@@ -84,6 +81,7 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       ...loanResults,
       ...historicalResults,
     ]),
+    ...leftOutLoanNotes(loans),
   );
 
   // Build loanHistory after amortization so we can include endedBalance
@@ -364,22 +362,4 @@ function buildAmortization(
   }
 
   return schedule;
-}
-
-/**
- * Adds N months to a date, clamping the day to the last day of the target month.
- * Uses UTC methods and normalises to noon UTC so that timezone differences between
- * server (UTC) and client (e.g. CST/UTC-6) never shift the displayed month.
- */
-function addMonths(date: Date, months: number): Date {
-  const result = new Date(date);
-  result.setUTCHours(12, 0, 0, 0); // noon UTC avoids day-boundary timezone shifts
-  const targetMonth = result.getUTCMonth() + months;
-  result.setUTCMonth(targetMonth);
-  // If the day overflowed into the next month (e.g. Feb 31 → Mar 3),
-  // roll back to the last day of the intended month.
-  if (result.getUTCMonth() !== ((targetMonth % 12) + 12) % 12) {
-    result.setUTCDate(0); // moves to the last day of the previous month
-  }
-  return result;
 }

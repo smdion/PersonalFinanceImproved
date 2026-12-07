@@ -7,6 +7,7 @@ import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import {
   computeMortgageBalance,
   getActiveMortgageLoan,
+  leftOutMortgageNotes,
 } from "@/lib/pure/debts/mortgage-balance";
 import { getLatestSnapshot } from "@/server/data/snapshots";
 import { parseAppSettings } from "@/lib/pure/household/app-settings";
@@ -157,6 +158,7 @@ export const summaryProcedures = {
         extraPayments,
         asOfDate,
       );
+      const warnings = leftOutMortgageNotes(mortgageLoans);
 
       // Read computed metrics from buildYearEndHistory (single computation path)
       const yearEndHistory = await buildYearEndHistory(ctx.db, asOfDate, {
@@ -181,7 +183,7 @@ export const summaryProcedures = {
             aawScoreCostBasis: currentRow.aawScoreCostBasis,
             fiProgress: currentRow.fiProgress,
             fiTarget: currentRow.fiTarget,
-            warnings: [] as string[],
+            warnings,
           }
         : {
             netWorthMarket: 0,
@@ -195,7 +197,7 @@ export const summaryProcedures = {
             aawScoreCostBasis: 0,
             fiProgress: 0,
             fiTarget: 0,
-            warnings: [] as string[],
+            warnings,
           };
 
       const performanceLastUpdated = currentRow?.perfLastUpdated ?? null;

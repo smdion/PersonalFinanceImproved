@@ -10,6 +10,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 import {
   buildMortgageInputs,
   computeMortgageBalance,
+  leftOutMortgageNotes,
 } from "@/lib/pure/debts/mortgage-balance";
 
 // Minimal DB row factories matching schema.$inferSelect shape
@@ -311,7 +312,7 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
     );
   });
 
-  it("an inactive loan with no end date and no successor stays out", () => {
+  it("an inactive loan with no end date and no successor stays out, with a note naming it", () => {
     const switchedOff = makeLoanRow({ isActive: false });
     expect(
       computeMortgageBalance(
@@ -320,5 +321,12 @@ describe("computeMortgageBalance at a past date: every loan owed then", () => {
         new Date("2025-03-07"),
       ),
     ).toBe(0);
+    const notes = leftOutMortgageNotes([switchedOff] as never);
+    expect(notes).toHaveLength(1);
+    expect(notes[0]).toContain("Primary");
+  });
+
+  it("a loan with an end gets no note", () => {
+    expect(leftOutMortgageNotes([original, refinance] as never)).toEqual([]);
   });
 });

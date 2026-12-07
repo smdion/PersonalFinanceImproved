@@ -207,17 +207,17 @@ export function LiabilitiesContent() {
           {result.loanHistory.length > 1 && (
             <RefinanceHistory loanHistory={result.loanHistory} />
           )}
-
-          {result.warnings.length > 0 && (
-            <div className="mt-4 rounded-lg border border-yellow-200 bg-yellow-50 p-3">
-              {result.warnings.map((w) => (
-                <p key={w} className="text-sm text-yellow-800">
-                  {maskAmountsInText(w)}
-                </p>
-              ))}
-            </div>
-          )}
         </>
+      )}
+
+      {result && result.warnings.length > 0 && (
+        <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
+          {result.warnings.map((w) => (
+            <p key={w} className="text-sm text-yellow-800">
+              {maskAmountsInText(w)}
+            </p>
+          ))}
+        </div>
       )}
 
       <FocusTarget topic="debts">
