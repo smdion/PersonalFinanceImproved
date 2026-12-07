@@ -1,24 +1,19 @@
-// The Coast FIRE Simulation run's labels and the Scenario group's help, apart from the
-// display-labels index so the pages that read other retirement labels don't bundle them.
+// The Coast FIRE card's and Scenario group's labels and help, apart from the display-labels
+// index so the pages that read other retirement labels don't bundle them.
+import { RETIRED_PLAN_FAILS } from "./retirement-projection";
 
 /** The Coast FIRE scenario the Simulation's own answer draws: its age, today, not reachable, or
  *  null before the run. The card's headline also weighs Baseline's answer, so it can differ. */
 export type CoastFireScenarioRun = number | "today" | "unreachable" | null;
 
-/** A Coast FIRE Simulation result as the scenario it draws; null before the run. */
-export function coastFireScenarioRun(
-  run:
-    | {
-        status: "found" | "already_coast" | "unreachable";
-        coastFireAge: number | null;
-      }
-    | null
-    | undefined,
-): CoastFireScenarioRun {
-  if (run?.status === "found") return run.coastFireAge;
-  if (run?.status === "already_coast") return "today";
-  return run?.status === "unreachable" ? "unreachable" : null;
-}
+/** Why the card's Coast FIRE answer is not reachable. */
+export const COAST_FIRE_UNREACHABLE_WHY = {
+  retiredPlanFails: `${RETIRED_PLAN_FAILS}.`,
+  needsContributions: "Needs contributions through retirement.",
+  simulatedFails: "Baseline says reachable but simulated outcomes fail.",
+} as const;
+
+export type CoastFireUnreachableWhy = keyof typeof COAST_FIRE_UNREACHABLE_WHY;
 
 /** The Coast FIRE Simulation run's words: the card before and after the run, the first Scenario
  *  button's label, and Coast FIRE (Today)'s tooltip when the run's answer is today. */

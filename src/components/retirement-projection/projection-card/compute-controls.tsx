@@ -1,7 +1,7 @@
 /** The toolbar's Compute zone: what gets run. */
 import { ControlZone, ZoneSecondaryRow } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
-import { coastFireScenarioRun } from "@/lib/config/display-labels/coast-fire-run";
+import { coastFireScenario } from "../coast-fire-answer";
 import { ScenarioPills } from "./compute-zone";
 import { CoastFireCustomAge } from "./coast-fire-custom-age";
 import { PersonViewPills } from "./person-view-pills";
@@ -34,9 +34,7 @@ export function ComputeControls({
       <ScenarioPills
         coastFireAvailable={coastFireAvailable}
         ageLabel={state.ageLabel}
-        coastFireRun={coastFireScenarioRun(
-          coastFireSimulationQuery.data?.result,
-        )}
+        coastFireRun={coastFireScenario(coastFireSimulationQuery.data?.result)}
         projectionView={projectionView}
         setProjectionView={setProjectionView}
       />

@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { ScenarioPills } from "@/components/retirement-projection/projection-card/compute-zone";
 import {
-  coastFireScenarioRun,
   scenarioHelpLines,
   type CoastFireScenarioRun,
 } from "@/lib/config/display-labels/coast-fire-run";
@@ -40,21 +39,6 @@ describe("the Scenario help", () => {
 
   it("says the button names the simulation's own answer, which the card can show later", () => {
     expect(scenarioHelpLines(true)[1]).toMatch(/simulation's own answer/);
-  });
-});
-
-describe("coastFireScenarioRun", () => {
-  it("reads the Simulation's own answer, and none before the run", () => {
-    expect(coastFireScenarioRun(undefined)).toBeNull();
-    expect(coastFireScenarioRun({ status: "found", coastFireAge: 45 })).toBe(
-      45,
-    );
-    expect(
-      coastFireScenarioRun({ status: "already_coast", coastFireAge: 39 }),
-    ).toBe("today");
-    expect(
-      coastFireScenarioRun({ status: "unreachable", coastFireAge: null }),
-    ).toBe("unreachable");
   });
 });
 

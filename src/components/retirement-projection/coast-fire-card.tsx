@@ -14,7 +14,15 @@ import {
   formatSuccessPercent,
 } from "@/lib/utils/format";
 import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
-import { COAST_FIRE_RUN_LABELS } from "@/lib/config/display-labels/coast-fire-run";
+import {
+  COAST_FIRE_RUN_LABELS,
+  COAST_FIRE_UNREACHABLE_WHY,
+} from "@/lib/config/display-labels/coast-fire-run";
+import {
+  coastFireHeadline,
+  coastFireStopTodayGap,
+  type CoastFireHeadline,
+} from "./coast-fire-answer";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { KpiCard } from "./kpi-card";
 import {
@@ -41,22 +49,6 @@ type CoastFireSimulationResult = Pick<
   | "confidenceThreshold"
   | "retired"
   | "warning"
->;
-
-/** Below this share of stop-now trials hitting a penalty-avoided shortfall, neither the
- *  tooltip line nor the headline caption says why stopping today fails. */
-const COAST_FIRE_GAP_MATERIALITY_THRESHOLD = 0.05;
-
-function hasCoastFireGapAmount(simulation: CoastFireSimulationResult): boolean {
-  return (
-    simulation.stopNowPenaltyAvoidedShortfallRate >
-      COAST_FIRE_GAP_MATERIALITY_THRESHOLD &&
-    simulation.stopNowMedianPenaltyAvoidedShortfallPV > 0
-  );
-}
-
-type DeterministicResult = NonNullable<
-  RouterOutputs["projection"]["computeCoastFire"]["result"]
 >;
 
 interface CoastFireCardProps {
@@ -97,10 +89,8 @@ export function CoastFireCard({
     },
   );
 
-  const det = deterministic?.result ?? undefined;
   const simulationAvailable = coastFireSimulationResult != null;
-  const hasGapAmount =
-    simulationAvailable && hasCoastFireGapAmount(coastFireSimulationResult);
+  const stopTodayGap = coastFireStopTodayGap(coastFireSimulationResult);
 
   return (
     <KpiCard
@@ -110,25 +100,20 @@ export function CoastFireCard({
         "Success criterion: every retirement year is funded from retirement money (it doesn't run out or fall short) AND the first year's spending covers your Retirement budget.",
         `Headline combines the Baseline answer (at expected returns) and the Simulated answer (90% confidence across ${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} random market outcomes) — only shows 'Already ✓' when BOTH agree. Before the Simulation runs, the headline is Baseline's alone, marked 'Baseline:'.`,
         `Baseline is a single expected-return path (same math as the Baseline scenario) — it can't see that real returns vary, so it can't detect a case that only breaks under variance. Simulated (${DEFAULT_SIMULATION.coastFireTrials.toLocaleString()} randomized sequences) is the one actually answering whether this works in practice.`,
-        ...(hasGapAmount
+        ...(stopTodayGap
           ? [
-              `Why stopping today fails: in ${formatPercent(coastFireSimulationResult.stopNowPenaltyAvoidedShortfallRate, 0)} of simulated outcomes, retiring today leaves about ${formatCurrency(coastFireSimulationResult.stopNowMedianPenaltyAvoidedShortfallPV)} (today's $) short in the years before 59½ — money you'd have, but can't reach without a penalty. Building that much more in brokerage or Roth basis by then would close it.`,
+              `Why stopping today fails: in ${formatPercent(stopTodayGap.rate, 0)} of simulated outcomes, retiring today leaves about ${formatCurrency(stopTodayGap.shortfallToday)} (today's $) short in the years before 59½ — money you'd have, but can't reach without a penalty. Building that much more in brokerage or Roth basis by then would close it.`,
             ]
           : []),
       ]}
     >
-      {/* Headline upgrades automatically: baseline-only while simulated is
-          prefetching, combined baseline+simulated once it lands. Does NOT
-          show "Already ✓" unless BOTH baseline and simulated agree. */}
-      {simulationAvailable ? (
-        <CombinedStatus
-          det={det}
-          mc={coastFireSimulationResult}
-          ageLabel={ageLabel}
-        />
-      ) : (
-        <DeterministicStatus result={det} ageLabel={ageLabel} />
-      )}
+      <Headline
+        headline={coastFireHeadline(
+          deterministic?.result ?? undefined,
+          coastFireSimulationResult,
+        )}
+        ageLabel={ageLabel}
+      />
       <div className="mt-auto pt-2">
         {coastFireSimulationLoading && !coastFireSimulationResult && (
           <div className="text-caption text-muted animate-pulse">
@@ -161,105 +146,81 @@ export function CoastFireCard({
   );
 }
 
-/**
- * Combined headline once the simulated result is available: "Already ✓" only when baseline and
- * simulated agree; otherwise the more conservative age, plus any hard "unreachable" verdict.
- */
-function CombinedStatus({
-  det,
-  mc,
+/** The headline worded: one big line, then Baseline's sustainable lines or a short reason.
+ *  Before the run, Baseline's answer is marked as Baseline's, in a neutral color. */
+function Headline({
+  headline,
   ageLabel,
 }: {
-  det: DeterministicResult | undefined;
-  mc: CoastFireSimulationResult;
+  headline: CoastFireHeadline;
   ageLabel: (age: number) => string;
 }) {
-  if (!det) {
-    return <SimulatedOnlyStatus mc={mc} ageLabel={ageLabel} />;
+  switch (headline.kind) {
+    case "none":
+      return <div className="text-faint text-xl font-bold tabular-nums">—</div>;
+    case "notReachable":
+      return (
+        <NotReachable
+          why={headline.why && COAST_FIRE_UNREACHABLE_WHY[headline.why]}
+        />
+      );
+    case "baseline":
+      return (
+        <>
+          <div className="text-secondary text-xl font-bold tabular-nums">
+            {COAST_FIRE_RUN_LABELS.baselineOnly(
+              headline.answer === "already"
+                ? COAST_FIRE_RUN_LABELS.baselineAlready
+                : ageLabel(headline.answer),
+            )}
+          </div>
+          <SustainableLines sustainable={headline.sustainable} />
+        </>
+      );
+    case "already":
+    case "age":
+      return (
+        <>
+          <div
+            className={`text-xl font-bold tabular-nums ${headline.kind === "already" ? "text-green-500" : "text-primary"}`}
+          >
+            {headline.kind === "already" ? "Already ✓" : ageLabel(headline.age)}
+          </div>
+          {headline.sustainable && (
+            <SustainableLines sustainable={headline.sustainable} />
+          )}
+        </>
+      );
+    case "stopTodayFails":
+      // One short line keeps the hero row's height; the "?" tooltip explains.
+      return (
+        <>
+          <div className="text-xl font-bold text-yellow-500 tabular-nums">
+            {ageLabel(headline.age)}
+          </div>
+          <div className="text-caption text-faint mt-1 leading-tight">
+            {headline.shortfallToday === null
+              ? "Stopping today fails on real variance, not baseline's math"
+              : `Stopping today: ~${formatCurrency(headline.shortfallToday)} short before 59½ (locked, not broke)`}
+          </div>
+        </>
+      );
   }
-
-  // Either side saying "unreachable" → plan is not Coast FIRE.
-  if (det.status === "unreachable" || mc.status === "unreachable") {
-    return (
-      <NotReachable
-        why={
-          det.retired && det.status === "unreachable"
-            ? `${RETIRED_PLAN_FAILS}.`
-            : mc.status === "unreachable" && det.status !== "unreachable"
-              ? "Baseline says reachable but simulated outcomes fail."
-              : "Needs contributions through retirement."
-        }
-      />
-    );
-  }
-
-  // Both agree "already Coast FIRE" — the only case where we show the ✓.
-  if (det.status === "already_coast" && mc.status === "already_coast") {
-    return (
-      <>
-        <div className="text-xl font-bold text-green-500 tabular-nums">
-          Already ✓
-        </div>
-        <SustainableLines det={det} />
-      </>
-    );
-  }
-
-  // Baseline passes stopping today; simulated doesn't (it sees variance, the one-path baseline
-  // can't). One short line keeps the hero row's height; the "?" tooltip explains.
-  if (det.status === "already_coast" && mc.status === "found") {
-    const hasGapAmount = hasCoastFireGapAmount(mc);
-    const shortLine = hasGapAmount
-      ? `Stopping today: ~${formatCurrency(mc.stopNowMedianPenaltyAvoidedShortfallPV)} short before 59½ (locked, not broke)`
-      : "Stopping today fails on real variance, not baseline's math";
-    return (
-      <>
-        <div className="text-xl font-bold text-yellow-500 tabular-nums">
-          {ageLabel(mc.coastFireAge ?? 0)}
-        </div>
-        <div className="text-caption text-faint mt-1 leading-tight">
-          {shortLine}
-        </div>
-      </>
-    );
-  }
-
-  // Both "found" — show the more conservative (later) age.
-  if (det.status === "found" && mc.status === "found") {
-    const detAge = det.coastFireAge ?? 0;
-    const simulationAge = mc.coastFireAge ?? 0;
-    const headlineAge = Math.max(detAge, simulationAge);
-    return (
-      <>
-        <div className="text-primary text-xl font-bold tabular-nums">
-          {ageLabel(headlineAge)}
-        </div>
-        <SustainableLines det={det} />
-      </>
-    );
-  }
-
-  // det "found" + mc "already_coast" — unusual, MC is easier than
-  // deterministic. Show the deterministic age as the conservative answer.
-  return (
-    <>
-      <div className="text-primary text-xl font-bold tabular-nums">
-        {ageLabel(det.coastFireAge ?? 0)}
-      </div>
-      <SustainableLines det={det} />
-    </>
-  );
 }
 
 /** Baseline's sustainable withdrawal against its expenses, under a headline. */
-function SustainableLines({ det }: { det: DeterministicResult }) {
+function SustainableLines({
+  sustainable,
+}: {
+  sustainable: { withdrawalToday: number; expensesToday: number };
+}) {
   return (
     <>
       <div className="text-caption text-faint mt-1 leading-tight">
-        {formatCurrency(det.sustainableWithdrawalToday)}/yr sustainable
+        {formatCurrency(sustainable.withdrawalToday)}/yr sustainable
       </div>
       <div className="text-caption text-faint leading-tight">
-        vs {formatCurrency(det.projectedExpensesAtRetirementToday)} expenses
+        vs {formatCurrency(sustainable.expensesToday)} expenses
       </div>
     </>
   );
@@ -275,65 +236,6 @@ function NotReachable({ why }: { why: string | null }) {
       {why && (
         <div className="text-caption text-faint mt-1 leading-tight">{why}</div>
       )}
-    </>
-  );
-}
-
-function SimulatedOnlyStatus({
-  mc,
-  ageLabel,
-}: {
-  mc: CoastFireSimulationResult;
-  ageLabel: (age: number) => string;
-}) {
-  if (mc.status === "unreachable")
-    return <NotReachable why={mc.retired ? `${RETIRED_PLAN_FAILS}.` : null} />;
-  const label =
-    mc.status === "already_coast"
-      ? "Already ✓"
-      : ageLabel(mc.coastFireAge ?? 0);
-  const color =
-    mc.status === "already_coast" ? "text-green-500" : "text-primary";
-  return (
-    <div className={`text-xl font-bold tabular-nums ${color}`}>{label}</div>
-  );
-}
-
-function DeterministicStatus({
-  result,
-  ageLabel,
-}: {
-  result: DeterministicResult | undefined;
-  ageLabel: (age: number) => string;
-}) {
-  if (!result) {
-    return <div className="text-faint text-xl font-bold tabular-nums">—</div>;
-  }
-
-  if (result.status === "unreachable") {
-    return (
-      <NotReachable
-        why={
-          result.retired
-            ? `${RETIRED_PLAN_FAILS}.`
-            : "Needs contributions through retirement."
-        }
-      />
-    );
-  }
-
-  // Baseline's answer alone, before the Simulation runs: marked as Baseline's, in a neutral
-  // color, never the combined answer's ✓.
-  return (
-    <>
-      <div className="text-secondary text-xl font-bold tabular-nums">
-        {COAST_FIRE_RUN_LABELS.baselineOnly(
-          result.status === "already_coast"
-            ? COAST_FIRE_RUN_LABELS.baselineAlready
-            : ageLabel(result.coastFireAge ?? 0),
-        )}
-      </div>
-      <SustainableLines det={result} />
     </>
   );
 }
