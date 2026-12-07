@@ -24,6 +24,7 @@ import {
   yearAdjustmentGap,
   type YearAdjustmentGap,
 } from "@/lib/pure/retirement/year-adjustment-gap";
+import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
 
 /** A Budget Profile's monthly total per column, its linked lines resolved under one scenario's profiles. */
 export type ProfileColumnTotals = {
@@ -173,15 +174,15 @@ export function resolveYearAdjustments<A extends RelocationYearAdjustment>(
   const notes: string[] = [];
   for (const adjustment of adjustments) {
     const gap = yearAdjustmentGap(adjustment, totals);
-    const profile = totals.find((p) => p.id === adjustment.profileId);
-    const column = adjustment.budgetColumn;
+    const budget = yearAdjustmentBudget(adjustment);
+    const profile = budget && totals.find((p) => p.id === budget.profileId);
     if (gap) notes.push(gapNote(adjustment.year, gap));
     // With no gap, an adjustment with no profile is a typed amount.
-    else if (!profile || column == null) resolved.push(adjustment);
+    else if (!profile || budget.column == null) resolved.push(adjustment);
     else
       resolved.push({
         ...adjustment,
-        monthlyExpenses: profileColumnMonthly(profile, column),
+        monthlyExpenses: profileColumnMonthly(profile, budget.column),
       });
   }
   return { adjustments: resolved, notes };

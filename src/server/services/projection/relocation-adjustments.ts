@@ -6,6 +6,7 @@ import {
   resolveYearAdjustments,
 } from "@/lib/pure/retirement/relocation-spending";
 import type { RelocationYearAdjustment } from "@/lib/pure/retirement/relocation.types";
+import { yearAdjustmentBudget } from "@/lib/pure/retirement/year-adjustment-budget";
 import { budgetSummaries } from "./engine-payload/display";
 import type { RetirementData } from "./engine-payload/load";
 
@@ -22,7 +23,7 @@ export async function scenarioYearAdjustments(
   },
 ) {
   // With no Budget Profile named, no totals are read; typed amounts still pass the resolver.
-  if (!yearAdjustments.some((a) => a.profileId != null))
+  if (!yearAdjustments.some((a) => yearAdjustmentBudget(a) !== null))
     return resolveYearAdjustments(yearAdjustments, []);
   const { budgetProfileSummaries } = await budgetSummaries(
     data.allBudgetProfiles,
