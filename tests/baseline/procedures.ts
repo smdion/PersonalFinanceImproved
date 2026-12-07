@@ -39,6 +39,24 @@ const relocation = ({ ids }: ProcedureContext) => ({
   relocationContributionProfileId: ids.contributionProfile,
 });
 
+/** The same inputs with a year adjustment of each stored kind: a typed
+ *  amount, a Budget Profile and column, a profile with no column and a
+ *  typed amount below $0 (the last two spend the relocation budget). */
+const relocationWithAdjustments = (ctx: ProcedureContext) => ({
+  ...relocation(ctx),
+  yearAdjustments: [
+    { year: 2028, monthlyExpenses: 3500 },
+    {
+      year: 2029,
+      monthlyExpenses: 0,
+      profileId: ctx.ids.budgetProfile,
+      budgetColumn: 0,
+    },
+    { year: 2030, monthlyExpenses: 0, profileId: ctx.ids.budgetProfile },
+    { year: 2031, monthlyExpenses: -100 },
+  ],
+});
+
 const primary = ({ household, ids }: ProcedureContext) => {
   const person = household.people.find((p) => p.isPrimaryUser)!;
   return { key: person.key, id: ids.people[person.key]! };
@@ -138,6 +156,11 @@ export const PROCEDURES: BaselineProcedure[] = [
   { path: "brokerage.listGoals" },
   { path: "brokerage.computeSummary" },
   { path: "projection.computeRelocationAnalysis", input: relocation },
+  {
+    path: "projection.computeRelocationAnalysis",
+    variant: "year-adjustments",
+    input: relocationWithAdjustments,
+  },
   { path: "retirement.retirementProfilePeople.list" },
   { path: "retirement.retirementSettings.list" },
   { path: "retirement.retirementSalaryOverrides.list" },
@@ -183,6 +206,15 @@ export const PROCEDURES: BaselineProcedure[] = [
     path: "projection.computeRelocationFiProjection",
     input: (ctx) => ({
       ...relocation(ctx),
+      salaryProfileId: ctx.ids.salaryProfile,
+      moveYear: null,
+    }),
+  },
+  {
+    path: "projection.computeRelocationFiProjection",
+    variant: "year-adjustments",
+    input: (ctx) => ({
+      ...relocationWithAdjustments(ctx),
       salaryProfileId: ctx.ids.salaryProfile,
       moveYear: null,
     }),
