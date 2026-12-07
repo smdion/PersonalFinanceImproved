@@ -56,7 +56,7 @@ export function retiree(h: Retiree): ProjectionInput {
       annualExpenses: h.spend,
       decumulationAnnualExpenses: h.spend,
       inflationRate: h.inflation,
-      postRetirementInflationRate: h.inflation,
+      postRetirementRaise: h.inflation,
       returnRates,
       ...(h.shocks ? { inflationShocks: h.shocks } : {}),
       socialSecurityEntries: [

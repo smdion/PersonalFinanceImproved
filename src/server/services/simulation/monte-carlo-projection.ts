@@ -283,8 +283,7 @@ export async function computeMonteCarloProjection(
       inflationRate: toNumber(settings.annualInflation),
       // The rates trials vary around (inflation risk is the spread).
       postRetirementInflationRate:
-        mcEngineInput.postRetirementInflationRate ??
-        mcEngineInput.inflationRate,
+        mcEngineInput.postRetirementRaise ?? mcEngineInput.inflationRate,
       salary: totalCompensation,
       assetClasses: mcAssetClasses,
       dbAssetClasses,

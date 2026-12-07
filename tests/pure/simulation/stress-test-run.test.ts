@@ -15,12 +15,12 @@ describe("runStressTestScenarios (M2)", () => {
   const AS_OF = new Date("2026-01-01");
 
   it("keeps the household's gap between the two inflation rates", () => {
-    const run = (inflationRate: number, postRetirementInflationRate: number) =>
+    const run = (inflationRate: number, postRetirementRaise: number) =>
       runStressTestScenarios({
         baseEngineInput: {
           ...makeBaseInput(),
           inflationRate,
-          postRetirementInflationRate,
+          postRetirementRaise,
         },
         decumulationDefaults: makeDecumulationDefaults(),
       }).map((r) => r.sustainableWithdrawal);

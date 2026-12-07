@@ -37,9 +37,9 @@ export interface RmdSmoothingInput {
    *  compounding inflation. */
   currentProjectedAnnualSpendingNeed: number;
   /** Inflation rate used to project spending need forward — the same
-   *  rate (`validatedPostRetirementInflation`) real decumulation-year
+   *  rate (`validatedPostRetirementRaise`) real decumulation-year
    *  expense projection already uses. */
-  postRetirementInflationRate: number;
+  postRetirementRaise: number;
 }
 
 interface RmdSmoothingPersonResult {
@@ -100,8 +100,7 @@ export function computeRmdSmoothingTargets(
         0,
         balance * (1 + rate) - personAvgAnnualTraditionalWithdrawal,
       );
-      futureSpendingNeed =
-        futureSpendingNeed * (1 + input.postRetirementInflationRate);
+      futureSpendingNeed = futureSpendingNeed * (1 + input.postRetirementRaise);
     }
     const projectedBalanceAtRmdAge = balance;
     if (projectedBalanceAtRmdAge <= 0) continue; // nothing left to force an RMD at all

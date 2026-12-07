@@ -649,7 +649,7 @@ describe("monte carlo inflation — trials vary around the plan's own rates (v0.
     // rate (the old behaviour), the results would differ from the plain run.
     const input = makeInput({
       inflationRate: 0.025,
-      postRetirementInflationRate: 0.035,
+      postRetirementRaise: 0.035,
     });
     const risk = calculateMonteCarlo(mc(input, { stdDev: 0 }));
     const plain = calculateMonteCarlo(mc(input));

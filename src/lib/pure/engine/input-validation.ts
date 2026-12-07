@@ -24,7 +24,7 @@ export function validateEngineInputs(
 ): {
   salaryGrowthRate: number;
   inflationRate: number;
-  postRetirementInflationRate: number;
+  postRetirementRaise: number;
 } {
   // Setup notes the caller resolved while building the input (e.g. a
   // chosen account that doesn't qualify) — shown with the result's.
@@ -51,8 +51,7 @@ export function validateEngineInputs(
   validateJobStarts(input);
   validateWagesBefore(input);
   let { salaryGrowthRate, inflationRate } = input;
-  let postRetirementInflationRate =
-    input.postRetirementInflationRate ?? inflationRate;
+  let postRetirementRaise = input.postRetirementRaise ?? inflationRate;
 
   if (salaryGrowthRate < -1) {
     warnings.push(
@@ -73,16 +72,16 @@ export function validateEngineInputs(
     inflationRate = MIN_INFLATION_RATE;
   }
 
-  if (postRetirementInflationRate > MAX_INFLATION_RATE) {
+  if (postRetirementRaise > MAX_INFLATION_RATE) {
     warnings.push(
       `Post-retirement raise rate clamped to ${formatPercent(MAX_INFLATION_RATE)}`,
     );
-    postRetirementInflationRate = MAX_INFLATION_RATE;
-  } else if (postRetirementInflationRate < MIN_INFLATION_RATE) {
+    postRetirementRaise = MAX_INFLATION_RATE;
+  } else if (postRetirementRaise < MIN_INFLATION_RATE) {
     warnings.push(
       `Post-retirement raise rate clamped to ${formatPercent(MIN_INFLATION_RATE)}`,
     );
-    postRetirementInflationRate = MIN_INFLATION_RATE;
+    postRetirementRaise = MIN_INFLATION_RATE;
   }
 
   if (input.returnRates.length === 0) {
@@ -97,7 +96,7 @@ export function validateEngineInputs(
     warnings.push("All contribution accounts have $0 contributions configured");
   }
 
-  return { salaryGrowthRate, inflationRate, postRetirementInflationRate };
+  return { salaryGrowthRate, inflationRate, postRetirementRaise };
 }
 
 /** The primary person: `primaryPersonId`'s, else the first in `people`. */

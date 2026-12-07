@@ -33,7 +33,7 @@ export function buildProjectionContext(
   validated: {
     salaryGrowthRate: number;
     inflationRate: number;
-    postRetirementInflationRate: number;
+    postRetirementRaise: number;
   },
 ): Omit<ProjectionContext, "lumpSumTargets" | "lumpSumsByYear"> {
   const ACCOUNT_CATEGORIES: AccountCategory[] = getAllCategories();
@@ -145,7 +145,7 @@ export function buildProjectionContext(
     input,
     salaryGrowthRate: validated.salaryGrowthRate,
     planInflationRate: validated.inflationRate,
-    validatedPostRetirementInflation: validated.postRetirementInflationRate,
+    validatedPostRetirementRaise: validated.postRetirementRaise,
     inflation,
     salaryOverrideMap,
     perPersonSalaryOverrides,

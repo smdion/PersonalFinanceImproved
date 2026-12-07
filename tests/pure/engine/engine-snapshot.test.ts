@@ -3251,7 +3251,7 @@ describe("engine snapshot parity", () => {
       currentSalary: 180000,
       annualExpenses: 72000,
       inflationRate: 0.025,
-      postRetirementInflationRate: 0.04, // Higher post-retirement (healthcare etc.)
+      postRetirementRaise: 0.04, // Higher post-retirement (healthcare etc.)
       decumulationAnnualExpenses: 85000, // Reset expenses at retirement
     });
     const result = calculateProjection(input);

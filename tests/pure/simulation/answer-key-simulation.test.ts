@@ -345,7 +345,7 @@ describe('answer key: "vs budget" compares delivered spending', () => {
         ...flatSimulation(h, 0),
         engineInput: {
           ...retiree(h),
-          postRetirementInflationRate: 0.02,
+          postRetirementRaise: 0.02,
           socialSecurityEntries: [
             {
               personId: 1,

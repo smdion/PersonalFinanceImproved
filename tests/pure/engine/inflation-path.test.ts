@@ -11,7 +11,7 @@ import { applySpendingDecline } from "@/lib/pure/engine/spending-strategies/spen
 
 const plan = {
   inflationRate: 0.03,
-  postRetirementInflationRate: 0.02,
+  postRetirementRaise: 0.02,
   baseYear: 2026,
 };
 
@@ -83,7 +83,7 @@ describe("with shocks", () => {
 describe("a run's rows carry its price level", () => {
   // Working to 2028, retired after; a shock each year. Each row's price
   // level is the run's own path at its year, 1 in the as-of year.
-  const rates = { inflationRate: 0.03, postRetirementInflationRate: 0.02 };
+  const rates = { inflationRate: 0.03, postRetirementRaise: 0.02 };
   const input = household([acct("IRA", "ira", 500_000, 1)], {
     ...rates,
     retirementYear: 2029,

@@ -650,7 +650,7 @@ export async function buildEnginePayload(
     // Coast FIRE need test has a need, even when it equals the working one.
     decumulationAnnualExpenses: decumulationExpenses,
     inflationRate: toNumber(settings.annualInflation),
-    postRetirementInflationRate: settings.postRetirementInflation
+    postRetirementRaise: settings.postRetirementInflation
       ? toNumber(settings.postRetirementInflation)
       : undefined,
     returnRates: relevantReturnRates,

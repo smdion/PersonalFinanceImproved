@@ -84,7 +84,7 @@ export type MonteCarloInput = {
 
   /** Optional inflation randomization: each year's inflation varies by
    *  this spread around the plan's own rates (`engineInput.inflationRate`
-   *  and `postRetirementInflationRate`). */
+   *  and `postRetirementRaise`). */
   inflationRisk?: {
     stdDev: number;
   };

@@ -202,7 +202,7 @@ export type ProjectionInput = {
   /** Expense growth rate during decumulation (post-retirement).
    *  Typically higher than pre-retirement due to healthcare costs.
    *  Falls back to inflationRate if not provided. */
-  postRetirementInflationRate?: number;
+  postRetirementRaise?: number;
   /** A Simulation trial's yearly inflation shocks, added to both rates
    *  (engine/inflation-path.ts). Absent = the plan's rates every year. */
   inflationShocks?: readonly number[];

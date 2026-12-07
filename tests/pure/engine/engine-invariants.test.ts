@@ -1297,14 +1297,14 @@ describe("engine invariants", () => {
 
       for (const strategy of noRaiseStrategies) {
         const base = makeInput({
-          postRetirementInflationRate: 0.0,
+          postRetirementRaise: 0.0,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,
           },
         });
         const withRaise = makeInput({
-          postRetirementInflationRate: 0.05,
+          postRetirementRaise: 0.05,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,
@@ -1341,14 +1341,14 @@ describe("engine invariants", () => {
 
       for (const strategy of raiseStrategies) {
         const base = makeInput({
-          postRetirementInflationRate: 0.0,
+          postRetirementRaise: 0.0,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,
           },
         });
         const withRaise = makeInput({
-          postRetirementInflationRate: 0.05,
+          postRetirementRaise: 0.05,
           decumulationDefaults: {
             ...makeInput().decumulationDefaults,
             withdrawalStrategy: strategy,

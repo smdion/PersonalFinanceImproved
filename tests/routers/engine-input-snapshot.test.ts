@@ -194,7 +194,7 @@ describe("engine input snapshot guard", () => {
         "people",
         "perPersonBirthYears",
         "perPersonSalaryOverrides",
-        "postRetirementInflationRate",
+        "postRetirementRaise",
         "primaryPersonId",
         "profileSwitches",
         "projectionEndYear",

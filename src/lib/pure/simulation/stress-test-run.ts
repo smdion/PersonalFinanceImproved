@@ -69,11 +69,11 @@ export function runStressTestScenarios(
       returnRates: flatReturnRates,
       inflationRate: scenario.inflationRate,
       // The household's gap between the two rates stays, as in a Simulation.
-      ...(baseEngineInput.postRetirementInflationRate != null
+      ...(baseEngineInput.postRetirementRaise != null
         ? {
-            postRetirementInflationRate:
+            postRetirementRaise:
               scenario.inflationRate +
-              baseEngineInput.postRetirementInflationRate -
+              baseEngineInput.postRetirementRaise -
               baseEngineInput.inflationRate,
           }
         : {}),

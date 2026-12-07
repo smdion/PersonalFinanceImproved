@@ -89,8 +89,7 @@ export function runTrials(
 
   // The household's own rates — each trial's inflation varies around them.
   const baseInflation = engineInput.inflationRate;
-  const basePostRetirementInflation =
-    engineInput.postRetirementInflationRate ?? baseInflation;
+  const baseRaise = engineInput.postRetirementRaise ?? baseInflation;
 
   // Report progress every ~2% of the range's trials so the callback overhead stays negligible
   // while a caller can still show "N/total".
@@ -137,7 +136,7 @@ export function runTrials(
       { asOfDate: engineInput.asOfDate, inflationShocks },
       {
         inflationRate: baseInflation,
-        postRetirementInflationRate: basePostRetirementInflation,
+        postRetirementRaise: baseRaise,
       },
     );
     // Today's dollars: deflated by the inflation this trial ran with (the general

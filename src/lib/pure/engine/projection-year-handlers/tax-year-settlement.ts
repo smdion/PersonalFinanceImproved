@@ -198,7 +198,7 @@ export function yearRothConversion(
       traditionalShare: thisYear.estTraditionalPortion,
       // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
       currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
-      postRetirementInflationRate: ctx.validatedPostRetirementInflation,
+      postRetirementRaise: ctx.validatedPostRetirementRaise,
     });
     if (smoothingResult.householdSmoothingTarget > 0)
       rmdSmoothingTarget = smoothingResult.householdSmoothingTarget;
