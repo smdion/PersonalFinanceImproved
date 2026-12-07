@@ -15,8 +15,18 @@ vi.mock("@/lib/budget-api", () => ({
 
 import { eq } from "drizzle-orm";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
-import { adminSession, createTestCaller, seedJob, seedPerson } from "./setup";
+import {
+  adminSession,
+  createTestCallerFor,
+  seedJob,
+  seedPerson,
+} from "./setup";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+});
 
 const AS_OF = new Date("2026-03-07T12:00:00");
 

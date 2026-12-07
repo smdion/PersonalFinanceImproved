@@ -11,7 +11,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedJob,
   seedPerformanceAccount,
@@ -26,6 +26,21 @@ import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
 import * as schema from "@/lib/db/schema-sqlite";
 import { BLANK_SALARY_ENTRY } from "@/lib/db/shapes/salary-entry-defaults";
+import { contributionRouter } from "@/server/routers/contribution";
+import { jobsProcedures } from "@/server/routers/jobs";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { peopleProcedures } from "@/server/routers/people";
+import { retirementRouter } from "@/server/routers/retirement";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  ...jobsProcedures,
+  paycheck: paycheckRouter,
+  ...peopleProcedures,
+  retirement: retirementRouter,
+  salaryProfile: salaryProfileRouter,
+});
 
 // ── Empty DB ──────────────────────────────────────────────────────────────────
 

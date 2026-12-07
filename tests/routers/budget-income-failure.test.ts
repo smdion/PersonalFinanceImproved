@@ -5,7 +5,14 @@
  */
 import "./setup-mocks";
 import { vi, describe, it, expect } from "vitest";
-import { createTestCaller, seedStandardDataset, adminSession } from "./setup";
+import {
+  createTestCallerFor,
+  seedStandardDataset,
+  adminSession,
+} from "./setup";
+import { budgetRouter } from "@/server/routers/budget";
+
+const createTestCaller = createTestCallerFor({ budget: budgetRouter });
 
 const { logSpy } = vi.hoisted(() => ({ logSpy: vi.fn() }));
 

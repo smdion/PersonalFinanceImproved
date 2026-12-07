@@ -25,11 +25,16 @@ vi.mock("@/server/services/investments/market-prices", () => ({
 }));
 
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedPerson,
   seedSnapshot,
 } from "./setup";
+import { investmentsRouter } from "@/server/routers/investments";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+});
 
 describe("matched mix", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

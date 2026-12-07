@@ -7,7 +7,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   adminSession,
   seedPerson,
@@ -18,6 +18,15 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { eq } from "drizzle-orm";
+import { contributionRouter } from "@/server/routers/contribution";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+  contributionProfile: contributionProfileRouter,
+  settings: settingsRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

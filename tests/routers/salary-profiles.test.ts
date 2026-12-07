@@ -19,7 +19,7 @@ vi.mock("@/lib/budget-api", () => ({
 }));
 
 import {
-  createTestCaller,
+  createTestCallerFor,
   adminSession,
   seedPerson,
   seedJob,
@@ -34,6 +34,13 @@ import {
 import { fetchSalaryProfile } from "@/server/data/salaries";
 import { loadAndApplySalaryProfile } from "@/server/services/profiles/salary-profile";
 import { canDeleteSalaryProfile } from "@/lib/pure/household/profiles";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  salaryProfile: salaryProfileRouter,
+  settings: settingsRouter,
+});
 
 /** A complete entry — every field required, matching the stored shape. */
 function entry(overrides: Partial<SalaryEntry> = {}): SalaryEntry {

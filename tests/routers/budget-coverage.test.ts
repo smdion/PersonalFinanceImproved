@@ -14,7 +14,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, beforeEach } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedBudgetProfile,
   adminSession,
@@ -27,6 +27,17 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
 import { goalClient } from "../helpers/goal-client";
 import { BudgetApiError } from "@/lib/budget-api/errors";
+import { budgetRouter } from "@/server/routers/budget";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { settingsRouter } from "@/server/routers/settings";
+import { syncRouter } from "@/server/routers/sync";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+  paycheck: paycheckRouter,
+  settings: settingsRouter,
+  sync: syncRouter,
+});
 
 vi.mock("@/lib/budget-api", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/budget-api")>();

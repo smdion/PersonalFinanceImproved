@@ -7,11 +7,16 @@ import "./setup-mocks";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   viewerSession,
 } from "./setup";
 import type { Session } from "next-auth";
+import { contributionRouter } from "@/server/routers/contribution";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+});
 
 const { loadLive } = vi.hoisted(() => ({
   loadLive: vi.fn(async () => []),

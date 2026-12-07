@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { vi, describe, it, expect, afterAll, beforeAll } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionProfile,
   seedJob,
   seedPerformanceAccount,
@@ -15,6 +15,11 @@ import {
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { SK_ACTIVE_CONTRIB_PROFILE_ID } from "@/lib/constants/settings-keys";
+import { contributionRouter } from "@/server/routers/contribution";
+
+const createTestCaller = createTestCallerFor({
+  contribution: contributionRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

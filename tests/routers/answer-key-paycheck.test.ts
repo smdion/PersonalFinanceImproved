@@ -40,7 +40,7 @@ import "./setup-mocks";
 import { afterAll, beforeAll, describe, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -50,6 +50,9 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { withheldThroughPeriod } from "@/lib/pure/paycheck/year-schedule";
 import { yearTotals } from "@/lib/pure/paycheck/year-totals";
 import { cents } from "../fixtures/answer-key";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({ paycheck: paycheckRouter });
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

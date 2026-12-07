@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedJob, seedPerson } from "./setup";
+import { createTestCallerFor, seedJob, seedPerson } from "./setup";
 import {
   checksPaidYtd,
   periodsBeforeStart,
@@ -16,6 +16,11 @@ import {
   householdWithheldSoFar,
   withheldThroughPeriod,
 } from "@/lib/pure/paycheck/year-schedule";
+import { paycheckRouter } from "@/server/routers/paycheck";
+
+const createTestCaller = createTestCallerFor({
+  paycheck: paycheckRouter,
+});
 
 const NOW = new Date("2026-08-14T12:00:00");
 const NEW_START = "2026-06-01";

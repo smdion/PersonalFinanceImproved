@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { describe, expect, it, vi } from "vitest";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedContributionAccount,
   seedContributionProfile,
   seedJob,
@@ -18,6 +18,15 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { computeJobNetPayPerCheck } from "@/server/services/paycheck/job-net-pay";
 import { applyContributionAccountEditsBatch } from "@/server/services/contributions/account-edits";
 import { refreshEntryRates } from "@/server/services/contributions/match-writes";
+import { contributionProfileRouter } from "@/server/routers/contribution-profiles";
+import { salaryProfileRouter } from "@/server/routers/salary-profiles";
+import { savingsRouter } from "@/server/routers/savings";
+
+const createTestCaller = createTestCallerFor({
+  contributionProfile: contributionProfileRouter,
+  salaryProfile: salaryProfileRouter,
+  savings: savingsRouter,
+});
 
 const REFUSED =
   /can't be read by this version of Ledgr, so they can't be changed/;
