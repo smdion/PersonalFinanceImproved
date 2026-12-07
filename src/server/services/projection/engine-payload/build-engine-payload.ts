@@ -351,8 +351,6 @@ export async function buildEnginePayload(
     await loadSwitchProfiles(db, profileSwitchOverrides, data.allJobs);
   inputWarnings.push(...switchWarnings, ...missingLimitsWarning, ...rateNotes);
   inputWarnings.push(...contributionProfileNotes(data, switchProfileMap));
-  inputWarnings.push(...years.notes);
-  inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
 
   const budgetChanges = budgetOverrideRows.filter(
     (o) => o.profileId === activeProfileId,
@@ -393,6 +391,8 @@ export async function buildEnginePayload(
     retirementProfile: retProfiles.find((p) => p.id === settings.profileId),
     opts: profileOpts,
   });
+  inputWarnings.push(...years.notes, ...retirementBudget.notes);
+  inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
   const expenseEndings = await loadExpenseEndings(db, {
     items: allBudgetItems,
     accumulation: {
