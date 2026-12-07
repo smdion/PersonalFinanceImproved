@@ -21,6 +21,20 @@ import { RefinanceImpact } from "@/components/debts/refinance-impact";
 import { WhatIfSection } from "@/components/debts/what-if-section";
 import { SyncBadge } from "@/components/net-worth/sync-badge";
 
+function NoActiveLoanCard({ hasHistory }: { hasHistory: boolean }) {
+  return (
+    <Card title="Mortgage">
+      <p className="text-faint text-sm">
+        {hasHistory
+          ? "No active mortgage loan."
+          : "No mortgage loans configured."}{" "}
+        Add one below to track amortization, equity, and payoff scenarios.
+      </p>
+      <MortgageSettings />
+    </Card>
+  );
+}
+
 export function LiabilitiesContent() {
   const [showSchedule, setShowSchedule] = useState<number | null>(null);
   const [showHistSchedule, setShowHistSchedule] = useState<number | null>(null);
@@ -147,13 +161,7 @@ export function LiabilitiesContent() {
       )}
 
       {!result || !hasLoans ? (
-        <Card title="Mortgage">
-          <p className="text-faint text-sm">
-            No mortgage loans configured. Add one below to track amortization,
-            equity, and payoff scenarios.
-          </p>
-          <MortgageSettings />
-        </Card>
+        <NoActiveLoanCard hasHistory={!!result?.historicalLoans.length} />
       ) : (
         <>
           {/* Active loan cards */}
@@ -193,21 +201,21 @@ export function LiabilitiesContent() {
             <RefinanceCalculator currentLoan={result.loans[0]!} />
           )}
 
-          {/* Historical loans */}
-          {result.historicalLoans.length > 0 && (
-            <HistoricalLoans
-              historicalLoans={result.historicalLoans}
-              loanHistory={result.loanHistory}
-              showHistSchedule={showHistSchedule}
-              onToggleHistSchedule={setShowHistSchedule}
-            />
-          )}
-
           {/* Loan refinance chain */}
           {result.loanHistory.length > 1 && (
             <RefinanceHistory loanHistory={result.loanHistory} />
           )}
         </>
+      )}
+
+      {/* Historical loans: shown with or without an active loan */}
+      {result && result.historicalLoans.length > 0 && (
+        <HistoricalLoans
+          historicalLoans={result.historicalLoans}
+          loanHistory={result.loanHistory}
+          showHistSchedule={showHistSchedule}
+          onToggleHistSchedule={setShowHistSchedule}
+        />
       )}
 
       {result && result.warnings.length > 0 && (

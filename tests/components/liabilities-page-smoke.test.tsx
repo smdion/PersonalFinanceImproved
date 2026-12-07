@@ -54,4 +54,19 @@ describe("Liabilities page", () => {
       },
     ]);
   });
+
+  it("with only inactive loans, says none is active and shows the historical loans", async () => {
+    const { caller } = page.household();
+    for (const loan of await caller.mortgage.mortgageLoans.list())
+      await caller.mortgage.mortgageLoans.update({
+        ...loan,
+        isActive: false,
+        paidOffDate: "2023-06-30",
+      });
+    page.fresh();
+    await page.mount();
+    expect(screen.getByText(/No active mortgage loan\./)).toBeTruthy();
+    expect(screen.queryByText(/No mortgage loans configured/)).toBeNull();
+    expect(screen.getByText("Historical Loans")).toBeTruthy();
+  });
 });
