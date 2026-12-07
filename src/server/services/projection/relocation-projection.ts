@@ -17,7 +17,7 @@ import {
   steadyStateMonthly,
 } from "@/lib/pure/retirement/relocation";
 import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
-import { earliestSafeMove } from "./relocation-earliest-move";
+import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
 import {
   purchaseCash,

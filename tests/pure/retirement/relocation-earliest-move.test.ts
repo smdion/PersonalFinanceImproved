@@ -1,7 +1,7 @@
 /** The Relocation tool's earliest safe move (relocation-earliest-move.ts), driven by a stub
  *  "does a move in this year still succeed" answer. */
 import { describe, expect, it } from "vitest";
-import { earliestSafeMove } from "@/server/services/projection/relocation-earliest-move";
+import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
 
 // The current scenario's working years 2030-2039, ages 40-49; each year ends $10,000 higher.
 const rows = Array.from({ length: 10 }, (_, i) => ({
