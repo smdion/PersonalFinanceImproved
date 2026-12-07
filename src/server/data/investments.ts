@@ -17,7 +17,8 @@ import {
 import { newestReportPerDay } from "@/lib/pure/sync/simplefin-holdings";
 import * as schema from "@/lib/db/schema";
 import { paysMedical } from "@/lib/config/account-types";
-import { addDays, utcDayOf } from "@/lib/utils/date";
+import { addDays } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import {
   balanceAsOf,
   effectiveTransactionKind,
@@ -72,7 +73,7 @@ type AccountInfo = {
   accountType: string | null;
   /** The tracked account's own owner (null for joint or unlinked). */
   accountOwnerPersonId: number | null;
-  /** The feed's last reported balance and the UTC day it's from. */
+  /** The feed's last reported balance and the household's day it's from. */
   balance: number | null;
   balanceDay: string | null;
   performanceAccountId: number | null;
@@ -150,7 +151,7 @@ export async function loadFeedContext(db: Db): Promise<FeedContext> {
       ? (subByKey.get(r.subKey)?.ownerPersonId ?? null)
       : null,
     balance: toNumber(r.balance),
-    balanceDay: r.balanceDate ? utcDayOf(r.balanceDate) : null,
+    balanceDay: r.balanceDate ? calendarDateOf(r.balanceDate) : null,
     reportedAt: r.balanceDate,
     lastSeenAt: r.lastSeenAt,
   }));
@@ -261,7 +262,7 @@ export async function loadAccounts(db: Db): Promise<Map<number, AccountInfo>> {
           accountType: feeds ? r.accountType : null,
           accountOwnerPersonId: feeds ? r.accountOwnerPersonId : null,
           balance: r.lastBalance === null ? null : toNumber(r.lastBalance),
-          balanceDay: r.lastBalanceDate ? utcDayOf(r.lastBalanceDate) : null,
+          balanceDay: r.lastBalanceDate && calendarDateOf(r.lastBalanceDate),
           performanceAccountId: feeds ? r.performanceAccountId : null,
           subKey:
             feeds && r.performanceAccountId != null
@@ -277,7 +278,7 @@ export async function loadAccounts(db: Db): Promise<Map<number, AccountInfo>> {
 
 type BalanceHistory = Map<number, { day: string; balance: number }[]>;
 
-/** Each account's stored balances by UTC day, ascending — input to {@link balanceAsOf}. */
+/** Each account's stored balances by the household's day, ascending — input to {@link balanceAsOf}. */
 export async function loadBalanceHistory(db: Db): Promise<BalanceHistory> {
   const rows = await db
     .select()
@@ -286,7 +287,8 @@ export async function loadBalanceHistory(db: Db): Promise<BalanceHistory> {
   const history: BalanceHistory = new Map();
   for (const r of rows) {
     const list = history.get(r.simplefinAccountId) ?? [];
-    list.push({ day: utcDayOf(r.balanceDate), balance: Number(r.balance) });
+    const day = calendarDateOf(r.balanceDate);
+    list.push({ day, balance: Number(r.balance) });
     history.set(r.simplefinAccountId, list);
   }
   return history;

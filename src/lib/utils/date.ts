@@ -62,8 +62,8 @@ export function localMidnight(date: Date): Date {
 }
 
 /**
- * UTC calendar day (YYYY-MM-DD) of a timestamp: institutions post in UTC, so this
- * is an internal key, never compared to a local "today" (use calendarDateOf).
+ * UTC calendar day (YYYY-MM-DD) of a timestamp: the pay calendar's day and day arithmetic.
+ * The household's day of an instant is calendarDateOf.
  */
 export function utcDayOf(date: Date): string {
   return date.toISOString().slice(0, 10);

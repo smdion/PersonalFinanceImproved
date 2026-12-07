@@ -2,7 +2,7 @@
  * SimpleFIN's transaction window: the start a sync asks for, the accounts
  * that hold it back, and the warning for days it can't send any more.
  */
-import { utcDayOf } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { formatDate } from "@/lib/utils/format";
 import { MS_PER_DAY } from "@/lib/constants";
 import {
@@ -71,9 +71,9 @@ export function windowGapWarnings(
   if (!lastSyncedAt) return [];
   const wanted = lastSyncedAt.getTime() - WINDOW_OVERLAP_DAYS * MS_PER_DAY;
   if (wanted >= windowStart.getTime()) return [];
-  const from = formatDate(utcDayOf(new Date(wanted)), "medium");
+  const from = formatDate(calendarDateOf(new Date(wanted)), "medium");
   const through = formatDate(
-    utcDayOf(new Date(windowStart.getTime() - 1)),
+    calendarDateOf(new Date(windowStart.getTime() - 1)),
     "medium",
   );
   if (out.length === 0) return [unsyncedWindowWarning(from, through)];

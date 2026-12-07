@@ -6,7 +6,8 @@ import { changeSinceSnapshot } from "@/lib/pure/accounts/current-balances";
 import { loadCurrentBalances } from "@/server/services/investments/current-balances";
 import { createTRPCRouter, portfolioProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
-import { addDays, utcDayOf } from "@/lib/utils/date";
+import { addDays } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { accountInsight } from "@/lib/pure/investments/account-insights";
 import { tracksCostBasis } from "@/lib/config/account-types";
 import {
@@ -33,7 +34,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
    * link status, holdings, and deposits against the paycheck setup.
    */
   computeAccountInsights: portfolioProcedure.query(async ({ ctx }) => {
-    const today = utcDayOf(ctx.scope.asOf);
+    const today = ctx.scope.today;
     const since = addDays(today, -RECENT_ACTIVITY_DAYS);
     const [context, accounts, mix, holdings, coverage, perfRows] =
       await Promise.all([
@@ -92,7 +93,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
         snapshotCovered:
           snapshotDate !== null &&
           coverage !== null &&
-          utcDayOf(coverage) <= snapshotDate,
+          calendarDateOf(coverage) <= snapshotDate,
         depositsSince: since,
         sendsTransactions: sentTransactions(
           [...ids],
@@ -160,7 +161,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
       })
       .filter((a): a is NonNullable<typeof a> => a !== null);
     const days: string[] = [];
-    const today = utcDayOf(ctx.scope.asOf);
+    const today = ctx.scope.today;
     for (let d = addDays(snapshotDate, 1); d <= today; d = addDays(d, 1))
       days.push(d);
     return {

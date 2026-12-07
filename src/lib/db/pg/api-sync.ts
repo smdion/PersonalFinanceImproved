@@ -450,7 +450,7 @@ export const investmentTransactions = pgTable(
       .references(() => simplefinAccounts.id, { onDelete: "restrict" }),
     /** SimpleFIN transaction id — unique only within its account. */
     externalId: text("external_id").notNull(),
-    /** Institution posting date (UTC date of SimpleFIN `posted`). */
+    /** Institution posting date: the household's day of SimpleFIN `posted` (older rows can hold its UTC day). */
     posted: date("posted").notNull(),
     transacted: date("transacted"),
     amount: decimal("amount", { precision: 14, scale: 2 }).notNull(),

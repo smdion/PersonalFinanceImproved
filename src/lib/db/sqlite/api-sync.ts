@@ -423,7 +423,7 @@ export const investmentTransactions = sqliteTable(
       .references(() => simplefinAccounts.id, { onDelete: "restrict" }),
     /** SimpleFIN transaction id — unique only within its account. */
     externalId: text("external_id").notNull(),
-    /** Institution posting date (UTC date of SimpleFIN `posted`). */
+    /** Institution posting date: the household's day of SimpleFIN `posted` (older rows can hold its UTC day). */
     posted: text("posted").notNull(),
     transacted: text("transacted"),
     amount: decimalText("amount").notNull(),

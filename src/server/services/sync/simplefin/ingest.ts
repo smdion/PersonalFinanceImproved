@@ -13,6 +13,7 @@ import {
 import { planReconcile } from "@/lib/pure/sync/simplefin-reconcile";
 import { classifySimplefinTransaction } from "@/lib/pure/sync/simplefin-transactions";
 import { addDays, utcDayOf } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { valuationDateFor } from "@/lib/pure/investments/market-calendar";
 import { paysMedical } from "@/lib/config/account-types";
 import { toDecimalColumn } from "@/lib/utils/math";
@@ -32,10 +33,11 @@ export type IngestSummary = {
   warnings: string[];
 };
 
-/** UTC calendar day of a SimpleFIN `posted` timestamp (seconds). */
-function postedDay(posted: number): string {
-  return utcDayOf(new Date(posted * 1000));
-}
+/** The household's day of a SimpleFIN timestamp (seconds). */
+const postedDay = (seconds: number) => calendarDateOf(new Date(seconds * 1000));
+/** The latest day any zone (up to UTC+14) gives an instant before the window start. */
+const windowDay = (start: Date) =>
+  utcDayOf(new Date(start.getTime() + 14 * 3_600_000));
 
 async function ensureSecurity(
   db: Db,
@@ -518,7 +520,7 @@ export async function ingestInvestmentData(
       reg.id,
       account,
       redactCardSpending,
-      utcDayOf(args.windowStart),
+      windowDay(args.windowStart),
       args.accountIdsWithErrors.has(account.id),
       summary,
       label,

@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { checkStoredStamp } from "@/lib/db/stored-setting";
 import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/sync";
-import { utcDayOf } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { mixFor } from "@/lib/pure/investments/flow-suggestions";
 import {
   rowsPerAccount,
@@ -69,15 +69,15 @@ export async function loadPerformanceSuggestions(
     year,
     stamped:
       stampRead.fits && stampRead.value !== undefined
-        ? utcDayOf(new Date(stampRead.value))
+        ? calendarDateOf(new Date(stampRead.value))
         : null,
     feeds: context.feeds,
     subs: context.subs,
     lastTransactionDay: context.lastTransactionDay,
     ledger,
     flows,
-    coverageStart: coverage ? utcDayOf(coverage) : null,
-    today: utcDayOf(asOf),
+    coverageStart: coverage ? calendarDateOf(coverage) : null,
+    today: calendarDateOf(asOf),
   };
   const accounts = perfRows.map((r) => {
     const rowsOnAccount = perAccount.get(r.performanceAccountId) ?? 1;

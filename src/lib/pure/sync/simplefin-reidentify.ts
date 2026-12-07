@@ -1,6 +1,7 @@
 /** The stored SimpleFIN account a newly reported id belongs to, when only
  *  the id changed (an institution re-added in SimpleFIN Bridge). Pure; the
  *  sync applies the plan before its account upsert. */
+import { addDays } from "@/lib/utils/date";
 
 export type StoredFeedIdentity = {
   id: number;
@@ -230,9 +231,9 @@ type StoredTxn = {
   voided: boolean;
 };
 
-/** The copy's transactions that are the kept row's under a new SimpleFIN
- *  id (a re-added institution mints new ones): same day, amount, pending
- *  state and text (or one side redacted). One to one, in id order. */
+/** The copy's transactions that are the kept row's under a new SimpleFIN id (a re-added
+ *  institution mints new ones): same amount, pending state and text (or one side redacted), on
+ *  the same day first, then a day apart (a stored day can be another zone's). One to one. */
 export function pairCopiedTransactions(
   kept: readonly StoredTxn[],
   copy: readonly StoredTxn[],
@@ -244,20 +245,30 @@ export function pairCopiedTransactions(
     .sort((a, b) => a.id - b.id)
     .filter((k) => !k.voided && !copyExts.has(k.externalId));
   const pairs: { keptId: number; copyId: number; externalId: string }[] = [];
-  for (const c of [...copy].sort((a, b) => a.id - b.id)) {
-    if (keptExts.has(c.externalId)) continue;
-    const i = open.findIndex(
-      (k) =>
-        k.posted === c.posted &&
-        k.amount === c.amount &&
-        k.pending === c.pending &&
-        (k.description === c.description ||
-          k.description === redacted ||
-          c.description === redacted),
-    );
-    if (i < 0) continue;
-    pairs.push({ keptId: open[i]!.id, copyId: c.id, externalId: c.externalId });
-    open.splice(i, 1);
+  const waiting = [...copy]
+    .sort((a, b) => a.id - b.id)
+    .filter((c) => !keptExts.has(c.externalId));
+  for (const days of [0, 1]) {
+    for (const c of [...waiting]) {
+      const near = [-days, 0, days].map((n) => addDays(c.posted, n));
+      const i = open.findIndex(
+        (k) =>
+          near.includes(k.posted) &&
+          k.amount === c.amount &&
+          k.pending === c.pending &&
+          (k.description === c.description ||
+            k.description === redacted ||
+            c.description === redacted),
+      );
+      if (i < 0) continue;
+      pairs.push({
+        keptId: open[i]!.id,
+        copyId: c.id,
+        externalId: c.externalId,
+      });
+      open.splice(i, 1);
+      waiting.splice(waiting.indexOf(c), 1);
+    }
   }
   return pairs;
 }

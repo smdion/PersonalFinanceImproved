@@ -355,6 +355,29 @@ describe("pairCopiedTransactions", () => {
       ),
     ).toEqual([{ keptId: 1, copyId: 10, externalId: "new-a" }]);
   });
+
+  it("pairs a kept row a day off (stored on its UTC day) after every exact day", () => {
+    expect(
+      pairCopiedTransactions(
+        [txn(1, "old-a", { posted: "2026-10-16" }), txn(2, "old-b")],
+        [txn(10, "new-a"), txn(11, "new-b"), txn(12, "new-c")],
+        "Medical withdrawal",
+      ),
+    ).toEqual([
+      { keptId: 2, copyId: 10, externalId: "new-a" },
+      { keptId: 1, copyId: 11, externalId: "new-b" },
+    ]);
+  });
+
+  it("never pairs rows two days apart", () => {
+    expect(
+      pairCopiedTransactions(
+        [txn(1, "old-a", { posted: "2026-10-17" })],
+        [txn(10, "new-a")],
+        "Medical withdrawal",
+      ),
+    ).toEqual([]);
+  });
 });
 
 describe("errorScope", () => {

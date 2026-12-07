@@ -146,7 +146,7 @@ export function suggestPerformanceRow(
   r: StoredPerformanceRow,
   c: {
     year: number;
-    /** When Performance was last saved (UTC day), if ever. */
+    /** When Performance was last saved (the household's day), if ever. */
     stamped: string | null;
     rowsOnAccount: number;
     feeds: readonly FeedAccount[];
@@ -245,7 +245,7 @@ type StoredBasisRow = {
   latestConversionYear: number | null;
   /** Carried forward at year end. */
   isSeeded: boolean;
-  /** UTC day it was last saved. */
+  /** The household's day it was last saved. */
   updatedDay: string;
   /** Same account and owner's row last year, if any. */
   prior: { contributionBasis: number; conversionBasis: number } | null;

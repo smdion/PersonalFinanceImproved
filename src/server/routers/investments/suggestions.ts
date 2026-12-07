@@ -13,7 +13,8 @@ import {
   isTaxFreeBucket,
 } from "@/lib/config/account-types";
 import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/sync";
-import { addDays, utcDayOf } from "@/lib/utils/date";
+import { addDays } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { mixFor } from "@/lib/pure/investments/flow-suggestions";
 import {
   rowsPerAccount,
@@ -62,7 +63,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
         .from(schema.performanceAccounts),
     ]);
     const { feeds, subs, snapshotDate, lastTransactionDay } = context;
-    const today = utcDayOf(ctx.scope.asOf);
+    const today = ctx.scope.today;
     const recentSince = addDays(today, -RECENT_ACTIVITY_DAYS);
     // Placing contributions uses this year's paycheck setup at a flat rate,
     // which isn't fair across a year end or a long gap; then the change is
@@ -206,7 +207,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             ...own,
             latestConversionYear: r.latestConversionYear,
             isSeeded: r.isSeeded,
-            updatedDay: utcDayOf(r.updatedAt),
+            updatedDay: calendarDateOf(r.updatedAt),
             prior: prior ? figures(prior) : null,
           },
           {
@@ -217,7 +218,7 @@ export const investmentSuggestionsRouter = createTRPCRouter({
             accountMix: mixFor(mix, r.performanceAccountId, r.ownerPersonId),
             ledger,
             flows,
-            coverageStart: coverage ? utcDayOf(coverage) : null,
+            coverageStart: coverage ? calendarDateOf(coverage) : null,
             isRothTaxType: isTaxFreeBucket,
           },
         );

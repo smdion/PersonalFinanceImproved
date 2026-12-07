@@ -5,7 +5,7 @@ import * as schema from "@/lib/db/schema";
 import { flowsSince } from "@/lib/pure/net-worth/snapshot-flows";
 import { getTransactionCoverageStart } from "@/server/services/sync/simplefin/sync";
 import { REDACTED_MEDICAL_DESCRIPTION } from "@/server/services/sync/simplefin/ingest";
-import { utcDayOf } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { INVESTMENT_TRANSACTION_KIND_LABELS } from "@/lib/config/display-labels";
 import {
   countedFeed,
@@ -40,7 +40,7 @@ export const investmentSnapshotFlowsRouter = createTRPCRouter({
       ]);
       const linkedIds = new Set(linked.map((l) => l.id));
       const covered =
-        coverageStart !== null && utcDayOf(coverageStart) <= input.since;
+        coverageStart !== null && calendarDateOf(coverageStart) <= input.since;
       // Recent activity has the same scope as the total beside it: feeds
       // counted toward the Live Balance.
       const counted = rows.filter((r) => linkedIds.has(r.simplefinAccountId));

@@ -6,7 +6,7 @@ import { z } from "zod/v4";
 import { zYear } from "@/lib/utils/zod-fields";
 import { and, eq, gte, inArray, lte } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
-import { utcDayOf } from "@/lib/utils/date";
+import { calendarDateOf } from "@/lib/utils/calendar-date";
 import { mergeSettingAtomically } from "@/server/data/settings";
 import type { Db, DbOrTx } from "@/lib/db";
 
@@ -103,7 +103,7 @@ export async function recordFill(
         record.baselines[row] = baseline;
     for (const { id } of known) record.counted[id] = fill.counted[id]!;
     // Only forward, and never past today or the year.
-    const today = utcDayOf(asOf);
+    const today = calendarDateOf(asOf);
     const through = (record.estimatedThrough ??= {});
     for (const [row, d] of Object.entries(fill.estimatedThrough ?? {}))
       if (
