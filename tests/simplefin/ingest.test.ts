@@ -87,7 +87,7 @@ describe("ingestInvestmentData", () => {
     ingestInvestmentData(ctx.rawDb, {
       accounts,
       registry,
-      windowStart: "2026-05-01",
+      windowStart: new Date("2026-05-01T00:00:00Z"),
       accountIdsWithErrors: new Set(accountIdsWithErrors),
       accountIdsWithUntrustedBalance: new Set(accountIdsWithUntrustedBalance),
       now: new Date(),
@@ -419,7 +419,7 @@ describe("ingestInvestmentData", () => {
       ingestInvestmentData(ctx.rawDb, {
         accounts: [account({ id: "sf-ira", transactions: [old] })],
         registry,
-        windowStart,
+        windowStart: new Date(`${windowStart}T00:00:00Z`),
         accountIdsWithErrors: new Set(),
         accountIdsWithUntrustedBalance: new Set(),
         now: new Date(),

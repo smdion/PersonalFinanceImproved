@@ -30,7 +30,6 @@ import {
   transactionWindowStart,
   windowGapWarnings,
 } from "@/lib/pure/sync/simplefin-window";
-import { utcDayOf } from "@/lib/utils/date";
 import { toDecimalColumn } from "@/lib/utils/math";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
 import type { Db, DbOrTx } from "@/lib/db";
@@ -406,7 +405,7 @@ export async function runSimplefinSync(
             },
           ]),
         ),
-        windowStart: utcDayOf(windowStart),
+        windowStart,
         accountIdsWithErrors: new Set(accountIdsWithErrors),
         accountIdsWithUntrustedBalance: new Set(accountIdsWithUntrustedBalance),
         now: asOfDate,

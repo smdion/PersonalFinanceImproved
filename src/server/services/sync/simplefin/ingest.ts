@@ -439,8 +439,8 @@ export async function ingestInvestmentData(
       string,
       { id: number; linkedPerformanceAccountId: number | null }
     >;
-    /** "YYYY-MM-DD" — the start-date requested from SimpleFIN. */
-    windowStart: string;
+    /** The start-date requested from SimpleFIN. */
+    windowStart: Date;
     accountIdsWithErrors: ReadonlySet<string>;
     accountIdsWithUntrustedBalance: ReadonlySet<string>;
     now: Date;
@@ -518,7 +518,7 @@ export async function ingestInvestmentData(
       reg.id,
       account,
       redactCardSpending,
-      args.windowStart,
+      utcDayOf(args.windowStart),
       args.accountIdsWithErrors.has(account.id),
       summary,
       label,
