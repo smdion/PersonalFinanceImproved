@@ -2,16 +2,6 @@
 
 import { BUDGET_SERVICES, isBudgetApiService } from "../budget-apps";
 
-/** Said wherever a budget app's link shows while it names a deleted budget
- *  profile: the sync reads and writes the active one. */
-export const STALE_SYNC_LINK_NOTE =
-  "The budget profile linked for sync no longer exists, so sync uses the active profile. Choose a profile in Settings → Integrations.";
-
-/** Said on the budget page while a budget app is connected with no profile chosen: the sync
- *  reads and writes the active one. */
-export const NO_SYNC_PROFILE_NOTE =
-  "No budget profile is chosen for sync, so sync uses the active profile. Choose a profile in Settings → Integrations.";
-
 /** Said when a push stops before any write: the item's link names a
  *  category missing from the budget app. */
 export function orphanedLinkRefusal(service: string, itemName?: string) {

@@ -54,6 +54,27 @@ describe("RbacGroupsSettings smoke", () => {
     expect(screen.getByDisplayValue("ledgr-scenario")).toBeInTheDocument();
   });
 
+  it("names each permission as the notes that cite it do", () => {
+    setQuery("settings.rbacGroups.get", {
+      ...mockData,
+      permissions: [
+        ...mockData.permissions,
+        {
+          permission: "contributionProfile" as const,
+          group: "ledgr-contributionProfile",
+          isCustom: false,
+        },
+      ],
+    });
+    render(<RbacGroupsSettings />);
+    const labels = [...document.querySelectorAll("label")].map(
+      (el) => el.textContent,
+    );
+    expect(labels).toEqual(
+      expect.arrayContaining(["Plan", "Budget", "Contribution Profile"]),
+    );
+  });
+
   it("flags a permission row as custom when isCustom is true", () => {
     render(<RbacGroupsSettings />);
     expect(screen.getByText("custom")).toBeInTheDocument();

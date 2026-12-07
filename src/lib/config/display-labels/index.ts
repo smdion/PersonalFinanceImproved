@@ -15,4 +15,5 @@ export * from "./budget-profiles";
 export * from "./owners";
 export * from "./people";
 export * from "./remedy";
+export * from "./sync-profile";
 export * from "./debts";

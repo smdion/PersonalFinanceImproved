@@ -6,6 +6,7 @@ import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { Badge } from "@/components/ui/badge";
+import { PERMISSION_LABELS } from "@/lib/config/display-labels";
 
 export function RbacGroupsSettings() {
   const utils = trpc.useUtils();
@@ -176,12 +177,8 @@ export function RbacGroupsSettings() {
 
           {data.permissions.map((p) => (
             <div key={p.permission} className="flex items-center gap-3">
-              <label className="text-secondary w-32 shrink-0 text-sm font-medium capitalize">
-                {
-                  // Display-only: the stored permission key is "scenario";
-                  // the UI calls it "Plan".
-                  p.permission === "scenario" ? "Plan" : p.permission
-                }
+              <label className="text-secondary w-32 shrink-0 text-sm font-medium">
+                {PERMISSION_LABELS[p.permission]}
               </label>
               <input
                 type="text"

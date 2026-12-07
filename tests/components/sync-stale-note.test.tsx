@@ -8,13 +8,32 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { resetTrpcMock } from "./trpc-mock";
 import {
-  NO_SYNC_PROFILE_NOTE,
-  STALE_SYNC_LINK_NOTE,
+  noSyncProfileNote,
+  staleSyncLinkNote,
 } from "@/lib/config/display-labels";
+import { canTakeStep } from "@/lib/context/user-context";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+const adminUser = { name: "Alex", role: "admin" as const, permissions: [] };
+/** Can pull and push the budget, but choosing the sync profile is admin-only. */
+const budgetUser = {
+  name: "Sam",
+  role: "viewer" as const,
+  permissions: ["budget" as const, "sync" as const],
+};
+let currentUser: typeof adminUser | typeof budgetUser = adminUser;
+
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => currentUser,
+}));
+
+const asAdmin = canTakeStep(adminUser);
+const budgetHolder = canTakeStep(budgetUser);
+const STALE_SYNC_LINK_NOTE = staleSyncLinkNote(asAdmin);
+const NO_SYNC_PROFILE_NOTE = noSyncProfileNote(asAdmin);
 
 import { DriftBanner } from "@/components/settings/integrations/drift-banner";
 import { BudgetProfileSidebar } from "@/components/budget/budget-profile-sidebar";
@@ -22,7 +41,10 @@ import type { BudgetProfileListEntry } from "@/components/budget/types";
 import { BudgetSummaryBar } from "@/components/budget/budget-summary-bar";
 import { BudgetPageContext } from "@/components/budget/budget-page-context";
 
-beforeEach(() => resetTrpcMock());
+beforeEach(() => {
+  resetTrpcMock();
+  currentUser = adminUser;
+});
 
 describe("DriftBanner", () => {
   const profile = (staleLink: boolean) =>
@@ -125,6 +147,23 @@ describe("BudgetSummaryBar", () => {
     renderBar({ id: 2, stale: false });
     expect(screen.queryByTitle(NO_SYNC_PROFILE_NOTE)).toBeNull();
   });
+
+  it("tells a reader who can't choose the sync profile that an admin can", () => {
+    currentUser = budgetUser;
+    const stale = renderBar({ id: 1, stale: true });
+    expect(
+      screen.getByTitle(
+        "The budget profile linked for sync no longer exists, so sync uses the active profile. An admin can choose a profile in Settings → Integrations.",
+      ),
+    ).toBeTruthy();
+    stale.unmount();
+    renderBar(null);
+    expect(
+      screen.getByTitle(
+        "No budget profile is chosen for sync, so sync uses the active profile. An admin can choose a profile in Settings → Integrations.",
+      ),
+    ).toBeTruthy();
+  });
 });
 
 describe("BudgetProfileSidebar", () => {
@@ -172,5 +211,16 @@ describe("BudgetProfileSidebar", () => {
     renderSidebar({ id: 2, stale: false });
     expect(screen.queryAllByTitle(STALE_SYNC_LINK_NOTE)).toHaveLength(0);
     expect(screen.getByText(/→ Full/)).toBeTruthy();
+  });
+
+  it("tells a reader who can't choose the sync profile that an admin can", () => {
+    currentUser = budgetUser;
+    renderSidebar({ id: 1, stale: true });
+    expect(
+      screen.getAllByTitle(staleSyncLinkNote(budgetHolder))[0]!.textContent,
+    ).toContain("Full");
+    expect(staleSyncLinkNote(budgetHolder)).toContain(
+      "An admin can choose a profile in Settings → Integrations.",
+    );
   });
 });

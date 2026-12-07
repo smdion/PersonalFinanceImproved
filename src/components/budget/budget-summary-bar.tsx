@@ -12,9 +12,10 @@ import { computeTotalSinking, computeUnallocated } from "./helpers";
 import { ProfileViewingBadge } from "./profile-viewing-badge";
 import { Badge } from "@/components/ui/badge";
 import {
-  NO_SYNC_PROFILE_NOTE,
-  STALE_SYNC_LINK_NOTE,
+  noSyncProfileNote,
+  staleSyncLinkNote,
 } from "@/lib/config/display-labels";
+import { canTakeStep, useUser } from "@/lib/context/user-context";
 import type { ColumnResult, PayrollBreakdown, SinkingFundLine } from "./types";
 
 type Props = {
@@ -62,11 +63,12 @@ function SyncBadge({
   column: string | undefined;
   stale: boolean;
 }) {
+  const canTake = canTakeStep(useUser());
   return (
     <Badge
       color={stale ? "amber" : "blue"}
       case="normal"
-      title={stale ? STALE_SYNC_LINK_NOTE : undefined}
+      title={stale ? staleSyncLinkNote(canTake) : undefined}
     >
       ⇄ {apiService.toUpperCase()} → {column ?? "Unknown"}
     </Badge>
@@ -76,6 +78,7 @@ function SyncBadge({
 /** Why this profile shows no sync buttons: the link names another profile, or none is chosen,
  *  so the sync uses the active profile. */
 function SyncLinkNote({ linked }: { linked: boolean }) {
+  const canTake = canTakeStep(useUser());
   return linked ? (
     <span
       className="text-caption text-amber-600"
@@ -84,7 +87,10 @@ function SyncLinkNote({ linked }: { linked: boolean }) {
       Sync: linked to another profile
     </span>
   ) : (
-    <span className="text-caption text-muted" title={NO_SYNC_PROFILE_NOTE}>
+    <span
+      className="text-caption text-muted"
+      title={noSyncProfileNote(canTake)}
+    >
       Sync: no profile chosen (uses the active profile)
     </span>
   );

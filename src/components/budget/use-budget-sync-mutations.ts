@@ -7,6 +7,7 @@
 
 import { trpc } from "@/lib/trpc";
 import { toast } from "@/lib/hooks/use-toast";
+import { canTakeStep, useUser } from "@/lib/context/user-context";
 import {
   formatSyncResultToast,
   withStaleLink,
@@ -19,6 +20,7 @@ import { useInvalidateBudget } from "./use-invalidate-budget";
 export function useBudgetSyncMutations() {
   const { invalidateSummary } = useInvalidateBudget();
   const { data: activeBudgetApi } = trpc.sync.getActiveBudgetApi.useQuery();
+  const canTake = canTakeStep(useUser());
 
   const syncFromApi = trpc.budget.syncBudgetFromApi.useMutation({
     onSuccess: (data) => {
@@ -34,6 +36,7 @@ export function useBudgetSyncMutations() {
             data.skippedUnwritable,
           ),
           data.staleLink,
+          canTake,
         ),
       );
     },
@@ -61,6 +64,7 @@ export function useBudgetSyncMutations() {
             data.skipped,
           ),
           data.staleLink,
+          canTake,
         ),
       );
     },

@@ -20,6 +20,10 @@ import type { PreviewData } from "@/components/settings/integrations-types";
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+}));
 
 import { PreviewPanel } from "@/components/settings/integrations-preview-panel";
 

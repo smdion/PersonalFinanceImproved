@@ -6,7 +6,8 @@
  * several profiles. Mutations live in `useIntegrationDriftMutations`.
  */
 import { useId } from "react";
-import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
+import { staleSyncLinkNote } from "@/lib/config/display-labels";
+import { canTakeStep, useUser } from "@/lib/context/user-context";
 import type { PreviewData, Service } from "../integrations-types";
 import { useIntegrationDriftMutations } from "./use-integration-drift-mutations";
 
@@ -23,12 +24,13 @@ export function DriftBanner({ service, profile, totalDrifted }: Props) {
     setLinkedColumn: setLinkedColumnMut,
   } = useIntegrationDriftMutations();
   const id = useId();
+  const canTake = canTakeStep(useUser());
 
   return (
     <>
       {profile.staleLink && (
         <p className="rounded border border-amber-200 bg-amber-50 p-2 text-xs text-amber-700">
-          {STALE_SYNC_LINK_NOTE}
+          {staleSyncLinkNote(canTake)}
         </p>
       )}
       {totalDrifted > 0 && (

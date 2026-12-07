@@ -12,6 +12,10 @@ const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }));
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
 }));
+vi.mock("@/lib/context/user-context", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/context/user-context")>()),
+  useUser: () => ({ name: "Alex", role: "admin", permissions: [] }),
+}));
 vi.mock("@/lib/hooks/use-toast", () => ({
   toast: { error: toastError, success: vi.fn(), info: vi.fn() },
 }));

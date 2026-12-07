@@ -4,7 +4,7 @@ import {
   PUSH_SKIP_WHY,
   type PushSkipReason,
 } from "@/lib/config/push-skip-labels";
-import { STALE_SYNC_LINK_NOTE } from "@/lib/config/display-labels";
+import { staleSyncLinkNote, type CanTake } from "@/lib/config/display-labels";
 
 /** Success-toast wording for a push/pull to an external budget API, shared so
  *  every sync toast reads the same. */
@@ -70,8 +70,12 @@ export function withUnreadableItems(
 
 /** A push or pull toast that says the sync wrote the active profile because
  *  its link names a deleted one (`staleLink`). */
-export function withStaleLink(message: string, staleLink: boolean): string {
-  return staleLink ? `${message} — ${STALE_SYNC_LINK_NOTE}` : message;
+export function withStaleLink(
+  message: string,
+  staleLink: boolean,
+  canTake: CanTake,
+): string {
+  return staleLink ? `${message} — ${staleSyncLinkNote(canTake)}` : message;
 }
 
 /** A pull toast with the items it left out because their saved amounts have
