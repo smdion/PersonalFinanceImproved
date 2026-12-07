@@ -99,3 +99,32 @@ export const retirementProfilePeople = pgTable(
     index("retirement_profile_people_person_id_idx").on(table.personId),
   ],
 );
+
+/**
+ * The Retirement budget's changes by year: a household row on its profile, the monthly budget
+ * the projection spends from that year on, until the next change.
+ */
+export const retirementBudgetChanges = pgTable(
+  "retirement_budget_changes",
+  {
+    id: serial("id").primaryKey(),
+    profileId: integer("profile_id")
+      .notNull()
+      .references(() => retirementProfiles.id, { onDelete: "cascade" }),
+    projectionYear: integer("projection_year").notNull(),
+    overrideMonthlyBudget: decimal("override_monthly_budget", {
+      precision: 14,
+      scale: 2,
+    }).notNull(),
+    notes: text("notes"),
+    createdBy: text("created_by"),
+    updatedBy: text("updated_by"),
+  },
+  (table) => [
+    uniqueIndex("retirement_budget_changes_profile_year_idx").on(
+      table.profileId,
+      table.projectionYear,
+    ),
+    index("retirement_budget_changes_profile_id_idx").on(table.profileId),
+  ],
+);

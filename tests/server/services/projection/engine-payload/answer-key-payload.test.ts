@@ -316,6 +316,50 @@ describe("answer key: the Retirement budget every screen runs on (spending-terms
       );
     });
   });
+
+  describe("budget changes by year", () => {
+    // Each Retirement Profile holds its own changes; the payload sends the
+    // viewed profile's, whoever typed them.
+    it("sends the active Retirement Profile's changes and no other profile's", async () => {
+      const first = firstProfile(db);
+      const { id: second } = db
+        .insert(sqliteSchema.retirementProfiles)
+        .values({ name: "Second Plan" })
+        .returning({ id: sqliteSchema.retirementProfiles.id })
+        .get();
+      db.insert(sqliteSchema.retirementBudgetChanges)
+        .values([
+          {
+            profileId: first,
+            projectionYear: 2040,
+            overrideMonthlyBudget: "4000.00",
+          },
+          {
+            profileId: second,
+            projectionYear: 2045,
+            overrideMonthlyBudget: "3000.00",
+          },
+        ])
+        .run();
+      try {
+        const data = await fetchRetirementData(appDb, {});
+        const payload = await buildEnginePayload(appDb, data, {
+          asOf: new Date(),
+        });
+        expect(
+          payload!.baseEngineInput.budgetOverrides.map((o) => [
+            o.year,
+            o.value,
+          ]),
+        ).toEqual([[2040, 4000]]);
+      } finally {
+        db.delete(sqliteSchema.retirementBudgetChanges).run();
+        db.delete(sqliteSchema.retirementProfiles)
+          .where(eq(sqliteSchema.retirementProfiles.id, second))
+          .run();
+      }
+    });
+  });
 });
 
 describe("answer key: over-limit money overflows (verdict E8, decision C4)", () => {

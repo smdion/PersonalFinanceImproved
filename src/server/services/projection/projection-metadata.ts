@@ -336,15 +336,13 @@ export function projectionMetadata(data: Run["data"], payload: Payload) {
       notes: o.notes,
     })),
     salaryByPerson,
-    dbBudgetOverrides: budgetOverrideRows
-      .filter((o) => o.personId === primaryPerson.id)
-      .map((o) => ({
-        id: o.id,
-        personId: o.personId,
-        projectionYear: o.projectionYear,
-        overrideMonthlyBudget: toNumber(o.overrideMonthlyBudget),
-        notes: o.notes,
-      })),
+    dbBudgetOverrides: budgetOverrideRows.map((o) => ({
+      id: o.id,
+      profileId: o.profileId,
+      projectionYear: o.projectionYear,
+      overrideMonthlyBudget: toNumber(o.overrideMonthlyBudget),
+      notes: o.notes,
+    })),
     primaryPersonId: primaryPerson.id,
     settings: projectionSettings(payload),
     perPersonSettings,

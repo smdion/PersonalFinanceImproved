@@ -88,6 +88,9 @@ const DELETE_ROWS: Record<
         .delete(schema.retirementSettings)
         .where(eq(schema.retirementSettings.profileId, id));
       await tx
+        .delete(schema.retirementBudgetChanges)
+        .where(eq(schema.retirementBudgetChanges.profileId, id));
+      await tx
         .delete(schema.retirementProfiles)
         .where(eq(schema.retirementProfiles.id, id));
     });

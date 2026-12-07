@@ -23,9 +23,8 @@ import { personForSave } from "@/server/services/household/person-for-save";
 import { personForUpdate } from "@/server/services/household/person-for-update";
 
 const salaryBounds = fitsColumnsOf(schema.retirementSalaryOverrides);
-const budgetBounds = fitsColumnsOf(schema.retirementBudgetOverrides);
+const budgetBounds = fitsColumnsOf(schema.retirementBudgetChanges);
 const savedSalary = "this salary change";
-const savedBudget = "this retirement budget change";
 
 /** What each kind's saved set reads as: the projection's override shapes
  *  (resolveProjectionOverrides) and the Brokerage page's planned events
@@ -125,66 +124,61 @@ export const overrideProcedures = {
 
   retirementBudgetOverrides: createTRPCRouter({
     /**
-     * Every Retirement budget change (a monthly amount for a projection year), by year.
+     * Every Retirement Profile's Retirement budget changes (a monthly amount
+     * for a projection year), by profile, then year.
      */
     list: protectedProcedure.query(({ ctx }) =>
       ctx.db
         .select()
-        .from(schema.retirementBudgetOverrides)
-        .orderBy(asc(schema.retirementBudgetOverrides.projectionYear)),
+        .from(schema.retirementBudgetChanges)
+        .orderBy(
+          asc(schema.retirementBudgetChanges.profileId),
+          asc(schema.retirementBudgetChanges.projectionYear),
+        ),
     ),
     create: adminProcedure
       .input(
         z
           .object({
-            personId: zId,
+            profileId: zId,
             projectionYear: zYear,
             overrideMonthlyBudget: zDecimal,
             notes: z.string().nullable().optional(),
           })
           .superRefine(budgetBounds),
       )
-      .mutation(async ({ ctx, input }) => {
-        await personForSave(ctx.db, { sent: input.personId }, savedBudget);
-        return ctx.db
-          .insert(schema.retirementBudgetOverrides)
+      .mutation(({ ctx, input }) =>
+        ctx.db
+          .insert(schema.retirementBudgetChanges)
           .values({ ...input, createdBy: getSessionUserLabel(ctx.session) })
           .returning()
-          .then(firstRow);
-      }),
+          .then(firstRow),
+      ),
     update: adminProcedure
       .input(
         z
           .object({
             id: zId,
-            personId: zId,
             projectionYear: zYear,
             overrideMonthlyBudget: zDecimal,
             notes: z.string().nullable().optional(),
           })
           .superRefine(budgetBounds),
       )
-      .mutation(async ({ ctx, input: { id, ...data } }) => {
-        await personForUpdate(
-          ctx.db,
-          schema.retirementBudgetOverrides,
-          id,
-          data.personId,
-          savedBudget,
-        );
-        return ctx.db
-          .update(schema.retirementBudgetOverrides)
+      .mutation(({ ctx, input: { id, ...data } }) =>
+        ctx.db
+          .update(schema.retirementBudgetChanges)
           .set({ ...data, updatedBy: getSessionUserLabel(ctx.session) })
-          .where(eq(schema.retirementBudgetOverrides.id, id))
+          .where(eq(schema.retirementBudgetChanges.id, id))
           .returning()
-          .then(firstRow);
-      }),
+          .then(firstRow),
+      ),
     delete: adminProcedure
       .input(z.object({ id: zId }))
       .mutation(({ ctx, input }) =>
         ctx.db
-          .delete(schema.retirementBudgetOverrides)
-          .where(eq(schema.retirementBudgetOverrides.id, input.id)),
+          .delete(schema.retirementBudgetChanges)
+          .where(eq(schema.retirementBudgetChanges.id, input.id)),
       ),
   }),
 

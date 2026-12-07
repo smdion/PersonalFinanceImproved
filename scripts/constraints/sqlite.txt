@@ -190,6 +190,10 @@ property_taxes: foreign key (loan_id) references mortgage_loans(id) on delete ca
 property_taxes: primary key (id)
 property_taxes: unique index property_taxes_loan_year_idx (loan_id, year)
 relocation_scenarios: primary key (id)
+retirement_budget_changes: foreign key (profile_id) references retirement_profiles(id) on delete cascade on update no action
+retirement_budget_changes: index retirement_budget_changes_profile_id_idx (profile_id)
+retirement_budget_changes: primary key (id)
+retirement_budget_changes: unique index retirement_budget_changes_profile_year_idx (profile_id, projection_year)
 retirement_budget_overrides: foreign key (person_id) references people(id) on delete restrict on update no action
 retirement_budget_overrides: index retirement_budget_overrides_person_id_idx (person_id)
 retirement_budget_overrides: primary key (id)

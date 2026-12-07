@@ -44,6 +44,10 @@ import {
   RETIREMENT_BUDGET_CONVERTER,
   RETIREMENT_BUDGET_TAG,
 } from "./v0112-retirement-budget";
+import {
+  BUDGET_CHANGES_CONVERTER,
+  BUDGET_CHANGES_TAG,
+} from "./v0112-budget-changes";
 /** A table's rows as read: snake_case keys, JSON as object or text. */
 export type ConverterTables = Record<string, readonly unknown[] | undefined>;
 
@@ -100,6 +104,7 @@ export const MIGRATION_CONVERTERS: Readonly<Record<string, TagConverters>> = {
   ...RETIREMENT_TAG_CONVERTERS,
   [BONUS_YEAR_TAG]: BONUS_YEAR_CONVERTER,
   [RETIREMENT_BUDGET_TAG]: RETIREMENT_BUDGET_CONVERTER,
+  [BUDGET_CHANGES_TAG]: BUDGET_CHANGES_CONVERTER,
 };
 
 type Phase = DataConverter["runs"];

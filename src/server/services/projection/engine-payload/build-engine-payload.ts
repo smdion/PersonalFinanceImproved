@@ -354,14 +354,14 @@ export async function buildEnginePayload(
   inputWarnings.push(...years.notes);
   inputWarnings.push(...missingRaiseRate.map(missingRaiseRateNote));
 
-  // Budget overrides from DB (stored as monthly, engine expects monthly too)
-  const dbBudgetOverrides = budgetOverrideRows
-    .filter((o) => o.personId === primaryPerson.id)
-    .map((o) => ({
-      year: o.projectionYear,
-      value: toNumber(o.overrideMonthlyBudget),
-      notes: o.notes ?? undefined,
-    }));
+  const budgetChanges = budgetOverrideRows.filter(
+    (o) => o.profileId === activeProfileId,
+  );
+  const dbBudgetOverrides = budgetChanges.map((o) => ({
+    year: o.projectionYear,
+    value: toNumber(o.overrideMonthlyBudget),
+    notes: o.notes ?? undefined,
+  }));
 
   // Return rates — include the floor rate (highest age ≤ current age) so the
   // engine always has a rate for the starting year, plus all future rates.
@@ -733,7 +733,7 @@ export async function buildEnginePayload(
     salaryByPerson,
     hasMultiplePeople,
     salaryOverrideRows,
-    budgetOverrideRows,
+    budgetOverrideRows: budgetChanges,
     perPersonSettings,
     budgetProfileSummaries,
     selectedScenario,

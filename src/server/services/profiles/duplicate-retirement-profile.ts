@@ -131,6 +131,17 @@ export function duplicateRetirementProfile(
     const primaryPersonId = getPrimaryPerson(people)?.id;
     for (const p of people)
       await addPersonToRetirementProfile(tx, target, p.id, primaryPersonId);
+    const changes = await tx
+      .select()
+      .from(schema.retirementBudgetChanges)
+      .where(eq(schema.retirementBudgetChanges.profileId, source.id));
+    if (changes.length > 0)
+      await tx.insert(schema.retirementBudgetChanges).values(
+        changes.map(({ id: _, ...c }) => ({
+          ...c,
+          profileId: newProfile.id,
+        })),
+      );
     return newProfile;
   });
 }

@@ -51,8 +51,8 @@ export async function fetchRetirementData(
       .orderBy(asc(schema.retirementSalaryOverrides.projectionYear)),
     budgetOverrideRows: db
       .select()
-      .from(schema.retirementBudgetOverrides)
-      .orderBy(asc(schema.retirementBudgetOverrides.projectionYear)),
+      .from(schema.retirementBudgetChanges)
+      .orderBy(asc(schema.retirementBudgetChanges.projectionYear)),
     allBudgetProfiles: db
       .select()
       .from(schema.budgetProfiles)

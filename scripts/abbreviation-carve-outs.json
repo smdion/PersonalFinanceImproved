@@ -159,6 +159,8 @@
   "property_taxes_loan_year_idx",
   "rawContribs",
   "relocationContribProfile",
+  "retirement_budget_changes_profile_id_idx",
+  "retirement_budget_changes_profile_year_idx",
   "retirement_budget_overrides_person_id_idx",
   "retirement_budget_overrides_person_year_idx",
   "retirement_coastfire_mc_autoload",

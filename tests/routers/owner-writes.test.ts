@@ -244,12 +244,6 @@ describe.skipIf(ROUTERS_ON_POSTGRES)("person-id writes", () => {
           overrideSalary: "1000",
         }),
       ).rejects.toThrow(refusal(99));
-      await expect(
-        caller.retirement.retirementBudgetOverrides.create({
-          ...year,
-          overrideMonthlyBudget: "1000",
-        }),
-      ).rejects.toThrow(refusal(99));
       const profileId = await seedRetirementProfile(db);
       const ages = { retirementAge: 65, endAge: 90 };
       await expect(

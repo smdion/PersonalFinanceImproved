@@ -213,9 +213,9 @@ export function OverridesPanel({
             personId={state.salaryOverridePersonId ?? 1}
             initialValue={editingOverride?.initialValue}
             onSubmit={(annualBudget, notes) => {
-              if (!state.salaryOverridePersonId) return;
+              if (state.engineSettings?.profileId == null) return;
               state.createBudgetOverride.mutate({
-                personId: state.salaryOverridePersonId,
+                profileId: state.engineSettings.profileId,
                 projectionYear: year,
                 overrideMonthlyBudget: String(
                   Math.round((annualBudget / 12) * 100) / 100,

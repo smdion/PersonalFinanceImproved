@@ -11,8 +11,7 @@ type PersonRowTable =
   | typeof schema.performanceAccounts
   | typeof schema.debts
   | typeof schema.jobs
-  | typeof schema.retirementSalaryOverrides
-  | typeof schema.retirementBudgetOverrides;
+  | typeof schema.retirementSalaryOverrides;
 
 /** The name of the person an update of row `id` sends (null for none),
  *  refused when not among the people unless the row already stores them.

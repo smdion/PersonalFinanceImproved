@@ -20,6 +20,7 @@ import {
   createTestCaller,
   seedPerformanceAccount,
   seedPerson,
+  seedRetirementProfile,
   viewerSession,
   adminSession,
 } from "./setup";
@@ -540,14 +541,15 @@ describe("retirement.retirementBudgetOverrides", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
   let db: Awaited<ReturnType<typeof createTestCaller>>["db"];
   let cleanup: () => void;
-  let personId: number;
+  let profileId: number;
 
   beforeAll(async () => {
     const ctx = await createTestCaller(adminSession);
     caller = ctx.caller;
     db = ctx.db;
     cleanup = ctx.cleanup;
-    personId = await seedPerson(db);
+    await seedPerson(db);
+    profileId = await seedRetirementProfile(db);
   });
 
   afterAll(() => cleanup());
@@ -560,9 +562,9 @@ describe("retirement.retirementBudgetOverrides", () => {
       expect(rows).toHaveLength(0);
     });
 
-    it("creates a budget override", async () => {
+    it("creates a budget change on the Retirement Profile", async () => {
       const created = await caller.retirement.retirementBudgetOverrides.create({
-        personId,
+        profileId,
         projectionYear: 2032,
         overrideMonthlyBudget: "5000",
         notes: "Lower spending after mortgage paid off",
@@ -581,7 +583,6 @@ describe("retirement.retirementBudgetOverrides", () => {
     it("updates a budget override", async () => {
       const updated = await caller.retirement.retirementBudgetOverrides.update({
         id: overrideId,
-        personId,
         projectionYear: 2032,
         overrideMonthlyBudget: "4500",
         notes: "Revised estimate",
@@ -1074,6 +1075,30 @@ describe("retirement.retirementProfiles", () => {
     await caller.retirement.retirementProfiles.update({
       id: secondProfileId,
       taxParamsYear: null,
+    });
+  });
+
+  it("a copy keeps the profile's budget changes, and deleting it deletes its own", async () => {
+    const change = await caller.retirement.retirementBudgetOverrides.create({
+      profileId: secondProfileId,
+      projectionYear: 2040,
+      overrideMonthlyBudget: "4000",
+      notes: "Downsize",
+    });
+    const copy = await caller.retirement.retirementProfiles.duplicate({
+      sourceProfileId: secondProfileId,
+      name: "Budget changes copy",
+    });
+    const byProfile = async (id: number) =>
+      (await caller.retirement.retirementBudgetOverrides.list())
+        .filter((c) => c.profileId === id)
+        .map((c) => [c.projectionYear, c.overrideMonthlyBudget, c.notes]);
+    expect(await byProfile(copy!.id)).toEqual([[2040, "4000", "Downsize"]]);
+    await caller.retirement.retirementProfiles.delete({ id: copy!.id });
+    expect(await byProfile(copy!.id)).toEqual([]);
+    expect(await byProfile(secondProfileId)).toHaveLength(1);
+    await caller.retirement.retirementBudgetOverrides.delete({
+      id: change!.id,
     });
   });
 

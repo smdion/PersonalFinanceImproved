@@ -2,11 +2,11 @@
 
 > **Auto-generated** by `scripts/gen-api-docs.ts` (`scripts/gen-schema-docs.ts`) from drizzle's own table config of `src/lib/db/schema-pg.ts`. Do not edit by hand. Run `pnpm docs:update` to regenerate.
 
-**84 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
+**85 tables.** The PostgreSQL schema; the SQLite schema is generated from it (`scripts/gen-sqlite-schema.ts`). A jsonb column's shapes are listed in `scripts/schema-jsonb-shapes.ts`.
 
 ## Schema version
 
-**Schema version: `0030_v0112_retirement_budget`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
+**Schema version: `0031_v0112_budget_changes`** (the latest tag in both `drizzle/meta/_journal.json` and `drizzle-sqlite/meta/_journal.json`).
 
 | Tag  | Name                           | PostgreSQL | SQLite |
 | ---- | ------------------------------ | ---------- | ------ |
@@ -41,6 +41,7 @@
 | 0028 | v0112_retirement_raise_rate    | yes        | yes    |
 | 0029 | v0112_bonus_year               | yes        | yes    |
 | 0030 | v0112_retirement_budget        | yes        | yes    |
+| 0031 | v0112_budget_changes           | yes        | yes    |
 
 ## Relations
 
@@ -602,6 +603,15 @@ erDiagram
     timestamptz created_at
     timestamptz updated_at
   }
+  retirement_budget_changes {
+    serial id PK
+    integer profile_id FK
+    integer projection_year
+    numeric_14_2 override_monthly_budget
+    text notes
+    text created_by
+    text updated_by
+  }
   retirement_budget_overrides {
     serial id PK
     integer person_id FK
@@ -1011,6 +1021,7 @@ erDiagram
   portfolio_accounts }o--o| people : "owner_person_id"
   portfolio_accounts }o--o| performance_accounts : "performance_account_id"
   property_taxes }o--|| mortgage_loans : "loan_id"
+  retirement_budget_changes }o--|| retirement_profiles : "profile_id"
   retirement_budget_overrides }o--|| people : "person_id"
   retirement_profile_people }o--|| retirement_profiles : "profile_id"
   retirement_profile_people }o--|| people : "person_id"
@@ -1840,6 +1851,20 @@ erDiagram
 | updated_at | timestamp with time zone | yes      | `now()` |             |
 
 - `params`: type `RelocationScenarioParams`; shape `relocationScenarioParamsSchema` (lib/db/shapes/relocation-scenario.ts), parsed on write
+
+### retirement_budget_changes
+
+| Column                  | Type           | Not null | Default | Notes                                           |
+| ----------------------- | -------------- | -------- | ------- | ----------------------------------------------- |
+| id                      | serial         | yes      |         | PK                                              |
+| profile_id              | integer        | yes      |         | FK → retirement_profiles.id (on delete cascade) |
+| projection_year         | integer        | yes      |         |                                                 |
+| override_monthly_budget | numeric(14, 2) | yes      |         |                                                 |
+| notes                   | text           |          |         |                                                 |
+| created_by              | text           |          |         |                                                 |
+| updated_by              | text           |          |         |                                                 |
+
+- Unique: (profile_id, projection_year)
 
 ### retirement_budget_overrides
 
