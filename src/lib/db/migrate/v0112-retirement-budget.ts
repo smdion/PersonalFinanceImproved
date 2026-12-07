@@ -55,12 +55,21 @@ function retirementBudgetColumns(
       : stored;
   };
   const left: string[] = [];
-  const id = storedInteger(read(profileKey), null);
-  if (id !== null && !budgetIds.has(id))
+  const storedId = read(profileKey);
+  const id = storedInteger(storedId, null);
+  // A column indexes its own profile: a pick of a profile Ledgr can't find
+  // (unreadable or deleted) reads today's Budget.
+  const unreadable = storedId != null && id === null;
+  const gone = unreadable || (id !== null && !budgetIds.has(id));
+  if (unreadable)
     left.push(
-      "a Budget Profile that no longer exists (today's Budget, as before)",
+      "a Budget Profile id that isn't a whole number, and its column (today's Budget)",
     );
-  const column = storedInteger(read(columnKey), null);
+  else if (gone)
+    left.push(
+      "a Budget Profile that no longer exists, and its column (today's Budget)",
+    );
+  const column = gone ? null : storedInteger(read(columnKey), null);
   if (column !== null && column < 0) left.push("a column below 0");
   if (column !== null && column > INT4_MAX)
     left.push("a column past what an integer column holds");
@@ -68,8 +77,7 @@ function retirementBudgetColumns(
   if (amount === undefined) left.push("an amount that isn't a number");
   return {
     set: {
-      retirement_budget_profile_id:
-        id !== null && budgetIds.has(id) ? id : null,
+      retirement_budget_profile_id: id !== null && !gone ? id : null,
       retirement_budget_column:
         column !== null && column >= 0 && column <= INT4_MAX ? column : null,
       retirement_budget_amount: amount == null ? null : amount.toFixed(2),

@@ -185,22 +185,68 @@ describe("the Retirement budget tag", () => {
     expect(r.deletes).toHaveLength(3);
     expect(r.notes).toEqual([
       "0 Retirement profiles take the Retirement budget from 3 app settings, which are deleted",
-      "Retirement budget setting left out: a Budget Profile that no longer exists (today's Budget, as before)",
-      "Retirement budget setting left out: a column below 0",
+      "Retirement budget setting left out: a Budget Profile that no longer exists, and its column (today's Budget)",
       "Retirement budget setting left out: an amount that isn't a number",
     ]);
   });
 
-  it("leaves out a column past what an integer column holds, with a note", () => {
+  it("drops the column of a pick naming a gone Budget Profile, as deleting a profile does, and keeps the amount", () => {
+    const [profileKey, columnKey, amountKey] = RETIREMENT_BUDGET_KEYS;
+    const tables = backup([
+      { id: 11, key: profileKey, value: 99 },
+      { id: 12, key: columnKey, value: 1 },
+      { id: 13, key: amountKey, value: "90000" },
+    ]);
+    const { notes } = RETIREMENT_BUDGET_CONVERTER.convert(tables);
+    const out = expectRestoreReplaySafe(RETIREMENT_BUDGET_CONVERTER, tables);
+    expect(budgets(out)).toEqual(
+      PROFILES.map(() => ({
+        budgetProfileId: null,
+        column: null,
+        amount: 90_000,
+      })),
+    );
+    expect(keysLeft(out)).toEqual([OTHER_SETTING.key]);
+    expect(notes).toEqual([
+      "2 Retirement profiles take the Retirement budget from 3 app settings, which are deleted",
+      "Retirement budget setting left out: a Budget Profile that no longer exists, and its column (today's Budget)",
+    ]);
+  });
+
+  it("reads a Budget Profile id that isn't a whole number as a gone profile: no profile, no column, a note", () => {
+    const [profileKey, columnKey, amountKey] = RETIREMENT_BUDGET_KEYS;
+    for (const value of ["abc", "2.0", true, '"abc"']) {
+      const tables = backup([
+        { id: 11, key: profileKey, value },
+        { id: 12, key: columnKey, value: 1 },
+        { id: 13, key: amountKey, value: "90000" },
+      ]);
+      const { notes } = RETIREMENT_BUDGET_CONVERTER.convert(tables);
+      const out = expectRestoreReplaySafe(RETIREMENT_BUDGET_CONVERTER, tables);
+      expect(budgets(out)[0]).toEqual({
+        budgetProfileId: null,
+        column: null,
+        amount: 90_000,
+      });
+      expect(notes).toContain(
+        "Retirement budget setting left out: a Budget Profile id that isn't a whole number, and its column (today's Budget)",
+      );
+    }
+  });
+
+  it("leaves out a column below 0 or past what an integer column holds, with a note", () => {
     const [, columnKey] = RETIREMENT_BUDGET_KEYS;
-    const r = RETIREMENT_BUDGET_CONVERTER.convert(
-      backup([{ id: 12, key: columnKey, value: 2_147_483_648 }]),
-    );
-    expect(r.updates).toEqual([]);
-    expect(r.deletes).toHaveLength(1);
-    expect(r.notes).toContain(
-      "Retirement budget setting left out: a column past what an integer column holds",
-    );
+    for (const [value, note] of [
+      [-1, "a column below 0"],
+      [2_147_483_648, "a column past what an integer column holds"],
+    ] as const) {
+      const r = RETIREMENT_BUDGET_CONVERTER.convert(
+        backup([{ id: 12, key: columnKey, value }]),
+      );
+      expect(r.updates).toEqual([]);
+      expect(r.deletes).toHaveLength(1);
+      expect(r.notes).toContain(`Retirement budget setting left out: ${note}`);
+    }
   });
 
   it("writes nothing without the settings", () => {
