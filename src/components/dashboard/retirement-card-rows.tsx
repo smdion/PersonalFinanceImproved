@@ -56,13 +56,7 @@ export function renderCoastFireRow(
   >,
 ) {
   const simResult = coastFireSimulationPeek?.result;
-  const simLabel = simResult
-    ? simResult.status === "unreachable"
-      ? "not reachable"
-      : simResult.status === "already_coast"
-        ? "already coast"
-        : ageLabel(simResult.coastFireAge ?? 0)
-    : null;
+  const simLabel = simResult ? coastFireLabel(simResult, ageLabel) : null;
   return (
     <div className="flex justify-between">
       <span className="text-muted">
