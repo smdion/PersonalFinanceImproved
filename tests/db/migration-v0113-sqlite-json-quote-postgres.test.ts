@@ -23,11 +23,11 @@ import { installSchemaBefore } from "./install-before";
 const REPO = process.cwd();
 const TSX = path.join(REPO, "node_modules", ".bin", "tsx");
 
-/** Settings as jsonb: a string scalar, an object and a number. */
+/** Settings as jsonb: a string scalar, an object and a number (ids past the install's own). */
 const SETTINGS = [
-  { id: 1, key: "invented_text", value: "plain words" },
-  { id: 2, key: "invented_object", value: { a: 1 } },
-  { id: 3, key: "invented_number", value: 123 },
+  { id: 901, key: "invented_text", value: "plain words" },
+  { id: 902, key: "invented_object", value: { a: 1 } },
+  { id: 903, key: "invented_number", value: 123 },
 ];
 
 describe.skipIf(skipWithoutPostgres)(
