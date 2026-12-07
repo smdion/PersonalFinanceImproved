@@ -17,7 +17,7 @@ import { getAllCategories } from "../../config/account-types";
 
 type CoastFireStatus = "already_coast" | "found" | "unreachable";
 
-type CoastFireResult = {
+export type CoastFireResult = {
   /** The earliest age at which contributions can stop. Null if unreachable. */
   coastFireAge: number | null;
   status: CoastFireStatus;

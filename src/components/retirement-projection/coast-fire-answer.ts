@@ -2,15 +2,15 @@
  * The Coast FIRE answer as data: the card's headline from Baseline's and the Simulation's
  * answers, and the first Scenario button's from the Simulation's alone. The card words them.
  */
-import type { RouterOutputs } from "@/lib/trpc";
 import type {
   CoastFireScenarioRun,
   CoastFireUnreachableWhy,
 } from "@/lib/config/display-labels/coast-fire-run";
+import type { CoastFireResult } from "@/lib/pure/retirement/coast-fire";
 
-/** The part of computeCoastFire's result the headline reads. */
+/** The part of findCoastFireAge's result (computeCoastFire's) the headline reads. */
 export type BaselineAnswer = Pick<
-  NonNullable<RouterOutputs["projection"]["computeCoastFire"]["result"]>,
+  CoastFireResult,
   | "status"
   | "coastFireAge"
   | "retired"
@@ -20,15 +20,12 @@ export type BaselineAnswer = Pick<
 
 /** The part of computeCoastFireSimulation's result the headline reads. */
 export type SimulatedAnswer = Pick<
-  NonNullable<
-    RouterOutputs["projection"]["computeCoastFireSimulation"]["result"]
-  >,
-  | "status"
-  | "coastFireAge"
-  | "retired"
-  | "stopNowPenaltyAvoidedShortfallRate"
-  | "stopNowMedianPenaltyAvoidedShortfallPV"
->;
+  CoastFireResult,
+  "status" | "coastFireAge" | "retired"
+> & {
+  stopNowPenaltyAvoidedShortfallRate: number;
+  stopNowMedianPenaltyAvoidedShortfallPV: number;
+};
 
 /** Baseline's sustainable withdrawal against its expenses, both in today's dollars. */
 type Sustainable = { withdrawalToday: number; expensesToday: number };
