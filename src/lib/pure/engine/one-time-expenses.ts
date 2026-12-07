@@ -18,9 +18,9 @@ export function oneTimeExpenseOf(
 }
 
 /**
- * The expense's part of the year's draw: its share of the after-tax need, applied to the
- * withdrawal the need asked for and its tax (an RMD's forced excess stays the year's). What the
- * draw delivers after tax pays the expense first; what it can't pay is the expense's unmet need.
+ * The expense's share of the after-tax need, applied to the withdrawal the need asked for and to
+ * that withdrawal's part of the tax, by gross (an RMD's forced excess and its tax stay the year's).
+ * What the draw delivers after tax pays the expense first; the rest is the expense's unmet need.
  */
 export function oneTimeExpenseDraw(
   expense: number,
@@ -32,14 +32,14 @@ export function oneTimeExpenseDraw(
     delivered: number;
   },
 ): OneTimeExpenseDraw {
-  const drawn = Math.min(expense, draw.need);
-  const share = safeDivide(drawn, draw.need, 0);
+  const share = safeDivide(expense, draw.need, 0);
   const asked = Math.min(draw.withdrawal, draw.targetWithdrawal);
-  const paid = Math.min(drawn, Math.max(0, draw.delivered));
+  const askedTax = draw.taxCost * safeDivide(asked, draw.withdrawal, 0);
+  const paid = Math.min(expense, Math.max(0, draw.delivered));
   return {
     need: expense,
     withdrawal: roundToCents(asked * share),
-    taxCost: roundToCents(draw.taxCost * share),
+    taxCost: roundToCents(askedTax * share),
     unmetNeed: roundToCents(expense - paid),
   };
 }

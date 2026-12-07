@@ -8,6 +8,7 @@ import { oneTimeExpenseDraw } from "@/lib/pure/engine/one-time-expenses";
 import { assessPlan } from "@/lib/pure/retirement/plan-outcome";
 import type { ProjectionInput } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
+import { engineHousehold } from "../../fixtures/answer-key-household";
 import {
   annRoth,
   couple,
@@ -136,6 +137,29 @@ describe("a gap year's one-time expense", () => {
   });
 });
 
+it("in a working year whose RMD forces out more than the draw asked, the expense's tax is its own withdrawal's part", () => {
+  // Single, born 1953, works to 2030 on $100,000; a $265,000 Traditional IRA owes a $10,000
+  // RMD in 2026, taxed $2,200 at 22% on top of the pay. A $1,000 expense asks for
+  // 1,000 ÷ (1 − 0.22) = $1,282.05; the RMD forces out $10,000. The rest and its tax stay the
+  // year's: the expense's tax is 2,200 × 1,282.05 / 10,000 = $282.05, not all $2,200.
+  const input = {
+    ...engineHousehold({
+      status: "Single",
+      people: [{ birthYear: 1953, job: { salary: 100_000, lastYear: 2030 } }],
+      traditionalIra: 265_000,
+      spending: 30_000,
+      endYear: 2032,
+    }),
+    oneTimeExpenses: [{ year: 2026, amount: 1000 }],
+  };
+  expect(working(input, 2026).oneTimeExpense).toEqual({
+    need: 1000,
+    withdrawal: 1282.05,
+    taxCost: 282.05,
+    unmetNeed: 0,
+  });
+});
+
 it("a retirement year doesn't charge a one-time expense, and the run names it", () => {
   // Ann is retired (household()): the year's draw is its spending's alone.
   const accounts = [acct("Ann IRA", "ira", 900000, 1)];
@@ -154,9 +178,10 @@ it("a retirement year doesn't charge a one-time expense, and the run names it", 
 });
 
 describe("the expense's part of a year's draw", () => {
-  it("is its share of the need, of the withdrawal the need asked for and its tax", () => {
+  it("is its share of the need, of the withdrawal the need asked for and of that withdrawal's tax", () => {
     // Need $40,000 of which $10,000 is the expense: a quarter. The draw asked $50,000 and an
-    // RMD forced $60,000 out; the forced $10,000 stays the year's. Tax $10,000.
+    // RMD forced $60,000 out; the forced $10,000 and its tax stay the year's. Tax $10,000 on
+    // $60,000, so the asked $50,000's part is 10,000 × 50/60 = 8,333.33; a quarter, 2,083.33.
     expect(
       oneTimeExpenseDraw(10000, {
         need: 40000,
@@ -164,6 +189,23 @@ describe("the expense's part of a year's draw", () => {
         withdrawal: 60000,
         taxCost: 10000,
         delivered: 50000,
+      }),
+    ).toEqual({
+      need: 10000,
+      withdrawal: 12500,
+      taxCost: 2083.33,
+      unmetNeed: 0,
+    });
+  });
+
+  it("with no forced excess, takes its share of all the tax", () => {
+    expect(
+      oneTimeExpenseDraw(10000, {
+        need: 40000,
+        targetWithdrawal: 50000,
+        withdrawal: 50000,
+        taxCost: 10000,
+        delivered: 40000,
       }),
     ).toEqual({ need: 10000, withdrawal: 12500, taxCost: 2500, unmetNeed: 0 });
   });
