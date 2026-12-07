@@ -31,8 +31,18 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
   ),
 }));
 
-import { createTestCaller, createViewerSessionWithPermissions } from "./setup";
+import {
+  createTestCallerFor,
+  createViewerSessionWithPermissions,
+} from "./setup";
 import { clearSimulationPresets } from "../helpers/db-harness";
+import { investmentsRouter } from "@/server/routers/investments";
+import { settingsRouter } from "@/server/routers/settings";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+  settings: settingsRouter,
+});
 
 describe("fund facts", () => {
   let linkedPerf: number;

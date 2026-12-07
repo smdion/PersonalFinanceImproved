@@ -10,7 +10,7 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerson,
   seedPerformanceAccount,
   seedSnapshot,
@@ -2261,6 +2261,11 @@ import {
   type AccountLike,
   type AnnualRowLike,
 } from "@/lib/pure/investments/returns";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  performance: performanceRouter,
+});
 
 describe("finalizeYear — pure computation logic", () => {
   describe("computeReturn (Simple Dietz)", () => {

@@ -8,11 +8,16 @@
  */
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, afterEach } from "vitest";
-import { createTestCaller, seedPerson, seedJob } from "./setup";
+import { createTestCallerFor, seedPerson, seedJob } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import { invalidateYearEndCache } from "@/server/services/net-worth/year-end-history";
 import type { BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import type * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { historicalRouter } from "@/server/routers/historical";
+
+const createTestCaller = createTestCallerFor({
+  historical: historicalRouter,
+});
 
 // buildYearEndHistory (behind historical.computeSummary) keeps a 5-second,
 // untargeted, module-level cache to dedupe concurrent calls in production

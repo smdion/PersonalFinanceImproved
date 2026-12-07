@@ -6,11 +6,16 @@ import { afterEach, describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedAppSetting,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  performance: performanceRouter,
+});
 
 const originalTz = process.env.TZ;
 afterEach(() => {

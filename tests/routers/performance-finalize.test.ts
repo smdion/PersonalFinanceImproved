@@ -9,7 +9,7 @@ import type { SalaryEntry } from "@/lib/db/shapes/salary-entry-defaults";
 import { SK_ACTIVE_SALARY_PROFILE_ID } from "@/lib/constants/settings-keys";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedAppSetting,
   seedJob,
   seedPerformanceAccount,
@@ -17,6 +17,11 @@ import {
   seedSalaryProfile,
   TEST_NOW,
 } from "./setup";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  performance: performanceRouter,
+});
 
 describe("performance.finalizeYear", () => {
   it("writes a category's year that had no annual row, and can't run twice", async () => {

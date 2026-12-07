@@ -7,7 +7,7 @@ import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   createViewerSessionWithPermissions,
   viewerSession,
 } from "./setup";
@@ -17,6 +17,11 @@ import {
   loadClassifiedTransactions,
   loadLatestHoldings,
 } from "@/server/data/investments";
+import { investmentsRouter } from "@/server/routers/investments";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+});
 
 const daysAgo = (n: number) =>
   new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10); // lint-violation-ok: test fixture dates, compared only to each other

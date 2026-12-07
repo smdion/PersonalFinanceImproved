@@ -37,7 +37,12 @@ import "./setup-mocks";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq } from "drizzle-orm";
 import * as schema from "@/lib/db/schema-sqlite";
-import { createTestCaller, seedPerformanceAccount } from "./setup";
+import { createTestCallerFor, seedPerformanceAccount } from "./setup";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  performance: performanceRouter,
+});
 
 vi.mock("@/lib/budget-api", () => ({
   getActiveBudgetApi: vi.fn().mockResolvedValue("none"),

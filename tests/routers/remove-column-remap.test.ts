@@ -8,7 +8,7 @@
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedStandardDataset,
   seedBudgetProfile,
   adminSession,
@@ -17,6 +17,11 @@ import {
   SK_BUDGET_ACTIVE_COLUMN,
   SK_EFUND_BUDGET_COLUMN,
 } from "@/lib/constants/settings-keys";
+import { budgetRouter } from "@/server/routers/budget";
+
+const createTestCaller = createTestCallerFor({
+  budget: budgetRouter,
+});
 
 type Harness = Awaited<ReturnType<typeof createTestCaller>>;
 

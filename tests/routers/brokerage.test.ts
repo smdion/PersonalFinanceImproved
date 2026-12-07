@@ -7,12 +7,15 @@
 import "./setup-mocks";
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedBudgetProfile,
   seedBudgetItem,
   seedPerformanceAccount,
 } from "./setup";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
+import { brokerageRouter } from "@/server/routers/brokerage";
+
+const createTestCaller = createTestCallerFor({ brokerage: brokerageRouter });
 
 describe("brokerage router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];

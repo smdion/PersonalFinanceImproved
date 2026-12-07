@@ -7,10 +7,17 @@ import { describe, expect, it } from "vitest";
 import * as schema from "@/lib/db/schema-sqlite";
 import {
   adminSession,
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedSnapshot,
 } from "./setup";
+import { netWorthRouter } from "@/server/routers/net-worth";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  netWorth: netWorthRouter,
+  performance: performanceRouter,
+});
 
 /** A 401(k) row saved as after-tax ($1,000, counts as pre-tax) and a row of
  *  an account type this version doesn't know, saved as after-tax ($500). */

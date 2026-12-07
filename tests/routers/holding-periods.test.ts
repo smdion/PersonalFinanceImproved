@@ -9,11 +9,18 @@ import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import { loadDailyPositions } from "@/server/data/investments";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedPerformanceAccount,
   seedPerson,
   seedSnapshot,
 } from "./setup";
+import { investmentsRouter } from "@/server/routers/investments";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  investments: investmentsRouter,
+  performance: performanceRouter,
+});
 
 describe("holding periods", () => {
   let ctx: Awaited<ReturnType<typeof createTestCaller>>;

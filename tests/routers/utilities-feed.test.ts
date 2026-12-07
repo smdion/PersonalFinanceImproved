@@ -6,9 +6,14 @@
 import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
-import { createTestCaller, adminSession, viewerSession } from "./setup";
+import { createTestCallerFor, adminSession, viewerSession } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
 import type { BudgetTransaction } from "@/lib/budget-api/types";
+import { utilitiesRouter } from "@/server/routers/utility-bills";
+
+const createTestCaller = createTestCallerFor({
+  utilities: utilitiesRouter,
+});
 
 const txn = (
   date: string,

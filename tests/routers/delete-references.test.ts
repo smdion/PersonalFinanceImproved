@@ -6,13 +6,24 @@ import "./setup-mocks";
 import { describe, it, expect } from "vitest";
 import { eq } from "drizzle-orm";
 import {
-  createTestCaller,
+  createTestCallerFor,
   seedContributionProfile,
   seedJob,
   seedPerformanceAccount,
   seedPerson,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
+import { assetsRouter } from "@/server/routers/assets";
+import { debtsRouter } from "@/server/routers/debts";
+import { paycheckRouter } from "@/server/routers/paycheck";
+import { performanceRouter } from "@/server/routers/performance";
+
+const createTestCaller = createTestCallerFor({
+  assets: assetsRouter,
+  debts: debtsRouter,
+  paycheck: paycheckRouter,
+  performance: performanceRouter,
+});
 
 describe("deletes clear their JSON references", () => {
   it("performance account, debt and asset deletes drop their mappings only", async () => {
