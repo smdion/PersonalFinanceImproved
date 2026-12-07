@@ -8,8 +8,10 @@
 import { formatCurrency } from "@/lib/utils/format";
 import {
   budgetApiServiceLabel,
+  budgetProfilesMarkedActiveNote,
   STALE_SYNC_LINK_NOTE,
 } from "@/lib/config/display-labels";
+import { StoredDataNotes } from "@/components/ui/stored-data-notes";
 import { confirm, promptText } from "@/components/ui/confirm-dialog";
 import { usePlanNamesUsing } from "@/lib/hooks/use-plans";
 import { planInUseMessage } from "@/lib/pure/household/plans";
@@ -64,6 +66,7 @@ export function BudgetProfileSidebar({
 
   return (
     <div className="space-y-1.5">
+      <StoredDataNotes notes={markedActiveNotes(profiles)} />
       <ProfileSidebarHeader
         onCreate={
           canEdit
@@ -130,6 +133,15 @@ export function BudgetProfileSidebar({
       })}
     </div>
   );
+}
+
+/** The note naming every profile stored as active, while more than one is. */
+function markedActiveNotes(profiles: BudgetProfileListEntry[]): string[] {
+  const read = profiles.find((p) => p.isActive);
+  const others = profiles.filter((p) => p.alsoMarkedActive);
+  if (!read || others.length === 0) return [];
+  const otherNames = others.map((p) => p.name);
+  return [budgetProfilesMarkedActiveNote(read.name, otherNames)];
 }
 
 /** A profile row's badge naming the budget API mode it syncs with. With a

@@ -519,7 +519,9 @@ baseline to diff against — only the **active** profile of each kind
 (`app_settings.active_salary_profile_id` / `active_contrib_profile_id` /
 `active_retirement_profile_id`, `budget_profiles.is_active`). Every page shows
 the active profiles, and an edit to a profile field saves to the profile it
-belongs to.
+belongs to. Two budget profiles stored as active read as the lowest id
+(`pickActiveBudgetProfile`). The budget page's profile list names them in a
+note, and reading writes nothing.
 
 **The first Retirement profile** is "Current Retirement", made once by
 `adoptFirstRetirementProfile` (`server/services/profiles/first-retirement-profile.ts`) from

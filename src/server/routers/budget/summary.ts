@@ -1,6 +1,7 @@
 import { eq, asc } from "drizzle-orm";
 import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
+import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
 import { getResolvedGoalAllocations } from "@/server/services/savings/savings-allocation";
 import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-items";
 import {
@@ -22,16 +23,18 @@ export const summaryProcedures = {
    * allocations. Computed here, where each profile's allocations already resolve.
    */
   listProfiles: protectedProcedure.query(async ({ ctx }) => {
-    const profiles = await ctx.db
-      .select({
-        id: schema.budgetProfiles.id,
-        name: schema.budgetProfiles.name,
-        isActive: schema.budgetProfiles.isActive,
-        columnLabels: schema.budgetProfiles.columnLabels,
-        columnMonths: schema.budgetProfiles.columnMonths,
-      })
-      .from(schema.budgetProfiles)
-      .orderBy(asc(schema.budgetProfiles.id));
+    const profiles = profilesWithResolvedActive(
+      await ctx.db
+        .select({
+          id: schema.budgetProfiles.id,
+          name: schema.budgetProfiles.name,
+          isActive: schema.budgetProfiles.isActive,
+          columnLabels: schema.budgetProfiles.columnLabels,
+          columnMonths: schema.budgetProfiles.columnMonths,
+        })
+        .from(schema.budgetProfiles)
+        .orderBy(asc(schema.budgetProfiles.id)),
+    );
 
     // Intentional batch load: fetch all items once and distribute across profiles
     // in memory. This is O(1) queries regardless of profile count, not N+1.

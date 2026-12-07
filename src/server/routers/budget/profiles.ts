@@ -8,6 +8,7 @@ import { zItemAmountWriteFields } from "@/lib/db/shapes/item-amount-write";
 import { itemAmountOverlay } from "@/server/services/budget/what-if-amounts";
 import * as schema from "@/lib/db/schema";
 import { canDeleteBudgetProfile } from "@/lib/pure/household/profiles";
+import { getActiveBudgetProfile } from "@/server/data/budget-profiles";
 import { columnLabelsSchema } from "@/lib/db/shapes/json-schemas";
 import { firstRow } from "@/lib/utils/first-row";
 
@@ -190,7 +191,10 @@ export const profileProcedures = {
           code: "NOT_FOUND",
           message: "Profile not found",
         });
-      const deleteCheck = canDeleteBudgetProfile(profile);
+      const active = await getActiveBudgetProfile(ctx.db);
+      const deleteCheck = canDeleteBudgetProfile({
+        isActive: active?.id === profile.id,
+      });
       if (!deleteCheck.allowed)
         throw new TRPCError({
           code: "BAD_REQUEST",

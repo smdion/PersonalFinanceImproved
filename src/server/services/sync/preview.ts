@@ -17,6 +17,7 @@ import { resolveLinkedBudgetItemAmounts } from "@/server/services/budget/linked-
 import { resolveProfileSelection } from "@/server/services/profile-selection";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
 import { resolveSyncTarget } from "@/lib/pure/budget/sync-target";
+import { profilesWithResolvedActive } from "@/lib/pure/budget/listed-profiles";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { getSnapshotRows } from "@/server/data/snapshot-rows";
 import {
@@ -107,7 +108,6 @@ export async function computeSyncPreview(
   const setting = parseAppSettings(settings);
   const manualCash = setting("current_cash", 0);
 
-  // Summarize accounts by type
   const accountsByType: Record<string, { count: number; balance: number }> = {};
   for (const a of accounts) {
     if (a.closed) continue;
@@ -369,7 +369,7 @@ export async function computeSyncPreview(
       linkedProfileName: activeProfile?.name ?? null,
       linkedColumnIndex: target.column,
       columnLabels: activeProfile?.columnLabels ?? [],
-      availableProfiles: allProfiles.map((p) => ({
+      availableProfiles: profilesWithResolvedActive(allProfiles).map((p) => ({
         id: p.id,
         name: p.name,
         isActive: p.isActive,

@@ -4,7 +4,7 @@
  * returns a table's rows in storage order, SQLite in id order.
  */
 import "./setup-mocks";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import {
   adminSession,
@@ -15,15 +15,28 @@ import {
   seedSalaryProfile,
 } from "./setup";
 import * as schema from "@/lib/db/schema-sqlite";
+import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
+
+vi.mock("@/lib/budget-api", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/budget-api")>()),
+  getActiveBudgetApi: vi.fn(),
+  cacheGet: vi.fn(),
+}));
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 let t: Ctx;
 
 beforeEach(async () => {
+  vi.mocked(getActiveBudgetApi).mockResolvedValue("none");
+  vi.mocked(cacheGet).mockResolvedValue(null);
   t = await createTestCaller(adminSession);
   await seedPerson(t.db, "Invented Person");
 });
 afterEach(() => t.cleanup());
+
+/** A budget app cache holding only its accounts list. */
+const accountsOnly = async (_db: unknown, _service: unknown, key: string) =>
+  key === "accounts" ? { data: [], fetchedAt: new Date() } : null;
 
 const LOW = 40;
 const HIGH = 50;
@@ -59,6 +72,38 @@ describe.each([
     seedActive(order);
     const summary = await t.caller.budget.computeActiveSummary({});
     expect(summary.profile?.id).toBe(LOW);
+  });
+
+  it("listProfiles marks only the lowest id active and names the other", async () => {
+    seedActive(order);
+    const listed = await t.caller.budget.listProfiles();
+    const read = listed.filter((p) => p.isActive);
+    const others = listed.filter((p) => p.alsoMarkedActive);
+    expect(read.map((p) => p.id)).toEqual([LOW]);
+    expect(others.map((p) => p.id)).toEqual([HIGH]);
+  });
+
+  it("the profile stored active but not read can be deleted; the one read can't", async () => {
+    seedActive(order);
+    const deleteRead = t.caller.budget.deleteProfile({ id: LOW });
+    await expect(deleteRead).rejects.toThrow(/active/);
+    await t.caller.budget.deleteProfile({ id: HIGH });
+    expect(activeIds()).toEqual([LOW]);
+  });
+
+  it("the integrations preview marks only the lowest id active", async () => {
+    seedActive(order);
+    vi.mocked(getActiveBudgetApi).mockResolvedValue("ynab");
+    vi.mocked(cacheGet).mockImplementation(accountsOnly as never);
+    t.sqlite.exec(
+      "INSERT INTO api_connections (service, config) VALUES ('ynab', '{}')",
+    );
+    const preview = await t.caller.sync.getPreview({ service: "ynab" });
+    if (!preview.synced) throw new Error("expected synced:true");
+    const available = preview.profile.availableProfiles;
+    const read = available.filter((p) => p.isActive).map((p) => p.id);
+    expect(read).toEqual([LOW]);
+    expect(preview.profile.linkedProfileName).toBe(`Invented budget ${LOW}`);
   });
 
   it("a Plan naming the higher id makes it the only active one", async () => {

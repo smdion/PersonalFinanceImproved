@@ -11,4 +11,5 @@ export * from "./investments";
 export * from "./retirement-projection";
 export * from "./filing-statuses";
 export * from "./budget-api";
+export * from "./budget-profiles";
 export * from "./owners";
