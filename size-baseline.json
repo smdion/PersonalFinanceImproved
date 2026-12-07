@@ -371,7 +371,8 @@
     "src/server/routers/net-worth/index.ts": 19,
     "src/server/routers/net-worth/portfolio-snapshot-input.ts": 27,
     "src/server/routers/net-worth/portfolio-snapshots.ts": 37,
-    "src/server/routers/net-worth/snapshots.ts": 303,
+    "src/server/routers/net-worth/snapshot-totals.ts": 72,
+    "src/server/routers/net-worth/snapshots.ts": 240,
     "src/server/routers/net-worth/summary.ts": 257,
     "src/server/routers/performance/finalize-year.ts": 11,
     "src/server/routers/performance/index.ts": 13,
@@ -389,7 +390,7 @@
     "src/server/routers/savings/index.ts": 28,
     "src/server/routers/savings/profile-allocations.ts": 347,
     "src/server/routers/settings/admin.ts": 388,
-    "src/server/routers/settings/tax-limits.ts": 797,
+    "src/server/routers/settings/tax-limits.ts": 636,
     "src/server/routers/simplefin/accounts.ts": 80,
     "src/server/routers/simplefin/index.ts": 16,
     "src/server/routers/sync/core.ts": 12,
@@ -443,6 +444,7 @@
     "src/server/services/sync/simplefin/sync.ts": 472,
     "src/server/services/sync/sync-all.ts": 249,
     "src/server/services/sync/sync-names.ts": 171,
+    "src/server/services/tax/figure-provenance.ts": 176,
     "src/server/trpc.ts": 508
   },
   "functions": {

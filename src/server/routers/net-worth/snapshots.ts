@@ -1,4 +1,3 @@
-import { loadTrackedAccountNames } from "@/server/data/account-names";
 import { eq, asc, sql, gte, lte, and } from "drizzle-orm";
 import { z } from "zod/v4";
 import { MS_PER_DAY } from "@/lib/constants";
@@ -6,6 +5,7 @@ import { protectedProcedure } from "../../trpc";
 import * as schema from "@/lib/db/schema";
 import { groupSnapshotAccounts } from "@/lib/pure/net-worth/snapshot-groups";
 import { toNumber } from "@/lib/utils/numbers";
+import { snapshotTotalProcedures } from "./snapshot-totals";
 
 export const snapshotProcedures = {
   /** Paginated snapshot list with optional date range filter and sorting. */
@@ -236,68 +236,5 @@ export const snapshotProcedures = {
       };
     }),
 
-  /**
-   * Lightweight snapshot totals for the portfolio chart — (date, total)
-   * pairs, plus each snapshot's amount per tracked account (for the
-   * stacked by-account view; rows tied to no account are "Other").
-   */
-  listSnapshotTotals: protectedProcedure.query(async ({ ctx }) => {
-    const rows = await ctx.db
-      .select({
-        snapshotDate: schema.portfolioSnapshots.snapshotDate,
-        snapshotId: schema.portfolioSnapshots.id,
-      })
-      .from(schema.portfolioSnapshots)
-      .orderBy(asc(schema.portfolioSnapshots.snapshotDate));
-
-    if (rows.length === 0) return [];
-
-    // Batch sum accounts per snapshot
-    const totals = await ctx.db
-      .select({
-        snapshotId: schema.portfolioAccounts.snapshotId,
-        total: sql<string>`sum(${schema.portfolioAccounts.amount})`,
-      })
-      .from(schema.portfolioAccounts)
-      .groupBy(schema.portfolioAccounts.snapshotId);
-
-    const totalMap = new Map(
-      totals.map((t) => [t.snapshotId, toNumber(t.total)]),
-    );
-    const [perAccount, names] = await Promise.all([
-      ctx.db
-        .select({
-          snapshotId: schema.portfolioAccounts.snapshotId,
-          performanceAccountId: schema.portfolioAccounts.performanceAccountId,
-          amount: sql<string>`sum(${schema.portfolioAccounts.amount})`,
-        })
-        .from(schema.portfolioAccounts)
-        .groupBy(
-          schema.portfolioAccounts.snapshotId,
-          schema.portfolioAccounts.performanceAccountId,
-        ),
-      loadTrackedAccountNames(ctx.db),
-    ]);
-    const bySnapshot = new Map<
-      number,
-      { key: string; label: string; amount: number }[]
-    >();
-    for (const r of perAccount) {
-      const list = bySnapshot.get(r.snapshotId) ?? [];
-      const id = r.performanceAccountId;
-      list.push({
-        key: id === null ? "other" : String(id),
-        label: (id !== null && names.get(id)) || "Other",
-        amount: toNumber(r.amount),
-      });
-      bySnapshot.set(r.snapshotId, list);
-    }
-
-    return rows.map((r) => ({
-      id: r.snapshotId,
-      date: r.snapshotDate,
-      total: totalMap.get(r.snapshotId) ?? 0,
-      byAccount: bySnapshot.get(r.snapshotId) ?? [],
-    }));
-  }),
+  ...snapshotTotalProcedures,
 };

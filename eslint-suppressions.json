@@ -4981,10 +4981,7 @@
   },
   "src/server/routers/settings/tax-limits.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 8
-    },
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
+      "count": 7
     }
   },
   "src/server/routers/simplefin/connections.ts": {
@@ -5575,6 +5572,14 @@
   },
   "src/server/services/tax/early-access-inputs.ts": {
     "ratchet/no-abbreviation": {
+      "count": 1
+    }
+  },
+  "src/server/services/tax/figure-provenance.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
+      "count": 1
+    },
+    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },
