@@ -6,7 +6,7 @@
  * Profile's active fields, set afterward (see applyContribActiveFields).
  */
 
-import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
@@ -485,7 +485,7 @@ export function ContributionAccountForm({
           <input
             type="checkbox"
             id="contrib-account-form-payroll"
-            checked={isPaidThroughPayroll(v)}
+            checked={payrollElection(v)}
             onChange={(e) => set("isPayrollDeducted", e.target.checked)}
             className="border-strong rounded"
           />

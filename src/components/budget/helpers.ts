@@ -8,7 +8,10 @@ import { computeValue } from "@/lib/pure/contributions/contribution-caps";
 import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { getPeriodsPerYear } from "@/lib/config/pay-periods";
 import type { PayrollBreakdown, SinkingFundLine } from "./types";
-import type { ContributionMethod } from "@/lib/config/enum-values";
+import type {
+  AccountOwnership,
+  ContributionMethod,
+} from "@/lib/config/enum-values";
 
 export function buildPayrollBreakdown(
   paycheckData: unknown,
@@ -131,6 +134,7 @@ export function buildNonPayrollContributions(
       id: number;
       jobId: number | null;
       isPayrollDeducted: boolean | null;
+      ownership: AccountOwnership;
       contributionValue: string | number;
       cappedValue?: number;
       contributionMethod: ContributionMethod;

@@ -12,26 +12,27 @@ import { bonusCheckNet } from "./year-totals";
 import { additionalMedicareWithheld } from "./additional-medicare";
 import { supplementalWithholding } from "./supplemental-withholding";
 import { thisYearBonusGross } from "../household/compensation";
+import { isHouseholdJointRow, payrollElection } from "../contributions/row-pay";
 
 /**
- * Whether a contribution account is paid through payroll: its own
- * `isPayrollDeducted`, or — when that's unset — whether it belongs to a job.
- * The one definition; everything that asks uses it.
+ * Whether a contribution account's money is paid through payroll: its election
+ * (payrollElection), except a joint account with no job, which has no paycheck.
+ * The one definition; every money reader uses it.
  */
-export function isPaidThroughPayroll(account: {
-  isPayrollDeducted?: boolean | null;
-  jobId: number | null;
-}): boolean {
-  return account.isPayrollDeducted ?? account.jobId !== null;
+export function isPaidThroughPayroll(
+  account: Parameters<typeof payrollElection>[0] &
+    Parameters<typeof isHouseholdJointRow>[0],
+): boolean {
+  return payrollElection(account) && !isHouseholdJointRow(account);
 }
 
 /** takesFromBonusCheck for a contribution account row (payroll resolved
  *  with isPaidThroughPayroll). */
-export function rowTakesFromBonusCheck(row: {
-  isPayrollDeducted?: boolean | null;
-  jobId: number | null;
-  fromBonus?: boolean | null;
-}): boolean {
+export function rowTakesFromBonusCheck(
+  row: Parameters<typeof isPaidThroughPayroll>[0] & {
+    fromBonus?: boolean | null;
+  },
+): boolean {
   return takesFromBonusCheck({
     isPayrollDeducted: isPaidThroughPayroll(row),
     fromBonus: row.fromBonus === true,

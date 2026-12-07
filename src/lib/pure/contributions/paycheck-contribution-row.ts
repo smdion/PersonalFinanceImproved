@@ -1,5 +1,6 @@
 /** The contribution account row the paycheck's account inputs are built from. */
 import type {
+  AccountOwnership,
   ContributionMethod,
   EmployerMatchType,
   HsaCoverageType,
@@ -35,6 +36,7 @@ export type PaycheckContributionRow = Pick<
   hsaCoverageType: HsaCoverageType | null;
   /** Paid through payroll; null/absent = when it has a job. */
   isPayrollDeducted?: boolean | null;
+  ownership: AccountOwnership;
   /** Also taken from bonus checks (Contribution Profile election). */
   fromBonus: boolean | undefined;
 };

@@ -581,7 +581,6 @@
     "src/lib/pure/paycheck/pay-periods-in-year.ts:countPeriodsElapsed",
     "src/lib/pure/paycheck/extra-paycheck-months.ts:getExtraPaycheckMonthKeys",
     "src/lib/pure/paycheck/extra-paycheck-months.ts:isExtraPaycheckBudgetMode",
-    "src/lib/pure/paycheck/bonus.ts:isPaidThroughPayroll",
     "src/lib/pure/paycheck/pay-periods-in-year.ts:monthsDoneYtd",
     "src/lib/pure/paycheck/pay-periods-in-year.ts:periodsBeforeStart",
     "src/lib/pure/paycheck/bonus.ts:takesFromBonusCheck",

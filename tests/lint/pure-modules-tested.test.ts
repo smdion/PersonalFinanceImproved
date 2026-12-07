@@ -75,7 +75,6 @@ const UNTESTED_KNOWN = [
   "net-worth/short-day.ts",
   "paycheck/additional-medicare.ts",
   "paycheck/bonus-check.ts",
-  "paycheck/bonus.ts",
   "paycheck/check-withholding.ts",
   "paycheck/input-warnings.ts",
   "simulation/trial-run.ts",

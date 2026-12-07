@@ -158,3 +158,48 @@ describe("a joint account with no job takes no percent", () => {
     ).resolves.toBeTruthy();
   });
 });
+
+describe("a stored joint account with no job on Payroll Deduction", () => {
+  let cleanup: () => void;
+  afterAll(() => cleanup());
+
+  it("reads as a yearly contribution outside payroll, with a note naming it", async () => {
+    const ctx = await createTestCaller();
+    cleanup = ctx.cleanup;
+    const stored = seedContributionAccount(ctx.db, {
+      personId: null,
+      ownership: "joint",
+      accountType: "brokerage",
+      parentCategory: "Portfolio",
+      taxTreatment: "after_tax",
+      employerMatchType: "none",
+      isPayrollDeducted: true,
+    });
+    const contributionProfileId = seedContributionProfile(ctx.db, {
+      name: "Stored",
+      contributionActiveFields: {
+        contributionAccounts: {
+          [stored]: {
+            contributionMethod: "fixed_monthly",
+            contributionValue: "100",
+          },
+        },
+      },
+    });
+    const summary = await ctx.caller.contribution.computeSummary({
+      contributionProfileId,
+    });
+    expect(summary.jointAccountTypes).toMatchObject([
+      {
+        employeeContrib: 1200,
+        nonPayrollContrib: 1200,
+        payrollDeductedContrib: 0,
+      },
+    ]);
+    expect(summary.unknownTypeNotes).toEqual([
+      expect.stringContaining(
+        'Brokerage is a joint account with no job, saved with "Payroll Deduction" on.',
+      ),
+    ]);
+  });
+});

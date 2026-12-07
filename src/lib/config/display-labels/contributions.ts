@@ -92,3 +92,9 @@ export const JOINT_PERCENT_REFUSED = {
 /** Why a joint account with no job refuses Payroll Deduction: it has no paycheck. */
 export const JOINT_PAYROLL_REFUSED =
   'A joint account with no job has no paycheck to take it from: turn off "Payroll Deduction", or tie it to a job.';
+
+/** The note on a stored joint account with no job set to Payroll Deduction:
+ *  it reads as outside payroll. */
+export function jointPayrollReadNote(account: string): string {
+  return `${account} is a joint account with no job, saved with "Payroll Deduction" on. It has no paycheck, so its yearly contribution counts as paid outside payroll. Turn off "Payroll Deduction" on the Contributions page, or tie it to a job.`;
+}

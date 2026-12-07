@@ -43,11 +43,7 @@ export type ContributionRow = {
   ownership: AccountOwnership;
 };
 
-export type JobRef = {
-  id: number;
-  personId: number;
-  payPeriod: string | undefined;
-};
+export type { JobRef } from "./row-pay";
 
 /** A job's contributionPay (lib/pure/household/compensation.ts): base salary and the bonus. */
 export type JobSalaryRef = {
@@ -75,11 +71,9 @@ export function annualContributionWithBonus(
   c: {
     contributionMethod: ContributionMethod | null;
     contributionValue: string | number | null;
-    jobId: number | null;
-    isPayrollDeducted?: boolean | null;
     fromBonus: boolean | undefined;
     cappedValue?: number;
-  },
+  } & Parameters<typeof isPaidThroughPayroll>[0],
   pay: { salary: number; bonusGross?: number },
   periodsPerYear: number,
 ): number {

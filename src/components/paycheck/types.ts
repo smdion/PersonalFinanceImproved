@@ -1,4 +1,5 @@
 import type {
+  AccountOwnership,
   ContributionMethod,
   RothIraRoute,
 } from "@/lib/config/enum-values";
@@ -43,7 +44,7 @@ export type RawContrib = {
   employerMaxMatchPct: string | null;
   employerMatchTaxTreatment: string;
   hsaCoverageType: string | null;
-  ownership: string;
+  ownership: AccountOwnership;
   autoMaximize: boolean;
   isActive: boolean;
   targetAnnual: string | null;

@@ -4,6 +4,7 @@
  * and which match groups count the bonus check (matchPayGroupsWithBonus).
  */
 import type {
+  AccountOwnership,
   ContributionMethod,
   EmployerMatchType,
   MatchTaxTreatment,
@@ -191,6 +192,7 @@ export function matchPayGroupsWithBonus(
     accountType: string;
     parentCategory: string | null;
     isPayrollDeducted?: boolean | null;
+    ownership: AccountOwnership;
     fromBonus?: boolean | null;
   }[],
 ): Set<string> {

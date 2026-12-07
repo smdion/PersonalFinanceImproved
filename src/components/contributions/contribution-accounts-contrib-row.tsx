@@ -2,7 +2,7 @@
 
 /** Contribution row UI: displays a single contribution's summary/edit view with tax treatment, method, employer match fields, and an add-contribution form. */
 
-import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
+import { payrollElection } from "@/lib/pure/contributions/row-pay";
 import { mergedMatchRate } from "@/lib/pure/contributions/employer-match";
 import React, { useId, useState } from "react";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -367,7 +367,7 @@ export function ContributionRow({
             <div className="flex items-center gap-2 pt-3">
               <input
                 type="checkbox"
-                checked={isPaidThroughPayroll(c)}
+                checked={payrollElection(c)}
                 onChange={(e) =>
                   onUpdate?.({ isPayrollDeducted: e.target.checked })
                 }

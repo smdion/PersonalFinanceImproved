@@ -13,8 +13,10 @@ import {
 import {
   isJointPayrollRow,
   isJointPercentRow,
+  payrollElection,
   rowPaySchedule,
 } from "@/lib/pure/contributions/row-pay";
+import { isPaidThroughPayroll } from "@/lib/pure/paycheck/bonus";
 import { contributionRowAmounts } from "@/lib/pure/contributions/row-amounts";
 
 const hsa = (method: ContributionMethod, value: number): ContributionRow => ({
@@ -79,6 +81,7 @@ describe("fixed-monthly / fixed-annual accounts taken from the bonus check", () 
         contributionMethod: "fixed_monthly" as const,
         contributionValue: 100,
         jobId: 1,
+        ownership: "individual" as const,
         fromBonus: true,
       },
       { salary: 100_000, bonusGross: 10_000 },
@@ -101,6 +104,7 @@ describe("annualContributionWithBonus", () => {
     contributionMethod: "percent_of_salary" as const,
     contributionValue: value,
     jobId,
+    ownership: "individual" as const,
     fromBonus,
   });
 
@@ -128,6 +132,7 @@ describe("annualContributionWithBonus", () => {
           contributionMethod: "fixed_per_period" as const,
           contributionValue: 200,
           jobId: 1,
+          ownership: "individual" as const,
           fromBonus: true,
         },
         { salary: 100_000, bonusGross: 12_000 },
@@ -248,6 +253,20 @@ describe("isJointPayrollRow: a joint account with no job has no paycheck", () =>
         isPayrollDeducted: true,
       }),
     ).toBe(false);
+  });
+
+  it("a stored one keeps its election, and its money reads as outside payroll", () => {
+    const stored = {
+      ownership: "joint" as const,
+      jobId: null,
+      isPayrollDeducted: true,
+    };
+    expect(payrollElection(stored)).toBe(true);
+    expect(isPaidThroughPayroll(stored)).toBe(false);
+    expect(isPaidThroughPayroll({ ...stored, jobId: 1 })).toBe(true);
+    expect(isPaidThroughPayroll({ ...stored, ownership: "individual" })).toBe(
+      true,
+    );
   });
 });
 

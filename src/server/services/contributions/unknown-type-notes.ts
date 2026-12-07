@@ -1,5 +1,6 @@
-/** Contribution accounts of a type this version doesn't know, as the readers
- *  outside the projection take them: left out, and each one named. */
+/** Stored contribution accounts the readers outside the projection note, each named: one of a type
+ *  this version doesn't know (left out), and a joint one with no job on Payroll Deduction (read as
+ *  outside payroll). */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { logWarnOnce } from "@/lib/logger";
@@ -10,12 +11,14 @@ import {
   unknownTypeContributionNote,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
+import { jointPayrollReadNote } from "@/lib/config/display-labels";
+import { isJointPayrollRow } from "@/lib/pure/contributions/row-pay";
 
 type ContributionAccountRow = typeof schema.contributionAccounts.$inferSelect;
 
 /** One text per account in `rows`, each named as the Contributions page
  *  names it and worded by `word`; no rows, no reads. */
-async function unknownTypeTexts(
+async function accountTexts(
   db: DbOrTx,
   rows: readonly ContributionAccountRow[],
   word: (name: string, accountType: string) => string,
@@ -39,14 +42,13 @@ async function unknownTypeTexts(
 }
 
 /** The known active accounts in id order, as a page that reads them itself
- *  (Contributions, Paycheck) takes them, and the note for each unknown one. */
+ *  (Contributions, Paycheck) takes them, and the note for each unknown one and
+ *  each joint one with no job on Payroll Deduction (isJointPayrollRow). */
 export async function loadPageContributionAccounts(db: DbOrTx) {
   const { known, unknown } = await getActiveContributionAccountsByType(db);
-  const notes = await unknownTypeTexts(
-    db,
-    unknown,
-    unknownTypeContributionNote,
-  );
+  const notes = await accountTexts(db, unknown, unknownTypeContributionNote);
+  const jointPayroll = known.filter(isJointPayrollRow);
+  notes.push(...(await accountTexts(db, jointPayroll, jointPayrollReadNote)));
   return { known, notes };
 }
 
@@ -66,7 +68,7 @@ export async function jobContributionsByType(
   const job = contributionsByType(rows.job);
   const personal = contributionsByType(rows.personal);
   const unknown = [...job.unknown, ...personal.unknown];
-  const notes = await unknownTypeTexts(db, unknown, unknownTypeDeductionNote);
+  const notes = await accountTexts(db, unknown, unknownTypeDeductionNote);
   if (unknown.length > 0)
     logWarnOnce(
       "net_pay_unknown_account_type",
