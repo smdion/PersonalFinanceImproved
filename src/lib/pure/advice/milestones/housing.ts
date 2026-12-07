@@ -7,6 +7,7 @@ import {
   PROTECTION_CHECKLIST_AGE,
   type MilestoneChecklistItem,
 } from "@/lib/config/milestones";
+import { NO_MORTGAGE_OWED_HEADLINE } from "@/lib/config/display-labels";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { formatList } from "@/lib/utils/format-list";
 import { calculateLoanMonthlyPayment } from "@/lib/utils/math";
@@ -65,17 +66,17 @@ export function housing(
   const mortgage = input.mortgage;
   const out: MilestoneResult[] = [];
   const monthlyPay = now.grossIncome / 12;
+  const hadMortgage =
+    Boolean(mortgage) || input.years.some((y) => y.mortgageBalance > 0);
   if (!mortgage?.active || monthlyPay <= 0) {
     out.push(
       result("housing", {
         status: "unknown",
-        // Same "owes a mortgage" test as the paid-off-home row below, so the
-        // two never disagree (a balance with no active loan on file).
         headline: mortgage?.active
           ? "Needs income"
           : owesMortgage(input, now)
             ? "Set up the mortgage to judge this"
-            : "No mortgage on file",
+            : NO_MORTGAGE_OWED_HEADLINE[hadMortgage ? "paidOff" : "none"],
       }),
     );
   } else {
@@ -104,7 +105,6 @@ export function housing(
   }
 
   if (!owesMortgage(input, now)) {
-    const hadMortgage = input.years.some((y) => y.mortgageBalance > 0);
     let paidYear: number | null = null;
     for (let i = 1; i < input.years.length; i++) {
       if (
@@ -114,7 +114,7 @@ export function housing(
         paidYear = input.years[i]!.year;
     }
     out.push(
-      hadMortgage || mortgage
+      hadMortgage
         ? result("paidOffHome", {
             status: "reached",
             headline: "Paid off",
@@ -126,7 +126,7 @@ export function housing(
           })
         : result("paidOffHome", {
             status: "unknown",
-            headline: "No mortgage on file",
+            headline: NO_MORTGAGE_OWED_HEADLINE.none,
           }),
     );
   } else {

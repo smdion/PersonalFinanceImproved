@@ -615,6 +615,17 @@ describe("saving, safety and home", () => {
       status: "reached",
       reachedYear: 2026,
     });
+    expect(byId(evaluateMilestones(input), "housing").headline).toBe(
+      "Mortgage paid off",
+    );
+  });
+
+  it("a household that never had a mortgage has none on file", () => {
+    const input = makeInput({ mortgage: null });
+    input.years = input.years.map((y) => ({ ...y, mortgageBalance: 0 }));
+    const results = evaluateMilestones(input);
+    expect(byId(results, "housing").headline).toBe("No mortgage on file");
+    expect(byId(results, "paidOffHome").headline).toBe("No mortgage on file");
   });
 });
 

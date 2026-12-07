@@ -50,3 +50,9 @@ export const MILESTONE_STATUS_LABELS: Record<
   behind: "Behind",
   unknown: "Not enough data",
 };
+
+/** The Housing and paid-off home milestones' headline when no mortgage is owed. */
+export const NO_MORTGAGE_OWED_HEADLINE = {
+  paidOff: "Mortgage paid off",
+  none: "No mortgage on file",
+} as const;
