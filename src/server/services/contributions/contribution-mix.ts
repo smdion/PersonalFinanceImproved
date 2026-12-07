@@ -14,6 +14,7 @@ import type {
 } from "@/lib/pure/investments/flow-suggestions";
 import { filterActiveJobs } from "@/lib/pure/household/profiles";
 import { toNumber } from "@/lib/utils/numbers";
+import { payCalendarDay } from "@/lib/utils/date";
 import {
   contribRemainingFraction,
   contribStepFraction,
@@ -71,10 +72,12 @@ function mixMatch(
 
 export async function loadContributionMix(
   db: Db,
-  asOf: Date,
+  when: Date,
   /** Tracked account → the day its latest contribution actually arrived (live data). */
   contributedThrough?: ReadonlyMap<number, string>,
 ): Promise<Map<number, AccountContributionMix>> {
+  // `when`'s local day on the pay calendar: the local and UTC readers below both read it.
+  const asOf = payCalendarDay(when);
   const [allJobs, contribs] = await Promise.all([
     db.select().from(schema.jobs),
     db

@@ -26,16 +26,21 @@ import {
 const REQUEST = new Date(2026, 10, 8, 12);
 const LAST_POSTED = new Date("2026-09-30T12:00:00Z");
 
-/** Dana's household with her 401(k) at `percent` of pay, and four
- *  biweekly contributions of `perCheck` posted through Sep 30. */
-async function seedDana(percent: string, perCheck: string) {
+/** Dana's household with her 401(k) at `percent` of pay (or `percent` dollars by `method`),
+ *  and four biweekly contributions of `perCheck` posted through Sep 30. */
+async function seedDana(
+  percent: string,
+  perCheck: string,
+  endDate: string | null = "2026-10-15",
+  method = "percent_of_salary",
+) {
   const ctx = await createTestCaller();
   const { db } = ctx;
   const dana = await seedPerson(db, "Dana", "1985-04-01");
   const jobId = seedJob(db, dana, {
     annualSalary: "90000",
     startDate: "2020-01-06",
-    endDate: "2026-10-15",
+    endDate,
   });
   const perfId = seedPerformanceAccount(db, {
     ownerPersonId: dana,
@@ -65,7 +70,7 @@ async function seedDana(percent: string, perCheck: string) {
     contributionActiveFields: {
       contributionAccounts: {
         [String(accountId)]: {
-          contributionMethod: "percent_of_salary",
+          contributionMethod: method,
           contributionValue: percent,
         },
       },
@@ -196,5 +201,61 @@ describe.each([
       yearEnd: expected.yearEnd,
       status: "no_plan",
     });
+  });
+});
+
+/** Dana's live 401(k), and her setup's year left, when it's Dec 31, 2026 at `hour` in zone `tz`. */
+async function liveOnDec31In(
+  seeded: Awaited<ReturnType<typeof seedDana>>,
+  tz: string,
+  hour: number,
+) {
+  const zone = process.env.TZ;
+  process.env.TZ = tz;
+  try {
+    const request = new Date(2026, 11, 31, hour);
+    vi.useFakeTimers({ toFake: ["Date"], now: request });
+    const db = seeded.ctx.db as never;
+    const live = (await loadLiveContributions(db, request)).find(
+      (c) => c.performanceAccountId === seeded.perfId,
+    )!;
+    const mix = (await loadContributionMix(db, request)).get(seeded.perfId)!;
+    return { live, mixLeft: mix.remainingThisYear };
+  } finally {
+    vi.useRealTimers();
+    if (zone === undefined) delete process.env.TZ;
+    else process.env.TZ = zone;
+  }
+}
+
+// Dec 31 is still this year in every zone, from UTC-12 to UTC+14, all day (noon UTC on that
+// day is Jan 1 from UTC+12 on; 8 pm in New York is Jan 1 in UTC). Dana's job goes on, so the
+// year's last check (Dec 21) or month is in.
+describe.each([
+  // 6% of $90,000, and the 50% match on it.
+  { method: "percent_of_salary", value: "6", yearly: 8100 },
+  // $400 a month, and the 50% match on it.
+  { method: "fixed_monthly", value: "400", yearly: 7200 },
+])("Dana on Dec 31 at $value by $method, her job going on", (input) => {
+  let seeded: Awaited<ReturnType<typeof seedDana>>;
+
+  beforeAll(async () => {
+    seeded = await seedDana(input.value, "207.69", null, input.method);
+  }, 60_000);
+
+  afterAll(() => seeded.ctx.cleanup());
+
+  it("reads this year's plan, all of it in, in every zone", async () => {
+    const utc = await liveOnDec31In(seeded, "UTC", 15);
+    expect(utc.live.plan).toEqual({ yearly: input.yearly, remaining: 0 });
+    expect(utc.mixLeft).toBe(0);
+    for (const tz of [
+      "America/Chicago",
+      "America/New_York",
+      "Pacific/Auckland",
+      "Pacific/Kiritimati",
+    ])
+      for (const hour of [9, 20])
+        expect(await liveOnDec31In(seeded, tz, hour)).toEqual(utc);
   });
 });
