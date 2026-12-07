@@ -7,7 +7,10 @@ import { useUser, isAdmin } from "@/lib/context/user-context";
 import { FormField, FormInput, FormSelect } from "@/components/forms";
 import { Toggle } from "@/components/ui/toggle";
 import { StoredDataNotes } from "@/components/ui/stored-data-notes";
-import { manyPrimaryPeopleNote } from "@/lib/config/display-labels";
+import {
+  manyPrimaryPeopleNote,
+  unusedPrimaryMarkHint,
+} from "@/lib/config/display-labels";
 import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { DataTable, DataTableFormActions } from "./data-table";
 
@@ -108,6 +111,11 @@ export function PeopleSettings() {
             ? (editing, onClose) => (
                 <PersonForm
                   initial={editing}
+                  usedPrimaryName={
+                    editing?.isPrimaryUser && editing.id !== primary?.id
+                      ? (primary?.name ?? null)
+                      : null
+                  }
                   onSubmit={(vals) => {
                     if (editing) {
                       updateMut.mutate(
@@ -131,6 +139,7 @@ export function PeopleSettings() {
 
 function PersonForm({
   initial,
+  usedPrimaryName,
   onSubmit,
   onCancel,
   isPending,
@@ -141,6 +150,8 @@ function PersonForm({
     isPrimaryUser: boolean;
     medicarePartD: boolean;
   } | null;
+  /** Set when `initial` is stored as primary but Ledgr uses this other person: the box starts unchecked. */
+  usedPrimaryName: string | null;
   onSubmit: (v: {
     name: string;
     dateOfBirth: string;
@@ -152,7 +163,9 @@ function PersonForm({
 }) {
   const [name, setName] = useState(initial?.name ?? "");
   const [dob, setDob] = useState(initial?.dateOfBirth ?? "");
-  const [primary, setPrimary] = useState(initial?.isPrimaryUser ?? false);
+  const [primary, setPrimary] = useState(
+    (initial?.isPrimaryUser ?? false) && usedPrimaryName === null,
+  );
   const [partD, setPartD] = useState(initial?.medicarePartD ?? true);
 
   return (
@@ -191,6 +204,11 @@ function PersonForm({
         />
         Primary User
       </label>
+      {usedPrimaryName !== null && (
+        <p className="text-caption text-muted basis-full">
+          {unusedPrimaryMarkHint(usedPrimaryName)}
+        </p>
+      )}
       <Toggle
         isChecked={partD}
         onChange={setPartD}

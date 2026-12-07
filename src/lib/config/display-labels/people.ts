@@ -10,3 +10,9 @@ export function manyPrimaryPeopleNote(
   const listed = `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
   return `${listed} are ${names.length === 2 ? "both" : "all"} marked Primary User. Ledgr uses ${readName}, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.`;
 }
+
+/** Beside Primary User in the form of a person stored as primary whom Ledgr doesn't use
+ *  (the box starts unchecked). */
+export function unusedPrimaryMarkHint(readName: string): string {
+  return `Also marked Primary User, but Ledgr uses ${readName}. Check Primary User to use this person instead. Saving with it unchecked clears the extra mark.`;
+}

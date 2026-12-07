@@ -14,7 +14,10 @@ vi.mock("@/lib/trpc", async () => ({
 }));
 
 import { PeopleSettings } from "@/components/settings/people";
-import { manyPrimaryPeopleNote } from "@/lib/config/display-labels";
+import {
+  manyPrimaryPeopleNote,
+  unusedPrimaryMarkHint,
+} from "@/lib/config/display-labels";
 import {
   mutationCalls,
   resetTrpcMock,
@@ -69,6 +72,32 @@ describe("PeopleSettings primary note", () => {
     ]);
     expect(utilsCalls("invalidate")).toHaveLength(1);
   });
+
+  it("two marked: the one Ledgr doesn't use opens unchecked, says so, and an edit saves them unmarked", () => {
+    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", true)]);
+    render(<PeopleSettings />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
+    expect(screen.getByRole("checkbox")).not.toBeChecked();
+    expect(screen.getByText(unusedPrimaryMarkHint("Ann"))).toBeInTheDocument();
+    fireEvent.submit(screen.getByRole("checkbox").closest("form")!);
+    expect(mutationCalls("people.update")).toEqual([
+      {
+        id: 2,
+        name: "Ben",
+        dateOfBirth: "1970-01-01",
+        isPrimaryUser: false,
+        medicarePartD: true,
+      },
+    ]);
+  });
+
+  it("two marked: the one Ledgr uses opens checked, with no hint", () => {
+    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", true)]);
+    render(<PeopleSettings />);
+    fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
+    expect(screen.getByRole("checkbox")).toBeChecked();
+    expect(screen.queryByText(unusedPrimaryMarkHint("Ann"))).toBeNull();
+  });
 });
 
 describe("manyPrimaryPeopleNote", () => {
@@ -78,6 +107,14 @@ describe("manyPrimaryPeopleNote", () => {
     );
     expect(manyPrimaryPeopleNote("Ann", ["Ben", "Cal"])).toBe(
       "Ann, Ben and Cal are all marked Primary User. Ledgr uses Ann, the one listed first, as the primary person. To use someone else, edit them and save with Primary User checked: that clears it on everyone else.",
+    );
+  });
+});
+
+describe("unusedPrimaryMarkHint", () => {
+  it("names the person Ledgr uses and what each save does", () => {
+    expect(unusedPrimaryMarkHint("Ann")).toBe(
+      "Also marked Primary User, but Ledgr uses Ann. Check Primary User to use this person instead. Saving with it unchecked clears the extra mark.",
     );
   });
 });
