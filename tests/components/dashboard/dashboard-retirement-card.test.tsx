@@ -134,9 +134,7 @@ describe("RetirementCard dashboard cache-peek features", () => {
     coastFireSimulationPeekIs({ result: null });
     render(<RetirementCard />);
     expect(screen.queryByText("Simulated success")).toBeNull();
-    expect(
-      screen.getByText(/baseline; see Projection Health for simulated/),
-    ).toBeInTheDocument();
+    expect(screen.getByText("(simulated: not run yet)")).toBeInTheDocument();
   });
 
   it("shows the MC confidence badge with a relative freshness label on a peek hit", () => {

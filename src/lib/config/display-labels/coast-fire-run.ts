@@ -20,8 +20,6 @@ export type CoastFireUnreachableWhy = keyof typeof COAST_FIRE_UNREACHABLE_WHY;
 export const COAST_FIRE_RUN_LABELS = {
   notRun: "Simulated: not run yet",
   run: "Run",
-  baselineOnly: (answer: string) => `Baseline: ${answer}`,
-  baselineAlready: "already there",
   lastRun: (ago: string) => `Simulated, last run ${ago}`,
   scenario: (run: CoastFireScenarioRun, ageLabel: (age: number) => string) =>
     run === "today"

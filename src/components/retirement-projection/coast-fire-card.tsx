@@ -13,7 +13,10 @@ import {
   formatRelativeTime,
   formatSuccessPercent,
 } from "@/lib/utils/format";
-import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import {
+  coastFireBaselineOnly,
+  RETIRED_PLAN_FAILS,
+} from "@/lib/config/display-labels";
 import {
   COAST_FIRE_RUN_LABELS,
   COAST_FIRE_UNREACHABLE_WHY,
@@ -168,11 +171,7 @@ function Headline({
       return (
         <>
           <div className="text-secondary text-xl font-bold tabular-nums">
-            {COAST_FIRE_RUN_LABELS.baselineOnly(
-              headline.answer === "already"
-                ? COAST_FIRE_RUN_LABELS.baselineAlready
-                : ageLabel(headline.answer),
-            )}
+            {coastFireBaselineOnly(headline.answer, ageLabel)}
           </div>
           <SustainableLines sustainable={headline.sustainable} />
         </>

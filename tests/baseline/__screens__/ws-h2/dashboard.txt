@@ -76,7 +76,7 @@ Contributions$3,600.00/yr
 Tax-advantaged room$20,900.00/yr
 Retirement budget$43,800.00/yr
 Est. Withdrawal (baseline)?$45,792.15/yr(Spending Decline, varies)
-Coast FIRE?2030 (Taylor, 42)(baseline; see Projection Health for simulated)
+Coast FIRE?Baseline: 2030 (Taylor, 42)(simulated: not run yet)
 DurationLasts to 92+
 Readiness?
 [Now — 2026]

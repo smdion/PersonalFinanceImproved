@@ -1,16 +1,43 @@
-import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import {
+  coastFireBaselineOnly,
+  RETIRED_PLAN_FAILS,
+} from "@/lib/config/display-labels";
+import type { RouterOutputs } from "@/lib/trpc";
+import {
+  coastFireHeadline,
+  type BaselineAnswer,
+  type SimulatedAnswer,
+} from "@/components/retirement-projection/coast-fire-answer";
 
-/** The dashboard's Coast FIRE verdict as a label. */
+/** The Retirement card's Coast FIRE headline for these answers, as one line of text. */
 export function coastFireLabel(
-  result: {
-    status: "already_coast" | "found" | "unreachable";
-    coastFireAge: number | null;
-    retired: boolean;
-  },
+  baseline: BaselineAnswer | undefined,
+  simulated: SimulatedAnswer | undefined,
   ageLabel: (age: number) => string,
 ): string {
-  if (result.status === "unreachable")
-    return result.retired ? RETIRED_PLAN_FAILS : "Not reachable";
-  if (result.status === "already_coast") return "Already Coast";
-  return ageLabel(result.coastFireAge ?? 0);
+  const headline = coastFireHeadline(baseline, simulated);
+  switch (headline.kind) {
+    case "none":
+      return "—";
+    case "notReachable":
+      return headline.why === "retiredPlanFails"
+        ? RETIRED_PLAN_FAILS
+        : "Not reachable";
+    case "baseline":
+      return coastFireBaselineOnly(headline.answer, ageLabel);
+    case "already":
+      return "Already Coast";
+    case "age":
+    case "stopTodayFails":
+      return ageLabel(headline.age);
+  }
+}
+
+/** The Simulation's own answer, or that it hasn't run; nothing when it isn't set up. */
+export function coastFireSimulatedNote(
+  peek: RouterOutputs["projection"]["computeCoastFireSimulation"] | undefined,
+  ageLabel: (age: number) => string,
+): string {
+  if (peek && "notConfigured" in peek) return "";
+  return `(simulated: ${peek?.result ? coastFireLabel(undefined, peek.result, ageLabel) : "not run yet"})`;
 }

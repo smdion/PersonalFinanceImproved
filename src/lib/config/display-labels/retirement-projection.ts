@@ -142,3 +142,9 @@ export const ROTH_BRACKET_OVERLAY_HELP =
 /** A retiree's "unreachable" Coast FIRE verdict: the plan fails, not
  *  contributions falling short. One caption for the card, tile and note. */
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
+
+/** Baseline's Coast FIRE answer before the Simulation runs, marked as Baseline's. */
+export const coastFireBaselineOnly = (
+  answer: number | "already",
+  ageLabel: (age: number) => string,
+) => `Baseline: ${answer === "already" ? "already there" : ageLabel(answer)}`;
