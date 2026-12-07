@@ -117,7 +117,6 @@ export async function computeSyncPreview(
     accountsByType[a.type] = entry;
   }
 
-  // Count categories
   const totalCategories = categoryGroups.reduce(
     (sum, g) => sum + g.categories.filter((c) => !c.hidden).length,
     0,
