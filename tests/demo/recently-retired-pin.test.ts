@@ -6,9 +6,12 @@
  */
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCallerFor } from "../routers/setup";
 import { seedProfile } from "@/server/services/demo/demo-seed";
 import { DEMO_PROFILES } from "@/lib/demo";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 /** Columns the database fills from the clock: never pinned. */
 const CLOCK_COLUMNS = new Set([

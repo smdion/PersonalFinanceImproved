@@ -42,7 +42,7 @@
 // First: the SQLite harness's mocks, then the baseline's.
 import "../routers/setup-mocks";
 import "./mocks";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { defineRouterBaseline } from "./router-suite";
 import { REVIEWED_HOUSEHOLDS } from "./households-reviewed";
 

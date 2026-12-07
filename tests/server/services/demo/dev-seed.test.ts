@@ -4,11 +4,14 @@
  * people, so it never mixes into real data.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { createTestCaller } from "../../../routers/setup";
+import { createTestCallerFor } from "../../../routers/setup";
 import { seedDevDatabase } from "@/server/services/demo/dev-seed";
 
 const SEEDED_ON = new Date("2026-03-07T12:00:00");
 import { DEMO_PROFILES } from "@/lib/demo";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 let harness: Awaited<ReturnType<typeof createTestCaller>>;
 

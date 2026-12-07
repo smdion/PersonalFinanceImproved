@@ -10,11 +10,14 @@ import * as schema from "@/lib/db/schema-sqlite";
 import { DEMO_PROFILES } from "@/lib/demo";
 import { seedRetirementSettings } from "@/server/services/demo/demo-retirement-settings";
 import {
+  createTestCallerFor,
   seedPerson,
   seedRetirementProfile,
   seedRetirementProfilePerson,
 } from "../../../routers/setup";
-import { createTestCaller } from "../../../routers/setup-app";
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 type Ctx = Awaited<ReturnType<typeof createTestCaller>>;
 

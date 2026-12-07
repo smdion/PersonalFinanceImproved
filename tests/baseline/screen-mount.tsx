@@ -24,7 +24,7 @@ import type { Caller, Household, SeededIds } from "./seed";
 import { seedHousehold } from "./seed";
 import { HOUSEHOLDS } from "./households";
 import { PROCEDURES } from "./procedures";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { BASELINE_NOW } from "./router-suite";
 import { loadingChunks, suspenseFallbacks } from "./mocks";
 import {

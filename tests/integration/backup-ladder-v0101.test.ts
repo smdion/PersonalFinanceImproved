@@ -11,7 +11,7 @@
 import "../routers/setup-mocks";
 import "../baseline/mocks";
 import { describe, it, expect } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold, type Household } from "../baseline/seed";
 import { HOUSEHOLDS } from "../baseline/households";
 import { exportBackup } from "@/lib/db/backup/version-logic";

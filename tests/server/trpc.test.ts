@@ -10,11 +10,11 @@ import "../routers/setup-mocks";
 import { describe, it, expect } from "vitest";
 import { getSessionUserLabel } from "@/server/trpc";
 import {
-  createTestCaller,
   adminSession,
   viewerSession,
   createViewerSessionWithPermissions,
 } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import type { Session } from "next-auth";
 
 // ---------------------------------------------------------------------------

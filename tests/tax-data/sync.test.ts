@@ -18,7 +18,7 @@ vi.mock("@/lib/config/tax-data-sync", async () => {
 });
 
 import { TEST_TAX_DATA_KEY as keys } from "../helpers/tax-data-keys";
-import { createTestCaller, adminSession } from "../routers/setup";
+import { adminSession, createTestCallerFor } from "../routers/setup";
 import { readTaxData } from "../helpers/tax-data";
 import { TAX_DATA_FORMAT_VERSION } from "@/lib/db/migrate/reference-reconcile-core";
 import { packSignedTaxData, signTaxData } from "@/lib/tax-data/signature";
@@ -56,6 +56,9 @@ function release(
     signTaxData(fileText, privateKey, "test"),
   ]);
 }
+
+// The test reads the database handles only, so it needs no routers.
+const createTestCaller = createTestCallerFor({});
 
 async function setup() {
   const t = await createTestCaller(adminSession);

@@ -9,7 +9,7 @@
 import "../routers/setup-mocks";
 import "./mocks";
 import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
-import { createTestCaller } from "../routers/setup";
+import { createTestCaller } from "../routers/setup-app";
 import { seedHousehold } from "./seed";
 import { HOUSEHOLDS } from "./households";
 import { buildEnginePayload } from "@/server/services/projection/engine-payload/build-engine-payload";
