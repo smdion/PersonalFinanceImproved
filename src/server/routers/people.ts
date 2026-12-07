@@ -19,6 +19,9 @@ const personInput = z.object({
   name: z.string().min(1),
   dateOfBirth: zCalendarDate,
   isPrimaryUser: z.boolean().default(false),
+  /** Enrolled in Medicare Part D. Left out: a new person is enrolled, an edit keeps what's
+   *  stored. */
+  medicarePartD: z.boolean().optional(),
 });
 
 export const peopleProcedures = {
