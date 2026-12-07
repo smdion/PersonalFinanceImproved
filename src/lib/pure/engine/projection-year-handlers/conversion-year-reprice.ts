@@ -47,9 +47,9 @@ const SALE_PASSES = 2000;
 /** Doublings of the search's upper bound: past them, the tax rises faster than the sale for good. */
 const SALE_BOUND_DOUBLINGS = 60;
 
-/** The settled sale's exact tax: from `start` (the ordinary tax), each pass sells the whole cents
- *  of the tax the last sale left, rising to the least sale that pays its own tax. Passes that don't
- *  settle hand over to a search between the last sale and a doubled bound that pays its tax. */
+/** The settled sale's exact tax: from `start` (the ordinary tax), passes rise to the least sale
+ *  that pays its own tax; passes that don't settle hand over to a search.
+ *  @internal Only tests import it (knip --production). */
 export function settledSaleTax(
   start: number,
   exactAt: (sold: number) => number,
