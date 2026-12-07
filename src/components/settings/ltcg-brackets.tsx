@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { percentForForm, rateNumberToStore } from "@/lib/utils/match-rate";
 import {
   BracketTableEditor,
   numericCell,
@@ -77,11 +78,11 @@ export function LtcgBracketsSettings({ year }: { year: number }) {
           header: "Rate",
           align: "right",
           cell: numericCell<LtcgEntry>({
-            value: (e) => e.rate * 100,
+            value: (e) => Number(percentForForm(e.rate)),
             display: (e) => formatPercent(e.rate, 1),
             field: "rate",
             strip: (raw) => raw.replace(/%/g, "").trim(),
-            transform: (n) => n / 100,
+            transform: (n) => rateNumberToStore(n),
           }),
         },
       ]}

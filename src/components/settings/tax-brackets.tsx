@@ -8,6 +8,7 @@ import { useUser, isAdmin } from "@/lib/context/user-context";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { SettingsQueryBoundary, queryPending } from "./settings-query-boundary";
 import { formatCurrency, formatPercent } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import {
   W4_FILING_STATUS_VALUES,
   type W4FilingStatus,
@@ -35,6 +36,11 @@ function parseDollar(raw: string): string {
 
 function parseRate(raw: string): string {
   return raw.replace(/%/g, "").trim();
+}
+
+/** A typed bracket field as stored: a rate from its percent's digits. */
+function storedValue(field: keyof BracketEntry, typed: number): number {
+  return field === "rate" ? rateNumberToStore(typed) : typed;
 }
 
 export function TaxBracketsSettings({ year }: { year: number }) {
@@ -82,9 +88,7 @@ export function TaxBracketsSettings({ year }: { year: number }) {
     if (isNaN(numValue)) return;
 
     const newBrackets = brackets.map((b, i) =>
-      i === bracketIndex
-        ? { ...b, [field]: field === "rate" ? numValue / 100 : numValue }
-        : b,
+      i === bracketIndex ? { ...b, [field]: storedValue(field, numValue) } : b,
     );
 
     const tb = yearData.find((t) => t.id === tbId);

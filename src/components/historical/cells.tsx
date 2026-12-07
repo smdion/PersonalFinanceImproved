@@ -5,6 +5,7 @@ import { formatCurrency, formatDate, formatPercent } from "@/lib/utils/format";
 import { Tooltip } from "@/components/ui/tooltip";
 import { useInlineNumberEdit } from "@/lib/hooks/use-inline-number-edit";
 import { useClickOutside } from "@/lib/hooks/use-click-outside";
+import { RATE_8_6, rateNumberToStore } from "@/lib/utils/match-rate";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -512,10 +513,8 @@ export function EditableRateCell({
     onCommit: (_key, draft) => {
       const parsed = parseFloat(draft);
       if (!isNaN(parsed)) {
-        const rate = parsed / 100;
-        if (rate !== value) {
-          onSave(year, { [field]: rate });
-        }
+        const rate = rateNumberToStore(parsed, RATE_8_6);
+        if (rate !== value) onSave(year, { [field]: rate });
       }
     },
   });

@@ -112,6 +112,16 @@ describe("EditableRateCell", () => {
     expect(onSave).toHaveBeenCalledWith(2024, { rateOfReturn: 0.085 });
   });
 
+  it("saves a typed rate from its digits: 1.1% as 0.011, not 0.011000000000000001", () => {
+    const onSave = vi.fn();
+    render(<EditableRateCell value={0.07} onSave={onSave} {...baseProps} />);
+    fireEvent.doubleClick(screen.getByText("7.0%"));
+    const input = screen.getByDisplayValue("7.0");
+    fireEvent.change(input, { target: { value: "1.1" } });
+    fireEvent.blur(input);
+    expect(onSave).toHaveBeenCalledWith(2024, { rateOfReturn: 0.011 });
+  });
+
   it("Escape cancels without committing", () => {
     const onSave = vi.fn();
     render(<EditableRateCell value={0.07} onSave={onSave} {...baseProps} />);

@@ -41,6 +41,7 @@ describe("hand-written widths agree with their columns", () => {
       pg.debts.interestRate,
       pg.returnRateTable.rateOfReturn,
       pg.annualPerformance.annualReturnPct,
+      pg.netWorthAnnual.effectiveTaxRate,
     ]) {
       const largest = rateFromPercent("9999.9999", RATE_8_6);
       expect(largest).toBe("99.999999");

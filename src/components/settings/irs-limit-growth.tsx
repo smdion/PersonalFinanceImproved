@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
+import { rateNumberToStore } from "@/lib/utils/match-rate";
 import {
   IRS_LIMIT_GROWTH_RATE,
   IRS_LIMIT_GROWTH_RATE_MAX,
@@ -47,7 +48,7 @@ export function IrsLimitGrowthSetting() {
       setError("Enter a number");
       return;
     }
-    const next = pct / 100;
+    const next = rateNumberToStore(pct);
     if (next < IRS_GROWTH_MIN || next > IRS_GROWTH_MAX) {
       setError(
         `Must be between ${IRS_GROWTH_MIN * 100}% and ${IRS_GROWTH_MAX * 100}%`,
