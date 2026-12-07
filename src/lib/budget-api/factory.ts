@@ -7,7 +7,7 @@ import { isBudgetApiService } from "@/lib/config/budget-apps";
 import type { BudgetAPIClient } from "./interface";
 import type { ActiveBudgetApi, BudgetApiService } from "./types";
 import { BUDGET_PROVIDERS } from "./providers";
-import type { Db } from "@/lib/db";
+import type { Db, DbOrTx } from "@/lib/db";
 
 /** Get the active budget API setting. Returns 'none' if not configured. */
 export async function getActiveBudgetApi(db: Db): Promise<ActiveBudgetApi> {
@@ -59,7 +59,7 @@ export async function getClientForService(
 }
 
 /** Get the api_connections row for a service, or null if not configured. */
-export async function getApiConnection(db: Db, service: BudgetApiService) {
+export async function getApiConnection(db: DbOrTx, service: BudgetApiService) {
   const rows = await db
     .select()
     .from(schema.apiConnections)

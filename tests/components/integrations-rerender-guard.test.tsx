@@ -19,6 +19,7 @@ import { act, renderHook } from "@testing-library/react";
 import {
   mutationCalls,
   resetTrpcMock,
+  setMutationResult,
   utilsCalledPaths,
   utilsCalls,
   type MutationPath,
@@ -178,6 +179,10 @@ describe("integrations per-section mutation hooks — re-render guard", () => {
     for (const [hook, rows] of table) {
       for (const [key, path] of rows) {
         resetTrpcMock();
+        setMutationResult("sync.updateAccountMappings", {
+          ok: true,
+          notes: [],
+        });
         const { result } = renderHook(hook);
         const mutation = (result.current as Record<string, unknown>)[key] as {
           mutate: (input: never) => void;

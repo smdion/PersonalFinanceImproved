@@ -18,7 +18,12 @@ import {
   remotesPulledTwice,
 } from "@/lib/pure/sync/account-mapping";
 import { clearUnmappedPulledBalances } from "@/server/services/sync/apply-pull-mapping";
-import { accountMappingSchema } from "@/lib/db/shapes/json-schemas";
+import {
+  accountMappingInputSchema,
+  sortSentAccountMappings,
+  type SentAccountMappings,
+} from "@/lib/db/stored-account-mappings";
+import { lockForTransaction } from "@/server/data/lock-row";
 import { pushSnapshotToBudgetApi } from "@/server/services/sync/budget-api-push";
 import { formatList } from "@/lib/utils/format-list";
 import { serviceEnum } from "./_shared";
@@ -41,14 +46,69 @@ function disallowedDirectionMessage(m: AccountMapping): string | null {
   return `${m.localName} can only be synced ${allowed.join(" or ")}, not ${m.syncDirection}`;
 }
 
-/** A saved mapping's ids stay in an integer column's range; a stored mapping
- *  is read with accountMappingSchema, which keeps what an older version wrote. */
-const accountMappingInputSchema = accountMappingSchema.extend({
-  assetId: zId.optional(),
-  loanId: zId.optional(),
-  debtId: zId.optional(),
-  performanceAccountId: zId.optional(),
-});
+/** The checks a save runs on the mappings this version reads. */
+const readableMappingsSchema = z
+  .array(accountMappingInputSchema)
+  .superRefine((mappings, c) => {
+    // Each target takes only some directions (a portfolio account is
+    // push only, Cash/Credit Card/debts pull only).
+    for (const m of mappings) {
+      const message = disallowedDirectionMessage(m);
+      if (message) c.addIssue({ code: "custom", message });
+    }
+    // Each names its Ledgr account by id (a name alone is no target).
+    for (const m of mappings.filter((m) => !namesTarget(m)))
+      c.addIssue({
+        code: "custom",
+        message: `${m.localName} names no Ledgr account — pick one for it`,
+      });
+    // One pulled balance per budget account: pulled into two places
+    // (a credit card and a debt, say) it would count twice.
+    for (const remote of remotesPulledTwice(mappings)) {
+      const places = mappings
+        .filter((m) => m.remoteAccountId === remote && isPullMapping(m))
+        .map((m) => m.localName);
+      c.addIssue({
+        code: "custom",
+        message: `One budget account is pulled into ${formatList(places)} — keep one pull mapping for it`,
+      });
+    }
+    // One pulled balance per Ledgr row: two would overwrite each
+    // other every sync, the last one silently winning.
+    for (const target of localTargetsPulledTwice(mappings)) {
+      const name =
+        mappings.find((m) => m.localId === target)?.localName ?? target;
+      c.addIssue({
+        code: "custom",
+        message: `${name} is pulled from more than one budget account — keep one pull mapping for it`,
+      });
+    }
+  });
+
+/** The list an edit sends, sorted against the stored list. The whole list is
+ *  sent: a stored entry this version can't read is kept when sent back as
+ *  stored (named in `keptNotes`); a changed or broken entry is refused. */
+function checkedSentMappings(
+  mappings: readonly unknown[],
+  stored: readonly AccountMapping[],
+): SentAccountMappings {
+  const sent = sortSentAccountMappings(mappings, stored);
+  const [refused] = sent.refused;
+  if (refused?.newerValue)
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `${refused.name} has a sync setting this version of Ledgr can't read — update Ledgr to change it`,
+    });
+  const error =
+    refused?.error ?? readableMappingsSchema.safeParse(sent.readable).error;
+  if (error)
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: error.issues.map((i) => i.message).join("; "),
+      cause: error,
+    });
+  return sent;
+}
 
 export const syncMappingsRouter = createTRPCRouter({
   /** Update account mappings for a service (works pre-activation). */
@@ -56,52 +116,24 @@ export const syncMappingsRouter = createTRPCRouter({
     .input(
       z.object({
         service: serviceEnum,
-        mappings: z
-          .array(accountMappingInputSchema)
-          .superRefine((mappings, c) => {
-            // Each target takes only some directions (a portfolio account is
-            // push only, Cash/Credit Card/debts pull only).
-            for (const m of mappings) {
-              const message = disallowedDirectionMessage(m);
-              if (message) c.addIssue({ code: "custom", message });
-            }
-            // Each names its Ledgr account by id (a name alone is no target).
-            for (const m of mappings.filter((m) => !namesTarget(m)))
-              c.addIssue({
-                code: "custom",
-                message: `${m.localName} names no Ledgr account — pick one for it`,
-              });
-            // One pulled balance per budget account: pulled into two places
-            // (a credit card and a debt, say) it would count twice.
-            for (const remote of remotesPulledTwice(mappings)) {
-              const places = mappings
-                .filter((m) => m.remoteAccountId === remote && isPullMapping(m))
-                .map((m) => m.localName);
-              c.addIssue({
-                code: "custom",
-                message: `One budget account is pulled into ${formatList(places)} — keep one pull mapping for it`,
-              });
-            }
-            // One pulled balance per Ledgr row: two would overwrite each
-            // other every sync, the last one silently winning.
-            for (const target of localTargetsPulledTwice(mappings)) {
-              const name =
-                mappings.find((m) => m.localId === target)?.localName ?? target;
-              c.addIssue({
-                code: "custom",
-                message: `${name} is pulled from more than one budget account — keep one pull mapping for it`,
-              });
-            }
-          }),
+        mappings: z.array(z.unknown()),
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const before = await getApiConnection(ctx.db, input.service);
-      const typed = mappingsWithTypedIds(input.mappings);
-      await ctx.db
-        .update(schema.apiConnections)
-        .set({ accountMappings: typed })
-        .where(eq(schema.apiConnections.service, input.service));
+      const { before, sent } = await ctx.db.transaction(async (tx) => {
+        await lockForTransaction(tx, `account-mappings:${input.service}`);
+        const before = await getApiConnection(tx, input.service);
+        const sent = checkedSentMappings(
+          input.mappings,
+          before?.accountMappings ?? [],
+        );
+        await tx
+          .update(schema.apiConnections)
+          .set({ accountMappings: sent.toSave })
+          .where(eq(schema.apiConnections.service, input.service));
+        return { before, sent };
+      });
+      const typed = mappingsWithTypedIds(sent.readable);
       await clearUnmappedPulledBalances(ctx.db);
       // Mapping a home's value is the choice to use it, once. After that
       // pulls leave the household's purchase/estimated setting alone.
@@ -124,7 +156,7 @@ export const syncMappingsRouter = createTRPCRouter({
             .set({ usePurchaseOrEstimated: "estimated" })
             .where(eq(schema.mortgageLoans.id, m.loanId));
 
-      return { ok: true };
+      return { ok: true, notes: sent.keptNotes };
     }),
 
   /** Create a new Ledgr asset item and add a mapping to a tracking account. */

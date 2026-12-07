@@ -181,6 +181,7 @@ async function settle() {
 
 beforeEach(() => {
   resetTrpcMock();
+  setMutationResult("sync.updateAccountMappings", { ok: true, notes: [] });
   setQuery("budget.listContributionAccountsForLinking", [
     { id: 7, displayLabel: "Jordan 401k" },
     { id: 8, displayLabel: "Jordan HSA" },

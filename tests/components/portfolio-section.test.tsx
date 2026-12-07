@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import type { PreviewData } from "@/components/settings/integrations-types";
-import { mutationCalls, resetTrpcMock } from "./trpc-mock";
+import { mutationCalls, resetTrpcMock, setMutationResult } from "./trpc-mock";
 
 vi.mock("@/lib/trpc", async () => ({
   trpc: (await import("./trpc-mock")).trpc,
@@ -11,6 +11,7 @@ import { PortfolioSection } from "@/components/settings/integrations/portfolio-s
 
 beforeEach(() => {
   resetTrpcMock();
+  setMutationResult("sync.updateAccountMappings", { ok: true, notes: [] });
 });
 
 // Regression test for a live bug: two people sharing the same

@@ -115,7 +115,7 @@ describe("sync mappings — basic operations", () => {
         service: "ynab",
         mappings: [],
       });
-      expect(result).toEqual({ ok: true });
+      expect(result).toEqual({ ok: true, notes: [] });
     });
 
     it("refuses a mapping that names no Ledgr account by id (a name alone)", async () => {
@@ -227,7 +227,7 @@ describe("sync mappings — basic operations", () => {
             },
           ],
         }),
-      ).resolves.toEqual({ ok: true });
+      ).resolves.toEqual({ ok: true, notes: [] });
     });
 
     it("persists mappings to the connection row", async () => {
@@ -256,7 +256,7 @@ describe("sync mappings — basic operations", () => {
         service: "ynab",
         mappings,
       });
-      expect(result).toEqual({ ok: true });
+      expect(result).toEqual({ ok: true, notes: [] });
 
       // Verify DB
       const rows = db.select().from(schema.apiConnections).all();
@@ -283,6 +283,96 @@ describe("sync mappings — basic operations", () => {
       const ynab = rows.find((r) => r.service === "ynab");
       expect(ynab?.accountMappings).toHaveLength(1);
       expect(ynab?.accountMappings![0]!.localName).toBe("Only One");
+    });
+
+    describe("a stored mapping this version can't read (a newer version's backup)", () => {
+      // The browser sends the whole list back on every edit. Refusal happens
+      // only at entry: an entry sent back as stored is kept and named; only
+      // an entry being changed is refused.
+      const car = {
+        localId: "asset:40",
+        localName: "Car",
+        remoteAccountId: "r-car",
+        syncDirection: "pull" as const,
+        assetId: 40,
+      };
+      const boat = {
+        localId: "asset:41",
+        localName: "Boat",
+        remoteAccountId: "r-boat",
+        syncDirection: "mirror",
+        assetId: 41,
+      };
+      const equity = {
+        localId: "mortgage:7:equity",
+        localName: "Home equity",
+        remoteAccountId: "r-equity",
+        syncDirection: "pull",
+        loanId: 7,
+        loanMapType: "equity",
+      };
+      const stored = [car, boat, equity];
+      const storedRow = () =>
+        db
+          .select()
+          .from(schema.apiConnections)
+          .all()
+          .find((r) => r.service === "ynab")?.accountMappings;
+      const send = (mappings: unknown[]) =>
+        caller.sync.updateAccountMappings({
+          service: "ynab",
+          mappings: mappings as never,
+        });
+
+      beforeEach(() => {
+        db.update(schema.apiConnections)
+          .set({ accountMappings: stored as never })
+          .where(eq(schema.apiConnections.service, "ynab"))
+          .run();
+        mockGetApiConnection.mockResolvedValue({ accountMappings: stored });
+      });
+
+      it("an edit to another mapping keeps each one as stored and names it", async () => {
+        // Sent back with its keys in another order, as the browser may.
+        const { localName, ...rest } = boat;
+        const result = await send([
+          { ...car, syncDirection: "both" },
+          { ...rest, localName },
+          equity,
+        ]);
+        expect(storedRow()).toEqual([
+          { ...car, syncDirection: "both" },
+          boat,
+          equity,
+        ]);
+        expect(result.notes).toEqual([
+          "Boat is kept as stored: this version of Ledgr can't read its sync setting",
+          "Home equity is kept as stored: this version of Ledgr can't read its sync setting",
+        ]);
+      });
+
+      it("refuses a change to one, and leaves the stored list as it was", async () => {
+        await expect(
+          send([car, { ...boat, remoteAccountId: "r-other" }, equity]),
+        ).rejects.toThrow(
+          "Boat has a sync setting this version of Ledgr can't read — update Ledgr to change it",
+        );
+        expect(storedRow()).toEqual(stored);
+      });
+
+      it("refuses a broken entry with its issue, never as a newer version's", async () => {
+        const nameless = { localId: car.localId, remoteAccountId: "r-car" };
+        await expect(send([nameless, boat, equity])).rejects.toThrow(
+          /expected string, received undefined/,
+        );
+        expect(storedRow()).toEqual(stored);
+      });
+
+      it("removing one is the user's edit: the rest are saved", async () => {
+        const result = await send([car, equity]);
+        expect(storedRow()).toEqual([car, equity]);
+        expect(result.notes).toHaveLength(1);
+      });
     });
   });
 });
