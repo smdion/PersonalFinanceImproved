@@ -39,7 +39,7 @@
     "src/app/(dashboard)/tax-buckets/tax-buckets-grouping.ts": 101,
     "src/app/(dashboard)/tax-buckets/tax-buckets-sections.tsx": 333,
     "src/app/(dashboard)/tax-buckets/use-tax-buckets-projection.ts": 55,
-    "src/app/(dashboard)/tools/tools-content.tsx": 514,
+    "src/app/(dashboard)/tools/tools-content.tsx": 513,
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": 517,
     "src/app/(dashboard)/versions/versions-content.tsx": 743,
     "src/components/budget/budget-summary-table.tsx": 570,
@@ -379,7 +379,7 @@
     "src/server/routers/projection/_shared.ts": 17,
     "src/server/routers/projection/coast-fire.ts": 84,
     "src/server/routers/projection/monte-carlo.ts": 168,
-    "src/server/routers/projection/relocation.ts": 79,
+    "src/server/routers/projection/relocation.ts": 77,
     "src/server/routers/projection/scenarios.ts": 131,
     "src/server/routers/projection/strategy.ts": 79,
     "src/server/routers/projection/tax-optimization.ts": 433,
@@ -509,7 +509,7 @@
       "SavingsContent": 776
     },
     "src/app/(dashboard)/tools/tools-content.tsx": {
-      "ToolsContent": 473
+      "ToolsContent": 472
     },
     "src/app/(dashboard)/upkeep/utilities/utilities-content.tsx": {
       "UtilityCard": 344,

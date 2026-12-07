@@ -235,15 +235,14 @@ export function ToolsContent() {
         ? String(params.relocationExpenseOverride)
         : "",
     );
-    // A saved scenario's params are stored jsonb, typed by $type only.
     setRelocYearAdjustments(
-      (params.yearAdjustments ?? []).map((a) => ({
+      params.yearAdjustments.map((a) => ({
         ...a,
         id: crypto.randomUUID(),
       })),
     );
     setRelocLargePurchases(
-      (params.largePurchases ?? []).map((p) => ({
+      params.largePurchases.map((p) => ({
         ...p,
         id: crypto.randomUUID(),
       })),

@@ -5,7 +5,7 @@
  */
 import { z } from "zod/v4";
 import { zId } from "@/lib/utils/zod-fields";
-import { eq, desc } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -17,6 +17,7 @@ import {
   relocationScenarioParamsSchema,
 } from "@/lib/db/shapes/relocation-scenario";
 import { firstRow } from "@/lib/utils/first-row";
+import { listRelocationScenarios } from "@/server/data/relocation-scenarios";
 import { writeStamp } from "@/lib/utils/clock";
 import { computeRelocationFiProjection } from "@/server/services/projection/relocation-projection";
 import { relocationAnalysisProcedures } from "./relocation-analysis";
@@ -33,12 +34,9 @@ export const relocationProjectionRouter = createTRPCRouter({
     .query(({ ctx, input }) => computeRelocationFiProjection(ctx, input)),
 
   relocationScenarios: createTRPCRouter({
-    /** The Relocation tool's saved comparisons, newest first. */
+    /** Saved comparisons, newest first; params null for one it can't read. */
     list: protectedProcedure.query(({ ctx }) =>
-      ctx.db
-        .select()
-        .from(schema.relocationScenarios)
-        .orderBy(desc(schema.relocationScenarios.updatedAt)),
+      listRelocationScenarios(ctx.db),
     ),
     /** Save a Relocation comparison: a new one, or the one `id` names; returns the row. */
     save: adminProcedure

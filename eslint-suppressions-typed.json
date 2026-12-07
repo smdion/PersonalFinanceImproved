@@ -9,11 +9,6 @@
       "count": 1
     }
   },
-  "src/app/(dashboard)/tools/tools-content.tsx": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 2
-    }
-  },
   "src/app/login/first-admin-form.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 1

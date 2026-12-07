@@ -12,7 +12,8 @@ import { Button } from "@/components/ui/button";
 type ScenarioListItem = {
   id: number;
   name: string;
-  params: RelocationScenarioParams;
+  /** Null for a saved scenario the queries can't take: it can't be loaded. */
+  params: RelocationScenarioParams | null;
 };
 
 type Props = {
@@ -64,6 +65,9 @@ export function RelocationScenariosControls({
   onSaveDialogSubmit,
 }: Props) {
   const id = useId();
+  // An unreadable scenario keeps its row: it can be deleted, never updated.
+  const selectedUnreadable =
+    scenarios.find((s) => s.id === selectedScenarioId)?.params === null;
   return (
     <>
       {/* Scenario save/load controls */}
@@ -77,7 +81,7 @@ export function RelocationScenariosControls({
             setSelectedScenarioId(id);
             if (id) {
               const scenario = scenarios.find((s) => s.id === id);
-              if (scenario) loadScenario(scenario.params);
+              if (scenario?.params) loadScenario(scenario.params);
             }
           }}
         >
@@ -92,7 +96,7 @@ export function RelocationScenariosControls({
           <>
             <Button
               size="sm"
-              disabled={saveIsPending || !canSave}
+              disabled={saveIsPending || !canSave || selectedUnreadable}
               onClick={onSaveClick}
             >
               {selectedScenarioId ? "Update" : "Save"}
@@ -118,6 +122,19 @@ export function RelocationScenariosControls({
           </>
         )}
       </div>
+      {scenarios
+        .filter((s) => s.params === null)
+        .map((s) => (
+          <p
+            key={s.id}
+            role="note"
+            className="mb-2 rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-600"
+          >
+            The saved scenario &quot;{s.name}&quot; can&apos;t be read by this
+            version of Ledgr, so it can&apos;t be loaded. Update Ledgr, or
+            delete it.
+          </p>
+        ))}
       {/* Save dialog */}
       {showSaveDialog && (
         <div className="bg-surface-sunken mb-4 flex items-center gap-2 rounded border p-3 text-sm">
