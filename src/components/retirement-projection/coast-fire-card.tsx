@@ -14,6 +14,7 @@ import {
   formatSuccessPercent,
 } from "@/lib/utils/format";
 import {
+  COAST_FIRE_NOT_REACHABLE,
   coastFireBaselineOnly,
   RETIRED_PLAN_FAILS,
 } from "@/lib/config/display-labels";
@@ -227,7 +228,7 @@ function NotReachable({ why }: { why: string | null }) {
   return (
     <>
       <div className="text-xl font-bold text-red-500 tabular-nums">
-        Not reachable
+        {COAST_FIRE_NOT_REACHABLE}
       </div>
       {why && (
         <div className="text-caption text-faint mt-1 leading-tight">{why}</div>
@@ -236,10 +237,8 @@ function NotReachable({ why }: { why: string | null }) {
   );
 }
 
-/**
- * Simulated detail line, shown whenever the simulated result is available: always "Stopping
- * today: X% simulated", plus the age needed for the confidence threshold if there's a gap.
- */
+/** Simulated detail line, shown whenever the simulated result is available: always "Stopping
+ *  today: X% simulated", plus the age needed for the confidence threshold if there's a gap. */
 function SimulatedDetail({
   mc,
   computedAt,

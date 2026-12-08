@@ -1,4 +1,6 @@
 import {
+  COAST_FIRE_ALREADY,
+  COAST_FIRE_NOT_REACHABLE,
   coastFireBaselineOnly,
   RETIRED_PLAN_FAILS,
 } from "@/lib/config/display-labels";
@@ -22,11 +24,11 @@ export function coastFireLabel(
     case "notReachable":
       return headline.why === "retiredPlanFails"
         ? RETIRED_PLAN_FAILS
-        : "Not reachable";
+        : COAST_FIRE_NOT_REACHABLE;
     case "baseline":
       return coastFireBaselineOnly(headline.answer, ageLabel);
     case "already":
-      return "Already Coast";
+      return COAST_FIRE_ALREADY;
     case "age":
     case "stopTodayFails":
       return ageLabel(headline.age);

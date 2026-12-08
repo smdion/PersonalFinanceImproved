@@ -143,6 +143,10 @@ export const ROTH_BRACKET_OVERLAY_HELP =
  *  contributions falling short. One caption for the card, tile and note. */
 export const RETIRED_PLAN_FAILS = "Already retired: the plan doesn't pass";
 
+/** The Coast FIRE answers in a word: contributions could stop today, or at no age. */
+export const COAST_FIRE_ALREADY = "Already Coast";
+export const COAST_FIRE_NOT_REACHABLE = "Not reachable";
+
 /** Baseline's Coast FIRE answer before the Simulation runs, marked as Baseline's. */
 export const coastFireBaselineOnly = (
   answer: number | "already",

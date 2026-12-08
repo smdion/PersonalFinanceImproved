@@ -130,7 +130,7 @@
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
-    "src/components/retirement-projection/coast-fire-card.tsx": 290,
+    "src/components/retirement-projection/coast-fire-card.tsx": 289,
     "src/components/retirement-projection/decumulation-config.tsx": 426,
     "src/components/retirement-projection/index.tsx": 147,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,

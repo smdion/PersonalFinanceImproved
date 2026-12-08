@@ -11,6 +11,7 @@ import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { planAgeLabel } from "@/lib/pure/household/household-timeline";
 import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
+import { COAST_FIRE_SENTENCES } from "@/lib/config/display-labels/coast-fire-sentences";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
 import {
   coastFireHeadline,
@@ -70,18 +71,22 @@ function noteText(
   headline: CoastFireHeadline,
   stopLabel: (age: number) => string,
 ): string {
+  const sentences = COAST_FIRE_SENTENCES;
+  const when = (age: number | "already") =>
+    age === "already" ? sentences.today : sentences.inYear(stopLabel(age));
   switch (headline.kind) {
     case "baseline":
-      return `Baseline: contributions could stop ${headline.answer === "already" ? "today" : `in ${stopLabel(headline.answer)}`} and retirement would still work, on average returns (the Simulation can be stricter)`;
+      return sentences.baseline(when(headline.answer));
     case "already":
+      return sentences.both(when("already"));
     case "age":
     case "stopTodayFails":
-      return `Contributions could stop ${headline.kind === "already" ? "today" : `in ${stopLabel(headline.age)}`} and retirement would still work, on average returns and in the Simulation`;
+      return sentences.both(when(headline.age));
     case "notReachable":
       if (headline.why === "retiredPlanFails") return RETIRED_PLAN_FAILS;
       return headline.why === "simulatedFails"
-        ? "Your projection works on average returns, but not in the Simulation"
-        : "Your projection needs contributions all the way to retirement";
+        ? sentences.simulatedFails
+        : sentences.needsContributions;
     case "none":
       return "";
   }
