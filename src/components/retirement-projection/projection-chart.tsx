@@ -10,11 +10,7 @@ import {
 } from "@/lib/utils/colors";
 import { taxTypeLabel, UNMET_PART_LINE } from "@/lib/config/display-labels";
 import { useTheme } from "@/lib/hooks/use-theme";
-import {
-  formatCurrency,
-  compactCurrency,
-  formatPercent,
-} from "@/lib/utils/format";
+import { formatCurrency, compactCurrency } from "@/lib/utils/format";
 import {
   tipColorClass,
   formatDiscretionaryTierBreakdown,
@@ -43,6 +39,7 @@ import type { ProjectionState } from "./projection-table-types";
 import { renderRetirementLine } from "./retirement-year-line";
 import { reinvestedItems } from "./table/projection-table-decum-row.model";
 import { ReinvestedLines } from "./reinvested-lines";
+import { TooltipAssumptions } from "./tooltip-assumptions";
 
 // The sporadic per-strategy spending adjustments worth marking, read by both
 // the chart-data pinning pass and the marker/tooltip build. RMD-Based and
@@ -513,51 +510,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
                         </div>
                       </div>
                     )}
-                    <div className="text-muted mt-1 border-t border-white/10 pt-1">
-                      <div className="flex justify-between gap-4">
-                        <span>Assumed return</span>
-                        <span className="tabular-nums">
-                          {formatPercent(Number(d._planReturn), 1)}
-                        </span>
-                      </div>
-                      {d._simReturn != null && (
-                        <div className="flex justify-between gap-4">
-                          <span>Simulation return</span>
-                          <span className="tabular-nums">
-                            {formatPercent(Number(d._simReturn), 1)} ±{" "}
-                            {formatPercent(Number(d._simVolatility), 1)}
-                          </span>
-                        </div>
-                      )}
-                      <div className="flex justify-between gap-4">
-                        <span>Inflation</span>
-                        <span className="tabular-nums">
-                          {formatPercent(Number(d._inflation), 1)}
-                          {d._simInflationSd != null &&
-                            ` ± ${formatPercent(Number(d._simInflationSd), 1)}`}
-                        </span>
-                      </div>
-                      {d._pricesP50 != null && Number(d._pricesP75) > 1 && (
-                        <div className="flex justify-between gap-4">
-                          <span>Prices vs today</span>
-                          <span className="tabular-nums">
-                            ×{Number(d._pricesP50).toFixed(2)} (likely ×
-                            {Number(d._pricesP25).toFixed(2)}–
-                            {Number(d._pricesP75).toFixed(2)})
-                          </span>
-                        </div>
-                      )}
-                      {d._gkAnchor != null && (
-                        <div className="flex justify-between gap-4">
-                          <span>Anchor rate</span>
-                          <span className="tabular-nums">
-                            {formatPercent(Number(d._gkAnchor), 2)}
-                            {d._gkAnchorP25 != null &&
-                              ` (likely ${formatPercent(Number(d._gkAnchorP25), 1)}–${formatPercent(Number(d._gkAnchorP75), 1)})`}
-                          </span>
-                        </div>
-                      )}
-                    </div>
+                    <TooltipAssumptions d={d} />
                     {/* Milestone events */}
                     {(Number(d._ssStart) === 1 ||
                       Number(d._rmdStart) === 1 ||

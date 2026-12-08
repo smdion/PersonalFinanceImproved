@@ -6,7 +6,7 @@
  * it locked. Only fields with a writable `retirement_settings`/`retirement_profile_people` column.
  */
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
@@ -20,11 +20,8 @@ import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
 import { StrategyChip } from "@/components/retirement/sections/strategy-picker";
 import { buildSettingsPatch } from "@/components/retirement/sections/settings-patch";
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
-import {
-  decimalToWhole,
-  rothTargetOf,
-  wholeToDecimal,
-} from "@/components/retirement/sections/helpers";
+import { rothTargetOf } from "@/components/retirement/sections/helpers";
+import { PercentChip } from "@/components/retirement/sections/percent-chip";
 import type {
   Settings,
   PerPersonSettings,
@@ -32,43 +29,6 @@ import type {
 } from "@/components/retirement/sections/types";
 
 type ProfileListEntry = { id: number; name: string };
-
-/** One percent chip (inflation, withdrawal rate, raise). */
-function PercentChip({
-  chipCls,
-  labelCls,
-  label,
-  value,
-  editable,
-  onChange,
-}: {
-  chipCls: string;
-  labelCls: string;
-  label: ReactNode;
-  /** Decimal fraction from settings (e.g. "0.035"), not a whole percent. */
-  value: string;
-  editable: boolean;
-  /** Receives the new value as a decimal fraction, ready for buildSettingsPatch. */
-  onChange: (decimalValue: string) => void;
-}) {
-  return (
-    <span className={chipCls}>
-      <span className={labelCls}>{label}</span>
-      <InlineEdit
-        value={decimalToWhole(value)}
-        onSave={(v) => {
-          const decimal = wholeToDecimal(v);
-          if (decimal != null) onChange(decimal);
-        }}
-        formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-        parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-        type="number"
-        className="text-caption"
-        isEditable={editable}
-      />
-    </span>
-  );
-}
 
 type Props = {
   settings: Settings;

@@ -160,7 +160,7 @@
     "src/components/retirement-projection/projection-card/slide-panels.tsx": 124,
     "src/components/retirement-projection/projection-card/table-area.tsx": 36,
     "src/components/retirement-projection/projection-card/use-projection-report.ts": 82,
-    "src/components/retirement-projection/projection-chart.tsx": 1049,
+    "src/components/retirement-projection/projection-chart.tsx": 1002,
     "src/components/retirement-projection/projection-display.ts": 56,
     "src/components/retirement-projection/projection-hero-kpis.tsx": 426,
     "src/components/retirement-projection/report/report-assumptions-summary.tsx": 314,
@@ -199,7 +199,7 @@
     "src/components/retirement-projection/use-projection-queries.ts": 769,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 289,
-    "src/components/retirement/assumptions-band.tsx": 406,
+    "src/components/retirement/assumptions-band.tsx": 366,
     "src/components/retirement/sections/taxes.tsx": 404,
     "src/components/savings/api-sync-section.tsx": 588,
     "src/components/savings/contribution-grid.tsx": 473,
@@ -741,8 +741,8 @@
       "OverridesPanel.renderFields": 168
     },
     "src/components/retirement-projection/projection-chart.tsx": {
-      "ProjectionChart": 992,
-      "ProjectionChart.content": 317
+      "ProjectionChart": 948,
+      "ProjectionChart.content": 273
     },
     "src/components/retirement-projection/projection-hero-kpis.tsx": {
       "ProjectionHeroKpis": 349
