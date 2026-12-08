@@ -1,15 +1,14 @@
 /**
- * Tiingo market prices, fetched on demand and cached in memory within the free tier: month-end
- * total-return series for benchmarks (12 h), today's close for holdings (6 h). Daily closes
- * are stored instead: pages read them, and only the background refresh fetches them.
+ * Tiingo market prices: month-end total-return series for benchmarks, fetched on demand and
+ * cached in memory for 12 h. Daily closes are stored instead: pages read them, and only the
+ * background refresh fetches them.
  */
 import "server-only";
-import { and, asc, eq, gte } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, max } from "drizzle-orm";
 import * as schema from "@/lib/db/schema";
 import { excluded } from "@/lib/db/compat";
 import {
   getDailyCloses,
-  getLatestClose,
   getMonthlyPrices,
   tiingoBlockedUntil,
 } from "@/lib/tiingo/client";
@@ -53,38 +52,29 @@ export async function getBenchmarkMonthlyPrices(
   }
 }
 
-const CLOSE_TTL_MS = 6 * 60 * 60 * 1000;
-/** A failed fetch is retried sooner: it's usually a blip, not an answer. */
-const FAILED_CLOSE_TTL_MS = 15 * 60 * 1000;
-const closeCache = new Map<
-  string,
-  { until: number; close: { date: string; close: number } | null }
->();
-
-/** Latest close for a ticker, or null when Tiingo isn't connected, doesn't know it, or failed. */
-export async function getLatestMarketClose(
+/** Each ticker's newest stored close, as quoted (what a share is worth that day); a ticker with none is absent. */
+export async function readLatestMarketCloses(
   db: Db,
-  ticker: string,
-): Promise<{ date: string; close: number } | null> {
-  const hit = closeCache.get(ticker);
-  if (hit && Date.now() < hit.until) return hit.close;
-  const apiKey = await getTiingoApiKey(db);
-  if (!apiKey) return null;
-  try {
-    const close = await getLatestClose(apiKey, ticker);
-    closeCache.set(ticker, { until: Date.now() + CLOSE_TTL_MS, close });
-    return close;
-  } catch (err) {
-    log("warn", "market_close_failed", {
-      ticker,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    closeCache.set(ticker, {
-      until: Date.now() + FAILED_CLOSE_TTL_MS,
-      close: null,
-    });
-    return null;
-  }
+  tickers: readonly string[],
+): Promise<Map<string, { date: string; close: number }>> {
+  if (tickers.length === 0) return new Map();
+  const t = schema.marketCloses;
+  const newest = db
+    .select({ ticker: t.ticker, date: max(t.date).as("newest_date") })
+    .from(t)
+    .where(inArray(t.ticker, [...tickers]))
+    .groupBy(t.ticker)
+    .as("newest");
+  const rows = await db
+    .select({ ticker: t.ticker, date: t.date, close: t.close })
+    .from(t)
+    .innerJoin(
+      newest,
+      and(eq(t.ticker, newest.ticker), eq(t.date, newest.date)),
+    );
+  return new Map(
+    rows.map((r) => [r.ticker, { date: r.date, close: Number(r.close) }]),
+  );
 }
 
 /** A ticker missing the latest close is asked again at most this often:

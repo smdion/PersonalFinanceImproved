@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import {
   getDailyCloses,
-  getLatestClose,
   getMonthlyPrices,
   getTickerMeta,
   testApiKey,
@@ -116,15 +115,11 @@ describe("tiingo responses are checked", () => {
       { date: "2026-10-29", adjClose: 300 },
       { date: "2026-10-30", adjClose: 301.25 },
     ]);
-    expect(await getLatestClose("k", "VTI")).toEqual({
-      date: "2026-10-30",
-      close: 301.25,
-    });
   });
 
-  it("has no latest close for an empty list", async () => {
+  it("has no closes for an empty list", async () => {
     mockFetch.mockReturnValueOnce(jsonResponse([]));
-    expect(await getLatestClose("k", "VTI")).toBeNull();
+    expect(await getDailyCloses("k", "VTI", "2026-10-29")).toEqual([]);
   });
 
   it.each([
@@ -135,7 +130,7 @@ describe("tiingo responses are checked", () => {
     mockFetch.mockReturnValueOnce(
       jsonResponse([tiingoPrice(), tiingoPrice({ close })]),
     );
-    expect(await badResponse(getLatestClose("k", "VTI"))).toBe(
+    expect(await badResponse(getDailyCloses("k", "VTI", "2026-10-29"))).toBe(
       `Tiingo: /tiingo/daily/:ticker/prices: 1.close: ${issue}`,
     );
   });
@@ -178,7 +173,9 @@ describe("tiingo responses are checked", () => {
     mockFetch.mockReturnValueOnce(
       jsonResponse([tiingoPrice({ date: "10/30/2026" })]),
     );
-    expect(await badResponse(getLatestClose("k", "VTI"))).toMatch(/0\.date/);
+    expect(await badResponse(getDailyCloses("k", "VTI", "2026-10-01"))).toMatch(
+      /0\.date/,
+    );
   });
 
   it("fails metadata without a ticker", async () => {

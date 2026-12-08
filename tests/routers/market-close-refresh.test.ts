@@ -1,7 +1,7 @@
 /**
  * PH14: market closes stay off the request path. A page read of Current
- * Balances uses the stored closes only (the previous value); the background
- * refresh asks Tiingo for what's missing, stores it, and backs off a ticker
+ * Balances or Holdings uses the stored closes only (the previous value); the
+ * background refresh asks Tiingo for what's missing, stores it, and backs off a ticker
  * Tiingo doesn't know, never a younger fund. Invented accounts,
  * fund and prices; Tiingo is a stubbed fetch, never the real service.
  */
@@ -50,10 +50,11 @@ const tiingoCalls = vi.fn((url: string) => {
         .map(([d, c]) =>
           tiingoPrice({ date: `${d}T00:00:00.000Z`, close: c, adjClose: c }),
         )
-    : url.includes("/EXFND/")
-      ? CLOSES.map(([d, c]) =>
-          tiingoPrice({ date: `${d}T00:00:00.000Z`, close: c, adjClose: c }),
-        )
+    : url.includes("/EXFND/") || url.includes("/EXCASH/")
+      ? CLOSES.map(([d, c]) => {
+          const close = url.includes("/EXCASH/") ? 1 : c;
+          return tiingoPrice({ date: `${d}T00:00:00.000Z`, close });
+        })
       : [];
   return Promise.resolve(new Response(JSON.stringify(rows)));
 });
@@ -113,7 +114,41 @@ describe("market closes off the request path (PH14)", () => {
         source: "simplefin",
       })
       .run();
+    // A money market fund on an unlinked feed: Holdings prices it, Current
+    // Balances never does. Reported at 39; 40 shares at the stored $1 close.
+    const cashFeed = db
+      .insert(sqlite.simplefinAccounts)
+      .values({
+        externalAccountId: "sf-example-cash",
+        orgName: "Example Brokerage",
+        accountName: "sf-example-cash",
+        lastBalance: "39",
+        lastBalanceDate: new Date("2026-10-30T01:00:00Z"),
+      })
+      .returning()
+      .get().id;
+    const cash = db
+      .insert(sqlite.securities)
+      .values({ ticker: "EXCASH", name: "Example Cash", kind: "money_market" })
+      .returning()
+      .get().id;
+    db.insert(sqlite.holdingObservations)
+      .values({
+        simplefinAccountId: cashFeed,
+        securityId: cash,
+        asOf: "2026-10-29",
+        balanceDate: new Date("2026-10-30T01:00:00Z"),
+        shares: "40",
+        reportedMarketValue: "39",
+        source: "simplefin",
+      })
+      .run();
   });
+  const holdings = async () => {
+    const r = await ctx.caller.investments.getHoldingsOverview();
+    const fund = r.accounts[0]!.holdings[0]!;
+    return [fund.value, fund.valuedOn, r.unlinkedAccounts[0]!.total];
+  };
   afterAll(() => {
     ctx.cleanup();
     vi.useRealTimers();
@@ -122,6 +157,7 @@ describe("market closes off the request path (PH14)", () => {
 
   it("a page read with nothing stored makes no Tiingo call", async () => {
     const r = await ctx.caller.investments.getCurrentBalances();
+    expect(await holdings()).toEqual([900, "2026-10-29", 39]);
     expect(tiingoCalls).not.toHaveBeenCalled();
     expect(r.feeds[0]!.basis).not.toBe("proven");
   });
@@ -133,12 +169,21 @@ describe("market closes off the request path (PH14)", () => {
     expect(tiingoCalls).not.toHaveBeenCalled();
   });
 
-  it("the refresh stores the missing closes", async () => {
+  it("the refresh stores the missing closes, the cash fund's too", async () => {
     vi.setSystemTime(later(20));
     await refreshMarketCloses(ctx.rawDb, new Date());
-    expect(tiingoCalls).toHaveBeenCalledTimes(1);
+    expect(tiingoCalls).toHaveBeenCalledTimes(2);
     const stored = ctx.db.select().from(sqlite.marketCloses).all();
-    expect(stored.map((r) => [r.date, Number(r.close)])).toEqual(CLOSES);
+    const of = (t: string) =>
+      stored.filter((r) => r.ticker === t).map((r) => [r.date, +r.close]);
+    expect(of("EXFND")).toEqual(CLOSES);
+    expect(of("EXCASH")).toEqual(CLOSES.map(([d]) => [d, 1]));
+  });
+
+  it("Holdings values each fund at its newest stored close, with no Tiingo call", async () => {
+    tiingoCalls.mockClear();
+    expect(await holdings()).toEqual([9 * 103, "2026-10-30", 40]);
+    expect(tiingoCalls).not.toHaveBeenCalled();
   });
 
   it("the next page read uses the stored closes, still with no Tiingo call", async () => {

@@ -25,7 +25,7 @@ import {
 } from "@/lib/pure/simulation/random";
 import { ageOnDate } from "@/lib/pure/household/age";
 import { calendarDateOf } from "@/lib/utils/calendar-date";
-import { getLatestMarketClose } from "@/server/services/investments/market-prices";
+import { readLatestMarketCloses } from "@/server/services/investments/market-prices";
 import { getSecConnection } from "@/lib/sec/connection";
 import { toFactRows } from "@/server/data/fund-facts";
 import { loadAccounts, loadLatestHoldings } from "@/server/data/investments";
@@ -161,15 +161,9 @@ export async function valueHoldings(
       ),
     ]),
   );
-  const closes = new Map(
-    await Promise.all(
-      [
-        ...new Set(
-          holdings.map((h) => h.ticker).filter((t): t is string => !!t),
-        ),
-      ].map(async (t) => [t, await getLatestMarketClose(db, t)] as const),
-    ),
-  );
+  const closes = await readLatestMarketCloses(db, [
+    ...new Set(holdings.map((h) => h.ticker).filter((t): t is string => !!t)),
+  ]);
 
   const valued = holdings.map((h) => {
     const close = h.ticker ? closes.get(h.ticker) : null;

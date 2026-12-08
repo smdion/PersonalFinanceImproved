@@ -26,8 +26,3 @@ export const dailyClosesSchema = z.array(
     splitFactor: z.number(),
   }),
 );
-
-/** `/prices`: the latest close. */
-export const latestCloseSchema = z.array(
-  z.looseObject({ date: day, close: z.number() }),
-);

@@ -6,7 +6,6 @@ import type { z } from "zod/v4";
 import { externalRequest } from "@/lib/http/external-request";
 import {
   dailyClosesSchema,
-  latestCloseSchema,
   monthlyPricesSchema,
   tickerMetaSchema,
 } from "./schemas";
@@ -133,18 +132,4 @@ export async function getDailyCloses(
     divCash: r.divCash,
     splitFactor: r.splitFactor,
   }));
-}
-
-/** Latest daily close (unadjusted — what shares are worth today). */
-export async function getLatestClose(
-  apiKey: string,
-  ticker: string,
-): Promise<{ date: string; close: number } | null> {
-  const rows = await requestJson(
-    `/tiingo/daily/${encodeURIComponent(ticker)}/prices`,
-    apiKey,
-    latestCloseSchema,
-  );
-  const last = rows.at(-1);
-  return last ? { date: last.date.slice(0, 10), close: last.close } : null;
 }

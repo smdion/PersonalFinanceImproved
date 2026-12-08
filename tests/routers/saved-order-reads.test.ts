@@ -26,7 +26,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 vi.mock("@/server/services/investments/market-prices", () => ({
-  getLatestMarketClose: vi.fn(async () => null),
+  readLatestMarketCloses: vi.fn(async () => new Map()),
   getBenchmarkMonthlyPrices: vi.fn(async () => null),
 }));
 

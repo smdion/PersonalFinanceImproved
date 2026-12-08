@@ -2,6 +2,7 @@ import { afterEach, describe, it, expect } from "vitest";
 import {
   isPriorYearContributionWindow,
   ageInYear,
+  calendarYear,
   parseLocalDateOnly,
   localMidnight,
   payCalendarDay,
@@ -126,6 +127,11 @@ describe("payCalendarDay", () => {
         new Date(`${day}T00:00:00Z`).getTime(),
       );
     }
+  });
+
+  it("calendarYear reads Jan 1 as its own year behind UTC", () => {
+    process.env.TZ = "America/Chicago";
+    expect(calendarYear("1990-01-01")).toBe(1990);
   });
 });
 

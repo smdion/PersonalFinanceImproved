@@ -15,7 +15,7 @@ const createTestCaller = createTestCallerFor({
 });
 
 vi.mock("@/server/services/investments/market-prices", () => ({
-  getLatestMarketClose: async () => null,
+  readLatestMarketCloses: async () => new Map(),
   getBenchmarkMonthlyPrices: async () => null,
   readDailyMarketCloses: async (_db: unknown, ticker: string) =>
     ticker === "VTI"

@@ -5161,10 +5161,10 @@
   },
   "src/server/services/investments/market-prices.ts": {
     "ratchet/no-clock-read": {
-      "count": 6
+      "count": 3
     },
     "ratchet/no-unregistered-fallback": {
-      "count": 3
+      "count": 2
     }
   },
   "src/server/services/investments/sec-facts.ts": {

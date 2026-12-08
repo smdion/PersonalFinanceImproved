@@ -10,8 +10,13 @@ import * as sqliteSchema from "@/lib/db/schema-sqlite";
 import type { CompositionBucket } from "@/lib/config/enum-values";
 
 vi.mock("@/server/services/investments/market-prices", () => ({
-  getLatestMarketClose: vi.fn(async (_db: unknown, ticker: string) =>
-    ticker === "EXSTX" ? { date: "2026-10-09", close: 50 } : null,
+  readLatestMarketCloses: vi.fn(
+    async (_db: unknown, tickers: string[]) =>
+      new Map(
+        tickers
+          .filter((t) => t === "EXSTX")
+          .map((t) => [t, { date: "2026-10-09", close: 50 }]),
+      ),
   ),
   getBenchmarkMonthlyPrices: vi.fn(async () => null),
 }));
