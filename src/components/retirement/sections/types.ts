@@ -34,7 +34,7 @@ type UpsertInput = RouterInputs["retirement"]["retirementSettings"]["upsert"];
 export type SettingsPatch = Partial<Omit<Settings, "filingStatus">> &
   Pick<UpsertInput, "filingStatus">;
 
-/** Payload for `retirementSettings.upsert`: its six required anchor fields,
+/** Payload for `retirementSettings.upsert`: its five required anchor fields,
  *  and the edit. */
 export type UpsertSettingsInput = Pick<
   UpsertInput,
@@ -42,7 +42,6 @@ export type UpsertSettingsInput = Pick<
   | "retirementAge"
   | "endAge"
   | "returnAfterRetirement"
-  | "annualInflation"
   | "salaryAnnualIncrease"
 > &
   SettingsPatch;

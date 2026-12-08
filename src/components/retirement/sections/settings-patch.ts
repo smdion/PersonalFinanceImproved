@@ -1,14 +1,12 @@
 /**
- * `buildSettingsPatch`: the 6 anchor fields every `retirementSettings.upsert` call must send
- * (personId, retirementAge, endAge, returnAfterRetirement, annualInflation, salaryAnnualIncrease).
+ * `buildSettingsPatch`: the 5 anchor fields every `retirementSettings.upsert` call must send
+ * (personId, retirementAge, endAge, returnAfterRetirement, salaryAnnualIncrease).
  */
 import type { Settings, SettingsPatch, UpsertSettingsInput } from "./types";
 
 /**
- * Build the settings mutation payload.
- *
- * Always includes the 6 required anchor fields from `current`; spreads
- * `patch` on top so the caller only specifies what changed.
+ * The 5 anchor fields from `current`, with `patch` on top. The inflation rate
+ * goes only when edited, so a stored one outside its range can't refuse the save.
  */
 export function buildSettingsPatch(
   current: Settings,
@@ -23,7 +21,6 @@ export function buildSettingsPatch(
     retirementAge: current.ownRetirementAge,
     endAge: current.ownEndAge,
     returnAfterRetirement: current.returnAfterRetirement,
-    annualInflation: current.annualInflation,
     salaryAnnualIncrease: current.salaryAnnualIncrease,
     ...patch,
   };

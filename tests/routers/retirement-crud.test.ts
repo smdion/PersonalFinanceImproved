@@ -116,6 +116,46 @@ describe("retirement.retirementSettings", () => {
     });
   });
 
+  describe("the inflation rate's range", () => {
+    it("refuses a rate outside -10% to 20%, and an edit that leaves it out keeps a stored one", async () => {
+      for (const annualInflation of ["0.25", "-0.11"])
+        await expect(
+          caller.retirement.retirementSettings.upsert({
+            ...baseSettings(),
+            annualInflation,
+          }),
+        ).rejects.toThrow(/Must be from -10% to 20%/);
+      // A row stored out of range (an older install) still takes other edits.
+      await db
+        .update(sqliteSchema.retirementSettings)
+        .set({ annualInflation: "0.3" })
+        .where(eq(sqliteSchema.retirementSettings.personId, personId));
+      const { annualInflation: _omitted, ...withoutRate } = baseSettings();
+      const saved = await caller.retirement.retirementSettings.upsert({
+        ...withoutRate,
+        withdrawalRate: "0.04",
+      });
+      expect(saved!.annualInflation).toBe("0.3");
+      expect(saved!.withdrawalRate).toBe("0.04");
+      await caller.retirement.retirementSettings.upsert(baseSettings());
+    });
+
+    it("refuses a new row with no rate", async () => {
+      const otherPersonId = await seedPerson(db, "Sam");
+      const { annualInflation: _omitted, ...withoutRate } = baseSettings();
+      await expect(
+        caller.retirement.retirementSettings.upsert({
+          ...withoutRate,
+          personId: otherPersonId,
+        }),
+      ).rejects.toThrow(/inflation rate/);
+      // Other tests count this person's rows: none was written.
+      await db
+        .delete(sqliteSchema.people)
+        .where(eq(sqliteSchema.people.id, otherPersonId));
+    });
+  });
+
   describe("where unspent RMD money goes", () => {
     it("takes an active Retirement brokerage and refuses anything else", async () => {
       const brokerage = (parentCategory: string) =>

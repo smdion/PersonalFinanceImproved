@@ -19,8 +19,10 @@ import { strategyParamInputShape } from "@/lib/config/withdrawal-strategy-inputs
 import { zDecimal, zId } from "@/lib/utils/zod-fields";
 import { zDecimalFor } from "@/lib/db/column-bounds";
 import {
+  MAX_INFLATION_RATE,
   MAX_POST_RETIREMENT_RAISE,
   MAX_TAX_MULTIPLIER,
+  MIN_INFLATION_RATE,
   MIN_POST_RETIREMENT_RAISE,
 } from "@/lib/constants";
 import { formatPercent } from "@/lib/utils/percent";
@@ -44,6 +46,12 @@ import {
 
 // --- CRUD Zod schemas ---
 
+/** A yearly rate saved only from `min` to `max`, both included. */
+const rateWithin = (min: number, max: number) =>
+  zDecimal.refine((v) => Number(v) >= min && Number(v) <= max, {
+    message: `Must be from ${formatPercent(min)} to ${formatPercent(max)}`,
+  });
+
 export const retirementSettingsInput = z.object({
   personId: zId,
   /** Which retirement profile this write targets; key presence matters (see `upsertRetirementSettings`).
@@ -52,16 +60,16 @@ export const retirementSettingsInput = z.object({
   retirementAge: z.number().int().min(18).max(100),
   endAge: z.number().int().min(30).max(120),
   returnAfterRetirement: zDecimal,
-  annualInflation: zDecimal,
-  postRetirementInflation: zDecimal
-    .refine(
-      (v) =>
-        Number(v) >= MIN_POST_RETIREMENT_RAISE &&
-        Number(v) <= MAX_POST_RETIREMENT_RAISE,
-      {
-        message: `Must be from ${formatPercent(MIN_POST_RETIREMENT_RAISE)} to ${formatPercent(MAX_POST_RETIREMENT_RAISE)}`,
-      },
-    )
+  /** Sent only when edited, so a stored rate outside the range can't refuse
+   *  another field's save. A new row must send it. */
+  annualInflation: rateWithin(
+    MIN_INFLATION_RATE,
+    MAX_INFLATION_RATE,
+  ).optional(),
+  postRetirementInflation: rateWithin(
+    MIN_POST_RETIREMENT_RAISE,
+    MAX_POST_RETIREMENT_RAISE,
+  )
     .nullable()
     .optional(),
   /** This person's raise rate: written to their per-person row. Null (none
@@ -166,6 +174,15 @@ const refuseUnknownPerson = (
     { sent, stored: stored?.personId },
     "this retirement settings row",
   );
+
+/** A save that starts a row sends its inflation rate; an edit can leave it out. */
+function newRowInflation(sent: string | undefined): string {
+  if (sent !== undefined) return sent;
+  throw new TRPCError({
+    code: "BAD_REQUEST",
+    message: "A new retirement settings row needs an inflation rate",
+  });
+}
 
 /** Unspent RMD money is retirement money: only an active Retirement
  *  brokerage may receive it. */
@@ -279,6 +296,7 @@ export async function upsertRetirementSettings(
             .insert(schema.retirementSettings)
             .values({
               ...resolvedInput,
+              annualInflation: newRowInflation(resolvedInput.annualInflation),
               householdSize: newRowHouseholdSize,
               rothBracketOverlay:
                 resolvedInput.rothBracketOverlay ??

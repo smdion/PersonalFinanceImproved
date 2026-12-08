@@ -190,7 +190,6 @@ describe("a stored withdrawal strategy Ledgr doesn't have", () => {
         retirementAge: 65,
         endAge: 95,
         returnAfterRetirement: "0.05",
-        annualInflation: "0.03",
         salaryAnnualIncrease: "0.03",
         withdrawalStrategy: "guyton_klinger",
       },
