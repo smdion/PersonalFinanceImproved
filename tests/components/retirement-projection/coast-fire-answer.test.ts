@@ -6,6 +6,7 @@ import {
   type BaselineAnswer,
   type SimulatedAnswer,
 } from "@/components/retirement-projection/coast-fire-answer";
+import { coastFireAnswerOf } from "../../fixtures/coast-fire-answer";
 
 const SUSTAINABLE = { withdrawalToday: 52_000, expensesToday: 48_000 };
 
@@ -15,8 +16,7 @@ function baseline(
   retired = false,
 ): BaselineAnswer {
   return {
-    status,
-    coastFireAge,
+    ...coastFireAnswerOf(status, coastFireAge),
     retired,
     sustainableWithdrawalToday: SUSTAINABLE.withdrawalToday,
     projectedExpensesAtRetirementToday: SUSTAINABLE.expensesToday,
@@ -33,8 +33,7 @@ function simulated(
   }: { retired?: boolean; gapRate?: number; gapToday?: number } = {},
 ): SimulatedAnswer {
   return {
-    status,
-    coastFireAge,
+    ...coastFireAnswerOf(status, coastFireAge),
     retired,
     stopNowPenaltyAvoidedShortfallRate: gapRate,
     stopNowMedianPenaltyAvoidedShortfallPV: gapToday,

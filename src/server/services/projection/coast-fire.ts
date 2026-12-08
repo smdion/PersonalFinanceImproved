@@ -23,6 +23,8 @@ import {
 import {
   buildCoastFireProfileSwitches,
   simulatedCoastFirePasses,
+  retiredCoastFireAnswer,
+  type CoastFireAnswer,
 } from "@/lib/pure/retirement/coast-fire";
 import { buildSimulationInputs } from "@/server/services/simulation/mc-inputs";
 import {
@@ -34,9 +36,7 @@ import { writeStamp } from "@/lib/utils/clock";
 
 /** `computeCoastFireSimulation`'s cacheable result, every branch of the search
  *  (a not-configured state returns none and is never cached). */
-type CoastFireSimulationResult = {
-  coastFireAge: number | null;
-  status: "already_coast" | "unreachable" | "found";
+type CoastFireSimulationResult = CoastFireAnswer & {
   successRate: number;
   stopNowSuccessRate: number;
   /** % of stop-now trials failing because penalty-exposed money was excluded:
@@ -171,8 +171,7 @@ export async function computeCoastFireSimulation(
     const fullResult = await probeSimulation(engineInput.currentAge);
     const retiredPasses = passes(fullResult);
     const result: CoastFireSimulationResult = {
-      coastFireAge: retiredPasses ? engineInput.currentAge : null,
-      status: retiredPasses ? "already_coast" : "unreachable",
+      ...retiredCoastFireAnswer(retiredPasses, engineInput.currentAge),
       successRate: fullResult.successRate,
       stopNowSuccessRate: fullResult.successRate,
       stopNowPenaltyAvoidedShortfallRate:

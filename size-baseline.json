@@ -130,7 +130,7 @@
     "src/components/profiles/what-if/what-if-savings-step.tsx": 46,
     "src/components/profiles/what-if/what-if-step.tsx": 59,
     "src/components/profiles/what-if/what-if-tab.tsx": 550,
-    "src/components/retirement-projection/coast-fire-card.tsx": 293,
+    "src/components/retirement-projection/coast-fire-card.tsx": 290,
     "src/components/retirement-projection/decumulation-config.tsx": 426,
     "src/components/retirement-projection/index.tsx": 147,
     "src/components/retirement-projection/overrides/override-field-parts.tsx": 117,
@@ -423,7 +423,7 @@
     "src/server/services/profiles/first-retirement-profile.ts": 78,
     "src/server/services/profiles/retirement-year.ts": 48,
     "src/server/services/profiles/salary-profile.ts": 210,
-    "src/server/services/projection/coast-fire.ts": 287,
+    "src/server/services/projection/coast-fire.ts": 286,
     "src/server/services/projection/engine-payload/build-engine-payload.ts": 765,
     "src/server/services/projection/engine-payload/load.ts": 136,
     "src/server/services/projection/engine-payload/profile-switches.ts": 447,
@@ -1030,7 +1030,7 @@
       "finalizePerformanceYear.transaction()": 329
     },
     "src/server/services/projection/coast-fire.ts": {
-      "computeCoastFireSimulation": 229
+      "computeCoastFireSimulation": 228
     },
     "src/server/services/projection/engine-payload/build-engine-payload.ts": {
       "buildEnginePayload": 685

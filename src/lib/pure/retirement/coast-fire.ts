@@ -15,12 +15,12 @@ import type {
 } from "../engine/types";
 import { getAllCategories } from "../../config/account-types";
 
-type CoastFireStatus = "already_coast" | "found" | "unreachable";
+/** The earliest age at which contributions can stop; none when unreachable. */
+export type CoastFireAnswer =
+  | { coastFireAge: number; status: "already_coast" | "found" }
+  | { coastFireAge: null; status: "unreachable" };
 
-export type CoastFireResult = {
-  /** The earliest age at which contributions can stop. Null if unreachable. */
-  coastFireAge: number | null;
-  status: CoastFireStatus;
+export type CoastFireResult = CoastFireAnswer & {
   /** Retirement money at the end of the plan under the coast scenario. */
   endRetirementBalance: number;
   /** Sustainable annual withdrawal at retirement under the coast scenario. */
@@ -54,8 +54,7 @@ const UNREACHABLE: CoastFireResult = {
 
 function resultFrom(
   input: ProjectionInput,
-  coastFireAge: number,
-  status: CoastFireStatus,
+  answer: CoastFireAnswer,
   projection: ProjectionResult,
   retired: boolean,
 ): CoastFireResult {
@@ -77,8 +76,7 @@ function resultFrom(
     retirementYear ??
     projection.projectionByYear.find((y) => y.year === input.retirementYear);
   return {
-    coastFireAge,
-    status,
+    ...answer,
     endRetirementBalance: endBalance,
     sustainableWithdrawal: projection.sustainableWithdrawal,
     projectedExpensesAtRetirement: expenses,
@@ -132,6 +130,16 @@ export function simulatedCoastFirePasses(
   );
 }
 
+/** A retiree's answer: nothing is left to stop, so "already" when the plan passes. */
+export function retiredCoastFireAnswer(
+  planPasses: boolean,
+  currentAge: number,
+): CoastFireAnswer {
+  return planPasses
+    ? { coastFireAge: currentAge, status: "already_coast" }
+    : { coastFireAge: null, status: "unreachable" };
+}
+
 /**
  * Earliest age contributions can stop and the plan still funds expenses through end of plan:
  * binary search over [currentAge, retirementAge), one engine run per probe.
@@ -144,12 +152,12 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
   // itself passes; otherwise it isn't reachable.
   if (currentAge >= retirementAge) {
     const projection = calculateProjection(input);
-    return passes(projection)
-      ? resultFrom(input, currentAge, "already_coast", projection, true)
-      : {
-          ...resultFrom(input, currentAge, "unreachable", projection, true),
-          coastFireAge: null,
-        };
+    return resultFrom(
+      input,
+      retiredCoastFireAnswer(passes(projection), currentAge),
+      projection,
+      true,
+    );
   }
 
   // Helper: run the projection with contributions and employer match
@@ -163,7 +171,12 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
   // If stopping today passes, user is already Coast FIRE.
   const stopNow = probeAt(currentAge);
   if (passes(stopNow)) {
-    return resultFrom(input, currentAge, "already_coast", stopNow, false);
+    return resultFrom(
+      input,
+      { coastFireAge: currentAge, status: "already_coast" },
+      stopNow,
+      false,
+    );
   }
 
   // If stopping the year before retirement doesn't pass, unreachable.
@@ -185,7 +198,12 @@ export function findCoastFireAge(input: ProjectionInput): CoastFireResult {
     }
   }
 
-  return resultFrom(input, lo, "found", probeAt(lo), false);
+  return resultFrom(
+    input,
+    { coastFireAge: lo, status: "found" },
+    probeAt(lo),
+    false,
+  );
 }
 
 /**

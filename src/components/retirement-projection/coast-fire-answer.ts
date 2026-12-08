@@ -6,26 +6,26 @@ import type {
   CoastFireScenarioRun,
   CoastFireUnreachableWhy,
 } from "@/lib/config/display-labels/coast-fire-run";
-import type { CoastFireResult } from "@/lib/pure/retirement/coast-fire";
+import type {
+  CoastFireAnswer,
+  CoastFireResult,
+} from "@/lib/pure/retirement/coast-fire";
 
 /** The part of findCoastFireAge's result (computeCoastFire's) the headline reads. */
-export type BaselineAnswer = Pick<
-  CoastFireResult,
-  | "status"
-  | "coastFireAge"
-  | "retired"
-  | "sustainableWithdrawalToday"
-  | "projectedExpensesAtRetirementToday"
->;
+export type BaselineAnswer = CoastFireAnswer &
+  Pick<
+    CoastFireResult,
+    | "retired"
+    | "sustainableWithdrawalToday"
+    | "projectedExpensesAtRetirementToday"
+  >;
 
 /** The part of computeCoastFireSimulation's result the headline reads. */
-export type SimulatedAnswer = Pick<
-  CoastFireResult,
-  "status" | "coastFireAge" | "retired"
-> & {
-  stopNowPenaltyAvoidedShortfallRate: number;
-  stopNowMedianPenaltyAvoidedShortfallPV: number;
-};
+export type SimulatedAnswer = CoastFireAnswer &
+  Pick<CoastFireResult, "retired"> & {
+    stopNowPenaltyAvoidedShortfallRate: number;
+    stopNowMedianPenaltyAvoidedShortfallPV: number;
+  };
 
 /** Baseline's sustainable withdrawal against its expenses, both in today's dollars. */
 type Sustainable = { withdrawalToday: number; expensesToday: number };
@@ -81,7 +81,7 @@ export function coastFireHeadline(
       };
     return simulated.status === "already_coast"
       ? { kind: "already", sustainable: null }
-      : { kind: "age", age: simulated.coastFireAge ?? 0, sustainable: null };
+      : { kind: "age", age: simulated.coastFireAge, sustainable: null };
   }
   if (baseline.status === "unreachable" || simulated.status === "unreachable") {
     const why =
@@ -99,15 +99,14 @@ export function coastFireHeadline(
       ? { kind: "already", sustainable }
       : {
           kind: "stopTodayFails",
-          age: simulated.coastFireAge ?? 0,
+          age: simulated.coastFireAge,
           shortfallToday:
             coastFireStopTodayGap(simulated)?.shortfallToday ?? null,
         };
-  const baselineAge = baseline.coastFireAge ?? 0;
   const age =
     simulated.status === "found"
-      ? Math.max(baselineAge, simulated.coastFireAge ?? 0)
-      : baselineAge;
+      ? Math.max(baseline.coastFireAge, simulated.coastFireAge)
+      : baseline.coastFireAge;
   return { kind: "age", age, sustainable };
 }
 
@@ -123,9 +122,7 @@ function baselineHeadline(
   return {
     kind: "baseline",
     answer:
-      baseline.status === "already_coast"
-        ? "already"
-        : (baseline.coastFireAge ?? 0),
+      baseline.status === "already_coast" ? "already" : baseline.coastFireAge,
     sustainable: sustainableOf(baseline),
   };
 }

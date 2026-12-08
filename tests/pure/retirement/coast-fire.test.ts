@@ -20,6 +20,7 @@ import type {
 import {
   buildCoastFireProfileSwitches,
   findCoastFireAge,
+  retiredCoastFireAnswer,
   simulatedCoastFirePasses,
 } from "@/lib/pure/retirement/coast-fire";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -1148,5 +1149,18 @@ describe("simulatedCoastFirePasses — one verdict for both Coast FIRE paths", (
 
   it("ret/SM1-sim3 [ENG-31] the need covered but 80% survive: fails", () => {
     expect(simulatedCoastFirePasses(run(0.8, 60_000, 60_000), 0.9)).toBe(false);
+  });
+});
+
+describe("retiredCoastFireAnswer", () => {
+  it("is 'already' at today's age when the plan passes, else unreachable with no age", () => {
+    expect(retiredCoastFireAnswer(true, 67)).toEqual({
+      coastFireAge: 67,
+      status: "already_coast",
+    });
+    expect(retiredCoastFireAnswer(false, 67)).toEqual({
+      coastFireAge: null,
+      status: "unreachable",
+    });
   });
 });

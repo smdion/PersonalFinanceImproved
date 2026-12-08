@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { coastFireLabel } from "@/components/dashboard/coast-fire-label";
+import { coastFireAnswerOf } from "../../fixtures/coast-fire-answer";
 
 type Baseline = NonNullable<Parameters<typeof coastFireLabel>[0]>;
 type Simulated = NonNullable<Parameters<typeof coastFireLabel>[1]>;
@@ -11,8 +12,7 @@ const baseline = (
   coastFireAge: number | null,
   retired = false,
 ): Baseline => ({
-  status,
-  coastFireAge,
+  ...coastFireAnswerOf(status, coastFireAge),
   retired,
   sustainableWithdrawalToday: 40000,
   projectedExpensesAtRetirementToday: 38000,
@@ -22,8 +22,7 @@ const simulated = (
   coastFireAge: number | null,
   retired = false,
 ): Simulated => ({
-  status,
-  coastFireAge,
+  ...coastFireAnswerOf(status, coastFireAge),
   retired,
   stopNowPenaltyAvoidedShortfallRate: 0,
   stopNowMedianPenaltyAvoidedShortfallPV: 0,

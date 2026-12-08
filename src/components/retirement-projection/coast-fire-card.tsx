@@ -25,6 +25,7 @@ import {
   coastFireHeadline,
   coastFireStopTodayGap,
   type CoastFireHeadline,
+  type SimulatedAnswer,
 } from "./coast-fire-answer";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { KpiCard } from "./kpi-card";
@@ -38,21 +39,17 @@ type CoastFireInput = Parameters<
 >[0];
 
 /** The part of computeCoastFireSimulation's result the card reads. */
-type CoastFireSimulationResult = Pick<
-  NonNullable<
-    RouterOutputs["projection"]["computeCoastFireSimulation"]["result"]
-  >,
-  | "coastFireAge"
-  | "status"
-  | "successRate"
-  | "stopNowSuccessRate"
-  | "stopNowPenaltyAvoidedShortfallRate"
-  | "stopNowMedianPenaltyAvoidedShortfallPV"
-  | "spendingStabilityRate"
-  | "confidenceThreshold"
-  | "retired"
-  | "warning"
->;
+type CoastFireSimulationResult = SimulatedAnswer &
+  Pick<
+    NonNullable<
+      RouterOutputs["projection"]["computeCoastFireSimulation"]["result"]
+    >,
+    | "successRate"
+    | "stopNowSuccessRate"
+    | "spendingStabilityRate"
+    | "confidenceThreshold"
+    | "warning"
+  >;
 
 interface CoastFireCardProps {
   input: CoastFireInput;
@@ -265,7 +262,7 @@ function SimulatedDetail({
     tail = mc.retired ? `— ${RETIRED_PLAN_FAILS}` : "— not reachable";
   } else if (stopNowPasses) {
     tail = "✓";
-  } else if (mc.status === "found" && mc.coastFireAge != null) {
+  } else if (mc.status === "found") {
     tail = `— needs ${ageLabel(mc.coastFireAge)} for ${formatPercent(threshold, 0)}`;
   } else {
     tail = "";

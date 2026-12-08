@@ -154,7 +154,7 @@ describe("CoastFireCard", () => {
         input={baseInput}
         coastFireSimulationComputedAt={new Date().toISOString()}
         coastFireSimulationResult={{
-          coastFireAge: null,
+          coastFireAge: 40,
           status: "already_coast",
           successRate: 0.95,
           stopNowSuccessRate: 0.95,
