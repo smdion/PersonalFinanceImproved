@@ -30,8 +30,6 @@ export interface SpendingStrategyInput {
   yearsToProjectionEnd: number;
   /** The plan's age this year (the primary person's). */
   age: number;
-  /** Primary person's age (for RMD factor lookup). Falls back to `age` if not provided. */
-  primaryPersonAge?: number;
   /** The youngest person's age (VPW: a couple uses the younger spouse's). */
   youngestAge?: number;
   /** Social Security paid this year (what it covers of spending). */
@@ -44,8 +42,17 @@ export interface SpendingStrategyInput {
   /** This year's stock share of the portfolio (0–1), from the allocation
    *  glide path; absent when the household has no asset classes. */
   stockShare?: number;
+  /** RMD Spending's owners this year, built on demand (`rmdOwnersOf`). */
+  rmdOwners: () => readonly RmdOwnerShare[];
   /** Cross-year state from the orchestrator. */
   crossYearState: SpendingCrossYearState;
+}
+
+/** One owner's part of the retirement balance, their age this year and their RMD start age. */
+export interface RmdOwnerShare {
+  balance: number;
+  age: number;
+  startAge: number;
 }
 
 export interface SpendingCrossYearState {

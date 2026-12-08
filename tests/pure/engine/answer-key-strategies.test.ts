@@ -77,7 +77,7 @@
  * C54-C56 (Horan and CMR routing references).
  */
 import { describe, expect, it } from "vitest";
-import { cents, runOneYear, xfail } from "../../fixtures/answer-key";
+import { cents, runOneYear } from "../../fixtures/answer-key";
 import {
   applySpendingStrategy,
   initialCrossYearState,
@@ -117,6 +117,7 @@ function input(
     cpiInflation: 0,
     hasBudgetOverride: false,
     expenseEndingFactor: 1,
+    rmdOwners: () => [],
     yearIndex: 1,
     yearsToProjectionEnd: 30,
     age: 70,
@@ -292,10 +293,6 @@ function withdrawn(y: EngineYearProjection): number {
   if (y.phase !== "decumulation") throw new Error(`${y.year} isn't retired`);
   return y.totalWithdrawal;
 }
-
-// The v0.11 item each expected failure waits on (todo/v0.11.x.md
-// § Strategies).
-const RMD_AGE = `v0.11 Strategies "RMD Spending starts at a hard-coded 72"`;
 
 // ---------------------------------------------------------------------------
 // Fixed real (spec § 3; B94)
@@ -765,7 +762,8 @@ function rmdSpend(o: {
       effectiveInflation: o.raise ?? o.cpi ?? 0,
       cpiInflation: o.cpi ?? 0,
       age: o.age,
-      primaryPersonAge: o.age,
+      // One owner, RMD age 73 (C30's).
+      rmdOwners: () => [{ balance: o.B, age: o.age, startAge: 73 }],
       state: { decumulationYearCount: 1 },
     }),
   );
@@ -822,19 +820,15 @@ describe("answer key: RMD Spending", () => {
     );
   });
 
-  // C30b and RMD-1960 through the engine: the fix reads the cohort's
-  // start age (`ctx.rmdStartAge`, from the birth year), which the
-  // strategy function isn't given. Single, Roth 2,000,000, retired at 70
-  // on 70,000, π 3%, 5% returns.
-  xfail({
-    id: "strategies/C30b [WDR-11]",
-    todo: RMD_AGE,
+  // C30b and RMD-1960 through the engine: the divisor starts at the
+  // owner's cohort RMD age, from their birth year. Single, Roth
+  // 2,000,000, retired at 70 on 70,000, π 3%, 5% returns.
+  it("strategies/C30b [WDR-11] born 1956, 72 is before the RMD age: 74,263", () => {
     // Born 1956: RMD age 73 (SECURE 2.0 § 107). 2026 (70) 70,000 →
     // 2,026,500; 2027 (71) 72,100 → 2,052,120; 2028 (72) is before the
     // RMD age: 72,100 × 1.03 = 74,263.00 (RULES 615 "before the RMD age";
-    // spec RMD-5). Today the divisor starts at 72: 2,052,120 ÷ 27.4 =
-    // 74,894.89 (verdict G4).
-    run: () =>
+    // spec RMD-5), not 2,052,120 ÷ 27.4 = 74,894.89 (verdict G4).
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -850,21 +844,19 @@ describe("answer key: RMD Spending", () => {
         ),
         { a71: 2027, a72: 2028 },
       ),
-    expected: { a71: 72_100, a72: 74_263 },
-    today: { a71: 72_100, a72: 74_894.89 },
-    tolerance: ENGINE,
+      { a71: 72_100, a72: 74_263 },
+      ENGINE,
+    );
   });
 
-  xfail({
-    id: "strategies/RMD-1960 [WDR-11]",
-    todo: RMD_AGE,
+  it("strategies/RMD-1960 [WDR-11] born 1960, the divisor starts at 75: 86,282.95", () => {
     // Born 1960: RMD age 75 (401(a)(9)(C)(v)(II)). As C30b from 2030:
     // Fixed real through 74 — 70,000; 72,100; 74,263; 76,490.89;
     // 78,785.62 — and the divisor from 75: balance 2,122,560.60 (each
-    // year (B − w) × 1.05 from 2,000,000) ÷ 24.6 = 86,282.95. Today it
-    // switches at 72: 2,052,120 ÷ 27.4 = 74,894.89, then 26.5, 25.5, 24.6
-    // on the lower balances: 75 gets 2,116,139.16 ÷ 24.6 = 86,021.92.
-    run: () =>
+    // year (B − w) × 1.05 from 2,000,000) ÷ 24.6 = 86,282.95. A switch at
+    // 72 would give 2,052,120 ÷ 27.4 = 74,894.89, then 26.5, 25.5, 24.6 on
+    // the lower balances: 75 would get 2,116,139.16 ÷ 24.6 = 86,021.92.
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -880,9 +872,66 @@ describe("answer key: RMD Spending", () => {
         ),
         { a72: 2032, a74: 2034, a75: 2035 },
       ),
-    expected: { a72: 74_263, a74: 78_785.62, a75: 86_282.95 },
-    today: { a72: 74_894.89, a74: 82_260.03, a75: 86_021.92 },
-    tolerance: ENGINE,
+      { a72: 74_263, a74: 78_785.62, a75: 86_282.95 },
+      ENGINE,
+    );
+  });
+
+  // A couple: the primary person born 1960 (RMD age 75), the other 1956
+  // (73); one ownerless Roth 2,000,000. Ownerless money counts toward the
+  // older owner (owner rule), so 2029, the older one's 73rd year, divides:
+  // 2,000,000 ÷ 26.5 = 75,471.70, though the primary person is 69.
+  it("strategies/RMD-JOINT [WDR-11] ownerless money starts at the older owner's RMD age: 75,471.70", () => {
+    cents(
+      pick(
+        engineAmounts(
+          retiree({
+            birthYear: 1960,
+            people: [1960, 1956],
+            startYear: 2029,
+            endYear: 2030,
+            accounts: [
+              acct("Joint Roth", "ira", 2_000_000, undefined, "taxFree"),
+            ],
+            spend: 70_000,
+            inflation: 0.03,
+            returns: { 0: 0.05 },
+            strategy: "rmd_spending",
+          }),
+        ),
+        { y2029: 2029 },
+      ),
+      { y2029: 75_471.7 },
+      ENGINE,
+    );
+  });
+
+  // Each owner divides their own balance by their own factor. One owner at
+  // 73 (RMD age 73) with 1,000,000 ÷ 26.5 = 37,735.85; the other at 69 (RMD
+  // age 75) not there yet reads Table III's first row, 27.4: 36,496.35.
+  // Together 74,232.20. A year before, neither is at their RMD age: last
+  // year's 70,000 × 1.03 = 72,100.
+  it("strategies/RMD-OWNERS [WDR-11] each owner's balance ÷ their own factor: 74,232.20", () => {
+    const run = (ages: [number, number]) =>
+      amount(
+        "rmd_spending",
+        { rmdMultiplier: 1 },
+        input({
+          projectedExpenses: 70_000,
+          portfolioBalance: 2_000_000,
+          cpiInflation: 0.03,
+          age: ages[0],
+          rmdOwners: () => [
+            { balance: 1_000_000, age: ages[0], startAge: 73 },
+            { balance: 1_000_000, age: ages[1], startAge: 75 },
+          ],
+          state: { decumulationYearCount: 1 },
+        }),
+      );
+    cents(
+      { a73: run([73, 69]), a72: run([72, 68]) },
+      { a73: 74_232.2, a72: 72_100 },
+    );
   });
 
   // N1: the real engine, Single born 1960, retired 2026 at 66 (RMD age

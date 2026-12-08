@@ -17,6 +17,7 @@ const input = (over: Partial<Parameters<typeof applyVpw>[1]> = {}) => ({
   cpiInflation: 0.025,
   hasBudgetOverride: false,
   expenseEndingFactor: 1,
+  rmdOwners: () => [],
   yearIndex: 0,
   yearsToProjectionEnd: 30,
   age: 65,

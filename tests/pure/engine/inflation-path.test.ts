@@ -118,6 +118,7 @@ describe("Spending Decline in a trial", () => {
       cpiGrowthSinceStart: 1.1 * 1.02 * 1.02,
       hasBudgetOverride: false,
       expenseEndingFactor: 1,
+      rmdOwners: () => [],
       yearIndex: 13,
       age: 68,
       crossYearState: {

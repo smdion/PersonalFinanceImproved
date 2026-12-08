@@ -958,7 +958,7 @@
       "distributeContributions": 206
     },
     "src/lib/pure/engine/projection-year-handlers/pre-year-setup.ts": {
-      "runPreYearSetup": 262
+      "runPreYearSetup": 259
     },
     "src/lib/pure/engine/rmd-enforcement.ts": {
       "enforceOwnerRmds": 152

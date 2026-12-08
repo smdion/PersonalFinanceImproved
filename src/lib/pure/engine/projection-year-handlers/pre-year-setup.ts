@@ -17,6 +17,7 @@ import { yearPhase } from "./year-phase";
 import { payAtWork, type YearPay } from "./at-work";
 import { projectSalary } from "./year-salary";
 import { spendingSourceOf } from "./spending-source";
+import { rmdOwnersOf } from "./rmd-owners";
 import type { ContributionSpec } from "../types/contribution-spec";
 import type {
   PreYearSetup,
@@ -241,9 +242,6 @@ export function runPreYearSetup(
       { spendingShare: 1, planShare: 1 },
     );
     const ssForStrategy = { ssIncome, ssIncomeToday, ssGrowthFactor };
-    // Use primary person's actual age for RMD factor lookup (not household average)
-    const primaryAge =
-      input.birthYear != null ? ageInYear(input.birthYear, year) : undefined;
     const result = applySpendingStrategy(activeStrategy, activeStrategyParams, {
       projectedExpenses: state.projectedExpenses,
       portfolioBalance: retirementBalance,
@@ -259,13 +257,13 @@ export function runPreYearSetup(
       yearIndex,
       yearsToProjectionEnd: input.projectionEndYear - year,
       age,
-      primaryPersonAge: primaryAge,
       // A couple's VPW uses the younger spouse's age.
       youngestAge:
         input.perPersonBirthYears && input.perPersonBirthYears.length > 0
           ? ageInYear(Math.max(...input.perPersonBirthYears), year)
           : undefined,
       stockShare: input.stockShareByAge?.[Math.round(age)],
+      rmdOwners: rmdOwnersOf(ctx, state.indBalance, year, retirementBalance),
       ...ssForStrategy,
       crossYearState: state.spendingState,
     });

@@ -29,6 +29,7 @@ function makeInput(
     cpiInflation: 0.025,
     hasBudgetOverride: false,
     expenseEndingFactor: 1,
+    rmdOwners: () => [],
     yearIndex: 1,
     yearsToProjectionEnd: 30,
     age: 66,
@@ -355,10 +356,17 @@ describe("vanguard_dynamic", () => {
 // ---------------------------------------------------------------------------
 
 describe("rmd_spending", () => {
+  /** One owner aged `age` (RMD age 73) holding the whole balance. */
+  const owner = (age: number, balance = 1000000) => ({
+    age,
+    portfolioBalance: balance,
+    rmdOwners: () => [{ balance, age, startAge: 73 }],
+  });
+
   it("pre-RMD age falls back to fixed spending", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.0 },
-      makeInput({ age: 65 }),
+      makeInput(owner(65)),
     );
     expect(result.projectedExpenses).toBe(50000);
     expect(result.action).toBeNull();
@@ -367,7 +375,7 @@ describe("rmd_spending", () => {
   it("age 73 uses IRS factor (26.5)", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.0 },
-      makeInput({ age: 73 }),
+      makeInput(owner(73)),
     );
     // 1M / 26.5 = ~37735.85
     expect(result.projectedExpenses).toBeCloseTo(1000000 / 26.5, 0);
@@ -377,7 +385,7 @@ describe("rmd_spending", () => {
   it("multiplier scales the RMD amount", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.5 },
-      makeInput({ age: 73 }),
+      makeInput(owner(73)),
     );
     expect(result.projectedExpenses).toBeCloseTo((1000000 / 26.5) * 1.5, 0);
   });
@@ -385,7 +393,7 @@ describe("rmd_spending", () => {
   it("age 90 uses factor 12.2", () => {
     const result = applyRmdSpending(
       { rmdMultiplier: 1.0 },
-      makeInput({ age: 90, portfolioBalance: 500000 }),
+      makeInput(owner(90, 500000)),
     );
     expect(result.projectedExpenses).toBeCloseTo(500000 / 12.2, 0);
   });
