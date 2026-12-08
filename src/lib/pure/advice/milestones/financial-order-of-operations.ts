@@ -255,12 +255,10 @@ function highInterestDebtStep(
     (input.otherDebt?.creditCardMapped ?? 0) > 0
       ? "Card balances from your budget aren't judged — add a card you carry month to month to the debts list"
       : null;
-  const noRate = open.filter((d) => d.rate == null && d.kind !== "credit_card");
-  const high = open.filter(
-    (d) =>
-      (d.rate != null || d.kind === "credit_card") &&
-      isHighInterestDebt(d.kind, d.rate ?? 0, d.ownerAge),
+  const high = open.filter((d) =>
+    isHighInterestDebt(d.kind, d.rate, d.ownerAge),
   );
+  const noRate = open.filter((d) => d.rate == null && d.kind !== "credit_card");
   if (high.length > 0) {
     const interest = high.reduce((s, d) => s + d.balance * (d.rate ?? 0), 0);
     const names = high.map((d) =>
@@ -274,7 +272,7 @@ function highInterestDebtStep(
         [
           cardsNote,
           noRate.length > 0
-            ? `No rate yet for ${noRate.map((d) => d.name).join(", ")}`
+            ? `No rate yet for ${noRate.map((d) => d.name).join(", ")} (interest not counted)`
             : null,
         ]
           .filter(Boolean)

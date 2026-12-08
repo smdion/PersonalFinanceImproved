@@ -3529,7 +3529,7 @@
   },
   "src/lib/pure/advice/milestones/financial-order-of-operations.ts": {
     "ratchet/no-unregistered-fallback": {
-      "count": 6
+      "count": 5
     }
   },
   "src/lib/pure/advice/milestones/habits.ts": {

@@ -62,8 +62,8 @@ DurationRuns out 2048
 Readiness?
 [Now — 2026]
 0.0xof $0.00 pay · Money Guy
-Target 6.4x at age 50 · ahead by $2,440,000.00
-30: 1x40: 3x50: 6.4x60: 13.7x65: 20x
+Target 6.5x at age 50 · ahead by $2,440,000.00
+30: 1x40: 3x50: 6.5x60: 13.7x65: 20x
 Growth?
 $1.00per $1 in 2026 · 0 yrs at 0.0%
 $ []

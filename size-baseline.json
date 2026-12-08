@@ -249,7 +249,7 @@
     "src/lib/pure/accounts/eligibility.ts": 316,
     "src/lib/pure/accounts/tax-buckets/tax-bucket-projection.ts": 269,
     "src/lib/pure/advice/milestones/custom-goals.ts": 129,
-    "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 384,
+    "src/lib/pure/advice/milestones/financial-order-of-operations.ts": 382,
     "src/lib/pure/advice/milestones/habits.ts": 391,
     "src/lib/pure/advice/milestones/housing.ts": 183,
     "src/lib/pure/advice/milestones/input.ts": 652,

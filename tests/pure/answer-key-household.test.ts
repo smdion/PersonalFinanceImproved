@@ -413,10 +413,6 @@ describe("household: fund cost", () => {
 // 9% / 8% in the 20s / 30s / 40s, and any car loan at 50+ (verdict G8).
 // ---------------------------------------------------------------------------
 
-/** v0.11.x.md § Household math, the Money Guy item (G6, G8). */
-const MONEY_GUY_ITEM =
-  'v0.11 Household math "Money Guy target at 50 is 6.5×, not 6.4×"';
-
 describe("household: income-multiple checkpoints", () => {
   const AGES_FIDELITY = [30, 40, 50, 60, 67];
   const AGES_MONEY_GUY = [30, 40, 50, 60, 65];
@@ -444,27 +440,15 @@ describe("household: income-multiple checkpoints", () => {
     });
   });
 
-  xfail({
-    id: "household/C118 [HH-38]",
-    todo: `${MONEY_GUY_ITEM} (verdict G6)`,
-    // Multiples × 100,000: 100,000; 300,000; 650,000; 1,370,000;
-    // 2,000,000. Today the config has 6.4× at 50 (640,000), pinned by
-    // tests/pure/advice/milestones/milestones.test.ts:60.
-    run: () => targets(MONEY_GUY_CHECKPOINTS, AGES_MONEY_GUY),
-    expected: {
+  it("household/C118 [HH-38] Money Guy on 100,000 at 30 / 40 / 50 / 60 / 65: 100k; 300k; 650k; 1.37M; 2M", () => {
+    // Multiples × 100,000: 1×, 3×, 6.5×, 13.7×, 20× (S125).
+    cents(targets(MONEY_GUY_CHECKPOINTS, AGES_MONEY_GUY), {
       age30: 100_000,
       age40: 300_000,
       age50: 650_000,
       age60: 1_370_000,
       age65: 2_000_000,
-    },
-    today: {
-      age30: 100_000,
-      age40: 300_000,
-      age50: 640_000,
-      age60: 1_370_000,
-      age65: 2_000_000,
-    },
+    });
   });
 });
 
@@ -481,19 +465,31 @@ describe("household: the savings-rate target and the debt line", () => {
     today: 0,
   });
 
-  xfail({
-    id: "household/CAR-55 [HH-06]",
-    todo: `${MONEY_GUY_ITEM} (the 50+ debt band; verdict G8)`,
-    // A car loan at 5% for a 55-year-old: at 50+ any car loan is
-    // high-interest. Today the 40s line (above 8%) holds for ever: not
-    // high-interest. At 45 the 40s line is right (5% ≤ 8%), today and
-    // after the fix.
-    run: () => ({
-      at55: isHighInterestDebt("auto_loan", 0.05, 55) ? 1 : 0,
-      at45: isHighInterestDebt("auto_loan", 0.05, 45) ? 1 : 0,
-    }),
-    expected: { at55: 1, at45: 0 },
-    today: { at55: 0, at45: 0 },
+  it("household/CAR-55 [HH-06] a 5% car loan is high-interest at 55, not at 45", () => {
+    // At 50+ any car loan is high-interest; at 45 the 40s line holds
+    // (5% ≤ 8%). A 3.5% student loan at 55 is too ("ideally no student
+    // loan debt"), and at 50+ the rate doesn't matter, so a loan with no
+    // rate entered counts. A personal loan keeps the 8% line from 50
+    // (Ledgr's choice): 0% and no rate aren't high-interest, 9% is.
+    expect({
+      at55: isHighInterestDebt("auto_loan", 0.05, 55),
+      at45: isHighInterestDebt("auto_loan", 0.05, 45),
+      student55: isHighInterestDebt("student_loan", 0.035, 55),
+      noRate55: isHighInterestDebt("auto_loan", null, 55),
+      noRate45: isHighInterestDebt("auto_loan", null, 45),
+      personal0At55: isHighInterestDebt("personal_loan", 0, 55),
+      personalNoRate55: isHighInterestDebt("personal_loan", null, 55),
+      personal9At55: isHighInterestDebt("personal_loan", 0.09, 55),
+    }).toEqual({
+      at55: true,
+      at45: false,
+      student55: true,
+      noRate55: true,
+      noRate45: false,
+      personal0At55: false,
+      personalNoRate55: false,
+      personal9At55: true,
+    });
   });
 });
 

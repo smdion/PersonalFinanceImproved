@@ -111,7 +111,7 @@ export const CHECKPOINT_START_AGE = 22;
 export const MONEY_GUY_CHECKPOINTS: readonly IncomeCheckpoint[] = [
   { age: 30, multiple: 1 },
   { age: 40, multiple: 3 },
-  { age: 50, multiple: 6.4 },
+  { age: 50, multiple: 6.5 },
   { age: 60, multiple: 13.7 },
   { age: 65, multiple: 20 },
 ];
@@ -481,7 +481,7 @@ const MILESTONES = [
     group: "wealth",
     source: "moneyGuy",
     title: "Income-multiple checkpoints",
-    rule: "Liquid investments of 1× gross income by 30, 3× by 40, 6.4× by 50, 13.7× by 60 and 20× at 65.",
+    rule: "Liquid investments of 1× gross income by 30, 3× by 40, 6.5× by 50, 13.7× by 60 and 20× at 65.",
     adaptedNote:
       "Money Guy keeps Fidelity's 1× and 3×, then raises the bar (Fidelity: 6× at 50, 10× at 67) and counts all liquid investments, not just retirement accounts.",
     focus: { topic: "investedAssets" },
