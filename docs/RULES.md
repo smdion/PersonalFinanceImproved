@@ -210,7 +210,7 @@ The rest of the conventions are in CONTRIBUTING.md § Coding Conventions.
 
 ### Rules
 
-1. **Routers resolve once.** The tRPC middleware resolves each call's date once, as `ctx.scope.asOf` and its household day `ctx.scope.today` (`server/trpc.ts`); a procedure can take a selected snapshot's date instead. All downstream function calls receive this date as a parameter. A sync job outside a request reads the clock once at its run's start. [lint: `ratchet/no-clock-read`]
+1. **Routers resolve once.** The tRPC middleware resolves each call's date once, as `ctx.scope.asOf` and its household day `ctx.scope.today` (`server/trpc.ts`); a procedure can take a selected snapshot's date instead. All downstream function calls receive this date as a parameter. A projection run that a request's calls share (`prepareProjectionRun`) is keyed by the household day and built from its first call's instant. A sync job outside a request reads the clock once at its run's start. [lint: `ratchet/no-clock-read`]
 2. **Helpers require asOfDate.** Functions like `buildYearEndHistory()`, `getEffectiveOtherAssets()`, and `isPriorYearContributionWindow()` take `asOfDate` as a required parameter, with no `= new Date()` default: a default guards a state that shouldn't exist. They never call `new Date()` internally. [lint: `ratchet/no-clock-read`; type]
 3. **Calculator inputs require asOfDate.** All calculator input types already include `asOfDate: Date`. This is enforced by TypeScript — maintain it. [type]
 4. **No stray `new Date()` in called functions.** If a function is called from a router that already resolved a date, the function must use the passed date — not create its own. [lint: `ratchet/no-clock-read`]

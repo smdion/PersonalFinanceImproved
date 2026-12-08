@@ -150,6 +150,27 @@ describe("RequestScope", () => {
       expect(people.reads()).toBe(2);
     });
 
+    it("share: one run per key under a memo, deep-frozen; every call without one", async () => {
+      let runs = 0;
+      const run = async () => ({ run: ++runs, rows: [{ id: 1 }] });
+      const direct = createRequestScope(harness.rawDb, new Date(), undefined);
+      await direct.share("k", run);
+      await direct.share("k", run);
+      expect(runs).toBe(2);
+
+      const memo = createReadMemo({ freeze: true });
+      const a = createRequestScope(harness.rawDb, new Date(), undefined, memo);
+      const b = createRequestScope(harness.rawDb, new Date(), undefined, memo);
+      const [first, second] = await Promise.all([
+        a.share("k", run),
+        b.share("k", run),
+      ]);
+      expect(second).toBe(first);
+      expect(Object.isFrozen(first.rows[0])).toBe(true);
+      await a.share("other", run);
+      expect(runs).toBe(4);
+    });
+
     it("shares one read across a request's scopes on one db, [] included", async () => {
       const t = await createTestCaller();
       try {

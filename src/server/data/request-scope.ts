@@ -20,15 +20,19 @@ export type RequestScope = {
    *  object when the scope has a memo (see ReadMemo); keyed by the loader
    *  itself, so `read` must not depend on anything but the db. */
   readonly load: <T>(read: DbRead<T>) => Promise<T>;
+  /** `run()`, shared like `load` by the calls on this db under one `key`;
+   *  the key must name everything the result depends on but the db. */
+  readonly share: <T>(key: string, run: () => PromiseLike<T>) => Promise<T>;
 };
 
 type MemoEntry = { generation: number; value: Promise<unknown> };
+type MemoKey = DbRead<unknown> | string;
 
-/** One HTTP request's shared reads, by db object, then by loader. A demo
- *  call's db and a transaction are their own objects, so they never share
- *  a read with the public db or with each other. */
+/** One HTTP request's shared reads, by db object, then by loader or key. A
+ *  demo call's db and a transaction are their own objects, so they never
+ *  share a read with the public db or with each other. */
 export type ReadMemo = {
-  readonly byDb: WeakMap<object, Map<DbRead<unknown>, MemoEntry>>;
+  readonly byDb: WeakMap<object, Map<MemoKey, MemoEntry>>;
   /** Freeze each shared result, so a caller that changes one fails. */
   readonly freeze: boolean;
 };
@@ -45,30 +49,40 @@ export function invalidateRequestReads(): void {
   readGeneration++;
 }
 
-function freezeRows<T>(value: T): T {
-  if (Array.isArray(value)) for (const row of value) Object.freeze(row);
-  return Object.freeze(value);
+/** Freezes a shared result's objects and arrays all the way down. A Map's,
+ *  Set's or Date's contents stay writable, and typed arrays stay unfrozen. */
+function deepFreeze<T>(value: T): T {
+  if (typeof value !== "object" || value === null) return value;
+  if (ArrayBuffer.isView(value) || Object.isFrozen(value)) return value;
+  Object.freeze(value);
+  for (const inner of Object.values(value)) deepFreeze(inner);
+  return value;
 }
 
-function memoLoad<T>(memo: ReadMemo, db: DbOrTx, read: DbRead<T>): Promise<T> {
+function memoLoad<T>(
+  memo: ReadMemo,
+  db: DbOrTx,
+  key: MemoKey,
+  run: () => PromiseLike<T>,
+): Promise<T> {
   let entries = memo.byDb.get(db);
   if (!entries) {
     entries = new Map();
     memo.byDb.set(db, entries);
   }
-  const hit = entries.get(read);
+  const hit = entries.get(key);
   if (hit && hit.generation === readGeneration) {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the entry under `read` holds read's own result
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the entry under `key` holds its own run's result
     return hit.value as Promise<T>;
   }
-  const value = Promise.resolve(read(db)).then((rows) =>
-    memo.freeze ? freezeRows(rows) : rows,
+  const value = Promise.resolve(run()).then((result) =>
+    memo.freeze ? deepFreeze(result) : result,
   );
   const entry: MemoEntry = { generation: readGeneration, value };
-  entries.set(read, entry);
+  entries.set(key, entry);
   const own = entries;
   value.catch(() => {
-    if (own.get(read) === entry) own.delete(read);
+    if (own.get(key) === entry) own.delete(key);
   });
   return value;
 }
@@ -85,7 +99,7 @@ export function userHasPermission(
 }
 
 /** `memo`: the request's shared reads, for a query call only; without
- *  one, `load` reads directly. */
+ *  one, `load` and `share` run directly. */
 export function createRequestScope(
   db: DbOrTx,
   asOf: Date,
@@ -99,6 +113,10 @@ export function createRequestScope(
     can: (permission) =>
       viewer != null && userHasPermission(viewer, permission),
     load: (read) =>
-      memo ? memoLoad(memo, db, read) : Promise.resolve(read(db)),
+      memo
+        ? memoLoad(memo, db, read, () => read(db))
+        : Promise.resolve(read(db)),
+    share: (key, run) =>
+      memo ? memoLoad(memo, db, key, run) : Promise.resolve(run()),
   };
 }
