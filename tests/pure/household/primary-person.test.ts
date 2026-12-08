@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import {
+  getPrimaryPerson,
+  peopleWithResolvedPrimary,
+} from "@/lib/pure/household/primary-person";
 
 describe("getPrimaryPerson", () => {
   it("returns the person with isPrimaryUser=true", () => {
@@ -29,5 +32,30 @@ describe("getPrimaryPerson", () => {
 
   it("returns null for empty array", () => {
     expect(getPrimaryPerson([])).toBeNull();
+  });
+});
+
+describe("peopleWithResolvedPrimary", () => {
+  it("marks only those marked primary whom Ledgr doesn't read", () => {
+    const people = [
+      { id: 1, isPrimaryUser: false },
+      { id: 5, isPrimaryUser: true },
+      { id: 3, isPrimaryUser: true },
+    ];
+    expect(peopleWithResolvedPrimary(people)).toEqual([
+      { id: 1, isPrimaryUser: false },
+      { id: 5, isPrimaryUser: true, alsoMarkedPrimary: true },
+      { id: 3, isPrimaryUser: true },
+    ]);
+  });
+
+  it("leaves a household with one or no marks as it is", () => {
+    const one = [
+      { id: 1, isPrimaryUser: true },
+      { id: 2, isPrimaryUser: false },
+    ];
+    const none = [{ id: 1, isPrimaryUser: false }];
+    expect(peopleWithResolvedPrimary(one)).toEqual(one);
+    expect(peopleWithResolvedPrimary(none)).toEqual(none);
   });
 });

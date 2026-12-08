@@ -30,7 +30,7 @@ export function PeopleSettings() {
     people.find((p) => p.id === id)?.name ?? null;
   const primary = getPrimaryPerson(people);
   const otherPrimaries = people
-    .filter((p) => p.isPrimaryUser && p !== primary)
+    .filter((p) => p.alsoMarkedPrimary)
     .map((p) => p.name);
 
   return (
@@ -118,9 +118,7 @@ export function PeopleSettings() {
                 <PersonForm
                   initial={editing}
                   usedPrimaryName={
-                    editing?.isPrimaryUser && editing.id !== primary?.id
-                      ? (primary?.name ?? null)
-                      : null
+                    editing?.alsoMarkedPrimary ? (primary?.name ?? null) : null
                   }
                   onSubmit={(vals) => {
                     if (editing) {

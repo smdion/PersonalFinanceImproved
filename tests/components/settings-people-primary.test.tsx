@@ -22,6 +22,7 @@ import {
 } from "@/lib/config/display-labels";
 import { PERMISSIONS } from "@/lib/config/permissions";
 import { canTakeStep } from "@/lib/context/user-context";
+import { peopleWithResolvedPrimary } from "@/lib/pure/household/primary-person";
 import {
   mutationCalls,
   resetTrpcMock,
@@ -40,6 +41,9 @@ const person = (id: number, name: string, isPrimaryUser: boolean) => ({
   medicarePartD: true,
   spousePersonId: null,
 });
+/** Stores the list as people.list returns it, with its `alsoMarkedPrimary` marks. */
+const setPeople = (people: ReturnType<typeof person>[]) =>
+  setQuery("people.list", peopleWithResolvedPrimary(people));
 
 describe("PeopleSettings primary note", () => {
   beforeEach(() => {
@@ -48,7 +52,7 @@ describe("PeopleSettings primary note", () => {
   });
 
   it("two marked primary: the note names the lowest id as the one read", () => {
-    setQuery("people.list", [
+    setPeople([
       person(3, "Cal", true),
       person(1, "Ann", false),
       person(2, "Ben", true),
@@ -61,7 +65,7 @@ describe("PeopleSettings primary note", () => {
 
   it("two marked primary, a viewer: the note without the edit step", () => {
     currentRole = "viewer";
-    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", true)]);
+    setPeople([person(1, "Ann", true), person(2, "Ben", true)]);
     render(<PeopleSettings />);
     expect(
       screen.getByText(manyPrimaryPeopleNote("Ann", ["Ben"], asViewer)),
@@ -69,13 +73,13 @@ describe("PeopleSettings primary note", () => {
   });
 
   it("one marked primary: no note", () => {
-    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", false)]);
+    setPeople([person(1, "Ann", true), person(2, "Ben", false)]);
     render(<PeopleSettings />);
     expect(screen.queryByText(/marked Primary User/)).toBeNull();
   });
 
   it("saving a person marked primary refreshes every page's data, not only the list", () => {
-    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", false)]);
+    setPeople([person(1, "Ann", true), person(2, "Ben", false)]);
     render(<PeopleSettings />);
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
     fireEvent.click(screen.getByRole("checkbox"));
@@ -93,7 +97,7 @@ describe("PeopleSettings primary note", () => {
   });
 
   it("two marked: the one Ledgr doesn't use opens unchecked, says so, and an edit saves them unmarked", () => {
-    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", true)]);
+    setPeople([person(1, "Ann", true), person(2, "Ben", true)]);
     render(<PeopleSettings />);
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[1]!);
     expect(screen.getByRole("checkbox")).not.toBeChecked();
@@ -111,7 +115,7 @@ describe("PeopleSettings primary note", () => {
   });
 
   it("two marked: the one Ledgr uses opens checked, with no hint", () => {
-    setQuery("people.list", [person(1, "Ann", true), person(2, "Ben", true)]);
+    setPeople([person(1, "Ann", true), person(2, "Ben", true)]);
     render(<PeopleSettings />);
     fireEvent.click(screen.getAllByRole("button", { name: "Edit" })[0]!);
     expect(screen.getByRole("checkbox")).toBeChecked();

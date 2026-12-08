@@ -4,7 +4,10 @@ import { eq, asc, and } from "drizzle-orm";
 import { createTRPCRouter, protectedProcedure, adminProcedure } from "../trpc";
 import * as schema from "@/lib/db/schema";
 import { deleteJobsAndEntries } from "@/server/data/delete-jobs";
-import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
+import {
+  getPrimaryPerson,
+  peopleWithResolvedPrimary,
+} from "@/lib/pure/household/primary-person";
 import {
   clearOtherPrimaryPeople,
   getAllPeople,
@@ -30,8 +33,11 @@ const personInput = z.object({
 
 export const peopleProcedures = {
   people: createTRPCRouter({
-    /** Every person in the household, by id. */
-    list: protectedProcedure.query(({ ctx }) => getAllPeople(ctx.db)),
+    /** Every person in the household, by id; `alsoMarkedPrimary` on anyone marked primary who
+     *  isn't the primary person. */
+    list: protectedProcedure.query(async ({ ctx }) =>
+      peopleWithResolvedPrimary(await getAllPeople(ctx.db)),
+    ),
     /**
      * Add a person with their speculative-job peg and their rows in every Retirement profile
      * (cloned from the primary person's); returns the person. Marked primary, they replace the

@@ -120,6 +120,20 @@ describe("one primary person", () => {
     expect(await primaries()).toEqual(["Ann"]);
   });
 
+  it("the list marks a stored primary Ledgr doesn't read as alsoMarkedPrimary", async () => {
+    const marks = async () =>
+      (await t.caller.people.list()).map((p) => [p.name, p.alsoMarkedPrimary]);
+    expect(await marks()).toEqual([
+      ["Ann", undefined],
+      ["Ben", undefined],
+    ]);
+    markPrimary(ben);
+    expect(await marks()).toEqual([
+      ["Ann", undefined],
+      ["Ben", true],
+    ]);
+  });
+
   it("with two stored primaries, the holdings target and the return ranges read the lowest id's age", async () => {
     const input = { preset: "default" as const, years: [2030, 2050] };
     const annOnly = {
