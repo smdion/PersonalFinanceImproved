@@ -317,7 +317,7 @@
     "src/lib/pure/engine/types/decumulation.ts": 224,
     "src/lib/pure/engine/types/projection-result.ts": 568,
     "src/lib/pure/engine/types/routing.ts": 83,
-    "src/lib/pure/engine/withdrawal-cost-ranking.ts": 327,
+    "src/lib/pure/engine/withdrawal-cost-ranking.ts": 309,
     "src/lib/pure/engine/withdrawal-routing/bracket-filling.ts": 444,
     "src/lib/pure/engine/withdrawal-routing/caps.ts": 49,
     "src/lib/pure/engine/withdrawal-routing/index.ts": 266,

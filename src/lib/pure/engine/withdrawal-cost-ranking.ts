@@ -11,7 +11,7 @@ import {
   isTaxFreeBucket,
 } from "../../config/account-types";
 import type { AccountCategory } from "../../config/account-types";
-import { NIIT_RATE, niitThresholdFor } from "../../config/niit";
+import { NIIT_RATE } from "../../config/niit";
 import {
   trackedBasisOf,
   type RothBasisState,
@@ -21,15 +21,14 @@ import {
   advance,
   cents,
   dollarMove,
+  drawPositionAt,
   drawsGains,
   gainShareOf,
-  gainsTaxBothWays,
-  gap,
-  ordinaryCostAt,
   socialSecurityInclusionAt,
 } from "./draw-position";
 import type {
   DrawPart,
+  DrawPosition,
   DrawSources,
   DrawState,
   WithdrawalSourceKind,
@@ -144,69 +143,50 @@ const PRICED: DrawPart[] = [
 const reachAt = (distance: number, rate: number) =>
   rate > 0 ? distance / rate : Infinity;
 
-/** `part`'s cost for its next dollar at `at`, and how far it can be drawn
- *  before the cost changes. No filing status: brokerage at its gain share of
- *  the ordinary rate, unbounded (the walk draws it last). */
-function priceAt(at: DrawState, part: DrawPart) {
+/** `part`'s cost for its next dollar at `at` (shared terms: `position`), and how
+ *  far it can be drawn before the cost changes. No filing status: brokerage at
+ *  its gain share of the ordinary rate, unbounded (the walk draws it last). */
+function priceAt(at: DrawState, part: DrawPart, position: () => DrawPosition) {
   const inclusion = socialSecurityInclusionAt(at);
   const move = dollarMove(at, part, inclusion.rate);
   if (move.ordinary === 0 && move.gains === 0)
     return { cost: 0, includesNiit: false, reach: Infinity };
-  const { filingStatus, ltcgBrackets, standardDeduction: deduction } = at;
-  const { ordinaryIncome: o, gains: g, magi: m, taxMultiplier: k = 1 } = at;
-  const ordinary = ordinaryCostAt(o, at);
-  let reach = reachAt(gap(ordinary.top, o), move.ordinary);
-  if (!filingStatus) {
+  const { ordinary, toOrdinaryTop, stack: s } = position();
+  let reach = reachAt(toOrdinaryTop, move.ordinary);
+  if (!s) {
     const cost = drawsGains(part)
       ? gainShareOf(at) * ordinary.rate
       : move.ordinary * ordinary.rate;
     if (drawsGains(part)) reach = Infinity;
     return { cost, includesNiit: false, reach };
   }
-  const { ordinaryTaxable: taxable, unusedDeduction: unused } = ltcgStackBase(
-    o,
-    deduction,
-  );
-  const top = taxable + Math.max(0, g - unused);
-  const topBracket = ltcgBracketAt(top, filingStatus, ltcgBrackets);
-  const bottom = ltcgBracketAt(taxable, filingStatus, ltcgBrackets);
-  const inDeduction = deduction !== undefined && cents(o) < cents(deduction);
-  const gainsTaxed = cents(g) > cents(unused);
-  const excess = m - niitThresholdFor(filingStatus);
-  const niitOn = cents(excess) >= 0;
-  const magiBinds = niitOn && cents(excess) < cents(g);
-  const pushed = gainsTaxed
-    ? k * (topBracket.rate - (inDeduction ? 0 : bottom.rate))
+  const niit = s.niitOn
+    ? NIIT_RATE * (s.magiBinds ? move.magi : move.gains)
     : 0;
-  const gainsRate = cents(g) >= cents(unused) ? k * topBracket.rate : 0;
-  const niit = niitOn ? NIIT_RATE * (magiBinds ? move.magi : move.gains) : 0;
   // The gains' top rises with ordinary income and gains alike.
   const rise = move.ordinary + move.gains;
-  if (inDeduction)
-    reach = Math.min(reach, reachAt(gap(deduction, o), move.ordinary));
-  if (cents(g) < cents(unused))
-    reach = Math.min(reach, reachAt(gap(unused, g), rise));
-  else reach = Math.min(reach, reachAt(gap(topBracket.top, top), rise));
-  if (!inDeduction)
-    reach = Math.min(reach, reachAt(gap(bottom.top, taxable), move.ordinary));
-  if (!niitOn) reach = Math.min(reach, reachAt(-gap(excess, 0), move.magi));
-  else if (magiBinds)
-    reach = Math.min(reach, reachAt(gap(g, excess), move.magi - move.gains));
+  if (s.inDeduction)
+    reach = Math.min(reach, reachAt(s.toDeduction, move.ordinary));
+  if (s.belowUnused) reach = Math.min(reach, reachAt(s.toUnused, rise));
+  else reach = Math.min(reach, reachAt(s.toGainsTop, rise));
+  if (!s.inDeduction)
+    reach = Math.min(reach, reachAt(s.toBottomTop, move.ordinary));
+  if (!s.niitOn) reach = Math.min(reach, reachAt(s.toNiit, move.magi));
+  else if (s.magiBinds)
+    reach = Math.min(reach, reachAt(s.toMagiBind, move.magi - move.gains));
   reach = Math.min(reach, reachAt(inclusion.room, move.provisional));
   // Line 25: gains taxed as ordinary income when that costs less. `spread`
   // (cents) falls at `closing` per dollar until the two ways cross.
-  const above = ordinaryCostAt(o + g, at);
+  const { above, pushed, gainsRate, spread } = s;
   const asOrdinary = move.ordinary * (above.rate - ordinary.rate);
   const slopeAsOrdinary = asOrdinary + move.gains * above.rate;
   const stackedSlope = move.ordinary * pushed + move.gains * gainsRate;
-  const both = gainsTaxBothWays(at, filingStatus);
-  const spread = cents(both.stacked - both.asOrdinary);
   const capped = spread > 0 || (spread === 0 && slopeAsOrdinary < stackedSlope);
   const closing = capped
     ? slopeAsOrdinary - stackedSlope
     : stackedSlope - slopeAsOrdinary;
   reach = Math.min(reach, reachAt(Math.abs(spread) / 100, closing));
-  if (capped) reach = Math.min(reach, reachAt(gap(above.top, o + g), rise));
+  if (capped) reach = Math.min(reach, reachAt(s.toAboveTop, rise));
   const cost = capped
     ? move.ordinary * ordinary.rate + slopeAsOrdinary + niit
     : move.ordinary * (ordinary.rate + pushed) + move.gains * gainsRate + niit;
@@ -230,7 +210,9 @@ export function walkDiscretionaryDraw(
   for (let step = 0; cents(rest) > 0 && step <= 10_000; step++) {
     const open = PRICED.filter((p) => cents(left[p]) > 0);
     if (open.length === 0) break;
-    const prices = new Map(open.map((p) => [p, priceAt(at, p)]));
+    let position: DrawPosition | undefined;
+    const shared = () => (position ??= drawPositionAt(at));
+    const prices = new Map(open.map((p) => [p, priceAt(at, p, shared)]));
     const priceOf = (p: DrawPart) => prices.get(p)!;
     const last = !state.filingStatus && open.length > 1;
     const rank = (p: DrawPart) =>

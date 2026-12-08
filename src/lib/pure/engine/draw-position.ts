@@ -6,7 +6,12 @@
 import type { WithholdingBracket } from "./tax-estimation";
 import { estimateEffectiveTaxRate } from "./tax-estimation";
 import { deductionResidual } from "./deduction-residual";
-import { computeLtcgTaxUnrounded, ltcgStackBase } from "@/lib/pure/tax/ltcg";
+import {
+  computeLtcgTaxUnrounded,
+  ltcgBracketAt,
+  ltcgStackBase,
+} from "@/lib/pure/tax/ltcg";
+import { niitThresholdFor } from "../../config/niit";
 import { roundToCents } from "../../utils/math";
 import { MAX_EFFECTIVE_TAX_RATE } from "../../constants";
 import {
@@ -220,6 +225,51 @@ export function dollarMove(
   }
   return { ordinary: 0, gains: 0, magi: 0, provisional: 0 };
 }
+
+/** What every part's price at `at` shares (the walk prices each open part at
+ *  one position): the ordinary cost and, with a filing status, the gains
+ *  stack's brackets, the NIIT and line 25's spread, with the dollars to each edge. */
+export function drawPositionAt(at: DrawState) {
+  const { ordinaryIncome: o, gains: g, magi: m, taxMultiplier: k = 1 } = at;
+  const ordinary = ordinaryCostAt(o, at);
+  const toOrdinaryTop = gap(ordinary.top, o);
+  const { filingStatus, ltcgBrackets, standardDeduction: deduction } = at;
+  if (!filingStatus) return { ordinary, toOrdinaryTop, stack: null };
+  const { ordinaryTaxable: taxable, unusedDeduction: unused } = ltcgStackBase(
+    o,
+    deduction,
+  );
+  const top = taxable + Math.max(0, g - unused);
+  const topBracket = ltcgBracketAt(top, filingStatus, ltcgBrackets);
+  const bottom = ltcgBracketAt(taxable, filingStatus, ltcgBrackets);
+  const inDeduction = deduction !== undefined && cents(o) < cents(deduction);
+  const excess = m - niitThresholdFor(filingStatus);
+  const niitOn = cents(excess) >= 0;
+  const above = ordinaryCostAt(o + g, at);
+  const both = gainsTaxBothWays(at, filingStatus);
+  const stack = {
+    inDeduction,
+    toDeduction: deduction === undefined ? Infinity : gap(deduction, o),
+    belowUnused: cents(g) < cents(unused),
+    toUnused: gap(unused, g),
+    toGainsTop: gap(topBracket.top, top),
+    toBottomTop: gap(bottom.top, taxable),
+    niitOn,
+    magiBinds: niitOn && cents(excess) < cents(g),
+    toNiit: -gap(excess, 0),
+    toMagiBind: gap(g, excess),
+    pushed:
+      cents(g) > cents(unused)
+        ? k * (topBracket.rate - (inDeduction ? 0 : bottom.rate))
+        : 0,
+    gainsRate: cents(g) >= cents(unused) ? k * topBracket.rate : 0,
+    above,
+    toAboveTop: gap(above.top, o + g),
+    spread: cents(both.stacked - both.asOrdinary),
+  };
+  return { ordinary, toOrdinaryTop, stack };
+}
+export type DrawPosition = ReturnType<typeof drawPositionAt>;
 
 /** Moves `at` by `amount` drawn from `part`, zone by zone of Social Security. */
 export function advance(at: DrawState, part: DrawPart, amount: number) {
