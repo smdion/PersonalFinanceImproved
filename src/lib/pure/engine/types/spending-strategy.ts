@@ -22,6 +22,8 @@ export interface SpendingStrategyInput {
   cpiGrowthSinceStart?: number | null;
   /** Whether a budget override is active this year. */
   hasBudgetOverride: boolean;
+  /** What this year's expense endings (a loan paid off) left of the budget: 1 with none. */
+  expenseEndingFactor: number;
   /** Year index (0-based from projection start). */
   yearIndex: number;
   /** Years from this year to the Projection's final year (0 in the final year). */
@@ -49,7 +51,8 @@ export interface SpendingStrategyInput {
 export interface SpendingCrossYearState {
   /** Initial withdrawal rate (set on first decumulation year). */
   initialWithdrawalRate: number | null;
-  /** Initial withdrawal dollar amount (set on first decumulation year). */
+  /** Initial withdrawal dollar amount (set on first decumulation year); Spending Decline's
+   *  base, which a typed year or an expense ending re-sets. */
   initialWithdrawalAmount: number | null;
   /** Prior year's portfolio return rate. Null for first year. */
   priorYearReturn: number | null;

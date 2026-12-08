@@ -28,6 +28,7 @@ function makeInput(
     effectiveInflation: 0.03,
     cpiInflation: 0.025,
     hasBudgetOverride: false,
+    expenseEndingFactor: 1,
     yearIndex: 1,
     yearsToProjectionEnd: 30,
     age: 66,
@@ -113,11 +114,8 @@ describe("spending_decline", () => {
     expect(result.updatedState.decumulationYearCount).toBeUndefined();
   });
 
-  // Bug pin (strategies verdict N2): this asserts the closed form from the
-  // first amount, which ignores typed budgets and expense endings. The
-  // answer key's strategies/N2 (61,133.30, answer-key-strategies.test.ts)
-  // replaces it in v0.11 Strategies "RMD Spending starts at a hard-coded
-  // 72" (Spending Decline: carry last year's amount). Values unchanged.
+  // With nothing typed or ended, carrying last year's amount is the closed
+  // form from year 1 (strategies/N2 and SD-TYPED cover the other cases).
   it("5-year real decline matches formula (CPI-adjusted)", () => {
     const initial = 50000;
     const rate = 0.02;
@@ -137,11 +135,6 @@ describe("spending_decline", () => {
     expect(result.action).toBe("decline");
   });
 
-  // Bug pin (strategies verdict N2): this asserts the closed form from the
-  // first amount, which ignores typed budgets and expense endings. The
-  // answer key's strategies/N2 (61,133.30, answer-key-strategies.test.ts)
-  // replaces it in v0.11 Strategies "RMD Spending starts at a hard-coded
-  // 72" (Spending Decline: carry last year's amount). Values unchanged.
   it("does not manage year count (orchestrator-managed)", () => {
     const input = makeInput({
       crossYearState: stateWith({
@@ -157,6 +150,52 @@ describe("spending_decline", () => {
     const realDeclineFactor = (1 + cpi) * (1 - 0.02);
     const expected = 50000 * Math.pow(realDeclineFactor, 3);
     expect(result.projectedExpenses).toBeCloseTo(expected, 2);
+  });
+
+  it("a typed year spends as typed and the decline restarts from it", () => {
+    const typed = applySpendingDecline(
+      { annualDeclineRate: 0.02 },
+      makeInput({
+        projectedExpenses: 60_000,
+        hasBudgetOverride: true,
+        crossYearState: stateWith({
+          initialWithdrawalAmount: 50_000,
+          decumulationYearCount: 3,
+        }),
+      }),
+    );
+    expect(typed.projectedExpenses).toBe(60_000);
+    // Next year: 60,000 × 1.025 × 0.98 = 60,270.
+    const next = applySpendingDecline(
+      { annualDeclineRate: 0.02 },
+      makeInput({
+        projectedExpenses: 60_000,
+        crossYearState: stateWith({
+          ...typed.updatedState,
+          decumulationYearCount: 4,
+        }),
+      }),
+    );
+    expect(next.projectedExpenses).toBe(60_270);
+  });
+
+  it("an ending scales the carried amount; a trial compounds its own CPI", () => {
+    // Last year 50,000 × 1.1 × 0.98 = 53,900 (a trial: CPI 10% since year 1);
+    // a quarter ended, so 40,425 carried. This year CPI 20%: 40,425 × 1.2 ×
+    // 0.98 = 47,539.80 (growth since year 1: 1.1 × 1.2 = 1.32).
+    const result = applySpendingDecline(
+      { annualDeclineRate: 0.02 },
+      makeInput({
+        projectedExpenses: 40_425,
+        expenseEndingFactor: 0.75,
+        cpiGrowthSinceStart: 1.32,
+        crossYearState: stateWith({
+          initialWithdrawalAmount: 50_000,
+          decumulationYearCount: 2,
+        }),
+      }),
+    );
+    expect(result.projectedExpenses).toBe(47_539.8);
   });
 });
 

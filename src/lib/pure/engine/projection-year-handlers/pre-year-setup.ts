@@ -209,27 +209,26 @@ export function runPreYearSetup(
     state.budgetOnlyExpenses = budgetOverrideMap.get(year)!;
   } else if (yearIndex > 0 && seedYear !== year) {
     state.projectedExpenses = state.projectedExpenses * (1 + expenseInflation);
-    // budgetOnlyExpenses grows on its own prior value, never projectedExpenses,
-    // which may carry last year's guardrail adjustment.
+    // Grows on its own value, never on a guardrail-adjusted projectedExpenses.
     state.budgetOnlyExpenses =
       state.budgetOnlyExpenses * (1 + expenseInflation);
   }
 
   // A loan paid off: its line leaves the budget. Only a year spending the
   // budget has it: not a typed or carried figure, nor the rate.
+  let endingFactor = 1;
   if (spendingSource === "budget") {
-    const factor = expenseEndingFactor({
+    endingFactor = expenseEndingFactor({
       endings: input.expenseEndings,
       phase: isAccumulation ? "accumulation" : "decumulation",
       year,
       seeded: yearIndex === 0 || seedYear === year,
     });
-    state.projectedExpenses *= factor;
-    state.budgetOnlyExpenses *= factor;
+    state.projectedExpenses *= endingFactor;
+    state.budgetOnlyExpenses *= endingFactor;
   }
   if (!isAccumulation) recordStatedNeed(state, ctx, yearIndex);
 
-  // --- Spending Strategy Dispatch ---
   let strategyAction: string | null = null;
   state.portfolioWithdrawal = null;
 
@@ -256,6 +255,7 @@ export function runPreYearSetup(
         yearIndex,
       ),
       hasBudgetOverride: spendingSource === "typed",
+      expenseEndingFactor: endingFactor,
       yearIndex,
       yearsToProjectionEnd: input.projectionEndYear - year,
       age,

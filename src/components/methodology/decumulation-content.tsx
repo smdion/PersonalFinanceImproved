@@ -54,8 +54,8 @@ export function DecumulationMethodologyContent() {
             by inflation minus its own decline rate instead, never reading the
             raise rate; Forgo Inflation After Loss grows it like Fixed except
             skips the raise the year after a loss. A budget change by year
-            (carries forward) changes the base at any point for Fixed, Forgo and
-            Guardrails; Spending Decline uses only year 1.
+            (carries forward) changes the base at any point for Fixed, Forgo,
+            Guardrails and Spending Decline, which declines on from it.
           </li>
           <li>
             <strong>

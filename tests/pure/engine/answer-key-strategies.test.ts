@@ -116,6 +116,7 @@ function input(
     effectiveInflation: 0,
     cpiInflation: 0,
     hasBudgetOverride: false,
+    expenseEndingFactor: 1,
     yearIndex: 1,
     yearsToProjectionEnd: 30,
     age: 70,
@@ -292,10 +293,9 @@ function withdrawn(y: EngineYearProjection): number {
   return y.totalWithdrawal;
 }
 
-// The v0.11 items each expected failure waits on (todo/v0.11.x.md
-// § Strategies, § Engine).
+// The v0.11 item each expected failure waits on (todo/v0.11.x.md
+// § Strategies).
 const RMD_AGE = `v0.11 Strategies "RMD Spending starts at a hard-coded 72"`;
-const DECLINE_CARRY = `v0.11 Strategies "RMD Spending starts at a hard-coded 72" (Spending Decline: carry last year's amount)`;
 
 // ---------------------------------------------------------------------------
 // Fixed real (spec § 3; B94)
@@ -683,12 +683,10 @@ describe("answer key: Spending Decline", () => {
   // `incomeSource: "budget"` and endings work "on a reactive strategy's
   // carried amount" (`expense-endings.ts`): 2027 80,000 × 1.0094 =
   // 80,752; 2028 80,752 × 0.75 × 1.0094 = 61,133.30 (= 80,000 × 1.0094² ×
-  // 0.75). Today the ending changes nothing: 80,000 × 1.0094² = 81,511.07
-  // (`spending-decline.ts:44-49` rebuilds from the first amount).
-  xfail({
-    id: "strategies/N2 [WDR-12]",
-    todo: DECLINE_CARRY,
-    run: () =>
+  // 0.75). Before v0.11.3 the ending changed nothing: 80,000 × 1.0094² =
+  // 81,511.07 (Spending Decline rebuilt from the first amount).
+  it("strategies/N2 [WDR-12] a loan ending carries into the decline: 80,752; 61,133.30", () => {
+    cents(
       pick(
         engineAmounts(
           retiree({
@@ -710,9 +708,38 @@ describe("answer key: Spending Decline", () => {
         ),
         { y2027: 2027, y2028: 2028 },
       ),
-    expected: { y2027: 80_752, y2028: 61_133.3 },
-    today: { y2027: 80_752, y2028: 81_511.07 },
-    tolerance: ENGINE,
+      { y2027: 80_752, y2028: 61_133.3 },
+      ENGINE,
+    );
+  });
+
+  // As N2 with no ending, 2028 set to 50,000 a month in today's dollars:
+  // the typed year spends 600,000 × 1.03² = 636,540, and the decline goes
+  // on from it: 2029 636,540 × 1.0094 = 642,523.48; 2030 × 1.0094 =
+  // 648,563.20. Before v0.11.3 the typed year was ignored: 2028 spent
+  // 80,000 × 1.0094² = 81,511.07.
+  it("strategies/SD-TYPED [WDR-12] a typed year restarts the decline: 636,540; 642,523.48", () => {
+    cents(
+      pick(
+        engineAmounts(
+          retiree({
+            birthYear: 1960,
+            startYear: 2026,
+            endYear: 2030,
+            accounts: [roth(5_000_000)],
+            spend: 80_000,
+            inflation: 0.03,
+            returns: { 0: 0.05 },
+            strategy: "spending_decline",
+            params: { annualDeclineRate: 0.02 },
+            overrides: { budgetOverrides: [{ year: 2028, value: 50_000 }] },
+          }),
+        ),
+        { y2027: 2027, y2028: 2028, y2029: 2029, y2030: 2030 },
+      ),
+      { y2027: 80_752, y2028: 636_540, y2029: 642_523.48, y2030: 648_563.2 },
+      ENGINE,
+    );
   });
 });
 

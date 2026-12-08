@@ -13,38 +13,34 @@ export function applySpendingDecline(
   params: SpendingDeclineParams | Record<string, number | boolean>,
   input: SpendingStrategyInput,
 ): SpendingStrategyResult {
-  const { crossYearState } = input;
+  const { crossYearState, projectedExpenses: carried } = input;
   const { annualDeclineRate } = params as SpendingDeclineParams;
-
-  // First decumulation year: capture initial amount
-  // decumulationYearCount is 0 on first year (orchestrator increments after strategy runs)
-  if (crossYearState.initialWithdrawalAmount === null) {
-    return {
-      projectedExpenses: input.projectedExpenses,
-      action: null,
-      updatedState: {
-        initialWithdrawalAmount: input.projectedExpenses,
-      },
-    };
-  }
-
-  // spending = initialAmount × ((1 + CPI) × (1 - declineRate))^yearCount:
-  // grows with CPI but falls by declineRate in real terms each year (with
-  // CPI 2.5% and rate 2%, nominal grows ~0.45%/yr).
+  // decumulationYearCount is 0 on the first year (the orchestrator counts after the strategy).
   const yearCount = crossYearState.decumulationYearCount;
-  // In a trial, CPI varies by year: this year's rate raised to yearCount
-  // would apply one year's inflation to every year since retirement.
-  const realDeclineFactor = (1 + input.cpiInflation) * (1 - annualDeclineRate);
-  const spending = roundToCents(
-    crossYearState.initialWithdrawalAmount *
-      (input.cpiGrowthSinceStart != null
-        ? input.cpiGrowthSinceStart * Math.pow(1 - annualDeclineRate, yearCount)
-        : Math.pow(realDeclineFactor, yearCount)),
-  );
 
+  // Each year carries last year's amount × (1 + CPI) × (1 − rate): with CPI 2.5% and rate 2%,
+  // nominal grows ~0.45%/yr. Held as year 1's amount times this growth, so a trial's CPI path
+  // compounds year by year (its rates aren't one rate to a power).
+  const realDeclineFactor = (1 + input.cpiInflation) * (1 - annualDeclineRate);
+  const growth =
+    input.cpiGrowthSinceStart != null
+      ? input.cpiGrowthSinceStart * Math.pow(1 - annualDeclineRate, yearCount)
+      : Math.pow(realDeclineFactor, yearCount);
+
+  // Year 1 and a typed year spend what they were given; the decline goes on from that amount.
+  const first = crossYearState.initialWithdrawalAmount;
+  if (first === null || input.hasBudgetOverride)
+    return {
+      projectedExpenses: carried,
+      action: null,
+      updatedState: { initialWithdrawalAmount: carried / growth },
+    };
+
+  // A loan paid off this year scales the amount carried (×1 leaves it to the cent).
+  const base = first * input.expenseEndingFactor;
   return {
-    projectedExpenses: spending,
+    projectedExpenses: roundToCents(base * growth),
     action: yearCount > 0 ? "decline" : null,
-    updatedState: {},
+    updatedState: { initialWithdrawalAmount: base },
   };
 }
