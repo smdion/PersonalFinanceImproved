@@ -233,7 +233,7 @@
     "src/lib/budget-api/ynab-mappers.ts": 132,
     "src/lib/config/account-types.ts": 788,
     "src/lib/config/milestones.ts": 664,
-    "src/lib/config/withdrawal-strategies.ts": 739,
+    "src/lib/config/withdrawal-strategies.ts": 723,
     "src/lib/constants.ts": 347,
     "src/lib/db/backup/backup-transforms.ts": 978,
     "src/lib/db/backup/version-logic.ts": 513,
