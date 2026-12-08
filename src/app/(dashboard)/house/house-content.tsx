@@ -175,15 +175,7 @@ export function HouseContent() {
         </Card>
 
         <Card title="Mortgage Balance">
-          <Metric
-            value={formatCurrency(current?.mortgageBalance ?? 0)}
-            label={
-              loanResult?.apiBalance != null &&
-              loanResult.calculatedBalance != null
-                ? `Calculated for ${loanResult.name}: ${formatCurrency(loanResult.calculatedBalance)}`
-                : undefined
-            }
-          />
+          <Metric value={formatCurrency(current?.mortgageBalance ?? 0)} />
           {loanResult?.apiBalance != null && (
             <SyncBadge source={balanceSource} />
           )}

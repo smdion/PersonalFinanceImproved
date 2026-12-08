@@ -113,7 +113,7 @@ describe("House page", () => {
     expect(card("Equity")).toContain(formatCurrency(current.houseEquity));
   });
 
-  it("names the loan its calculated balance is for, beside a total of two loans", async () => {
+  it("leaves the active loan's calculated balance to the Mortgage Summary, off the total's card", async () => {
     const { caller, db } = page.household();
     const schema = await import("@/lib/db/schema-sqlite");
     const { activeLoanId } = await caller.mortgage.computeActiveSummary();
@@ -126,11 +126,15 @@ describe("House page", () => {
       .set({ apiBalance: "123456.78", apiBalanceDate: "2026-01-01" })
       .where(eq(schema.mortgageLoans.id, loan.id))
       .run();
+    const { activeLoanResult } = await caller.mortgage.computeActiveSummary();
     page.fresh();
     await page.mount();
-    const balance = screen
-      .getByRole("heading", { name: "Mortgage Balance" })
-      .closest(".rounded-lg")!.textContent;
-    expect(balance).toContain(`Calculated for ${loan.name}: $`);
+    const card = (title: string | RegExp) =>
+      screen.getByRole("heading", { name: title }).closest(".rounded-lg")!
+        .textContent;
+    expect(card("Mortgage Balance")).not.toContain("Calculated");
+    expect(card(/^Mortgage Summary/)).toContain(
+      `Calculated: ${formatCurrency(activeLoanResult!.calculatedBalance!)}`,
+    );
   });
 });
