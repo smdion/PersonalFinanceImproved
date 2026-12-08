@@ -15,7 +15,7 @@ import type {
   YnabMonth,
   YnabTransaction,
 } from "./ynab-schemas";
-import { YNAB_INTERNAL_GROUPS } from "@/lib/config/ynab";
+import { YNAB_INCOME_GROUP, YNAB_INTERNAL_GROUPS } from "@/lib/config/ynab";
 
 // -- Account type mapping --
 
@@ -69,12 +69,12 @@ function mapCategory(c: YnabCategory, groupName: string): BudgetCategory {
 }
 
 export function mapCategoryGroup(g: YnabCategoryGroup): BudgetCategoryGroup {
+  const isIncome = g.name === YNAB_INCOME_GROUP;
   return {
     id: g.id,
     name: g.name,
-    hidden: g.hidden,
-    // YNAB's income ("Inflow: Ready to Assign") sits in its internal group.
-    isIncome: g.name === "Internal Master Category",
+    hidden: g.hidden || isIncome,
+    isIncome,
     categories: g.categories.map((c) => mapCategory(c, g.name)),
   };
 }

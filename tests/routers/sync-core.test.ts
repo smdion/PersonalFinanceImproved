@@ -1535,7 +1535,8 @@ describe("sync core — computeExpenseComparison", () => {
     });
   });
 
-  it("compares expense categories on YNAB, named as YNAB sends them, income left out", async () => {
+  it("compares expense categories on YNAB, income left out by its group whatever its name", async () => {
+    const inflowName = "Inflow: To be Budgeted";
     const group = (id: string, name: string, cats: unknown[]) => ({
       id,
       name,
@@ -1551,7 +1552,7 @@ describe("sync core — computeExpenseComparison", () => {
             ynabCategory({
               id: "inflow",
               category_group_id: "g-internal",
-              name: "Inflow: Ready to Assign",
+              name: inflowName,
             }),
           ]),
           group("g1", "Everyday", [
@@ -1566,8 +1567,7 @@ describe("sync core — computeExpenseComparison", () => {
         date,
         amount,
         category_id: cat,
-        category_name:
-          cat === "inflow" ? "Inflow: Ready to Assign" : "Groceries",
+        category_name: cat === "inflow" ? inflowName : "Groceries",
       });
     standIn((url) =>
       url.endsWith("/categories")

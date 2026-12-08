@@ -29,7 +29,8 @@ export type BudgetCategoryGroup = {
   id: string;
   name: string;
   hidden: boolean;
-  /** Its categories hold income, never expenses. */
+  /** The service's income group: its categories are never household
+   *  spending. YNAB's also holds Uncategorized. */
   isIncome: boolean;
   categories: BudgetCategory[];
 };

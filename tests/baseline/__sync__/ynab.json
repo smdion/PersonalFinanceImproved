@@ -193,6 +193,25 @@
     "cacheKey": "categories",
     "data": [
      {
+      "id": "grp-internal",
+      "name": "Internal Master Category",
+      "hidden": true,
+      "isIncome": true,
+      "categories": [
+       {
+        "id": "cat-rta",
+        "name": "Inflow: Ready to Assign",
+        "groupId": "grp-internal",
+        "groupName": "Internal Master Category",
+        "hidden": false,
+        "budgeted": 0,
+        "activity": 9125.2,
+        "balance": 0,
+        "note": null
+       }
+      ]
+     },
+     {
       "id": "grp-bills",
       "name": "Bills",
       "hidden": false,

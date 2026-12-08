@@ -166,7 +166,7 @@ describe("YnabClient", () => {
   });
 
   describe("getCategories", () => {
-    it("filters out internal YNAB groups", async () => {
+    it("keeps YNAB's internal group as its hidden income group, drops Hidden Categories", async () => {
       mockFetch.mockReturnValueOnce(
         jsonResponse({
           data: {
@@ -193,6 +193,18 @@ describe("YnabClient", () => {
               {
                 id: "g-internal",
                 name: "Internal Master Category",
+                hidden: false,
+                categories: [
+                  ynabCategory({
+                    id: "c-inflow",
+                    category_group_id: "g-internal",
+                    name: "Inflow: To be Budgeted",
+                  }),
+                ],
+              },
+              {
+                id: "g-legacy",
+                name: "Hidden Categories",
                 hidden: true,
                 categories: [],
               },
@@ -201,8 +213,11 @@ describe("YnabClient", () => {
         }),
       );
       const groups = await client.getCategories();
-      expect(groups).toHaveLength(1);
-      expect(groups[0]!.name).toBe("Bills");
+      expect(groups.map((g) => [g.name, g.isIncome, g.hidden])).toEqual([
+        ["Bills", false, false],
+        ["Internal Master Category", true, true],
+      ]);
+      expect(groups[1]!.categories.map((c) => c.id)).toEqual(["c-inflow"]);
     });
   });
 

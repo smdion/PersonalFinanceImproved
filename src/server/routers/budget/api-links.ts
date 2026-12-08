@@ -13,11 +13,7 @@ import { resolveTargetBudgetProfile } from "@/server/data/budget-profiles";
 import { getSyncBudgetTarget } from "@/server/data/sync-target";
 import { budgetApiServiceSchema } from "@/lib/config/enum-values.schema";
 import { notLinkedRefusal } from "@/lib/config/display-labels";
-import {
-  getActiveBudgetApi,
-  cacheGet,
-  YNAB_INTERNAL_GROUPS,
-} from "@/lib/budget-api";
+import { getActiveBudgetApi, cacheGet } from "@/lib/budget-api";
 import { currentMonthKey } from "@/lib/utils/date-keys";
 import { syncedBudgetProfile } from "@/lib/pure/budget/sync-target";
 
@@ -46,10 +42,10 @@ export const apiLinkProcedures = {
     const cached = await cacheGet(ctx.db, service, "categories");
     if (!cached) return { groups: [] };
 
-    // Flatten to group > category hierarchy, excluding hidden and YNAB internal groups
+    // Flatten to group > category hierarchy, excluding hidden groups (income too)
     return {
       groups: cached.data
-        .filter((g) => !g.hidden && !YNAB_INTERNAL_GROUPS.has(g.name))
+        .filter((g) => !g.hidden)
         .map((g) => ({
           id: g.id,
           name: g.name,

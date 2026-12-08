@@ -645,6 +645,48 @@ const ynab: World = {
         },
       },
       {
+        // Income is read from YNAB's internal group, not its category's name.
+        answers: [
+          ok("GET", `/budgets/${YNAB_BUDGET}/categories`, {
+            data: {
+              category_groups: [
+                {
+                  id: "g-internal",
+                  name: "Internal Master Category",
+                  hidden: false,
+                  deleted: false,
+                  categories: [
+                    ynabCategory({
+                      id: "cat-inflow",
+                      category_group_id: "g-internal",
+                      name: "Inflow: To be Budgeted",
+                    }),
+                    ynabCategory({
+                      id: "cat-uncategorized",
+                      category_group_id: "g-internal",
+                      name: "Uncategorized",
+                    }),
+                  ],
+                },
+              ],
+            },
+          }),
+        ],
+        run: (c) => c.getCategories(new Date()),
+        check: (r) => {
+          const groups = r as Awaited<
+            ReturnType<BudgetAPIClient["getCategories"]>
+          >;
+          expect(groups).toMatchObject([
+            {
+              isIncome: true,
+              hidden: true,
+              categories: [{ id: "cat-inflow" }, { id: "cat-uncategorized" }],
+            },
+          ]);
+        },
+      },
+      {
         answers: ynabFailure("rate-limited-then-answered"),
         run: (c) => withRetries(c.getCategories(new Date())),
         check: (r, sent) => {

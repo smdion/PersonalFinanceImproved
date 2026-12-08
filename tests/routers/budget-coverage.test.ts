@@ -630,7 +630,8 @@ describe("budget router — listApiCategories", () => {
         {
           id: "group-2",
           name: "Internal Master Category",
-          hidden: false,
+          hidden: true,
+          isIncome: true,
           categories: [],
         },
       ],
@@ -639,7 +640,7 @@ describe("budget router — listApiCategories", () => {
     const { caller, cleanup } = await createTestCaller(adminSession);
     try {
       const result = await caller.budget.listApiCategories();
-      expect(result.groups.length).toBe(1); // Internal excluded
+      expect(result.groups.length).toBe(1); // the hidden income group left out
       expect(result.groups[0]!.name).toBe("Monthly Bills");
       expect(result.groups[0]!.categories[0]!.name).toBe("Rent");
     } finally {

@@ -33,8 +33,8 @@ import {
 } from "./ynab-mappers";
 import { transactionIdempotencyKey } from "./idempotency";
 import {
+  YNAB_DROPPED_GROUPS,
   YNAB_EXPENSE_EXCLUDED_CATEGORIES,
-  YNAB_INTERNAL_GROUPS,
 } from "@/lib/config/ynab";
 
 const YNAB_BASE = "https://api.ynab.com/v1";
@@ -163,7 +163,7 @@ export class YnabClient implements BudgetAPIClient {
   async getCategories(): Promise<BudgetCategoryGroup[]> {
     const res = await this.request(pathOf`/categories`, ynabSchemas.categories);
     return res.data.category_groups
-      .filter((g) => !YNAB_INTERNAL_GROUPS.has(g.name))
+      .filter((g) => !YNAB_DROPPED_GROUPS.has(g.name))
       .map(mapCategoryGroup);
   }
 
