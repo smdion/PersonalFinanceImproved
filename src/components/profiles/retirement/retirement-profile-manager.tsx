@@ -85,10 +85,8 @@ export function RetirementProfileManager({
         setDuplicating(false);
         setDuplicateName("");
         setError(null);
-        // A brand-new profile is useless until it's reachable — make it
-        // active AND the one being viewed immediately, rather than
-        // leaving the household to hunt for it.
-        setActiveRetirementId(created.id);
+        // The copy opens for viewing; the active profile stays until the
+        // household activates the copy with one click.
         onViewingProfileChange(created.id);
       },
       onError: (e) => setError(e.message),
