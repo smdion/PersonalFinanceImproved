@@ -25,6 +25,7 @@ function baseInput(
     people: [person()],
     spouses: new Map(),
     householdTraditionalBalance: 500000,
+    householdAge: 60,
     returnRateMap: new Map([[0, 0.05]]), // flat 5% for every age (fallback)
     traditionalShare: 0.5, // half the Retirement money is Traditional
     currentProjectedAnnualSpendingNeed: 80000,
@@ -61,6 +62,40 @@ describe("computeRmdSmoothingTargets", () => {
       uniform.householdSmoothingTarget,
     );
     expect(at(new Map([[1, 60]]))).toEqual(uniform);
+  });
+
+  it("reads a younger spouse's years at the household's ages, the keys the rate map uses", () => {
+    // The household (primary) is 55; the spouse is 48. The map is keyed by the
+    // household's age and starts at 55, as a Simulation trial's map does. The
+    // spouse's next year is the household's 56, never age 49 (which threw
+    // "No return rate configured for age 49").
+    const spouse = person({
+      personId: 2,
+      currentAge: 48,
+      personTraditionalBalance: 5_000_000,
+    });
+    const input = baseInput({
+      people: [spouse],
+      householdAge: 55,
+      householdTraditionalBalance: 5_000_000,
+    });
+    const flat = computeRmdSmoothingTargets({
+      ...input,
+      returnRateMap: new Map([[55, 0.05]]),
+    });
+    expect(flat.householdSmoothingTarget).toBeGreaterThan(0);
+    expect(flat).toEqual(computeRmdSmoothingTargets(input));
+    // A rate change at household age 60 applies to the spouse's year at 53.
+    const stepped = computeRmdSmoothingTargets({
+      ...input,
+      returnRateMap: new Map([
+        [55, 0.05],
+        [60, 0.0],
+      ]),
+    });
+    expect(stepped.householdSmoothingTarget).toBeLessThan(
+      flat.householdSmoothingTarget,
+    );
   });
 
   it("returns an all-zero result when disabled", () => {

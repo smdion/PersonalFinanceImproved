@@ -192,8 +192,8 @@ export function yearRothConversion(
         year,
       ),
       householdTraditionalBalance: balances.preTax,
+      householdAge: thisYear.age,
       returnRateMap: ctx.returnRateMap,
-      // Retirement money's Traditional share, never this year's draw mix.
       traditionalShare: thisYear.estTraditionalPortion,
       // A year's draw, not spending (Social Security covers part of spending), part year's ÷ share.
       currentProjectedAnnualSpendingNeed: yearlyRate(targetWithdrawal, share),
