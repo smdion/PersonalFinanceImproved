@@ -6,7 +6,7 @@
  */
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { useMilestones } from "@/lib/hooks/use-milestones";
-import { trpc } from "@/lib/trpc";
+import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { recommendationsFromCaps } from "@/lib/pure/advice/recommendations-caps";
 import { useRecommendationDismissals } from "@/lib/hooks/use-recommendation-dismissals";
 import { applyDismissals } from "@/lib/pure/advice/recommendation-dismissals";
@@ -43,21 +43,7 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
     useContributionSummaryInput(),
   );
   const ranked = rankRecommendations([
-    ...recommendationsFromCaps(
-      [
-        ...(contribs.data?.people ?? []).map((p) => ({
-          personId: p.person.id,
-          personName: p.person.name,
-          accountTypes: p.accountTypes,
-        })),
-        {
-          personId: null,
-          personName: null,
-          accountTypes: contribs.data?.jointAccountTypes ?? [],
-        },
-      ],
-      Number(today.slice(0, 4)),
-    ),
+    ...capRecommendations(contribs.data, today),
     // A fund the cheaper-equivalent item already names (with its saving)
     // isn't repeated by the fund-costs milestone.
     ...recommendationsFromMilestones(
@@ -96,6 +82,46 @@ export function useRecommendations(): ReturnType<typeof useMilestones> & {
     recommendations: shown,
     dismissed,
   };
+}
+
+/**
+ * The top Paycheck to-do, without the rest of the set. Only the IRS caps and
+ * the milestones write Paycheck items, and each ranks and dismisses alone.
+ */
+export function useTopPaycheckAction(): string | null {
+  const { results } = useMilestones();
+  const { dismissals, today } = useRecommendationDismissals();
+  const contribs = trpc.contribution.computeSummary.useQuery(
+    useContributionSummaryInput(),
+  );
+  const ranked = rankRecommendations([
+    ...capRecommendations(contribs.data, today),
+    ...recommendationsFromMilestones(results),
+  ]);
+  const { shown } = applyDismissals(ranked, dismissals, today);
+  return shown.find((r) => r.area === "paycheck")?.action ?? null;
+}
+
+/** The IRS-limit items from the contribution summary, per person and joint. */
+function capRecommendations(
+  data: RouterOutputs["contribution"]["computeSummary"] | undefined,
+  today: string,
+): Recommendation[] {
+  return recommendationsFromCaps(
+    [
+      ...(data?.people ?? []).map((p) => ({
+        personId: p.person.id,
+        personName: p.person.name,
+        accountTypes: p.accountTypes,
+      })),
+      {
+        personId: null,
+        personName: null,
+        accountTypes: data?.jointAccountTypes ?? [],
+      },
+    ],
+    Number(today.slice(0, 4)),
+  );
 }
 
 /** The household's invested money now: the current year's liquid

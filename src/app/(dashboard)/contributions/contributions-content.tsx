@@ -32,7 +32,7 @@ import { categoryChartHex, gainLossTextColor } from "@/lib/utils/colors";
 import { useUser, isAdmin } from "@/lib/context/user-context";
 import { useScenario } from "@/lib/context/scenario-context";
 import { useSavingsRateOptions } from "@/lib/hooks/use-savings-rate-options";
-import { useRecommendations } from "@/lib/hooks/use-recommendations";
+import { useTopPaycheckAction } from "@/lib/hooks/use-recommendations";
 import { contributionsSummaryLine } from "@/lib/pure/advice/plain-summary";
 import { PlainSummary } from "@/components/ui/plain-summary";
 import {
@@ -72,9 +72,7 @@ export function ContributionsContent() {
     useSavingsRateOptions(useHighIncomeHousehold().highIncome === true);
 
   // The top paycheck to-do, for the plain-words line.
-  const { recommendations } = useRecommendations();
-  const nextPaycheckAction =
-    recommendations.find((r) => r.area === "paycheck")?.action ?? null;
+  const nextPaycheckAction = useTopPaycheckAction();
 
   const { data: profileData } = trpc.contribution.computeSummary.useQuery(
     { contributionProfileId: selectedProfileId },
