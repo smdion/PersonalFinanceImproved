@@ -8,6 +8,8 @@ import { skipToken } from "@tanstack/react-query";
 import { Skeleton, SkeletonChart } from "@/components/ui/skeleton";
 import { trpc } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
+import { calendarYear } from "@/lib/utils/date";
+import { getPrimaryPerson } from "@/lib/pure/household/primary-person";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
 import { HelpTip } from "@/components/ui/help-tip";
@@ -148,22 +150,20 @@ export function ToolsContent() {
   const { salaryProfileId: effectiveSalaryProfileId } =
     useEffectiveSalaryProfileId();
 
-  // People for age display
-  const { data: retData } = trpc.projection.computeProjection.useQuery({});
-  const peopleLookup =
-    retData && "people" in retData ? retData.people : undefined;
-  const primaryPersonId =
-    retData && "primaryPersonId" in retData
-      ? retData.primaryPersonId
-      : undefined;
-  const planBirthYear = useMemo(
+  // People for age display: the primary person's age, everyone's on hover.
+  const { data: people } = trpc.people.list.useQuery();
+  const peopleLookup = useMemo(
     () =>
-      (
-        peopleLookup?.find((p: { id: number }) => p.id === primaryPersonId) ??
-        peopleLookup?.[0]
-      )?.birthYear ?? null,
-    [peopleLookup, primaryPersonId],
+      people?.map((p) => ({
+        name: p.name,
+        birthYear: calendarYear(p.dateOfBirth),
+      })),
+    [people],
   );
+  const planBirthYear = useMemo(() => {
+    const primary = getPrimaryPerson(people ?? []);
+    return primary ? calendarYear(primary.dateOfBirth) : null;
+  }, [people]);
   const displayAge = useCallback(
     (year: number) => (planBirthYear !== null ? year - planBirthYear : null),
     [planBirthYear],

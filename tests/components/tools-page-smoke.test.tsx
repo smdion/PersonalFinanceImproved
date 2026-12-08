@@ -152,9 +152,9 @@ describe("ToolsPage smoke", () => {
     setQuery("budget.listProfiles", budgetProfiles);
     setQuery("contributionProfile.list", []);
     setQuery("salaryProfile.list", []);
-    setQuery("projection.computeProjection", {
-      people: [{ id: 1, name: "Alice", birthYear: 1990 }],
-    });
+    setQuery("people.list", [
+      { id: 1, name: "Alice", dateOfBirth: "1990-06-01", isPrimaryUser: true },
+    ]);
     setQuery("projection.relocationScenarios.list", []);
     setQuery("projection.computeRelocationFiProjection", {
       currentBalanceAtRetirement: 1500000,
@@ -203,6 +203,14 @@ describe("ToolsPage smoke", () => {
     expect(
       screen.getByText("Portfolio Projection Comparison"),
     ).toBeInTheDocument();
+  });
+
+  it("reads ages from people, never running a projection for them", async () => {
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+    expect(queryCalls("people.list").length).toBeGreaterThan(0);
+    expect(queryCalls("projection.computeProjection")).toEqual([]);
   });
 
   it("with no budget profile, Save is disabled and the page says why", async () => {

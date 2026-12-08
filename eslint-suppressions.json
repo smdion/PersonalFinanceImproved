@@ -484,9 +484,6 @@
     "max-lines-per-function": {
       "count": 1
     },
-    "ratchet/no-abbreviation": {
-      "count": 1
-    },
     "ratchet/no-raw-button": {
       "count": 1
     },
