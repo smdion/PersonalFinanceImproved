@@ -311,8 +311,7 @@ export const ACCOUNT_TYPE_CONFIG = {
   },
 } as const satisfies Record<string, AccountTypeConfig>;
 
-/** The config by stored category text, which can be any string: undefined
- *  for one this version doesn't know. */
+/** The config by stored category text (any string); undefined for one this version doesn't know. */
 const CONFIG_BY_TEXT: Partial<Record<string, AccountTypeConfig>> =
   ACCOUNT_TYPE_CONFIG;
 
@@ -330,16 +329,14 @@ export function accountCategoryEnum(): [AccountCategory, ...AccountCategory[]] {
 // Budget ↔ contribution matching
 // ---------------------------------------------------------------------------
 
-/** Extra keyword → category aliases for account types that don't have full
- *  AccountTypeConfig entries but still need budget keyword matching. */
+/** Budget keyword → category aliases for account types with no AccountTypeConfig entry. */
 const KEYWORD_ALIASES: Record<string, string> = {
   "529": "529",
   "457b": "457b",
   "457(b)": "457b",
 };
 
-/** An account type or budget subcategory's canonical contribution category
- *  key, or null if it matches none. */
+/** An account type or budget subcategory's canonical contribution key, or null for none. */
 export function normalizeContributionKey(name: string): string | null {
   const lower = name.toLowerCase();
   // Check extra aliases first (these don't have full config entries)
