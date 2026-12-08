@@ -17,7 +17,8 @@ import {
   proRateMonths,
   specFrac,
 } from "./projection-columns";
-import { safeDivide } from "@/lib/utils/math";
+import { safeDivide, sumBy } from "@/lib/utils/math";
+import { ownContributionLabel } from "@/lib/config/display-labels";
 import { specsShown } from "./parts-shown.model";
 import { annualShown } from "./contribution-total.model";
 
@@ -48,10 +49,7 @@ export function categoryContributionTooltip(
           });
           const personEmp = rawEmp * frac;
           const label = sp.ownerName ? `${sp.ownerName} (${sp.name})` : sp.name;
-          const matchTotal = catSpecs.reduce(
-            (s2, s2p) => s2 + (s2p.matchAnnual ?? 0),
-            0,
-          );
+          const matchTotal = sumBy(catSpecs, (s2p) => s2p.matchAnnual ?? 0);
           const mFrac = matchFracOf({
             matchAnnual: sp.matchAnnual ?? 0,
             allMatchAnnual: matchTotal,
@@ -74,7 +72,9 @@ export function categoryContributionTooltip(
           {
             label:
               catSpecs[0]?.ownerName ??
-              (personFilter !== "all" ? personFilterName : "Employee"),
+              (personFilter !== "all"
+                ? personFilterName
+                : ownContributionLabel(getAccountTypeConfig(cat))),
             amount: deflate(emp, yearRow.year),
             taxType: itemTaxType(cat, catSpecs[0]?.taxTreatment),
             match: match > 0 ? deflate(match, yearRow.year) : undefined,
@@ -174,7 +174,7 @@ export function overflowContributionTooltip(
         })
       : [
           {
-            label: "Employee",
+            label: ownContributionLabel(getAccountTypeConfig(ofCat)),
             amount: deflate(ofEmp, yearRow.year),
             match: ofMatch > 0 ? deflate(ofMatch, yearRow.year) : undefined,
             matchLabel: getDisplayConfig(ofCat).employerMatchLabel,

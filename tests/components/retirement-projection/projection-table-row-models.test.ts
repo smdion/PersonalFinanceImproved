@@ -781,10 +781,37 @@ describe("the contribution total a row shows", () => {
       1,
       1500,
     );
+    // A brokerage has no employer side: its line is the plain contribution.
     expect(split.items?.map((i) => [i.label, i.amount])).toEqual([
-      ["Employee", 750],
+      ["Contributions", 750],
     ]);
     expect(split.proRate).toBeUndefined();
+  });
+
+  it("names a lone unowned contribution line Employee only where its type has an employer side", () => {
+    const label = (cat: "401k" | "brokerage") =>
+      moneyOf(
+        categoryContributionTooltip(
+          [{ name: cat, baseAnnual: 1000 }] as unknown as NonNullable<
+            ProjectionState["contribSpecs"]
+          >,
+          "all",
+          1000,
+          1000,
+          deflate,
+          year(null),
+          cat,
+          0,
+          "",
+          1000,
+          0,
+          renderTooltip,
+          cat,
+          undefined,
+        ),
+      ).items?.[0]?.label;
+    expect(label("401k")).toBe("Employee");
+    expect(label("brokerage")).toBe("Contributions");
   });
 
   it("a tax type's full year is its shown specs', none for a person whose rows hold part of a shared spec", () => {

@@ -1,6 +1,6 @@
 // Retirement projection labels: the projected brokerage, the table's notes (unmet need,
-// household draw, pay left out, no raise rate, a budget typed too early) and salary cell, the
-// bridge's sources, a lump sum's note when it picks no account, and the Simulation's figures.
+// household draw, pay left out, no raise rate, a budget typed too early), salary cell and unowned
+// contribution line, the bridge's sources, an unmatched lump sum and the Simulation's figures.
 import {
   DEFAULT_SIMULATION_INFLATION_RISK,
   SHORTFALL_MATERIALITY,
@@ -48,6 +48,11 @@ export const RETIREMENT_SALARY_TOOLTIP = {
   workPay: "Pay for the work months, not drawn for spending",
   notByPerson: "This year's work pay isn't split by person",
 } as const;
+
+/** A contribution tooltip's line naming no owner, by its account type: "Employee" only where
+ *  the type has an employer side, a payroll plan's. */
+export const ownContributionLabel = (type: { isPayrollDeductible: boolean }) =>
+  type.isPayrollDeductible ? "Employee" : "Contributions";
 
 /** Why a lump sum picks no single account, by the engine's reason. */
 const UNRESOLVED_LUMP_SUM_REASON = {
