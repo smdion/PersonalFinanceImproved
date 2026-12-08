@@ -22,7 +22,7 @@ import {
   type CheckpointSource,
 } from "@/lib/config/milestones";
 import type { CompositionBucket } from "@/lib/config/enum-values";
-import { safeDivide } from "@/lib/utils/math";
+import { safeDivide, sumBy } from "@/lib/utils/math";
 import { isLoanOwed } from "@/lib/pure/debts/loan-dates";
 import {
   householdSavings,
@@ -156,17 +156,17 @@ type LimitAccount = {
   hsaCoverageType?: string | null;
 };
 
-/**
- * Contributions vs IRS limits per person per limit group; a household limit counts once only
- * when shared (`sharesHouseholdLimit`). Employee money only unless `matchCountsTowardLimit`.
- * "retirement" when any account is Retirement-parented.
- */
+/** Contributions vs IRS limits per person per limit group; a household limit counts once only
+ *  when shared (`sharesHouseholdLimit`). Employee money only unless `matchCountsTowardLimit`;
+ *  "retirement" when any account is Retirement-parented. */
 export function milestoneLimits(
   people: readonly {
     name: string;
     accountTypes: readonly LimitAccount[];
-    /** Paychecks left this year (null: unknown). */
+    /** Paychecks left this year, salary and pay periods a year (null: unknown). */
     checksLeft?: number | null;
+    salary?: number | null;
+    periodsPerYear?: number;
   }[],
   joint: readonly LimitAccount[],
   /** The household's filing status (whether an HSA limit is shared). */
@@ -194,11 +194,11 @@ export function milestoneLimits(
       : a.nonPayrollContrib > 0
         ? false
         : null;
-  const add = (owner: string, a: LimitAccount, checksLeft: number | null) => {
+  type Checks = Pick<MilestoneLimit, "checksLeft" | "checkRoom">;
+  const add = (owner: string, a: LimitAccount, checks: Checks = {}) => {
     const config = configOf(a.categoryKey);
-    // A limited account with no limit found (the year's IRS limits not
-    // entered yet) stays in as limit 0 — judged "not enough data", never
-    // silently dropped.
+    // A limited account with no limit found (the year's IRS limits not entered
+    // yet) stays in as limit 0: judged "not enough data", never dropped.
     if (!config || !config.irsLimitGroup) return;
     const who = shared.has(config.irsLimitGroup) ? "Household" : owner;
     const key = `${who}|${config.irsLimitGroup}`;
@@ -222,13 +222,19 @@ export function milestoneLimits(
         limit: a.limit,
         payroll: route(a),
         // A household-wide group has no one person's paychecks.
-        checksLeft: who === owner ? checksLeft : null,
+        checksLeft: who === owner ? (checks.checksLeft ?? null) : null,
+        checkRoom: who === owner ? (checks.checkRoom ?? null) : null,
       });
     }
   };
-  for (const p of people)
-    for (const a of p.accountTypes) add(p.name, a, p.checksLeft ?? null);
-  for (const a of joint) add("Household", a, null);
+  for (const p of people) {
+    const { salary, periodsPerYear: periods, checksLeft } = p;
+    const deducted = sumBy(p.accountTypes, (a) => a.payrollDeductedContrib);
+    const room = salary && periods ? (salary - deducted) / periods : null;
+    const checkRoom = room === null ? null : Math.max(0, room);
+    for (const a of p.accountTypes) add(p.name, a, { checksLeft, checkRoom });
+  }
+  for (const a of joint) add("Household", a);
   return [...rows.values()];
 }
 
@@ -459,8 +465,9 @@ export function buildMilestoneInput(raw: {
     people: (Omit<SavingsRatePerson, "accountTypes"> & {
       person: { name: string };
       accountTypes: MilestoneAccount[];
-      /** The active job's paychecks left this year. */
+      /** The active job's paychecks left this year and pay periods a year. */
       checksLeft?: number;
+      periodsPerYear?: number;
     })[];
     jointAccountTypes: MilestoneAccount[];
     /** The year's IRS limits, by key. */
@@ -531,10 +538,7 @@ export function buildMilestoneInput(raw: {
       people,
       c.jointAccountTypes,
       "projected",
-      {
-        excludeMatch: false,
-        includePortfolio: true,
-      },
+      { excludeMatch: false, includePortfolio: true },
     );
     savings = {
       rate: breakdown.rate,
@@ -576,11 +580,7 @@ export function buildMilestoneInput(raw: {
         )
       : null;
     limits = milestoneLimits(
-      people.map((p) => ({
-        name: p.person.name,
-        accountTypes: p.accountTypes,
-        checksLeft: p.checksLeft ?? null,
-      })),
+      people.map((p) => ({ ...p, name: p.person.name })),
       c.jointAccountTypes,
       c.filingStatus,
     );

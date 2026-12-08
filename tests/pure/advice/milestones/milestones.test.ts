@@ -1152,6 +1152,7 @@ describe("input builders", () => {
         retirement: true,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Pat",
         label: "401k",
         contributed: 15_000,
@@ -1162,6 +1163,7 @@ describe("input builders", () => {
         retirement: true,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Household",
         label: "HSA",
         contributed: 5_000,
@@ -1172,6 +1174,7 @@ describe("input builders", () => {
         retirement: false,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Sam",
         label: "IRA",
         contributed: 7_000,
@@ -1210,6 +1213,7 @@ describe("input builders", () => {
         retirement: true,
         payroll: null,
         checksLeft: null,
+        checkRoom: null,
         owner: "Household",
         label: "HSA",
         contributed: 8_500,
@@ -1801,6 +1805,34 @@ describe("recommendations use what Ledgr knows", () => {
     );
   });
 
+  it("IRS room never asks a paycheck for more than it has left", () => {
+    const limit = (checkRoom: number) => ({
+      fooStep5: false,
+      retirement: true,
+      owner: "Pat",
+      label: "401k",
+      contributed: 500,
+      limit: 23_500,
+      payroll: true,
+      checksLeft: 1,
+      checkRoom,
+    });
+    const step = (checkRoom: number) =>
+      byId(
+        run({
+          limits: [limit(checkRoom)],
+          savings: makeSavings({ retirementRate: 0.1 }),
+        }),
+        "foo6",
+      ).nextStep;
+    expect(step(3_500)).toBe(
+      "Pat 401k: $23,000.00 more reaches the 2026 IRS limit — that's about $23,000.00 more a paycheck for the 1 left, more than the $3,500.00 each check has left after today's payroll contributions; raise it for next year",
+    );
+    expect(step(25_000)).toBe(
+      "Pat 401k: $23,000.00 more reaches the 2026 IRS limit — about $23,000.00 more a paycheck for the 1 left this year",
+    );
+  });
+
   it("the savings rate starts with a missed match", () => {
     const r = byId(
       run({
@@ -1966,8 +1998,42 @@ describe("input builders: the context recommendations use", () => {
       ],
       [],
     );
-    expect(k).toMatchObject({ payroll: true, checksLeft: 5 });
+    expect(k).toMatchObject({ payroll: true, checksLeft: 5, checkRoom: null });
     expect(ira).toMatchObject({ payroll: false, checksLeft: 5 });
+  });
+
+  it("a person's limits carry each check's room after today's payroll money; a household limit none", () => {
+    const pat = (salary: number, payrollDeductedContrib: number) =>
+      milestoneLimits(
+        [
+          {
+            name: "Pat",
+            checksLeft: 5,
+            salary,
+            periodsPerYear: 26,
+            accountTypes: [
+              acct({ payrollDeductedContrib }),
+              // A Portfolio payroll row takes from the same check.
+              acct({
+                categoryKey: "brokerage",
+                accountType: "brokerage",
+                parentCategory: "Portfolio",
+                payrollDeductedContrib: 2_600,
+              }),
+            ],
+          },
+        ],
+        [],
+      )[0];
+    // (78,000 − 7,800 − 2,600) ÷ 26
+    expect(pat(78_000, 7_800)).toMatchObject({
+      checksLeft: 5,
+      checkRoom: 2_600,
+    });
+    expect(pat(78_000, 80_000)).toMatchObject({ checkRoom: 0 });
+    expect(pat(0, 7_800)).toMatchObject({ checkRoom: null });
+    const [joint] = milestoneLimits([], [acct({})]);
+    expect(joint).toMatchObject({ checksLeft: null, checkRoom: null });
   });
 
   it("match shortfalls: accounts a dollar or more short, with the rates", () => {

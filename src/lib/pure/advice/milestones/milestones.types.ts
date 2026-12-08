@@ -101,8 +101,10 @@ export type MilestoneLimit = {
    *  funded directly: this year's room stays open until the filing
    *  deadline), or unknown (null — nothing contributed yet). */
   payroll?: boolean | null;
-  /** The owner's paychecks left this year (payroll rows). */
+  /** The owner's paychecks left this year, and each one's room: its gross pay less
+   *  today's payroll contributions (payroll rows; null when unknown). */
   checksLeft?: number | null;
+  checkRoom?: number | null;
 };
 
 /** An account getting less than its full employer match. */

@@ -32,26 +32,23 @@ function limitStep(
   input: MilestoneInput,
 ): MilestoneResult {
   const step = id === "foo5" ? 5 : 6;
-  if (!input.limits) {
+  if (!input.limits)
     return result(id, {
       status: "unknown",
       headline: "Needs a paycheck set up",
     });
-  }
-  // Step 5: the IRA and HSA. Step 6: every limit in the Retirement parent
-  // category, employee money only (employer money only where the IRS
-  // limit itself counts it, e.g. HSA).
+  // Step 5: the IRA and HSA. Step 6: every Retirement-category limit, employee money
+  // only (employer money only where the IRS limit itself counts it, e.g. HSA).
   const rows = input.limits.filter((l) =>
     step === 5 ? l.fooStep5 : l.retirement,
   );
-  if (rows.some((l) => l.limit <= 0)) {
+  if (rows.some((l) => l.limit <= 0))
     return result(id, {
       status: "unknown",
       headline: "This year's IRS limits aren't entered",
       nextStep: `Add them under ${settingsLocationLabel("taxdata", "limits")}`,
       nextStepFocus: { topic: "settings", tab: "taxdata", section: "limits" },
     });
-  }
   if (rows.length === 0) {
     // Money Guy: skip step 5 without an HSA-eligible plan or a way into a
     // Roth IRA — Ledgr can't see eligibility, so it can't call this behind.
@@ -75,9 +72,8 @@ function limitStep(
   const open = rows.filter(
     (r) => r.contributed < r.limit * LIMIT_FILLED_TOLERANCE,
   );
-  // Step 6 also completes at a 25% Retirement-category investing rate before the
-  // plans are maxed (Portfolio money is step 7's); high income only decides
-  // whether the match counts toward the 25%.
+  // Step 6 also completes at a 25% Retirement-category rate before the plans are maxed
+  // (Portfolio money is step 7's); high income only decides whether the match counts.
   const unlimitedNote =
     step === 6 && (input.retirementUnlimited ?? 0) > 0
       ? `Plus ${formatCurrency(input.retirementUnlimited!)} a year into retirement accounts without an IRS limit`
@@ -122,19 +118,23 @@ function limitStep(
   });
 }
 
-/** How to close one IRS-limit gap: through payroll, spread over the
- *  owner's paychecks left this year; outside it (an IRA, an HSA funded
+/** One IRS-limit gap: through payroll, over the owner's checks left, never more than a check's
+ *  room (each limit is judged alone against it); outside payroll (an IRA, an HSA funded
  *  directly), any time until the filing deadline. */
 function limitGapStep(r: MilestoneLimit, year: number): string {
   const gap = r.limit - r.contributed;
   const base = `${r.owner} ${r.label}: ${formatCurrency(gap)} more reaches the ${year} IRS limit`;
   if (r.payroll === false)
     return `${base} — ${year} contributions are allowed ${UNTIL_FILING_DEADLINE}`;
-  if (r.payroll === true && r.checksLeft != null)
-    return r.checksLeft > 0
-      ? `${base} — about ${formatCurrency(gap / r.checksLeft)} more a paycheck for the ${r.checksLeft} left this year`
-      : `${base} — no paychecks left this year; raise it for next year`;
-  return `${base} — contribute it this year`;
+  if (r.payroll !== true || r.checksLeft == null)
+    return `${base} — contribute it this year`;
+  const n = r.checksLeft;
+  if (n <= 0)
+    return `${base} — no paychecks left this year; raise it for next year`;
+  const perCheck = gap / n;
+  return r.checkRoom != null && perCheck > r.checkRoom
+    ? `${base} — that's about ${formatCurrency(perCheck)} more a paycheck for the ${n} left, more than the ${formatCurrency(r.checkRoom)} each check has left after today's payroll contributions; raise it for next year`
+    : `${base} — about ${formatCurrency(perCheck)} more a paycheck for the ${n} left this year`;
 }
 
 /** "raise Ann 401k to 6% of pay (now 4%)" — the dollars are the step's. */
