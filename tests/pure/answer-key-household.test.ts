@@ -58,6 +58,7 @@ import {
   incomeMultipleTarget,
   meetsRateTarget,
 } from "@/lib/pure/advice/milestones/milestones.shared";
+import { formatSavingsRate } from "@/lib/utils/format";
 
 /** Half of 0.01%: a percent figure shown to two places. */
 const PCT = 0.00005;
@@ -453,16 +454,15 @@ describe("household: income-multiple checkpoints", () => {
 });
 
 describe("household: the savings-rate target and the debt line", () => {
-  xfail({
-    id: "household/SAV-14.5 [HH-40]",
-    todo: 'v0.11 Household math "Historical loan "Original Balance" double-counts" (the 14.5% float; verdict A8)',
-    // 14,500 saved on 100,000 gross is 14.5%, which rounds half up to a
-    // whole 15% and meets a 15% target (DESIGN § Milestones: judged to
-    // whole percents). Today 0.145 × 100 = 14.499999999999998 rounds to
-    // 14: not met.
-    run: () => (meetsRateTarget(14_500 / 100_000, 0.15) ? 1 : 0),
-    expected: 1,
-    today: 0,
+  it("household/SAV-14.5 [HH-40] 14,500 saved on 100,000 gross meets a 15% target; 14,499 doesn't", () => {
+    // 14,500 / 100,000 is 14.5%, which rounds half up to a whole 15% and
+    // meets a 15% target (DESIGN § Milestones: judged to whole percents),
+    // though 0.145 × 100 is 14.499999999999998 in floats. 14,499 is
+    // 14.499%, which rounds to 14: not met. The shown rate reads the same.
+    expect(meetsRateTarget(14_500 / 100_000, 0.15)).toBe(true);
+    expect(meetsRateTarget(14_499 / 100_000, 0.15)).toBe(false);
+    expect(formatSavingsRate(14_500 / 100_000)).toBe("15%");
+    expect(formatSavingsRate(14_499 / 100_000)).toBe("14%");
   });
 
   it("household/CAR-55 [HH-06] a 5% car loan is high-interest at 55, not at 45", () => {

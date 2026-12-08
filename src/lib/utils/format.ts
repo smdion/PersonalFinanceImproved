@@ -1,6 +1,6 @@
 import { parseLocalDateOnly } from "@/lib/utils/date";
 import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
-import { formatPercent } from "@/lib/utils/percent";
+import { roundedPercentPoints } from "@/lib/utils/percent";
 import { formatUsd } from "@/lib/utils/currency";
 import { isPrivacyMode } from "@/lib/utils/privacy-mode";
 import { resolveOwner } from "@/lib/utils/resolve-owner";
@@ -141,7 +141,7 @@ export function formatCurrency(value: number, decimals: 0 | 2 = 2): string {
 
 /** A savings rate, at the precision it's judged at (SAVINGS_RATE_DECIMALS). */
 export function formatSavingsRate(value: number): string {
-  return formatPercent(value, SAVINGS_RATE_DECIMALS);
+  return `${roundedPercentPoints(value, SAVINGS_RATE_DECIMALS).toFixed(SAVINGS_RATE_DECIMALS)}%`;
 }
 
 /** formatDate's presets: "Jan 2025", "Jan 5, 2025", "January 5, 2025",

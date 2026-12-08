@@ -17,6 +17,7 @@ import { SAVINGS_RATE_DECIMALS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils/format";
 import { safeDivide } from "@/lib/utils/math";
 import { clampInflationRate } from "@/lib/pure/simulation/inflation-rate";
+import { roundedPercentPoints } from "@/lib/utils/percent";
 import type {
   MilestoneInput,
   MilestoneProjectionYear,
@@ -107,8 +108,8 @@ export function firstProjectedYear(
  *  percent) to the target meets it — 24.9% meets 25%. Every savings-rate
  *  threshold check goes through this, so the dashboard and Milestones agree. */
 export function meetsRateTarget(rate: number, target: number): boolean {
-  const scale = 10 ** (2 + SAVINGS_RATE_DECIMALS);
-  return Math.round(rate * scale) >= Math.round(target * scale);
+  const percent = (r: number) => roundedPercentPoints(r, SAVINGS_RATE_DECIMALS);
+  return percent(rate) >= percent(target);
 }
 
 /** Money Guy's 25%, as a round number. */
