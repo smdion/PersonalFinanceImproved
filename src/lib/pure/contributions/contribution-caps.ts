@@ -9,10 +9,7 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
-import {
-  MARRIED_FILING_STATUSES,
-  SPOUSAL_IRA_FILING_STATUSES,
-} from "@/lib/config/tax-params";
+import { SPOUSAL_IRA_FILING_STATUSES } from "@/lib/config/tax-params";
 import {
   irsLimitBaseKey,
   irsLimitOrNull,
@@ -27,6 +24,11 @@ import type { CapContext, CapRow } from "./contribution-caps.types";
 import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
 import { keptShare } from "./kept-share";
+import {
+  combinedCoverage,
+  includes,
+  sharesHouseholdLimit,
+} from "./limit-coverage";
 
 type CapReason =
   /** Cut to the IRS limit. */
@@ -148,36 +150,8 @@ function maxEmployeeFor(p: Participant, room: number): number {
   return lo;
 }
 
-/** Family if any of the coverages is, else the first one given. */
-export function combinedCoverage(
-  coverages: readonly (string | null)[],
-): string | null {
-  if (coverages.includes(HSA_FAMILY_COVERAGE)) return HSA_FAMILY_COVERAGE;
-  return coverages.find((c) => c !== null) ?? null;
-}
-
 function personCoverage(rows: readonly CapRow[]): string | null {
   return combinedCoverage(rows.map((r) => r.hsaCoverageType));
-}
-
-const includes = (list: readonly string[], s: string) => list.includes(s);
-
-/**
- * Whether a household limit with a coverage variant (HSA) is one shared limit: married with
- * either spouse on family coverage (Pub 969). Read by both the caps and Milestones.
- */
-export function sharesHouseholdLimit(
-  accountType: string,
-  filingStatus: string,
-  coverages: readonly (string | null)[],
-): boolean {
-  const cfg = getAccountTypeConfig(accountType as AccountCategory);
-  return (
-    cfg.isHouseholdLimit &&
-    !!cfg.irsLimitKeys?.coverageVariant &&
-    includes(MARRIED_FILING_STATUSES, filingStatus) &&
-    coverages.includes(HSA_FAMILY_COVERAGE)
-  );
 }
 
 type Size = { base: number; catchup: number };
@@ -228,21 +202,11 @@ type CapResult = {
   groupLimits: Map<string, number>;
 };
 
-export function capContributionsByLimitGroup(
+/** Each limit group's row indexes; a joint row is flagged "no-owner" in `reasonOf`. */
+function limitGroupsOf(
   rows: readonly CapRow[],
-  ctx: CapContext,
-): CapResult {
-  const kept = rows.map(configuredEmployee);
-  /** Each row's factor on its configured employee money (employer money moves with it). */
-  const factorOf = rows.map(() => 1);
-  const limitOf: (number | null)[] = rows.map(() => null);
-  const maxOf: (number | null)[] = rows.map(() => null);
-  const reasonOf: (CapReason | null)[] = rows.map(() => null);
-  const ageOf = ageMap(ctx);
-  const groupLimits = new Map<string, number>();
-  const flag = (index: readonly number[], reason: CapReason) =>
-    index.forEach((i) => (reasonOf[i] ??= reason));
-
+  reasonOf: (CapReason | null)[],
+) {
   // Rows by limit group: owned rows by person, joint rows apart.
   const groups = new Map<
     string,
@@ -263,6 +227,24 @@ export function capContributionsByLimitGroup(
     }
     g.byPerson.set(r.personId, [...(g.byPerson.get(r.personId) ?? []), i]);
   });
+  return { groups };
+}
+
+export function capContributionsByLimitGroup(
+  rows: readonly CapRow[],
+  ctx: CapContext,
+): CapResult {
+  const kept = rows.map(configuredEmployee);
+  /** Each row's factor on its configured employee money (employer money moves with it). */
+  const factorOf = rows.map(() => 1);
+  const limitOf: (number | null)[] = rows.map(() => null);
+  const maxOf: (number | null)[] = rows.map(() => null);
+  const reasonOf: (CapReason | null)[] = rows.map(() => null);
+  const ageOf = ageMap(ctx);
+  const groupLimits = new Map<string, number>();
+  const flag = (index: readonly number[], reason: CapReason) =>
+    index.forEach((i) => (reasonOf[i] ??= reason));
+  const { groups } = limitGroupsOf(rows, reasonOf);
 
   for (const [group, { byPerson, joint }] of groups) {
     // Types sharing a limit group share these settings (config test).

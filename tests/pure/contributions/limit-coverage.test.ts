@@ -3,7 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   combinedCoverage,
   sharesHouseholdLimit,
-} from "@/lib/pure/contributions/contribution-caps";
+} from "@/lib/pure/contributions/limit-coverage";
 
 describe("combinedCoverage", () => {
   it("is Family when any coverage is, else the first one given", () => {

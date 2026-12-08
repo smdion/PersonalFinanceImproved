@@ -14,7 +14,7 @@ import {
   isTaxableCategory,
 } from "@/lib/config/account-types";
 import { canSwitchFunds } from "@/lib/pure/investments/fund-findings";
-import { sharesHouseholdLimit } from "@/lib/pure/contributions/contribution-caps";
+import { sharesHouseholdLimit } from "@/lib/pure/contributions/limit-coverage";
 import type { AccountCategory } from "@/lib/config/account-types";
 import {
   FUND_MAIN_BUCKET_SHARE,

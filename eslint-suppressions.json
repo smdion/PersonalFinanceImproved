@@ -3682,7 +3682,7 @@
   },
   "src/lib/pure/contributions/contribution-caps.ts": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 8
+      "count": 7
     },
     "max-lines-per-function": {
       "count": 1
@@ -3763,6 +3763,11 @@
       "count": 3
     },
     "ratchet/no-unregistered-fallback": {
+      "count": 1
+    }
+  },
+  "src/lib/pure/contributions/limit-coverage.ts": {
+    "@typescript-eslint/consistent-type-assertions": {
       "count": 1
     }
   },

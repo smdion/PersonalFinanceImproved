@@ -6,10 +6,8 @@ import {
   isPortfolioParent,
   isRetirementParent,
 } from "@/lib/config/account-types";
-import {
-  capMessage,
-  combinedCoverage,
-} from "@/lib/pure/contributions/contribution-caps";
+import { capMessage } from "@/lib/pure/contributions/contribution-caps";
+import { combinedCoverage } from "@/lib/pure/contributions/limit-coverage";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import type { ContributionAccountRow } from "@/lib/pure/contributions/contribution-account-row";
 import {
