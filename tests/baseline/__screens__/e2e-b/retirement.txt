@@ -334,7 +334,7 @@ Traditional
 +$2,100.00
 Salary + IRS cap
 Jordan HSA (HealthEquity)
-HSA
+HSA · Family
 $7,800.00/yr
 —
 Scales w/ IRS limits

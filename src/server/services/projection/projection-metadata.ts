@@ -10,7 +10,9 @@ import { toNumber } from "@/lib/utils/numbers";
 import {
   getAllCategories,
   categoriesWithTaxPreference,
+  getAccountTypeConfig,
 } from "@/lib/config/account-types";
+import { taxTypeLabel, withHsaCoverage } from "@/lib/config/display-labels";
 import { roundToCents, sumBy } from "@/lib/utils/math";
 import { portfolioTaxTypeOf } from "@/lib/config/tax-treatment-buckets";
 import {
@@ -118,6 +120,13 @@ export function projectionContributionSpecs(
       parentCategory,
       // Prefer perf account name, fall back to portfolio match name
       accountDisplayName: perfFallback ?? matchedAccount?.name,
+      // Its tax type, with the row's stored coverage where its IRS limit has a coverage variant.
+      taxTypeText: withHsaCoverage(
+        taxTypeLabel(matchTaxType),
+        getAccountTypeConfig(rest.category).irsLimitKeys?.coverageVariant
+          ? (contribution?.hsaCoverageType ?? null)
+          : null,
+      ),
       // What the engine grows the row's yearly amount with (its account's scaling).
       growth: contributionGrowth({
         ...rest,

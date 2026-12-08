@@ -22,9 +22,10 @@ const spec = (
   taxTreatment: category === "brokerage" ? "after_tax" : "pre_tax",
   ownerName: null,
   growth,
+  taxTypeText: category === "brokerage" ? "After-Tax" : "Traditional",
 });
 
-function scalingOf(row: Spec): string {
+function cellsOf(row: Spec) {
   const state = {
     showModels: true,
     setShowModels: () => {},
@@ -46,12 +47,20 @@ function scalingOf(row: Spec): string {
       <ContributionMethodologySection state={state} />
     </TooltipProvider>,
   );
-  const cells = screen
-    .getByText(row.name)
-    .closest("tr")!
-    .querySelectorAll("td");
-  return cells[cells.length - 1]!.textContent ?? "";
+  return [
+    ...screen.getByText(row.name).closest("tr")!.querySelectorAll("td"),
+  ].map((cell) => cell.textContent ?? "");
 }
+
+const scalingOf = (row: Spec) => cellsOf(row).at(-1);
+
+it("the Tax Type column shows the spec's tax type text, an HSA's coverage included", () => {
+  const hsa = {
+    ...spec("hsa", "fixed_monthly", "none"),
+    taxTypeText: "HSA · Family",
+  };
+  expect(cellsOf({ ...hsa, taxTreatment: "hsa" })[1]).toBe("HSA · Family");
+});
 
 describe("the specs table's Scaling column", () => {
   const percent = "percent_of_salary";

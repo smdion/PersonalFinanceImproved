@@ -1782,6 +1782,60 @@ describe("projection router — computeProjection edge cases", () => {
     }
   });
 
+  it("names an HSA spec's stored coverage in its tax type", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { personId } = seedFullProjectionData(db);
+      const hsaPerformanceAccountId = seedPerformanceAccount(db, {
+        accountLabel: "HSA",
+        institution: "Example HSA Bank",
+        accountType: "hsa",
+        parentCategory: "Retirement",
+      });
+      const hsaAccount = db
+        .insert(schema.contributionAccounts)
+        .values({
+          accountType: "hsa",
+          taxTreatment: "hsa",
+          employerMatchType: "none",
+          hsaCoverageType: "family",
+          isActive: true,
+          personId,
+          performanceAccountId: hsaPerformanceAccountId,
+          parentCategory: "Retirement",
+        })
+        .returning({ id: schema.contributionAccounts.id })
+        .get();
+      const profileId = seedContributionProfile(db, {
+        name: "HSA Profile",
+        contributionActiveFields: {
+          contributionAccounts: {
+            [String(hsaAccount.id)]: {
+              contributionValue: "100",
+              contributionMethod: "fixed_monthly",
+            },
+          },
+        },
+      });
+
+      const response = await caller.projection.computeProjection({
+        selection: { contribution: profileId },
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      });
+      if (!("settings" in response)) throw new Error("no metadata");
+
+      const hsa = response.contributionSpecs!.find((s) => s.category === "hsa");
+      expect(hsa?.taxTypeText).toBe("HSA · Family");
+      const others = response.contributionSpecs!.filter(
+        (s) => s.category !== "hsa",
+      );
+      expect(others.every((s) => !s.taxTypeText.includes("·"))).toBe(true);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("exercises the returnRateSummary computation", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

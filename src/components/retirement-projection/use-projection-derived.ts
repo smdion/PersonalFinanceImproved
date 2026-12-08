@@ -94,9 +94,8 @@ export function useProjectionDerived(
     };
   }, [rawResult, parentCategoryFilter]);
 
-  // A run with no entered account (Simple tax mode, or none entered yet)
-  // lists no account rows. Read once for every consumer (person-filter
-  // pills, balance-by-account columns).
+  // No entered account (Simple tax mode, or none yet) means no account rows.
+  // Read once for every consumer (person-filter pills, by-account columns).
   const hasIndividualAccountData = !!result?.holdsRealAccount;
 
   const combinedSalary =
@@ -168,6 +167,7 @@ export function useProjectionDerived(
             matchAnnual?: number;
             parentCategory?: string;
             accountDisplayName?: string;
+            taxTypeText: string;
             growth: "pay" | "irs_limits" | "none";
           }[])
         : undefined;

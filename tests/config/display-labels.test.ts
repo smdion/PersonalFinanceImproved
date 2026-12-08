@@ -1,12 +1,13 @@
 /**
  * Tests for display-labels utility functions.
- * Covers wealthScoreTier, unresolvedLumpSumNote, and emptyTaxBucketMap
- * (tax-treatment-buckets).
+ * Covers wealthScoreTier, unresolvedLumpSumNote, withHsaCoverage and
+ * emptyTaxBucketMap (tax-treatment-buckets).
  */
 import { describe, it, expect } from "vitest";
 import {
   unresolvedLumpSumNote,
   wealthScoreTier,
+  withHsaCoverage,
 } from "@/lib/config/display-labels";
 import { emptyTaxBucketMap } from "@/lib/config/tax-treatment-buckets";
 
@@ -102,5 +103,17 @@ describe("unresolvedLumpSumNote", () => {
     ).toBe(
       'Lump sum "Gift" of $1,000.00 in 2030 matches no single account: several accounts are named "IRA". It is shared by balance among the Roth IRA accounts in Retirement.',
     );
+  });
+});
+
+describe("withHsaCoverage", () => {
+  it("adds the row's stored coverage to the tax type label", () => {
+    expect(withHsaCoverage("HSA", "family")).toBe("HSA · Family");
+    expect(withHsaCoverage("HSA", "self_only")).toBe("HSA · Self Only");
+  });
+
+  it("keeps the label alone with no coverage, or one it has no label for", () => {
+    expect(withHsaCoverage("HSA", null)).toBe("HSA");
+    expect(withHsaCoverage("HSA", "unknown")).toBe("HSA");
   });
 });

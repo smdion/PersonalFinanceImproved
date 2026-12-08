@@ -6,7 +6,6 @@ import {
 import React from "react";
 import { HelpTip } from "@/components/ui/help-tip";
 import { accountColor, taxTypeTextColor } from "@/lib/utils/colors";
-import { taxTypeLabel } from "@/lib/config/display-labels";
 import {
   formatCurrency,
   formatPercent,
@@ -123,7 +122,7 @@ export function ContributionMethodologySection({
                           <td
                             className={`text-caption py-1 whitespace-nowrap ${taxTypeTextColor(bucket)}`}
                           >
-                            {taxTypeLabel(bucket)}
+                            {spec.taxTypeText}
                           </td>
                           <td className="py-1 text-right whitespace-nowrap">
                             {spec.method === "percent_of_salary"

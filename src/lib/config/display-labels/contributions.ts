@@ -62,6 +62,16 @@ export const HSA_COVERAGE_LABELS: Record<string, string> = {
   family: "Family",
 };
 
+/** A tax type's label with the row's stored HSA coverage ("HSA · Family"); the label alone when
+ *  the row has none. */
+export function withHsaCoverage(
+  label: string,
+  coverage: string | null,
+): string {
+  const named = coverage ? HSA_COVERAGE_LABELS[coverage] : undefined;
+  return named ? `${label} · ${named}` : label;
+}
+
 /** A brokerage contribution with no name of its own, by its stored parent. */
 export const UNNAMED_BROKERAGE_LABEL = {
   retirement: "Retirement Brokerage",
