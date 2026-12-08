@@ -18,6 +18,7 @@ const mkLoan = (overrides: Partial<LoanSummary>): LoanSummary => ({
   originalBalance: 280000,
   monthlyPI: 1770,
   currentBalance: 0,
+  monthlyPI: 1200,
   remainingMonths: 0,
   totalInterestLife: 0,
   amortizationSchedule: [

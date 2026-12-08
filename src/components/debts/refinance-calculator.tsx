@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { formatCurrency, formatDate, formatNumber } from "@/lib/utils/format";
 import { loanPaidOffNote } from "@/lib/config/display-labels";
-import { safeDivide } from "@/lib/utils/math";
+import { compareRefinance } from "@/lib/pure/debts/refinance";
 import { HelpTip } from "@/components/ui/help-tip";
 import { DEFAULT_REFI_CLOSING_COSTS } from "@/lib/constants";
 import type { LoanSummary } from "./types";
@@ -48,32 +48,24 @@ export function RefinanceCalculator({
   }
 
   const balance = currentLoan.currentBalance;
-  const newRate = parseFloat(refiRate) / 100 / 12; // monthly rate
-  const newTermMonths = parseInt(refiTerm) * 12;
   const closingCosts = parseFloat(refiClosingCosts) || 0;
-
-  // Calculate new monthly payment
-  let newMonthly = 0;
-  let newTotalInterest = 0;
-  if (newRate > 0 && newTermMonths > 0) {
-    newMonthly =
-      (balance * newRate * Math.pow(1 + newRate, newTermMonths)) /
-      (Math.pow(1 + newRate, newTermMonths) - 1);
-    newTotalInterest = newMonthly * newTermMonths - balance;
-  }
-
-  // Current remaining interest (what you'd pay if you kept the current loan)
   const currentRemainingInterest =
     currentLoan.totalInterestLife - currentLoan.totalInterestPaid;
   const currentMonthly = currentLoan.monthlyPI;
-
-  const netSavings = currentRemainingInterest - newTotalInterest - closingCosts;
-  // Break-even: months until monthly payment savings offset closing costs
-  const monthlySavings = currentMonthly - newMonthly;
-  const breakEvenMonths =
-    closingCosts > 0 && monthlySavings > 0
-      ? Math.ceil(safeDivide(closingCosts, monthlySavings, 0)!)
-      : 0;
+  const {
+    newMonthly,
+    newTotalInterest,
+    monthlySavings,
+    netSavings,
+    breakEvenMonths,
+  } = compareRefinance({
+    balance,
+    monthlyPI: currentMonthly,
+    remainingInterest: currentRemainingInterest,
+    annualRate: parseFloat(refiRate) / 100,
+    termYears: parseInt(refiTerm),
+    closingCosts,
+  });
 
   return (
     <Card title="Refinance Calculator" className="mb-6">

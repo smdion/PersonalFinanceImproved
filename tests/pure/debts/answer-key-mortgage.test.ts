@@ -1,7 +1,8 @@
 /**
  * Answer key, household: loan payments, payoff months, the amortization
- * schedule, dated extras, what-ifs and the feed balance (the private
- * answer key, § Household math; rulings in `reviews/2026-11-01/
+ * schedule, dated extras, what-ifs, the feed balance and the refinance
+ * card (the private answer key, § Household math; rulings in
+ * `reviews/2026-11-01/
  * rebuild/household-verdicts.md`, worked cases in `reviews/2026-11-01/
  * specs/household-math.md` § 2). Ids are the spec's own, prefixed
  * `household/`; the bracketed part is the docs/CALCULATIONS.md row.
@@ -29,6 +30,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { cents, xfail } from "../../fixtures/answer-key";
 import { calculateMortgage } from "@/lib/pure/debts/mortgage";
+import { compareRefinance } from "@/lib/pure/debts/refinance";
 import type {
   MortgageExtraPayment,
   MortgageInput,
@@ -403,6 +405,60 @@ describe("household: the feed balance", () => {
         amortized: r.loans[0]!.calculatedBalance!,
       },
       { current: 185_000, amortized: 186_108.8 },
+    );
+  });
+});
+
+describe("household: the refinance card", () => {
+  // C1 after 60 payments: the closed-form balance is 186,108.71 (S7). Kept,
+  // its interest left is 231,676.38 − 58,054.78 = 173,621.60 (C19's exact-
+  // interest totals). Its own P&I is 1,199.10.
+  const refinance = (annualRate: number, termYears: number, costs = 4_000) =>
+    compareRefinance({
+      balance: 186_108.71,
+      monthlyPI: 1_199.1,
+      remainingInterest: 173_621.6,
+      annualRate,
+      termYears,
+      closingCosts: costs,
+    });
+
+  it("household/C18 [HH-04] C1 refinanced to 4.5% over 25 years: 1,034.45, saves 164.65 a month", () => {
+    // i = 0.045/12; A = 186,108.71 × i / (1 − (1+i)^−300) = 1,034.4527;
+    // 1,199.10 − 1,034.45 = 164.65. New interest A × 300 − P = 124,227.09.
+    const r = refinance(0.045, 25);
+    cents(
+      {
+        payment: r.newMonthly,
+        saved: r.monthlySavings,
+        interest: r.newTotalInterest,
+      },
+      { payment: 1_034.45, saved: 164.65, interest: 124_227.09 },
+    );
+  });
+
+  it("household/C20 [HH-04] C18 with 4,000 closing costs: break-even in 25 months, 45,394.51 saved", () => {
+    // 4,000 / 164.6473 = 24.29 months, so the 25th payment repays them.
+    // Net: 173,621.60 − 124,227.09 − 4,000 = 45,394.51.
+    const r = refinance(0.045, 25);
+    expect(r.breakEvenMonths).toBe(25);
+    cents(r.netSavings, 45_394.51);
+  });
+
+  it("household/C21 [HH-04] C18 over 30 years: 942.99, break-even in 16 months", () => {
+    // A = 186,108.71 × i / (1 − (1+i)^−360) = 942.9855; 4,000 / 256.1145
+    // = 15.62 months, so 16.
+    const r = refinance(0.045, 30);
+    expect(r.breakEvenMonths).toBe(16);
+    cents(r.newMonthly, 942.99);
+  });
+
+  it("household/C18-0 [HH-04] C18 at 0% over 25 years: 620.36 a month and no interest, never 0", () => {
+    // i = 0, so A = P / n = 186,108.71 / 300 = 620.3624 (S3).
+    const r = refinance(0, 25);
+    cents(
+      { payment: r.newMonthly, interest: r.newTotalInterest },
+      { payment: 620.36, interest: 0 },
     );
   });
 });

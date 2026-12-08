@@ -59,6 +59,8 @@ export type MortgageLoanResult = {
   originalBalance: number;
   monthlyPI: number;
   currentBalance: number;
+  /** The loan's scheduled P&I payment, without extras. */
+  monthlyPI: number;
   payoffPercent: number;
   totalInterestPaid: number;
   totalInterestLife: number;

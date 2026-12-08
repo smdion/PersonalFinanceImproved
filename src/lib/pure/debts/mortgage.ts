@@ -66,7 +66,6 @@ export function calculateMortgage(input: MortgageInput): MortgageResult {
       currentDate,
       endDate,
     );
-    // Attach historical metadata
     result.wasRefinanced = !!successor;
     result.paidOffDate = endDate;
     result.endedBalance = endDate
@@ -260,6 +259,7 @@ function amortizeLoan(
     originalBalance: loan.originalBalance,
     monthlyPI: loan.monthlyPI,
     currentBalance: roundToCents(currentBalance),
+    monthlyPI: loan.monthlyPI,
     owedFrom: addMonths(loan.startDate, -1),
     payoffPercent,
     totalInterestPaid: roundToCents(totalInterestPaid),

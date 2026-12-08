@@ -595,7 +595,7 @@
       "MortgageSettings": 525
     },
     "src/components/debts/refinance-calculator.tsx": {
-      "RefinanceCalculator": 187
+      "RefinanceCalculator": 179
     },
     "src/components/debts/refinance-impact.tsx": {
       "RefinanceImpact": 182

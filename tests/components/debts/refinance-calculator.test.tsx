@@ -31,6 +31,7 @@ const baseLoan: LoanSummary = {
   originalBalance: 400000,
   monthlyPI: 1800,
   currentBalance: 300000,
+  monthlyPI: 1800,
   remainingMonths: 300,
   totalInterestLife: 250000,
   totalInterestPaid: 50000,
@@ -164,16 +165,33 @@ describe("RefinanceCalculator", () => {
     expect(select).toBeInTheDocument();
   });
 
-  it("shows current payment from amortization schedule", () => {
-    render(<RefinanceCalculator currentLoan={baseLoan} />);
+  it("shows the loan's P&I as the current payment, not month 1's payment with its extra", () => {
+    const withExtra: LoanSummary = {
+      ...baseLoan,
+      monthlyPI: 1_199.1,
+      amortizationSchedule: [
+        { ...baseLoan.amortizationSchedule[0]!, payment: 6_199.1 },
+      ],
+    };
+    render(<RefinanceCalculator currentLoan={withExtra} />);
     fireEvent.click(screen.getByText("Compare a refinance scenario..."));
     fireEvent.change(screen.getByPlaceholderText("5.5"), {
       target: { value: "5.0" },
     });
 
-    // Current payment should show $1,800 from amortizationSchedule[0].payment
     const currentPaymentSection =
       screen.getByText("Current Payment").parentElement!;
-    expect(currentPaymentSection.textContent).toContain("1,800");
+    expect(currentPaymentSection.textContent).toContain("$1,199.10");
+  });
+
+  it("a 0% refinance pays the balance over the term: 300,000 over 360 months is $833.33", () => {
+    render(<RefinanceCalculator currentLoan={baseLoan} />);
+    fireEvent.click(screen.getByText("Compare a refinance scenario..."));
+    fireEvent.change(screen.getByPlaceholderText("5.5"), {
+      target: { value: "0" },
+    });
+
+    const newPaymentSection = screen.getByText("New Payment").parentElement!;
+    expect(newPaymentSection.textContent).toContain("$833.33");
   });
 });
