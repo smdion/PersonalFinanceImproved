@@ -34,7 +34,9 @@ import {
   choleskyDecomposition,
   portfolioMedianRate,
   createPRNG,
+  interpolateAllocations,
 } from "@/lib/pure/simulation/random";
+import { glidePathFromRows } from "@/lib/pure/simulation/stock-share";
 import { calculateMonteCarlo } from "@/lib/pure/simulation/monte-carlo";
 import { percentile } from "@/lib/pure/simulation/trial-summary";
 import { calculateProjection } from "@/lib/pure/engine";
@@ -620,6 +622,42 @@ describe("answer key: the shipped presets", () => {
       },
       expected: { largestShortfall: 0 },
       today: { largestShortfall: 0.15 },
+      tolerance: 1e-9,
+    });
+    // Between two shipped ages the run reads the glide path by linear
+    // interpolation of each class. Age 68 is 0.3 of the way from 65 to 75:
+    // Default .60 + .3 × (.55 − .60) = .585, Aggressive .58 + .3 × (.43 −
+    // .58) = .535, shortfall .05. Age 80 is halfway from 75 to 85: Default
+    // .525, Aggressive .39, shortfall .135.
+    const classIndex = new Map(
+      presets.asset_class_params.map((c, i) => [c.name, i]),
+    );
+    const stockIds = [...STOCK_CLASSES].map((name) => classIndex.get(name)!);
+    const interpolatedShare = (preset: string, age: number) => {
+      const glidePath = glidePathFromRows(
+        presets.mc_preset_glide_paths
+          .filter((g) => g.preset === preset)
+          .map((g) => ({
+            age: g.age,
+            assetClassId: classIndex.get(g.asset_class)!,
+            allocation: g.allocation,
+          })),
+      );
+      const at = interpolateAllocations(glidePath, age);
+      return stockIds.reduce((sum, id) => sum + (at[id] ?? 0), 0);
+    };
+    const shortfallAt = (age: number) =>
+      Math.max(
+        0,
+        interpolatedShare("default", age) -
+          interpolatedShare("aggressive", age),
+      );
+    xfail({
+      id: "sim/SM10:between [SIM-16]",
+      todo: "v0.11.3 Simulation \"Aggressive's retirement stock share never below Default's\" (decision F6)",
+      run: () => ({ at68: shortfallAt(68), at80: shortfallAt(80) }),
+      expected: { at68: 0, at80: 0 },
+      today: { at68: 0.05, at80: 0.135 },
       tolerance: 1e-9,
     });
   });
