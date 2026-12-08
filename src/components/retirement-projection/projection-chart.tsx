@@ -1,7 +1,6 @@
 "use client";
 
 /** Balance projection chart — stacked bar (deterministic) + confidence bands + median line. */
-import { strategyAnchorRate } from "@/lib/pure/retirement/gk-anchor-rate";
 import {
   categoryChartHex,
   TAX_PIE_COLORS,
@@ -40,6 +39,7 @@ import { renderRetirementLine } from "./retirement-year-line";
 import { reinvestedItems } from "./table/projection-table-decum-row.model";
 import { ReinvestedLines } from "./reinvested-lines";
 import { TooltipAssumptions } from "./tooltip-assumptions";
+import { yearAssumptionFields } from "./tooltip-assumptions.model";
 
 // The sporadic per-strategy spending adjustments worth marking, read by both
 // the chart-data pinning pass and the marker/tooltip build. RMD-Based and
@@ -89,8 +89,11 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
   );
   const reinvestedLines = (year: unknown) =>
     reinvestedByYear.get(Number(year)) ?? [];
-  const generalInflation = Number(engineSettings.annualInflation);
-  const gkAnchor = strategyAnchorRate(engineSettings.withdrawalStrategy, years);
+  const assumptionFields = yearAssumptionFields(
+    engineSettings,
+    state.enginePerPersonSettings,
+    years,
+  );
   const retirementIndex = years.findIndex((y) => y.phase === "decumulation");
   const retYear = years[retirementIndex]?.year ?? null;
   // Also pin the SS and RMD start years so milestone reference lines always
@@ -163,28 +166,7 @@ export function ProjectionChart({ state }: { state: ProjectionState }) {
     // (simulationDollars: today's are deflated per trial), never deflated
     // here.
     const band = simulationBandsByYear?.get(yearRow.year);
-    // This year's assumptions, for the tooltip.
-    datum._planReturn = yearRow.annualizedReturnRate;
-    datum._inflation = generalInflation;
-    if (band?.assumptions) {
-      datum._simReturn = band.assumptions.expectedReturn;
-      datum._simVolatility = band.assumptions.volatility;
-      if (band.assumptions.inflation) {
-        const { stdDev, priceLevel } = band.assumptions.inflation;
-        datum._simInflationSd = stdDev;
-        datum._pricesP25 = priceLevel.p25;
-        datum._pricesP50 = priceLevel.p50;
-        datum._pricesP75 = priceLevel.p75;
-      }
-    }
-    if (yearRow.phase === "decumulation" && gkAnchor !== null) {
-      datum._gkAnchor = gkAnchor;
-      const range = band?.assumptions?.gkAnchorRange;
-      if (range) {
-        datum._gkAnchorP25 = range.p25;
-        datum._gkAnchorP75 = range.p75;
-      }
-    }
+    Object.assign(datum, assumptionFields(yearRow, band));
     if (band) {
       const dp5 = band.p5;
       const dp10 = band.p10;

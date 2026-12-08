@@ -1,4 +1,5 @@
 import { formatPercent } from "@/lib/utils/format";
+import { RAISE_WORDS } from "@/lib/config/display-labels";
 
 type TooltipAssumptionsProps = { d: Record<string, unknown> };
 
@@ -29,6 +30,18 @@ export function TooltipAssumptions({ d }: TooltipAssumptionsProps) {
             ` ± ${formatPercent(Number(d._simInflationSd), 1)}`}
         </span>
       </div>
+      {typeof d._salaryRaise === "string" && (
+        <div className="flex justify-between gap-4">
+          <span>{RAISE_WORDS.salary}</span>
+          <span className="text-right tabular-nums">{d._salaryRaise}</span>
+        </div>
+      )}
+      {typeof d._spendingRaise === "string" && (
+        <div className="flex justify-between gap-4">
+          <span>{RAISE_WORDS.spending}</span>
+          <span className="text-right tabular-nums">{d._spendingRaise}</span>
+        </div>
+      )}
       {d._pricesP50 != null && Number(d._pricesP75) > 1 && (
         <div className="flex justify-between gap-4">
           <span>Prices vs today</span>

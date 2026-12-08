@@ -7,6 +7,7 @@ import {
   SIMULATION_DEFAULT_TRIALS,
 } from "@/lib/constants";
 import { formatList } from "@/lib/utils/format-list";
+import { formatPercent } from "@/lib/utils/percent";
 
 /** The Simulation's figures the methodology pages state, read from the constants that set
  *  them. `shortfallFloor`: a year's shortfall counts as unmet need only above it. */
@@ -100,6 +101,30 @@ export const GONE_RETIREMENT_BUDGET_PROFILE_NOTE =
 
 /** A raise rate with none stored, where a screen shows the rate. */
 export const RAISE_RATE_NOT_SET = "Not set";
+
+/** The plan's two growth rates by name. Inflation grows prices, tax brackets and Social
+ *  Security; the spending raise grows a raise strategy's retirement spending in dollars,
+ *  in place of inflation, and in the Simulation it moves with each year's inflation draw. */
+export const RAISE_WORDS = {
+  salary: "Salary raise",
+  spending: "Spending raise",
+  followInflation: "Follow inflation",
+  inDollars: "(in dollars)",
+  movesWithInflation: "moves with inflation",
+} as const;
+
+/** The spending raise as a screen shows it: "Follow inflation" when none is set; with the
+ *  Simulation's inflation spread, the spread it moves with. Rates are fractions. */
+export function spendingRaiseText(
+  raise: number | null,
+  simulationSpread?: number,
+): string {
+  if (raise == null) return RAISE_WORDS.followInflation;
+  const rate = formatPercent(raise, 1);
+  return simulationSpread == null
+    ? `${rate} ${RAISE_WORDS.inDollars}`
+    : `${rate} ± ${formatPercent(simulationSpread, 1)}, ${RAISE_WORDS.movesWithInflation}`;
+}
 
 /** The note for a person with no raise rate stored: their pay grows by none. */
 export const missingRaiseRateNote = (name: string) =>
