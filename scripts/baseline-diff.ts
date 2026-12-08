@@ -14,6 +14,8 @@ import { execFileSync } from "child_process";
 import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
+import type { Git } from "./check-commit";
+import { textAtRev } from "./text-at-rev";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const BASELINE_DIR = "tests/baseline/__baseline__";
@@ -81,19 +83,8 @@ export function fileChanges(
   }));
 }
 
-function git(args: string[]): string {
-  return execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
-}
-
-/** A file's text at `rev`, or null when the rev has no such file. `cat-file`, not `show`:
- *  `show` reads a missing `rev:path` with brackets as a pathspec and prints nothing. */
-export function textAtRev(rev: string, file: string): string | null {
-  try {
-    return git(["cat-file", "blob", `${rev}:${file}`]);
-  } catch {
-    return null;
-  }
-}
+const git: Git = (...args) =>
+  execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
 
 /** The rev and the line cap, read from the arguments in any order. */
 export function parseArgs(args: string[]): { rev: string; limit: number } {
@@ -109,13 +100,13 @@ export function parseArgs(args: string[]): { rev: string; limit: number } {
 
 function main() {
   const { rev, limit } = parseArgs(process.argv.slice(2));
-  const files = git(["diff", "--name-only", rev, "--", BASELINE_DIR])
+  const files = git("diff", "--name-only", rev, "--", BASELINE_DIR)
     .split("\n")
     .filter((f) => f.endsWith(".json"));
   const changes = files.flatMap((f) => {
     const abs = path.join(ROOT, f);
     const after = fs.existsSync(abs) ? fs.readFileSync(abs, "utf8") : null;
-    return fileChanges(f, textAtRev(rev, f), after);
+    return fileChanges(f, textAtRev(git, rev, f), after);
   });
   for (const c of changes.slice(0, limit)) console.log(summaryLine(c));
   if (changes.length > limit)

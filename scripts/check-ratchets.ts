@@ -93,6 +93,7 @@ import {
   type KnownRename,
 } from "./ratchets/known-renamed";
 import type { Rise, Tree } from "./ratchets/rise";
+import { textAtRev } from "./text-at-rev";
 
 export { RAISE };
 
@@ -170,13 +171,8 @@ export function baselineRises(changed: string[], commits: Commit[]): Rise[] {
 
 const treeAt =
   (git: Git, ref: string): Tree =>
-  (file) => {
-    try {
-      return git("show", `${ref}:${file}`);
-    } catch {
-      return undefined;
-    }
-  };
+  (file) =>
+    textAtRev(git, ref, file) ?? undefined;
 
 /** Each non-merge commit in base..head with its message and changed files. */
 function commitsWithFiles(git: Git, base: string, head: string): Commit[] {

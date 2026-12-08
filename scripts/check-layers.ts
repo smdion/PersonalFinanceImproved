@@ -23,6 +23,8 @@ import { spawnSync, execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { Git } from "./check-commit";
+import { textAtRev } from "./text-at-rev";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 export const KNOWN_FILE = ".dependency-cruiser-known-violations.json";
@@ -324,20 +326,22 @@ function main(argv: string[]): number {
 
   let base: LayerBase | undefined;
   if (baseRef) {
-    const show = (file: string) =>
-      execFileSync("git", ["show", `${baseRef}:${file}`], {
+    const git: Git = (...args) =>
+      execFileSync("git", args, {
         cwd: ROOT,
         encoding: "utf8",
         stdio: ["ignore", "pipe", "ignore"],
       });
-    try {
-      const entries = readList(show(KNOWN_FILE));
+    const knownAtBase = textAtRev(git, baseRef, KNOWN_FILE);
+    const configAtBase = textAtRev(git, baseRef, CONFIG_FILE);
+    if (knownAtBase === null || configAtBase === null) {
+      console.log(`No ${KNOWN_FILE} at ${baseRef}; skipping the growth check.`);
+    } else {
+      const entries = readList(knownAtBase);
       const rules = new Set(
-        [...show(CONFIG_FILE).matchAll(/\bname: "([^"]+)"/g)].map((m) => m[1]!),
+        [...configAtBase.matchAll(/\bname: "([^"]+)"/g)].map((m) => m[1]!),
       );
       base = { entries, rules };
-    } catch {
-      console.log(`No ${KNOWN_FILE} at ${baseRef}; skipping the growth check.`);
     }
     if (base) {
       base.entries = renameEntries(base.entries, renamesSince(baseRef));
