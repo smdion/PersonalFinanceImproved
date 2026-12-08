@@ -1284,7 +1284,7 @@ describe("engine invariants", () => {
   // -------------------------------------------------------------------------
 
   describe("dimmed settings invariance", () => {
-    it("Post-retirement raise has zero effect on strategies with usesPostRetirementRaise=false", () => {
+    it("Post-retirement raise has zero effect on strategies whose later years don't grow by the raise", () => {
       // Strategies that compute spending independently (from portfolio balance or
       // initial amount with real decline), not from orchestrator-inflated expenses
       const noRaiseStrategies = [
@@ -1335,7 +1335,7 @@ describe("engine invariants", () => {
       }
     });
 
-    it("Post-retirement raise DOES affect strategies with usesPostRetirementRaise=true", () => {
+    it("Post-retirement raise DOES affect strategies whose later years grow by the raise", () => {
       // Sanity check: strategies that use raise should produce different output
       const raiseStrategies = ["fixed", "forgo_inflation_after_loss"] as const;
 

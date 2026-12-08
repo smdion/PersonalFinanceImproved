@@ -46,9 +46,9 @@ type ParamField = {
 
 /** Where a strategy's spending comes from. */
 export type SpendingRule = {
-  /** Year 1: the Retirement budget; the Retirement budget, whose draw (less Social Security)
-   *  over the balance becomes the anchor rate; its own Withdrawal % of the balance; or a
-   *  formula on the balance (IRS factor, age table). */
+  /** Year 1: the Retirement budget ("budget"); the budget, with its draw (less Social Security)
+   *  over the balance kept as the anchor rate ("budget_anchor"); the strategy's own Withdrawal %
+   *  of the balance; or a formula on the balance (IRS factor, age table). */
   yearOne: "budget" | "budget_anchor" | "own_percent" | "formula";
   /** Later years: last year's amount raised by the Post-Retirement Raise; grown by inflation
    *  (less a decline); or re-sized from the balance. */
@@ -86,8 +86,6 @@ type WithdrawalStrategyConfig = {
   fixedParams?: Readonly<Record<string, number>>;
   /** UI-renderable parameter field descriptors. */
   paramFields: readonly ParamField[];
-  /** Whether the strategy uses the Post-Retirement Raise to grow expenses. */
-  usesPostRetirementRaise: boolean;
   /** Reacts only to return VOLATILITY (guardrails, loss years), which the smooth projection never
    *  has: the Yearly Income Stability chart hides its deterministic bars (spending-stability-chart.tsx). */
   reactsToVolatility: boolean;
@@ -110,7 +108,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
     morningstarRef: "Base Case",
     noSpendingRule: true,
     spendingRule: { yearOne: "budget", laterYears: "raise" },
-    usesPostRetirementRaise: true,
     reactsToVolatility: false,
     paramFields: [],
     crossYearStateKeys: [],
@@ -140,7 +137,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Skip inflation adjustment in years following a portfolio loss — cumulative real cuts",
     morningstarRef: "Method 1",
     spendingRule: { yearOne: "budget", laterYears: "raise" },
-    usesPostRetirementRaise: true,
     reactsToVolatility: true,
     paramFields: [],
     crossYearStateKeys: ["priorYearReturn", "initialWithdrawalAmount"],
@@ -174,7 +170,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       laterYears: "balance",
       budgetUntil: "rmd_age",
     },
-    usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
       {
@@ -232,7 +227,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Dynamic spending guardrails that increase or decrease withdrawals based on portfolio performance",
     morningstarRef: "Method 3",
     spendingRule: { yearOne: "budget_anchor", laterYears: "raise" },
-    usesPostRetirementRaise: true,
     reactsToVolatility: true,
     paramFields: [
       {
@@ -332,7 +326,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Annual real spending decline reflecting reduced consumption in later retirement (Morningstar's 2%, from EBRI data)",
     morningstarRef: "Method 4",
     spendingRule: { yearOne: "budget", laterYears: "inflation" },
-    usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
       {
@@ -376,7 +369,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Fixed percentage of current portfolio balance each year, with a floor to prevent severe cuts",
     morningstarRef: "Method 5",
     spendingRule: { yearOne: "own_percent", laterYears: "balance" },
-    usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
       {
@@ -446,7 +438,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Fixed percentage of N-year rolling average balance — smooths volatility like an endowment fund",
     morningstarRef: "Method 6",
     spendingRule: { yearOne: "own_percent", laterYears: "balance" },
-    usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
       {
@@ -530,7 +521,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Base percentage of balance with ceiling and floor on year-over-year spending changes",
     morningstarRef: "Method 8",
     spendingRule: { yearOne: "own_percent", laterYears: "balance" },
-    usesPostRetirementRaise: false,
     reactsToVolatility: false,
     paramFields: [
       {
@@ -614,7 +604,6 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
       "Bogleheads' Variable Percentage Withdrawal — a percentage of the balance that rises with age and allocation, spending the portfolio down by a set age",
     morningstarRef: null,
     spendingRule: { yearOne: "formula", laterYears: "balance" },
-    usesPostRetirementRaise: false,
     reactsToVolatility: false,
     fixedParams: {
       // The real returns the published table is built on.

@@ -198,7 +198,7 @@ export function runPreYearSetup(
   // Apply a budget override (sticky-forward) or grow expenses, after retirement
   // by `postRate` (a raise strategy's growth); balance-sized strategies skip it.
   const strategyUsesRaise =
-    getStrategyMeta(activeStrategy).usesPostRetirementRaise;
+    getStrategyMeta(activeStrategy).spendingRule.laterYears === "raise";
   const effectiveInflation = isAccumulation
     ? inflation.rate(yearIndex)
     : inflation.postRate(yearIndex);

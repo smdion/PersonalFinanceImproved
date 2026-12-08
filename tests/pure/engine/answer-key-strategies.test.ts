@@ -135,7 +135,7 @@ const amount = (
 ) => applySpendingStrategy(strategy, params, i).projectedExpenses;
 
 /** Strategies whose amount the orchestrator raises by inflation each year
- *  before the strategy sees it (`usesPostRetirementRaise`). */
+ *  before the strategy sees it (`laterYears: "raise"`). */
 const RAISED = new Set<WithdrawalStrategyType>([
   "fixed",
   "forgo_inflation_after_loss",
