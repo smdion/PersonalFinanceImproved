@@ -1375,6 +1375,62 @@ describe("projection.relocation — move-year handoff", () => {
     }
   });
 
+  it("a new move year alone reruns only the blended run: the earliest-move search is cached", async () => {
+    const spy = vi.spyOn(engine, "calculateProjection");
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { currentProfileId, relocProfileId } =
+        await seedRelocationDataset(db);
+      // A purchase larger than every balance: a move before its year fails.
+      const query = (moveYear: number | null, purchasePrice: number) =>
+        caller.projection.computeRelocationFiProjection({
+          ...baseInput,
+          currentProfileId,
+          currentContributionProfileId: null,
+          relocationProfileId: relocProfileId,
+          relocationContributionProfileId: null,
+          largePurchases: [
+            {
+              name: "House",
+              purchaseYear: new Date().getFullYear() + 2,
+              purchasePrice,
+            },
+          ],
+          moveYear,
+        });
+      const earliest = (result: Awaited<ReturnType<typeof query>>) => {
+        assert(result && !("notConfigured" in result));
+        return [
+          result.earliestRelocateYear,
+          result.earliestRelocateAge,
+          result.recommendedPortfolioToRelocate,
+        ];
+      };
+      // Not viable now, so the search tries the working years in order.
+      spy.mockClear();
+      const first = await query(null, 50_000_000);
+      const searchedRuns = spy.mock.calls.length;
+      assert(first && !("notConfigured" in first));
+      expect(first.isViableNow).toBe(false);
+      expect(first.earliestRelocateYear).not.toBeNull();
+      expect(searchedRuns).toBeGreaterThan(3);
+
+      spy.mockClear();
+      const moved = await query(first.projectionRows[4]!.year, 50_000_000);
+      // The two scenarios and the blended run; no search.
+      expect(spy).toHaveBeenCalledTimes(3);
+      expect(earliest(moved)).toEqual(earliest(first));
+
+      // Any other input searches again.
+      spy.mockClear();
+      await query(null, 50_000_001);
+      expect(spy).toHaveBeenCalledTimes(searchedRuns);
+    } finally {
+      spy.mockRestore();
+      cleanup();
+    }
+  });
+
   it("each scenario saves what its own Contribution Profile sets", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

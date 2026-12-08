@@ -42,6 +42,15 @@ describe("hashEngineInput", () => {
     expect(a).not.toBe(b);
   });
 
+  it("hashes a Map by its entries, nested ones too", () => {
+    const of = (rate: number) =>
+      hashEngineInput("deterministic", {
+        match: new Map([["Retirement", new Map([["k", rate]])]]),
+      });
+    expect(of(0.5)).not.toBe(of(0.6));
+    expect(of(0.5)).toBe(of(0.5));
+  });
+
   it("truncates Date fields to day granularity", () => {
     const a = hashEngineInput("deterministic", {
       asOfDate: new Date("2026-08-23T01:00:00.000Z"),

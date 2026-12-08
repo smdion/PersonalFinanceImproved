@@ -18,6 +18,7 @@ import {
 } from "@/lib/pure/retirement/relocation";
 import type { RelocationInput } from "@/lib/pure/retirement/relocation.types";
 import { earliestSafeMove } from "@/lib/pure/retirement/relocation-earliest-move";
+import { cachedEarliestMove } from "@/server/services/projection/earliest-move-cache";
 import { relocationExpenseSchedule } from "@/lib/pure/retirement/relocation-spending";
 import {
   purchaseCash,
@@ -58,8 +59,7 @@ export async function computeRelocationFiProjection(
     fetchRetirementData(ctx.db, relocProfiles),
   ]);
 
-  // The Retirement page's saved accumulation overrides, so the current scenario's
-  // balances match that page's projection.
+  // The Retirement page's saved overrides, so the current scenario matches its projection.
   const settingNotes: string[] = [];
   const {
     accumulationOverrides: dbAccumulationOverrides,
@@ -98,9 +98,8 @@ export async function computeRelocationFiProjection(
   const currentAnnualExpenses = currentPayload.accumulationExpenses;
   const relocationAnnualExpenses = relocPayload.accumulationExpenses;
 
-  // No withdrawal routing/order/splits keys: this object is the CLIENT-override slot
-  // of `buildDecumulationDefaults`, so omitting them lets each scenario use the
-  // household's persisted `retirement_settings`.
+  // The client-override slot of `buildDecumulationDefaults`: with no routing, order or splits
+  // keys, each scenario reads the household's stored `retirement_settings`.
   const clientDecumulationDefaults = {
     withdrawalTaxPreference: {},
   };
@@ -203,8 +202,7 @@ export async function computeRelocationFiProjection(
       decumulationOverrides: dbDecumulationOverrides,
     });
 
-  // Current scenario: let baseEngineInput.budgetOverrides pass through unchanged.
-  // Relocation scenario: override budgetOverrides with relocation-specific ones.
+  // The current run keeps its budgetOverrides; the relocation run takes the relocation's.
   const currentResult = calculateProjection({
     ...currentPayload.baseEngineInput,
     decumulationDefaults: currentDecumulationDefaults,
@@ -233,8 +231,7 @@ export async function computeRelocationFiProjection(
   const relocationBalanceAtRetirement =
     relocAccRows[relocAccRows.length - 1]?.retirementBalance ?? 0;
 
-  // lib/pure/retirement/relocation.ts's formula (Single Computation Path),
-  // reusing the purchasePrecomp from the budget-override loop.
+  // lib/pure/retirement/relocation.ts's formula, on the purchasePrecomp built above.
   const withdrawalRate = toNumber(relocPayload.settings.withdrawalRate);
   const ssMonthly = steadyStateMonthly(purchasePrecomp);
   const relocationFiTarget = safeDivide(
@@ -242,8 +239,7 @@ export async function computeRelocationFiProjection(
     withdrawalRate,
     0,
   );
-  // Same formula/rate as relocationFiTarget, so the UI's "Additional Nest Egg
-  // Needed" compares two figures from this endpoint (see metrics-and-banner.tsx).
+  // relocationFiTarget's formula and rate, so "Additional Nest Egg Needed" compares like figures.
   const currentFiTarget = safeDivide(currentAnnualExpenses, withdrawalRate, 0);
 
   const isViableNow = assessPlan(relocResult).succeeded;
@@ -273,78 +269,75 @@ export async function computeRelocationFiProjection(
     })
     .filter((r): r is NonNullable<typeof r> => r !== null);
 
+  // The search never reads input.moveYear, so it is cached by every value it reads
+  // (runMovingIn's and the current run's inputs): a new move year reruns only the blend.
   const {
     earliestRelocateYear,
     earliestRelocateAge,
     recommendedPortfolioToRelocate,
-  } = earliestSafeMove(
-    (moveYear) => assessPlan(runMovingIn(moveYear)).succeeded,
-    currentAccRows,
-    relocationFiTarget,
-    isViableNow,
-    engineBaseYear,
-    currentAge,
-    currentPayload,
+  } = cachedEarliestMove(
+    {
+      currentBase,
+      relocBase,
+      relocationAgeSteps: relocPayload.activeAgeSteps,
+      currentDecumulationDefaults,
+      relocDecumulationDefaults,
+      dbAccumulationOverrides,
+      dbDecumulationOverrides,
+      relocationAnnualExpenses,
+      relocationInflation: relocPayload.settings.annualInflation,
+      adjustments: resolved.adjustments,
+      largePurchases: typed.largePurchases,
+      relocProfileDiffers,
+      relocationFiTarget,
+      isViableNow,
+      currentAge,
+      portfolioTotal: currentPayload.portfolioTotal,
+    },
+    () =>
+      earliestSafeMove(
+        (moveYear) => assessPlan(runMovingIn(moveYear)).succeeded,
+        currentAccRows,
+        relocationFiTarget,
+        isViableNow,
+        engineBaseYear,
+        currentAge,
+        currentPayload,
+      ),
   );
 
   // --- Blended projection (when moveYear is provided) ---
-  // Current scenario until moveYear, relocation from moveYear on, in one
-  // engine run (runMovingIn above).
-  let blendedRows:
-    | {
-        year: number;
-        age: number;
-        balance: number;
-        contribution: number;
-        expenses: number;
-        phase: "current" | "relocation";
-        hasAdjustment: boolean;
-        largePurchaseImpact: number;
-      }[]
-    | null = null;
-  let blendedBalanceAtRetirement: number | null = null;
-
-  if (input.moveYear !== null) {
-    const moveYear = input.moveYear;
-
-    // Compared with the engine's year 0 (the snapshot's year), the same
-    // basis the move-year switch and expense schedules use.
-    if (moveYear <= engineBaseYear) {
-      // Immediate move — blended is just the full relocation path.
-      blendedRows = relocAccRows.map((row) => ({
+  // Current scenario until moveYear, relocation from moveYear on, in one engine run
+  // (runMovingIn). A move by the engine's year 0 (the snapshot's year) is the relocation run.
+  const blend = (moveYear: number) => {
+    const accRows =
+      moveYear <= engineBaseYear
+        ? relocAccRows
+        : runMovingIn(moveYear).projectionByYear.filter(
+            (r) => r.phase === "accumulation",
+          );
+    const blendedRows = accRows.map((row) => {
+      const moved = row.year >= moveYear;
+      return {
         year: row.year,
         age: Math.floor(row.age),
         balance: row.retirementBalance,
         contribution: row.totalEmployee + row.totalEmployer,
         expenses: row.projectedExpenses,
-        phase: "relocation" as const,
-        hasAdjustment: adjustmentYears.has(row.year),
-        largePurchaseImpact: largePurchaseImpactByYear.get(row.year) ?? 0,
-      }));
-      blendedBalanceAtRetirement = relocationBalanceAtRetirement;
-    } else {
-      const blended = runMovingIn(moveYear);
-      const accRows = blended.projectionByYear.filter(
-        (r) => r.phase === "accumulation",
-      );
-      blendedBalanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
-      blendedRows = accRows.map((row) => {
-        const moved = row.year >= moveYear;
-        return {
-          year: row.year,
-          age: Math.floor(row.age),
-          balance: row.retirementBalance,
-          contribution: row.totalEmployee + row.totalEmployer,
-          expenses: row.projectedExpenses,
-          phase: moved ? ("relocation" as const) : ("current" as const),
-          hasAdjustment: moved && adjustmentYears.has(row.year),
-          largePurchaseImpact: moved
-            ? (largePurchaseImpactByYear.get(row.year) ?? 0)
-            : 0,
-        };
-      });
-    }
-  }
+        phase: moved ? ("relocation" as const) : ("current" as const),
+        hasAdjustment: moved && adjustmentYears.has(row.year),
+        largePurchaseImpact: moved
+          ? (largePurchaseImpactByYear.get(row.year) ?? 0)
+          : 0,
+      };
+    });
+    const blendedBalanceAtRetirement = accRows.at(-1)?.retirementBalance ?? 0;
+    return { blendedRows, blendedBalanceAtRetirement };
+  };
+  const { blendedRows, blendedBalanceAtRetirement } =
+    input.moveYear === null
+      ? { blendedRows: null, blendedBalanceAtRetirement: null }
+      : blend(input.moveYear);
 
   return {
     currentBalanceAtRetirement,

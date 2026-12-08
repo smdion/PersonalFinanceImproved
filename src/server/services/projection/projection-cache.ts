@@ -29,6 +29,8 @@ function canonicalize(value: unknown): unknown {
     // request on tomorrow.
     return calendarDateOf(value);
   }
+  // A Map hashes as its entries (JSON.stringify writes every Map as {}).
+  if (value instanceof Map) return canonicalize(Object.fromEntries(value));
   if (Array.isArray(value)) return value.map(canonicalize);
   if (value && typeof value === "object") {
     const sorted: Record<string, unknown> = {};
@@ -40,18 +42,16 @@ function canonicalize(value: unknown): unknown {
   return value;
 }
 
-/**
- * Hash the exact engine input for one of the cacheable computations. `kind`
- * namespaces the procedures so the same underlying engine input never
- * collides across them — their results are shaped completely differently.
- */
+/** Hash the exact engine input for one of the cacheable computations. `kind` namespaces the
+ *  procedures, so one engine input never collides across their differently shaped results. */
 export function hashEngineInput(
   kind:
     | "deterministic"
     | "monteCarlo"
     | "coastFireMc"
     | "coastFireProbe"
-    | "strategyComparison",
+    | "strategyComparison"
+    | "earliestMove",
   input: unknown,
 ): string {
   const canonical = canonicalize({ kind, input });
