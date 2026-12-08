@@ -1,7 +1,7 @@
 /**
  * Tiingo market prices, fetched on demand and cached in memory within the free tier: month-end
- * total-return series for benchmarks (12 h), today's close for holdings (6 h). Recent daily
- * closes are stored in the database instead (getDailyMarketCloses).
+ * total-return series for benchmarks (12 h), today's close for holdings (6 h). Daily closes
+ * are stored instead: pages read them, and only the background refresh fetches them.
  */
 import "server-only";
 import { and, asc, eq, gte } from "drizzle-orm";
@@ -14,6 +14,7 @@ import {
   tiingoBlockedUntil,
 } from "@/lib/tiingo/client";
 import { getTiingoApiKey } from "@/lib/tiingo/connection";
+import { BudgetApiError } from "@/lib/budget-api/errors";
 import { log } from "@/lib/logger";
 import type { DailyClose } from "@/lib/pure/accounts/current-balances";
 import { totalReturnSeries } from "@/lib/pure/investments/total-return";
@@ -94,13 +95,27 @@ const DAILY_RETRY_MS = 30 * 60 * 1000;
  *  is missing its start. */
 const MAX_MARKET_GAP_DAYS = 4;
 type DailySeries = Map<string, DailyClose>;
-const lastAsked = new Map<string, number>();
+/** When each ticker may be asked again. */
+const nextAsk = new Map<string, number>();
+/** A younger fund's day Tiingo was asked from and had no earlier close:
+ *  from then on, its start is as complete as Tiingo has it. */
+const answeredFrom = new Map<string, string>();
 const inFlight = new Map<string, Promise<DailySeries | null>>();
 
+/** Day → stored close from `from` on, as a total-return series; null when none is stored. */
+export async function readDailyMarketCloses(
+  db: Db,
+  ticker: string,
+  from: string,
+): Promise<DailySeries | null> {
+  const stored = await storedCloses(db, ticker, from);
+  return stored.length > 0 ? totalReturnSeries(stored) : null;
+}
+
 /**
- * Day → close from `from` on, as a total-return series stored in market_closes; Tiingo is asked
- * only for what's missing, at most every half hour per ticker. Null when nothing is stored and
- * Tiingo can't be asked. `latest` is the valuation date: the close it expects stored.
+ * readDailyMarketCloses, after asking Tiingo only for what's missing, at most every half hour
+ * per ticker. For the background refresh only. `latest` is the valuation date: the close it
+ * expects stored.
  */
 export async function getDailyMarketCloses(
   db: Db,
@@ -140,18 +155,19 @@ async function loadDailyCloses(
   latest: string,
 ): Promise<DailySeries | null> {
   const stored = await storedCloses(db, ticker, from);
+  const startMissing = (rows: typeof stored) =>
+    rows.length === 0 || rows[0]!.date > addDays(from, MAX_MARKET_GAP_DAYS);
+  const knownFrom = answeredFrom.get(ticker);
   const missingStart =
-    stored.length === 0 || stored[0]!.date > addDays(from, MAX_MARKET_GAP_DAYS);
+    startMissing(stored) && !(knownFrom !== undefined && knownFrom <= from);
   const missingLatest = stored.length > 0 && stored.at(-1)!.date < latest;
-  const asked = lastAsked.get(ticker) ?? 0;
+  const now = Date.now();
   const result = () => (stored.length > 0 ? totalReturnSeries(stored) : null);
   if (!missingStart && !missingLatest) return result();
-  if (!missingStart && Date.now() - asked < DAILY_RETRY_MS) return result();
-  if (missingStart && Date.now() - asked < DAILY_FAILURE_RETRY_MS)
-    return result();
+  if (now < (nextAsk.get(ticker) ?? 0)) return result();
   const apiKey = await getTiingoApiKey(db);
   if (!apiKey || tiingoBlockedUntil()) return result();
-  lastAsked.set(ticker, Date.now());
+  nextAsk.set(ticker, now + DAILY_RETRY_MS);
   try {
     const fetched = await getDailyCloses(
       apiKey,
@@ -182,15 +198,24 @@ async function loadDailyCloses(
         });
     }
     const merged = await storedCloses(db, ticker, from);
+    // Nothing at all: Tiingo has no prices for it yet, so not asked again today.
+    if (merged.length === 0) nextAsk.set(ticker, now + SETTLED_RETRY_MS);
+    else if (missingStart && startMissing(merged))
+      answeredFrom.set(ticker, from);
     return merged.length > 0 ? totalReturnSeries(merged) : null;
   } catch (err) {
     log("warn", "daily_closes_failed", {
       ticker,
       error: err instanceof Error ? err.message : String(err),
     });
+    const blip = !(err instanceof BudgetApiError) || err.isRetryable;
+    nextAsk.set(ticker, now + (blip ? FAILURE_RETRY_MS : SETTLED_RETRY_MS));
     return result();
   }
 }
 
-/** A start that couldn't be fetched is tried again after this long. */
-const DAILY_FAILURE_RETRY_MS = 15 * 60 * 1000;
+/** A failed fetch that's likely a blip is tried again after this long. */
+const FAILURE_RETRY_MS = 15 * 60 * 1000;
+/** An answer that won't change soon (an unknown ticker, no prices yet) is
+ *  asked again after a day. */
+const SETTLED_RETRY_MS = 24 * 60 * 60 * 1000;

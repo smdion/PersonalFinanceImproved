@@ -1,5 +1,5 @@
 /**
- * The four `X-Cron-Secret` routes run `cronRoute`, after their own
+ * The five `X-Cron-Secret` routes run `cronRoute`, after their own
  * DEMO_ONLY check. Each answers, in this order:
  *   - DEMO_ONLY set → 403, whatever the secret
  *   - CRON_SECRET missing or under 32 characters → 500 "Server
@@ -17,6 +17,7 @@ const m = vi.hoisted(() => ({
   checkForTaxDataUpdate: vi.fn(),
   createVersion: vi.fn(),
   syncSecurityFacts: vi.fn(),
+  refreshMarketCloses: vi.fn(),
 }));
 
 // versions/daily reads app settings, then looks for today's auto version.
@@ -53,6 +54,9 @@ vi.mock("@/server/services/investments/sec-facts", () => ({
   secFactsRefreshDue: vi.fn().mockResolvedValue(true),
   syncSecurityFacts: m.syncSecurityFacts,
 }));
+vi.mock("@/server/services/investments/market-close-refresh", () => ({
+  refreshMarketCloses: m.refreshMarketCloses,
+}));
 
 type Route = {
   name: string;
@@ -85,6 +89,12 @@ const ROUTES: Route[] = [
     path: "/api/sec/weekly",
     load: () => import("@/app/api/sec/weekly/route"),
     work: m.syncSecurityFacts,
+  },
+  {
+    name: "market-closes/refresh",
+    path: "/api/market-closes/refresh",
+    load: () => import("@/app/api/market-closes/refresh/route"),
+    work: m.refreshMarketCloses,
   },
 ];
 

@@ -21,6 +21,10 @@ const testApiKey = vi.fn();
 vi.mock("@/lib/tiingo/client", () => ({
   testApiKey: (key: string) => testApiKey(key),
 }));
+const refreshMarketCloses = vi.fn(async () => {});
+vi.mock("@/server/services/investments/market-close-refresh", () => ({
+  refreshMarketCloses: () => refreshMarketCloses(),
+}));
 
 describe("tiingo router", () => {
   let caller: Awaited<ReturnType<typeof createTestCaller>>["caller"];
@@ -107,6 +111,8 @@ describe("tiingo router", () => {
     const row = storedRow();
     expect(row).toBeDefined();
     expect(JSON.stringify(row!.config)).not.toContain("good-key-123");
+    // The held funds are priced at once, only after a saved key.
+    expect(refreshMarketCloses).toHaveBeenCalledTimes(1);
   });
 
   it("getStatus reports connected without returning the key", async () => {

@@ -14,6 +14,7 @@ import {
   removeTiingoConnection,
 } from "@/lib/tiingo/connection";
 import { testApiKey } from "@/lib/tiingo/client";
+import { refreshMarketCloses } from "@/server/services/investments/market-close-refresh";
 import type { ProbeResult } from "@/lib/http/probe-result";
 import {
   BudgetApiError,
@@ -53,6 +54,8 @@ export const tiingoRouter = createTRPCRouter({
         });
       }
       await saveTiingoConnection(ctx.db, input.apiKey);
+      // Prices the held funds now, not at the next refresh; never throws.
+      void refreshMarketCloses(ctx.db, ctx.scope.asOf);
       return { ok: true as const };
     }),
 

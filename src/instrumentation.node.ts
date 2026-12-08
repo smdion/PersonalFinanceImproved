@@ -16,6 +16,7 @@ let versionInterval: ReturnType<typeof setInterval> | undefined;
 let simplefinInterval: ReturnType<typeof setInterval> | undefined;
 let secInterval: ReturnType<typeof setInterval> | undefined;
 let taxDataInterval: ReturnType<typeof setInterval> | undefined;
+let marketCloseInterval: ReturnType<typeof setInterval> | undefined;
 
 export function registerNodeHandlers() {
   // Server date math runs in the household's zone from the first request.
@@ -39,6 +40,7 @@ export function registerNodeHandlers() {
     if (simplefinInterval) clearInterval(simplefinInterval);
     if (secInterval) clearInterval(secInterval);
     if (taxDataInterval) clearInterval(taxDataInterval);
+    if (marketCloseInterval) clearInterval(marketCloseInterval);
     process.exit(0);
   });
 
@@ -73,6 +75,27 @@ export function registerNodeHandlers() {
     runTaxDataWeeklyCheck();
     taxDataInterval = setInterval(runTaxDataWeeklyCheck, 60 * 60 * 1000);
   }, 90_000 + taxDataJitterMs);
+
+  // Market closes: pages read only stored closes, so they are fetched here
+  // every half hour, and Tiingo is asked only while a close is missing.
+  setTimeout(() => {
+    runMarketCloseRefresh();
+    marketCloseInterval = setInterval(runMarketCloseRefresh, 30 * 60 * 1000);
+  }, 120_000);
+}
+
+async function runMarketCloseRefresh() {
+  try {
+    const cronSecret = process.env.CRON_SECRET;
+    if (!cronSecret || process.env.DEMO_ONLY === "true") return;
+    const res = await fetch(`${getBaseUrl()}/api/market-closes/refresh`, {
+      headers: { "X-Cron-Secret": cronSecret },
+    });
+    if (!res.ok)
+      log("warn", "market_close_refresh_unexpected", { status: res.status });
+  } catch (err) {
+    log("error", "market_close_refresh_failed", { error: String(err) });
+  }
 }
 
 function getBaseUrl(): string {

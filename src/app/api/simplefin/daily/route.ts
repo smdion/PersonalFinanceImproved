@@ -5,6 +5,7 @@ import {
   getSimplefinConnection,
   hasSyncedToday,
 } from "@/server/services/sync/simplefin/sync";
+import { refreshMarketCloses } from "@/server/services/investments/market-close-refresh";
 import { log } from "@/lib/logger";
 import { cronRoute } from "@/lib/auth/cron";
 
@@ -44,6 +45,7 @@ async function syncSimplefin(): Promise<Response> {
     }
 
     const result = await runSimplefinSync(db, asOfDate);
+    await refreshMarketCloses(db, asOfDate);
     return NextResponse.json({ ok: true, ...result });
   } catch (error) {
     log("error", "simplefin_daily_failed", {

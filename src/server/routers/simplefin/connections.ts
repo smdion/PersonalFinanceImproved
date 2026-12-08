@@ -18,6 +18,7 @@ import {
   getSimplefinLastError,
 } from "@/server/services/sync/simplefin/sync";
 import { upsertSimplefinAccounts } from "@/server/services/sync/simplefin/accounts";
+import { refreshMarketCloses } from "@/server/services/investments/market-close-refresh";
 import {
   claimSetupToken,
   getAccounts,
@@ -128,10 +129,9 @@ export const connectionsProcedures = {
       }
     }
     try {
-      return {
-        ok: true as const,
-        ...(await runSimplefinSync(ctx.db, ctx.scope.asOf)),
-      };
+      const result = await runSimplefinSync(ctx.db, ctx.scope.asOf);
+      await refreshMarketCloses(ctx.db, ctx.scope.asOf);
+      return { ok: true as const, ...result };
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Unknown error";
       throw new TRPCError({
