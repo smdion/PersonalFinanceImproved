@@ -15,7 +15,7 @@ import { EngineWarnings } from "@/components/retirement-projection/engine-warnin
 import {
   coastFireHeadline,
   type CoastFireHeadline,
-} from "@/components/retirement-projection/coast-fire-answer";
+} from "@/lib/pure/retirement/coast-fire-headline";
 
 /** `shownBelow`: notes the page shows itself (the same text), left out here
  *  so each is shown once. */

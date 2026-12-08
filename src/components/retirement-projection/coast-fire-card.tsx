@@ -26,7 +26,7 @@ import {
   coastFireStopTodayGap,
   type CoastFireHeadline,
   type SimulatedAnswer,
-} from "./coast-fire-answer";
+} from "@/lib/pure/retirement/coast-fire-headline";
 import { CoastFireRunLine } from "./coast-fire-run-line";
 import { KpiCard } from "./kpi-card";
 import {

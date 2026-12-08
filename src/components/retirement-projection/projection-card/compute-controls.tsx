@@ -1,7 +1,7 @@
 /** The toolbar's Compute zone: what gets run. */
 import { ControlZone, ZoneSecondaryRow } from "../pill-btn";
 import type { ProjectionState } from "../projection-table-types";
-import { coastFireScenario } from "../coast-fire-answer";
+import { coastFireScenario } from "@/lib/pure/retirement/coast-fire-headline";
 import { ScenarioPills } from "./compute-zone";
 import { CoastFireCustomAge } from "./coast-fire-custom-age";
 import { PersonViewPills } from "./person-view-pills";

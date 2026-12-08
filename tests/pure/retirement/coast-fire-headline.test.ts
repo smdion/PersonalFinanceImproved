@@ -5,7 +5,7 @@ import {
   coastFireStopTodayGap,
   type BaselineAnswer,
   type SimulatedAnswer,
-} from "@/components/retirement-projection/coast-fire-answer";
+} from "@/lib/pure/retirement/coast-fire-headline";
 import { coastFireAnswerOf } from "../../fixtures/coast-fire-answer";
 
 const SUSTAINABLE = { withdrawalToday: 52_000, expensesToday: 48_000 };

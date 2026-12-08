@@ -7,7 +7,7 @@ import {
   coastFireHeadline,
   type BaselineAnswer,
   type SimulatedAnswer,
-} from "@/components/retirement-projection/coast-fire-answer";
+} from "@/lib/pure/retirement/coast-fire-headline";
 
 /** The Retirement card's Coast FIRE headline for these answers, as one line of text. */
 export function coastFireLabel(
