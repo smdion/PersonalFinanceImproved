@@ -13,6 +13,7 @@ import { overflowTotal } from "../overflow-by-parent";
 import { runWorkingYearFlows } from "./working-year-flows";
 import { closeYearAccounts } from "./year-end-accounts";
 import { salaryByPersonOf } from "./salary-by-person";
+import { rowLimitGrowth } from "../contribution-projection";
 
 /**
  * Runs a single working year: mutates state in place and pushes the year's
@@ -43,10 +44,8 @@ export function runAccumulationYear(
   const { balances, accountBalance } = state;
   const { indBalance, indBasis, brokBasis } = state;
 
-  const { limitGrowthRate } = input;
-
   const config = accumulationYearConfig(ctx, state, year);
-  const lgf = Math.pow(1 + limitGrowthRate, yearIndex); // fixed-dollar rows' growth
+  const lgf = rowLimitGrowth(input, year); // dollar rows' growth with their limits
 
   const sized = sizeYearContributions(ctx, state, setup, {
     yearIndex,

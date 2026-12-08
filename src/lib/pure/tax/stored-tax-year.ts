@@ -47,6 +47,36 @@ export type IrsLimitYears = {
   earlierLimits?: { year: number; limits: Record<string, number> }[];
 };
 
+/** The stored limits `year` reads (`storedYearFor`) and their growth at the rate from that year. */
+function storedLimitsAndGrowth(
+  caps: IrsLimitYears,
+  year: number,
+  rate: number,
+) {
+  const stored = storedYearFor(
+    caps.earlierLimits ?? [],
+    { year: caps.limitsYear, limits: caps.limits },
+    (entry) => entry.year,
+    year,
+  );
+  return {
+    stored,
+    growth: Math.pow(1 + rate, Math.max(0, year - stored.year)),
+  };
+}
+
+/** One limit `year` reads, as yearIrsLimits grows it but unrounded; undefined when not stored. */
+export function yearIrsLimit(
+  caps: IrsLimitYears,
+  key: string,
+  year: number,
+  limitGrowthRate: number,
+): number | undefined {
+  const { stored, growth } = storedLimitsAndGrowth(caps, year, limitGrowthRate);
+  const value = stored.limits[key];
+  return value === undefined ? undefined : value * growth;
+}
+
 /**
  * The IRS limits `year` reads: its stored year's (`storedYearFor`), grown at `limitGrowthRate`
  * from that year, never backward. `year` is the stored year they come from. The engine's caps
@@ -57,13 +87,7 @@ export function yearIrsLimits(
   year: number,
   limitGrowthRate: number,
 ): { year: number; limits: Record<string, number> } {
-  const stored = storedYearFor(
-    caps.earlierLimits ?? [],
-    { year: caps.limitsYear, limits: caps.limits },
-    (entry) => entry.year,
-    year,
-  );
-  const growth = Math.pow(1 + limitGrowthRate, Math.max(0, year - stored.year));
+  const { stored, growth } = storedLimitsAndGrowth(caps, year, limitGrowthRate);
   if (growth === 1) return stored;
   return {
     year: stored.year,

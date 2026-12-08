@@ -53,7 +53,7 @@ export function yearContributionTarget(
   basis: ReturnType<typeof partYearBasis>,
   terms: {
     config: ReturnType<typeof resolveAccumulationConfig>;
-    lgf: number;
+    lgf: Parameters<typeof specLimitGrowth>[1];
     contributionSpecs: ProjectionLoopState["contributionSpecs"];
   },
 ) {

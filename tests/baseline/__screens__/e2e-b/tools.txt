@@ -30,7 +30,7 @@ Left Over After Spending?
 77% → 77%
 Portfolio at Retirement?
 +$0.00
-$3,732,482.58 → $3,732,482.58
+$3,735,363.23 → $3,735,363.23
 Ready to relocate: With your current portfolio of $618,000.00 and the relocation budget, you are projected to retire comfortably at age 62.
 Large Purchases?
 + Add Purchase
@@ -58,50 +58,50 @@ $0.00
 $5,200.00/mo
 2029
 45
-$49,875.00
-$731,409.73
-$49,875.00
-$731,409.73
+$49,938.66
+$731,624.25
+$49,938.66
+$731,624.25
 $0.00
 $5,682.18/mo
 2034
 50
-$49,514.36
-$1,102,663.75
-$49,514.36
-$1,102,663.75
+$49,574.99
+$1,103,281.01
+$49,574.99
+$1,103,281.01
 $0.00
 $6,587.20/mo
 2039
 55
-$49,170.88
-$1,549,799.86
-$49,170.88
-$1,549,799.86
+$49,228.62
+$1,550,887.38
+$49,228.62
+$1,550,887.38
 $0.00
 $7,636.38/mo
 2040
 56RetireRetire (reloc)
-$49,104.19
-$1,649,687.74
-$49,104.19
-$1,649,687.74
+$49,161.37
+$1,650,878.67
+$49,161.37
+$1,650,878.67
 $0.00
 $7,865.47/mo
 2044
 60
 $6,300.00
-$2,049,204.91
+$2,050,786.29
 $6,300.00
-$2,049,204.91
+$2,050,786.29
 $0.00
 $8,852.65/mo
 2045
 61
 $6,300.00
-$2,128,582.66
+$2,130,225.46
 $6,300.00
-$2,128,582.66
+$2,130,225.46
 $0.00
 $9,118.23/mo
 RetirePortfolio meets current expense target?Retire (reloc)Portfolio meets relocation expense target?MOVEEarliest year to relocate and still retire on budget?*Custom expense amount applies this year?$A large purchase hits this year?

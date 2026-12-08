@@ -289,7 +289,7 @@
     "src/lib/pure/engine/individual-accounts/reconcile.ts": 179,
     "src/lib/pure/engine/individual-accounts/withdrawals.ts": 319,
     "src/lib/pure/engine/irmaa-check.ts": 83,
-    "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 135,
+    "src/lib/pure/engine/projection-year-handlers/accumulation-year.ts": 134,
     "src/lib/pure/engine/projection-year-handlers/contribution-credits.ts": 140,
     "src/lib/pure/engine/projection-year-handlers/contribution-slots.ts": 230,
     "src/lib/pure/engine/projection-year-handlers/contribution-target.ts": 176,

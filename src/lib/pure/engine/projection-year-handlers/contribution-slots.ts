@@ -41,7 +41,7 @@ export function yearContributionLimits(
   contributionSpecs: ProjectionLoopState["contributionSpecs"],
   year: number,
   input: Pick<ProjectionContext["input"], "irsLimitCaps" | "limitGrowthRate">,
-  lgf: number,
+  lgf: YearCapRun["amounts"]["limitGrowthFactor"],
   projectedSalary: number,
   currentSalary: number,
   personPay: ReturnType<typeof yearContributionTarget>["personPay"],

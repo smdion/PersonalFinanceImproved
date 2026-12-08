@@ -7,6 +7,7 @@ import {
 } from "../../../config/account-types";
 import {
   asConfigured,
+  type LimitGrowth,
   partYearOf,
   projectSpecAmount,
 } from "../contribution-projection";
@@ -40,10 +41,10 @@ export type RetiredMonths = {
 };
 
 /** A continuing row's yearly money in retirement, as configured: with no wages, a row that follows
- *  pay grows with the limits. */
-const retiredYearMoney = (spec: ContributionSpec, lgf: number) =>
+ *  pay grows with its limit. */
+const retiredYearMoney = (spec: ContributionSpec, lgf: LimitGrowth) =>
   projectSpecAmount(asConfigured(spec), {
-    projectedSalary: lgf,
+    projectedSalary: lgf(spec),
     salaryBase: 1,
     limitGrowthFactor: lgf,
   });
@@ -55,7 +56,7 @@ function yearRows(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
   { yearIndex, workPart }: RetiredMonths,
-  lgf: number,
+  lgf: LimitGrowth,
 ) {
   if (workPart) {
     const whole = new Map(reported.map((s) => [s.contributionAccountId, s]));
@@ -109,7 +110,7 @@ function retiredMoney(
   ctx: ProjectionContext,
   reported: readonly ContributionSpec[],
   months: RetiredMonths,
-  lgf: number,
+  lgf: LimitGrowth,
 ) {
   const { yearIndex, spendingShare: share } = months;
   const year = ctx.input.asOfDate.getFullYear() + yearIndex;
@@ -148,7 +149,7 @@ function retiredMoney(
 export function decumulationSpecContributions(
   ctx: ProjectionContext,
   state: ProjectionLoopState,
-  { lgf, months }: { lgf: number; months: RetiredMonths },
+  { lgf, months }: { lgf: LimitGrowth; months: RetiredMonths },
 ) {
   const byKind = {
     specs: new Map<string, number>(),

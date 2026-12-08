@@ -554,7 +554,12 @@ describe("a spread places its whole amount", () => {
     const parts = threeParts("brokerage", "afterTax", "Portfolio");
     // The step reads only these fields of the run's context and state.
     const context = {
-      input: { brokerageContributionRamp: 100, limitGrowthRate: 0 },
+      input: {
+        brokerageContributionRamp: 100,
+        limitGrowthRate: 0,
+        asOfDate: new Date(Date.UTC(2026, 0, 1, 12)),
+        irsLimitCaps: { limits: {}, limitsYear: 2026 },
+      },
       indKey,
       indAccounts: parts,
     };

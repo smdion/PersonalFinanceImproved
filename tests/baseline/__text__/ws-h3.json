@@ -157,594 +157,6 @@
      "name": "Joint Brokerage (Schwab)",
      "parentCategory": "Portfolio",
      "taxType": "afterTax"
-    }
-   ],
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget"
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "contributionRateSet": false,
-    "routingMode": "waterfall"
-   },
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "name": "Cameron 401k (Granite 401(k) plan)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "name": "Cameron HSA (HealthEquity)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget"
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "contributionRateSet": false,
-    "routingMode": "waterfall"
-   },
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "name": "Cameron 401k (Granite 401(k) plan)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "name": "Cameron HSA (HealthEquity)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget"
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "contributionRateSet": false,
-    "routingMode": "waterfall"
-   },
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "name": "Cameron 401k (Granite 401(k) plan)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "name": "Cameron HSA (HealthEquity)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget"
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "contributionRateSet": false,
-    "routingMode": "waterfall"
-   },
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "name": "Cameron 401k (Granite 401(k) plan)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "name": "Cameron HSA (HealthEquity)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget"
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "contributionRateSet": false,
-    "routingMode": "waterfall"
-   },
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "name": "Cameron 401k (Granite 401(k) plan)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "name": "Cameron HSA (HealthEquity)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget"
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "contributionRateSet": false,
-    "routingMode": "waterfall"
-   },
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "name": "Cameron 401k (Granite 401(k) plan)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "name": "Cameron HSA (HealthEquity)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "phase": "accumulation",
-   "sliceTotals": [
-    {
-     "category": "401k",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
-    }
-   ],
-   "slots": [
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "401k"
-    },
-    {
-     "cappedByAccount": false,
-     "cappedByTaxType": false,
-     "category": "hsa"
-    }
-   ],
-   "spendingSource": "budget"
-  },
-  {
-   "balanceByAccount": {
-    "401k": {
-     "structure": "roth_traditional"
-    },
-    "403b": {
-     "structure": "roth_traditional"
-    },
-    "brokerage": {
-     "structure": "basis_tracking"
-    },
-    "hsa": {
-     "structure": "single_bucket"
-    },
-    "ira": {
-     "structure": "roth_traditional"
-    }
-   },
-   "config": {
-    "accountOrder": [
-     "401k",
-     "403b",
-     "ira",
-     "hsa",
-     "brokerage"
-    ],
-    "contributionRateSet": false,
-    "routingMode": "waterfall"
-   },
-   "hasSalaryOverride": false,
-   "individualAccountBalances": [
-    {
-     "category": "401k",
-     "name": "Cameron 401k (Granite 401(k) plan)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "preTax"
-    },
-    {
-     "category": "hsa",
-     "name": "Cameron HSA (HealthEquity)",
-     "ownerName": "Cameron",
-     "parentCategory": "Retirement",
-     "taxType": "hsa"
-    },
-    {
-     "category": "brokerage",
-     "name": "Joint Brokerage (Schwab)",
-     "parentCategory": "Portfolio",
-     "taxType": "afterTax"
     },
     {
      "category": "brokerage",
@@ -796,7 +208,7 @@
    ],
    "spendingSource": "budget",
    "warnings": [
-    "HSA contributions over the IRS limit (Cameron) — $4.2 overflow → brokerage"
+    "HSA contributions over the IRS limit (Cameron) — $1.36 overflow → brokerage"
    ]
   },
   {
@@ -900,7 +312,735 @@
    ],
    "spendingSource": "budget",
    "warnings": [
-    "HSA contributions over the IRS limit (Cameron) — $16.32 overflow → brokerage"
+    "HSA contributions over the IRS limit (Cameron) — $11.17 overflow → brokerage"
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "contributionRateSet": false,
+    "routingMode": "waterfall"
+   },
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "name": "Cameron 401k (Granite 401(k) plan)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "name": "Cameron HSA (HealthEquity)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "warnings": [
+    "HSA contributions over the IRS limit (Cameron) — $21.47 overflow → brokerage"
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "contributionRateSet": false,
+    "routingMode": "waterfall"
+   },
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "name": "Cameron 401k (Granite 401(k) plan)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "name": "Cameron HSA (HealthEquity)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "warnings": [
+    "HSA contributions over the IRS limit (Cameron) — $32.28 overflow → brokerage"
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "contributionRateSet": false,
+    "routingMode": "waterfall"
+   },
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "name": "Cameron 401k (Granite 401(k) plan)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "name": "Cameron HSA (HealthEquity)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "warnings": [
+    "HSA contributions over the IRS limit (Cameron) — $43.62 overflow → brokerage"
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "contributionRateSet": false,
+    "routingMode": "waterfall"
+   },
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "name": "Cameron 401k (Granite 401(k) plan)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "name": "Cameron HSA (HealthEquity)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "warnings": [
+    "HSA contributions over the IRS limit (Cameron) — $55.5 overflow → brokerage"
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "contributionRateSet": false,
+    "routingMode": "waterfall"
+   },
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "name": "Cameron 401k (Granite 401(k) plan)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "name": "Cameron HSA (HealthEquity)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "warnings": [
+    "HSA contributions over the IRS limit (Cameron) — $67.96 overflow → brokerage"
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "contributionRateSet": false,
+    "routingMode": "waterfall"
+   },
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "name": "Cameron 401k (Granite 401(k) plan)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "name": "Cameron HSA (HealthEquity)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "warnings": [
+    "HSA contributions over the IRS limit (Cameron) — $81 overflow → brokerage"
+   ]
+  },
+  {
+   "balanceByAccount": {
+    "401k": {
+     "structure": "roth_traditional"
+    },
+    "403b": {
+     "structure": "roth_traditional"
+    },
+    "brokerage": {
+     "structure": "basis_tracking"
+    },
+    "hsa": {
+     "structure": "single_bucket"
+    },
+    "ira": {
+     "structure": "roth_traditional"
+    }
+   },
+   "config": {
+    "accountOrder": [
+     "401k",
+     "403b",
+     "ira",
+     "hsa",
+     "brokerage"
+    ],
+    "contributionRateSet": false,
+    "routingMode": "waterfall"
+   },
+   "hasSalaryOverride": false,
+   "individualAccountBalances": [
+    {
+     "category": "401k",
+     "name": "Cameron 401k (Granite 401(k) plan)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "name": "Cameron HSA (HealthEquity)",
+     "ownerName": "Cameron",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "name": "Joint Brokerage (Schwab)",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "name": "Retirement brokerage (projected)",
+     "parentCategory": "Retirement",
+     "projectedOnly": true,
+     "taxType": "afterTax"
+    }
+   ],
+   "phase": "accumulation",
+   "sliceTotals": [
+    {
+     "category": "401k",
+     "parentCategory": "Retirement",
+     "taxType": "preTax"
+    },
+    {
+     "category": "hsa",
+     "parentCategory": "Retirement",
+     "taxType": "hsa"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Portfolio",
+     "taxType": "afterTax"
+    },
+    {
+     "category": "brokerage",
+     "parentCategory": "Retirement",
+     "taxType": "afterTax"
+    }
+   ],
+   "slots": [
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "401k"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "hsa"
+    },
+    {
+     "cappedByAccount": false,
+     "cappedByTaxType": false,
+     "category": "brokerage"
+    }
+   ],
+   "spendingSource": "budget",
+   "warnings": [
+    "HSA contributions over the IRS limit (Cameron) — $94.66 overflow → brokerage"
    ]
   },
   {

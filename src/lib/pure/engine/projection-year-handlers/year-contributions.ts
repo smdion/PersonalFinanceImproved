@@ -5,6 +5,7 @@ import { routeYearSlots, yearContributionLimits } from "./contribution-slots";
 import {
   asConfigured,
   heldThisPart,
+  type LimitGrowth,
   partOverLimit,
 } from "../contribution-projection";
 import { yearContributionTotals } from "./contribution-credits";
@@ -39,7 +40,7 @@ export function sizeYearContributions(
   terms: {
     yearIndex: number;
     config: ReturnType<typeof resolveAccumulationConfig>;
-    lgf: number;
+    lgf: LimitGrowth;
   },
 ) {
   const { yearIndex } = terms;
@@ -178,7 +179,7 @@ export function routeYearContributions(
   terms: {
     yearIndex: number;
     config: ReturnType<typeof resolveAccumulationConfig>;
-    lgf: number;
+    lgf: LimitGrowth;
     specs: ProjectionLoopState["contributionSpecs"];
   },
 ) {

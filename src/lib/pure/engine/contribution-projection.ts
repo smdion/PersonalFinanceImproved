@@ -10,12 +10,45 @@ import {
   getAccountTypeConfig,
 } from "../../config/account-types";
 import { scalingGrowth } from "../../config/contribution-scaling";
+import { irsLimitBaseKey } from "../contributions/irs-limits";
+import { type IrsLimitYears, yearIrsLimit } from "../tax/stored-tax-year";
+
+/** A dollar row's IRS-limit growth over the as-of year, by its limit (rowLimitGrowth). */
+export type LimitGrowth = (
+  spec: Pick<ContributionSpec, "category" | "hsaCoverageType">,
+) => number;
+
+/**
+ * Each dollar row's IRS-limit growth in `year`: its own limit's stored path, limit(year) ÷
+ * limit(as-of year), grown at the rate past the newest stored year. A row whose type has no
+ * IRS limit, or whose limit isn't stored, grows at the rate from the as-of year.
+ */
+export function rowLimitGrowth(
+  input: {
+    irsLimitCaps: IrsLimitYears;
+    limitGrowthRate: number;
+    asOfDate: Date;
+  },
+  year: number,
+): LimitGrowth {
+  const { irsLimitCaps: caps, limitGrowthRate: rate } = input;
+  const asOfYear = input.asOfDate.getFullYear();
+  const flat = Math.pow(1 + rate, year - asOfYear);
+  return (spec) => {
+    const keys = getAccountTypeConfig(spec.category).irsLimitKeys;
+    if (!keys) return flat;
+    const key = irsLimitBaseKey(keys, spec.hsaCoverageType ?? null);
+    const from = yearIrsLimit(caps, key, asOfYear, rate);
+    const to = yearIrsLimit(caps, key, year, rate);
+    return from && to !== undefined ? to / from : flat;
+  };
+}
 
 interface ProjectSpecAmountParams {
   projectedSalary: number;
   /** Salary the growth factor is measured against (the base year's). */
   salaryBase: number;
-  limitGrowthFactor: number;
+  limitGrowthFactor: LimitGrowth;
   /** Each person's pay this year and in the base year, when the household
    *  tracks them: a person's fixed saving scales with their own pay. */
   personPay?: {
@@ -192,12 +225,15 @@ export function partYearMatchShares(
 
 /** A dollar row's growth by IRS limits over its base year: 1 for a row that keeps its dollars. */
 export function specLimitGrowth(
-  spec: Pick<ContributionSpec, "contributionScaling">,
-  limitGrowthFactor: number,
+  spec: Pick<
+    ContributionSpec,
+    "contributionScaling" | "category" | "hsaCoverageType"
+  >,
+  limitGrowthFactor: LimitGrowth,
 ): number {
   return scalingGrowth(spec.contributionScaling) === "none"
     ? 1
-    : limitGrowthFactor;
+    : limitGrowthFactor(spec);
 }
 
 /** A row whose account's scaling sets its money (with limits, or none), whatever its method:
@@ -243,6 +279,7 @@ export function projectSpecAmount(
     | "contributionScaling"
     | "baseAnnual"
     | "category"
+    | "hsaCoverageType"
     | "personId"
   >,
   params: ProjectSpecAmountParams,

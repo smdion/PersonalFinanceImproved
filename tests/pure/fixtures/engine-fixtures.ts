@@ -305,7 +305,8 @@ export function uncappedAmounts(
     limitGrowthFactor: number;
   },
 ): number[] {
-  return specs.map((spec) => roundToCents(projectSpecAmount(spec, pay)));
+  const growth = { ...pay, limitGrowthFactor: () => pay.limitGrowthFactor };
+  return specs.map((spec) => roundToCents(projectSpecAmount(spec, growth)));
 }
 
 /** A fixture spec; it states its identity and the account it pays into. */

@@ -1432,6 +1432,9 @@ describe("projection.relocation — move-year handoff", () => {
   });
 
   it("each scenario saves what its own Contribution Profile sets", async () => {
+    // A fixed clock, so the run's years, and the stored limits they read, stay put.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-08-14T12:00:00"));
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {
       const { currentProfileId, relocProfileId } =
@@ -1461,10 +1464,14 @@ describe("projection.relocation — move-year handoff", () => {
         moveYear: null,
       });
       assert(result && !("notConfigured" in result));
-      // Year 1: each amount grown once by the 2% raise.
+      // Year 1, 2026: each 401(k) amount follows its limit, 23,500 → 24,500.
       const row = result.projectionRows[1]!;
-      expect(row.currentContribution).toBeCloseTo(6000 * 1.02, 0);
-      expect(row.relocationContribution).toBeCloseTo(12000 * 1.02, 0);
+      expect(row.year).toBe(2026);
+      expect(row.currentContribution).toBeCloseTo((6000 * 24_500) / 23_500, 0);
+      expect(row.relocationContribution).toBeCloseTo(
+        (12000 * 24_500) / 23_500,
+        0,
+      );
 
       // Moving in year 2: the blended run saves the current profile's amount
       // before the move and the relocation profile's from it.
@@ -1483,6 +1490,7 @@ describe("projection.relocation — move-year handoff", () => {
       );
     } finally {
       cleanup();
+      vi.useRealTimers();
     }
   });
 

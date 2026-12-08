@@ -8,7 +8,7 @@
  * Traditional IRA; the cases read 2027 and later, clear of year 0's share.
  */
 import { describe, expect, it } from "vitest";
-import { xfail } from "../../fixtures/answer-key";
+import { cents } from "../../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
   ContributionSpec,
@@ -21,8 +21,6 @@ import {
   paysInto,
 } from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
-
-const N44 = `v0.11.3 RN4 N44 "A dollar row grows with its limits as stored, then at the limit growth rate" (Q-RET-NUMBERS-ANSWERS RQ13)`;
 
 const annIra = withAccountId(acct("Ann IRA", "ira", 0, 1));
 
@@ -80,35 +78,47 @@ function iraYear(ys: EngineYearProjection[], year: number) {
   return { limit: slot.irsLimit, over: y.overflowToBrokerage };
 }
 
-describe("answer key: a dollar row at a limit that stays flat as stored (N44, RQ13)", () => {
+describe("answer key: a dollar row follows its own limit's stored path (N44, RQ13)", () => {
   // The IRA limit is 7,000 in both stored years, 2026 and 2027 (newest),
   // and grows 2% a year after 2027: 7,140 in 2028. A row at the limit that
   // grows "like the limits" stays at it: 7,000 in 2027, 7,140 in 2028,
-  // nothing over. Today the row grows 2% a year from the as-of year,
-  // 2026: 7,140 in 2027 (140 over) and 7,282.80 in 2028 (142.80 over).
-  xfail({
-    id: "limits/N44 [LIM-27]",
-    todo: N44,
-    run: () => {
-      const ys = years({
-        irsLimitCaps: storedCaps(7_000, 7_000),
-        limitGrowthRate: 0.02,
-      });
-      const [y27, y28] = [iraYear(ys, 2027), iraYear(ys, 2028)];
-      return {
+  // nothing over. Grown 2% a year from the as-of year, 2026, it would be
+  // 7,140 in 2027 (140 over) and 7,282.80 in 2028 (142.80 over).
+  it("limits/N44 [LIM-27] a row at a flat stored limit stays at it: 7,000, then 7,140, nothing over", () => {
+    const ys = years({
+      irsLimitCaps: storedCaps(7_000, 7_000),
+      limitGrowthRate: 0.02,
+    });
+    const [y27, y28] = [iraYear(ys, 2027), iraYear(ys, 2028)];
+    cents(
+      {
         limit2027: y27.limit,
         over2027: y27.over,
         limit2028: y28.limit,
         over2028: y28.over,
-      };
-    },
-    expected: { limit2027: 7_000, over2027: 0, limit2028: 7_140, over2028: 0 },
-    today: {
-      limit2027: 7_000,
-      over2027: 140,
-      limit2028: 7_140,
-      over2028: 142.8,
-    },
+      },
+      { limit2027: 7_000, over2027: 0, limit2028: 7_140, over2028: 0 },
+    );
+  });
+
+  // The stored IRA limit rises, 7,000 to 7,500. A row at half the 2026
+  // limit, 3,500, follows its limit's path: 3,500 × 7,500 ÷ 7,000 =
+  // 3,750 in 2027, and 3,750 × 1.02 = 3,825 in 2028.
+  it("limits/N44:rising [LIM-27] a row follows its limit's stored rise: 3,500, then 3,750 and 3,825", () => {
+    const ys = years({
+      irsLimitCaps: storedCaps(7_000, 7_500),
+      limitGrowthRate: 0.02,
+      contributionSpecs: [iraRow({ value: 3_500, baseAnnual: 3_500 })],
+    });
+    const saved = (year: number) =>
+      ys
+        .find((r) => r.year === year)!
+        .individualAccountBalances.find((r) => r.name === "Ann IRA")!
+        .contribution;
+    cents(
+      { y2027: saved(2027), y2028: saved(2028) },
+      { y2027: 3_750, y2028: 3_825 },
+    );
   });
 });
 

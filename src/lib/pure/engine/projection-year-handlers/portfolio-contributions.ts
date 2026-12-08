@@ -1,6 +1,7 @@
 /** The decumulation year's Portfolio contributions, reported only. */
 import { roundToCents } from "../../../utils/math";
 import { MAX_BROKERAGE_RAMP_YEARS } from "../../../constants";
+import { rowLimitGrowth } from "../contribution-projection";
 import { rampBrokerages } from "../../accounts/brokerage-ramp";
 import {
   creditWhole,
@@ -21,11 +22,10 @@ export function decumulationPortfolioContributions(
   months: RetiredMonths,
 ) {
   const { input } = ctx;
-  // Never added to balances: Portfolio accounts are read-only inputs here
-  // (parentCategory sets the boundary).
-  const { brokerageContributionRamp, limitGrowthRate } = input;
+  // Read-only: never added to balances (parentCategory sets the boundary).
+  const { brokerageContributionRamp } = input;
   const { yearIndex } = months;
-  const lgf = Math.pow(1 + limitGrowthRate, yearIndex);
+  const lgf = rowLimitGrowth(input, input.asOfDate.getFullYear() + yearIndex);
   const rampByPart = new Map<string, number>();
   const reported = decumulationSpecContributions(ctx, state, { lgf, months });
   let decumBrokerageContribution = reported.total;

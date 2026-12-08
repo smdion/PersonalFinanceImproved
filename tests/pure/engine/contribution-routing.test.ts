@@ -297,7 +297,11 @@ function route(
   const employerMatch = makeEmployerMatch();
   const capped = capSpecs(
     specs,
-    { projectedSalary: 130000, salaryBase: 120000, limitGrowthFactor: 1.03 },
+    {
+      projectedSalary: 130000,
+      salaryBase: 120000,
+      limitGrowthFactor: () => 1.03,
+    },
     {
       ctx: { taxYear: 2030, filingStatus, limits },
       people: [
@@ -754,7 +758,7 @@ describe("decumulationPortfolioContributions — a fixed row after retirement", 
       context as unknown as Parameters<Specs>[0],
       // eslint-disable-next-line no-restricted-syntax -- a fixture with just the fields the step reads
       state as unknown as Parameters<Specs>[1],
-      { lgf: 1, months: { yearIndex: 5, spendingShare: 1 } },
+      { lgf: () => 1, months: { yearIndex: 5, spendingShare: 1 } },
     );
     cents(
       { total, brokerage: byKind.overflow.get(indKey(brokerage)) ?? 0 },

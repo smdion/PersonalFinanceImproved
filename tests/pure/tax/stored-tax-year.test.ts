@@ -7,8 +7,10 @@ import { describe, expect, it } from "vitest";
 import {
   readIrsLimitGrowthRate,
   storedYearFor,
+  yearIrsLimit,
   yearIrsLimits,
 } from "@/lib/pure/tax/stored-tax-year";
+import { rowLimitGrowth } from "@/lib/pure/engine/contribution-projection";
 import {
   IRS_LIMIT_GROWTH_RATE,
   IRS_LIMIT_GROWTH_RATE_MAX,
@@ -57,6 +59,37 @@ describe("yearIrsLimits", () => {
       year: 2027,
       limits: { "401k_employee_limit": 26_010 },
     });
+  });
+});
+
+describe("yearIrsLimit and rowLimitGrowth — a row follows its limit's stored path", () => {
+  const key = "401k_employee_limit";
+  const plan = (asOf: number, limitsYear = caps.limitsYear) => ({
+    irsLimitCaps: { ...caps, limitsYear },
+    limitGrowthRate: 0.02,
+    asOfDate: new Date(Date.UTC(asOf, 5, 1)),
+  });
+  const row = { category: "401k" as const, hsaCoverageType: null };
+
+  it("one limit, as stored, then grown unrounded past the newest year", () => {
+    expect(yearIrsLimit(caps, key, 2026, 0.02)).toBe(24_500);
+    expect(yearIrsLimit(caps, key, 2029, 0.02)).toBeCloseTo(26_530.2, 6);
+    expect(yearIrsLimit(caps, "no_such_limit", 2026, 0.02)).toBeUndefined();
+  });
+
+  it("a row grows by its limit's own ratio: 25,500 ÷ 24,500 into 2027", () => {
+    expect(rowLimitGrowth(plan(2026), 2026)(row)).toBe(1);
+    expect(rowLimitGrowth(plan(2026), 2027)(row)).toBeCloseTo(25.5 / 24.5, 12);
+    expect(rowLimitGrowth(plan(2026), 2028)(row)).toBeCloseTo(
+      (25.5 / 24.5) * 1.02,
+      12,
+    );
+  });
+
+  it("a newest stored year before the as-of year, or no IRS limit, grows at the rate", () => {
+    expect(rowLimitGrowth(plan(2029), 2031)(row)).toBeCloseTo(1.0404, 12);
+    const brokerage = { category: "brokerage" as const, hsaCoverageType: null };
+    expect(rowLimitGrowth(plan(2026), 2028)(brokerage)).toBeCloseTo(1.0404, 12);
   });
 });
 

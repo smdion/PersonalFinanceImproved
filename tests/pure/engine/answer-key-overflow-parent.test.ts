@@ -120,7 +120,11 @@ function route(
   const employerMatch = makeEmployerMatch();
   const capped = capSpecs(
     specs,
-    { projectedSalary: 100_000, salaryBase: 100_000, limitGrowthFactor: 1.03 },
+    {
+      projectedSalary: 100_000,
+      salaryBase: 100_000,
+      limitGrowthFactor: () => 1.03,
+    },
     {
       ctx: { taxYear: 2030, filingStatus: "Single", limits },
       people: [

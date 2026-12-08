@@ -5,6 +5,7 @@ import { yearWorkPay, type WorkMonthsSaving, type WorkPay } from "./work-pay";
 import { computeNonRetirementExclusion } from "@/lib/pure/accounts/eligibility";
 import { scopedBalances } from "../balance-utils";
 import { resolveAccumulationConfig } from "../override-resolution";
+import { rowLimitGrowth } from "../contribution-projection";
 import type { IrmaaCharge } from "./irmaa-charge";
 import { routeYearContributions } from "./year-contributions";
 import type { WorkPartCaps } from "./decumulation-spec-contributions";
@@ -102,7 +103,7 @@ function workMonthsContributions(
     state.accumulationDefaults,
     ctx.sortedAccOverrides,
   );
-  const lgf = Math.pow(1 + input.limitGrowthRate, yearIndex);
+  const lgf = rowLimitGrowth(input, year);
   const specs = setup.yearSpecs ?? state.contributionSpecs;
   const terms = { yearIndex, config, lgf, specs };
   const sized = routeYearContributions(ctx, state, setup, terms);

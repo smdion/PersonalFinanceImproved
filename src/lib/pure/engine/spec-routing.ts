@@ -82,7 +82,9 @@ export function capSpecs(
   amounts: {
     projectedSalary: number;
     salaryBase: number;
-    limitGrowthFactor: number;
+    limitGrowthFactor: Parameters<
+      typeof projectSpecAmount
+    >[1]["limitGrowthFactor"];
     personPay?: {
       projected: ReadonlyMap<number, number>;
       base: Readonly<Record<number, number>>;
