@@ -101,6 +101,8 @@ export type ForgoInflationParams = Record<string, never>;
 /** RMD-Based Spending params. */
 export interface RmdSpendingParams {
   rmdMultiplier: number;
+  /** Social Security comes out of the amount (absent: it comes on top). */
+  ssInAmount?: boolean | null;
 }
 
 /** Guyton-Klinger guardrail params. */

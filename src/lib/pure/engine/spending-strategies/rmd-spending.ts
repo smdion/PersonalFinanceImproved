@@ -16,7 +16,7 @@ export function applyRmdSpending(
   params: RmdSpendingParams | Record<string, number | boolean>,
   input: SpendingStrategyInput,
 ): SpendingStrategyResult {
-  const { rmdMultiplier } = params as RmdSpendingParams;
+  const { rmdMultiplier, ssInAmount } = params as RmdSpendingParams;
   const owners = input.rmdOwners();
   const budget = budgetPath(input);
   const updatedState = { rmdBudget: budget };
@@ -26,7 +26,8 @@ export function applyRmdSpending(
     return { projectedExpenses: budget, action: null, updatedState };
 
   // Each owner from their own RMD age: balance ÷ Table III at their age, × the multiplier.
-  // Before it: their share of the retirement balance × the budget (an equal share when none holds any).
+  // Before it: their share of the retirement balance (equal when none holds any) × the budget,
+  // less the Social Security that pays part of it before RMD age, as this year's draw has it on top.
   const total = owners.reduce((sum, o) => sum + o.balance, 0);
   const share = (o: RmdOwnerShare) =>
     safeDivide(o.balance, total, 1 / owners.length);
@@ -34,8 +35,10 @@ export function applyRmdSpending(
     (sum, o) => (started(o) ? sum + o.balance / ownFactor(o) : sum),
     0,
   );
+  const netBudget =
+    ssInAmount === true ? budget : Math.max(0, budget - input.ssIncome);
   const budgeted = owners.reduce(
-    (sum, o) => (started(o) ? sum : sum + budget * share(o)),
+    (sum, o) => (started(o) ? sum : sum + netBudget * share(o)),
     0,
   );
 

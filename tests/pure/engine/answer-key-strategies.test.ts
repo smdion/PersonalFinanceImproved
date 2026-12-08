@@ -943,10 +943,11 @@ describe("answer key: RMD Spending", () => {
     multiplier = 1,
     budget: number | null = 72_100,
     ssIncome = 0,
+    ssInAmount = false,
   ) =>
     amount(
       "rmd_spending",
-      { rmdMultiplier: multiplier },
+      { rmdMultiplier: multiplier, ssInAmount },
       input({
         projectedExpenses: budget === null ? 72_100 : 80_000,
         portfolioBalance: 2_000_000,
@@ -972,16 +973,30 @@ describe("answer key: RMD Spending", () => {
   it("strategies/RMD-EACH-MIXED [WDR-11] Alex past the RMD age, Sam at 72-74 before it: 76,764.02", () => {
     // Alex 74: 1,200,000 ÷ 25.5 = 47,058.82. Sam (40% of the balance)
     // 74,263 × 0.4 = 29,705.20 at each of 72, 73 and 74, never Table
-    // III. 76,764.02. The year is a portfolio withdrawal: 50,000 of Social
-    // Security doesn't net Sam's part.
+    // III. 76,764.02. The year is a portfolio withdrawal (Social Security
+    // on top), so Sam's part is the budget Social Security leaves, as
+    // before the RMD age. 50,000: (74,263 − 50,000) × 0.4 = 9,705.20, plus
+    // 47,058.82 = 56,764.02. 80,000 covers the budget: Sam's part is 0,
+    // 47,058.82. Social Security counted in the amount: the amount is
+    // spending, Social Security pays part of all of it, Sam's part stays
+    // 29,705.20 and the year 76,764.02.
     cents(
       {
         s72: couple([74, 72]),
         s73: couple([74, 73]),
         s74: couple([74, 74]),
-        ss: couple([74, 72], 1, 72_100, 50_000),
+        ss50: couple([74, 72], 1, 72_100, 50_000),
+        ss80: couple([74, 72], 1, 72_100, 80_000),
+        inAmount: couple([74, 72], 1, 72_100, 50_000, true),
       },
-      { s72: 76_764.02, s73: 76_764.02, s74: 76_764.02, ss: 76_764.02 },
+      {
+        s72: 76_764.02,
+        s73: 76_764.02,
+        s74: 76_764.02,
+        ss50: 56_764.02,
+        ss80: 47_058.82,
+        inAmount: 76_764.02,
+      },
     );
   });
 
@@ -1040,6 +1055,56 @@ describe("answer key: RMD Spending", () => {
         { y2032: 2032 },
       ),
       { y2032: 78_668.12 },
+      ENGINE,
+    );
+  });
+
+  // The same couple, Alex paid 20,000 of Social Security in 2032 (Roth
+  // money and 10,000 of provisional income: no tax). Off: Sam's part is
+  // (70,000 − 20,000) × 0.5 = 25,000, the year 43,668.12 + 25,000 =
+  // 68,668.12, all of it withdrawn, Social Security on top. On: the amount
+  // is spending, 78,668.12, and the withdrawal is what Social Security
+  // leaves, 78,668.12 − 20,000 = 58,668.12.
+  it("strategies/RMD-EACH-ENGINE-SS [WDR-11] a mixed year with Social Security through the engine: 68,668.12", () => {
+    const year2032 = (ssInAmount: boolean) => {
+      const y = calculateProjection(
+        retiree({
+          birthYear: 1960,
+          people: [1960, 1955],
+          startYear: 2032,
+          endYear: 2033,
+          accounts: [
+            acct("Roth A", "ira", 1_000_000, 1, "taxFree"),
+            acct("Roth B", "ira", 1_000_000, 2, "taxFree"),
+          ],
+          spend: 70_000,
+          inflation: 0.03,
+          returns: { 0: 0.05 },
+          strategy: "rmd_spending",
+          params: { rmdMultiplier: 1, ssInAmount },
+          overrides: {
+            socialSecurityEntries: [1960, 1955].map((birthYear, i) => ({
+              personId: i + 1,
+              personName: i === 0 ? "Ann" : "Bo",
+              birthYear,
+              startAge: 70,
+              annualAmount: i * 20_000,
+            })),
+          },
+        }),
+      ).projectionByYear.find((r) => r.year === 2032);
+      if (!y) throw new Error("no 2032 in the projection");
+      const key = ssInAmount ? "on" : "off";
+      return { [key]: y.projectedExpenses, [`${key}Drawn`]: withdrawn(y) };
+    };
+    cents(
+      { ...year2032(false), ...year2032(true) },
+      {
+        off: 68_668.12,
+        offDrawn: 68_668.12,
+        on: 78_668.12,
+        onDrawn: 58_668.12,
+      },
       ENGINE,
     );
   });
