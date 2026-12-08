@@ -36,6 +36,7 @@ import {
   DEFAULT_LOAN_TERM_YEARS,
 } from "@/lib/constants";
 import { useBudgetProfilesList } from "@/lib/hooks/use-budget-profiles-list";
+import { useCurrentArmColumn } from "./use-current-arm-column";
 import { NotConfiguredNotice } from "@/components/ui/not-configured-notice";
 import { useEffectiveSalaryProfileId } from "@/lib/hooks/use-effective-salary-profile-id";
 
@@ -46,7 +47,7 @@ export function ToolsContent() {
   const [relocCurrentProfileId, setRelocCurrentProfileId] = useState<
     number | null
   >(null);
-  const [relocCurrentCol, setRelocCurrentCol] = useState(0);
+  const [relocCurrentCol, setRelocCurrentCol] = useState<number | null>(null);
   const [relocTargetProfileId, setRelocTargetProfileId] = useState<
     number | null
   >(null);
@@ -121,7 +122,6 @@ export function ToolsContent() {
     },
   );
 
-  // Budget profiles for relocation selectors
   const budgetProfilesQuery = useBudgetProfilesList();
   const relocProfiles = budgetProfilesQuery.data ?? [];
   const relocDefaultProfileId =
@@ -130,20 +130,21 @@ export function ToolsContent() {
     relocCurrentProfileId ?? relocDefaultProfileId;
   const effectiveTargetProfileId =
     relocTargetProfileId ?? relocDefaultProfileId;
+  const currentArmColumn = useCurrentArmColumn(
+    relocProfiles.find((p) => p.id === effectiveCurrentProfileId),
+    relocCurrentCol,
+  );
 
-  // Contribution profiles for relocation selectors
   const contributionProfilesQuery = trpc.contributionProfile.list.useQuery();
   const contributionProfiles = contributionProfilesQuery.data ?? [];
-  // No profile is privileged any more — the first (oldest) one is simply the
-  // pre-selection when the relocation scenario hasn't picked one yet.
+  // The first (oldest) Contribution Profile is the pre-selection until one is picked.
   const defaultContributionProfileId = contributionProfiles[0]?.id;
   const effectiveCurrentContributionProfileId =
     relocCurrentContributionProfileId ?? defaultContributionProfileId ?? null;
   const effectiveTargetContributionProfileId =
     relocTargetContributionProfileId ?? defaultContributionProfileId ?? null;
 
-  // The active Salary Profile, applied to both scenarios like every other
-  // engine-backed page, so the "current" baseline matches the Retirement page.
+  // Both scenarios apply the active Salary Profile, as the Retirement page does.
   const { salaryProfileId: effectiveSalaryProfileId } =
     useEffectiveSalaryProfileId();
 
@@ -180,15 +181,16 @@ export function ToolsContent() {
     [peopleLookup],
   );
 
-  // The comparison as the queries and a save send it; null with no budget profile.
+  // What the queries and a save send; null until the profiles and the current column are known.
   const relocInput = useMemo(
     () =>
       effectiveCurrentProfileId === undefined ||
-      effectiveTargetProfileId === undefined
+      effectiveTargetProfileId === undefined ||
+      currentArmColumn === null
         ? null
         : {
             currentProfileId: effectiveCurrentProfileId,
-            currentBudgetColumn: relocCurrentCol,
+            currentBudgetColumn: currentArmColumn,
             currentExpenseOverride: relocCurrentOverride
               ? parseFloat(relocCurrentOverride)
               : null,
@@ -207,7 +209,7 @@ export function ToolsContent() {
           },
     [
       effectiveCurrentProfileId,
-      relocCurrentCol,
+      currentArmColumn,
       relocCurrentOverride,
       effectiveTargetProfileId,
       relocTargetCol,
@@ -254,9 +256,7 @@ export function ToolsContent() {
     setRelocMoveYearInput(loadedMoveYear != null ? String(loadedMoveYear) : "");
   }, []);
 
-  // Save / Save As / Delete handlers wiring mutations.
-  // Kept in the parent so the mutation hooks + tRPC cache invalidation stay
-  // in one place and child components only see plain callbacks.
+  // Save, Save As and Delete: the mutations and their cache invalidation stay here.
   const handleSaveClick = useCallback(() => {
     if (selectedScenarioId) {
       const existing = scenariosQuery.data?.find(
@@ -366,7 +366,7 @@ export function ToolsContent() {
               budgetInfo={relocQuery.data.budgetInfo}
               effectiveCurrentProfileId={relocInput.currentProfileId}
               setRelocCurrentProfileId={setRelocCurrentProfileId}
-              relocCurrentCol={relocCurrentCol}
+              relocCurrentCol={relocInput.currentBudgetColumn}
               setRelocCurrentCol={setRelocCurrentCol}
               relocCurrentOverride={relocCurrentOverride}
               setRelocCurrentOverride={setRelocCurrentOverride}

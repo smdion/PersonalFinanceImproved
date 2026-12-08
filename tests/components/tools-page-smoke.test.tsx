@@ -221,6 +221,43 @@ describe("ToolsPage smoke", () => {
       expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
   });
 
+  it.each([
+    [1, 1],
+    [3, 1],
+  ])(
+    "the current arm reads the Budget page's active column (%i) until one is picked, inside its profile's columns",
+    async (activeColumn, sent) => {
+      setQuery("budget.listProfiles", [
+        { ...budgetProfiles[0]!, columnLabels: ["Lean", "Standard"] },
+      ]);
+      setQuery("settings.appSettings.list", [
+        { key: "budget_active_column", value: activeColumn },
+      ]);
+      const { ToolsContent } =
+        await import("@/app/(dashboard)/tools/tools-content");
+      render(<ToolsContent />);
+
+      const inputs = queryCalls("projection.computeRelocationAnalysis");
+      expect(inputs.at(-1)).toMatchObject({
+        currentBudgetColumn: sent,
+        relocationBudgetColumn: 1,
+      });
+    },
+  );
+
+  it("waits for the active column before it sends an unpicked current arm", async () => {
+    setQuery("settings.appSettings.list", undefined);
+    const { ToolsContent } =
+      await import("@/app/(dashboard)/tools/tools-content");
+    render(<ToolsContent />);
+
+    for (const path of [
+      "projection.computeRelocationAnalysis",
+      "projection.computeRelocationFiProjection",
+    ] as const)
+      expect(new Set(queryCalls(path))).toEqual(new Set([skipToken]));
+  });
+
   it("invokes the save-scenario mutation path", async () => {
     const { ToolsContent } =
       await import("@/app/(dashboard)/tools/tools-content");
