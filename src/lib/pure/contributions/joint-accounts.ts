@@ -63,9 +63,8 @@ export function jointAccountRows(
       pctOfSalaryToMax: null,
     });
     const jointViewMetrics = viewOf(annual, matchAnnual);
-    // Live actuals (portfolio permission): YTD is the money in so far;
-    // Year-End adds the rest of the year on this contribution's own
-    // schedule — the same rule as the per-person accounts.
+    // Live actuals (portfolio permission): YTD is the money in so far; Year-End adds the rest of
+    // the year on this contribution's own schedule — the same rule as the per-person accounts.
     const jointActual =
       c.performanceAccountId != null &&
       liveThroughToday.has(c.performanceAccountId)
@@ -90,6 +89,7 @@ export function jointAccountRows(
       overBy: roundToCents(c.cap?.overBy ?? 0),
       capMessages: jointCapMessage ? [jointCapMessage] : [],
       hsaCoverageType: c.hsaCoverageType ?? null,
+      limitCoverage: c.hsaCoverageType ?? null,
       limit: resolveIrsLimit(
         c.accountType,
         householdAge,

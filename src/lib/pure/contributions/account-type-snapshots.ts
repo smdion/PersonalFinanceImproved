@@ -41,14 +41,10 @@ export function accountTypeSnapshots(
   ) => number | null,
   household: CoverageHousehold,
 ) {
-  const coverageFor = (rawCat: string) =>
-    personLimitCoverage(rawCat, household);
-  const getLimitForCategory = (rawCat: string): number =>
-    resolveContributionLimit(rawCat, coverageFor(rawCat));
-
   const accountTypes: AccountTypeSnapshot[] = [];
   for (const [groupKey, data] of Array.from(categoryMap)) {
-    const limit = getLimitForCategory(data.categoryKey);
+    const limitCoverage = personLimitCoverage(data.categoryKey, household);
+    const limit = resolveContributionLimit(data.categoryKey, limitCoverage);
     const employerMatch = roundToCents(data.match);
     const bonusAdd = roundToCents(data.bonus);
     const totalEmployee = roundToCents(data.employee) + bonusAdd;
@@ -73,7 +69,7 @@ export function accountTypeSnapshots(
     if (inPriorYearWindow && cfg?.supportsPriorYearContrib) {
       const pyLimit = resolveContributionPriorYearLimit(
         data.categoryKey,
-        coverageFor(data.categoryKey),
+        limitCoverage,
       );
       if (pyLimit !== null && pyLimit > 0) {
         const amount = roundToCents(ofType.priorYearAmount);
@@ -93,6 +89,7 @@ export function accountTypeSnapshots(
       performanceAccountIds: [...data.performanceAccountIds],
       parentCategory: data.parentCategory,
       limit,
+      limitCoverage,
       hsaCoverageType: combinedCoverage(
         typeRows.map((c) => c.hsaCoverageType ?? null),
       ),

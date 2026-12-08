@@ -177,6 +177,35 @@ describe("ContributionSnapshot", () => {
     expect(screen.getByText(msg)).toBeInTheDocument();
   });
 
+  it("names Family beside an HSA whose limit is sized at Family, a catch-up included", () => {
+    // Made-up figures: a $8,750 family limit plus a $1,000 catch-up.
+    const hsa = (limitCoverage: string) =>
+      makeData({
+        people: [
+          {
+            ...makeData().people[0]!,
+            accountTypes: [
+              makeAccountType({
+                accountType: "HSA",
+                categoryKey: "hsa",
+                groupKey: "hsa",
+                limit: 9750,
+                limitCoverage,
+              }),
+            ],
+          },
+        ],
+        limits: { hsa_family_limit: 8750 },
+      });
+    summary(hsa("family"));
+    const { unmount } = render(<ContributionSnapshot />);
+    expect(screen.getByText("(Family)")).toBeInTheDocument();
+    unmount();
+    summary(hsa("self_only"));
+    render(<ContributionSnapshot />);
+    expect(screen.queryByText("(Family)")).not.toBeInTheDocument();
+  });
+
   it("renders household totals section", () => {
     summary(makeData());
     render(<ContributionSnapshot />);

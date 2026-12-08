@@ -11,8 +11,8 @@ export type AccountTypeSnapshot = {
   categoryKey: string; // base config key for color and IRS limit (e.g. 'brokerage' for all brokerage sub-types, 'espp' for ESPP)
   parentCategory: string; // 'Retirement' or 'Portfolio' — from DB parentCategory column
   limit: number;
-  /** The rows' own HSA coverage (family if any of them has it), not the limit's;
-   *  null for other types or when not set. */
+  limitCoverage: string | null; // the HSA coverage `limit` is sized at (a person's: Family on a shared limit)
+  /** The rows' own HSA coverage (family if any has it), not the limit's; null if none or not HSA. */
   hsaCoverageType: string | null;
   /** How much the configured contributions are over the IRS limit (the
    *  figures above already show the capped amounts). */

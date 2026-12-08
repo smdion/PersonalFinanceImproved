@@ -39,6 +39,7 @@ import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { useContributionSummaryInput } from "@/lib/hooks/use-contribution-summary-input";
 import { renderJointAccount } from "./contribution-snapshot-joint";
 import { JOINT_OWNER_LABEL } from "@/lib/config/display-labels/owners";
+import { HSA_COVERAGE_LABELS } from "@/lib/config/display-labels/contributions";
 
 export function ContributionSnapshot() {
   const { viewMode } = useScenario();
@@ -190,10 +191,6 @@ export function ContributionSnapshot() {
             ? getAccountTypeConfig(categoryKey as AccountCategory)
                 .matchCountsTowardLimit
             : false;
-          const cfg = hasLimit
-            ? getAccountTypeConfig(categoryKey as AccountCategory)
-            : null;
-          const famKey = cfg?.irsLimitKeys?.coverageVariant;
 
           return (
             <div
@@ -208,16 +205,15 @@ export function ContributionSnapshot() {
                       ({JOINT_OWNER_LABEL})
                     </span>
                   )}
-                  {famKey &&
-                  activePeople.some(
+                  {activePeople.some(
                     (p) =>
-                      p.accountTypes.find((a) => a.groupKey === type)?.limit ===
-                      data.limits[famKey],
-                  ) ? (
+                      p.accountTypes.find((a) => a.groupKey === type)
+                        ?.limitCoverage === HSA_FAMILY_COVERAGE,
+                  ) && (
                     <span className="text-faint ml-1 text-xs font-normal">
-                      (Family)
+                      ({HSA_COVERAGE_LABELS[HSA_FAMILY_COVERAGE]})
                     </span>
-                  ) : null}
+                  )}
                 </h3>
               </div>
 

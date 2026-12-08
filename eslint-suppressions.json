@@ -1343,7 +1343,7 @@
   },
   "src/components/contributions/contribution-snapshot.tsx": {
     "@typescript-eslint/consistent-type-assertions": {
-      "count": 4
+      "count": 3
     },
     "max-lines-per-function": {
       "count": 3
@@ -3595,7 +3595,7 @@
       "count": 3
     },
     "ratchet/no-abbreviation": {
-      "count": 7
+      "count": 5
     },
     "ratchet/no-unregistered-fallback": {
       "count": 5

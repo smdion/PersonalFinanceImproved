@@ -48,7 +48,7 @@
     "src/components/contributions/contribution-accounts-card.tsx": 652,
     "src/components/contributions/contribution-accounts-contrib-row.tsx": 649,
     "src/components/contributions/contribution-accounts.tsx": 415,
-    "src/components/contributions/contribution-snapshot.tsx": 591,
+    "src/components/contributions/contribution-snapshot.tsx": 587,
     "src/components/contributions/contributions-section.tsx": 414,
     "src/components/dashboard/contributions-card.tsx": 574,
     "src/components/dashboard/linked-balance-card.tsx": 428,
@@ -259,7 +259,7 @@
     "src/lib/pure/advice/milestones/wealth.ts": 157,
     "src/lib/pure/budget/active-profile.ts": 8,
     "src/lib/pure/budget/annual-total.ts": 49,
-    "src/lib/pure/contributions/account-type-snapshots.ts": 236,
+    "src/lib/pure/contributions/account-type-snapshots.ts": 233,
     "src/lib/pure/contributions/accumulation-order.ts": 28,
     "src/lib/pure/contributions/cap-pass.ts": 186,
     "src/lib/pure/contributions/category-totals.ts": 150,
@@ -559,8 +559,8 @@
       "ContributionAccountsSettings": 383
     },
     "src/components/contributions/contribution-snapshot.tsx": {
-      "ContributionSnapshot": 549,
-      "ContributionSnapshot.map()": 378,
+      "ContributionSnapshot": 544,
+      "ContributionSnapshot.map()": 373,
       "ContributionSnapshot.map().map()": 314
     },
     "src/components/contributions/contributions-section.tsx": {
