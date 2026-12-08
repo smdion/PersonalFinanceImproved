@@ -148,7 +148,7 @@
     "src/components/retirement-projection/projection-card/decumulation-panel.tsx": 51,
     "src/components/retirement-projection/projection-card/display-controls.tsx": 59,
     "src/components/retirement-projection/projection-card/display-secondary-row.tsx": 152,
-    "src/components/retirement-projection/projection-card/dollars-pills.tsx": 127,
+    "src/components/retirement-projection/projection-card/dollars-pills.tsx": 39,
     "src/components/retirement-projection/projection-card/engine-notices.tsx": 61,
     "src/components/retirement-projection/projection-card/hero-panel.tsx": 37,
     "src/components/retirement-projection/projection-card/loader-strip.tsx": 60,
