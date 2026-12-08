@@ -215,30 +215,30 @@ describe("LinkedBalanceCard daily change notes", () => {
         {
           key: "hsa",
           performanceAccountId: 4,
-          label: "Joanna HSA (Voya)",
-          account: "Joanna HSA (Voya)",
+          label: "Sam HSA (Voya)",
+          account: "Sam HSA (Voya)",
           institution: "Voya Financial",
           changed: [
-            { day: "2026-11-11", balance: -151.08 },
-            { day: "2026-11-06", balance: 40 },
-            { day: "2026-11-05", balance: 860 },
+            { day: "2026-11-11", balance: -137.25 },
+            { day: "2026-11-06", balance: 25 },
+            { day: "2026-11-05", balance: 700 },
           ],
         },
         {
           key: "part:7:trad",
           performanceAccountId: 7,
-          label: "Joint IRA (Vanguard) — Joanna — Traditional",
+          label: "Joint IRA (Vanguard) — Sam — Traditional",
           account: "Joint IRA (Vanguard)",
           institution: "Vanguard",
-          changed: [{ day: "2026-11-06", balance: 1686 }],
+          changed: [{ day: "2026-11-06", balance: 1500 }],
         },
         {
           key: "part:7:roth",
           performanceAccountId: 7,
-          label: "Joint IRA (Vanguard) — Joanna — Roth",
+          label: "Joint IRA (Vanguard) — Sam — Roth",
           account: "Joint IRA (Vanguard)",
           institution: "Vanguard",
-          changed: [{ day: "2026-11-06", balance: 12 }],
+          changed: [{ day: "2026-11-06", balance: 20 }],
         },
       ],
     });
@@ -248,14 +248,14 @@ describe("LinkedBalanceCard daily change notes", () => {
       </TooltipProvider>,
     );
     const line = screen.getByText(
-      "Not in daily changes (no holdings): Joanna HSA (Voya) and Joint IRA (Vanguard)",
+      "Not in daily changes (no holdings): Sam HSA (Voya) and Joint IRA (Vanguard)",
     );
     expect(line.getAttribute("title")).toBe(
-      "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Joanna HSA (Voya) Nov 11 −$151.08, Nov 6 +$40.00, Nov 5 +$860.00; Joint IRA (Vanguard) Nov 6 +$1,698.00.",
+      "These send balances but no holdings, so market moves and money paid in can't be split. Balance changes: Sam HSA (Voya) Nov 11 −$137.25, Nov 6 +$25.00, Nov 5 +$700.00; Joint IRA (Vanguard) Nov 6 +$1,520.00.",
     );
     // Only that line names one, by name or by "holdings".
     expect(screen.getAllByText(/holdings/)).toHaveLength(1);
-    expect(screen.getAllByText(/Joint IRA|Joanna HSA/)).toHaveLength(1);
+    expect(screen.getAllByText(/Joint IRA|Sam HSA/)).toHaveLength(1);
     // What differs by line stays on its line.
     expect(screen.getByText("Fidelity change not in yet")).toBeInTheDocument();
     expect(screen.getByText("excludes Voya")).toBeInTheDocument();

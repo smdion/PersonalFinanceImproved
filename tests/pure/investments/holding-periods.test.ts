@@ -186,24 +186,24 @@ describe("periodOn", () => {
 
 // A joint IRA reported per part (one feed per person) vs a 401(k) whose
 // parts share one whole-account feed (fictional accounts).
-const SEAN_ROTH = "5_taxFree__1";
-const JO_ROTH = "5_taxFree__2";
+const ALEX_ROTH = "5_taxFree__1";
+const SAM_ROTH = "5_taxFree__2";
 
 describe("holding history per part", () => {
   it("each part of a split account gets its own observed periods — never a pooled mix", () => {
     const p = deriveObservedPeriods(
       [
-        ...day("2026-10-12", { 1: 600 }, 5, SEAN_ROTH, 4),
-        ...day("2026-10-12", { 2: 400 }, 5, JO_ROTH, 5),
-        ...day("2026-10-13", { 1: 610 }, 5, SEAN_ROTH, 4),
-        ...day("2026-10-13", { 2: 395 }, 5, JO_ROTH, 5),
+        ...day("2026-10-12", { 1: 600 }, 5, ALEX_ROTH, 4),
+        ...day("2026-10-12", { 2: 400 }, 5, SAM_ROTH, 5),
+        ...day("2026-10-13", { 1: 610 }, 5, ALEX_ROTH, 4),
+        ...day("2026-10-13", { 2: 395 }, 5, SAM_ROTH, 5),
       ],
       new Map([[5, "2026-10-13"]]),
     );
     expect(p.map((x) => [x.subKey, x.start, x.end, x.weights]).sort()).toEqual(
       [
-        [SEAN_ROTH, "2026-10-12", null, { 1: 1 }],
-        [JO_ROTH, "2026-10-12", null, { 2: 1 }],
+        [ALEX_ROTH, "2026-10-12", null, { 1: 1 }],
+        [SAM_ROTH, "2026-10-12", null, { 2: 1 }],
       ].sort(),
     );
   });
@@ -231,9 +231,9 @@ describe("holding history per part", () => {
 
   it("a part's feed a trading day behind the others stays open; a stale one closes", () => {
     const rows = [
-      ...day("2026-10-12", { 1: 600 }, 5, SEAN_ROTH, 4),
-      ...day("2026-10-12", { 2: 400 }, 5, JO_ROTH, 5),
-      ...day("2026-10-13", { 1: 610 }, 5, SEAN_ROTH, 4), // Joanna's feed is a day behind
+      ...day("2026-10-12", { 1: 600 }, 5, ALEX_ROTH, 4),
+      ...day("2026-10-12", { 2: 400 }, 5, SAM_ROTH, 5),
+      ...day("2026-10-13", { 1: 610 }, 5, ALEX_ROTH, 4), // Sam's feed is a day behind
     ];
     const behind = deriveObservedPeriods(rows, new Map([[5, "2026-10-13"]]));
     expect(behind.every((x) => x.end === null)).toBe(true);
@@ -246,8 +246,8 @@ describe("accountSplits", () => {
   it("split when a counted feed is linked to a part; 401(k)-style whole feeds aren't", () => {
     const s = accountSplits(
       [
-        { performanceAccountId: 5, subKey: SEAN_ROTH },
-        { performanceAccountId: 5, subKey: JO_ROTH },
+        { performanceAccountId: 5, subKey: ALEX_ROTH },
+        { performanceAccountId: 5, subKey: SAM_ROTH },
         { performanceAccountId: 1, subKey: null },
       ],
       [],
@@ -256,14 +256,17 @@ describe("accountSplits", () => {
   });
 
   it("sticky: part periods keep it split after its part feeds are unlinked", () => {
-    const s = accountSplits([], [{ performanceAccountId: 5, subKey: JO_ROTH }]);
+    const s = accountSplits(
+      [],
+      [{ performanceAccountId: 5, subKey: SAM_ROTH }],
+    );
     expect(s.get(5)).toEqual({ conflict: false });
   });
 
   it("part periods with only a whole-account feed now: not split (those periods are orphaned)", () => {
     const s = accountSplits(
       [{ performanceAccountId: 5, subKey: null }],
-      [{ performanceAccountId: 5, subKey: JO_ROTH }],
+      [{ performanceAccountId: 5, subKey: SAM_ROTH }],
     );
     expect(s.has(5)).toBe(false);
     expect(historyHolders([5], s, new Map()).map((h) => h.subKey)).toEqual([
@@ -274,15 +277,15 @@ describe("accountSplits", () => {
   it("part feeds and a whole-account feed at once: a conflict, not guessed", () => {
     const s = accountSplits(
       [
-        { performanceAccountId: 5, subKey: SEAN_ROTH },
+        { performanceAccountId: 5, subKey: ALEX_ROTH },
         { performanceAccountId: 5, subKey: null },
       ],
       [],
     );
     expect(s.get(5)).toEqual({ conflict: true });
     expect(
-      historyHolders([5], s, new Map([[5, [SEAN_ROTH]]])).map((h) => h.subKey),
-    ).toEqual([SEAN_ROTH, null]);
+      historyHolders([5], s, new Map([[5, [ALEX_ROTH]]])).map((h) => h.subKey),
+    ).toEqual([ALEX_ROTH, null]);
   });
 });
 
@@ -291,13 +294,13 @@ describe("historyHolders", () => {
     const h = historyHolders(
       [1, 5],
       new Map([[5, { conflict: false }]]),
-      new Map([[5, [JO_ROTH, "5_preTax__1", SEAN_ROTH]]]),
+      new Map([[5, [SAM_ROTH, "5_preTax__1", ALEX_ROTH]]]),
     );
     expect(h).toEqual([
       { performanceAccountId: 1, subKey: null },
-      { performanceAccountId: 5, subKey: JO_ROTH },
+      { performanceAccountId: 5, subKey: SAM_ROTH },
       { performanceAccountId: 5, subKey: "5_preTax__1" },
-      { performanceAccountId: 5, subKey: SEAN_ROTH },
+      { performanceAccountId: 5, subKey: ALEX_ROTH },
     ]);
   });
 });
@@ -308,27 +311,27 @@ describe("partSharesOn", () => {
       date: "2019-08-03",
       amounts: new Map([
         ["5_preTax__1", 600],
-        [JO_ROTH, 400],
+        [SAM_ROTH, 400],
       ]),
     },
     {
       date: "2021-01-02",
       amounts: new Map([
-        [SEAN_ROTH, 300],
-        [JO_ROTH, 100],
+        [ALEX_ROTH, 300],
+        [SAM_ROTH, 100],
       ]),
     },
   ];
   it("uses the latest snapshot on or before the day; a part missing from it has 0", () => {
     const s = partSharesOn(snaps, "2022-05-01");
-    expect(s.get(SEAN_ROTH)).toBeCloseTo(0.75, 9);
-    expect(s.get(JO_ROTH)).toBeCloseTo(0.25, 9);
+    expect(s.get(ALEX_ROTH)).toBeCloseTo(0.75, 9);
+    expect(s.get(SAM_ROTH)).toBeCloseTo(0.25, 9);
     expect(s.has("5_preTax__1")).toBe(false);
   });
   it("before the first snapshot, the earliest one's shares", () => {
     const s = partSharesOn(snaps, "2017-03-01");
     expect(s.get("5_preTax__1")).toBeCloseTo(0.6, 9);
-    expect(s.has(SEAN_ROTH)).toBe(false);
+    expect(s.has(ALEX_ROTH)).toBe(false);
   });
   it("no snapshots: no shares", () => {
     expect(partSharesOn([], "2022-01-01").size).toBe(0);

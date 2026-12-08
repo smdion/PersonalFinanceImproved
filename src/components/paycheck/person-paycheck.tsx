@@ -11,7 +11,7 @@ import {
 import { payPeriodLabel } from "@/lib/config/display-labels";
 import { PayStub } from "./pay-stub";
 import { AnnualSummary } from "./annual-summary";
-import { BonusSection } from "./bonus-section";
+import { BonusSection, HeaderPayCaptions } from "./bonus-section";
 import { splitLineLabel } from "./deduction-row";
 import { isPreTax } from "@/lib/pure/paycheck/taxable-wages";
 import { TaxWithholdingSection } from "./tax-withholding-section";
@@ -284,7 +284,7 @@ export function PersonPaycheck({
               isEditable={!readOnly && !salaryReadOnly}
               hideEditIcon
             />
-            <p className="text-faint text-xs">annual salary</p>
+            <HeaderPayCaptions bonusGross={paycheck.bonusEstimate.bonusGross} />
           </div>
         </div>
       </div>

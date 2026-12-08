@@ -345,10 +345,8 @@ export function ProjectionHeroKpis({ state }: { state: ProjectionState }) {
           coastFireSimulationResult={
             coastFireSimulationQuery.data?.result ?? undefined
           }
-          coastFireSimulationLoading={
-            coastFireSimulationQuery.isLoading ||
-            coastFireSimulationQuery.isFetching
-          }
+          coastFireSimulationLoading={coastFireSimulationQuery.isFetching}
+          onRunSimulation={state.startCoastFireRun}
           coastFireSimulationComputedAt={
             coastFireSimulationQuery.data?.computedAt
           }

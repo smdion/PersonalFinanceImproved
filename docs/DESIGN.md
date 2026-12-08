@@ -361,10 +361,10 @@ The relocation decision tool (`lib/pure/retirement/relocation.ts`) compares two 
 
 **How purchases affect the projection:**
 
-1. **Purchase year**: retirement money (the Retirement-parented balance the calculator starts from) pays `purchasePrice × downPaymentPercent` (cash outlay) and gets `saleProceeds`. Net impact shown in `largePurchaseImpact`.
+1. **Purchase year**: in the analysis card (`calculateRelocation`), retirement money (the Retirement-parented balance the calculator starts from) pays `purchasePrice × downPaymentPercent` (cash outlay) and gets `saleProceeds`. The FI projection (`computeRelocationFiProjection`) shows that net impact in its `largePurchaseImpact` column only: its balances and earliest move don't pay it yet (CALCULATIONS HH-47, v0.11.3).
 2. **Loan payments**: Monthly amortization payment added to relocation expenses for `loanTermYears` starting at `purchaseYear`.
 3. **Ongoing costs**: Added to relocation expenses from `purchaseYear` onward (permanent).
-4. **FI target**: Increased by ongoing costs (they're retirement expenses too). Loan payments do NOT increase FI target (they end).
+4. **FI target**: Increased by ongoing costs and by the payments of loans still running in the last purchase year (`steadyStateMonthly`), as CALCULATIONS HH-46 says.
 
 ### The Projection Engine
 
@@ -634,7 +634,7 @@ The rules are RULES.md § Data-Driven Architecture.
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `src/lib/config/account-types.ts`                   | `ACCOUNT_TYPE_CONFIG`, `AccountCategory` (its keys) + every derived helper and predicate         |
 | `src/lib/pure/accounts/account-balance.ts`          | Balance-structure helpers (Traditional, Roth, basis)                                             |
-| `src/lib/config/display-labels/`                    | Label maps and performance-category constants, one file per area; `index.ts` re-exports them     |
+| `src/lib/config/display-labels/`                    | Label maps and performance constants by area; `index.ts` re-exports all but `coast-fire-run.ts`  |
 | `src/lib/config/account-types.types.ts`             | `AccountTypeConfig` (the entry shape), `AccountBalance` union                                    |
 | `src/lib/constants.ts`                              | App-wide defaults and thresholds                                                                 |
 | `src/lib/config/filing-status.ts`                   | Return and W-4 filing statuses (types, order) and the per-status rules table; no Zod             |

@@ -36,7 +36,10 @@ vi.mock("@/components/paycheck/annual-summary", () => ({
 vi.mock("@/components/paycheck/other-pay-section", () => ({
   OtherPaySection: () => <div data-testid="other-pay" />,
 }));
-vi.mock("@/components/paycheck/bonus-section", () => ({
+vi.mock("@/components/paycheck/bonus-section", async (importOriginal) => ({
+  ...(await importOriginal<
+    typeof import("@/components/paycheck/bonus-section")
+  >()),
   BonusSection: () => <div data-testid="bonus-section">BonusSection</div>,
 }));
 
@@ -171,6 +174,27 @@ describe("PersonPaycheck", () => {
   it("renders salary via InlineEdit", () => {
     render(<PersonPaycheck {...defaultProps} />);
     expect(screen.getByText("$120,000")).toBeInTheDocument();
+  });
+
+  it("shows the bonus right below the annual salary, the figure the card computes", () => {
+    render(<PersonPaycheck {...defaultProps} />);
+    const salaryCaption = screen.getByText("annual salary");
+    const bonus = screen.getByText("$12,000 bonus");
+    expect(salaryCaption.nextElementSibling).toBe(bonus);
+  });
+
+  it("shows no bonus in the header when the bonus is $0", () => {
+    render(
+      <PersonPaycheck
+        {...defaultProps}
+        paycheck={{
+          ...basePaycheck,
+          bonusEstimate: { ...basePaycheck.bonusEstimate, bonusGross: 0 },
+        }}
+      />,
+    );
+    expect(screen.getByText("annual salary")).toBeInTheDocument();
+    expect(screen.queryByText(/ bonus$/)).toBeNull();
   });
 
   it("composes the pay stub, annual summary and contributions sections", () => {

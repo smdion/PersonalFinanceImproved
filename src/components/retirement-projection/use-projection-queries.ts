@@ -1,5 +1,5 @@
 /** Data fetching and mutations for the projection card — deterministic engine query, Monte Carlo queries with prefetch, salary/budget override CRUD, and glide-path mutations. */
-import { useMemo, useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useReducer, useRef, useState } from "react";
 import { trpc, type RouterOutputs } from "@/lib/trpc";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useBoundedPollInterval } from "@/components/retirement-projection/use-bounded-poll-interval";
@@ -23,7 +23,7 @@ import { simulationDollars } from "@/lib/pure/simulation/dollars";
 import type { ProjectionFormState } from "./use-projection-form-state";
 import type { UseProjectionStateProps } from "./use-projection-state.types";
 import { filterYearByParentCategory } from "./parent-category-filter";
-import { viewSimulation } from "./simulation-line-view";
+import { coastFireRunPending, viewSimulation } from "./simulation-line-view";
 import { profileSelectionFrom } from "@/lib/pure/household/profile-selection";
 
 type CoastFireProbeResult = NonNullable<
@@ -484,11 +484,11 @@ export function useProjectionQueries(
       },
     );
 
-  // The Coast FIRE Simulation runs on demand once a Coast FIRE scenario is
-  // selected, or always with `coastFireSimulationAutoloadEnabled`. Kept in step
-  // with `inCoastFireScenario` below; index.tsx's progress strip reads it.
+  // Coast FIRE's one Simulation run starts with its scenario, the card's Run or the autoload toggle.
+  const [coastFireRunAsked, startCoastFireRun] = useReducer(() => true, false);
   const coastFireSimulationQueryEnabled =
     coastFireSimulationAutoloadEnabled ||
+    coastFireRunAsked ||
     projectionView === "coastFire" ||
     projectionView === "coastFireToday";
   const coastFireSimulationQuery =
@@ -503,9 +503,8 @@ export function useProjectionQueries(
         staleTime: 5 * PROJECTION_STALE_TIME_MS,
       },
     );
-  // Live progress of the Coast FIRE binary search's current probe (resets to 0
-  // per probe); also polls during a manual re-run, which reuses
-  // coastFireSimulationRunId.
+  // Live progress of the Coast FIRE binary search's current probe (resets to 0 per probe); also
+  // polls during a manual re-run, which reuses coastFireSimulationRunId.
   const coastFireSimulationProgressEnabled =
     coastFireSimulationQuery.isFetching || isRerunning;
   const coastFireSimulationProgressInterval = useBoundedPollInterval(
@@ -686,7 +685,9 @@ export function useProjectionQueries(
   }, [chartRun]);
 
   const mcChartPending =
-    simulationLoading || (!simulationBandsByYear && mcPrefetchQuery.isFetching);
+    simulationLoading ||
+    coastFireRunPending(projectionView, coastFireSimulationQuery) ||
+    (!simulationBandsByYear && mcPrefetchQuery.isFetching);
 
   const simulationDetByYear = useMemo(() => {
     const det = chartRun?.deterministicProjection;
@@ -737,6 +738,7 @@ export function useProjectionQueries(
     mcAutoloadEnabled,
     runMonteCarlo,
     coastFireSimulationAutoloadEnabled,
+    startCoastFireRun,
     runCoastFireSimulation,
     rerunAllMc,
     isRerunning,

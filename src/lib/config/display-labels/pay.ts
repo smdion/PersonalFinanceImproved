@@ -10,6 +10,9 @@ export const PAY_PERIOD_LABELS: Record<PayPeriod, string> = {
   semimonthly: "Semimonthly",
   monthly: "Monthly",
 };
+/** The Paycheck card header's caption for the year's bonus, under the annual salary. */
+export const HEADER_BONUS_LABEL = "bonus";
+
 /** The label for a stored pay period; an unknown one is shown as stored. */
 export function payPeriodLabel(payPeriod: string): string {
   return isPayPeriod(payPeriod) ? PAY_PERIOD_LABELS[payPeriod] : payPeriod;

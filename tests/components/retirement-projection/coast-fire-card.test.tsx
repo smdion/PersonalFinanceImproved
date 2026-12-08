@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { CoastFireCard } from "@/components/retirement-projection/coast-fire-card";
 
 // Smoke test for CoastFireCard — covers its distinct deterministic-status
@@ -111,7 +111,7 @@ describe("CoastFireCard", () => {
     expect(screen.queryByText(/Already retired/)).not.toBeInTheDocument();
   });
 
-  it("renders 'Already ✓' when deterministic status is already_coast", () => {
+  it("before the run, Baseline's 'already' is marked as Baseline's, in a neutral color, with no ✓", () => {
     setDeterministic({
       coastFireAge: null,
       status: "already_coast",
@@ -121,11 +121,13 @@ describe("CoastFireCard", () => {
     render(
       <CoastFireCard ageLabel={(age) => `Age ${age}`} input={baseInput} />,
     );
-    expect(screen.getByText("Already ✓")).toBeInTheDocument();
+    const headline = screen.getByText("Baseline: already there");
+    expect(headline).not.toHaveClass("text-green-500");
+    expect(screen.queryByText(/✓/)).toBeNull();
     expect(screen.getByText(/60,000/)).toBeInTheDocument();
   });
 
-  it("renders the found age when deterministic status is found", () => {
+  it("before the run, Baseline's year is marked as Baseline's", () => {
     setDeterministic({
       coastFireAge: 52,
       status: "found",
@@ -135,7 +137,41 @@ describe("CoastFireCard", () => {
     render(
       <CoastFireCard ageLabel={(age) => `Age ${age}`} input={baseInput} />,
     );
-    expect(screen.getByText("Age 52")).toBeInTheDocument();
+    expect(screen.getByText("Baseline: Age 52")).toBeInTheDocument();
+    expect(screen.getByText(/vs \$45,000.* expenses/)).toBeInTheDocument();
+  });
+
+  it("after the run, the combined answer says when the simulation last ran", () => {
+    setDeterministic({
+      coastFireAge: null,
+      status: "already_coast",
+      sustainableWithdrawalToday: 60000,
+      projectedExpensesAtRetirementToday: 50000,
+    });
+    render(
+      <CoastFireCard
+        ageLabel={(age) => `Age ${age}`}
+        input={baseInput}
+        coastFireSimulationComputedAt={new Date().toISOString()}
+        coastFireSimulationResult={{
+          coastFireAge: null,
+          status: "already_coast",
+          successRate: 0.95,
+          stopNowSuccessRate: 0.95,
+          spendingStabilityRate: 0.8,
+          confidenceThreshold: 0.9,
+          retired: false,
+          warning: null,
+          stopNowPenaltyAvoidedShortfallRate: 0,
+          stopNowMedianPenaltyAvoidedShortfallPV: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText("Already ✓")).toHaveClass("text-green-500");
+    expect(screen.queryByText(/^Baseline:/)).toBeNull();
+    expect(
+      screen.getByText("Simulated, last run just now"),
+    ).toBeInTheDocument();
   });
 
   it("renders the combined baseline+simulated status once the MC result is available", () => {
@@ -246,6 +282,97 @@ describe("CoastFireCard", () => {
       />,
     );
     expect(screen.getByText("Running simulations...")).toBeInTheDocument();
+  });
+
+  describe("before the Coast FIRE run", () => {
+    const found = {
+      coastFireAge: 52,
+      status: "found" as const,
+      sustainableWithdrawalToday: 40000,
+      projectedExpensesAtRetirementToday: 45000,
+    };
+
+    it("says the simulated answer hasn't run and offers Run, which starts the shared run", () => {
+      setDeterministic(found);
+      const onRunSimulation = vi.fn();
+      render(
+        <CoastFireCard
+          ageLabel={(age) => `Age ${age}`}
+          input={baseInput}
+          onRunSimulation={onRunSimulation}
+        />,
+      );
+      expect(screen.getByText(/not run yet/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Run" }));
+      expect(onRunSimulation).toHaveBeenCalledTimes(1);
+    });
+
+    it("offers no Run while the run is in progress", () => {
+      setDeterministic(found);
+      render(
+        <CoastFireCard
+          ageLabel={(age) => `Age ${age}`}
+          input={baseInput}
+          onRunSimulation={() => {}}
+          coastFireSimulationLoading
+        />,
+      );
+      expect(screen.getByText("Running simulations...")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
+    });
+
+    it("keeps the not-configured line in place of Run", () => {
+      setDeterministic(found);
+      render(
+        <CoastFireCard
+          ageLabel={(age) => `Age ${age}`}
+          input={baseInput}
+          onRunSimulation={() => {}}
+          coastFireSimulationNotConfigured="no_presets"
+        />,
+      );
+      expect(screen.getByText(/No simulation preset/)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
+    });
+
+    it("offers no Run where the card has no run to start (the Baseline-only hero)", () => {
+      setDeterministic(found);
+      render(
+        <CoastFireCard ageLabel={(age) => `Age ${age}`} input={baseInput} />,
+      );
+      expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
+      expect(screen.queryByText(/not run yet/)).toBeNull();
+    });
+  });
+
+  it("offers no Run once the run is here", () => {
+    setDeterministic({
+      coastFireAge: 52,
+      status: "found",
+      sustainableWithdrawalToday: 40000,
+      projectedExpensesAtRetirementToday: 45000,
+    });
+    render(
+      <CoastFireCard
+        ageLabel={(age) => `Age ${age}`}
+        input={baseInput}
+        onRunSimulation={() => {}}
+        coastFireSimulationResult={{
+          coastFireAge: 55,
+          status: "found",
+          successRate: 0.92,
+          stopNowSuccessRate: 0.6,
+          spendingStabilityRate: 0.8,
+          confidenceThreshold: 0.9,
+          retired: false,
+          warning: null,
+          stopNowPenaltyAvoidedShortfallRate: 0,
+          stopNowMedianPenaltyAvoidedShortfallPV: 0,
+        }}
+      />,
+    );
+    expect(screen.queryByRole("button", { name: "Run" })).toBeNull();
+    expect(screen.queryByText(/not run yet/)).toBeNull();
   });
 
   it("says why there's no simulated answer when the Simulation can't run", () => {

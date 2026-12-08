@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   baselineRateNote,
+  coastFireRunPending,
   showsSimulationLine,
   viewSimulation,
   type ProjectionView,
@@ -75,6 +76,38 @@ describe("viewSimulation", () => {
           chartRunIsPreview: false,
           inputs: undefined,
         });
+    },
+  );
+});
+
+describe("coastFireRunPending", () => {
+  const idle = { data: undefined, isFetching: false, isError: false };
+  const done = { data: { result: null }, isFetching: false, isError: false };
+
+  it.each<ProjectionView>(["coastFire", "coastFireToday"])(
+    "the %s view waits for the run: before it starts, while it runs, never once it is here",
+    (view) => {
+      expect(coastFireRunPending(view, idle)).toBe(true);
+      expect(coastFireRunPending(view, { ...idle, isFetching: true })).toBe(
+        true,
+      );
+      // A new input's run, with the last result as placeholder data.
+      expect(coastFireRunPending(view, { ...done, isFetching: true })).toBe(
+        true,
+      );
+      expect(coastFireRunPending(view, done)).toBe(false);
+      // A failed run doesn't leave the chart waiting.
+      expect(coastFireRunPending(view, { ...idle, isError: true })).toBe(false);
+    },
+  );
+
+  it.each<ProjectionView>(["baseline", "coastFireCustom", "rateSeeded"])(
+    "the %s view never waits on the Coast FIRE run",
+    (view) => {
+      expect(coastFireRunPending(view, idle)).toBe(false);
+      expect(coastFireRunPending(view, { ...idle, isFetching: true })).toBe(
+        false,
+      );
     },
   );
 });
