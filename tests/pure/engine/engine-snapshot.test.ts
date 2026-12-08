@@ -506,6 +506,9 @@ describe("engine snapshot parity", () => {
         brokerage: 0,
       },
     });
+    // The rows want more than 25% of pay: an override's 25% from year 0 caps them.
+    const year0 = input.asOfDate.getFullYear();
+    input.accumulationOverrides = [{ year: year0, contributionRate: 0.25 }];
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
 
@@ -2088,6 +2091,9 @@ describe("engine snapshot parity", () => {
     const input = makeInput({
       contributionSpecs: specs,
     });
+    // The rows want more than 25% of pay: an override's 25% from year 0 caps them.
+    const year0 = input.asOfDate.getFullYear();
+    input.accumulationOverrides = [{ year: year0, contributionRate: 0.25 }];
     const result = calculateProjection(input);
     const metrics = extractMetrics(result);
     // T13: explicit numeric assertions (see fixture 1 comment).

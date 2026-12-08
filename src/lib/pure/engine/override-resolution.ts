@@ -42,6 +42,7 @@ function accumulationDefaultsFor(
 ): ResolvedAccumulationConfig {
   return {
     contributionRate: defaults.contributionRate,
+    contributionRateSet: false,
     routingMode: defaults.routingMode,
     accountOrder: [...defaults.accountOrder],
     accountSplits: { ...defaults.accountSplits },
@@ -72,8 +73,10 @@ export function resolveAccumulationConfig(
     }
 
     // Apply each field independently (sticky-forward)
-    if (o.contributionRate !== undefined)
+    if (o.contributionRate !== undefined) {
       config.contributionRate = o.contributionRate;
+      config.contributionRateSet = true;
+    }
     if (o.routingMode !== undefined) config.routingMode = o.routingMode;
     if (o.accountOrder !== undefined) config.accountOrder = [...o.accountOrder];
     if (o.accountSplits !== undefined) {

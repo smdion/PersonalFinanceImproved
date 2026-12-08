@@ -1869,14 +1869,13 @@ describe("engine invariants", () => {
 
     it("the contribution-rate ceiling caps retirement contributions only", () => {
       const base = overflowInput();
-      // A 10% retirement rate on $200k = $20k a year; the 401(k) spec wants
+      // An override's 10% retirement rate on $200k = $20k a year; the 401(k) spec wants
       // $40k and the Retirement brokerage $5k, the Portfolio brokerage $5k.
       const capped = (portfolioSpec: number): ProjectionInput => ({
         ...base,
-        accumulationDefaults: {
-          ...base.accumulationDefaults,
-          contributionRate: 0.1,
-        },
+        accumulationOverrides: [
+          { year: base.asOfDate.getFullYear(), contributionRate: 0.1 },
+        ],
         contributionSpecs: base.contributionSpecs!.map((sp) =>
           sp.parentCategory === "Portfolio"
             ? { ...sp, value: portfolioSpec / 12, baseAnnual: portfolioSpec }
@@ -1921,10 +1920,9 @@ describe("engine invariants", () => {
       const base = overflowInput();
       const input: ProjectionInput = {
         ...base,
-        accumulationDefaults: {
-          ...base.accumulationDefaults,
-          contributionRate: 0.05,
-        },
+        accumulationOverrides: [
+          { year: base.asOfDate.getFullYear(), contributionRate: 0.05 },
+        ],
       };
       const y0 = asAccumulation(
         calculateProjection(input).projectionByYear[0]!,
@@ -1943,10 +1941,9 @@ describe("engine invariants", () => {
       const base = overflowInput();
       brokerageAddsUp({
         ...base,
-        accumulationDefaults: {
-          ...base.accumulationDefaults,
-          contributionRate: 0.15,
-        },
+        accumulationOverrides: [
+          { year: base.asOfDate.getFullYear(), contributionRate: 0.15 },
+        ],
         contributionSpecs: base.contributionSpecs!.filter(
           (sp) => sp.name !== "Retirement brokerage",
         ),

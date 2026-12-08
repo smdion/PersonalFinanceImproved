@@ -55,6 +55,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -145,6 +146,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -235,6 +237,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -325,6 +328,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -415,6 +419,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -505,6 +510,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -595,6 +601,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -685,6 +692,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -775,6 +783,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -865,6 +874,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -955,6 +965,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1045,6 +1056,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1135,6 +1147,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1225,6 +1238,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1315,6 +1329,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1405,6 +1420,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1495,6 +1511,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1585,6 +1602,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1675,6 +1693,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1765,6 +1784,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1855,6 +1875,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -1945,6 +1966,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2035,6 +2057,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2125,6 +2148,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2215,6 +2239,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2305,6 +2330,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2395,6 +2421,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2485,6 +2512,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2575,6 +2603,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2665,6 +2694,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2755,6 +2785,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2845,6 +2876,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -2935,6 +2967,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,
@@ -3025,6 +3058,7 @@
      "hsa",
      "brokerage"
     ],
+    "contributionRateSet": false,
     "routingMode": "waterfall"
    },
    "hasSalaryOverride": false,

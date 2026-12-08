@@ -101,13 +101,11 @@ export type AccumulationOverride = {
   notes?: string;
 };
 
-/**
- * The fully resolved accumulation config for a single year.
- * Computed by the engine after applying all sticky-forward overrides.
- * Every field is non-optional — all values are known.
- */
+/** One year's accumulation config: the defaults with every sticky-forward override applied. */
 export type ResolvedAccumulationConfig = {
   contributionRate: number;
+  /** An override set the rate (this year or earlier): only such a rate caps the year's money. */
+  contributionRateSet: boolean;
   routingMode: RoutingMode;
   accountOrder: AccountCategory[];
   accountSplits: Record<AccountCategory, number>;

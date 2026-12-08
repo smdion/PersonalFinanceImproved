@@ -7,7 +7,7 @@
  * Ann works until 2035 on 100,000. Her IRA row pays 7,000 a year into her
  * Traditional IRA; the cases read 2027 and later, clear of year 0's share.
  */
-import { describe } from "vitest";
+import { describe, expect, it } from "vitest";
 import { xfail } from "../../fixtures/answer-key";
 import { calculateProjection } from "@/lib/pure/engine";
 import type {
@@ -16,7 +16,10 @@ import type {
   ProjectionInput,
 } from "@/lib/pure/engine/types";
 import { acct, household } from "../fixtures/two-person-household";
-import { paysInto } from "../fixtures/engine-fixtures";
+import {
+  makeAccumulationDefaults,
+  paysInto,
+} from "../fixtures/engine-fixtures";
 import { withAccountId } from "../fixtures/engine-input";
 
 const N44 = `v0.11.3 RN4 N44 "A dollar row grows with its limits as stored, then at the limit growth rate" (Q-RET-NUMBERS-ANSWERS RQ13)`;
@@ -106,5 +109,30 @@ describe("answer key: a dollar row at a limit that stays flat as stored (N44, RQ
       limit2028: 7_140,
       over2028: 142.8,
     },
+  });
+});
+
+describe("answer key: only a rate an override sets caps the year's rows (rate ceiling)", () => {
+  // Ann's 7,000 row is 7% of her flat 100,000 pay, so the plan's own rate is
+  // 7%. The limits, and the row with them, grow 2%: 7,140 in 2027. The plan's
+  // own rate is the rows' share of pay, so it caps nothing. An override's
+  // 7% from 2027 caps the year at 100,000 × 7% = 7,000.
+  const saved2027 = (overrides: Parameters<typeof household>[1]) => {
+    const y = years({
+      limitGrowthRate: 0.02,
+      accumulationDefaults: makeAccumulationDefaults({
+        contributionRate: 0.07,
+      }),
+      ...overrides,
+    }).find((r) => r.year === 2027)!;
+    return y.individualAccountBalances.find((r) => r.name === "Ann IRA")!
+      .contribution;
+  };
+  it("eng/RC1 [ENG-33] the plan's own 7% leaves the row at 7,140", () => {
+    expect(saved2027({})).toBeCloseTo(7_140, 2);
+  });
+  it("eng/RC1:set [ENG-33] an override's 7% caps the row at 7,000", () => {
+    const set = [{ year: 2027, contributionRate: 0.07 }];
+    expect(saved2027({ accumulationOverrides: set })).toBeCloseTo(7_000, 2);
   });
 });

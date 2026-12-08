@@ -11,11 +11,9 @@ import {
   type ContributionState,
 } from "@/lib/pure/contributions/contribution-state";
 
-/**
- * Scales the spec slots' retirement money down to the year's contribution
- * rate, in place. Returns the scale (null under the ceiling) and the
- * overflow by parent, Retirement's part scaled with the slots.
- */
+/** Scales the spec slots' retirement money down to the rate an override set for the year, in
+ *  place. Returns the scale (null under the ceiling) and the overflow by parent, Retirement's part
+ *  scaled with the slots. */
 export function applyRateCeiling(
   slots: AccumulationSlot[],
   contribution: ContributionState,
@@ -24,9 +22,10 @@ export function applyRateCeiling(
   proRate: number,
   specOverflow: OverflowByParent,
 ): { scale: number | null; specOverflow: OverflowByParent } {
-  // The rate ceiling is authoritative: overrides always take effect. It
-  // caps retirement money only; Portfolio-parented specs keep their
-  // amounts, so adding Portfolio savings never shrinks a 401(k).
+  // Only a rate an override sets (or a pause) caps the year. It caps retirement money only;
+  // Portfolio-parented specs keep their amounts, so adding Portfolio savings never shrinks a 401(k).
+  if (!config.contributionRateSet && contribution.kind !== "paused")
+    return { scale: null, specOverflow };
   const portfolioPart = (s: AccumulationSlot) => s.portfolioContrib ?? 0;
   const retirementTotal = roundToCents(
     sumBy(slots, (s) => s.employeeContrib - portfolioPart(s)),

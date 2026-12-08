@@ -472,7 +472,9 @@ const atRate = (contributionRate: number) => {
   const base = worker({ contributionSpecs: specs });
   return {
     ...base,
-    accumulationDefaults: { ...base.accumulationDefaults, contributionRate },
+    accumulationOverrides: [
+      { year: base.asOfDate.getFullYear(), contributionRate },
+    ],
   };
 };
 

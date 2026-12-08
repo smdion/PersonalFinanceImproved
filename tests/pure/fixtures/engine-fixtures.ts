@@ -65,6 +65,7 @@ export function makeAccumulationConfig(
 ): ResolvedAccumulationConfig {
   return {
     contributionRate: 0.25,
+    contributionRateSet: true,
     routingMode: "waterfall",
     accountOrder: ["401k", "403b", "hsa", "ira", "brokerage"],
     accountSplits: {

@@ -65,6 +65,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -155,6 +156,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -245,6 +247,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -335,6 +338,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -425,6 +429,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -515,6 +520,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -605,6 +611,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -695,6 +702,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -785,6 +793,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -875,6 +884,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -965,6 +975,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1055,6 +1066,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1145,6 +1157,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1235,6 +1248,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1325,6 +1339,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1415,6 +1430,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1505,6 +1521,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1595,6 +1612,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1685,6 +1703,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1775,111 +1794,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Avery 401k (Fidelity)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "name": "Avery IRA (Vanguard)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "401k",
-         "name": "Avery 401k (Fidelity)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1985,6 +1900,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2090,6 +2006,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2195,6 +2112,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2300,6 +2218,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2405,6 +2324,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2510,6 +2430,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2615,6 +2536,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2720,6 +2642,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2825,6 +2748,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2930,6 +2854,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3035,6 +2960,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3140,6 +3066,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -3245,6 +3172,113 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Avery 401k (Fidelity)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "name": "Avery IRA (Vanguard)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "401k",
+         "name": "Avery 401k (Fidelity)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8061,6 +8095,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8127,99 +8162,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Avery 401k (Fidelity)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "name": "Avery IRA (Vanguard)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8313,6 +8256,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8406,6 +8350,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8499,6 +8444,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8592,6 +8538,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8685,6 +8632,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8778,6 +8726,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8871,6 +8820,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -8964,6 +8914,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9057,6 +9008,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9150,6 +9102,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9243,6 +9196,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9336,6 +9290,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9429,6 +9384,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9522,6 +9478,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9615,6 +9572,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9708,6 +9666,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9801,6 +9760,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9894,6 +9854,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9987,6 +9948,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10080,6 +10042,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10173,6 +10136,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10266,6 +10230,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10359,6 +10324,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10452,6 +10418,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10545,6 +10512,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10638,6 +10606,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10731,6 +10700,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10824,6 +10794,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10917,6 +10888,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11010,6 +10982,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11103,6 +11076,101 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Avery 401k (Fidelity)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "name": "Avery IRA (Vanguard)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -15737,6 +15805,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -15827,6 +15896,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -15917,6 +15987,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16007,6 +16078,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16097,6 +16169,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16187,111 +16260,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Avery 401k (Fidelity)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "name": "Avery IRA (Vanguard)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "401k",
-         "name": "Avery 401k (Fidelity)",
-         "ownerName": "Avery",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16397,6 +16366,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16502,6 +16472,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16607,6 +16578,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16712,6 +16684,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16817,6 +16790,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -16922,6 +16896,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17027,6 +17002,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17132,6 +17108,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17237,6 +17214,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17342,6 +17320,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17447,6 +17426,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17552,6 +17532,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17657,6 +17638,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17762,6 +17744,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17867,6 +17850,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -17972,6 +17956,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18077,6 +18062,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18182,6 +18168,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18287,6 +18274,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18392,6 +18380,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18497,6 +18486,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18602,6 +18592,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18707,6 +18698,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18812,6 +18804,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -18917,6 +18910,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -19022,6 +19016,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -19127,6 +19122,113 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Avery 401k (Fidelity)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "name": "Avery IRA (Vanguard)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "401k",
+         "name": "Avery 401k (Fidelity)",
+         "ownerName": "Avery",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -23913,6 +24015,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24003,6 +24106,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24093,6 +24197,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24183,6 +24288,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24273,6 +24379,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24363,6 +24470,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24453,6 +24561,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24543,6 +24652,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24633,6 +24743,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24723,6 +24834,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24813,6 +24925,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24903,6 +25016,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -24993,6 +25107,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25083,6 +25198,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25173,6 +25289,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25263,6 +25380,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25353,6 +25471,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25443,6 +25562,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25533,6 +25653,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25623,6 +25744,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25713,6 +25835,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25803,6 +25926,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25893,6 +26017,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -25983,6 +26108,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26073,6 +26199,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26163,6 +26290,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26253,6 +26381,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26343,6 +26472,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26433,6 +26563,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26523,6 +26654,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26613,6 +26745,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26703,6 +26836,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26793,6 +26927,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -26883,6 +27018,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,

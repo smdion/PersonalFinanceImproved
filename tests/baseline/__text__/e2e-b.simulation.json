@@ -63,6 +63,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -173,6 +174,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -283,6 +285,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -393,6 +396,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -503,6 +507,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -613,6 +618,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -723,126 +729,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Jordan 401k (Contoso 401(k) plan)",
-         "ownerName": "Jordan",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "name": "Riley 401k (Fabrikam 401(k) plan)",
-         "ownerName": "Riley",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "name": "Jordan HSA (HealthEquity)",
-         "ownerName": "Jordan",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "ira",
-         "name": "Riley IRA (Vanguard)",
-         "ownerName": "Riley",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "name": "Joint Brokerage (Schwab)",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -963,6 +850,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1083,6 +971,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1203,6 +1092,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1323,6 +1213,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1443,6 +1334,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1563,6 +1455,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1683,6 +1576,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1803,6 +1697,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -1923,6 +1818,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2043,6 +1939,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -2163,6 +2060,128 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Jordan 401k (Contoso 401(k) plan)",
+         "ownerName": "Jordan",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "name": "Riley 401k (Fabrikam 401(k) plan)",
+         "ownerName": "Riley",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "name": "Jordan HSA (HealthEquity)",
+         "ownerName": "Jordan",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "ira",
+         "name": "Riley IRA (Vanguard)",
+         "ownerName": "Riley",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "name": "Joint Brokerage (Schwab)",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "gapDraw": {
@@ -2349,6 +2368,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "gapDraw": {
@@ -9676,6 +9696,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -9769,126 +9790,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Jordan 401k (Contoso 401(k) plan)",
-         "ownerName": "Jordan",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "name": "Riley 401k (Fabrikam 401(k) plan)",
-         "ownerName": "Riley",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "name": "Jordan HSA (HealthEquity)",
-         "ownerName": "Jordan",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "ira",
-         "name": "Riley IRA (Vanguard)",
-         "ownerName": "Riley",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "name": "Joint Brokerage (Schwab)",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10009,6 +9911,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10129,6 +10032,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10249,6 +10153,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10369,6 +10274,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10489,6 +10395,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10609,6 +10516,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10729,6 +10637,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10849,6 +10758,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -10969,6 +10879,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11089,6 +11000,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11209,6 +11121,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11329,6 +11242,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11449,6 +11363,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11569,6 +11484,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11689,6 +11605,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -11809,6 +11726,128 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Jordan 401k (Contoso 401(k) plan)",
+         "ownerName": "Jordan",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "name": "Riley 401k (Fabrikam 401(k) plan)",
+         "ownerName": "Riley",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "name": "Jordan HSA (HealthEquity)",
+         "ownerName": "Jordan",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "ira",
+         "name": "Riley IRA (Vanguard)",
+         "ownerName": "Riley",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "name": "Joint Brokerage (Schwab)",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "gapDraw": {
@@ -11995,6 +12034,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "gapDraw": {
@@ -19298,6 +19338,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -19408,6 +19449,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -19518,6 +19560,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -19628,6 +19671,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -19738,6 +19782,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -19848,126 +19893,7 @@
          "hsa",
          "brokerage"
         ],
-        "routingMode": "waterfall"
-       },
-       "hasSalaryOverride": false,
-       "individualAccountBalances": [
-        {
-         "category": "401k",
-         "name": "Jordan 401k (Contoso 401(k) plan)",
-         "ownerName": "Jordan",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "401k",
-         "name": "Riley 401k (Fabrikam 401(k) plan)",
-         "ownerName": "Riley",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "name": "Jordan HSA (HealthEquity)",
-         "ownerName": "Jordan",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "ira",
-         "name": "Riley IRA (Vanguard)",
-         "ownerName": "Riley",
-         "parentCategory": "Retirement",
-         "roth": {
-          "basisUncertain": false
-         },
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "name": "Joint Brokerage (Schwab)",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "phase": "accumulation",
-       "sliceTotals": [
-        {
-         "category": "401k",
-         "parentCategory": "Retirement",
-         "taxType": "preTax"
-        },
-        {
-         "category": "hsa",
-         "parentCategory": "Retirement",
-         "taxType": "hsa"
-        },
-        {
-         "category": "ira",
-         "parentCategory": "Retirement",
-         "taxType": "taxFree"
-        },
-        {
-         "category": "brokerage",
-         "parentCategory": "Portfolio",
-         "taxType": "afterTax"
-        }
-       ],
-       "slots": [
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "401k"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "403b"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "ira"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "hsa"
-        },
-        {
-         "cappedByAccount": false,
-         "cappedByTaxType": false,
-         "category": "brokerage"
-        }
-       ],
-       "spendingSource": "budget"
-      },
-      {
-       "balanceByAccount": {
-        "401k": {
-         "structure": "roth_traditional"
-        },
-        "403b": {
-         "structure": "roth_traditional"
-        },
-        "brokerage": {
-         "structure": "basis_tracking"
-        },
-        "hsa": {
-         "structure": "single_bucket"
-        },
-        "ira": {
-         "structure": "roth_traditional"
-        }
-       },
-       "config": {
-        "accountOrder": [
-         "401k",
-         "403b",
-         "ira",
-         "hsa",
-         "brokerage"
-        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20088,6 +20014,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20208,6 +20135,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20328,6 +20256,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20448,6 +20377,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20568,6 +20498,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20688,6 +20619,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20808,6 +20740,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -20928,6 +20861,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -21048,6 +20982,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -21168,6 +21103,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -21288,6 +21224,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "hasSalaryOverride": false,
@@ -21408,6 +21345,128 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
+        "routingMode": "waterfall"
+       },
+       "hasSalaryOverride": false,
+       "individualAccountBalances": [
+        {
+         "category": "401k",
+         "name": "Jordan 401k (Contoso 401(k) plan)",
+         "ownerName": "Jordan",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "401k",
+         "name": "Riley 401k (Fabrikam 401(k) plan)",
+         "ownerName": "Riley",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "name": "Jordan HSA (HealthEquity)",
+         "ownerName": "Jordan",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "ira",
+         "name": "Riley IRA (Vanguard)",
+         "ownerName": "Riley",
+         "parentCategory": "Retirement",
+         "roth": {
+          "basisUncertain": false
+         },
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "name": "Joint Brokerage (Schwab)",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "phase": "accumulation",
+       "sliceTotals": [
+        {
+         "category": "401k",
+         "parentCategory": "Retirement",
+         "taxType": "preTax"
+        },
+        {
+         "category": "hsa",
+         "parentCategory": "Retirement",
+         "taxType": "hsa"
+        },
+        {
+         "category": "ira",
+         "parentCategory": "Retirement",
+         "taxType": "taxFree"
+        },
+        {
+         "category": "brokerage",
+         "parentCategory": "Portfolio",
+         "taxType": "afterTax"
+        }
+       ],
+       "slots": [
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "401k"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "403b"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "ira"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "hsa"
+        },
+        {
+         "cappedByAccount": false,
+         "cappedByTaxType": false,
+         "category": "brokerage"
+        }
+       ],
+       "spendingSource": "budget"
+      },
+      {
+       "balanceByAccount": {
+        "401k": {
+         "structure": "roth_traditional"
+        },
+        "403b": {
+         "structure": "roth_traditional"
+        },
+        "brokerage": {
+         "structure": "basis_tracking"
+        },
+        "hsa": {
+         "structure": "single_bucket"
+        },
+        "ira": {
+         "structure": "roth_traditional"
+        }
+       },
+       "config": {
+        "accountOrder": [
+         "401k",
+         "403b",
+         "ira",
+         "hsa",
+         "brokerage"
+        ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "gapDraw": {
@@ -21594,6 +21653,7 @@
          "hsa",
          "brokerage"
         ],
+        "contributionRateSet": false,
         "routingMode": "waterfall"
        },
        "gapDraw": {
@@ -28924,6 +28984,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29034,6 +29095,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29144,6 +29206,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29254,6 +29317,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29364,6 +29428,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29474,6 +29539,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29584,6 +29650,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29694,6 +29761,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29804,6 +29872,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -29914,6 +29983,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30024,6 +30094,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30134,6 +30205,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30244,6 +30316,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30354,6 +30427,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30464,6 +30538,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30574,6 +30649,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30684,6 +30760,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30794,6 +30871,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "hasSalaryOverride": false,
@@ -30904,6 +30982,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "gapDraw": {
@@ -31073,6 +31152,7 @@
         "hsa",
         "brokerage"
        ],
+       "contributionRateSet": false,
        "routingMode": "waterfall"
       },
       "gapDraw": {
