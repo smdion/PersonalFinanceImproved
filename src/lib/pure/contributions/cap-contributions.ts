@@ -30,7 +30,7 @@ export function capContributions<
 >(
   irsLimitYears: IrsLimitYears,
   limitGrowthRate: number,
-  people: readonly { id: number }[],
+  people: readonly { id: number; spousePersonId: number | null }[],
   birthYearByPersonId: Map<number, number>,
   thisYearFiling: { status: string | null },
   asOf: Date,
@@ -51,6 +51,8 @@ export function capContributions<
   const irsLimitPeople = people.map((p) => ({
     id: p.id,
     birthYear: birthYearByPersonId.get(p.id) ?? null,
+    // The stored spouse, only when one is stored (spousePair falls back without it).
+    ...(p.spousePersonId != null && { spouseId: p.spousePersonId }),
   }));
   // This year's caps follow this year's return (the household setting),
   // as the paycheck's do; the projection's brackets keep the profile's.

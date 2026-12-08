@@ -3821,9 +3821,6 @@
     }
   },
   "src/lib/pure/contributions/roth-ira.ts": {
-    "@typescript-eslint/consistent-type-assertions": {
-      "count": 1
-    },
     "ratchet/no-string-closed-set-field": {
       "count": 5
     },

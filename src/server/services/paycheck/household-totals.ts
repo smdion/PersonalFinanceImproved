@@ -33,9 +33,8 @@ export function householdTotals(
     earners.length > 0
       ? sumHouseholdIncome(earners.map((r) => r.earnings!))
       : null;
-  // The household's tax-return filing status — the one the caps use
-  // (loadCapHousehold), never a W-4 on its own: a W-4 status is a
-  // withholding choice (married couples often pick Single).
+  // The return's filing status, the one the caps use (loadCapHousehold), never a W-4
+  // on its own: a W-4 status is a withholding choice (married couples often pick Single).
   const householdFilingStatus = capHousehold.filingStatus || null;
   const householdTax =
     earners.length > 0 && householdFilingStatus
@@ -57,6 +56,7 @@ export function householdTotals(
     limits: limitsRecord,
     people: results.map((r) => ({
       personId: r.person.id,
+      spouseId: r.person.spousePersonId,
       name: r.person.name,
       birthYear: Number(r.person.dateOfBirth.slice(0, 4)),
       earnings: r.earnings,

@@ -39,7 +39,7 @@ import { remainingRoom } from "./contribution-routing";
 type YearCapInput = {
   /** Limits already grown to the year; taxYear = the year (Dec-31 ages). */
   ctx: Omit<CapContext, "people">;
-  people: readonly { id: number; birthYear: number | null }[];
+  people: ProjectionInput["irsLimitCaps"]["people"];
   /** The year's employer money per category — the same dollars the engine
    *  credits; each spec holds its weight of it against the limit (its
    *  `employerShare`, in year 0 by its share of the year: partYearMatchShares). */

@@ -72,7 +72,7 @@ describe("judgeRothIra", () => {
       magi,
       phaseOut: MFJ,
       marginOverride: null,
-      combinedCompensation: true,
+      spouses: [1, 2],
       people,
       ...over,
     })!;
@@ -101,9 +101,7 @@ describe("judgeRothIra", () => {
 
   it("a spouse with no pay can contribute from combined pay (MFJ) but not otherwise", () => {
     expect(judge(150_000).people[1]!.maxDirect).toBe(8000);
-    expect(
-      judge(150_000, { combinedCompensation: false }).people[1]!.maxDirect,
-    ).toBe(0);
+    expect(judge(150_000, { spouses: [] }).people[1]!.maxDirect).toBe(0);
   });
 
   it("together the spouses never pass the couple's combined compensation", () => {
@@ -111,7 +109,7 @@ describe("judgeRothIra", () => {
       magi: 50_000,
       phaseOut: MFJ,
       marginOverride: null,
-      combinedCompensation: true,
+      spouses: [1, 2],
       people: [
         {
           personId: 1,
@@ -139,7 +137,7 @@ describe("judgeRothIra", () => {
       magi: 50_000,
       phaseOut: MFJ,
       marginOverride: null,
-      combinedCompensation: true,
+      spouses: [1, 2],
       people: [
         {
           personId: 1,
@@ -168,7 +166,7 @@ describe("judgeRothIra", () => {
         magi,
         phaseOut: MFJ,
         marginOverride: null,
-        combinedCompensation: false,
+        spouses: [],
         people: [
           {
             personId: 1,
@@ -195,7 +193,7 @@ describe("judgeRothIra", () => {
       magi: 50_000,
       phaseOut: MFJ,
       marginOverride: null,
-      combinedCompensation: true,
+      spouses: [1, 2],
       people: [
         {
           personId: 1,
@@ -222,7 +220,7 @@ describe("judgeRothIra", () => {
         magi: 50_000,
         phaseOut: MFJ,
         marginOverride: null,
-        combinedCompensation: true,
+        spouses: [1, 2],
         people: [
           {
             personId: 1,
@@ -272,6 +270,7 @@ describe("buildRothIraView", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: MFJ,
+        spouses: [1, 2],
         people: [
           {
             personId: 1,
@@ -308,6 +307,7 @@ describe("buildRothIraView", () => {
         rothIra: {
           filingStatus: "MFJ",
           phaseOut: MFJ,
+          spouses: [],
           people: [
             {
               personId: 1,
@@ -341,6 +341,7 @@ describe("buildRothIraView", () => {
         rothIra: {
           filingStatus: "Single",
           phaseOut: MFJ,
+          spouses: [],
           people: [
             {
               personId: 1,
@@ -387,6 +388,7 @@ describe("rothIraSummary", () => {
   const people = [
     {
       personId: 1,
+      spouseId: null,
       name: "A",
       birthYear: 1970,
       earnings: { gross: 120_000, preTaxFederal: 20_000 },
@@ -394,12 +396,33 @@ describe("rothIraSummary", () => {
     },
     {
       personId: 2,
+      spouseId: null,
       name: "B",
       birthYear: 1990,
       earnings: null,
       jobAccountTypes: ["hsa"],
     },
   ];
+
+  it("the spouses: a joint return's pair, the stored one past two people; none otherwise", () => {
+    const parent = { ...people[1]!, personId: 3, name: "C" };
+    const spousesOf = (
+      filingStatus: string,
+      of: Parameters<typeof rothIraSummary>[0]["people"],
+    ) =>
+      rothIraSummary({ filingStatus, taxYear: 2026, limits, people: of })!
+        .spouses;
+    expect(spousesOf("MFJ", people)).toEqual([1, 2]);
+    expect(spousesOf("Single", people)).toEqual([]);
+    // Three people and no stored pair: no spouses (spousePair).
+    expect(spousesOf("MFJ", [...people, parent])).toEqual([]);
+    const linked = [
+      parent,
+      { ...people[0]!, spouseId: 2 },
+      { ...people[1]!, spouseId: 1 },
+    ];
+    expect(spousesOf("MFJ", linked)).toEqual([1, 2]);
+  });
 
   it("phase-out for the filing status; compensation net of pre-tax money; limit by age; employer plan", () => {
     const s = rothIraSummary({
@@ -468,6 +491,7 @@ describe("pro-rata materiality", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: { start: 200_000, end: 210_000 },
+        spouses: [],
         people: [
           {
             personId: 1,
@@ -521,6 +545,7 @@ describe("Roth IRA route", () => {
         rothIra: {
           filingStatus: "MFJ",
           phaseOut: MFJ,
+          spouses: [],
           people: [
             {
               personId: 1,

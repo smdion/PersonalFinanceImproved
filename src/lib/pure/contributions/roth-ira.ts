@@ -10,10 +10,7 @@ import {
   judgeRothIra,
   type RothIraResult,
 } from "@/lib/pure/contributions/roth-ira-judge";
-import {
-  PRO_RATA_MATERIAL_SHARE_OF_IRA_LIMIT,
-  SPOUSAL_IRA_FILING_STATUSES,
-} from "@/lib/config/tax-params";
+import { PRO_RATA_MATERIAL_SHARE_OF_IRA_LIMIT } from "@/lib/config/tax-params";
 
 /** What the Roth IRA MAGI is built from — shown beside the figure. */
 type RothIraMagiParts = {
@@ -99,9 +96,7 @@ export function buildRothIraView(args: {
       magi,
       phaseOut: args.rothIra.phaseOut,
       marginOverride: args.marginOverride,
-      combinedCompensation: (
-        SPOUSAL_IRA_FILING_STATUSES as readonly string[]
-      ).includes(args.rothIra.filingStatus),
+      spouses: args.rothIra.spouses,
       people: args.rothIra.people.flatMap((p) =>
         p.iraLimit === null
           ? []

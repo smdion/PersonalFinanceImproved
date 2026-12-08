@@ -33,7 +33,7 @@ const judge = (magi: number) =>
     magi,
     phaseOut: SINGLE_2026,
     marginOverride: null,
-    combinedCompensation: false,
+    spouses: [],
     people: [
       {
         personId: 1,

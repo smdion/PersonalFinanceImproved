@@ -18,8 +18,7 @@ export function combinedCoverage(
   return coverages.find((c) => c !== null) ?? null;
 }
 
-export const includes = (list: readonly string[], s: string) =>
-  list.includes(s);
+const includes = (list: readonly string[], s: string) => list.includes(s);
 
 /**
  * Whether a household limit with a coverage variant (HSA) is one shared limit: married with

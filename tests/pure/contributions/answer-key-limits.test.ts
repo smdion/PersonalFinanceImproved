@@ -601,7 +601,7 @@ const allowedDirect = (
     magi,
     phaseOut: rothRange(2026, status === "MFJ" ? "mfj" : "single"),
     marginOverride: null,
-    combinedCompensation: status === "MFJ",
+    spouses: [],
     people: [
       {
         personId: 1,
@@ -696,7 +696,68 @@ describe("limits: IRA", () => {
     cents(both.higher, 5_000);
     cents(both.lower, 1_000);
   });
+
+  // 219(c) joins the pay of the two spouses on the joint return only. An
+  // adult parent in the household files their own return: 219(b)(1).
+  it("limits/LMd-a [LIM-11] a parent's pay doesn't fund the spouse's IRA (2026 MFJ, spouses pay 10,000 / none, IRA 7,500; parent pay 50,000): 2,500", () => {
+    // B: min(7,500, 0 + 10,000 − 7,500) = 2,500. The parent's 50,000 isn't
+    // a spouse's pay.
+    cents(householdOfThree(50_000).spouse, 2_500);
+  });
+  it("limits/LMd-b [LIM-11] a parent's unknown pay leaves the spouses' bound (2026 MFJ, as LMd-a, parent pay unknown): 2,500", () => {
+    // The couple's pay is known, so B is held as in LMd-a.
+    cents(householdOfThree(null).spouse, 2_500);
+  });
+  it("limits/LMd-c [LIM-11] the parent is held to their own pay (2026, parent 75, pay 3,000, IRA 7,500): 3,000", () => {
+    // 219(b)(1): min(8,600, 3,000) = 3,000. No spouse's pay joins theirs.
+    cents(householdOfThree(3_000, 7_500).parent, 3_000);
+  });
+  it("limits/LMd-d [LIM-13] the Roth room of a spouse with no pay leaves out a parent's pay (2026 MFJ, spouses pay 10,000 / none; parent pay 50,000; MAGI 60,000): 2,500", () => {
+    // No IRA rows, so the judge sizes each room from pay. Under the range:
+    // A min(7,500, 10,000) = 7,500. B (Worksheet 2-2 line 2, 219(c)):
+    // min(7,500, 0 + 10,000 − 7,500) = 2,500. The parent: own pay, 8,600.
+    const judged = judgeRothIra({
+      magi: 60_000,
+      phaseOut: rothRange(2026, "mfj"),
+      marginOverride: null,
+      spouses: [1, 2],
+      people: [
+        { personId: 1, compensation: 10_000, iraLimit: 7_500 },
+        { personId: 2, compensation: 0, iraLimit: 7_500 },
+        { personId: 3, compensation: 50_000, iraLimit: 8_600 },
+      ].map((p) => ({ ...p, name: "P", otherIraContributions: 0 })),
+    })!;
+    expect(judged.people.map((p) => p.maxDirect)).toEqual([
+      7_500, 2_500, 8_600,
+    ]);
+  });
 });
+
+/**
+ * A couple on a joint return, linked as spouses: A (pay 10,000) puts 7,500
+ * in an IRA, B has no pay. With them lives a parent (75) who files their
+ * own return. B's most, and the parent's IRA money as capped.
+ */
+function householdOfThree(parentPay: number | null, parentIra = 0) {
+  const a = row({ personId: 1, accountType: "ira", regularAnnual: 7_500 });
+  const b = row({ personId: 2, accountType: "ira", regularAnnual: 0 });
+  const c = row({ personId: 3, accountType: "ira", regularAnnual: parentIra });
+  const capped = cap(
+    2026,
+    [
+      { ...person(1, 2026, 45, 10_000), spouseId: 2 },
+      { ...person(2, 2026, 45, 0), spouseId: 1 },
+      person(3, 2026, 75, parentPay),
+    ],
+    [a, b, c],
+    "MFJ",
+  );
+  expect(capped.get(a.id)!.cappedAnnual, "A is held to own pay").toBe(7_500);
+  return {
+    spouse: capped.get(b.id)!.maxEmployee!,
+    parent: capped.get(c.id)!.cappedAnnual,
+  };
+}
 
 // ---------------------------------------------------------------------------
 // F. Roth IRA phase-out (IRC 408A(c)(3); Pub 590-A (2025) Worksheet 2-2)

@@ -34,16 +34,15 @@ import {
 import { activeProfileId } from "@/server/data/active-profile";
 import { loadYearIrsLimits } from "./year-irs-limits";
 
-/**
- * The household's cap context for a request: birth years, the year's limits, `asOf`'s
- * filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps.
- */
+/** The household's cap context for a request: birth years, spouses, the year's limits, `asOf`'s
+ *  filing status (lib/pure/tax/filing-status.ts) and `asOf`; the one source for caps. */
 export async function loadCapHousehold(
   db: Db,
   people: readonly {
     id: number;
     dateOfBirth: string;
     isPrimaryUser: boolean;
+    spousePersonId: number | null;
   }[],
   /** The year's limits; null = the tax year's (`loadYearIrsLimits`). */
   limits: Record<string, number> | null,
@@ -74,6 +73,7 @@ export async function loadCapHousehold(
   return {
     people: people.map((p) => ({
       id: p.id,
+      spouseId: p.spousePersonId,
       birthYear: Number(p.dateOfBirth.slice(0, 4)),
     })),
     limits: yearLimits,

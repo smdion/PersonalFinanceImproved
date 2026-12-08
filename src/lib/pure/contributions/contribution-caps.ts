@@ -9,7 +9,6 @@ import {
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
-import { SPOUSAL_IRA_FILING_STATUSES } from "@/lib/config/tax-params";
 import {
   irsLimitBaseKey,
   irsLimitOrNull,
@@ -17,6 +16,7 @@ import {
 import {
   compensationOf,
   holdIraRowsToCompensation,
+  iraSpouses,
 } from "@/lib/pure/contributions/ira-compensation";
 import { ageInYear } from "@/lib/utils/date";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -24,7 +24,7 @@ import type { CapContext, CapRow } from "./contribution-caps.types";
 import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
 import { keptShare } from "./kept-share";
-import { includes, limitCoverage } from "./limit-coverage";
+import { limitCoverage } from "./limit-coverage";
 
 type CapReason =
   /** Cut to the IRS limit. */
@@ -396,8 +396,8 @@ export function capContributionsByLimitGroup(
       maxOf[i] = Math.min(maxOf[i] ?? Infinity, Math.max(0, room - others));
     }
   };
-  const spousal = includes(SPOUSAL_IRA_FILING_STATUSES, ctx.filingStatus);
-  holdIraRowsToCompensation(bounded, spousal, compensation, rows, holdTo, kept);
+  const spouses = iraSpouses(ctx.filingStatus, ctx.people);
+  holdIraRowsToCompensation(bounded, spouses, compensation, rows, holdTo, kept);
 
   const out = new Map<number, CappedContribution>();
   rows.forEach((r, i) => {

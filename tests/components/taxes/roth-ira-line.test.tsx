@@ -29,6 +29,7 @@ const viewFor = (route: "direct" | "backdoor", preTaxIra: number) =>
     rothIra: {
       filingStatus: "MFJ",
       phaseOut: { start: 200_000, end: 210_000 },
+      spouses: [],
       people: [
         {
           personId: 1,

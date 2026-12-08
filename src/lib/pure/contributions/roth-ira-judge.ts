@@ -73,8 +73,8 @@ export function judgeRothIra(args: {
   phaseOut: { start: number; end: number } | null;
   /** Household setting; null = the phase-out range's width. */
   marginOverride: number | null;
-  /** MFJ: a spouse's IRA can be funded from combined compensation (spousal IRA). */
-  combinedCompensation: boolean;
+  /** The two spouses whose combined compensation funds a spousal IRA (iraSpouses); none: []. */
+  spouses: readonly number[];
   people: RothIraPersonInput[];
 }): RothIraResult | null {
   const { magi, phaseOut } = args;
@@ -88,19 +88,17 @@ export function judgeRothIra(args: {
         : "tooClose";
   // IRA money can't exceed compensation; married filing jointly, the spouse with less pay
   // may use the couple's combined compensation less the other's (IRC 219(c)).
-  const householdCompensation = sumBy(args.people, (p) =>
-    Math.max(0, p.compensation),
-  );
+  const isSpouse = (p: RothIraPersonInput) => args.spouses.includes(p.personId);
+  const spouses = args.people.filter(isSpouse);
   const maxDirect = new Map<number, number>();
-  let compensationLeft = householdCompensation;
+  let compensationLeft = sumBy(spouses, (p) => Math.max(0, p.compensation));
   for (const p of [...args.people].sort(
     (a, b) => b.compensation - a.compensation,
   )) {
     const own = Math.max(0, p.compensation);
-    const lower = args.people.some((o) => o.compensation > p.compensation);
-    const usable =
-      p.iraRoom ??
-      (args.combinedCompensation && lower ? compensationLeft : own);
+    const lower =
+      isSpouse(p) && spouses.some((o) => o.compensation > p.compensation);
+    const usable = p.iraRoom ?? (lower ? compensationLeft : own);
     const base = Math.min(p.iraLimit, usable);
     const other = p.otherIraContributions;
     // Worksheet 2-2 lines 9–11: one limit across both kinds (408A(c)(2)),
@@ -110,7 +108,8 @@ export function judgeRothIra(args: {
       Math.max(0, base - other),
     );
     maxDirect.set(p.personId, allowed);
-    compensationLeft = Math.max(0, compensationLeft - allowed - other);
+    if (isSpouse(p))
+      compensationLeft = Math.max(0, compensationLeft - allowed - other);
   }
   return {
     magi,

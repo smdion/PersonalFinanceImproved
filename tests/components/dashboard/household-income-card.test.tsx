@@ -105,6 +105,7 @@ const summary = {
   rothIra: {
     filingStatus: "Single",
     phaseOut: { start: 60_000, end: 75_000 },
+    spouses: [],
     people: [
       {
         personId: 1,

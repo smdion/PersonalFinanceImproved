@@ -14,6 +14,7 @@ const view = (
     rothIra: {
       filingStatus,
       phaseOut: { start: 200_000, end: 210_000 },
+      spouses: [],
       people: [
         {
           personId: 7,
@@ -159,6 +160,7 @@ describe("recommendationsFromRothIra", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: { start: 200_000, end: 210_000 },
+        spouses: [7, 8],
         people: [person(7, "Ann"), person(8, "Bob")],
       },
       wageAgi: 205_000,
@@ -243,6 +245,7 @@ describe("a backdoor deposit waiting to be converted", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: { start: 200_000, end: 210_000 },
+        spouses: [],
         people: [
           {
             personId: 7,
@@ -310,6 +313,7 @@ describe("a backdoor deposit waiting to be converted", () => {
       rothIra: {
         filingStatus: "MFJ",
         phaseOut: { start: 200_000, end: 210_000 },
+        spouses: [7, 8],
         people: [person(7, "Ann", "direct"), person(8, "Bob", "backdoor")],
       },
       wageAgi: 205_000,
