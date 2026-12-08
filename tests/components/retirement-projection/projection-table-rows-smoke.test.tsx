@@ -59,14 +59,17 @@ function stateFor(
   const form = {
     accumOverrides: [],
     decumOverrides: [],
-    dollarMode: "nominal",
     showAllYears: true,
     personFilter,
     isPersonFiltered: personFilter !== "all",
     projectionView: "baseline",
   } as unknown as ProjectionFormState;
   const { result: derived } = renderHook(() =>
-    useProjectionDerived(form, queries, { withdrawalRate: 0.04, people }),
+    useProjectionDerived(form, queries, {
+      withdrawalRate: 0.04,
+      people,
+      dollarMode: "nominal",
+    }),
   );
   return {
     ...form,

@@ -59,7 +59,6 @@ export function useProjectionQueries(
     setSimulationAssetClassOverrides,
     projectionView,
     coastFireCustomAge,
-    dollarMode,
   } = form;
 
   const {
@@ -72,6 +71,7 @@ export function useProjectionQueries(
     retirementProfileId,
     snapshotId,
     parentCategoryFilter,
+    dollarMode,
   } = props;
 
   const withdrawalRate = withdrawalRateProp;

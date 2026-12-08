@@ -165,7 +165,6 @@ function baseMockState(overrides: Record<string, unknown> = {}): any {
     simulationTaxMode: "simple",
     setSimulationTaxMode: vi.fn(),
     dollarMode: "real",
-    setDollarMode: vi.fn(),
     balanceView: "taxType",
     setBalanceView: vi.fn(),
     contributionView: "account",

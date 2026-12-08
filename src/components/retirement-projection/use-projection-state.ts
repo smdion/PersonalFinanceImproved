@@ -64,6 +64,7 @@ export function useProjectionState(props: UseProjectionStateProps) {
     ...form,
     setAccumOverrides,
     setDecumOverrides,
+    dollarMode: props.dollarMode,
 
     // Queries + mutations
     ...queries,

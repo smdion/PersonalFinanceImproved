@@ -1,4 +1,5 @@
 /** The projection state hook's props and the row shapes it hands its callers. */
+import type { DollarBasis } from "@/lib/config/enum-values";
 
 /** Contribution rate schedule entry derived from engine results, for relocation analysis. */
 export type EngineContributionRate = { year: number; rate: number };
@@ -29,4 +30,6 @@ export type UseProjectionStateProps = {
    *  prop docblock (index.tsx). */
   retirementProfileId?: number | null;
   snapshotId?: number;
+  /** The page's Dollars choice; the page owns it, so every tab shares it. */
+  dollarMode: DollarBasis;
 };

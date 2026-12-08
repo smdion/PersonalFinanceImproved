@@ -9,7 +9,6 @@ import {
   type SetStateAction,
 } from "react";
 import type { AccountCategory } from "@/lib/config/account-types";
-import type { DollarBasis } from "@/lib/config/enum-values";
 import { trpc } from "@/lib/trpc";
 import { type AssetClassOverride } from "@/components/retirement-projection/simulation/mc-simulation-types";
 import {
@@ -138,7 +137,6 @@ export function useProjectionFormState() {
   >(DEFAULT_SIMULATION.taxMode);
   const [simulationAssetClassOverrides, setSimulationAssetClassOverrides] =
     useState<AssetClassOverride[]>([]);
-  const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
   const [balanceView, setBalanceView] = useState<"taxType" | "account">(
     "taxType",
   );
@@ -241,8 +239,6 @@ export function useProjectionFormState() {
     setSimulationTaxMode,
     simulationAssetClassOverrides,
     setSimulationAssetClassOverrides,
-    dollarMode,
-    setDollarMode,
     balanceView,
     setBalanceView,
     contributionView,

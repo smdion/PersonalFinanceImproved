@@ -203,7 +203,6 @@ function makeForm(
   return {
     accumOverrides: [],
     decumOverrides: [],
-    dollarMode: "nominal",
     showAllYears: false,
     personFilter: "all",
     isPersonFiltered: false,
@@ -217,6 +216,7 @@ function makeProps(
 ): UseProjectionStateProps {
   return {
     withdrawalRate: 0.04,
+    dollarMode: "nominal",
     ...overrides,
   };
 }

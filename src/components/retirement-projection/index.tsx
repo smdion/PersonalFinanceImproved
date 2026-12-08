@@ -34,9 +34,9 @@ type ProjectionCardProps = {
    *  every engine query so the chart and table agree with it. */
   retirementProfileId?: number | null;
   snapshotId?: number;
-  /** When provided, overrides the internal dollarMode state (for shared page-level toggle). */
-  dollarMode?: DollarBasis;
-  onDollarModeChange?: (mode: DollarBasis) => void;
+  /** The page's Dollars choice, shared with its other tabs. */
+  dollarMode: DollarBasis;
+  onDollarModeChange: (mode: DollarBasis) => void;
 };
 
 export function ProjectionCard(props: ProjectionCardProps) {
@@ -52,11 +52,10 @@ export function ProjectionCard(props: ProjectionCardProps) {
     salaryProfileId: props.salaryProfileId,
     retirementProfileId: props.retirementProfileId,
     snapshotId: props.snapshotId,
+    dollarMode: props.dollarMode,
   });
 
   const {
-    dollarMode: internalDollarMode,
-    setDollarMode: internalSetDollarMode,
     setPersonFilter,
     isPersonFiltered,
     engineQuery,
@@ -72,19 +71,7 @@ export function ProjectionCard(props: ProjectionCardProps) {
     if (!hasIndividualAccountData) setPersonFilter("all");
   }, [result, isPersonFiltered, hasIndividualAccountData, setPersonFilter]);
 
-  // Allow page-level dollarMode override (for shared toggle across tabs).
-  // Sync the prop into internal state so derived data (deflate) reads the correct value.
-  const dollarMode = props.dollarMode ?? internalDollarMode;
-  const setDollarMode = props.onDollarModeChange ?? internalSetDollarMode;
-  useEffect(() => {
-    if (
-      props.dollarMode !== undefined &&
-      props.dollarMode !== internalDollarMode
-    ) {
-      internalSetDollarMode(props.dollarMode);
-    }
-  }, [props.dollarMode, internalDollarMode, internalSetDollarMode]);
-
+  const { dollarMode, onDollarModeChange: setDollarMode } = props;
   const {
     parentCategoryFilter,
     people,

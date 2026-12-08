@@ -52,7 +52,6 @@ export function useProjectionDerived(
   const {
     accumOverrides,
     decumOverrides,
-    dollarMode,
     showAllYears,
     personFilter,
     isPersonFiltered,
@@ -66,7 +65,8 @@ export function useProjectionDerived(
     activeAltMcResult,
   } = queries;
 
-  const { parentCategoryFilter, people, onContributionRates } = props;
+  const { parentCategoryFilter, people, onContributionRates, dollarMode } =
+    props;
 
   // --- Engine data narrowing ---
   // Alt-scenario views swap the deterministic source to that MC run's
