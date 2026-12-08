@@ -4,7 +4,8 @@
  * an import cycle; conversions are applied after the draw (decumulation-year.ts).
  */
 import { roundToCents } from "../../utils/math";
-import { evaluateAtOwnSS, type TaxEstimationInput } from "./withdrawal-trial";
+import { evaluateAtOwnSS, prepareSolverYear } from "./withdrawal-trial";
+import type { SolverYear, TaxEstimationInput } from "./withdrawal-trial";
 import type {
   SolverFigures,
   TaxEstimationResult,
@@ -28,18 +29,16 @@ function withStatus(figures: SolverFigures, shortfall: number) {
     : { ...figures, status: "met" as const };
 }
 
-/**
- * Fixed gross withdrawal (SS on top): no solving. The after-tax need comes from
- * the full amount, so running out shows; the shortfall is the amount less what
- * left the portfolio.
- */
+/** Fixed gross withdrawal (SS on top): no solving. The after-tax need comes from the
+ *  full amount, so running out shows; the shortfall is the amount less what left
+ *  the portfolio. */
 function fixedWithdrawalEstimate(
-  input: TaxEstimationInput,
+  year: SolverYear,
   amount: number,
 ): TaxEstimationResult {
-  const { ssIncome, totalBalance } = input;
+  const { ssIncome, totalBalance } = year.input;
   const W = roundToCents(Math.max(0, Math.min(amount, totalBalance)));
-  const evalResult = evaluateAtOwnSS(W, ssIncome * FIRST_TRIAL_SS_SHARE, input);
+  const evalResult = evaluateAtOwnSS(W, ssIncome * FIRST_TRIAL_SS_SHARE, year);
   const taxableSS = evalResult.routedWithSS;
   const effectiveTaxRate = W > 0 ? evalResult.totalCost / W : 0;
   const derivedAfterTaxNeed = roundToCents(
@@ -66,8 +65,9 @@ export function estimateWithdrawalTaxCost(
   input: TaxEstimationInput,
 ): TaxEstimationResult {
   const { ssIncome, totalBalance, taxRates } = input;
+  const year = prepareSolverYear(input);
   if (input.fixedGrossWithdrawal !== undefined)
-    return fixedWithdrawalEstimate(input, input.fixedGrossWithdrawal);
+    return fixedWithdrawalEstimate(year, input.fixedGrossWithdrawal);
   const { afterTaxNeed } = input;
   const shouldGrossUp = taxRates.grossUpForTaxes !== false;
 
@@ -78,11 +78,11 @@ export function estimateWithdrawalTaxCost(
   const W0 = roundToCents(Math.max(0, Math.min(afterTaxNeed, totalBalance)));
   let trial: Trial = {
     W: W0,
-    e: evaluateAtOwnSS(W0, ssIncome * FIRST_TRIAL_SS_SHARE, input),
+    e: evaluateAtOwnSS(W0, ssIncome * FIRST_TRIAL_SS_SHARE, year),
   };
   if (shouldGrossUp)
     trial = searchGrossUp(afterTaxNeed, totalBalance, trial, (W, from) =>
-      evaluateAtOwnSS(W, from.taxableSS, input),
+      evaluateAtOwnSS(W, from.taxableSS, year),
     );
 
   const targetWithdrawal = trial.W;

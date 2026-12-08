@@ -44,7 +44,7 @@ export function deriveBasisRankingInputs(params: {
   /** The Retirement brokerages' own basis ratio (`retirementBrokerageBasisRatio`),
    *  capped at 1; undefined when they hold nothing, priced as all gain. */
   brokerageBasisRatio: number | undefined;
-  indBasis: Map<string, RothBasisState>;
+  indBasis: ReadonlyMap<string, RothBasisState>;
   /** Basis held in Portfolio-parented accounts is dropped: routing never draws
    *  from it. Penalty-exposed accounts are not filtered: that exclusion depends
    *  on `avoidPenalizedWithdrawals`, which neither call site has. */

@@ -86,7 +86,7 @@ export function depleteIndividualBasis(input: {
   indAccounts: IndividualAccountInput[];
   indKey: IndKeyFn;
   indBasis: Map<string, RothBasisState>;
-  preWithdrawalBalance: Map<string, number>;
+  preWithdrawalBalance: ReadonlyMap<string, number>;
   withdrawals: Map<string, number>;
 }): Map<string, BasisDraw> {
   const { indAccounts, indKey, indBasis, preWithdrawalBalance, withdrawals } =
