@@ -3,7 +3,7 @@
  * the standard and senior deductions, and the bracket tables. Inputs arrive already resolved.
  */
 import { estimateEffectiveTaxRate } from "@/lib/pure/engine";
-import { getLtcgRate } from "@/lib/pure/tax/ltcg";
+import { getLtcgRate, ltcgStackBase } from "@/lib/pure/tax/ltcg";
 import { requireLimit } from "@/lib/pure/tax/tax-limits";
 import {
   returnDeductionKeys,
@@ -164,13 +164,16 @@ export function buildDistributionTaxRates({
     if (estimatedRate > 0) {
       effectiveTraditionalRate = estimatedRate;
     }
-    // The LTCG rate at retirement spending, no deduction off, scaled and capped as the ordinary
-    // estimate is. Goal draws (goal-draws.ts) and a year without a filing status price gains at
-    // it; a year with one prices them with scheduleDGainsTax.
+    // The LTCG rate at retirement spending less the filing status's basic standard deduction,
+    // scaled and capped as the ordinary estimate is. Goal draws (goal-draws.ts) and a year without a filing status price
+    // gains at it; a year with one prices them with scheduleDGainsTax.
+    const taxable = ltcgStackBase(
+      retirementIncome,
+      standardDeductionForFilingStatus,
+    ).ordinaryTaxable;
     effectiveBrokerageRate = filingStatus
       ? Math.min(
-          getLtcgRate(retirementIncome, filingStatus, ltcgBracketData) *
-            taxMult,
+          getLtcgRate(taxable, filingStatus, ltcgBracketData) * taxMult,
           MAX_EFFECTIVE_TAX_RATE,
         )
       : dbBrokerageRate;

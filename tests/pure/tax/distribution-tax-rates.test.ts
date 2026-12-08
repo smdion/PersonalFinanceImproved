@@ -92,12 +92,13 @@ describe("buildDistributionTaxRates", () => {
         ...base,
         settings: { ...settings, taxMultiplier },
         bracketData,
-        decumulationExpenses: 100000,
+        decumulationExpenses: 130000,
       });
 
     it("scales the estimated gains rate as it scales the ordinary one: 15% × 1.5 = 22.5%", () => {
-      // 100,000 of spending is past the 90,000 0% top: 15%. A goal draw's
-      // 10,000 of gains is then charged 2,250, not 1,500.
+      // 130,000 of spending less the 30,000 deduction is past the 90,000
+      // 0% top: 15%. A goal draw's 10,000 of gains is then charged 2,250,
+      // not 1,500.
       expect(rates("1").brokerage).toBe(0.15);
       expect(rates("1.5").brokerage).toBeCloseTo(0.225, 12);
     });
@@ -107,7 +108,7 @@ describe("buildDistributionTaxRates", () => {
     });
 
     it("caps it as the ordinary estimate is capped: 20% × 3 is 50%", () => {
-      // 700,000 of spending is past the 600,000 15% top: 20%.
+      // 700,000 of spending less 30,000 is past the 600,000 15% top: 20%.
       const r = buildDistributionTaxRates({
         ...base,
         settings: { ...settings, taxMultiplier: "3" },
@@ -223,9 +224,12 @@ describe("answer key: buildDistributionTaxRates per status, shipped 2026 limits"
       .map(([k, v]) => [k.slice("2026:".length), v]),
   );
   const tables = shippedTaxTables(2026);
-  const run = (filingStatus: ReturnFilingStatus) =>
+  const run = (filingStatus: ReturnFilingStatus, spending = 80_000) =>
     buildDistributionTaxRates({
       ...base,
+      accumulationExpenses: spending,
+      decumulationExpenses: spending,
+      annualExpensesVal: spending,
       filingStatus,
       limitsMap: limits2026,
       bracketData: taxDataWithholding().find(
@@ -263,5 +267,21 @@ describe("answer key: buildDistributionTaxRates per status, shipped 2026 limits"
     expect(r.standardDeduction).toBe(24_150);
     expect(r.additionalStdDeduction65PerSenior).toBe(2_050);
     expect(r.obbbaSeniorPhaseoutStart).toBe(75_000);
+  });
+
+  // The gains rate goal draws are priced at: the LTCG bracket of the
+  // retirement spending as taxable income, after the return's standard
+  // deduction (IRC 1(h), 63(c)). 2026 0% tops (Rev. Proc. 2025-32, as
+  // shipped): 98,900 MFJ, 49,450 Single.
+  it("tax/DTR-GAINS-MFJ [TAX-25] MFJ spending 120,000: 120,000 − 32,200 = 87,800 ≤ 98,900, 0%", () => {
+    expect(run("MFJ", 120_000).brokerage).toBe(0);
+  });
+
+  it("tax/DTR-GAINS-S [TAX-25] Single spending 60,000: 60,000 − 16,100 = 43,900 ≤ 49,450, 0%", () => {
+    expect(run("Single", 60_000).brokerage).toBe(0);
+  });
+
+  it("tax/DTR-GAINS-MFJ15 [TAX-25] MFJ spending 140,000: 140,000 − 32,200 = 107,800 > 98,900, 15%", () => {
+    expect(run("MFJ", 140_000).brokerage).toBe(0.15);
   });
 });
