@@ -1,6 +1,7 @@
 /** The print buttons, the report gate and the advisor report's root. */
 import type { ProjectionState } from "../projection-table-types";
 import { ReportRoot } from "../report/report-root";
+import { reportCoastFire } from "../report/report-coast-fire";
 import { ReportGateModal } from "../report/report-gate-modal";
 import type { useProjectionReport } from "./use-projection-report";
 
@@ -19,7 +20,6 @@ export function ReportControls({
     runMonteCarlo,
     mcQuery,
     deflate,
-    coastFireAge: deterministicCoastFireAge,
     enginePeople,
     engineSettings,
     enginePerPersonSettings,
@@ -74,7 +74,7 @@ export function ReportControls({
             projectionResult={result}
             mcResult={mcQuery.data.result}
             deflate={deflate}
-            coastFireAge={deterministicCoastFireAge}
+            coastFire={reportCoastFire(state)}
             peopleNames={(people ?? enginePeople ?? []).map((p) => p.name)}
             generatedAt={new Date()}
             engineSettings={engineSettings}

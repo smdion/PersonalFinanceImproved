@@ -10,13 +10,9 @@ import { trpc } from "@/lib/trpc";
 import { useDashboardProjection } from "@/lib/hooks/use-dashboard-projection";
 import { usePlanEngineInput } from "@/lib/hooks/use-plan-engine-input";
 import { planAgeLabel } from "@/lib/pure/household/household-timeline";
-import { RETIRED_PLAN_FAILS } from "@/lib/config/display-labels";
-import { COAST_FIRE_SENTENCES } from "@/lib/config/display-labels/coast-fire-sentences";
 import { EngineWarnings } from "@/components/retirement-projection/engine-warnings";
-import {
-  coastFireHeadline,
-  type CoastFireHeadline,
-} from "@/lib/pure/retirement/coast-fire-headline";
+import { coastFireHeadline } from "@/lib/pure/retirement/coast-fire-headline";
+import { coastFireSentence } from "@/lib/pure/retirement/coast-fire-sentence";
 
 /** `shownBelow`: notes the page shows itself (the same text), left out here
  *  so each is shown once. */
@@ -51,7 +47,7 @@ export function CoastFireNote({ shownBelow = [] }: { shownBelow?: string[] }) {
   return (
     <>
       <p className="text-caption text-muted -mt-2 mb-3">
-        {noteText(headline, stopLabel)} —{" "}
+        {coastFireSentence(headline, stopLabel)} —{" "}
         <Link href="/retirement" className="text-blue-600 hover:underline">
           see Coast FIRE on Retirement
         </Link>
@@ -63,31 +59,4 @@ export function CoastFireNote({ shownBelow = [] }: { shownBelow?: string[] }) {
       />
     </>
   );
-}
-
-/** The Retirement card's headline as this note's sentence: marked Baseline's until the
- *  Simulation runs. */
-function noteText(
-  headline: CoastFireHeadline,
-  stopLabel: (age: number) => string,
-): string {
-  const sentences = COAST_FIRE_SENTENCES;
-  const when = (age: number | "already") =>
-    age === "already" ? sentences.today : sentences.inYear(stopLabel(age));
-  switch (headline.kind) {
-    case "baseline":
-      return sentences.baseline(when(headline.answer));
-    case "already":
-      return sentences.both(when("already"));
-    case "age":
-    case "stopTodayFails":
-      return sentences.both(when(headline.age));
-    case "notReachable":
-      if (headline.why === "retiredPlanFails") return RETIRED_PLAN_FAILS;
-      return headline.why === "simulatedFails"
-        ? sentences.simulatedFails
-        : sentences.needsContributions;
-    case "none":
-      return "";
-  }
 }

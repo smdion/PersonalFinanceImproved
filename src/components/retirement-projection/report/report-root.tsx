@@ -6,6 +6,7 @@ import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { PerPersonSettings } from "@/components/retirement/sections/types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
 import { buildReportNarrative } from "@/lib/pure/advice/report";
+import type { ReportCoastFire } from "@/lib/pure/advice/report/executive-summary";
 import { ReportCover } from "./report-cover";
 import { ReportExecutiveSummarySection } from "./report-executive-summary";
 import { ReportStrategyNarrativeSection } from "./report-strategy-narrative";
@@ -23,7 +24,7 @@ export function ReportRoot({
   projectionResult,
   mcResult,
   deflate,
-  coastFireAge,
+  coastFire,
   peopleNames,
   generatedAt,
   engineSettings,
@@ -33,7 +34,7 @@ export function ReportRoot({
   projectionResult: ProjectionResult;
   mcResult: MonteCarloResult;
   deflate: (value: number, year: number) => number;
-  coastFireAge: number | null;
+  coastFire: ReportCoastFire;
   peopleNames: string[];
   generatedAt: Date;
   engineSettings: ReportEngineSettings;
@@ -42,7 +43,7 @@ export function ReportRoot({
 }) {
   const narrative = buildReportNarrative(projectionResult, mcResult, {
     deflate,
-    coastFireAge,
+    coastFire,
     bracketOptimizerResult,
   });
 

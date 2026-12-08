@@ -6,6 +6,11 @@ import {
 } from "@/lib/pure/advice/report/executive-summary";
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
+import type {
+  BaselineAnswer,
+  SimulatedAnswer,
+} from "@/lib/pure/retirement/coast-fire-headline";
+import { coastFireAnswerOf } from "../../../fixtures/coast-fire-answer";
 
 function projectionResult(
   overrides: Partial<ProjectionResult> = {},
@@ -177,18 +182,84 @@ describe("buildExecutiveSummary", () => {
     ).toBe("2060");
   });
 
-  it("includes a Coast FIRE one-liner only when an age is supplied", () => {
-    const withAge = buildExecutiveSummary(projectionResult(), mcResult(), {
-      coastFireAge: 52,
+  describe("the Coast FIRE line says what the Retirement card says", () => {
+    const ageLabel = (age: number) => `${age + 1980} (Alex, ${age})`;
+    const baseline = (
+      status: BaselineAnswer["status"],
+      age: number | null,
+      retired = false,
+    ): BaselineAnswer => ({
+      ...coastFireAnswerOf(status, age),
+      retired,
+      sustainableWithdrawalToday: 52_000,
+      projectedExpensesAtRetirementToday: 48_000,
     });
-    expect(withAge.coastFireLine).toMatch(/52/);
+    const simulated = (
+      status: SimulatedAnswer["status"],
+      age: number | null,
+      retired = false,
+    ): SimulatedAnswer => ({
+      ...coastFireAnswerOf(status, age),
+      retired,
+      stopNowPenaltyAvoidedShortfallRate: 0,
+      stopNowMedianPenaltyAvoidedShortfallPV: 0,
+    });
+    const line = (
+      b: BaselineAnswer | undefined,
+      s: SimulatedAnswer | undefined,
+    ) =>
+      buildExecutiveSummary(projectionResult(), mcResult(), {
+        coastFire: { baseline: b, simulated: s, ageLabel },
+      }).coastFireLine;
 
-    const withoutAge = buildExecutiveSummary(
-      projectionResult(),
-      mcResult(),
-      {},
-    );
-    expect(withoutAge.coastFireLine).toBeUndefined();
+    it("before the Simulation runs, marks Baseline's year as Baseline's", () => {
+      expect(line(baseline("found", 52), undefined)).toBe(
+        "Baseline: contributions could stop in 2032 (Alex, 52) and retirement would still work, on average returns (the Simulation can be stricter).",
+      );
+    });
+
+    it("says 'today' for Baseline's 'already', never today's age", () => {
+      const text = line(baseline("already_coast", 45), undefined);
+      expect(text).toMatch(/^Baseline: contributions could stop today /);
+      expect(text).not.toMatch(/45/);
+    });
+
+    it("after the run, gives the later of the two years, unmarked", () => {
+      expect(line(baseline("found", 52), simulated("found", 55))).toBe(
+        "Contributions could stop in 2035 (Alex, 55) and retirement would still work, on average returns and in the Simulation.",
+      );
+    });
+
+    it("says 'today' when both answers say so", () => {
+      expect(
+        line(baseline("already_coast", 45), simulated("already_coast", 45)),
+      ).toMatch(/^Contributions could stop today /);
+    });
+
+    it("gives the Simulation's year when stopping today fails only there", () => {
+      expect(
+        line(baseline("already_coast", 45), simulated("found", 48)),
+      ).toMatch(/^Contributions could stop in 2028 \(Alex, 48\) /);
+    });
+
+    it("says why it isn't reachable", () => {
+      expect(line(baseline("found", 52), simulated("unreachable", null))).toBe(
+        "Your projection works on average returns, but not in the Simulation.",
+      );
+      expect(line(baseline("unreachable", null), undefined)).toBe(
+        "Your projection needs contributions all the way to retirement.",
+      );
+      expect(line(baseline("unreachable", null, true), undefined)).toBe(
+        "Already retired: the plan doesn't pass.",
+      );
+    });
+
+    it("has no line without an answer", () => {
+      expect(line(undefined, undefined)).toBeUndefined();
+      expect(
+        buildExecutiveSummary(projectionResult(), mcResult(), {}).coastFireLine,
+      ).toBeUndefined();
+    });
   });
 
   it("key numbers include the simulation success rate and sustainable spending", () => {

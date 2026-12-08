@@ -8,7 +8,21 @@ import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import { SIMULATION_CONFIDENCE_THRESHOLD } from "@/lib/constants";
 import { formatCurrency, formatSuccessPercent } from "@/lib/utils/format";
+import {
+  coastFireHeadline,
+  type BaselineAnswer,
+  type SimulatedAnswer,
+} from "@/lib/pure/retirement/coast-fire-headline";
+import { coastFireSentence } from "@/lib/pure/retirement/coast-fire-sentence";
 import type { ReportExecutiveSummary, ReportVerdict } from "./types";
+
+/** Coast FIRE's answers as the Retirement card has them: Baseline's, and the Simulation's once
+ *  it has run; `ageLabel` words an age as its year and whose age it is. */
+export type ReportCoastFire = {
+  baseline: BaselineAnswer | null | undefined;
+  simulated: SimulatedAnswer | null | undefined;
+  ageLabel: (age: number) => string;
+};
 
 /** Below the one Simulation bar the plan "needs attention" even when the deterministic run
  *  never depletes. */
@@ -31,9 +45,7 @@ export function buildVerdict(
 export function buildExecutiveSummary(
   projectionResult: ProjectionResult,
   mcResult: MonteCarloResult,
-  opts: {
-    coastFireAge?: number | null;
-  },
+  opts: { coastFire?: ReportCoastFire },
 ): ReportExecutiveSummary {
   const verdict = buildVerdict(projectionResult, mcResult);
   const outcome = assessPlan(projectionResult);
@@ -80,9 +92,16 @@ export function buildExecutiveSummary(
       `end less favorably than the single deterministic path shown elsewhere in this report. Worth a closer look.`;
   }
 
+  const coastFire = opts.coastFire;
   const coastFireLine =
-    opts.coastFireAge != null
-      ? `Coast FIRE age: ${opts.coastFireAge} — you could stop contributing at this age and still reach your goal.`
+    coastFire && (coastFire.baseline || coastFire.simulated)
+      ? `${coastFireSentence(
+          coastFireHeadline(
+            coastFire.baseline ?? undefined,
+            coastFire.simulated ?? undefined,
+          ),
+          coastFire.ageLabel,
+        )}.`
       : undefined;
 
   return {

@@ -4,7 +4,10 @@
 import type { ProjectionResult } from "@/lib/pure/engine/types/index";
 import type { MonteCarloResult } from "@/lib/pure/simulation/monte-carlo.types";
 import type { BracketOptimizerResult } from "@/lib/pure/retirement/withdrawal-bracket-optimizer";
-import { buildExecutiveSummary } from "./executive-summary";
+import {
+  buildExecutiveSummary,
+  type ReportCoastFire,
+} from "./executive-summary";
 import { buildWithdrawalStrategyNarrative } from "./withdrawal-strategy-narrative";
 import { buildRiskNarrative, buildRiskBandPoints } from "./risk-narrative";
 import { buildWatchlist } from "./aca-irmaa-narrative";
@@ -20,12 +23,12 @@ export function buildReportNarrative(
   mcResult: MonteCarloResult,
   opts: {
     deflate: (value: number, year: number) => number;
-    coastFireAge?: number | null;
+    coastFire?: ReportCoastFire;
     bracketOptimizerResult?: BracketOptimizerResult | null;
   },
 ): ReportNarrative {
   const executiveSummary = buildExecutiveSummary(projectionResult, mcResult, {
-    coastFireAge: opts.coastFireAge,
+    coastFire: opts.coastFire,
   });
 
   const decumulationYears = projectionResult.projectionByYear.filter(
