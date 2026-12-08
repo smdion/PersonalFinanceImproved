@@ -7,8 +7,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from "@tanstack/react-query";
-import { httpBatchLink } from "@trpc/client";
-import { trpc } from "@/lib/trpc";
+import { trpc, trpcLinks } from "@/lib/trpc";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastContainer } from "@/components/ui/toast";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -58,13 +57,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   );
 
   const [trpcClient] = useState(() =>
-    trpc.createClient({
-      links: [
-        httpBatchLink({
-          url: `${getBaseUrl()}/api/trpc`,
-        }),
-      ],
-    }),
+    trpc.createClient({ links: trpcLinks(`${getBaseUrl()}/api/trpc`) }),
   );
 
   return (

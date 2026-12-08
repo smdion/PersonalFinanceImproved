@@ -7,26 +7,35 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { Providers } from "@/app/providers";
 import { trpc } from "@/lib/trpc";
+import { initTRPC, TRPCError } from "@trpc/server";
+import { fetchRequestHandler } from "@trpc/server/adapters/fetch";
 
 const MESSAGE =
   "This demo profile needs to be set up again (Ledgr was updated). Choose a demo profile again to continue.";
 
-function respond(status: number, data: Record<string, unknown>) {
-  const body = [
-    {
-      error: {
-        message: MESSAGE,
-        code: -32012,
-        data: { code: "PRECONDITION_FAILED", httpStatus: status, ...data },
-      },
-    },
-  ];
-  const fetchMock = vi.fn(
-    async () =>
-      new Response(JSON.stringify(body), {
-        status,
-        headers: { "content-type": "application/json" },
+/** A server whose `version.list` is refused (PRECONDITION_FAILED, 412), its error carrying
+ *  `data`; tRPC's own handler answers, in the wire format the client's link asks for. */
+function respond(data: Record<string, unknown>) {
+  const t = initTRPC.create({
+    errorFormatter: ({ shape }) => ({
+      ...shape,
+      data: { ...shape.data, ...data },
+    }),
+  });
+  const router = t.router({
+    version: t.router({
+      list: t.procedure.query(() => {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: MESSAGE });
       }),
+    }),
+  });
+  const fetchMock = vi.fn((url: string, init?: RequestInit) =>
+    fetchRequestHandler({
+      endpoint: "/api/trpc",
+      req: new Request(new URL(url, "http://localhost"), init),
+      router,
+      createContext: () => ({}),
+    }),
   );
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -45,7 +54,7 @@ afterEach(() => {
 
 describe("Providers on a refused demo profile", () => {
   it("replaces the page with the message and a link to the demo picker, without retrying", async () => {
-    const fetchMock = respond(412, { demoSessionEnded: true });
+    const fetchMock = respond({ demoSessionEnded: true });
     render(
       <Providers>
         <Page />
@@ -60,7 +69,7 @@ describe("Providers on a refused demo profile", () => {
   });
 
   it("any other refusal stays the page's own error", async () => {
-    respond(412, { demoSessionEnded: false });
+    respond({ demoSessionEnded: false });
     render(
       <Providers>
         <Page />
