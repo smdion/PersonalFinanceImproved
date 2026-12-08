@@ -2,10 +2,12 @@
  *  family limit (Pub 969). */
 import {
   getAccountTypeConfig,
+  getLimitGroup,
   type AccountCategory,
 } from "@/lib/config/account-types";
 import { HSA_FAMILY_COVERAGE } from "@/lib/config/enum-values";
 import { MARRIED_FILING_STATUSES } from "@/lib/config/tax-params";
+import type { CapRow } from "./contribution-caps.types";
 
 /** Family if any of the coverages is, else the first one given. */
 export function combinedCoverage(
@@ -34,4 +36,48 @@ export function sharesHouseholdLimit(
     includes(MARRIED_FILING_STATUSES, filingStatus) &&
     coverages.includes(HSA_FAMILY_COVERAGE)
   );
+}
+
+/** A row as its limit's coverage reads it: whose it is (null = joint) and its stored coverage. */
+export type CoverageRow = Pick<
+  CapRow,
+  "personId" | "accountType" | "hsaCoverageType"
+>;
+
+/**
+ * The coverage `accountType`'s limit group reads from `rows` (others are skipped): each person's
+ * own, the joint rows', and whether spouses share one family limit. `limitFor` is the coverage a
+ * person's limit is sized at; joint rows (null) are held to a household sum, Family only if shared.
+ */
+export function limitCoverage(
+  accountType: AccountCategory,
+  filingStatus: string,
+  rows: readonly CoverageRow[],
+) {
+  const group = getLimitGroup(accountType);
+  const matters =
+    !!getAccountTypeConfig(accountType).irsLimitKeys?.coverageVariant;
+  const own = new Map<number, (string | null)[]>();
+  const jointRows: (string | null)[] = [];
+  for (const r of rows) {
+    if (group === null || getLimitGroup(r.accountType) !== group) continue;
+    const coverage = r.hsaCoverageType;
+    if (r.personId === null) jointRows.push(coverage);
+    else own.set(r.personId, [...(own.get(r.personId) ?? []), coverage]);
+  }
+  const byPerson = new Map(
+    [...own].map(([pid, c]) => [pid, matters ? combinedCoverage(c) : null]),
+  );
+  const joint = matters ? combinedCoverage(jointRows) : null;
+  const sharedFamily = sharesHouseholdLimit(accountType, filingStatus, [
+    ...byPerson.values(),
+    joint,
+  ]);
+  const limitFor = (personId: number | null) =>
+    sharedFamily
+      ? HSA_FAMILY_COVERAGE
+      : personId === null
+        ? null
+        : (byPerson.get(personId) ?? null);
+  return { matters, byPerson, joint, sharedFamily, limitFor };
 }

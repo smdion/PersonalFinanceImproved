@@ -1,7 +1,7 @@
 // Contribution labels: view periods, methods, employer match, HSA coverage,
 // unnamed brokerage contributions, the Roth IRA step and joint-account refusals.
 
-import type { RothIraStep } from "../enum-values";
+import { HSA_FAMILY_COVERAGE, type RothIraStep } from "../enum-values";
 
 /** A contribution view's period: its option label and an amount's suffix. */
 export const CONTRIBUTION_PERIOD_TEXT = {
@@ -62,14 +62,19 @@ export const HSA_COVERAGE_LABELS: Record<string, string> = {
   family: "Family",
 };
 
-/** A tax type's label with the row's stored HSA coverage ("HSA · Family"); the label alone when
- *  the row has none. */
+/** A tax type's label with the row's stored HSA coverage ("HSA · Family"), plus "(Family limit)"
+ *  when its IRS limit is sized at Family though the row isn't (`limitCoverage`). */
 export function withHsaCoverage(
   label: string,
   coverage: string | null,
+  limitCoverage: string | null,
 ): string {
   const named = coverage ? HSA_COVERAGE_LABELS[coverage] : undefined;
-  return named ? `${label} · ${named}` : label;
+  const own = named ? `${label} · ${named}` : label;
+  return limitCoverage === HSA_FAMILY_COVERAGE &&
+    coverage !== HSA_FAMILY_COVERAGE
+    ? `${own} (${HSA_COVERAGE_LABELS[HSA_FAMILY_COVERAGE]} limit)`
+    : own;
 }
 
 /** A brokerage contribution with no name of its own, by its stored parent. */

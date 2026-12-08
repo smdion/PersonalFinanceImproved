@@ -243,6 +243,73 @@ describe("capContributionsByLimitGroup — HSA", () => {
     expect(out.get(b.id)!.cappedAnnual).toBe(1000);
   });
 
+  it.each([
+    [
+      "MFJ",
+      [
+        [4800, 1200, 8000, 4800, "over-limit"],
+        [2400, 600, 9000, 3200, "over-limit"],
+        [800, 200, 9000, 3200, "over-limit"],
+        [0, 2000, 9000, 0, "no-owner"],
+      ],
+      9000,
+    ],
+    [
+      "Single",
+      [
+        [4000, 2000, 4000, 4000, "over-limit"],
+        [3000, 0, 9000, 8000, null],
+        [1000, 0, 9000, 8000, null],
+        [2000, 0, 13000, 4000, "no-owner"],
+      ],
+      13000,
+    ],
+  ] as const)(
+    "a mixed household (%s): Self Only, Family, no coverage and joint rows, every field pinned",
+    (filingStatus, expected, groupLimit) => {
+      const hsa = { accountType: "hsa" } as const;
+      const rows = [
+        row({
+          ...hsa,
+          personId: 1,
+          hsaCoverageType: "self_only",
+          regularAnnual: 6000,
+        }),
+        row({
+          ...hsa,
+          personId: 2,
+          hsaCoverageType: "family",
+          regularAnnual: 3000,
+          employerAnnual: 1000,
+        }),
+        row({ ...hsa, personId: 2, regularAnnual: 1000 }),
+        row({ ...hsa, personId: null, regularAnnual: 2000 }),
+      ];
+      const out = capContributionsByLimitGroup(rows, {
+        taxYear: TAX_YEAR,
+        filingStatus,
+        limits,
+        people: [person(1, 40), person(2, 56)],
+      });
+      expect(rows.map((r) => out.byRow.get(r.id))).toEqual(
+        expected.map(
+          ([cappedAnnual, overBy, limit, maxEmployee, reason], k) => ({
+            group: "hsa",
+            annual: rows[k]!.regularAnnual,
+            regularAnnual: cappedAnnual,
+            bonusAnnual: 0,
+            cappedAnnual,
+            overBy,
+            limit,
+            maxEmployee,
+            reason,
+          }),
+        ),
+      );
+      expect(out.groupLimits).toEqual(new Map([["hsa", groupLimit]]));
+    },
+  );
+
   it("an HSA with no coverage type: capped at the self-only limit and flagged", () => {
     const r = row({ personId: 1, accountType: "hsa", regularAnnual: 99000 });
     const out = cap([r], [person(1, 40)]).get(r.id)!;

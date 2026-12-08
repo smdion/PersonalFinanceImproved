@@ -10,7 +10,6 @@ import { toNumber } from "@/lib/utils/numbers";
 import {
   getAllCategories,
   categoriesWithTaxPreference,
-  getAccountTypeConfig,
 } from "@/lib/config/account-types";
 import { taxTypeLabel, withHsaCoverage } from "@/lib/config/display-labels";
 import { roundToCents, sumBy } from "@/lib/utils/math";
@@ -20,6 +19,7 @@ import {
   type StrategyParamColumn,
 } from "@/lib/config/withdrawal-strategies";
 import { buildContributionDisplaySpecs } from "@/lib/pure/contributions/display-specs";
+import { limitCoverage } from "@/lib/pure/contributions/limit-coverage";
 import { portfolioAccountLabel } from "@/lib/pure/accounts/portfolio-labels";
 import { contributionGrowth, specOwners } from "@/lib/pure/engine";
 import {
@@ -63,6 +63,12 @@ export function projectionContributionSpecs(
     baseEngineInput.individualAccounts,
     baseEngineInput,
   );
+  const { filingStatus } = baseEngineInput.irsLimitCaps;
+  const coverageRows = baseEngineInput.contributionSpecs.map((s) => ({
+    personId: s.personId ?? null,
+    accountType: s.category,
+    hsaCoverageType: s.hsaCoverageType ?? null,
+  }));
   return buildContributionDisplaySpecs(
     activeContribs,
     people,
@@ -73,6 +79,8 @@ export function projectionContributionSpecs(
     // parentCategory from the linked performance account, looked up by the row's
     // stable id (personId/ownerName are null for every joint row).
     const contribution = activeContribs.find((c) => c.id === id);
+    // As the cap pass reads it: the engine's specs and filing status.
+    const coverage = limitCoverage(rest.category, filingStatus, coverageRows);
     const parentCategory =
       contribution?.parentCategory ??
       (contribution?.performanceAccountId
@@ -120,12 +128,11 @@ export function projectionContributionSpecs(
       parentCategory,
       // Prefer perf account name, fall back to portfolio match name
       accountDisplayName: perfFallback ?? matchedAccount?.name,
-      // Its tax type, with the row's stored coverage where its IRS limit has a coverage variant.
+      // Its tax type, with the row's stored coverage and the coverage its cap is sized at.
       taxTypeText: withHsaCoverage(
         taxTypeLabel(matchTaxType),
-        getAccountTypeConfig(rest.category).irsLimitKeys?.coverageVariant
-          ? (contribution?.hsaCoverageType ?? null)
-          : null,
+        coverage.matters ? (contribution?.hsaCoverageType ?? null) : null,
+        coverage.matters ? coverage.limitFor(personId) : null,
       ),
       // What the engine grows the row's yearly amount with (its account's scaling).
       growth: contributionGrowth({

@@ -1836,6 +1836,67 @@ describe("projection router — computeProjection edge cases", () => {
     }
   });
 
+  it("adds the Family limit to an HSA row the cap sizes at Family though it isn't", async () => {
+    const { caller, db, cleanup } = await createTestCaller(adminSession);
+    try {
+      const { personId } = seedFullProjectionData(db);
+      const hsaPerformanceAccountId = seedPerformanceAccount(db, {
+        accountLabel: "HSA",
+        institution: "Example HSA Bank",
+        accountType: "hsa",
+        parentCategory: "Retirement",
+      });
+      // One person, married filing jointly: a Self Only row, a Family row, one with no coverage.
+      const ids = (["self_only", "family", null] as const).map(
+        (hsaCoverageType) =>
+          db
+            .insert(schema.contributionAccounts)
+            .values({
+              accountType: "hsa",
+              taxTreatment: "hsa",
+              employerMatchType: "none",
+              hsaCoverageType,
+              isActive: true,
+              personId,
+              performanceAccountId: hsaPerformanceAccountId,
+              parentCategory: "Retirement",
+            })
+            .returning({ id: schema.contributionAccounts.id })
+            .get().id,
+      );
+      const profileId = seedContributionProfile(db, {
+        name: "HSA Profile",
+        contributionActiveFields: {
+          contributionAccounts: Object.fromEntries(
+            ids.map((id) => [
+              String(id),
+              { contributionValue: "50", contributionMethod: "fixed_monthly" },
+            ]),
+          ),
+        },
+      });
+
+      const response = await caller.projection.computeProjection({
+        selection: { contribution: profileId },
+        accumulationOverrides: [],
+        decumulationOverrides: [],
+      });
+      if (!("settings" in response)) throw new Error("no metadata");
+
+      const texts = response
+        .contributionSpecs!.filter((s) => s.category === "hsa")
+        .map((s) => s.taxTypeText)
+        .sort();
+      expect(texts).toEqual([
+        "HSA (Family limit)",
+        "HSA · Family",
+        "HSA · Self Only (Family limit)",
+      ]);
+    } finally {
+      cleanup();
+    }
+  });
+
   it("exercises the returnRateSummary computation", async () => {
     const { caller, db, cleanup } = await createTestCaller(adminSession);
     try {

@@ -108,12 +108,22 @@ describe("unresolvedLumpSumNote", () => {
 
 describe("withHsaCoverage", () => {
   it("adds the row's stored coverage to the tax type label", () => {
-    expect(withHsaCoverage("HSA", "family")).toBe("HSA · Family");
-    expect(withHsaCoverage("HSA", "self_only")).toBe("HSA · Self Only");
+    expect(withHsaCoverage("HSA", "family", "family")).toBe("HSA · Family");
+    expect(withHsaCoverage("HSA", "self_only", "self_only")).toBe(
+      "HSA · Self Only",
+    );
   });
 
   it("keeps the label alone with no coverage, or one it has no label for", () => {
-    expect(withHsaCoverage("HSA", null)).toBe("HSA");
-    expect(withHsaCoverage("HSA", "unknown")).toBe("HSA");
+    expect(withHsaCoverage("HSA", null, null)).toBe("HSA");
+    expect(withHsaCoverage("HSA", "unknown", "unknown")).toBe("HSA");
+  });
+
+  it("adds the Family limit when the limit is sized at Family and the row isn't", () => {
+    expect(withHsaCoverage("HSA", "self_only", "family")).toBe(
+      "HSA · Self Only (Family limit)",
+    );
+    expect(withHsaCoverage("HSA", null, "family")).toBe("HSA (Family limit)");
+    expect(withHsaCoverage("HSA", "family", "family")).toBe("HSA · Family");
   });
 });

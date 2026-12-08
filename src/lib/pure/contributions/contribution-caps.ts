@@ -24,11 +24,7 @@ import type { CapContext, CapRow } from "./contribution-caps.types";
 import { configuredEmployee, holdToAnnualAdditions } from "./annual-additions";
 import { monthsFor, participantOf } from "./already-in";
 import { keptShare } from "./kept-share";
-import {
-  combinedCoverage,
-  includes,
-  sharesHouseholdLimit,
-} from "./limit-coverage";
+import { includes, limitCoverage } from "./limit-coverage";
 
 type CapReason =
   /** Cut to the IRS limit. */
@@ -150,10 +146,6 @@ function maxEmployeeFor(p: Participant, room: number): number {
   return lo;
 }
 
-function personCoverage(rows: readonly CapRow[]): string | null {
-  return combinedCoverage(rows.map((r) => r.hsaCoverageType));
-}
-
 type Size = { base: number; catchup: number };
 
 /** A person's base limit and catch-up on top for a limited type, or why it
@@ -248,22 +240,15 @@ export function capContributionsByLimitGroup(
 
   for (const [group, { byPerson, joint }] of groups) {
     // Types sharing a limit group share these settings (config test).
-    const type = rows[[...byPerson.values()][0]?.[0] ?? joint[0]!]!.accountType;
-    const cfg = getAccountTypeConfig(type as AccountCategory);
-    const coverageMatters = !!cfg.irsLimitKeys!.coverageVariant;
-    const coverage = new Map(
-      [...byPerson].map(([pid, index]) => [
-        pid,
-        coverageMatters ? personCoverage(index.map((i) => rows[i]!)) : null,
-      ]),
-    );
-    const jointCoverage = coverageMatters
-      ? personCoverage(joint.map((i) => rows[i]!))
-      : null;
-    const sharedFamily = sharesHouseholdLimit(type, ctx.filingStatus, [
-      ...coverage.values(),
-      jointCoverage,
-    ]);
+    const type = rows[[...byPerson.values()][0]?.[0] ?? joint[0]!]!
+      .accountType as AccountCategory;
+    const cfg = getAccountTypeConfig(type);
+    const {
+      matters: coverageMatters,
+      byPerson: coverage,
+      joint: jointCoverage,
+      sharedFamily,
+    } = limitCoverage(type, ctx.filingStatus, rows);
 
     const held = monthsFor(coverageMatters, sharedFamily, ctx.people, byPerson);
     const sizeFor = (pid: number, cov: string | null) =>
@@ -351,9 +336,8 @@ export function capContributionsByLimitGroup(
       }
     }
 
-    // Joint rows: no one's own limit applies, so they're held to the room
-    // the household's limits leave after everyone's own rows (and flagged
-    // to choose an owner). Unsizable household = left as they are.
+    // Joint rows: held to the room the household's limits leave after everyone's own rows (no
+    // one's own limit applies; flagged to choose an owner). An unsizable household leaves them.
     if (joint.length === 0) continue;
     const householdSizes = ctx.people.map((p) =>
       sizeFor(
