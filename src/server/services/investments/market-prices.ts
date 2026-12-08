@@ -1,7 +1,6 @@
 /**
- * Tiingo market prices: month-end total-return series for benchmarks, fetched on demand and
- * cached in memory for 12 h. Daily closes are stored instead: pages read them, and only the
- * background refresh fetches them.
+ * Tiingo market prices, fetched only by the background refresh: month-end total-return series
+ * for benchmarks, kept in memory for 12 h, and daily closes, stored. Pages read them.
  */
 import "server-only";
 import { and, asc, eq, gte, inArray, max } from "drizzle-orm";
@@ -21,35 +20,66 @@ import { addDays } from "@/lib/utils/date";
 import type { Db } from "@/lib/db";
 
 const TTL_MS = 12 * 60 * 60 * 1000;
-const cache = new Map<string, { at: number; prices: Map<string, number> }>();
+/** Each benchmark ticker's "YYYY-MM" → adjusted close, from `fromYear - 1`'s November. */
+const monthly = new Map<
+  string,
+  { at: number; fromYear: number; prices: Map<string, number> }
+>();
+/** The first year each ticker a page found missing needs: the next refresh fetches it. */
+const wantedMonthly = new Map<string, number>();
 
-/** "YYYY-MM" → adjusted close, or null when Tiingo isn't connected or the fetch failed. */
-export async function getBenchmarkMonthlyPrices(
-  db: Db,
+/** A benchmark's month-end prices from `fromYear - 1`'s November, as the refresh fetched them; null until then. */
+export function readBenchmarkMonthlyPrices(
   ticker: string,
   fromYear: number,
-): Promise<Map<string, number> | null> {
-  const key = `${ticker}:${fromYear}`;
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL_MS) return hit.prices;
-  const apiKey = await getTiingoApiKey(db);
-  if (!apiKey) return null;
-  try {
-    const rows = await getMonthlyPrices(
-      apiKey,
-      ticker,
-      `${fromYear - 1}-11-01`,
-    );
-    const prices = new Map(rows.map((r) => [r.date.slice(0, 7), r.adjClose]));
-    cache.set(key, { at: Date.now(), prices });
-    return prices;
-  } catch (err) {
-    log("warn", "benchmark_prices_failed", {
-      ticker,
-      error: err instanceof Error ? err.message : String(err),
-    });
+): Map<string, number> | null {
+  const hit = monthly.get(ticker);
+  if (!hit || hit.fromYear > fromYear) {
+    const wanted = Math.min(fromYear, wantedMonthly.get(ticker) ?? fromYear);
+    wantedMonthly.set(ticker, wanted);
     return null;
   }
+  const first = `${fromYear - 1}-11`;
+  return new Map([...hit.prices].filter(([month]) => month >= first));
+}
+
+/**
+ * Fetches each benchmark series in `want` (ticker → first year) or a page found missing, when
+ * it is missing, starts too late or is 12 h old. Tiingo's adjusted close doesn't depend on the
+ * start asked, so a longer series holds the same prices. For the background refresh only.
+ */
+export async function refreshBenchmarkMonthlyPrices(
+  apiKey: string,
+  want: ReadonlyMap<string, number>,
+): Promise<void> {
+  const all = new Map(want);
+  for (const [t, y] of wantedMonthly) all.set(t, Math.min(y, all.get(t) ?? y));
+  await Promise.all(
+    [...all].map(async ([ticker, year]) => {
+      const hit = monthly.get(ticker);
+      if (hit && hit.fromYear <= year && Date.now() - hit.at < TTL_MS) return;
+      if (tiingoBlockedUntil()) return;
+      const fromYear = Math.min(year, hit?.fromYear ?? year);
+      try {
+        const rows = await getMonthlyPrices(
+          apiKey,
+          ticker,
+          `${fromYear - 1}-11-01`,
+        );
+        const prices = new Map(
+          rows.map((r) => [r.date.slice(0, 7), r.adjClose]),
+        );
+        monthly.set(ticker, { at: Date.now(), fromYear, prices });
+        if ((wantedMonthly.get(ticker) ?? fromYear) >= fromYear)
+          wantedMonthly.delete(ticker);
+      } catch (err) {
+        log("warn", "benchmark_prices_failed", {
+          ticker,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    }),
+  );
 }
 
 /** Each ticker's newest stored close, as quoted (what a share is worth that day); a ticker with none is absent. */

@@ -23,7 +23,8 @@ import {
   type MonthlyPrices,
   type YearlyResult,
 } from "@/lib/pure/investments/benchmark-yearly";
-import { getBenchmarkMonthlyPrices } from "@/server/services/investments/market-prices";
+import { readBenchmarkMonthlyPrices } from "@/server/services/investments/market-prices";
+import { getTiingoConnection } from "@/lib/tiingo/connection";
 import {
   COMPOSITION_BUCKET_VALUES,
   type CompositionBucket,
@@ -107,17 +108,13 @@ async function matchedMixBenchmark(
   );
   const fromYear = years[0]!.year;
   const proxyPrices = Object.fromEntries(
-    await Promise.all(
-      COMPOSITION_BUCKET_VALUES.map(async (b) => {
-        const proxy = BUCKET_INDEX_PROXIES[b];
-        return [
-          b,
-          proxy
-            ? await getBenchmarkMonthlyPrices(db, proxy.ticker, fromYear)
-            : null,
-        ];
-      }),
-    ),
+    COMPOSITION_BUCKET_VALUES.map((b) => {
+      const proxy = BUCKET_INDEX_PROXIES[b];
+      return [
+        b,
+        proxy ? readBenchmarkMonthlyPrices(proxy.ticker, fromYear) : null,
+      ];
+    }),
   ) as Record<CompositionBucket, MonthlyPrices | null>;
   const levels = matchedMixLevels({
     years: years.map((y) => y.year),
@@ -211,35 +208,29 @@ export const investmentComparisonRouter = createTRPCRouter({
       );
       const currentYear = ctx.scope.asOf.getFullYear();
 
-      const retirementYear = await householdRetirementYear(
-        ctx.db,
-        ctx.scope.asOf,
-      );
-      const benchmarks = await Promise.all(
-        BENCHMARKS.map(async (def) => {
-          const b = resolveBenchmark(def, retirementYear) ?? {
-            key: def.key,
-            label: def.label,
-            ticker: "",
-            description: def.description,
-          };
-          const prices =
-            years.length > 0 && b.ticker
-              ? await getBenchmarkMonthlyPrices(
-                  ctx.db,
-                  b.ticker,
-                  years[0]!.year,
-                )
-              : null;
-          return {
-            key: b.key,
-            label: b.label,
-            ticker: b.ticker,
-            description: b.description,
-            ...runBenchmark(years, prices),
-          };
-        }),
-      );
+      const [retirementYear, tiingo] = await Promise.all([
+        householdRetirementYear(ctx.db, ctx.scope.asOf),
+        getTiingoConnection(ctx.db),
+      ]);
+      const benchmarks = BENCHMARKS.map((def) => {
+        const b = resolveBenchmark(def, retirementYear) ?? {
+          key: def.key,
+          label: def.label,
+          ticker: "",
+          description: def.description,
+        };
+        const prices =
+          years.length > 0 && b.ticker
+            ? readBenchmarkMonthlyPrices(b.ticker, years[0]!.year)
+            : null;
+        return {
+          key: b.key,
+          label: b.label,
+          ticker: b.ticker,
+          description: b.description,
+          ...runBenchmark(years, prices),
+        };
+      });
 
       const matched =
         years.length > 0
@@ -251,7 +242,7 @@ export const investmentComparisonRouter = createTRPCRouter({
       const yourMonths = yourWindowMonths(
         years,
         benchmarks.map((b) => b.years),
-        new Date(), // after the fetch
+        ctx.scope.asOf,
       );
 
       return {
@@ -265,7 +256,8 @@ export const investmentComparisonRouter = createTRPCRouter({
         })),
         yourWindow: windowReturn(years, years.at(-1)?.end ?? 0, yourMonths),
         benchmarks,
-        pricesConnected: benchmarks.some((b) => b.available),
+        // Connected but not yet fetched (the refresh runs 2 min after a start) isn't "connect".
+        pricesConnected: tiingo !== null || benchmarks.some((b) => b.available),
         // A verdict needs known holdings over at least 3 years (methodology
         // rule); until holding periods exist this is always a rough comparison.
         verdictAvailable: false,
