@@ -28,6 +28,7 @@ import { useUser, isAdmin } from "@/lib/context/user-context";
 import { paysMedical } from "@/lib/config/account-types";
 import { HsaCashBuffer } from "./hsa-cash-buffer";
 import { WhatItCostsCard } from "./what-it-costs-card";
+import { NotCountedHoldings } from "./not-counted-holdings";
 import { trpc } from "@/lib/trpc";
 import { Card } from "@/components/ui/card";
 import {
@@ -482,32 +483,7 @@ function AllocationCard({ data }: { data: Overview }) {
           known mix. Confirm a stand-in or enter their facts above.
         </p>
       )}
-      {data.unlinkedAccounts.length > 0 && (
-        <details className="text-caption text-faint mt-1">
-          <summary className="cursor-pointer">
-            Not counted: {data.unlinkedAccounts.length} SimpleFIN account
-            {data.unlinkedAccounts.length === 1 ? "" : "s"} (
-            {formatCurrency(
-              data.unlinkedAccounts.reduce((s, a) => s + a.total, 0),
-            )}
-            ) not linked to any of your Ledgr accounts
-          </summary>
-          <p className="mt-1">
-            Only accounts linked to a Ledgr account count, so the same money is
-            never counted twice — an unlinked feed is usually a duplicate or an
-            old connection to an account that&apos;s already linked. If one is
-            real money Ledgr doesn&apos;t track yet, link it in{" "}
-            <SettingsLink tab="integrations" section="simplefin" />.
-          </p>
-          <ul className="mt-1 list-inside list-disc">
-            {data.unlinkedAccounts.map((a) => (
-              <li key={a.simplefinAccountId}>
-                {a.label} ({formatCurrency(a.total)})
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+      <NotCountedHoldings data={data} />
     </Card>
   );
 }

@@ -40,11 +40,17 @@ const insight: AccountInsight = {
   unplaced: [
     { name: "Example Bank Traditional IRA", balance: 0.19, reason: "no_part" },
   ],
-  mix: { buckets: { ...zero, us_equity: 1000 }, unknown: 0, total: 1000 },
+  mix: {
+    buckets: { ...zero, us_equity: 1000 },
+    unknown: 0,
+    total: 1000,
+    unvalued: 0,
+  },
   costBasis: {
     stored: 500,
     suggested: 800,
     unknownValue: 0,
+    unvalued: 0,
     complete: true,
     asOf: "2026-10-09",
   },

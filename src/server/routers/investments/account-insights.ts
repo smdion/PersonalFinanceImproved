@@ -55,7 +55,7 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
     // Since the snapshot needs transactions back to it, not just the window.
     const loadFrom =
       snapshotDate !== null && snapshotDate < since ? snapshotDate : since;
-    const [rows, valued, current] = await Promise.all([
+    const [rows, { valued, unvalued }, current] = await Promise.all([
       loadClassifiedTransactions(ctx.db, { since: loadFrom }),
       valueHoldings(ctx.db, holdings, ctx.scope.asOf),
       loadCurrentBalances(ctx.db, ctx.scope.asOf),
@@ -74,6 +74,8 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
         (f) => f.performanceAccountId === performanceAccountId,
       );
       const ids = new Set(mine.map((f) => f.id));
+      const inAccount = (h: { simplefinAccountId: number }) =>
+        ids.has(h.simplefinAccountId);
       const m = mix.get(performanceAccountId);
       const perf = perfById.get(performanceAccountId);
       return accountInsight({
@@ -101,8 +103,12 @@ export const investmentAccountInsightsRouter = createTRPCRouter({
           since,
         ),
         transactions: rows.filter((r) => ids.has(r.simplefinAccountId)),
-        holdings: valued.filter((h) => ids.has(h.simplefinAccountId)),
-        costHoldings: holdings.filter((h) => ids.has(h.simplefinAccountId)),
+        holdings: valued.filter(inAccount),
+        unvalued: unvalued.filter(inAccount).length,
+        costHoldings: [
+          ...valued.filter(inAccount),
+          ...unvalued.filter(inAccount).map((h) => ({ ...h, value: null })),
+        ],
         expectedYearly: m
           ? m.employeePreTax + m.employeeRoth + m.employeeOther + m.employer
           : null,

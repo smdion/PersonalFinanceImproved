@@ -130,7 +130,7 @@ async function targetByAssetClass(
 /**
  * Latest holdings valued today (shares × latest close when the ticker is
  * priced, else the institution's reported value) with each fund's facts.
- * Shared by Benchmarks and the Portfolio page so both value alike.
+ * A holding with neither is `unvalued`: its value is absent, never $0.
  */
 export async function valueHoldings(
   db: Db,
@@ -165,10 +165,15 @@ export async function valueHoldings(
     ...new Set(holdings.map((h) => h.ticker).filter((t): t is string => !!t)),
   ]);
 
-  const valued = holdings.map((h) => {
+  const unvalued: typeof holdings = [];
+  const valued = holdings.flatMap((h) => {
     const close = h.ticker ? closes.get(h.ticker) : null;
     const security = securityById.get(h.securityId);
-    const value = close ? h.shares * close.close : (h.reportedMarketValue ?? 0);
+    const value = close ? h.shares * close.close : h.reportedMarketValue;
+    if (value === null) {
+      unvalued.push(h);
+      return [];
+    }
     return {
       ...h,
       value,
@@ -186,13 +191,13 @@ export async function valueHoldings(
           : null,
     };
   });
-
-  return valued;
+  return { valued, unvalued };
 }
 
 /**
  * Cash not in any reported position (HSA cash, brokerage settlement): feed balance less the
- * positions as the institution valued them, only when both are same-day. null = can't tell.
+ * positions as the institution valued them, only when both are same-day. null = can't tell,
+ * as when one of its holdings has no value.
  */
 function uninvestedCash(
   account: { balance: number | null; balanceDay: string | null } | undefined,
@@ -201,8 +206,10 @@ function uninvestedCash(
     value: number;
     reportedMarketValue: number | null;
   }[],
+  holdsUnvalued: boolean,
 ): number | null {
   if (!account || account.balance === null || rows.length === 0) return null;
+  if (holdsUnvalued) return null;
   if (rows.some((r) => r.asOf !== account.balanceDay)) return null;
   const reported = sumBy(rows, (r) => r.reportedMarketValue ?? r.value);
   return Math.max(0, account.balance - reported);
@@ -251,16 +258,16 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
       .orderBy(schema.assetClassParams.sortOrder),
     targetByAssetClass(db, asOf),
   ]);
-  const [allValued, links] = await Promise.all([
-    valueHoldings(db, holdings, asOf),
-    loadBucketLinks(db),
-  ]);
+  const [{ valued: allValued, unvalued: allUnvalued }, links] =
+    await Promise.all([valueHoldings(db, holdings, asOf), loadBucketLinks(db)]);
   // Only SimpleFIN accounts linked to a Ledgr account count: an unlinked feed
   // would count the same money twice. Their dollars are reported so the page
   // can say what's left out.
   const isLinked = (simplefinAccountId: number) =>
     accounts.get(simplefinAccountId)?.performanceAccountId != null;
   const valued = allValued.filter((v) => isLinked(v.simplefinAccountId));
+  const unvalued = allUnvalued.filter((h) => isLinked(h.simplefinAccountId));
+  const unvaluedIn = new Set(unvalued.map((h) => h.simplefinAccountId));
   const unlinkedTotals = new Map<number, number>();
   for (const v of allValued)
     if (!isLinked(v.simplefinAccountId))
@@ -268,7 +275,6 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
         v.simplefinAccountId,
         (unlinkedTotals.get(v.simplefinAccountId) ?? 0) + v.value,
       );
-
   const { buckets, unknown, total } = portfolioBuckets(valued);
   const { byClass, unlinked } = valueByClass(buckets, links);
   const expectedReturn = await mixMedianRate(db, assetClasses, byClass);
@@ -298,6 +304,15 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
       }))
       .filter((a) => a.total > 0)
       .sort((x, y) => y.total - x.total),
+    /** Linked holdings with no price and no reported value: absent, left out of everything below. */
+    unvalued: unvalued.map((h) => ({
+      simplefinAccountId: h.simplefinAccountId,
+      securityId: h.securityId,
+      symbol: h.ticker ?? h.sourceSymbol,
+      name: h.name,
+      shares: h.shares,
+      label: accounts.get(h.simplefinAccountId)?.label ?? "",
+    })),
     accounts: [...byAccount.entries()]
       .map(([id, rows]) => {
         const a = accounts.get(id);
@@ -310,7 +325,7 @@ export async function loadHoldingsOverview(db: Db, asOf: Date) {
           taxType: a?.taxType ?? null,
           ownerPersonId: a?.ownerPersonId ?? a?.accountOwnerPersonId ?? null,
           total: rows.reduce((s, r) => s + r.value, 0),
-          uninvestedCash: uninvestedCash(a, rows),
+          uninvestedCash: uninvestedCash(a, rows, unvaluedIn.has(id)),
           /** Its funds added up (null when it holds no money). */
           rollup: accountRollup(rows),
           holdings: rows

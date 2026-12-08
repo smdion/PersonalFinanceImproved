@@ -3431,11 +3431,6 @@
       "count": 1
     }
   },
-  "src/lib/pure/accounts/cost-basis.ts": {
-    "ratchet/no-unregistered-fallback": {
-      "count": 1
-    }
-  },
   "src/lib/pure/accounts/current-balance-groups.ts": {
     "ratchet/no-unregistered-fallback": {
       "count": 1
@@ -5142,11 +5137,6 @@
   },
   "src/server/services/investments/fill-suggestions.ts": {
     "ratchet/no-abbreviation": {
-      "count": 1
-    }
-  },
-  "src/server/services/investments/holdings-overview.ts": {
-    "ratchet/no-unregistered-fallback": {
       "count": 1
     }
   },

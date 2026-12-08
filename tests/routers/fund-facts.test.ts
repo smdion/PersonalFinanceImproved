@@ -571,4 +571,55 @@ describe("fund facts", () => {
     const other = await ctx.caller.investments.getHoldingsOverview();
     expect(other.accounts[0]!.uninvestedCash).toBeNull();
   });
+
+  it("a holding with no price and no reported value is absent, never $0", async () => {
+    const before = await ctx.caller.investments.getHoldingsOverview();
+    const account = ctx.db.select().from(sqliteSchema.simplefinAccounts).get()!;
+    const lost = ctx.db
+      .insert(sqliteSchema.securities)
+      .values({
+        name: "Example Unpriced Fund",
+        kind: "mutual_fund",
+        institution: "Example Bank",
+        sourceDescription: "Example Unpriced Fund",
+        sourceSymbol: "ZZUP",
+      })
+      .returning()
+      .get().id;
+    ctx.db
+      .insert(sqliteSchema.holdingObservations)
+      .values({
+        simplefinAccountId: account.id,
+        securityId: lost,
+        asOf: "2026-10-09",
+        shares: "40",
+        reportedMarketValue: null,
+        source: "simplefin",
+      })
+      .run();
+    ctx.db
+      .update(sqliteSchema.simplefinAccounts)
+      .set({
+        lastBalance: "2600",
+        lastBalanceDate: new Date("2026-10-09T12:00:00Z"),
+      })
+      .run();
+    const o = await ctx.caller.investments.getHoldingsOverview();
+    const a = o.accounts[0]!;
+    expect(a.holdings.map((h) => h.securityId)).not.toContain(lost);
+    expect(o.unvalued).toEqual([
+      {
+        simplefinAccountId: account.id,
+        securityId: lost,
+        symbol: "ZZUP",
+        name: "Example Unpriced Fund",
+        shares: 40,
+        label: a.label,
+      },
+    ]);
+    expect(a.total).toBe(before.accounts[0]!.total);
+    expect(o.allocation.total).toBe(before.allocation.total);
+    // Its money is unknown, so the feed balance less the positions isn't cash.
+    expect(a.uninvestedCash).toBeNull();
+  });
 });

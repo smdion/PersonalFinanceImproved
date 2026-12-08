@@ -45,7 +45,9 @@ export type InsightInput = {
   /** Its feeds' transactions (voided ones already left out). */
   transactions: readonly (FlowRow & { voided: boolean })[];
   holdings: readonly ValuedHolding[];
-  /** Its holdings as reported, for the cost-basis suggestion. */
+  /** Its holdings with no price and no reported value: left out of the mix and fee. */
+  unvalued: number;
+  /** Its holdings, valued (or not) as `holdings`, for the cost-basis suggestion. */
   costHoldings: readonly (CostHolding & { asOf: string })[];
   /** What the paycheck setup sends it a year (null: not set up). */
   expectedYearly: number | null;
@@ -129,7 +131,7 @@ export function accountInsight(a: InsightInput) {
       balance: u.balance,
       reason: u.reason,
     })),
-    mix: { buckets, unknown, total },
+    mix: { buckets, unknown, total, unvalued: a.unvalued },
     /** Taxable accounts: stored cost basis and the one holdings suggest. */
     costBasis:
       basis && a.storedCostBasis !== null

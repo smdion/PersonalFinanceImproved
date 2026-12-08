@@ -41,6 +41,7 @@ const base = (over: Partial<InsightInput> = {}): InsightInput => ({
     },
   ],
   holdings: [],
+  unvalued: 0,
   costHoldings: [],
   expectedYearly: null,
   storedCostBasis: null,
@@ -108,5 +109,25 @@ describe("accountInsight", () => {
       { name: "Example Bank IRA", balance: 50, reason: "no_part" },
     ]);
     expect(r.sinceSnapshot).toBeNull();
+  });
+
+  it("names holdings with no value beside the mix, and the cost basis counts them as incomplete", () => {
+    const r = accountInsight(
+      base({
+        unvalued: 1,
+        storedCostBasis: 3000,
+        costHoldings: [
+          { shares: 10, avgCostPerShare: 300, value: 4000, asOf: "2026-10-09" },
+          { shares: 5, avgCostPerShare: null, value: null, asOf: "2026-10-09" },
+        ],
+      }),
+    );
+    expect(r.mix.unvalued).toBe(1);
+    expect(r.costBasis).toMatchObject({
+      suggested: 3000,
+      unknownValue: 0,
+      unvalued: 1,
+      complete: false,
+    });
   });
 });

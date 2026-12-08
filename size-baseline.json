@@ -66,7 +66,7 @@
     "src/components/historical/cells.tsx": 667,
     "src/components/investments/fund-holding-row.tsx": 496,
     "src/components/investments/holding-history-section.tsx": 522,
-    "src/components/investments/holdings-section.tsx": 794,
+    "src/components/investments/holdings-section.tsx": 770,
     "src/components/layout/scenario-bar.tsx": 489,
     "src/components/layout/sidebar.tsx": 521,
     "src/components/methodology/decumulation-content.tsx": 864,
@@ -88,7 +88,7 @@
     "src/components/paycheck/person-paycheck.tsx": 440,
     "src/components/performance/update-performance-form.tsx": 852,
     "src/components/performance/year-row.tsx": 746,
-    "src/components/portfolio/account-live-data.tsx": 407,
+    "src/components/portfolio/account-live-data.tsx": 348,
     "src/components/portfolio/new-snapshot-form.tsx": 710,
     "src/components/portfolio/portfolio-chart.tsx": 460,
     "src/components/profiles/contribution/contribution-profile-manager.tsx": 154,
@@ -622,7 +622,7 @@
       "PeriodForm": 200
     },
     "src/components/investments/holdings-section.tsx": {
-      "AllocationCard": 223,
+      "AllocationCard": 198,
       "HoldingsSection": 160
     },
     "src/components/layout/data-freshness.tsx": {
