@@ -35,6 +35,7 @@ import { PerPhaseBudgetSection } from "@/components/retirement/sections/per-phas
 import { RaiseAndRateSection } from "@/components/retirement/sections/raise-and-rate";
 import type { UpsertSettingsMutation } from "@/components/retirement/sections/types";
 import {
+  buildPercentPatch,
   decimalToWhole,
   wholeToDecimal,
 } from "@/components/retirement/sections/helpers";
@@ -224,11 +225,9 @@ export function RetirementProfileTab({
   const handleSettingPercentUpdate = useCallback(
     (field: string, wholePercent: string) => {
       const settings = data && "settings" in data ? data.settings : null;
-      const decimal = wholeToDecimal(wholePercent);
-      if (!settings || decimal == null) return;
-      upsertSettingsMutation.mutate(
-        buildSettingsPatch(settings, { [field]: decimal }),
-      );
+      const patch =
+        settings && buildPercentPatch(settings, field, wholePercent);
+      if (patch) upsertSettingsMutation.mutate(patch);
     },
     [data, upsertSettingsMutation],
   );
@@ -380,7 +379,7 @@ export function RetirementProfileTab({
 
               <RaiseAndRateSection
                 settings={settings}
-                handleSettingPercentUpdate={handleSettingPercentUpdate}
+                upsertSettings={upsertSettingsMutation}
                 isEditable={admin}
               />
 

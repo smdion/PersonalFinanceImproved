@@ -22,6 +22,8 @@ import { buildSettingsPatch } from "@/components/retirement/sections/settings-pa
 import { CeilingOptions } from "@/components/retirement/sections/rate-options";
 import { rothTargetOf } from "@/components/retirement/sections/helpers";
 import { PercentChip } from "@/components/retirement/sections/percent-chip";
+import { RaiseControl } from "@/components/retirement/sections/raise-control";
+import { RAISE_WORDS } from "@/lib/config/display-labels";
 import type {
   Settings,
   PerPersonSettings,
@@ -184,13 +186,10 @@ export function AssumptionsBand({
           chipCls={chipCls}
           labelCls={labelCls}
           label="Inflation"
-          value={settings.annualInflation}
+          field="annualInflation"
+          settings={settings}
+          upsertSettings={upsertSettings}
           editable={editable}
-          onChange={(v) =>
-            upsertSettings.mutate(
-              buildSettingsPatch(settings, { annualInflation: v }),
-            )
-          }
         />
 
         {strategyMeta.usesWithdrawalRate && (
@@ -202,29 +201,23 @@ export function AssumptionsBand({
                 ? "Withdrawal Rate"
                 : "Initial Rate"
             }
-            value={settings.withdrawalRate}
+            field="withdrawalRate"
+            settings={settings}
+            upsertSettings={upsertSettings}
             editable={editable}
-            onChange={(v) =>
-              upsertSettings.mutate(
-                buildSettingsPatch(settings, { withdrawalRate: v }),
-              )
-            }
           />
         )}
 
         {strategyMeta.usesPostRetirementRaise && (
-          <PercentChip
-            chipCls={chipCls}
-            labelCls={labelCls}
-            label="Raise"
-            value={settings.postRetirementInflation ?? settings.annualInflation}
-            editable={editable}
-            onChange={(v) =>
-              upsertSettings.mutate(
-                buildSettingsPatch(settings, { postRetirementInflation: v }),
-              )
-            }
-          />
+          <span className={chipCls}>
+            <span className={labelCls}>{RAISE_WORDS.spending}</span>
+            <RaiseControl
+              settings={settings}
+              upsertSettings={upsertSettings}
+              editable={editable}
+              className="text-caption"
+            />
+          </span>
         )}
 
         <StrategyChip

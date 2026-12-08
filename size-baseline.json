@@ -176,7 +176,7 @@
     "src/components/retirement-projection/simulation/mc-outcome-distribution.tsx": 92,
     "src/components/retirement-projection/simulation/mc-preset-multipliers.tsx": 32,
     "src/components/retirement-projection/simulation/mc-scenario-inputs.tsx": 136,
-    "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 94,
+    "src/components/retirement-projection/simulation/mc-scenario-section.tsx": 85,
     "src/components/retirement-projection/simulation/mc-simulation-assumptions.tsx": 157,
     "src/components/retirement-projection/simulation/mc-simulation-types.ts": 30,
     "src/components/retirement-projection/simulation/projection-mc-results.tsx": 101,
@@ -199,7 +199,7 @@
     "src/components/retirement-projection/use-projection-queries.ts": 769,
     "src/components/retirement-projection/withdrawal-comparison-chart.tsx": 110,
     "src/components/retirement-projection/withdrawal-comparison.tsx": 289,
-    "src/components/retirement/assumptions-band.tsx": 366,
+    "src/components/retirement/assumptions-band.tsx": 359,
     "src/components/retirement/sections/taxes.tsx": 404,
     "src/components/savings/api-sync-section.tsx": 588,
     "src/components/savings/contribution-grid.tsx": 473,
@@ -778,7 +778,7 @@
       "WithdrawalComparisonCard": 245
     },
     "src/components/retirement/assumptions-band.tsx": {
-      "AssumptionsBand": 323
+      "AssumptionsBand": 314
     },
     "src/components/retirement/sections/income.tsx": {
       "IncomeSection": 162

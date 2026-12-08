@@ -113,6 +113,20 @@ export const RAISE_WORDS = {
   movesWithInflation: "moves with inflation",
 } as const;
 
+/** The spending raise's help: what it grows and how it meets inflation, with the plan's rate. */
+export const spendingRaiseHelp = (inflation: number) =>
+  `Your retirement spending grows by this much each year, in dollars, in place of inflation. Below inflation (${formatPercent(inflation, 2)}), your buying power falls each year; Follow inflation keeps it level. In the Simulation it moves with each year's inflation draw, so the gap holds. Typical: at or a little below inflation.`;
+
+/** The spending raise setting's value: "Follow inflation", or the raise a year in dollars. */
+export const raiseSettingText = (raise: number | null) =>
+  raise == null
+    ? RAISE_WORDS.followInflation
+    : `${formatPercent(raise, 2)} a year ${RAISE_WORDS.inDollars}`;
+
+/** Inflation's middle range of yearly draws in a Simulation run: the rate ± one spread. */
+export const inflationRangeText = (inflation: number, spread: number) =>
+  `2 years in 3: ${formatPercent(inflation - spread, 1)}–${formatPercent(inflation + spread, 1)}`;
+
 /** The spending raise as a screen shows it: "Follow inflation" when none is set; with the
  *  Simulation's inflation spread, the spread it moves with. Rates are fractions. */
 export function spendingRaiseText(

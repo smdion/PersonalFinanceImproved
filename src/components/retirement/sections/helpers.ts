@@ -2,6 +2,8 @@
 import { DEFAULT_ROTH_BRACKET_TARGET } from "@/lib/constants";
 import { RAISE_RATE_NOT_SET } from "@/lib/config/display-labels";
 import { formatPercent } from "@/lib/utils/format";
+import { buildSettingsPatch } from "./settings-patch";
+import type { Settings, UpsertSettingsInput } from "./types";
 
 /** Convert a decimal string (e.g. '0.04') to a whole-number string for display ('4'). */
 export function decimalToWhole(v: string): string {
@@ -26,6 +28,19 @@ export function wholeToDecimal(v: string): string | null {
   const n = parseFloat(v);
   if (isNaN(n)) return null;
   return String(Math.round(n * 100) / 10000); // 4 → 0.04
+}
+
+/** The payload for one percent field typed as a whole number ("4" → 0.04); a
+ *  cleared field (no number) is null: no edit. */
+export function buildPercentPatch(
+  current: Settings,
+  field: string,
+  wholePercent: string,
+): UpsertSettingsInput | null {
+  const decimal = wholeToDecimal(wholePercent);
+  return decimal == null
+    ? null
+    : buildSettingsPatch(current, { [field]: decimal });
 }
 
 /** A stored Roth bracket target as a number: null or undefined gives the

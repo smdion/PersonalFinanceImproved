@@ -2,36 +2,41 @@ import type { ReactNode } from "react";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { formatPercent } from "@/lib/utils/format";
 import {
+  buildPercentPatch,
   decimalToWhole,
-  wholeToDecimal,
 } from "@/components/retirement/sections/helpers";
+import type {
+  Settings,
+  UpsertSettingsMutation,
+} from "@/components/retirement/sections/types";
 
-/** One percent chip (inflation, withdrawal rate, raise). */
+/** One percent chip (inflation, withdrawal rate): shows the setting and saves an edit. */
 export function PercentChip({
   chipCls,
   labelCls,
   label,
-  value,
+  field,
+  settings,
+  upsertSettings,
   editable,
-  onChange,
 }: {
   chipCls: string;
   labelCls: string;
   label: ReactNode;
-  /** Decimal fraction from settings (e.g. "0.035"), not a whole percent. */
-  value: string;
+  /** A percent setting stored as a decimal fraction (e.g. "0.035"). */
+  field: "annualInflation" | "withdrawalRate";
+  settings: Settings;
+  upsertSettings: UpsertSettingsMutation;
   editable: boolean;
-  /** Receives the new value as a decimal fraction, ready for buildSettingsPatch. */
-  onChange: (decimalValue: string) => void;
 }) {
   return (
     <span className={chipCls}>
       <span className={labelCls}>{label}</span>
       <InlineEdit
-        value={decimalToWhole(value)}
+        value={decimalToWhole(settings[field])}
         onSave={(v) => {
-          const decimal = wholeToDecimal(v);
-          if (decimal != null) onChange(decimal);
+          const patch = buildPercentPatch(settings, field, v);
+          if (patch) upsertSettings.mutate(patch);
         }}
         formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
         parseInput={(v) => v.replace(/[^0-9.]/g, "")}

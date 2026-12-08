@@ -3,6 +3,7 @@ import { formatCurrency, formatPercent } from "@/lib/utils/format";
 import { AssumptionRow } from "./assumption-row";
 import { InflationRiskRow, withdrawalRateRows } from "./mc-scenario-inputs";
 import type { Dispatch, SetStateAction } from "react";
+import { SpendingRaiseRow } from "./simulation-raise";
 
 export type ScenarioInputsProps = {
   draftInflationStdDev: string;
@@ -15,13 +16,9 @@ export type ScenarioInputsProps = {
 };
 
 export function ScenarioInputs({
-  draftInflationStdDev,
-  editingInflation,
   inputs,
   numTrials,
-  onInflationRiskChange,
-  setDraftInflationStdDev,
-  setEditingInflation,
+  ...inflationRiskEdit
 }: ScenarioInputsProps) {
   return (
     <div>
@@ -65,18 +62,12 @@ export function ScenarioInputs({
           highlight={inputs.accumulationExpenseOverride != null}
         />
         <AssumptionRow
-          label="Deterministic Inflation"
+          label="Your Inflation (Baseline, and the Simulation's centre)"
           value={formatPercent(inputs.inflationRate, 1)}
-          tip="Fixed annual inflation rate used in the deterministic projection. The Fed targets 2%; historical US average is ~3%."
+          tip="Your yearly inflation rate: the Baseline grows by it every year, and each Simulation trial varies around it. Typical: the Fed targets 2%; the US average has been about 3%."
         />
-        <InflationRiskRow
-          draftInflationStdDev={draftInflationStdDev}
-          editingInflation={editingInflation}
-          inputs={inputs}
-          onInflationRiskChange={onInflationRiskChange}
-          setDraftInflationStdDev={setDraftInflationStdDev}
-          setEditingInflation={setEditingInflation}
-        />
+        <InflationRiskRow inputs={inputs} {...inflationRiskEdit} />
+        <SpendingRaiseRow inputs={inputs} />
         <AssumptionRow
           label="Blended Return"
           value={formatPercent(inputs.blendedReturn, 1)}

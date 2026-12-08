@@ -8,19 +8,21 @@
 import { HelpTip } from "@/components/ui/help-tip";
 import { InlineEdit } from "@/components/ui/inline-edit";
 import { runningStrategyConfig } from "@/lib/config/stored-withdrawal-strategy";
+import { spendingRaiseHelp } from "@/lib/config/display-labels";
 import { formatPercent } from "@/lib/utils/format";
-import type { Settings, IsEditable } from "./types";
-import { decimalToWhole } from "./helpers";
+import type { Settings, IsEditable, UpsertSettingsMutation } from "./types";
+import { buildPercentPatch, decimalToWhole } from "./helpers";
+import { RaiseControl } from "./raise-control";
 
 type Props = {
   settings: Settings;
-  handleSettingPercentUpdate: (field: string, wholePercent: string) => void;
+  upsertSettings: UpsertSettingsMutation;
   isEditable: IsEditable;
 };
 
 export function RaiseAndRateSection({
   settings,
-  handleSettingPercentUpdate,
+  upsertSettings,
   isEditable,
 }: Props) {
   const meta = runningStrategyConfig(settings.withdrawalStrategy);
@@ -32,24 +34,17 @@ export function RaiseAndRateSection({
           <HelpTip
             text={
               meta.usesPostRetirementRaise
-                ? "Your annual 'raise' in retirement. The base is your Retirement budget — this rate grows it each year, like a cost-of-living adjustment. Set apart from the Inflation rate; in the Simulation it moves with each trial's inflation, keeping your gap between the two."
+                ? spendingRaiseHelp(Number(settings.annualInflation))
                 : `Not used by ${meta.label}: its spending ${meta.usesWithdrawalRate ? "grows with inflation less its decline rate" : "is sized from your balance"}.`
             }
           />
         </span>
         <div className="font-medium">
-          <InlineEdit
-            value={decimalToWhole(
-              settings.postRetirementInflation ?? settings.annualInflation,
-            )}
-            onSave={(v) =>
-              handleSettingPercentUpdate("postRetirementInflation", v)
-            }
-            formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
-            parseInput={(v) => v.replace(/[^0-9.]/g, "")}
-            type="number"
+          <RaiseControl
+            settings={settings}
+            upsertSettings={upsertSettings}
+            editable={isEditable && meta.usesPostRetirementRaise}
             className="text-sm"
-            isEditable={isEditable && meta.usesPostRetirementRaise}
           />
         </div>
       </div>
@@ -71,7 +66,10 @@ export function RaiseAndRateSection({
         <div className="font-medium">
           <InlineEdit
             value={decimalToWhole(settings.withdrawalRate)}
-            onSave={(v) => handleSettingPercentUpdate("withdrawalRate", v)}
+            onSave={(v) => {
+              const patch = buildPercentPatch(settings, "withdrawalRate", v);
+              if (patch) upsertSettings.mutate(patch);
+            }}
             formatDisplay={(v) => formatPercent(Number(v) / 100, 2)}
             parseInput={(v) => v.replace(/[^0-9.]/g, "")}
             type="number"
