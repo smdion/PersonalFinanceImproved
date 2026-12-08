@@ -16,7 +16,13 @@ import {
   copySavingsGoalLinks,
 } from "@/server/data/category-links";
 import { requireLockedBudgetProfile } from "@/server/services/budget/budget-client";
-import { zCalendarDate, zDecimal, zId, zInt4 } from "@/lib/utils/zod-fields";
+import {
+  updateInputOf,
+  zCalendarDate,
+  zDecimal,
+  zId,
+  zInt4,
+} from "@/lib/utils/zod-fields";
 import {
   targetModeSchema,
   budgetApiServiceSchema,
@@ -304,13 +310,9 @@ export const goalProcedures = {
         }
         return goal;
       }),
+    /** Save a fund's fields; a field left out keeps its stored value. */
     update: savingsProcedure
-      .input(
-        z
-          .object({ id: zId })
-          .extend(savingsGoalInput.shape)
-          .superRefine(goalBounds),
-      )
+      .input(updateInputOf(savingsGoalInput).superRefine(goalBounds))
       .mutation(({ ctx, input: { id, ...data } }) =>
         ctx.db
           .update(schema.savingsGoals)
