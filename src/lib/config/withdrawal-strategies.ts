@@ -205,9 +205,9 @@ export const WITHDRAWAL_STRATEGY_CONFIG = {
           "Off (the method as published): the amount is what leaves the portfolio each year, and Social Security comes on top of it. On: the amount is your spending, and Social Security pays part of it — less leaves the portfolio once it starts.",
       },
     ],
-    crossYearStateKeys: [],
+    crossYearStateKeys: ["rmdBudget", "decumulationYearCount"],
     guide: {
-      how: "From the RMD age (73, or 75 if born 1960 or later), withdraw your portfolio balance divided by the IRS life expectancy factor each year. An optional multiplier scales it. Before RMD age, spending tracks your Retirement budget with inflation.",
+      how: "From each person's RMD age (73, or 75 if born 1960 or later), withdraw their balance divided by the IRS life expectancy factor each year. An optional multiplier scales it. Before that age, a person's share of your Retirement budget, grown with inflation, is spent.",
       strengths: [
         "Self-correcting from RMD age: a multiplier of 1 or less takes only a share of what's left each year. Above 1 it can run the portfolio out, and so can the budget-funded years before RMD age",
         "Spending naturally increases as time horizon shortens (higher % in later years)",

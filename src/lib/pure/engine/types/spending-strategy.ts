@@ -72,6 +72,9 @@ export interface SpendingCrossYearState {
   /** Social Security in today's dollars that Guyton-Klinger's anchor reflects (rescaled when a
    *  benefit starts or stops). Null before the first decumulation year. */
   priorYearSsIncome: number | null;
+  /** RMD Spending's budget path (the Retirement budget grown by CPI), written every year, so
+   *  a year the formula sized never becomes the budget. Null before the first decumulation year. */
+  rmdBudget: number | null;
 }
 
 export interface SpendingStrategyResult {

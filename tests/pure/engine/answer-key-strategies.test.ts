@@ -906,12 +906,12 @@ describe("answer key: RMD Spending", () => {
     );
   });
 
-  // Each owner divides their own balance by their own factor. One owner at
-  // 73 (RMD age 73) with 1,000,000 ÷ 26.5 = 37,735.85; the other at 69 (RMD
-  // age 75) not there yet reads Table III's first row, 27.4: 36,496.35.
-  // Together 74,232.20. A year before, neither is at their RMD age: last
-  // year's 70,000 × 1.03 = 72,100.
-  it("strategies/RMD-OWNERS [WDR-11] each owner's balance ÷ their own factor: 74,232.20", () => {
+  // Each owner follows their own timeline. One
+  // owner at 73 (RMD age 73): 1,000,000 ÷ 26.5 = 37,735.85; the other at 69
+  // (RMD age 75) spends their half of the budget, 70,000 × 1.03 × 0.5 =
+  // 36,050. Together 73,785.85. A year before, neither is at their RMD age:
+  // last year's 70,000 × 1.03 = 72,100.
+  it("strategies/RMD-OWNERS [WDR-11] each owner on their own timeline: 73,785.85", () => {
     const run = (ages: [number, number]) =>
       amount(
         "rmd_spending",
@@ -930,7 +930,117 @@ describe("answer key: RMD Spending", () => {
       );
     cents(
       { a73: run([73, 69]), a72: run([72, 68]) },
-      { a73: 74_232.2, a72: 72_100 },
+      { a73: 73_785.85, a72: 72_100 },
+    );
+  });
+
+  // Two owners: Alex 1,200,000 (RMD age 73) and Sam 800,000
+  // (RMD age 75, so Sam's 72-74 are before it). The budget path runs on
+  // its own track: last year's budget 72,100 × 1.03 = 74,263, even after
+  // a year spent by the formula (last year's amount 80,000 here).
+  const couple = (
+    ages: [number, number],
+    multiplier = 1,
+    budget: number | null = 72_100,
+    ssIncome = 0,
+  ) =>
+    amount(
+      "rmd_spending",
+      { rmdMultiplier: multiplier },
+      input({
+        projectedExpenses: budget === null ? 72_100 : 80_000,
+        portfolioBalance: 2_000_000,
+        cpiInflation: 0.03,
+        ssIncome,
+        age: ages[0],
+        rmdOwners: () => [
+          { balance: 1_200_000, age: ages[0], startAge: 73 },
+          { balance: 800_000, age: ages[1], startAge: 75 },
+        ],
+        state: { decumulationYearCount: 3, rmdBudget: budget },
+      }),
+    );
+
+  it("strategies/RMD-EACH-BEFORE [WDR-11] both before their RMD age: the budget, 74,263", () => {
+    // Neither at their RMD age: last year's 72,100 × 1.03, unmultiplied.
+    cents(
+      { m1: couple([72, 70], 1, null), m12: couple([72, 70], 1.2, null) },
+      { m1: 74_263, m12: 74_263 },
+    );
+  });
+
+  it("strategies/RMD-EACH-MIXED [WDR-11] Alex past the RMD age, Sam at 72-74 before it: 76,764.02", () => {
+    // Alex 74: 1,200,000 ÷ 25.5 = 47,058.82. Sam (40% of the balance)
+    // 74,263 × 0.4 = 29,705.20 at each of 72, 73 and 74, never Table
+    // III. 76,764.02. The year is a portfolio withdrawal: 50,000 of Social
+    // Security doesn't net Sam's part.
+    cents(
+      {
+        s72: couple([74, 72]),
+        s73: couple([74, 73]),
+        s74: couple([74, 74]),
+        ss: couple([74, 72], 1, 72_100, 50_000),
+      },
+      { s72: 76_764.02, s73: 76_764.02, s74: 76_764.02, ss: 76_764.02 },
+    );
+  });
+
+  it("strategies/RMD-EACH-MULT [WDR-11] the multiplier scales the formula's part only: 81,469.91", () => {
+    // 47,058.82 × 1.1 = 51,764.71, plus Sam's 29,705.20 budget part.
+    cents(couple([74, 72], 1.1), 81_469.91);
+  });
+
+  it("strategies/RMD-EACH-AFTER [WDR-11] both at their RMD age: 83,153.24", () => {
+    // Alex 76: 1,200,000 ÷ 23.7 = 50,632.91; Sam 75: 800,000 ÷ 24.6 =
+    // 32,520.33. Sum 83,153.24; the budget no longer counts.
+    cents(couple([76, 75]), 83_153.24);
+  });
+
+  it("strategies/RMD-EACH-ONE [WDR-11] one owner: the budget to 74, the formula from 75", () => {
+    // Sam alone, RMD age 75: 74 spends 72,100 × 1.03 = 74,263; 75
+    // spends 2,000,000 ÷ 24.6 = 81,300.81.
+    const one = (age: number) =>
+      amount(
+        "rmd_spending",
+        { rmdMultiplier: 1 },
+        input({
+          projectedExpenses: 72_100,
+          portfolioBalance: 2_000_000,
+          cpiInflation: 0.03,
+          age,
+          rmdOwners: () => [{ balance: 2_000_000, age, startAge: 75 }],
+          state: { decumulationYearCount: 3, rmdBudget: 72_100 },
+        }),
+      );
+    cents({ a74: one(74), a75: one(75) }, { a74: 74_263, a75: 81_300.81 });
+  });
+
+  // Through the engine: Alex born 1955 (77, RMD age 73), Sam born 1960 (72,
+  // RMD age 75), each a 1,000,000 Roth, retired 2032 on 70,000. 2032:
+  // 1,000,000 ÷ 22.9 = 43,668.12 + 70,000 × 0.5 = 35,000 → 78,668.12.
+  it("strategies/RMD-EACH-ENGINE [WDR-11] a couple's mixed year through the engine: 78,668.12", () => {
+    cents(
+      pick(
+        engineAmounts(
+          retiree({
+            birthYear: 1960,
+            people: [1960, 1955],
+            startYear: 2032,
+            endYear: 2033,
+            accounts: [
+              acct("Roth A", "ira", 1_000_000, 1, "taxFree"),
+              acct("Roth B", "ira", 1_000_000, 2, "taxFree"),
+            ],
+            spend: 70_000,
+            inflation: 0.03,
+            returns: { 0: 0.05 },
+            strategy: "rmd_spending",
+          }),
+        ),
+        { y2032: 2032 },
+      ),
+      { y2032: 78_668.12 },
+      ENGINE,
     );
   });
 

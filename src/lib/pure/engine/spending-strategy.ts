@@ -27,6 +27,7 @@ export function initialCrossYearState(): SpendingCrossYearState {
     balanceHistory: [],
     decumulationYearCount: 0,
     priorYearSsIncome: null,
+    rmdBudget: null,
   };
 }
 

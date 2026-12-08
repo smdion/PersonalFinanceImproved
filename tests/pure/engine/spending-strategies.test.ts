@@ -397,6 +397,42 @@ describe("rmd_spending", () => {
     );
     expect(result.projectedExpenses).toBeCloseTo(500000 / 12.2, 0);
   });
+
+  it("keeps the budget path through a formula year, with a loan's ending", () => {
+    // Last year's budget 40,000; a line ending leaves 90%; CPI 2.5%:
+    // 40,000 × 0.9 × 1.025 = 36,900, carried on, whatever the formula drew.
+    const result = applyRmdSpending(
+      { rmdMultiplier: 1.0 },
+      makeInput({
+        ...owner(74),
+        projectedExpenses: 60000,
+        expenseEndingFactor: 0.9,
+        crossYearState: stateWith({
+          decumulationYearCount: 2,
+          rmdBudget: 40000,
+        }),
+      }),
+    );
+    expect(result.updatedState.rmdBudget).toBe(36900);
+    expect(result.projectedExpenses).toBeCloseTo(1000000 / 25.5, 2);
+  });
+
+  it("a typed year sets the budget path", () => {
+    const result = applyRmdSpending(
+      { rmdMultiplier: 1.0 },
+      makeInput({
+        ...owner(65),
+        hasBudgetOverride: true,
+        projectedExpenses: 45000,
+        crossYearState: stateWith({
+          decumulationYearCount: 2,
+          rmdBudget: 40000,
+        }),
+      }),
+    );
+    expect(result.projectedExpenses).toBe(45000);
+    expect(result.updatedState.rmdBudget).toBe(45000);
+  });
 });
 
 // ---------------------------------------------------------------------------
