@@ -1,6 +1,6 @@
 /** Stored contribution accounts the readers outside the projection note, each named: one of a type
- *  this version doesn't know (left out), and a joint one with no job on Payroll Deduction (read as
- *  outside payroll). */
+ *  this version doesn't know (left out), a joint one with no job on Payroll Deduction (read as
+ *  outside payroll), and one with no pay to run on (read as $0). */
 import * as schema from "@/lib/db/schema";
 import type { DbOrTx } from "@/lib/db";
 import { logWarnOnce } from "@/lib/logger";
@@ -11,8 +11,18 @@ import {
   unknownTypeContributionNote,
 } from "@/lib/pure/accounts/tax-buckets/unknown-type-rows";
 import { contributionAccountName } from "@/server/services/contributions/account-name";
-import { jointPayrollReadNote } from "@/lib/config/display-labels";
-import { isJointPayrollRow } from "@/lib/pure/contributions/row-pay";
+import {
+  jointPayrollReadNote,
+  jointPercentReadNote,
+  noPayScheduleNote,
+} from "@/lib/config/display-labels";
+import {
+  isJointPayrollRow,
+  isJointPercentRow,
+  rowPaySchedule,
+} from "@/lib/pure/contributions/row-pay";
+import type { jointRowAmounts } from "@/lib/pure/contributions/row-amounts";
+import { filterActiveJobs } from "@/lib/pure/household/profiles";
 
 type ContributionAccountRow = typeof schema.contributionAccounts.$inferSelect;
 
@@ -50,6 +60,26 @@ export async function loadPageContributionAccounts(db: DbOrTx) {
   const jointPayroll = known.filter(isJointPayrollRow);
   notes.push(...(await accountTexts(db, jointPayroll, jointPayrollReadNote)));
   return { known, notes };
+}
+
+/** The note for each active row, as a page reads it, that counts as $0 for want of pay on `asOf`
+ *  (rowPaySchedule's `incomplete`): a joint percent row, or a per-check row with no single schedule. */
+export async function incompleteRowNotes(
+  db: DbOrTx,
+  rows: readonly ContributionAccountRow[],
+  jobs: Parameters<typeof jointRowAmounts>[1],
+  asOf: Date,
+): Promise<string[]> {
+  const activeJobs = filterActiveJobs(jobs, asOf);
+  const incomplete = rows.filter(
+    (r) => r.isActive && rowPaySchedule(r, activeJobs).incomplete,
+  );
+  const percent = incomplete.filter(isJointPercentRow);
+  const perCheck = incomplete.filter((r) => !isJointPercentRow(r));
+  return [
+    ...(await accountTexts(db, percent, jointPercentReadNote)),
+    ...(await accountTexts(db, perCheck, noPayScheduleNote)),
+  ];
 }
 
 /** Why a job's net pay per check can't be figured: its deduction for an

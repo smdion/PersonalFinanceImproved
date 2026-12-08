@@ -122,3 +122,13 @@ export const JOINT_PAYROLL_REFUSED =
 export function jointPayrollReadNote(account: string): string {
   return `${account} is a joint account with no job, saved with "Payroll Deduction" on. It has no paycheck, so its yearly contribution counts as paid outside payroll. Turn off "Payroll Deduction" on the Contributions page, or tie it to a job.`;
 }
+
+/** The note on an account set per paycheck that no single pay schedule applies to: it counts as $0. */
+export function noPayScheduleNote(account: string): string {
+  return `${account} is set per paycheck, but no single pay schedule applies to it. It has no current job, or its jobs pay on different schedules, so it counts as $0. Tie it to a current job, or set a monthly or yearly amount on the Contributions page.`;
+}
+
+/** The note on a stored joint account with no job set to a percent: it has no pay, so it counts as $0. */
+export function jointPercentReadNote(account: string): string {
+  return `${account} is a joint account with no job, saved as a percent of pay or with a match on a percent of its contribution. It has no pay of its own, so it counts as $0. Set a dollar amount on the Contributions page, or tie it to a job.`;
+}

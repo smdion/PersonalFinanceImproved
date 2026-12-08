@@ -997,8 +997,8 @@
       "computeBudgetActiveSummary": 214
     },
     "src/server/services/contributions/summary.ts": {
-      "computeContributionSummary": 585,
-      "computeContributionSummary.results.map()": 378
+      "computeContributionSummary": 582,
+      "computeContributionSummary.results.map()": 375
     },
     "src/server/services/demo/demo-seed.ts": {
       "seedProfile": 408

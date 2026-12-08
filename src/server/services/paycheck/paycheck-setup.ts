@@ -13,7 +13,10 @@ import type { Db } from "@/lib/db";
 import type { RequestScope } from "@/server/data/request-scope";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
-import { loadPageContributionAccounts } from "@/server/services/contributions/unknown-type-notes";
+import {
+  incompleteRowNotes,
+  loadPageContributionAccounts,
+} from "@/server/services/contributions/unknown-type-notes";
 import * as schema from "@/lib/db/schema";
 import { loadEffectiveSalaryProfile } from "@/server/services/profiles/salary-profile";
 import {
@@ -173,9 +176,7 @@ export async function loadPaycheckData(
     input?.sandboxContribActiveFields ?? {},
     true,
   );
-  // Hypothetical additions have no DB row — appended for the duration
-  // of this request only, never written anywhere. Negative ids can
-  // never collide with a real autoincrement id.
+  // What-If additions: this request only, never written; a negative id is never a stored row's.
   for (const [i, addition] of (
     input?.sandboxContribAdditions ?? []
   ).entries()) {
@@ -183,6 +184,9 @@ export async function loadPaycheckData(
   }
   const effectiveJobs = profileResult.jobs;
   const asOfDate = ctx.scope.asOf;
+  contributionAccounts.notes.push(
+    ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
+  );
   // The IRS-limit cap pass: every figure below reads the capped value. A
   // picked year caps at its stored limits; none picked, at this year's.
   const capHousehold = await loadCapHousehold(

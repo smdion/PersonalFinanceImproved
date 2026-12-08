@@ -57,7 +57,10 @@ import { computeViewAwareTotals } from "@/lib/pure/contributions/view-metrics";
 import { findActiveJob } from "@/lib/pure/household/profiles";
 import { loadCapHousehold } from "@/server/services/contributions/caps";
 import { loadYearIrsLimits } from "@/server/services/contributions/year-irs-limits";
-import { loadPageContributionAccounts } from "@/server/services/contributions/unknown-type-notes";
+import {
+  incompleteRowNotes,
+  loadPageContributionAccounts,
+} from "@/server/services/contributions/unknown-type-notes";
 import { capForRequest } from "@/lib/pure/contributions/cap-request";
 import { loadStoredStamp } from "@/lib/db/stored-setting";
 import {
@@ -134,7 +137,6 @@ export async function computeContributionSummary(
 
   const perfLastUpdated = perfStamp ? new Date(perfStamp) : null;
 
-  // Build YTD actuals lookup: performanceAccountId → { contributions, employerMatch }
   const perfActualMap = new Map<
     number,
     { contributions: number; employerMatch: number }
@@ -177,8 +179,7 @@ export async function computeContributionSummary(
     liveThroughToday.add(c.performanceAccountId);
   }
 
-  // Build label map for performance accounts — strip institution suffix for category grouping
-  // e.g. "Long Term Brokerage (Vanguard)" → "Long Term Brokerage"
+  // Performance account labels without the institution suffix, for grouping.
   const perfLabelMap = new Map(
     perfAccounts.map((p) => {
       const full = accountDisplayName(p);
@@ -208,8 +209,7 @@ export async function computeContributionSummary(
     salaryProfileActiveMap,
   );
   const pageNotes = [...profileResult.notes, ...salaryNotes];
-  // Sandbox edits are the highest-precedence tier, applied AFTER the
-  // picked profile's own overrides via the SAME merge function.
+  // What-If edits apply last, through the profile's own merge function.
   const sandboxed = applyContribActiveFields(
     profileResult.contribs,
     input?.sandboxContribActiveFields ?? {},
@@ -223,6 +223,9 @@ export async function computeContributionSummary(
   const effectiveJobs = profileResult.jobs;
 
   const asOfDate = ctx.scope.asOf;
+  pageNotes.push(
+    ...(await incompleteRowNotes(ctx.db, sandboxed, effectiveJobs, asOfDate)),
+  );
   // The IRS-limit cap pass: every figure below reads the capped value.
   const capHousehold = await loadCapHousehold(
     ctx.db,
@@ -332,7 +335,6 @@ export async function computeContributionSummary(
         priorYearLimitsRecord,
       });
 
-      // Build per-raw-contrib computed data for consumers (Paycheck page)
       const { perContribData } = perContributionRows(
         rawContribs,
         accounts,
@@ -343,7 +345,6 @@ export async function computeContributionSummary(
         contributionActualMap,
       );
 
-      // Per-account-type snapshots: accounts grouped by display category from DB columns
       const { categoryMap } = newCategoryMap();
 
       // The year still to come, by each method's cadence.
@@ -358,7 +359,6 @@ export async function computeContributionSummary(
           ? perfLabelMap.get(rawContribution.performanceAccountId)
           : null;
 
-        // Display config: subTypeDisplay overrides (e.g. ESPP), else the base accountType config
         const display = getDisplayConfig(
           rawContribution.accountType,
           rawContribution.subType,
