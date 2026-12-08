@@ -44,10 +44,12 @@ describe("calculateBrokerageGoals with a planned withdrawal", () => {
         taxCost: 750,
       },
     ]);
-    expect(y.goalWithdrawals.map((g) => g.amount)).toEqual([4_000]);
-    expect(y.totalWithdrawal).toBe(14_000);
-    expect(y.totalTaxCost).toBe(1_050);
-    expect(y.endBalance).toBe(86_000);
-    expect(result.goals[0]).toMatchObject({ funded: true, taxCost: 300 });
+    // The goal's 4,000 is after tax: half of what's left is gain at 15%,
+    // so it draws 4,000 ÷ (1 − 0.5 × 0.15) = 4,324.32, tax 2,162.16 × 0.15.
+    expect(y.goalWithdrawals.map((g) => g.amount)).toEqual([4_324.32]);
+    expect(y.totalWithdrawal).toBe(14_324.32);
+    expect(y.totalTaxCost).toBe(1_074.32);
+    expect(y.endBalance).toBe(85_675.68);
+    expect(result.goals[0]).toMatchObject({ funded: true, taxCost: 324.32 });
   });
 });

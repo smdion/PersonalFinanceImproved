@@ -38,6 +38,14 @@ export function sellAtCost(amount: number, ratio: number) {
   };
 }
 
+/** The least sale in cents at basis ÷ balance `ratio` that leaves `net` once its gain is taxed
+ *  at `rate`: net ÷ (1 − gain share × rate), a cent more when rounding leaves it short. */
+export function saleForNet(net: number, ratio: number, rate: number): number {
+  const sale = roundToCents(net / (1 - (1 - Math.min(1, ratio)) * rate));
+  const tax = roundToCents(sellAtCost(sale, ratio).gainsPortion * rate);
+  return roundToCents(sale - tax) < net ? roundToCents(sale + 0.01) : sale;
+}
+
 /** One slot's part of a sale: the slot it was drawn from and its basis and gain. */
 export type SaleShare = {
   readonly slot: DecumulationSlot;

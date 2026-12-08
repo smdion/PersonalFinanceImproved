@@ -461,7 +461,7 @@ Yearly brokerage-funded goals (e.g., new car in 2030). Unlike sinking funds held
 
 - goal draws come only from **Portfolio** brokerages and reduce them before retirement sees anything (holistic rule);
 - cost basis is tracked **per brokerage account** (`brokerage-basis.ts`): it starts at the account's entered cost basis; money the projection adds (contributions, match, overflow, reinvested RMD and Social Security money, lump sums) adds basis 1:1, growth doesn't, and draws take basis in proportion (average cost). A rollover is not a contribution (§ ESPP Accounting);
-- tax is on the gain only, at the brokerage distribution rate.
+- tax is on the gain only, at the brokerage distribution rate. A goal's target is after tax, so its draw is the target ÷ (1 − gain share × rate), and the tax leaves the brokerage with it.
 
 ```
 brokerage_goals → engine input (brokerageGoals)

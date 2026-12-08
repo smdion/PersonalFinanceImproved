@@ -49,7 +49,7 @@ const goal = (targetAmount: number) => ({
 });
 
 describe("planned brokerage withdrawals", () => {
-  it("draws as a goal of the same amount does", () => {
+  it("draws as a goal of its amount after tax does", () => {
     const planned = row(
       {
         brokerageWithdrawals: [
@@ -58,7 +58,10 @@ describe("planned brokerage withdrawals", () => {
       },
       2027,
     );
-    const asGoal = row({ brokerageGoals: [goal(10_000)] }, 2027);
+    // A goal's target is after tax, so the goal that draws 10,000 asks
+    // for 10,000 less that draw's tax.
+    const { taxCost } = planned.brokerageWithdrawals![0]!;
+    const asGoal = row({ brokerageGoals: [goal(10_000 - taxCost)] }, 2027);
     const {
       goalId: _id,
       name: _name,

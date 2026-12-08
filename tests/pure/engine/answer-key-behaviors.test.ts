@@ -40,7 +40,6 @@ import { capEffectiveContribs } from "@/lib/pure/contributions/cap-pass";
 import { withLeftThisYear } from "@/lib/pure/contributions/cap-request";
 
 const D12_2 = `v0.11.1 EN2 D12.2 "Contribution limits grow by IRS indexing, rounded down by each limit's rule" (decision D12.2, UD-12)`;
-const D12_8 = `v0.11.1 EN2 D12.8 "A goal draw is grossed up for its tax from the same brokerage" (decision D12.8, UD-20)`;
 const D12_9 = `v0.11.1 EN2 D12.9 "Indexed tax figures grow year by year with IRS rounding" (decision D12.9, UD-22)`;
 const D12_10 = `v0.11.1 EN2 D12.10 "The salary cap is a ceiling in today's dollars" (decision D12.10, UD-23)`;
 const D12_16 = `v0.11.1 EN2 D12.16 "The tax multiplier scales income tax, above 1 too" (decision D12.16, UD-29)`;
@@ -2127,42 +2126,38 @@ describe("answer key: a goal draw's tax (decision D12.8)", () => {
   // at the fixture's flat 15%. D12.8: the draw is grossed up from the same
   // brokerage so the goal gets its 10,000 after tax: 10,000 ÷ (1 − 0.5 ×
   // 0.15) = 10,810.81, its tax 10,810.81 × 0.5 × 0.15 = 810.81, and the
-  // brokerage ends 2027 at 89,189.19. Today it draws 10,000, reports 750
-  // of tax and pays none of it.
-  xfail({
-    id: "engine/D12.8 [ENG-14]",
-    todo: D12_8,
-    run: () => {
-      const brokerage = {
-        ...acct("Ann brokerage", "brokerage", 100_000, 1, "afterTax"),
-        parentCategory: "Portfolio",
-        startingBasis: 50_000,
-      };
-      const y = workingRow(
-        years(
-          {
-            ...WORKING,
-            brokerageGoals: [
-              {
-                id: 1,
-                name: "Car",
-                targetAmount: 10_000,
-                targetYear: 2027,
-                priority: 1,
-              },
-            ],
-          },
-          [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"), brokerage],
-        ),
-        2027,
-      );
-      return {
+  // brokerage ends 2027 at 89,189.19.
+  it("engine/D12.8 [ENG-14] a goal draw is grossed up for its tax from the same brokerage", () => {
+    const brokerage = {
+      ...acct("Ann brokerage", "brokerage", 100_000, 1, "afterTax"),
+      parentCategory: "Portfolio",
+      startingBasis: 50_000,
+    };
+    const y = workingRow(
+      years(
+        {
+          ...WORKING,
+          brokerageGoals: [
+            {
+              id: 1,
+              name: "Car",
+              targetAmount: 10_000,
+              targetYear: 2027,
+              priority: 1,
+            },
+          ],
+        },
+        [acct("Roth IRA", "ira", 1_000_000, 1, "taxFree"), brokerage],
+      ),
+      2027,
+    );
+    cents(
+      {
         brokerage: y.balanceByTaxType.afterTax,
         taxCost: y.brokerageGoalWithdrawals[0]!.taxCost,
-      };
-    },
-    expected: { brokerage: 89_189.19, taxCost: 810.81 },
-    today: { brokerage: 90_000, taxCost: 750 },
+      },
+      { brokerage: 89_189.19, taxCost: 810.81 },
+    );
   });
 });
 

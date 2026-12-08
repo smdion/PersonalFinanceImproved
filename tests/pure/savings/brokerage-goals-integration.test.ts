@@ -223,24 +223,27 @@ describe("brokerage goals integration", () => {
     // convention engine-snapshot.test.ts uses. Goals draw only the Portfolio
     // brokerage; overflow saving lands in the Retirement brokerage.
     const downPayment = bgResult.goals.find((g) => g.id === 1)!;
+    // A goal's target is after tax: the car fund draws 25,000 plus its gain's
+    // tax (26,964.22 − 1,964.22 = 25,000), so the down payment gets
+    // 13,645.73 − 1,127.28 = 12,518.45 of its 50,000.
     expect(downPayment.funded).toBe(false);
-    expect(downPayment.actualWithdrawal).toBe(15894.57);
-    expect(downPayment.shortfall).toBe(34105.43);
+    expect(downPayment.actualWithdrawal).toBe(13645.73);
+    expect(downPayment.shortfall).toBe(37481.55);
     expect(headline(bgResult)).toEqual({
       goals: [
         {
-          actualWithdrawal: 15894.57,
+          actualWithdrawal: 13645.73,
           funded: false,
           id: 1,
           name: "Down payment",
-          projectedBalance: 15894.57,
-          shortfall: 34105.43,
+          projectedBalance: 13645.73,
+          shortfall: 37481.55,
           targetAmount: 50000,
           targetYear: 2030,
-          taxCost: 1313.05,
+          taxCost: 1127.28,
         },
         {
-          actualWithdrawal: 25000,
+          actualWithdrawal: 26964.22,
           funded: true,
           id: 2,
           name: "Car fund",
@@ -248,7 +251,7 @@ describe("brokerage goals integration", () => {
           shortfall: 0,
           targetAmount: 25000,
           targetYear: 2028,
-          taxCost: 1821.13,
+          taxCost: 1964.22,
         },
       ],
       warnings: [],
@@ -259,16 +262,16 @@ describe("brokerage goals integration", () => {
           contribution: 0,
           overflow: 0,
           growth: 2543.74,
-          endBalance: 13882.93,
-          endBasis: 7140.89,
+          endBalance: 11918.71,
+          endBasis: 6130.56,
           goalWithdrawals: [
             {
-              amount: 25000,
-              basisPortion: 12859.11,
-              gainsPortion: 12140.89,
+              amount: 26964.22,
+              basisPortion: 13869.44,
+              gainsPortion: 13094.78,
               goalId: 2,
               name: "Car fund",
-              taxCost: 1821.13,
+              taxCost: 1964.22,
             },
           ],
           individualAccounts: [],
@@ -277,17 +280,17 @@ describe("brokerage goals integration", () => {
           year: 2030,
           contribution: 0,
           overflow: 0,
-          growth: 1039.83,
+          growth: 892.71,
           endBalance: 0,
           endBasis: 0,
           goalWithdrawals: [
             {
-              amount: 15894.57,
-              basisPortion: 7140.89,
-              gainsPortion: 8753.68,
+              amount: 13645.73,
+              basisPortion: 6130.56,
+              gainsPortion: 7515.17,
               goalId: 1,
               name: "Down payment",
-              taxCost: 1313.05,
+              taxCost: 1127.28,
             },
           ],
           individualAccounts: [],
@@ -369,7 +372,7 @@ describe("brokerage goals integration", () => {
           id: 1,
           name: "Down payment",
           projectedBalance: 44517.07,
-          shortfall: 5482.93,
+          shortfall: 9160.49,
           targetAmount: 50000,
           targetYear: 2030,
           taxCost: 3677.56,
@@ -449,13 +452,14 @@ describe("brokerage goals integration", () => {
 
     expect(bgResult.goals).toHaveLength(1);
     // Explicit value assertions.
+    // After tax: 105,994.52 − 5,994.52 = 100,000.
     expect(bgResult.goals[0]!.funded).toBe(true);
-    expect(bgResult.goals[0]!.actualWithdrawal).toBe(100000);
+    expect(bgResult.goals[0]!.actualWithdrawal).toBe(105994.52);
     expect(bgResult.goals[0]!.shortfall).toBe(0);
     expect(headline(bgResult)).toEqual({
       goals: [
         {
-          actualWithdrawal: 100000,
+          actualWithdrawal: 105994.52,
           funded: true,
           id: 1,
           name: "Vacation home",
@@ -463,7 +467,7 @@ describe("brokerage goals integration", () => {
           shortfall: 0,
           targetAmount: 100000,
           targetYear: 2035,
-          taxCost: 5655.5,
+          taxCost: 5994.52,
         },
       ],
       warnings: [],
@@ -475,16 +479,16 @@ describe("brokerage goals integration", () => {
           contribution: 20000,
           overflow: 0,
           growth: 13651.89,
-          endBalance: 108678.95,
-          endBasis: 67703.35,
+          endBalance: 102684.43,
+          endBasis: 63968.96,
           goalWithdrawals: [
             {
-              amount: 100000,
-              basisPortion: 62296.65,
-              gainsPortion: 37703.35,
+              amount: 105994.52,
+              basisPortion: 66031.04,
+              gainsPortion: 39963.48,
               goalId: 1,
               name: "Vacation home",
-              taxCost: 5655.5,
+              taxCost: 5994.52,
             },
           ],
           individualAccounts: [],
@@ -502,9 +506,9 @@ describe("brokerage goals integration", () => {
         year: 2080,
         contribution: 80000,
         overflow: 0,
-        growth: 697082.47,
-        endBalance: 10655403.54,
-        endBasis: 827703.35,
+        growth: 688846.04,
+        endBalance: 10529503.82,
+        endBasis: 823968.96,
       },
     });
   });
@@ -602,23 +606,24 @@ describe("brokerage goals integration", () => {
 
     expect(bgResult.goals).toHaveLength(1);
     // Explicit value assertions.
-    expect(bgResult.goals[0]!.funded).toBe(true);
-    expect(bgResult.goals[0]!.actualWithdrawal).toBe(40000);
-    // Portfolio accounts only ($27,000 grown to 2030); the goal no longer
-    // draws part of its $40,000 from the retirement brokerage.
+    // Portfolio accounts only ($27,000 grown to 2030); the goal draws all of
+    // it and none from the retirement brokerage. Its 40,000 is after tax:
+    // 40,065.37 − 3,309.81 = 36,755.56 reaches it, 3,244.44 short.
+    expect(bgResult.goals[0]!.funded).toBe(false);
+    expect(bgResult.goals[0]!.actualWithdrawal).toBe(40065.37);
     expect(bgResult.goals[0]!.projectedBalance).toBe(40065.37);
     expect(headline(bgResult)).toEqual({
       goals: [
         {
-          actualWithdrawal: 40000,
-          funded: true,
+          actualWithdrawal: 40065.37,
+          funded: false,
           id: 1,
           name: "Down payment",
           projectedBalance: 40065.37,
-          shortfall: 0,
+          shortfall: 3244.44,
           targetAmount: 40000,
           targetYear: 2030,
-          taxCost: 3304.41,
+          taxCost: 3309.81,
         },
       ],
       warnings: [],
@@ -629,21 +634,21 @@ describe("brokerage goals integration", () => {
           contribution: 0,
           overflow: 0,
           growth: 2621.1,
-          endBalance: 65.37,
-          endBasis: 29.37,
+          endBalance: 0,
+          endBasis: 0,
           goalWithdrawals: [
             {
-              amount: 40000,
-              basisPortion: 17970.63,
-              gainsPortion: 22029.37,
+              amount: 40065.37,
+              basisPortion: 18000,
+              gainsPortion: 22065.37,
               goalId: 1,
               name: "Down payment",
-              taxCost: 3304.41,
+              taxCost: 3309.81,
             },
           ],
           individualAccounts: [
             {
-              balance: 43.58,
+              balance: 0,
               category: "brokerage",
               contribution: 0,
               employerMatch: 0,
@@ -653,7 +658,7 @@ describe("brokerage goals integration", () => {
               overflowContribution: 0,
             },
             {
-              balance: 21.79,
+              balance: 0,
               category: "brokerage",
               contribution: 0,
               employerMatch: 0,
@@ -677,9 +682,9 @@ describe("brokerage goals integration", () => {
         year: 2080,
         contribution: 0,
         overflow: 0,
-        growth: 125.99,
-        endBalance: 1925.8,
-        endBasis: 29.37,
+        growth: 0,
+        endBalance: 0,
+        endBasis: 0,
       },
     });
   });

@@ -9,6 +9,7 @@ import {
   followDrawsOnCopies,
   followInflows,
   retirementBrokerageBasisRatio,
+  saleForNet,
   seedBrokerageBasis,
   sellAtCost,
   sellSlots,
@@ -18,6 +19,7 @@ import { distributeWithdrawals } from "@/lib/pure/engine/individual-accounts/wit
 import type { DecumulationSlot } from "@/lib/pure/engine/types";
 import type { IndividualAccountInput } from "@/lib/pure/accounts/account-balances.types";
 import { withAccountId } from "../fixtures/engine-input";
+import { roundToCents } from "@/lib/utils/math";
 
 const indKey = makeIndKey();
 const brokerage = (
@@ -51,6 +53,40 @@ describe("sellAtCost", () => {
       basisPortion: 4000,
       gainsPortion: 0,
     });
+  });
+});
+
+describe("saleForNet", () => {
+  it("the sale leaves the net once its gain is taxed", () => {
+    // Half of any sale is gain at 15%: 10,000 ÷ (1 − 0.5 × 0.15) = 10,810.81.
+    expect(saleForNet(10_000, 0.5, 0.15)).toBe(10_810.81);
+  });
+
+  it("leaves the net, rounding included, at most a cent above the formula", () => {
+    // Cent rounding of the basis and the tax can leave the formula's sale a
+    // cent short (near 10,028.77 at ratio 0.37, 15%): it then sells a cent more.
+    const left = (sale: number, ratio: number, rate: number) =>
+      roundToCents(
+        sale - roundToCents(sellAtCost(sale, ratio).gainsPortion * rate),
+      );
+    for (let cents = 1_000_000; cents < 1_040_000; cents += 137) {
+      const net = cents / 100;
+      for (const [ratio, rate] of [
+        [0.37, 0.15],
+        [0.81, 0.15],
+        [0.5, 0.2],
+      ] as const) {
+        const sale = saleForNet(net, ratio, rate);
+        expect(left(sale, ratio, rate)).toBeGreaterThanOrEqual(net);
+        const formula = roundToCents(net / (1 - (1 - ratio) * rate));
+        expect(sale).toBeLessThanOrEqual(roundToCents(formula + 0.01));
+      }
+    }
+  });
+
+  it("no gain, basis above the balance included, sells just the net", () => {
+    expect(saleForNet(10_000, 1, 0.15)).toBe(10_000);
+    expect(saleForNet(10_000, 1.25, 0.15)).toBe(10_000);
   });
 });
 

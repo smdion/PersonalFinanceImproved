@@ -94,9 +94,9 @@ export type BrokerageGoalStatus = {
   funded: boolean;
   /** Brokerage balance at target year (after growth, before this withdrawal). */
   projectedBalance: number;
-  /** Actual amount withdrawn (may be less than target if underfunded). */
+  /** Amount withdrawn: the target plus its gain's tax, less when the brokerages hold less. */
   actualWithdrawal: number;
-  /** Shortfall: targetAmount - actualWithdrawal (0 if fully funded). */
+  /** Shortfall: the after-tax target − (actualWithdrawal − taxCost); 0 if fully funded. */
   shortfall: number;
   /** Tax cost on the withdrawal (capital gains on gains portion). */
   taxCost: number;
@@ -218,7 +218,7 @@ export function calculateBrokerageGoals(
         status.projectedBalance = roundToCents(afterTax + gw.amount);
         status.actualWithdrawal = gw.amount;
         status.shortfall = roundToCents(
-          Math.max(0, status.targetAmount - gw.amount),
+          Math.max(0, status.targetAmount - (gw.amount - gw.taxCost)),
         );
         status.funded = status.shortfall === 0;
         status.taxCost = gw.taxCost;
