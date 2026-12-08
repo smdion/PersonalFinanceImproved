@@ -27,8 +27,7 @@ export function TaxBucketsContent() {
   const [showBulkBasis, setShowBulkBasis] = useState(false);
   // A link to early access opens "At Retirement" (lib/config/focus-topics).
   const [view, setView] = useFocusedState("taxBucketsView", "now");
-  // Used by "At Retirement" only ("Now" is already today's dollars); mirrors
-  // the Retirement page's dollarMode toggle and default.
+  // "At Retirement" only: "Now" is already in today's dollars.
   const [dollarMode, setDollarMode] = useState<DollarBasis>("real");
 
   const breakdown = trpc.taxBuckets.computeBreakdown.useQuery();
@@ -44,17 +43,18 @@ export function TaxBucketsContent() {
     projection,
   } = useTaxBucketsProjection(view, setShowBulkBasis);
 
-  // Same deflation formula as the Retirement page's own dollarMode —
-  // real (today's $) divides out inflation between now and the
-  // transition year; nominal shows the figure exactly as projected.
-  const annualInflation = projectionQuery.data?.annualInflation;
+  // Today's $ deflates from the as-of year, the engine's year 0.
+  const { annualInflation, asOfYear } = projectionQuery.data ?? {};
   const inflationRate =
     annualInflation != null ? Number(annualInflation) : DEFAULT_INFLATION_RATE;
-  const deflator = flatDeflator(new Date().getFullYear(), inflationRate);
   const deflate = (amount: number) =>
-    dollarMode === "nominal" || !projection?.transitionYear
+    dollarMode === "nominal" || !projection?.transitionYear || asOfYear == null
       ? amount
-      : toTodaysDollars(amount, projection.transitionYear, deflator);
+      : toTodaysDollars(
+          amount,
+          projection.transitionYear,
+          flatDeflator(asOfYear, inflationRate),
+        );
   const fmt = (amount: number) =>
     formatCurrency(view === "atRetirement" ? deflate(amount) : amount);
 

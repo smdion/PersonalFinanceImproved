@@ -24,6 +24,7 @@ async function fromPinned(caller: Caller, selection: unknown) {
   return {
     projection: asReceived(taxBucketsAtRetirement(now, run)),
     annualInflation: "settings" in run ? run.settings.annualInflation : null,
+    asOfYear: run.result?.projectionByYear[0]?.year ?? null,
   };
 }
 

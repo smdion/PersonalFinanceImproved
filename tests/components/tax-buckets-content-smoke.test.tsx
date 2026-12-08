@@ -184,6 +184,24 @@ describe("TaxBucketsContent smoke", () => {
     expect(document.body).toHaveTextContent(formatCurrency(700000));
   });
 
+  it("At Retirement's Today's $ starts at the projection's as-of year, not the clock's", () => {
+    // A snapshot from last year: the engine's year 0 is that year.
+    const asOfYear = new Date().getFullYear() - 1;
+    const projected = projectedAnswer();
+    setQuery("projection.computeTaxBucketsAtRetirement", {
+      projection: projected,
+      annualInflation: "0.03",
+      asOfYear,
+    } as MockOutput<"projection.computeTaxBucketsAtRetirement">);
+    renderPage();
+    fireEvent.click(screen.getByRole("tab", { name: "At Retirement" }));
+    const nominal = sumBy(projected.entries, (e) => e.balance);
+    const years = projected.transitionYear! - asOfYear;
+    expect(document.body).toHaveTextContent(
+      formatCurrency(nominal / Math.pow(1.03, years)),
+    );
+  });
+
   it("Now: money with no owner among the people is called out beside the split", () => {
     const answer = breakdownAnswer();
     setQuery("taxBuckets.computeBreakdown", {

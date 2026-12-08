@@ -26,7 +26,6 @@ export function brokerageFigures(
   };
   const brokerageResult = calculateBrokerageGoals(brokerageGoalsInput);
 
-  // Portfolio-category accounts from contribution summary
   const portfolioAccounts = contributionData
     ? [
         ...contributionData.people.flatMap((p) =>
@@ -44,18 +43,19 @@ export function brokerageFigures(
   );
   const budgetLinks = brokerageData?.budgetLinks ?? [];
 
-  // Deflation (Today's $ / Future $) — same pattern as retirement
-  const inflationRate = Number(data.settings.annualInflation);
-  const deflator = flatDeflator(new Date().getFullYear(), inflationRate);
+  // Today's $ deflates from the as-of year, the engine's year 0.
+  const firstYear = brokerageResult.projectionByYear[0];
+  const deflator = flatDeflator(
+    firstYear?.year ?? new Date().getFullYear(),
+    Number(data.settings.annualInflation),
+  );
   const deflate = (value: number, year: number) =>
     dollarMode === "nominal" ? value : toTodaysDollars(value, year, deflator);
 
-  // Funding sources
   const totalDirectContribution = sumBy(
     portfolioAccounts,
     (at) => at.totalContrib,
   );
-  const firstYear = brokerageResult.projectionByYear[0];
   const totalOverflow = firstYear?.overflow ?? 0;
   // The annual increase as set (year 0 saves none of it).
   const brokerageRamp = data.settings.brokerageContributionIncrease;
