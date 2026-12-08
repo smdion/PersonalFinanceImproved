@@ -76,8 +76,8 @@ export function registerNodeHandlers() {
     taxDataInterval = setInterval(runTaxDataWeeklyCheck, 60 * 60 * 1000);
   }, 90_000 + taxDataJitterMs);
 
-  // Market closes: pages read only stored closes, so they are fetched here
-  // every half hour, and Tiingo is asked only while a close is missing.
+  // Market prices: pages read only stored closes and fetched benchmark prices, so they
+  // are fetched here every half hour: a close while it is missing, a benchmark every 12 h.
   setTimeout(() => {
     runMarketCloseRefresh();
     marketCloseInterval = setInterval(runMarketCloseRefresh, 30 * 60 * 1000);

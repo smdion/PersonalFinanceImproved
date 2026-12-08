@@ -256,7 +256,7 @@ export const investmentComparisonRouter = createTRPCRouter({
         })),
         yourWindow: windowReturn(years, years.at(-1)?.end ?? 0, yourMonths),
         benchmarks,
-        // Connected but not yet fetched (the refresh runs 2 min after a start) isn't "connect".
+        // A saved key whose prices the refresh hasn't fetched yet needs no connect prompt.
         pricesConnected: tiingo !== null || benchmarks.some((b) => b.available),
         // A verdict needs known holdings over at least 3 years (methodology
         // rule); until holding periods exist this is always a rough comparison.
