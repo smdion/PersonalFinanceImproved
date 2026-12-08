@@ -1,4 +1,4 @@
-/** The toolbar's Dollars toggle, Today's $ or Future $, and its help. */
+/** The Dollars toggle and help, in the toolbar and the Strategy Comparison. */
 import { HelpTip } from "@/components/ui/help-tip";
 import type { DollarBasis } from "@/lib/config/enum-values";
 import { PillBtn, LabeledPillGroup } from "../pill-btn";

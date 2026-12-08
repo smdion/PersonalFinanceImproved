@@ -2370,9 +2370,6 @@
   "src/components/retirement-projection/withdrawal-comparison.tsx": {
     "max-lines-per-function": {
       "count": 1
-    },
-    "ratchet/no-raw-button": {
-      "count": 2
     }
   },
   "src/components/retirement/assumptions-band.tsx": {

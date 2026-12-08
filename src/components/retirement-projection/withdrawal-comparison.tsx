@@ -18,6 +18,7 @@ import {
 import { StrategyComparisonChart } from "./withdrawal-comparison-chart";
 import { EngineWarnings } from "./engine-warnings";
 import { StrategyAnalyzer } from "./strategy-analyzer";
+import { DollarsPills } from "./projection-card/dollars-pills";
 
 /** A comparison that ran: its strategies, the preset and the setup notes. */
 type StrategyComparison = Extract<
@@ -77,30 +78,10 @@ export function WithdrawalComparisonCard({
       isDefaultOpen={true}
       headerRight={
         <div className="flex items-center gap-2">
-          <div className="bg-surface-primary/60 inline-flex rounded-md border p-0.5">
-            <button
-              type="button"
-              onClick={() => onDollarModeChange("real")}
-              className={`text-caption rounded px-2 py-0.5 font-medium transition-colors ${
-                dollarMode === "real"
-                  ? "bg-surface-primary text-primary border shadow-sm"
-                  : "text-muted hover:text-secondary"
-              }`}
-            >
-              Today&apos;s $
-            </button>
-            <button
-              type="button"
-              onClick={() => onDollarModeChange("nominal")}
-              className={`text-caption rounded px-2 py-0.5 font-medium transition-colors ${
-                dollarMode === "nominal"
-                  ? "bg-surface-primary text-primary border shadow-sm"
-                  : "text-muted hover:text-secondary"
-              }`}
-            >
-              Future $
-            </button>
-          </div>
+          <DollarsPills
+            dollarMode={dollarMode}
+            setDollarMode={onDollarModeChange}
+          />
           <StrategyGuideButton />
         </div>
       }
